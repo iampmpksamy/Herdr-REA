@@ -23,6 +23,31 @@ fn secure_socket(path: &std::path::Path) -> std::io::Result<()> {
     std::fs::set_permissions(path, std::fs::Permissions::from_mode(0o600))
 }
 
+/// HERDR REA M06: a socket that is never reachable at `path` with looser permissions.
+/// `bind` creates it with the launcher's umask (0775 under Ubuntu's usual 002, 0777
+/// under 000), and `chmod` comes after. So bind inside a fresh owner-only (0700)
+/// directory, make the socket 0600 there, then rename it into place. Fails closed.
+#[cfg(unix)]
+fn bind_private(path: &std::path::Path) -> std::io::Result<UnixListener> {
+    use std::os::unix::fs::DirBuilderExt;
+    let parent = path.parent().ok_or_else(|| std::io::Error::other("socket path has no folder"))?;
+    // Shorter than "herdr-app.sock", so it never trips the 108-byte socket path limit first.
+    let staging = parent.join(format!(".s{}", std::process::id()));
+    let inner = staging.join("s");
+    // A previous process with this pid may have died between mkdir and cleanup.
+    let _ = std::fs::remove_file(&inner);
+    let _ = std::fs::remove_dir(&staging);
+    std::fs::DirBuilder::new().mode(0o700).create(&staging)?;
+    let bound = UnixListener::bind(&inner).and_then(|listener| {
+        secure_socket(&inner)?;
+        std::fs::rename(&inner, path)?;
+        Ok(listener)
+    });
+    let _ = std::fs::remove_file(&inner);
+    let _ = std::fs::remove_dir(&staging);
+    bound
+}
+
 /// Serves the socket for this window. A live socket means another window owns this home.
 pub fn listen(tx: async_channel::Sender<Request>) {
     let path = socket();
@@ -31,19 +56,15 @@ pub fn listen(tx: async_channel::Sender<Request>) {
         return;
     }
     let _ = std::fs::remove_file(&path);
-    let listener = match UnixListener::bind(&path) {
-        Ok(l) => l,
-        Err(e) => return tracing::warn!("cannot serve {}: {e}", path.display()),
-    };
     // HERDR REA M06: do not rely on a caller's umask for a command socket.
-    // Fail closed if owner-only permissions cannot be applied.
     #[cfg(unix)]
-    {
-        if let Err(e) = secure_socket(&path) {
-            let _ = std::fs::remove_file(&path);
-            return tracing::warn!("cannot secure {}: {e}", path.display());
-        }
-    }
+    let bound = bind_private(&path);
+    #[cfg(not(unix))]
+    let bound = UnixListener::bind(&path);
+    let listener = match bound {
+        Ok(l) => l,
+        Err(e) => return tracing::warn!("cannot serve {} privately: {e}", path.display()),
+    };
     let _ = std::thread::Builder::new().name("herdr-app-control".into()).spawn(move || {
         for stream in listener.incoming().flatten() {
             let tx = tx.clone();
@@ -215,6 +236,31 @@ mod tests {
         drop(listener);
         std::fs::remove_file(&path).unwrap();
         std::fs::remove_dir(&dir).unwrap();
+    }
+
+    #[test]
+    fn command_socket_is_owner_only_from_the_moment_it_appears() {
+        use std::os::unix::fs::PermissionsExt;
+        let dir = crate::test_tmp().join(format!("rea-bind-private-{}", std::process::id()));
+        std::fs::create_dir_all(&dir).unwrap();
+        let path = dir.join("herdr-app.sock");
+        let listener = bind_private(&path).unwrap();
+        assert_eq!(std::fs::metadata(&path).unwrap().permissions().mode() & 0o777, 0o600);
+        // Only the socket is left behind: the staging folder is gone.
+        let names: Vec<_> = std::fs::read_dir(&dir).unwrap().map(|e| e.unwrap().file_name()).collect();
+        assert_eq!(names, vec![std::ffi::OsString::from("herdr-app.sock")]);
+        // The renamed socket still reaches the listener.
+        let client = std::thread::spawn({
+            let path = path.clone();
+            move || UnixStream::connect(&path).unwrap().write_all(b"ping\n").unwrap()
+        });
+        let (stream, _) = listener.accept().unwrap();
+        let mut line = String::new();
+        BufReader::new(&stream).read_line(&mut line).unwrap();
+        client.join().unwrap();
+        assert_eq!(line, "ping\n");
+        drop(listener);
+        let _ = std::fs::remove_dir_all(&dir);
     }
 
     #[test]

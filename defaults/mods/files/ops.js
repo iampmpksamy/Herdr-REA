@@ -110,9 +110,15 @@ export const REMOTE = String.raw`
 set -eu
 op=$1; root=\${2%/}; p=\${3-}; to=\${4-}; url=\${5:-$p}
 die() { printf '%s\n' "$*" >&2; exit 3; }
+proot=$(cd -P -- "$root" 2>/dev/null && pwd -P) || die "the space folder $root is missing"
 inside() {
   case "$1" in "$root"|"$root"/*) ;; *) die "refused: $1 is outside $root" ;; esac
   case "/$1/" in */../*|*/./*) die "refused: $1 has . or .. in it" ;; esac
+  # HERDR REA M06: the resolved parent must also be in the space folder, so a linked
+  # folder inside it cannot carry an operation outside (same rule as local Linux).
+  [ "$1" = "$root" ] && return 0
+  d=$(cd -P -- "\${1%/*}" 2>/dev/null && pwd -P) || die "the folder for \${1##*/} no longer exists"
+  case "$d" in "$proot"|"$proot"/*) ;; *) die "refused: \${1##*/} is in a linked folder outside $root" ;; esac
 }
 inside "$p"
 case "$op" in
@@ -128,7 +134,7 @@ case "$op" in
     dir=\${p%/*}; name=\${p##*/}; base=$name; ext=
     if [ ! -d "$p" ]; then case "$name" in ?*.*) base=\${name%.*}; ext=.\${name##*.} ;; esac; fi
     n=1; while :; do if [ $n -eq 1 ]; then s=" copy"; else s=" copy $n"; fi; to="$dir/$base$s$ext"; [ -e "$to" ] || [ -L "$to" ] || break; n=$((n+1)); done
-    inside "$to"; cp -R -p -- "$p" "$to"; printf '%s\n' "$to" ;;
+    inside "$to"; cp -R -P -p -- "$p" "$to"; printf '%s\n' "$to" ;;
   delete)
     [ "$p" = "$root" ] && die "refused: the space folder itself"
     [ -e "$p" ] || [ -L "$p" ] || die "it no longer exists"

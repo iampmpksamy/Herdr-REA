@@ -41,7 +41,15 @@ def operation(a):
         rename.restype = ctypes.c_int
         if rename(-100, os.fsencode(p), -100, os.fsencode(to), 1):
             code = ctypes.get_errno()
-            raise OSError(code, os.strerror(code))
+            # Some filesystems (ntfs-3g/FUSE, older NFS/CIFS) have no RENAME_NOREPLACE and
+            # answer EINVAL for every rename. Fall back to refuse-if-present then rename:
+            # still never overwrites what is there now, but a destination created by another
+            # process in the gap between the check and the rename is not detected.
+            if code not in (errno.EINVAL, errno.ENOSYS, errno.EOPNOTSUPP):
+                raise OSError(code, os.strerror(code), str(to))
+            if os.path.lexists(to):
+                raise FileExistsError(errno.EEXIST, os.strerror(errno.EEXIST), str(to))
+            os.rename(p, to)
         result['path'] = str(to)
     elif op == 'duplicate':
         info = p.lstat()
@@ -87,6 +95,19 @@ except Exception as e:
     if isinstance(e, subprocess.CalledProcessError):
         detail = (e.stderr or b'').decode(errors='replace') if isinstance(e.stderr, bytes) else e.stderr
         message = (detail or 'Desktop operation failed').strip()
+    elif isinstance(e, FileNotFoundError) and e.filename in ('gio', 'xdg-open'):
+        message = e.filename + ' is not installed (packages libglib2.0-bin / xdg-utils)'
+    elif isinstance(e, OSError) and e.errno is not None:
+        name = os.path.basename(str(e.filename or '')) or 'it'
+        message = {
+            errno.EEXIST: name + ' already exists',
+            errno.ENOTEMPTY: name + ' already exists',
+            errno.ENOENT: 'it no longer exists',
+            errno.EACCES: 'Permission denied: ' + name,
+            errno.EPERM: 'Not permitted: ' + name,
+            errno.EROFS: 'This folder is read-only',
+            errno.EXDEV: 'Moving between different drives is not supported here',
+        }.get(e.errno, e.strerror or str(e))
     else:
         message = str(e)
     print(message, file=sys.stderr)
