@@ -100,3 +100,6 @@ Linux differences, intentional or platform-imposed:
 - Terminal text: Indic clusters are compressed to the cell grid and emoji are monochrome.
 - Default UI zoom: the Windows reference was captured at 120 %; Linux starts at 100 % except on
   very wide screens (upstream `first_zoom`).
+- Appearance "System" follows the desktop's light/dark preference (XDG portal over D-Bus). With no
+  portal (minimal or remote sessions) GPUI reports light, so the paper theme opens; choose Dark
+  in the welcome or Settings to get graphite there.

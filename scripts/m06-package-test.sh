@@ -15,5 +15,5 @@ mkdir -p docs/evidence/m06/package
 args=(-v "$dist:/dist:ro" -v "$PWD/docs/evidence/m06/package:/out")
 [[ -n $up ]] && args+=(-v "$up:/up:ro")
 [[ -n $official ]] && args+=(-v "$official:/official-core:ro")
-docker run --rm --name "$name" --label rea-m06=1 "${args[@]}" -v "$PWD/scripts/m06-package-test-inner.sh:/inner.sh:ro" \
+docker run --rm --name "$name" --label rea-m06=1 -e HOST_UID="$(id -u):$(id -g)" "${args[@]}" -v "$PWD/scripts/m06-package-test-inner.sh:/inner.sh:ro" \
   ubuntu:24.04 bash /inner.sh

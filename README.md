@@ -79,6 +79,18 @@ cargo test  --locked --release   # see docs/TEST-REPORT.md for known upstream Wi
 pwsh -File packaging\windows\build-msi.ps1   # dist\HerdrREA-<version>-x64.msi
 ```
 
+## Build from source (Linux)
+
+Ubuntu 24.04 x86-64 with Rust 1.95.0, Zig 0.16.0, clang 18/libclang-18 and the X11, xkbcommon,
+Wayland, Vulkan, fontconfig and freetype dev packages
+([docs/LINUX-BUILD-REQUIREMENTS.md](docs/LINUX-BUILD-REQUIREMENTS.md)):
+
+```sh
+git submodule update --init --recursive
+bash scripts/build-linux.sh        # locked build into target/linux, nothing installed
+bash scripts/test-linux.sh         # isolated home, XDG folders and core session
+```
+
 ## Documentation
 
 [Reference audit](docs/REFERENCE-AUDIT.md) · [Architecture](docs/ARCHITECTURE.md) ·
@@ -86,6 +98,9 @@ pwsh -File packaging\windows\build-msi.ps1   # dist\HerdrREA-<version>-x64.msi
 [Roadmap](docs/MASTER-ROADMAP.md) · [Milestone 01 plan](docs/MILESTONE-01-PLAN.md) ·
 [Development log](docs/DEVELOPMENT-LOG.md) · [Security](docs/SECURITY.md) ·
 [Test report](docs/TEST-REPORT.md) · [Release](docs/RELEASE.md) ·
+Linux (M06): [install](docs/LINUX-INSTALLATION.md), [troubleshooting](docs/LINUX-TROUBLESHOOTING.md),
+[cross-platform](docs/CROSS-PLATFORM-COMPATIBILITY.md), [test report](docs/MILESTONE-06-TEST-REPORT.md),
+[security review](docs/MILESTONE-06-SECURITY-REVIEW.md), [handoff](docs/MILESTONE-06-HANDOFF.md) ·
 Upstream docs: [README](docs/UPSTREAM-README.md), [mods](docs/mods.md), [commands](docs/commands.md).
 
 ## License

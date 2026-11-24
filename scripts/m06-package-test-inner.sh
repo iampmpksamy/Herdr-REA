@@ -81,5 +81,7 @@ as "export DISPLAY=:9 HERDR_APP_HOME=\$HOME/portable-home; nohup ~/apps/*/herdr-
 for _ in $(seq 100); do as "DISPLAY=:9 HERDR_APP_HOME=\$HOME/portable-home ~/apps/*/herdr-rea status" >/dev/null 2>&1 && break; sleep 0.2; done
 check "portable app starts" as "DISPLAY=:9 HERDR_APP_HOME=\$HOME/portable-home ~/apps/*/herdr-rea status"
 check "portable app uses its own bundled core" sh -c 'ps -u tester -o args= | grep -q "/home/tester/apps/.*/core/herdr-core serve"'
+# Files written to the host evidence folder belong to the person, not root.
+[[ -n ${HOST_UID:-} ]] && chown -R "$HOST_UID" /out 2>/dev/null
 echo "== $pass pass, $fail fail"
 exit $fail

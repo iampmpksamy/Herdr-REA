@@ -150,3 +150,23 @@ msiexec /i dist\HerdrREA-0.1.17-x64.msi /qn /l*v …        # exit 0 (install, u
   wl-copy/xclip path, the `"C:\\"` root hack, and wl-clipboard/xclip from the .deb Recommends.
   `herdr-app check` on the Files mod PASS; Linux Python tests 7 PASS/2 SKIP; live click untested.
 - Phase E written up: docs/LINUX-PRODUCT-IDENTITY.md. Single XDG config home retained; no migration.
+
+## 2026-11-24 — M06 native Linux session (Claude Code, Ubuntu 24.04.5 host)
+
+- Environment: a native Ubuntu 24.04.5 host (not WSL), headless; approved apt packages for
+  clang-18/libclang, xkbcommon-x11/Vulkan dev, Weston, xdotool, ImageMagick, zsh, fish, vim.
+  Native ext4 clone of the local repository; NTFS working copy left untouched (CRLF-only diff).
+- Built natively (locked, 11m28s). First Linux test run found a Windows-import regression: 16
+  executable bits dropped (fixed). Final Rust 567 pass / 5 known headless layout fails / 2 ignored.
+- Fixed and verified: remote Files symlink-folder escape (High), control socket loose before
+  chmod, rename/move on NTFS-FUSE (EINVAL), Wayland window overflowing small screens, "Windows"
+  wording on Linux; tests no longer start the person's own core. Windows behavior unchanged.
+- Verified live: terminal 19/19 + 4 shells, X11 clipboard both ways, Files/Changes/commit/worktree
+  by real clicks, SSH with host-key/user/port/unreachable/reconnect/changed-key cases on
+  disposable containers, agents (Claude Code live turn; Codex/Antigravity blocked states, trust
+  never granted), lifetime 8/8, X11/Wayland size and scale matrix, Windows/Linux SSIM 0.963
+  layout / 0.915 full (GPUI Linux ignores the variable font's weight).
+- Packages: HerdrREA-0.6.0-linux-x86_64 .deb/.tar.gz with measured Depends; install, launch,
+  reinstall, upgrade from 0.5.0, uninstall and portable run in clean ubuntu:24.04 containers.
+- Blocked: Windows regression (no Windows host), remote CI and publication (not pushed). Details:
+  MILESTONE-06-TEST-REPORT.md, MILESTONE-06-HANDOFF.md.
