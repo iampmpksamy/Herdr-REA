@@ -1,9 +1,10 @@
 # Herdr REA — secret, sensitive-file and dependency checks.
 name: security-check
 
+# Pushes run on main only (see ci-windows.yml); feature branches through their pull request.
 on:
   push:
-    branches: [main, "feature/**"]
+    branches: [main]
   pull_request:
   schedule:
     - cron: "17 3 * * 1"
@@ -11,6 +12,10 @@ on:
 
 permissions:
   contents: read
+
+concurrency:
+  group: ${{ github.workflow }}-${{ github.ref }}
+  cancel-in-progress: true
 
 jobs:
   secrets-and-files:

@@ -3,9 +3,11 @@
 # input tests) are not run here; see docs/CI-CD-PIPELINE.md.
 name: ci-windows
 
+# Pushes run on main only: the same commit pushed to a feature branch and main ran twice.
+# Feature branches are checked through their pull request, or by hand (Run workflow).
 on:
   push:
-    branches: [main, "feature/**"]
+    branches: [main]
   pull_request:
   workflow_dispatch:
 
