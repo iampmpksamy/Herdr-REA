@@ -1,0 +1,84 @@
+# Herdr REA — build the Windows installer from an exact commit and attach it to a
+# DRAFT GitHub release. Started by hand only; a person reviews and publishes it.
+name: release-windows
+
+on:
+  workflow_dispatch:
+    inputs:
+      version:
+        description: "Version to release (must equal Cargo.toml), e.g. 0.3.0"
+        required: true
+
+permissions:
+  contents: read
+
+env:
+  RUST_TOOLCHAIN: 1.95.0
+  ZIG_VERSION: 0.16.0
+
+jobs:
+  build:
+    runs-on: windows-2022
+    timeout-minutes: 120
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          submodules: recursive
+          persist-credentials: false
+      - uses: dtolnay/rust-toolchain@683b588c487a69d01f6c6ddf40f036ff682cc2c8 # master
+        with:
+          toolchain: ${{ env.RUST_TOOLCHAIN }}
+      - uses: mlugg/setup-zig@d1434d08867e3ee9daa34448df10607b98908d29 # v2.2.1
+        with:
+          version: ${{ env.ZIG_VERSION }}
+      - name: Version matches Cargo.toml
+        shell: pwsh
+        run: |
+          $v = (Select-String Cargo.toml -Pattern '^version = "(.+)"' | Select -First 1).Matches[0].Groups[1].Value
+          if ($v -ne '${{ inputs.version }}') { throw "Cargo.toml has $v" }
+      - name: Fetch and verify herdr-core 0.1.22
+        shell: pwsh
+        run: |
+          $dir = ".tools/vendor-core/0.1.22"; New-Item -ItemType Directory -Force $dir | Out-Null
+          Invoke-WebRequest https://releases.herdr.dev/core/0.1.22/herdr-core-windows-x86_64.zip -OutFile "$dir/hc.zip"
+          if ((Get-FileHash "$dir/hc.zip" -Algorithm SHA256).Hash.ToLower() -ne '37cae9d6c522e205efcdb55a42d354285f41b8cbb4c6e60fb505b73b151966c9') { throw 'herdr-core checksum mismatch' }
+          tar -xf "$dir/hc.zip" -C $dir
+      - name: Build
+        shell: pwsh
+        run: |
+          $env:LIBCLANG_PATH = "C:\Program Files\LLVM\bin"
+          cargo build --locked --release
+      - name: Installer, checksums, manifest
+        shell: pwsh
+        run: |
+          dotnet tool restore
+          $env:ZIG = (Get-Command zig).Source
+          pwsh -NoProfile -File packaging/windows/build-msi.ps1
+      - uses: actions/upload-artifact@v4 # tag: pin to a commit after verifying it
+        with:
+          name: herdr-rea-${{ inputs.version }}-windows-x64
+          path: |
+            dist/*.msi
+            dist/*.zip
+            dist/SHA256SUMS.txt
+            dist/build-manifest.json
+            dist/release-manifest.json
+          retention-days: 30
+
+  draft-release:
+    needs: build
+    runs-on: ubuntu-24.04
+    permissions:
+      contents: write
+    steps:
+      - uses: actions/download-artifact@v4 # tag: pin to a commit after verifying it
+        with:
+          name: herdr-rea-${{ inputs.version }}-windows-x64
+          path: out
+      - name: Create a draft release (a person publishes it)
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+        run: |
+          gh release create "v${{ inputs.version }}" out/* --repo "$GITHUB_REPOSITORY" \
+            --draft --target "$GITHUB_SHA" --title "Herdr REA ${{ inputs.version }}" \
+            --notes "Unsigned Windows x64 build of Herdr REA ${{ inputs.version }}. See CHANGELOG.md and SHA256SUMS.txt. Not an official Herdr release."

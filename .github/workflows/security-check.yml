@@ -1,0 +1,46 @@
+# Herdr REA — secret, sensitive-file and dependency checks.
+name: security-check
+
+on:
+  push:
+    branches: [main, "feature/**"]
+  pull_request:
+  schedule:
+    - cron: "17 3 * * 1"
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  secrets-and-files:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          fetch-depth: 0
+          persist-credentials: false
+      - name: No secrets in any commit
+        run: |
+          if git log -p --all | grep -E -n 'BEGIN (OPENSSH|RSA|DSA|EC) PRIVATE KEY|ghp_[A-Za-z0-9]{30}|github_pat_[A-Za-z0-9_]{20}|sk-ant-[A-Za-z0-9]|AKIA[0-9A-Z]{16}|xox[bp]-[A-Za-z0-9-]{10}'; then
+            echo "::error::possible secret in history"; exit 1; fi
+      - name: No sensitive or binary deliverables tracked
+        run: |
+          if git ls-files | grep -E -i '(^|/)\.env$|id_rsa|id_ed25519|\.pem$|\.pfx$|\.p12$|known_hosts|\.xapk$|\.apk$|\.msi$|^\.tools/|^dist/|^reference/|^capture/'; then
+            echo "::error::sensitive or generated file tracked"; exit 1; fi
+      - name: Generated mod helper files stay out of defaults/
+        run: |
+          if git ls-files defaults | grep -E '(gpui-kit|herdr)\.d\.ts$|jsconfig\.json$'; then exit 1; fi
+
+  dependencies:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - name: RustSec advisories for Cargo.lock
+        run: |
+          cargo install --locked cargo-audit --version 0.21.2
+          cargo audit --file Cargo.lock || echo "::warning::cargo audit reported advisories (see log)"
