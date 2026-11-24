@@ -12,6 +12,10 @@ export XDG_STATE_HOME="$PWD/.tools/m06-xdg/state"
 export XDG_DATA_HOME="$PWD/.tools/m06-xdg/data"
 export XDG_CACHE_HOME="$PWD/.tools/m06-xdg/cache"
 export PYTHONDONTWRITEBYTECODE=1
+# Tests that start a core use only the reviewed vendored Linux core (or none), never a
+# herdr-core the person installed (~/.local/bin, /usr/local/bin): measured on a host with
+# official Herdr, where a test otherwise started the person's core for its test session.
+export HERDR_CORE_DIRS="${HERDR_CORE_DIRS:-$PWD/.tools/vendor-core-linux/0.1.22}"
 node --test scripts/delegate-plan.test.mjs 2>&1 | tee docs/evidence/m06/linux-mod-tests.log
 python3 -m unittest discover -s scripts -p 'test_linux_files.py' -v 2>&1 | tee docs/evidence/m06/linux-files-tests.log
 python3 -m unittest discover -s scripts -p 'test_linux_packaging.py' -v 2>&1 | tee docs/evidence/m06/linux-packaging-tests.log
