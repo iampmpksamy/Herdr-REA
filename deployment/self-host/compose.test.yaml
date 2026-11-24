@@ -1,0 +1,8 @@
+# Test-only override (scripts/m07-selfhost-test.sh): a host test folder mounted at the same
+# absolute path, so gateway/tests/e2e.mjs can check files from the host side.
+services:
+  gateway:
+    volumes:
+      - ${REA_TEST_WS:?}:${REA_TEST_WS:?}
+    environment:
+      REA_GW_ROOTS: ${REA_TEST_WS:?}

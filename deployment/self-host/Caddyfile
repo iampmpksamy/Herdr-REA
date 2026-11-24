@@ -1,0 +1,7 @@
+# HTTPS in front of the gateway on a private LAN. Set REA_HOSTNAME and add it to
+# REA_GW_ORIGINS as https://<hostname>; set REA_GW_COOKIE_SECURE=1.
+{$REA_HOSTNAME} {
+	tls internal
+	reverse_proxy gateway:8787
+	header -Server
+}

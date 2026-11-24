@@ -99,7 +99,14 @@ impl Auth {
             use std::os::unix::fs::PermissionsExt;
             std::fs::set_permissions(data_dir, std::fs::Permissions::from_mode(0o700)).context("data folder must be private")?;
         }
-        let conn = Connection::open(data_dir.join("gateway.db"))?;
+        let db_path = data_dir.join("gateway.db");
+        let conn = Connection::open(&db_path)?;
+        // Owner-only, like its folder (SQLite gives -wal/-shm the database file's mode).
+        #[cfg(unix)]
+        {
+            use std::os::unix::fs::PermissionsExt;
+            std::fs::set_permissions(&db_path, std::fs::Permissions::from_mode(0o600))?;
+        }
         conn.pragma_update(None, "journal_mode", "WAL")?;
         conn.pragma_update(None, "foreign_keys", "ON")?;
         migrate(&conn)?;
@@ -283,6 +290,20 @@ impl Auth {
     }
 }
 
+/// A consistent copy of gateway.db while the gateway runs (SQLite's online backup), written
+/// owner-only. Restore = stop the gateway, put the copy in place as gateway.db, start it.
+pub fn backup(data_dir: &Path, to: &Path) -> Result<()> {
+    if to.exists() {
+        bail!("{} exists; choose a new file", to.display());
+    }
+    let src = Connection::open_with_flags(data_dir.join("gateway.db"), rusqlite::OpenFlags::SQLITE_OPEN_READ_ONLY)?;
+    write_private(to, b"")?;
+    let mut dst = Connection::open(to)?;
+    let b = rusqlite::backup::Backup::new(&src, &mut dst)?;
+    b.run_to_completion(256, std::time::Duration::from_millis(10), None)?;
+    Ok(())
+}
+
 fn migrate(conn: &Connection) -> Result<()> {
     let v: i64 = conn.pragma_query_value(None, "user_version", |r| r.get(0))?;
     if v > SCHEMA_VERSION {
@@ -360,6 +381,24 @@ mod tests {
         assert_eq!(stored, 0);
         assert!(a.revoke(&s.id).unwrap());
         assert!(a.session(&token).unwrap().is_none());
+        let _ = std::fs::remove_dir_all(d);
+    }
+
+    #[test]
+    fn backup_is_a_working_copy() {
+        let d = temp("backup");
+        let a = Auth::open(&d, 3600, 600).unwrap();
+        let t = std::fs::read_to_string(a.ensure_setup_token().unwrap().unwrap()).unwrap();
+        a.setup(t.trim(), "owner", "correct horse battery").unwrap();
+        let copy = d.join("copy.db");
+        backup(&d, &copy).unwrap();
+        assert!(backup(&d, &copy).is_err(), "never overwrites");
+        let restored = d.join("restored");
+        std::fs::create_dir_all(&restored).unwrap();
+        std::fs::copy(&copy, restored.join("gateway.db")).unwrap();
+        let b = Auth::open(&restored, 3600, 600).unwrap();
+        assert!(!b.needs_setup().unwrap());
+        assert!(b.login("owner", "correct horse battery", "127.0.0.1".parse().unwrap(), "x").unwrap().is_some());
         let _ = std::fs::remove_dir_all(d);
     }
 

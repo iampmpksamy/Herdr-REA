@@ -80,11 +80,25 @@ async fn main() -> Result<()> {
         .with_env_filter(tracing_subscriber::EnvFilter::try_from_env("REA_GW_LOG").unwrap_or_else(|_| "info".into()))
         .with_target(false)
         .init();
-    if std::env::args().nth(1).as_deref() == Some("--version") {
+    let args: Vec<String> = std::env::args().skip(1).collect();
+    if args.first().map(String::as_str) == Some("--version") {
         println!("herdr-rea-gateway {}", env!("CARGO_PKG_VERSION"));
         return Ok(());
     }
     let cfg = config::Config::from_env()?;
+    match args.first().map(String::as_str) {
+        // Container health check without curl: GET /api/v1/health on the configured port.
+        Some("healthcheck") => return healthcheck(cfg.bind.port()),
+        // A consistent online copy of the database (SQLite backup API), for backup.sh.
+        Some("backup") => {
+            let to = args.get(1).context("usage: herdr-rea-gateway backup <file>")?;
+            auth::backup(&cfg.data_dir, std::path::Path::new(to))?;
+            println!("backed up to {to}");
+            return Ok(());
+        }
+        Some(other) => anyhow::bail!("unknown command {other} (commands: --version, healthcheck, backup <file>)"),
+        None => {}
+    }
     #[cfg(unix)]
     if unsafe { libc_geteuid() } == 0 && std::env::var("REA_GW_ALLOW_ROOT").as_deref() != Ok("1") {
         anyhow::bail!("refusing to run as root: run the gateway as an ordinary user (REA_GW_ALLOW_ROOT=1 overrides)");
@@ -118,6 +132,16 @@ async fn main() -> Result<()> {
         })
         .await?;
     Ok(())
+}
+
+fn healthcheck(port: u16) -> Result<()> {
+    use std::io::{Read, Write};
+    let mut s = std::net::TcpStream::connect(("127.0.0.1", port))?;
+    s.set_read_timeout(Some(std::time::Duration::from_secs(5)))?;
+    s.write_all(b"GET /api/v1/health HTTP/1.1\r\nHost: 127.0.0.1\r\nConnection: close\r\n\r\n")?;
+    let mut out = String::new();
+    s.read_to_string(&mut out)?;
+    if out.starts_with("HTTP/1.1 200") { Ok(()) } else { anyhow::bail!("unhealthy: {}", out.lines().next().unwrap_or("")) }
 }
 
 #[cfg(unix)]
