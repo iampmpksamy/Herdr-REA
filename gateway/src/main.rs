@@ -33,7 +33,7 @@ pub type AppState = Arc<State>;
 /// Restrictive by default: scripts, connections and workers from this origin only. Inline styles
 /// are allowed because Angular and xterm.js set element styles; no inline or remote script.
 const CSP: &str = "default-src 'self'; script-src 'self'; style-src 'self' 'unsafe-inline'; img-src 'self' data:; \
-font-src 'self'; connect-src 'self'; worker-src 'self'; manifest-src 'self'; object-src 'none'; base-uri 'none'; \
+font-src 'self'; connect-src 'self'; worker-src 'self'; manifest-src 'self'; object-src 'none'; base-uri 'self'; \
 frame-ancestors 'none'; form-action 'self'";
 
 async fn request_id(req: Request, next: Next) -> Response {
