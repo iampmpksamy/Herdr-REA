@@ -1,5 +1,12 @@
 # Herdr app
 
+<!-- HERDR REA M06: native Linux support is under development, not a release. -->
+Herdr REA uses its own `herdr-rea` app id, home and core session. On Linux,
+the Files panel uses Python 3 for local operations, GIO for trash (never a
+permanent-delete fallback), and xdg-open for the containing folder. Clipboard
+copy requires wl-copy on Wayland or xclip on X11 and reports an error if absent.
+Do not change or stop an installed upstream Herdr or another core session.
+
 <!-- Written by the Herdr app on every start. Edits here are overwritten. -->
 
 If `AGENTS.local.md` is in this folder, read it too: the person's own notes

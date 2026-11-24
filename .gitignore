@@ -22,3 +22,6 @@
 /docs/evidence/m03/
 /docs/evidence/m04/
 /docs/evidence/m05/
+# HERDR REA M06: generated local evidence and Python caches are never releases.
+/docs/evidence/m06/
+__pycache__/

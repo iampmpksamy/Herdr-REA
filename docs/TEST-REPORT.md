@@ -140,3 +140,10 @@ Remaining differences: Herdr REA name and icon (intentional); different local sp
 anchored under the + button (clicking + anchors it as in the reference). Sidebar width 242 px and
 panel 357 px are the person's saved sizes in the reference app; Herdr REA's default is 268/368.
 The ≥ 95 % target is met for the two states compared in the same open state.
+
+## M06 development check — 2026-11-24
+
+A fresh Windows regression run is in MILESTONE-06-TEST-REPORT.md: 514 passed, the same five known
+Windows layout failures, one ignored; all four selected integration assertions pass. New file
+and packaging guards and existing Delegate tests are recorded separately. The initial test-env
+failure and correction are retained. Linux acceptance is BLOCKED, not inferred from Windows.

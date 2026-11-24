@@ -1,5 +1,13 @@
 # Herdr REA
 
+Linux milestone status (2026-11-24): **M06 IN_PROGRESS; no verified v0.6.0 Linux release yet**.
+The native Rust/GPUI/Ghostty application is being extended from the v0.5.0 Windows baseline.
+See [M05 closure](docs/MILESTONE-05-CLOSURE-REPORT.md),
+[Linux requirements](docs/LINUX-BUILD-REQUIREMENTS.md),
+[M06 test results](docs/MILESTONE-06-TEST-REPORT.md) and the
+[advanced orchestration backlog](docs/ADVANCED-ORCHESTRATION-BACKLOG.md).
+Do not use upstream Herdr's installer to install this independent product.
+
 Herdr REA is a Windows desktop app for terminals and coding agents: keep work in **spaces**, split
 **tabs** into **panes**, see which agents need you, open your other machines over SSH, and leave
 terminals running when you close the window.
@@ -20,6 +28,15 @@ settings in `%USERPROFILE%\.config\herdr-rea` are kept.
 
 Coding agents (Claude Code, Codex, Copilot, Antigravity, Pi, OpenCode, …) are not included: install
 them yourself; Herdr REA finds the ones on each machine and starts them in a terminal.
+
+## Install (Linux: Ubuntu 24.04 x86-64)
+
+`sudo apt install ./HerdrREA-<version>-linux-x86_64.deb` installs to `/opt/herdr-rea` with a
+`herdr-rea` launcher and a menu entry; or extract the portable `.tar.gz` and run `./herdr-rea`.
+herdr-core is included. Packages are **unsigned**: check `SHA256SUMS.txt`. Settings live in
+`~/.config/herdr-rea`; an official Herdr can stay installed beside it. Details:
+[docs/LINUX-INSTALLATION.md](docs/LINUX-INSTALLATION.md),
+[docs/LINUX-TROUBLESHOOTING.md](docs/LINUX-TROUBLESHOOTING.md).
 
 ## Use
 
@@ -62,6 +79,18 @@ cargo test  --locked --release   # see docs/TEST-REPORT.md for known upstream Wi
 pwsh -File packaging\windows\build-msi.ps1   # dist\HerdrREA-<version>-x64.msi
 ```
 
+## Build from source (Linux)
+
+Ubuntu 24.04 x86-64 with Rust 1.95.0, Zig 0.16.0, clang 18/libclang-18 and the X11, xkbcommon,
+Wayland, Vulkan, fontconfig and freetype dev packages
+([docs/LINUX-BUILD-REQUIREMENTS.md](docs/LINUX-BUILD-REQUIREMENTS.md)):
+
+```sh
+git submodule update --init --recursive
+bash scripts/build-linux.sh        # locked build into target/linux, nothing installed
+bash scripts/test-linux.sh         # isolated home, XDG folders and core session
+```
+
 ## Documentation
 
 [Reference audit](docs/REFERENCE-AUDIT.md) · [Architecture](docs/ARCHITECTURE.md) ·
@@ -69,6 +98,9 @@ pwsh -File packaging\windows\build-msi.ps1   # dist\HerdrREA-<version>-x64.msi
 [Roadmap](docs/MASTER-ROADMAP.md) · [Milestone 01 plan](docs/MILESTONE-01-PLAN.md) ·
 [Development log](docs/DEVELOPMENT-LOG.md) · [Security](docs/SECURITY.md) ·
 [Test report](docs/TEST-REPORT.md) · [Release](docs/RELEASE.md) ·
+Linux (M06): [install](docs/LINUX-INSTALLATION.md), [troubleshooting](docs/LINUX-TROUBLESHOOTING.md),
+[cross-platform](docs/CROSS-PLATFORM-COMPATIBILITY.md), [test report](docs/MILESTONE-06-TEST-REPORT.md),
+[security review](docs/MILESTONE-06-SECURITY-REVIEW.md), [handoff](docs/MILESTONE-06-HANDOFF.md) ·
 Upstream docs: [README](docs/UPSTREAM-README.md), [mods](docs/mods.md), [commands](docs/commands.md).
 
 ## License

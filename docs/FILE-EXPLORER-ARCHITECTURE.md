@@ -33,7 +33,7 @@ The workspace root (space folder), the folder shown and each terminal's cwd are 
 | Move | `File/Directory.Move` (API only, no UI in M02) | refuses an existing target |
 | Delete | `Microsoft.VisualBasic.FileIO` → **Recycle Bin** | dialog names the exact path; never the space folder |
 | Reveal | `explorer.exe /select,"path"` | read-only |
-| Copy path / relative / name | `Set-Clipboard` | read-only |
+| Copy path / relative / name | GPUI `cx.write_to_clipboard` (M06: no PowerShell; same on Linux) | read-only |
 
 All requests go to one fixed PowerShell script as base64-encoded JSON in an environment variable
 (no names in the command line, so no quoting or injection). Every target is resolved with

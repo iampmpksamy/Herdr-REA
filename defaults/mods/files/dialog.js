@@ -2,7 +2,7 @@
 // opened as a dialog of this same mod with props { view: "dialog", action, root, rel, dir, on }.
 import { div } from "gpui-kit";
 import { v_flex, h_flex, InputState, Input } from "gpui-base";
-import { props, closeOverlay, theme } from "herdr";
+import { props, closeOverlay, theme, window } from "herdr";
 import { fileOp, join, parent, baseName, badName } from "./ops.js";
 import { openEditor, refreshFiles } from "./menu.js";
 
@@ -32,7 +32,7 @@ function submit(view, cx) {
   let request;
   if (p.action === "delete") request = { op: "delete", root: p.root, path: join(p.root, p.rel, p.on) };
   else {
-    const name = (view.text ?? "").trim(), bad = badName(name);
+    const name = (view.text ?? "").trim(), bad = badName(name, p.on);
     if (bad) { view.error = bad; cx.notify(); return; }
     if (p.action === "rename") {
       if (name === baseName(p.rel)) { closeOverlay(p.overlay); return; }
@@ -61,6 +61,7 @@ function submit(view, cx) {
 
 export function renderDialog(view) {
   const t = theme(), p = props() ?? {};
+  const linux = window()?.platform === "linux"; // HERDR REA M06: name the actual desktop trash.
   const target = join(p.root, p.rel, p.on);
   const button = (id, text, primary, danger, action) => h_flex().id(id).h(32).px(14).items_center().rounded(8)
     .border_1().border_color(primary ? (danger ? t.blocked : t.solid) : t.input).bg(primary ? (danger ? t.blocked : t.solid) : t.raised)
@@ -78,11 +79,11 @@ export function renderDialog(view) {
       .child(div().text_size(11).text_color(t.dim).child("Esc")))
     .child(div().text_size(11.5).text_color(t.dim).truncate().child(p.action === "delete" || p.action === "rename" ? where : `In ${where}`))
     .when(p.action === "delete", (el) => el.child(div().text_size(12.5).text_color(t.muted).child(
-      p.on ? `${p.dir ? "This folder and everything in it go" : "This file goes"} to the trash on ${p.on} (~/.local/share/Trash). You can restore it from there.` : p.dir ? "This folder and everything in it go to the Recycle Bin. You can restore them from there." : "This file goes to the Recycle Bin. You can restore it from there.")))
+      p.on ? `${p.dir ? "This folder and everything in it go" : "This file goes"} to the trash on ${p.on} (~/.local/share/Trash). You can restore it from there.` : linux ? "Move to this desktop's Trash. No permanent-delete fallback is used." : p.dir ? "This folder and everything in it go to the Recycle Bin. You can restore them from there." : "This file goes to the Recycle Bin. You can restore it from there.")))
     .when(p.action !== "delete", (el) => el.child(Input.new(view.input).h(36).px(10).rounded(9).border_1().border_color(view.error ? t.blocked : t.accent).bg(t.background).text_size(12.8).text_color(t.foreground)))
     .when(Boolean(view.error), (el) => el.child(div().text_size(12).text_color(t.blocked).child(view.error)))
     .child(div().flex_1())
     .child(h_flex().gap(8).justify_end()
       .child(button("fd-cancel", "Cancel", false, false, () => closeOverlay(p.overlay)))
-      .child(button("fd-ok", p.action === "delete" ? (p.on ? "Move to trash" : "Move to Recycle Bin") : p.action === "rename" ? "Rename" : "Create", true, p.action === "delete", (cx) => submit(view, cx))));
+      .child(button("fd-ok", p.action === "delete" ? (p.on || linux ? "Move to trash" : "Move to Recycle Bin") : p.action === "rename" ? "Rename" : "Create", true, p.action === "delete", (cx) => submit(view, cx))));
 }

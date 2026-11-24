@@ -28,3 +28,12 @@ is marked `HERDR REA` in the code. In summary:
 
 "Herdr" is the name of the upstream project; it is used here only to describe
 where this software comes from.
+
+## M06 source preparation (not a Linux release)
+
+Herdr REA additionally modifies the Files mod for local Linux operations and
+platform-specific labels, secures Unix viewer IPC permissions, and adds its own
+Linux build/test/package tooling and Ubuntu CI definition. These changes are
+marked HERDR REA in source and documented in docs/MILESTONE-06-DEVELOPER-REPORT.md.
+The original native stack and herdr-core protocol remain in use. Linux build,
+runtime and installer acceptance are still blocked; no v0.6.0 release is claimed.

@@ -1,5 +1,11 @@
 # herdr-app: drive the person's window
 
+<!-- HERDR REA M06 -->
+The packaged Linux executable is `herdr-rea`; its commands use the same syntax
+as `herdr-app` below. Keep `HERDR_APP_HOME` and `HC_SESSION` explicit in tests.
+The Linux edition is not release-verified yet. Closing a viewer never authorizes
+stopping a core or replaying a lost program.
+
 Herdr shows spaces, tabs and panes. herdr-core (`hc`) runs their terminals
 and keeps them alive when the window closes. Use `herdr-app` only to change
 what the person sees. For starting, reading, messaging, waiting on or cleaning

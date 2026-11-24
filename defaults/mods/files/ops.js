@@ -7,6 +7,7 @@
 // Other machines (M03): a fixed sh script run through herdr-core (REMOTE below);
 // see docs/REMOTE-FILES-ARCHITECTURE.md.
 import { exec, window } from "herdr";
+import { LINUX_SCRIPT } from "./linux.js"; // HERDR REA M06
 
 const SCRIPT = String.raw`
 $ErrorActionPreference = 'Stop'
@@ -77,7 +78,6 @@ switch ($a.op) {
     $p = Inside $a.path
     Start-Process explorer.exe -ArgumentList ('/select,"' + $p + '"'); Reply @{ path = $p }
   }
-  'clipboard' { Set-Clipboard -Value ([string]$a.text); Reply @{ ok = $true } }
   default { throw "unknown operation $($a.op)" }
 }
 `;
@@ -110,9 +110,15 @@ export const REMOTE = String.raw`
 set -eu
 op=$1; root=\${2%/}; p=\${3-}; to=\${4-}; url=\${5:-$p}
 die() { printf '%s\n' "$*" >&2; exit 3; }
+proot=$(cd -P -- "$root" 2>/dev/null && pwd -P) || die "the space folder $root is missing"
 inside() {
   case "$1" in "$root"|"$root"/*) ;; *) die "refused: $1 is outside $root" ;; esac
   case "/$1/" in */../*|*/./*) die "refused: $1 has . or .. in it" ;; esac
+  # HERDR REA M06: the resolved parent must also be in the space folder, so a linked
+  # folder inside it cannot carry an operation outside (same rule as local Linux).
+  [ "$1" = "$root" ] && return 0
+  d=$(cd -P -- "\${1%/*}" 2>/dev/null && pwd -P) || die "the folder for \${1##*/} no longer exists"
+  case "$d" in "$proot"|"$proot"/*) ;; *) die "refused: \${1##*/} is in a linked folder outside $root" ;; esac
 }
 inside "$p"
 case "$op" in
@@ -128,7 +134,7 @@ case "$op" in
     dir=\${p%/*}; name=\${p##*/}; base=$name; ext=
     if [ ! -d "$p" ]; then case "$name" in ?*.*) base=\${name%.*}; ext=.\${name##*.} ;; esac; fi
     n=1; while :; do if [ $n -eq 1 ]; then s=" copy"; else s=" copy $n"; fi; to="$dir/$base$s$ext"; [ -e "$to" ] || [ -L "$to" ] || break; n=$((n+1)); done
-    inside "$to"; cp -R -p -- "$p" "$to"; printf '%s\n' "$to" ;;
+    inside "$to"; cp -R -P -p -- "$p" "$to"; printf '%s\n' "$to" ;;
   delete)
     [ "$p" = "$root" ] && die "refused: the space folder itself"
     [ -e "$p" ] || [ -L "$p" ] || die "it no longer exists"
@@ -146,7 +152,7 @@ esac
 
 /** Can this machine's files be changed from here? This Windows computer, or another machine. */
 export function canChange(on) {
-  return Boolean(on) || window()?.platform === "windows";
+  return Boolean(on) || ["windows", "linux"].includes(window()?.platform);
 }
 
 async function remoteOp(request) {
@@ -167,7 +173,13 @@ async function remoteOp(request) {
 /** Runs one operation; resolves with its reply object or rejects with a readable message. */
 export async function fileOp(request) {
   if (request.on) return remoteOp(request);
-  if (window()?.platform !== "windows") throw new Error("Changing files here isn't available yet (this computer on Windows only)");
+  // HERDR REA M06: local Linux uses an argument vector, with no shell interpolation.
+  if (window()?.platform === "linux") {
+    const r = await exec("python3", ["-c", LINUX_SCRIPT, JSON.stringify(request)], { timeout: 60000 });
+    if (r.code !== 0) throw new Error((r.stderr || r.stdout || "File operation failed (Python 3 is required)").trim());
+    return JSON.parse(r.stdout.trim());
+  }
+  if (window()?.platform !== "windows") throw new Error("Changing files here isn't available yet (this computer on Windows or Linux only)");
   // The request rides in an environment variable set by the script's own first line,
   // so it is data, never parsed as PowerShell.
   const payload = b64(JSON.stringify(request));
@@ -179,9 +191,10 @@ export async function fileOp(request) {
   try { return JSON.parse(r.stdout.trim() || "{}"); } catch { return {}; }
 }
 
-/** Copies text to the system clipboard (this computer). */
-export function copyText(text) {
-  return fileOp({ op: "clipboard", root: "C:\\", text });
+/** Copies text to this computer's clipboard. HERDR REA M06: GPUI's own clipboard
+ *  (Windows, X11, Wayland), with no helper program or shell. */
+export function copyText(text, cx) {
+  cx.write_to_clipboard(String(text));
 }
 
 /** Joins a space folder and a relative path the way the folder's machine writes paths. */
@@ -201,8 +214,13 @@ export function baseName(rel) {
 }
 
 /** A name a person typed: one path segment, no reserved characters or names. */
-export function badName(name) {
+export function badName(name, on) {
   if (!name || !name.trim()) return "Type a name";
+  // HERDR REA M06: Linux and the POSIX remote backend allow Windows-reserved names.
+  if (on || window()?.platform === "linux") {
+    if (/[\/\u0000-\u001f]/.test(name) || name === "." || name === "..") return "Use one file name without / or control characters";
+    return null;
+  }
   if (/[\\/:*?"<>|\u0000-\u001f]/.test(name)) return "A name can't contain \\ / : * ? \" < > |";
   if (name === "." || name === "..") return "Not a valid name";
   if (/[. ]$/.test(name)) return "Windows names can't end with a dot or a space";

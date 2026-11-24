@@ -1,5 +1,9 @@
 # Herdr REA — architecture (Milestone 01)
 
+M06 supplement: [CROSS-PLATFORM-ARCHITECTURE.md](CROSS-PLATFORM-ARCHITECTURE.md) and
+[LINUX-PLATFORM-ABSTRACTIONS.md](LINUX-PLATFORM-ABSTRACTIONS.md). Native stack and protocol
+are retained. Linux source changes are under development; a successful Linux build is not claimed.
+
 ## Decision
 
 **Native Rust + GPUI, built from the Apache-2.0 herdr-app source, with herdr-core as the runtime.**
@@ -113,3 +117,16 @@ test mock; the app core was not grown (upstream AGENTS.md: features belong in mo
 - `defaults/mods/files/ops.js` `REMOTE`: one POSIX script for operations on other machines.
 - `defaults/frame/settings/main.js`: `diagnose()` (Machines) and `checkReleases()` (Updates).
 - Big picture across clients: [CLIENT-ARCHITECTURE.md](CLIENT-ARCHITECTURE.md), [CROSS-PLATFORM-PROTOCOL.md](CROSS-PLATFORM-PROTOCOL.md), [SSH-ARCHITECTURE.md](SSH-ARCHITECTURE.md).
+
+## Milestone 06: Linux (0.6.0)
+
+Same architecture on Linux; no second framework or SSH stack. Processes: `herdr-rea` (GPUI
+window, X11 via xcb or Wayland, Vulkan through wgpu with an llvmpipe fallback) → bundled
+`core/herdr-core` (Unix PTYs, session `herdr-rea`, sockets in `$XDG_RUNTIME_DIR/herdr-core/`,
+state in `~/.local/state/herdr-core/herdr-rea/`) → remote cores over the system OpenSSH client.
+Programs started with an argv run as `bash -ic '"$@"; exec "$0" -i'` so a shell remains after
+them. Linux-specific code is limited to: the local Files backend (`defaults/mods/files/linux.js`,
+Python 3 + GIO), the private control-socket bind (`src/control.rs`), first-window fitting on
+Wayland (`src/place.rs`), wording (`src/rea_lost.rs`, Settings → About) and packaging
+(`scripts/package-linux.py`). The platform map is in
+[CROSS-PLATFORM-COMPATIBILITY.md](CROSS-PLATFORM-COMPATIBILITY.md).

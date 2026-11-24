@@ -205,6 +205,10 @@ fn main() {
             if let Err(e) = cx.text_system().add_fonts(fonts) {
                 tracing::warn!("bundled fonts not loaded: {e:#}");
             }
+            #[cfg(target_os = "linux")]
+            if let Err(e) = cx.text_system().add_fonts(settings::LINUX_STATIC_WEIGHTS.iter().map(|f| std::borrow::Cow::Borrowed(*f)).collect()) {
+                tracing::warn!("Geist weights not loaded: {e:#}");
+            }
             settings::note_fonts(cx.text_system().all_font_names());
             settings::load_home_fonts(cx);
             mods::init(cx);
@@ -270,7 +274,11 @@ pub fn open_main(core: std::sync::Arc<hc::Core>, requests: async_channel::Receiv
                 app_id: Some(std::env::var("HERDR_APP_ID").ok().filter(|s| !s.is_empty()).unwrap_or_else(|| rea::APP_ID.into())),
                 ..Default::default()
             };
-            cx.open_window(options, |window, cx| cx.new(|cx| window::AppWindow::new(core, requests, window, cx)))
-                .expect("cannot open the Herdr REA window");
+            cx.open_window(options, |window, cx| {
+                #[cfg(target_os = "linux")]
+                place::fit_once_screens_known(window, cx);
+                cx.new(|cx| window::AppWindow::new(core, requests, window, cx))
+            })
+            .expect("cannot open the Herdr REA window");
             cx.activate(true);
 }

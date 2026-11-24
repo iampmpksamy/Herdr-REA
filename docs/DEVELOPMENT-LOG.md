@@ -114,3 +114,59 @@ msiexec /i dist\HerdrREA-0.1.17-x64.msi /qn /l*v …        # exit 0 (install, u
 - Tests in an isolated session against `/tmp` fixtures on the test server; incidents and leftovers listed in MILESTONE-03-TEST-REPORT §7.
 - Android XAPK static audit (7 docs under `docs/android/`); dynamic analysis blocked.
 - Blocked: push/publish (approval), Project/Wiki (`gh`), uninstall, DPI, reboot, live reconnect, remote fixture cleanup (delete outside the project).
+
+## 2026-11-24 — M06 native Linux preparation
+
+- Verified clean main bd9c4c1, local history/refs, repository connectivity and existing v0.5.0
+  MSI/ZIP hashes; created feature/m06-linux-desktop. Reference tree left unchanged.
+- Reconciled cumulative log with M04/M05 reports. Recorded open M05 reboot/sign-out, uninstall,
+  DPI, SSH reconnect, signing and remote-verification gates; retained five Windows test failures.
+- WSL list/status both returned E_ACCESSDENIED; no Docker/QEMU command or authorized Ubuntu host
+  available. GitHub CLI proxy and connector HTTP 404 prevent live release/CI/Project verification.
+- Implemented Linux local Files backend, platform naming and Unix control-socket owner permissions;
+  preserved GPUI/Ghostty, Windows backend, core/SSH protocol and persistent session ownership.
+- Added locked Linux environment/build/test scripts, prepared Ubuntu CI and independent
+  ELF/checksum/version/license-validated .deb/portable packaging. No Linux package built.
+- Added original-M04 advanced orchestration backlog (18 IDs), architecture/environment/build
+  requirements, M05 closure and M06 evidence reports. GitHub Project sync remains blocked.
+- Tests: identity 1 PASS; corrected Windows suite 514 PASS/5 known FAIL/1 IGNORE; selected
+  integration 4 PASS/1 IGNORE; Delegate 9 PASS; filesystem 3 PASS/2 native-Linux SKIP; package
+  guards 4 PASS. Initial fixture-path/Node worker/temporary-folder failures are preserved.
+- rebuild_check again compares GitHub website pages (16%); NOT_APPLICABLE to the native app.
+  No Linux visual measurement, reboot, sign-out, uninstall or production network test performed.
+- Final build/mod-check and source revision are recorded in MILESTONE-06-DEVELOPER-REPORT.md.
+- Next: accessible isolated Ubuntu 24.04, reviewed Linux core, clean build, real desktop/runtime/
+  SSH/package/DPI acceptance. No v0.6.0 completion claim, push, tag or publication.
+
+## 2026-11-24 — M06 continued (Claude Code), Linux setup postponed
+
+- WSL now reachable: distro `Ubuntu` = 24.04.4 LTS, WSL2, 16 cores, 15 GiB, WSLg (X11 + Wayland),
+  Mesa Vulkan; no compilers/dev libraries and sudo needs a password. The person chose to postpone
+  provisioning it; Linux build/runtime gates stay BLOCKED.
+- Review of 9ccb994 Linux code: control socket tests correctly `cfg(unix)`; desktop file name
+  matches the Wayland app_id; packager finds the bundled core through the `/usr/bin` symlink.
+- Files "Copy path/relative path/name" now uses GPUI `cx.write_to_clipboard` on every OS (as
+  machine-add, spaces and toast already do): removes PowerShell `Set-Clipboard`, the Linux
+  wl-copy/xclip path, the `"C:\\"` root hack, and wl-clipboard/xclip from the .deb Recommends.
+  `herdr-app check` on the Files mod PASS; Linux Python tests 7 PASS/2 SKIP; live click untested.
+- Phase E written up: docs/LINUX-PRODUCT-IDENTITY.md. Single XDG config home retained; no migration.
+
+## 2026-11-24 — M06 native Linux session (Claude Code, Ubuntu 24.04.5 host)
+
+- Environment: a native Ubuntu 24.04.5 host (not WSL), headless; approved apt packages for
+  clang-18/libclang, xkbcommon-x11/Vulkan dev, Weston, xdotool, ImageMagick, zsh, fish, vim.
+  Native ext4 clone of the local repository; NTFS working copy left untouched (CRLF-only diff).
+- Built natively (locked, 11m28s). First Linux test run found a Windows-import regression: 16
+  executable bits dropped (fixed). Final Rust 567 pass / 5 known headless layout fails / 2 ignored.
+- Fixed and verified: remote Files symlink-folder escape (High), control socket loose before
+  chmod, rename/move on NTFS-FUSE (EINVAL), Wayland window overflowing small screens, "Windows"
+  wording on Linux; tests no longer start the person's own core. Windows behavior unchanged.
+- Verified live: terminal 19/19 + 4 shells, X11 clipboard both ways, Files/Changes/commit/worktree
+  by real clicks, SSH with host-key/user/port/unreachable/reconnect/changed-key cases on
+  disposable containers, agents (Claude Code live turn; Codex/Antigravity blocked states, trust
+  never granted), lifetime 8/8, X11/Wayland size and scale matrix, Windows/Linux SSIM 0.963
+  layout / 0.915 full (GPUI Linux ignores the variable font's weight).
+- Packages: HerdrREA-0.6.0-linux-x86_64 .deb/.tar.gz with measured Depends; install, launch,
+  reinstall, upgrade from 0.5.0, uninstall and portable run in clean ubuntu:24.04 containers.
+- Blocked: Windows regression (no Windows host), remote CI and publication (not pushed). Details:
+  MILESTONE-06-TEST-REPORT.md, MILESTONE-06-HANDOFF.md.

@@ -55,11 +55,12 @@ fn uuid(d: &dyn gpui::PlatformDisplay) -> Option<String> {
 /// place itself, and X11 window managers shift it by their frame each time).
 pub fn initial(cx: &App) -> (WindowBounds, Option<DisplayId>) {
     let Some(p) = NOW.with(|n| n.borrow().clone()) else {
-        return (WindowBounds::Windowed(Bounds::centered(None, size(px(FIRST.0), px(FIRST.1)), cx)), None);
+        let (w, h) = fit(FIRST.0, FIRST.1, screen_size(None, cx));
+        return (WindowBounds::Windowed(Bounds::centered(None, size(px(w), px(h)), cx)), None);
     };
     let [x, y, w, h] = p.bounds;
-    let (w, h) = (w.max(480.0), h.max(320.0));
     let display = p.display.as_deref().and_then(|want| cx.displays().into_iter().find(|d| uuid(d.as_ref()).as_deref() == Some(want)));
+    let (w, h) = fit(w.max(480.0), h.max(320.0), screen_size(display.as_deref(), cx));
     let at = point(px(x), px(y));
     let bounds = match &display {
         Some(d) if !cfg!(target_os = "linux") && d.bounds().contains(&at) => Bounds::new(at, size(px(w), px(h))),
@@ -71,6 +72,62 @@ pub fn initial(cx: &App) -> (WindowBounds, Option<DisplayId>) {
         State::Fullscreen => WindowBounds::Fullscreen(bounds),
     };
     (wb, display.map(|d| d.id()))
+}
+
+/// HERDR REA M06: the screen the window opens on: the remembered display, else the
+/// primary one, else the first. Wayland has no primary display (GPUI returns None),
+/// so without the fallback nothing limited the size there.
+fn screen_size(display: Option<&dyn gpui::PlatformDisplay>, cx: &App) -> Option<(f32, f32)> {
+    let size = |d: &dyn gpui::PlatformDisplay| (f32::from(d.bounds().size.width), f32::from(d.bounds().size.height));
+    display.map(size)
+        .or_else(|| cx.primary_display().map(|d| size(d.as_ref())))
+        .or_else(|| cx.displays().first().map(|d| size(d.as_ref())))
+}
+
+/// HERDR REA M06 (Linux): a window no larger than its screen, leaving room for the panels and
+/// docks the app cannot see (a 1366x768 laptop on Wayland otherwise hid the status bar
+/// and Settings below the screen's edge).
+fn fit(w: f32, h: f32, screen: Option<(f32, f32)>) -> (f32, f32) {
+    // Linux only: Windows and macOS already keep the window on screen; their behavior is
+    // unchanged (and cannot be re-checked from a Linux machine).
+    if !cfg!(target_os = "linux") {
+        return (w, h);
+    }
+    match screen {
+        Some((sw, sh)) if sw > 0.0 && sh > 0.0 => (w.min((sw * 0.95).floor()), h.min((sh * 0.9).floor())),
+        _ => (w, h),
+    }
+}
+
+/// HERDR REA M06: Wayland reports its screens (wl_output sizes) only after the window
+/// has opened, so `initial` cannot fit it there. Once a screen is known, shrink a
+/// windowed window that is larger than it. Never grows a window or touches a maximized
+/// or full-screen one; gives up after two seconds.
+#[cfg(target_os = "linux")]
+pub fn fit_once_screens_known(window: &Window, cx: &App) {
+    window
+        .spawn(cx, async move |cx| {
+            for _ in 0..20 {
+                cx.background_executor().timer(Duration::from_millis(100)).await;
+                let done = cx.update(|window, cx| {
+                    if window.is_maximized() || window.is_fullscreen() {
+                        return true;
+                    }
+                    let Some(screen) = screen_size(window.display(cx).as_deref(), cx) else { return false };
+                    let now = window.bounds().size;
+                    let (w, h) = (f32::from(now.width), f32::from(now.height));
+                    let (fw, fh) = fit(w, h, Some(screen));
+                    if (fw, fh) != (w, h) {
+                        window.resize(size(px(fw), px(fh)));
+                    }
+                    true
+                });
+                if done.unwrap_or(true) {
+                    break;
+                }
+            }
+        })
+        .detach();
 }
 
 /// Notes where the window is now; the place to write if it changed.
@@ -119,5 +176,22 @@ pub fn save(window: &Window, cx: &App) {
     note(window, cx);
     if let Some(p) = NOW.with(|n| n.borrow().clone()) {
         write(&p);
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use super::fit;
+
+    #[cfg(target_os = "linux")]
+    #[test]
+    fn the_window_fits_small_screens_and_keeps_its_size_on_large_ones() {
+        // 1366x768 laptop: room left for a top panel and the status bar stays visible.
+        assert_eq!(fit(1280.0, 820.0, Some((1366.0, 768.0))), (1280.0, 691.0));
+        assert_eq!(fit(1280.0, 820.0, Some((1920.0, 1080.0))), (1280.0, 820.0));
+        assert_eq!(fit(1280.0, 820.0, Some((1024.0, 600.0))), (972.0, 540.0));
+        // Unknown screen (no displays reported yet): unchanged.
+        assert_eq!(fit(1280.0, 820.0, None), (1280.0, 820.0));
+        assert_eq!(fit(1280.0, 820.0, Some((0.0, 0.0))), (1280.0, 820.0));
     }
 }

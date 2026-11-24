@@ -183,7 +183,9 @@ pub fn notice(lost: &[Lost], place: impl Fn(&str) -> Option<String>) -> (String,
     let first = lost.first().and_then(|l| l.reason.as_deref());
     let why = match first.filter(|r| lost.iter().all(|l| l.reason.as_deref() == Some(*r))) {
         Some("server_stop") => "herdr-core was stopped",
-        Some("host_shutdown") => "Windows ended the session (signing out, restarting or shutting down)",
+        // HERDR REA M06: name the OS that actually ended it.
+        Some("host_shutdown") if cfg!(windows) => "Windows ended the session (signing out, restarting or shutting down)",
+        Some("host_shutdown") => "the computer ended the session (logging out, restarting or shutting down)",
         Some("holder_lost") => "the process holding it ended unexpectedly",
         Some("signaled") => "it was killed by a signal",
         Some("stopped_by_restart") => "herdr-core restarted and nothing ran it any more",
@@ -223,7 +225,13 @@ mod tests {
         let b = Lost { address: "t2".into(), name: "b".into(), agent: false, reason: None };
         assert!(notice(&[a.clone(), b], |_| None).1.contains("a reboot, signing out, or the core being stopped"));
         let w = Lost { reason: Some("host_shutdown".into()), ..a };
-        assert!(notice(&[w], |_| None).1.contains("Windows ended the session"));
+        let body = notice(&[w], |_| None).1;
+        if cfg!(windows) {
+            assert!(body.contains("Windows ended the session"));
+        } else {
+            // HERDR REA M06: never "Windows" on Linux.
+            assert!(body.contains("the computer ended the session") && !body.contains("Windows"), "{body}");
+        }
     }
     const PING: &[&str] = &["pwsh.exe", "-NoExit", "-Command", "& 'ping' '-t' '127.0.0.1'"];
     const CLAUDE: &[&str] = &["pwsh.exe", "-NoExit", "-Command", "& 'claude' 'task'"];

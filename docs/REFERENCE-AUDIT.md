@@ -60,3 +60,14 @@ Confidence: **O** observed in reference, **S** confirmed in upstream source, **R
 - Terminal cwd vs workspace root: the reference shows a terminal in `/etc/cloudflared/...` while Files
   shows `self-host`. The source confirms Files follows the space's first terminal / folder, not every
   terminal's cwd. Herdr REA keeps that rule.
+
+## M06 reference reconciliation — 2026-11-24
+
+The canonical reference directory remains read-only. The existing M01/M02 native screenshot and
+video audit is retained as historical evidence. Reference source pins were read again; the
+reference herdr-app clone is e7c0296, whereas REA contains the documented M05 integration of
+2d1464e. No reference executable, APK or installer was run in this session.
+Craft Anything's capture is a GitHub repository website and its login/platform/marketing pages.
+The current rebuild_check again measures that website (16% alike); it is NOT_APPLICABLE to the
+explicit native Linux product request. Recreating GitHub would violate the requested architecture.
+No Linux screenshot or new visual parity score exists. See MILESTONE-06-TEST-REPORT.md.

@@ -1,0 +1,64 @@
+# HERDR REA M06: Ubuntu 24.04 build, tests and packages. Not run until a reviewed push/PR.
+name: ci-linux
+on:
+  push:
+    branches: [main]
+  pull_request:
+  workflow_dispatch:
+permissions:
+  contents: read
+concurrency:
+  group: ${{ github.workflow }}-${{ github.ref }}
+  cancel-in-progress: true
+jobs:
+  ubuntu:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 90
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
+        with:
+          submodules: recursive
+          persist-credentials: false
+      - uses: dtolnay/rust-toolchain@683b588c487a69d01f6c6ddf40f036ff682cc2c8
+        with:
+          toolchain: 1.95.0
+      - uses: mlugg/setup-zig@d1434d08867e3ee9daa34448df10607b98908d29
+        with:
+          version: 0.16.0
+      - name: Ubuntu native build libraries (disposable runner only)
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y --no-install-recommends build-essential pkg-config clang-18 libclang-18-dev \
+            libxcb1-dev libxkbcommon-dev libxkbcommon-x11-dev libwayland-dev \
+            libvulkan-dev mesa-vulkan-drivers libfontconfig-dev libfreetype-dev python3
+      - name: Fetch and verify Linux herdr-core 0.1.22
+        # Same release origin and manifest as the Windows core (manifest.json lists both;
+        # its Windows hash equals the one pinned since M02). Unsigned: checksums only.
+        run: |
+          dir=.tools/vendor-core-linux; mkdir -p "$dir/0.1.22"
+          curl -fsSL --retry 3 -o "$dir/core.tar.gz" https://releases.herdr.dev/core/0.1.22/herdr-core-linux-x86_64.tar.gz
+          echo "3054ec3992ce80c5715d721caa9dcefa6056721d15dc113f4750afce763ba5df  $dir/core.tar.gz" | sha256sum -c
+          tar -xzf "$dir/core.tar.gz" -C "$dir/0.1.22" --no-same-owner
+          echo "b8a6ed378e1c8be04452aa23cf12ddec87f1479627d6b4f9ed7ab65abe8f619f  $dir/0.1.22/herdr-core" | sha256sum -c
+      - name: Locked native build
+        env:
+          LIBCLANG_PATH: /usr/lib/llvm-18/lib
+        run: bash scripts/build-linux.sh
+      - name: Headless regression tests (no Windows failure allow-list)
+        env:
+          LIBCLANG_PATH: /usr/lib/llvm-18/lib
+        run: bash scripts/test-linux.sh
+      # Packages are built even when tests fail (the job stays red), so they can be inspected.
+      # Unsigned, uploaded as a workflow artifact only: nothing is installed or published.
+      - name: Linux packages (.deb, portable tar.gz, manifest, SHA256SUMS.txt)
+        if: ${{ !cancelled() }}
+        run: |
+          python3 scripts/package-linux.py --core-dir .tools/vendor-core-linux/0.1.22 \
+            --core-sha256 b8a6ed378e1c8be04452aa23cf12ddec87f1479627d6b4f9ed7ab65abe8f619f --output dist/linux
+          cd dist/linux && sha256sum -c SHA256SUMS.txt && dpkg-deb --info ./*.deb && dpkg-deb --contents ./*.deb > /dev/null
+      - uses: actions/upload-artifact@v4 # tag: pin to a commit after verifying it
+        if: ${{ !cancelled() }}
+        with:
+          name: herdr-rea-linux-x86_64
+          path: dist/linux/
+          if-no-files-found: error
