@@ -72,7 +72,7 @@ fn raise_running_at(path: &std::path::Path) -> bool {
 /// The client side; returns the process exit code.
 pub fn client(args: &[String]) -> i32 {
     if args == ["commands"] {
-        println!("{}", serde_json::to_string_pretty(&crate::commands::listing()).unwrap());
+        crate::quiet_print(&format!("{}\n", serde_json::to_string_pretty(&crate::commands::listing()).unwrap()));
         return 0;
     }
     let cmd = match args {
@@ -100,7 +100,7 @@ pub fn client(args: &[String]) -> i32 {
         Ok(s) => s,
         Err(_) if args.first().is_some_and(|v| v == "feedback") => {
             let body = crate::feedback::draft(&args[1], "", 0, "agent", "other");
-            println!("{}", serde_json::to_string_pretty(&body).unwrap_or_default());
+            crate::quiet_print(&format!("{}\n", serde_json::to_string_pretty(&body).unwrap_or_default()));
             eprintln!("Herdr must be open to review and send this feedback. Nothing was sent; core version and layout will reflect the open window.");
             return 1;
         }
@@ -119,9 +119,10 @@ pub fn client(args: &[String]) -> i32 {
         let Some(path) = reply.get("path").and_then(Value::as_str) else {
             return fail("the window returned no screenshot path");
         };
-        println!("{path}");
+        crate::quiet_print(&format!("{path}\n"));
     } else {
-        println!("{}", serde_json::to_string_pretty(&reply).unwrap_or_default());
+        // HERDR REA (M05): a reader that has gone (a closed pipe) is not a crash.
+        crate::quiet_print(&format!("{}\n", serde_json::to_string_pretty(&reply).unwrap_or_default()));
     }
     if reply.get("error").is_some() { 1 } else { 0 }
 }

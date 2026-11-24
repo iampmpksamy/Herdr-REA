@@ -27,6 +27,7 @@ mod mod_files;
 mod process_cwd;
 mod programs;
 mod rea;
+mod rea_lost;
 mod remote_shell;
 mod settings;
 mod setup;

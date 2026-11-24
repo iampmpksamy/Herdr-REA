@@ -448,6 +448,8 @@ pub struct AppWindow {
     /// Core's terminal records by address.
     live: HashMap<String, Value>,
     listed_once: bool,
+    /// HERDR REA (M05): what each terminal ran, to report programs a core restart replaced.
+    lost_ledger: crate::rea_lost::Ledger,
     /// Live folders by address (from the shell process).
     cwds: HashMap<String, String>,
     /// When each terminal's repo and branch were last read, and what it was doing.
@@ -567,6 +569,7 @@ impl AppWindow {
             watched: Watched::default(),
             live: HashMap::new(),
             listed_once: false,
+            lost_ledger: crate::rea_lost::Ledger::load(),
             cwds: HashMap::new(),
             folders_checked: HashMap::new(),
             born: RefCell::new(HashMap::new()),
@@ -2302,6 +2305,15 @@ impl AppWindow {
             }
         }
         self.live = live;
+        // HERDR REA (M05): a program a core restart replaced with its recovery shell is news.
+        let now: Vec<_> = self.live.iter().filter_map(|(a, r)| crate::rea_lost::current(a, r)).collect();
+        let (lost, ledger_changed) = self.lost_ledger.observe(&now, crate::model::now_ms());
+        if ledger_changed {
+            self.lost_ledger.save();
+        }
+        if !lost.is_empty() {
+            self.lost_notice(&lost, window, cx);
+        }
         self.closing_terminals.retain(|addr, completed| !*completed || self.live.contains_key(addr));
         // A new sub-agent changes only this list; mods that show teams need to redraw.
         let terminals_changed = mods::publish_terminals(list);
@@ -3972,6 +3984,24 @@ impl AppWindow {
             tracing::warn!(mod_name = requested, "toast mod not found; using toast");
             "toast"
         }
+    }
+
+    /// HERDR REA (M05): says which programs a core restart ended, where, and that nothing was
+    /// run again; clicking goes to the first one's pane. A minute on screen (a toast's `timeout`
+    /// of 0 would expire at once), against 8 s for other warnings: it may be the first thing seen.
+    fn lost_notice(&mut self, lost: &[crate::rea_lost::Lost], window: &mut Window, cx: &mut Context<Self>) {
+        let home = home();
+        let m = &self.model;
+        let place = |addr: &str| m.pane_of(addr).and_then(|pane| m.space_of(&pane).map(|s| m.space_name(s, &home)));
+        let (title, body) = crate::rea_lost::notice(lost, place);
+        let mut note = json!({"title": title, "body": body, "level": "warning", "timeout": 60000});
+        if let Some(pane) = lost.first().and_then(|l| m.pane_of(&l.address)) {
+            note["action"] = json!({"name": "pane.focus", "args": {"pane": pane}});
+        }
+        tracing::warn!(count = lost.len(), "programs ended by a core restart");
+        self.lost_ledger.record_notice(&title, &body, crate::model::now_ms());
+        self.lost_ledger.save();
+        self.open_overlay(mods::new_overlay_id(), json!({"kind":"toast", "notification": note}), window, cx);
     }
 
     fn error_notice(&mut self, title: &str, body: &str, window: &mut Window, cx: &mut Context<Self>) {
