@@ -16,6 +16,14 @@ export PYTHONDONTWRITEBYTECODE=1
 # herdr-core the person installed (~/.local/bin, /usr/local/bin): measured on a host with
 # official Herdr, where a test otherwise started the person's core for its test session.
 export HERDR_CORE_DIRS="${HERDR_CORE_DIRS:-$PWD/.tools/vendor-core-linux/0.1.22}"
+# Code that runs `hc` by name (core_bin::path() falls back to plain "hc") resolves it through
+# PATH, where ~/.local/bin may hold the person's official core: put the vendored one first.
+if [[ -x $PWD/.tools/vendor-core-linux/0.1.22/herdr-core ]]; then
+  mkdir -p .tools/test-core-bin
+  ln -sf "$PWD/.tools/vendor-core-linux/0.1.22/herdr-core" .tools/test-core-bin/herdr-core
+  ln -sf "$PWD/.tools/vendor-core-linux/0.1.22/herdr-core" .tools/test-core-bin/hc
+  export PATH="$PWD/.tools/test-core-bin:$PATH"
+fi
 node --test scripts/delegate-plan.test.mjs 2>&1 | tee docs/evidence/m06/linux-mod-tests.log
 python3 -m unittest discover -s scripts -p 'test_linux_files.py' -v 2>&1 | tee docs/evidence/m06/linux-files-tests.log
 python3 -m unittest discover -s scripts -p 'test_linux_packaging.py' -v 2>&1 | tee docs/evidence/m06/linux-packaging-tests.log
