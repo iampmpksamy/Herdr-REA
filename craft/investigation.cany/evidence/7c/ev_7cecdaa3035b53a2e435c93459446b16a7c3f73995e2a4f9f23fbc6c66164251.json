@@ -1,0 +1,978 @@
+{
+  "id": "ev_7cecdaa3035b53a2e435c93459446b16a7c3f73995e2a4f9f23fbc6c66164251",
+  "subject": {
+    "kind": "apk",
+    "sha256": "6ea7fe5b3073cb54d11288e4d888f20349375f8690d297f2322a19fdc7c881ab",
+    "name": "dev.herdr.mobile.apk"
+  },
+  "operation": "android_classes_find",
+  "params": {
+    "limit": 80,
+    "offset": 0,
+    "path": "C:\\Users\\pmpks\\AppData\\Local\\Temp\\craft-anything-extract-9fb2fe1d1504c9ec\\dev.herdr.mobile.apk",
+    "query": "dev.herdr"
+  },
+  "result": {
+    "classes": [
+      {
+        "access": [
+          "public",
+          "final"
+        ],
+        "descriptor": "Ldev/herdr/mobile/BuildConfig;",
+        "dex": "classes4.dex",
+        "fields": 9,
+        "methods": 1,
+        "name": "dev.herdr.mobile.BuildConfig",
+        "superclass": "java.lang.Object"
+      },
+      {
+        "access": [
+          "public",
+          "final"
+        ],
+        "descriptor": "Ldev/herdr/mobile/MainActivity;",
+        "dex": "classes4.dex",
+        "fields": 0,
+        "methods": 5,
+        "name": "dev.herdr.mobile.MainActivity",
+        "superclass": "com.facebook.react.ReactActivity"
+      },
+      {
+        "access": [
+          "public",
+          "final"
+        ],
+        "descriptor": "Ldev/herdr/mobile/MainActivity$createReactActivityDelegate$1;",
+        "dex": "classes4.dex",
+        "fields": 0,
+        "methods": 1,
+        "name": "dev.herdr.mobile.MainActivity$createReactActivityDelegate$1",
+        "superclass": "com.facebook.react.defaults.DefaultReactActivityDelegate"
+      },
+      {
+        "access": [
+          "public"
+        ],
+        "descriptor": "Ldev/herdr/mobile/MainApplication;",
+        "dex": "classes4.dex",
+        "fields": 1,
+        "methods": 6,
+        "name": "dev.herdr.mobile.MainApplication",
+        "superclass": "android.app.Application"
+      },
+      {
+        "access": [
+          "public",
+          "final",
+          "synthetic"
+        ],
+        "descriptor": "Ldev/herdr/mobile/MainApplication$$ExternalSyntheticLambda0;",
+        "dex": "classes4.dex",
+        "fields": 1,
+        "methods": 2,
+        "name": "dev.herdr.mobile.MainApplication$$ExternalSyntheticLambda0",
+        "superclass": "java.lang.Object"
+      },
+      {
+        "access": [
+          "public",
+          "final"
+        ],
+        "descriptor": "Ldev/herdr/mobile/R;",
+        "dex": "classes4.dex",
+        "fields": 0,
+        "methods": 1,
+        "name": "dev.herdr.mobile.R",
+        "superclass": "java.lang.Object"
+      },
+      {
+        "access": [
+          "public",
+          "final"
+        ],
+        "descriptor": "Ldev/herdr/mobile/R$color;",
+        "dex": "classes4.dex",
+        "fields": 4,
+        "methods": 1,
+        "name": "dev.herdr.mobile.R$color",
+        "superclass": "java.lang.Object"
+      },
+      {
+        "access": [
+          "public",
+          "final"
+        ],
+        "descriptor": "Ldev/herdr/mobile/R$drawable;",
+        "dex": "classes4.dex",
+        "fields": 18,
+        "methods": 1,
+        "name": "dev.herdr.mobile.R$drawable",
+        "superclass": "java.lang.Object"
+      },
+      {
+        "access": [
+          "public",
+          "final"
+        ],
+        "descriptor": "Ldev/herdr/mobile/R$integer;",
+        "dex": "classes4.dex",
+        "fields": 1,
+        "methods": 1,
+        "name": "dev.herdr.mobile.R$integer",
+        "superclass": "java.lang.Object"
+      },
+      {
+        "access": [
+          "public",
+          "final"
+        ],
+        "descriptor": "Ldev/herdr/mobile/R$mipmap;",
+        "dex": "classes4.dex",
+        "fields": 3,
+        "methods": 1,
+        "name": "dev.herdr.mobile.R$mipmap",
+        "superclass": "java.lang.Object"
+      },
+      {
+        "access": [
+          "public",
+          "final"
+        ],
+        "descriptor": "Ldev/herdr/mobile/R$raw;",
+        "dex": "classes4.dex",
+        "fields": 29,
+        "methods": 1,
+        "name": "dev.herdr.mobile.R$raw",
+        "superclass": "java.lang.Object"
+      },
+      {
+        "access": [
+          "public",
+          "final"
+        ],
+        "descriptor": "Ldev/herdr/mobile/R$string;",
+        "dex": "classes4.dex",
+        "fields": 4,
+        "methods": 1,
+        "name": "dev.herdr.mobile.R$string",
+        "superclass": "java.lang.Object"
+      },
+      {
+        "access": [
+          "public",
+          "final"
+        ],
+        "descriptor": "Ldev/herdr/mobile/R$style;",
+        "dex": "classes4.dex",
+        "fields": 2,
+        "methods": 1,
+        "name": "dev.herdr.mobile.R$style",
+        "superclass": "java.lang.Object"
+      },
+      {
+        "access": [
+          "final"
+        ],
+        "descriptor": "Ldev/herdr/ssh/ActiveConnection;",
+        "dex": "classes4.dex",
+        "fields": 4,
+        "methods": 16,
+        "name": "dev.herdr.ssh.ActiveConnection",
+        "superclass": "java.lang.Object"
+      },
+      {
+        "access": [
+          "public",
+          "final"
+        ],
+        "descriptor": "Ldev/herdr/ssh/BuildConfig;",
+        "dex": "classes4.dex",
+        "fields": 3,
+        "methods": 1,
+        "name": "dev.herdr.ssh.BuildConfig",
+        "superclass": "java.lang.Object"
+      },
+      {
+        "access": [
+          "public",
+          "final"
+        ],
+        "descriptor": "Ldev/herdr/ssh/ExpoHerdrSshModule;",
+        "dex": "classes4.dex",
+        "fields": 2,
+        "methods": 55,
+        "name": "dev.herdr.ssh.ExpoHerdrSshModule",
+        "superclass": "expo.modules.kotlin.modules.Module"
+      },
+      {
+        "access": [
+          "public",
+          "final",
+          "synthetic"
+        ],
+        "descriptor": "Ldev/herdr/ssh/ExpoHerdrSshModule$$ExternalSyntheticLambda0;",
+        "dex": "classes4.dex",
+        "fields": 0,
+        "methods": 2,
+        "name": "dev.herdr.ssh.ExpoHerdrSshModule$$ExternalSyntheticLambda0",
+        "superclass": "java.lang.Object"
+      },
+      {
+        "access": [
+          "public",
+          "final",
+          "synthetic"
+        ],
+        "descriptor": "Ldev/herdr/ssh/ExpoHerdrSshModule$$ExternalSyntheticLambda1;",
+        "dex": "classes4.dex",
+        "fields": 0,
+        "methods": 2,
+        "name": "dev.herdr.ssh.ExpoHerdrSshModule$$ExternalSyntheticLambda1",
+        "superclass": "java.lang.Object"
+      },
+      {
+        "access": [
+          "public",
+          "final",
+          "synthetic"
+        ],
+        "descriptor": "Ldev/herdr/ssh/ExpoHerdrSshModule$$ExternalSyntheticLambda2;",
+        "dex": "classes4.dex",
+        "fields": 0,
+        "methods": 2,
+        "name": "dev.herdr.ssh.ExpoHerdrSshModule$$ExternalSyntheticLambda2",
+        "superclass": "java.lang.Object"
+      },
+      {
+        "access": [
+          "final"
+        ],
+        "descriptor": "Ldev/herdr/ssh/ExpoHerdrSshModule$collectProbeOutput$1;",
+        "dex": "classes4.dex",
+        "fields": 4,
+        "methods": 2,
+        "name": "dev.herdr.ssh.ExpoHerdrSshModule$collectProbeOutput$1",
+        "superclass": "kotlin.coroutines.jvm.internal.ContinuationImpl"
+      },
+      {
+        "access": [
+          "final"
+        ],
+        "descriptor": "Ldev/herdr/ssh/ExpoHerdrSshModule$commandOutput$2;",
+        "dex": "classes4.dex",
+        "fields": 7,
+        "methods": 5,
+        "name": "dev.herdr.ssh.ExpoHerdrSshModule$commandOutput$2",
+        "superclass": "kotlin.coroutines.jvm.internal.SuspendLambda"
+      },
+      {
+        "access": [
+          "final"
+        ],
+        "descriptor": "Ldev/herdr/ssh/ExpoHerdrSshModule$commandOutput$2$outputReader$1;",
+        "dex": "classes4.dex",
+        "fields": 2,
+        "methods": 5,
+        "name": "dev.herdr.ssh.ExpoHerdrSshModule$commandOutput$2$outputReader$1",
+        "superclass": "kotlin.coroutines.jvm.internal.SuspendLambda"
+      },
+      {
+        "access": [
+          "final"
+        ],
+        "descriptor": "Ldev/herdr/ssh/ExpoHerdrSshModule$definition$1$1$1;",
+        "dex": "classes4.dex",
+        "fields": 4,
+        "methods": 5,
+        "name": "dev.herdr.ssh.ExpoHerdrSshModule$definition$1$1$1",
+        "superclass": "kotlin.coroutines.jvm.internal.SuspendLambda"
+      },
+      {
+        "access": [
+          "final"
+        ],
+        "descriptor": "Ldev/herdr/ssh/ExpoHerdrSshModule$definition$1$10$1;",
+        "dex": "classes4.dex",
+        "fields": 5,
+        "methods": 5,
+        "name": "dev.herdr.ssh.ExpoHerdrSshModule$definition$1$10$1",
+        "superclass": "kotlin.coroutines.jvm.internal.SuspendLambda"
+      },
+      {
+        "access": [
+          "final"
+        ],
+        "descriptor": "Ldev/herdr/ssh/ExpoHerdrSshModule$definition$1$10$1$expected$1;",
+        "dex": "classes4.dex",
+        "fields": 1,
+        "methods": 4,
+        "name": "dev.herdr.ssh.ExpoHerdrSshModule$definition$1$10$1$expected$1",
+        "superclass": "java.lang.Object"
+      },
+      {
+        "access": [
+          "final"
+        ],
+        "descriptor": "Ldev/herdr/ssh/ExpoHerdrSshModule$definition$1$11$1;",
+        "dex": "classes4.dex",
+        "fields": 6,
+        "methods": 5,
+        "name": "dev.herdr.ssh.ExpoHerdrSshModule$definition$1$11$1",
+        "superclass": "kotlin.coroutines.jvm.internal.SuspendLambda"
+      },
+      {
+        "access": [
+          "final"
+        ],
+        "descriptor": "Ldev/herdr/ssh/ExpoHerdrSshModule$definition$1$12$1;",
+        "dex": "classes4.dex",
+        "fields": 5,
+        "methods": 5,
+        "name": "dev.herdr.ssh.ExpoHerdrSshModule$definition$1$12$1",
+        "superclass": "kotlin.coroutines.jvm.internal.SuspendLambda"
+      },
+      {
+        "access": [
+          "final"
+        ],
+        "descriptor": "Ldev/herdr/ssh/ExpoHerdrSshModule$definition$1$12$1$checksum$1;",
+        "dex": "classes4.dex",
+        "fields": 1,
+        "methods": 4,
+        "name": "dev.herdr.ssh.ExpoHerdrSshModule$definition$1$12$1$checksum$1",
+        "superclass": "java.lang.Object"
+      },
+      {
+        "access": [
+          "final"
+        ],
+        "descriptor": "Ldev/herdr/ssh/ExpoHerdrSshModule$definition$1$13$1;",
+        "dex": "classes4.dex",
+        "fields": 6,
+        "methods": 5,
+        "name": "dev.herdr.ssh.ExpoHerdrSshModule$definition$1$13$1",
+        "superclass": "kotlin.coroutines.jvm.internal.SuspendLambda"
+      },
+      {
+        "access": [
+          "final"
+        ],
+        "descriptor": "Ldev/herdr/ssh/ExpoHerdrSshModule$definition$1$2$1;",
+        "dex": "classes4.dex",
+        "fields": 3,
+        "methods": 5,
+        "name": "dev.herdr.ssh.ExpoHerdrSshModule$definition$1$2$1",
+        "superclass": "kotlin.coroutines.jvm.internal.SuspendLambda"
+      },
+      {
+        "access": [
+          "final"
+        ],
+        "descriptor": "Ldev/herdr/ssh/ExpoHerdrSshModule$definition$1$3$1;",
+        "dex": "classes4.dex",
+        "fields": 5,
+        "methods": 5,
+        "name": "dev.herdr.ssh.ExpoHerdrSshModule$definition$1$3$1",
+        "superclass": "kotlin.coroutines.jvm.internal.SuspendLambda"
+      },
+      {
+        "access": [
+          "final"
+        ],
+        "descriptor": "Ldev/herdr/ssh/ExpoHerdrSshModule$definition$1$3$1$3;",
+        "dex": "classes4.dex",
+        "fields": 1,
+        "methods": 2,
+        "name": "dev.herdr.ssh.ExpoHerdrSshModule$definition$1$3$1$3",
+        "superclass": "java.lang.Object"
+      },
+      {
+        "access": [
+          "final"
+        ],
+        "descriptor": "Ldev/herdr/ssh/ExpoHerdrSshModule$definition$1$3$1$4;",
+        "dex": "classes4.dex",
+        "fields": 5,
+        "methods": 2,
+        "name": "dev.herdr.ssh.ExpoHerdrSshModule$definition$1$3$1$4",
+        "superclass": "java.lang.Object"
+      },
+      {
+        "access": [
+          "final"
+        ],
+        "descriptor": "Ldev/herdr/ssh/ExpoHerdrSshModule$definition$1$5$1;",
+        "dex": "classes4.dex",
+        "fields": 4,
+        "methods": 5,
+        "name": "dev.herdr.ssh.ExpoHerdrSshModule$definition$1$5$1",
+        "superclass": "kotlin.coroutines.jvm.internal.SuspendLambda"
+      },
+      {
+        "access": [
+          "final"
+        ],
+        "descriptor": "Ldev/herdr/ssh/ExpoHerdrSshModule$definition$1$6$1;",
+        "dex": "classes4.dex",
+        "fields": 3,
+        "methods": 5,
+        "name": "dev.herdr.ssh.ExpoHerdrSshModule$definition$1$6$1",
+        "superclass": "kotlin.coroutines.jvm.internal.SuspendLambda"
+      },
+      {
+        "access": [
+          "final"
+        ],
+        "descriptor": "Ldev/herdr/ssh/ExpoHerdrSshModule$definition$1$7$1;",
+        "dex": "classes4.dex",
+        "fields": 3,
+        "methods": 5,
+        "name": "dev.herdr.ssh.ExpoHerdrSshModule$definition$1$7$1",
+        "superclass": "kotlin.coroutines.jvm.internal.SuspendLambda"
+      },
+      {
+        "access": [
+          "final"
+        ],
+        "descriptor": "Ldev/herdr/ssh/ExpoHerdrSshModule$definition$1$8$1;",
+        "dex": "classes4.dex",
+        "fields": 7,
+        "methods": 5,
+        "name": "dev.herdr.ssh.ExpoHerdrSshModule$definition$1$8$1",
+        "superclass": "kotlin.coroutines.jvm.internal.SuspendLambda"
+      },
+      {
+        "access": [
+          "final"
+        ],
+        "descriptor": "Ldev/herdr/ssh/ExpoHerdrSshModule$definition$1$9$1;",
+        "dex": "classes4.dex",
+        "fields": 3,
+        "methods": 5,
+        "name": "dev.herdr.ssh.ExpoHerdrSshModule$definition$1$9$1",
+        "superclass": "kotlin.coroutines.jvm.internal.SuspendLambda"
+      },
+      {
+        "access": [
+          "public",
+          "final"
+        ],
+        "descriptor": "Ldev/herdr/ssh/ExpoHerdrSshModule$definition$lambda$14$$inlined$AsyncFunction$1;",
+        "dex": "classes4.dex",
+        "fields": 1,
+        "methods": 4,
+        "name": "dev.herdr.ssh.ExpoHerdrSshModule$definition$lambda$14$$inlined$AsyncFunction$1",
+        "superclass": "java.lang.Object"
+      },
+      {
+        "access": [
+          "public",
+          "final"
+        ],
+        "descriptor": "Ldev/herdr/ssh/ExpoHerdrSshModule$definition$lambda$14$$inlined$AsyncFunction$2;",
+        "dex": "classes4.dex",
+        "fields": 1,
+        "methods": 4,
+        "name": "dev.herdr.ssh.ExpoHerdrSshModule$definition$lambda$14$$inlined$AsyncFunction$2",
+        "superclass": "java.lang.Object"
+      },
+      {
+        "access": [
+          "public",
+          "final"
+        ],
+        "descriptor": "Ldev/herdr/ssh/ExpoHerdrSshModule$definition$lambda$14$$inlined$AsyncFunction$3;",
+        "dex": "classes4.dex",
+        "fields": 1,
+        "methods": 3,
+        "name": "dev.herdr.ssh.ExpoHerdrSshModule$definition$lambda$14$$inlined$AsyncFunction$3",
+        "superclass": "java.lang.Object"
+      },
+      {
+        "access": [
+          "public",
+          "final"
+        ],
+        "descriptor": "Ldev/herdr/ssh/ExpoHerdrSshModule$definition$lambda$14$$inlined$Coroutine$1;",
+        "dex": "classes4.dex",
+        "fields": 1,
+        "methods": 4,
+        "name": "dev.herdr.ssh.ExpoHerdrSshModule$definition$lambda$14$$inlined$Coroutine$1",
+        "superclass": "java.lang.Object"
+      },
+      {
+        "access": [
+          "public",
+          "final"
+        ],
+        "descriptor": "Ldev/herdr/ssh/ExpoHerdrSshModule$definition$lambda$14$$inlined$Coroutine$10;",
+        "dex": "classes4.dex",
+        "fields": 3,
+        "methods": 4,
+        "name": "dev.herdr.ssh.ExpoHerdrSshModule$definition$lambda$14$$inlined$Coroutine$10",
+        "superclass": "kotlin.coroutines.jvm.internal.SuspendLambda"
+      },
+      {
+        "access": [
+          "public",
+          "final"
+        ],
+        "descriptor": "Ldev/herdr/ssh/ExpoHerdrSshModule$definition$lambda$14$$inlined$Coroutine$11;",
+        "dex": "classes4.dex",
+        "fields": 1,
+        "methods": 4,
+        "name": "dev.herdr.ssh.ExpoHerdrSshModule$definition$lambda$14$$inlined$Coroutine$11",
+        "superclass": "java.lang.Object"
+      },
+      {
+        "access": [
+          "public",
+          "final"
+        ],
+        "descriptor": "Ldev/herdr/ssh/ExpoHerdrSshModule$definition$lambda$14$$inlined$Coroutine$12;",
+        "dex": "classes4.dex",
+        "fields": 3,
+        "methods": 4,
+        "name": "dev.herdr.ssh.ExpoHerdrSshModule$definition$lambda$14$$inlined$Coroutine$12",
+        "superclass": "kotlin.coroutines.jvm.internal.SuspendLambda"
+      },
+      {
+        "access": [
+          "public",
+          "final"
+        ],
+        "descriptor": "Ldev/herdr/ssh/ExpoHerdrSshModule$definition$lambda$14$$inlined$Coroutine$13;",
+        "dex": "classes4.dex",
+        "fields": 1,
+        "methods": 4,
+        "name": "dev.herdr.ssh.ExpoHerdrSshModule$definition$lambda$14$$inlined$Coroutine$13",
+        "superclass": "java.lang.Object"
+      },
+      {
+        "access": [
+          "public",
+          "final"
+        ],
+        "descriptor": "Ldev/herdr/ssh/ExpoHerdrSshModule$definition$lambda$14$$inlined$Coroutine$14;",
+        "dex": "classes4.dex",
+        "fields": 3,
+        "methods": 4,
+        "name": "dev.herdr.ssh.ExpoHerdrSshModule$definition$lambda$14$$inlined$Coroutine$14",
+        "superclass": "kotlin.coroutines.jvm.internal.SuspendLambda"
+      },
+      {
+        "access": [
+          "public",
+          "final"
+        ],
+        "descriptor": "Ldev/herdr/ssh/ExpoHerdrSshModule$definition$lambda$14$$inlined$Coroutine$15;",
+        "dex": "classes4.dex",
+        "fields": 1,
+        "methods": 4,
+        "name": "dev.herdr.ssh.ExpoHerdrSshModule$definition$lambda$14$$inlined$Coroutine$15",
+        "superclass": "java.lang.Object"
+      },
+      {
+        "access": [
+          "public",
+          "final"
+        ],
+        "descriptor": "Ldev/herdr/ssh/ExpoHerdrSshModule$definition$lambda$14$$inlined$Coroutine$16;",
+        "dex": "classes4.dex",
+        "fields": 3,
+        "methods": 4,
+        "name": "dev.herdr.ssh.ExpoHerdrSshModule$definition$lambda$14$$inlined$Coroutine$16",
+        "superclass": "kotlin.coroutines.jvm.internal.SuspendLambda"
+      },
+      {
+        "access": [
+          "public",
+          "final"
+        ],
+        "descriptor": "Ldev/herdr/ssh/ExpoHerdrSshModule$definition$lambda$14$$inlined$Coroutine$17;",
+        "dex": "classes4.dex",
+        "fields": 1,
+        "methods": 4,
+        "name": "dev.herdr.ssh.ExpoHerdrSshModule$definition$lambda$14$$inlined$Coroutine$17",
+        "superclass": "java.lang.Object"
+      },
+      {
+        "access": [
+          "public",
+          "final"
+        ],
+        "descriptor": "Ldev/herdr/ssh/ExpoHerdrSshModule$definition$lambda$14$$inlined$Coroutine$18;",
+        "dex": "classes4.dex",
+        "fields": 3,
+        "methods": 4,
+        "name": "dev.herdr.ssh.ExpoHerdrSshModule$definition$lambda$14$$inlined$Coroutine$18",
+        "superclass": "kotlin.coroutines.jvm.internal.SuspendLambda"
+      },
+      {
+        "access": [
+          "public",
+          "final"
+        ],
+        "descriptor": "Ldev/herdr/ssh/ExpoHerdrSshModule$definition$lambda$14$$inlined$Coroutine$19;",
+        "dex": "classes4.dex",
+        "fields": 1,
+        "methods": 4,
+        "name": "dev.herdr.ssh.ExpoHerdrSshModule$definition$lambda$14$$inlined$Coroutine$19",
+        "superclass": "java.lang.Object"
+      },
+      {
+        "access": [
+          "public",
+          "final"
+        ],
+        "descriptor": "Ldev/herdr/ssh/ExpoHerdrSshModule$definition$lambda$14$$inlined$Coroutine$2;",
+        "dex": "classes4.dex",
+        "fields": 3,
+        "methods": 4,
+        "name": "dev.herdr.ssh.ExpoHerdrSshModule$definition$lambda$14$$inlined$Coroutine$2",
+        "superclass": "kotlin.coroutines.jvm.internal.SuspendLambda"
+      },
+      {
+        "access": [
+          "public",
+          "final"
+        ],
+        "descriptor": "Ldev/herdr/ssh/ExpoHerdrSshModule$definition$lambda$14$$inlined$Coroutine$20;",
+        "dex": "classes4.dex",
+        "fields": 3,
+        "methods": 4,
+        "name": "dev.herdr.ssh.ExpoHerdrSshModule$definition$lambda$14$$inlined$Coroutine$20",
+        "superclass": "kotlin.coroutines.jvm.internal.SuspendLambda"
+      },
+      {
+        "access": [
+          "public",
+          "final"
+        ],
+        "descriptor": "Ldev/herdr/ssh/ExpoHerdrSshModule$definition$lambda$14$$inlined$Coroutine$21;",
+        "dex": "classes4.dex",
+        "fields": 1,
+        "methods": 4,
+        "name": "dev.herdr.ssh.ExpoHerdrSshModule$definition$lambda$14$$inlined$Coroutine$21",
+        "superclass": "java.lang.Object"
+      },
+      {
+        "access": [
+          "public",
+          "final"
+        ],
+        "descriptor": "Ldev/herdr/ssh/ExpoHerdrSshModule$definition$lambda$14$$inlined$Coroutine$22;",
+        "dex": "classes4.dex",
+        "fields": 3,
+        "methods": 4,
+        "name": "dev.herdr.ssh.ExpoHerdrSshModule$definition$lambda$14$$inlined$Coroutine$22",
+        "superclass": "kotlin.coroutines.jvm.internal.SuspendLambda"
+      },
+      {
+        "access": [
+          "public",
+          "final"
+        ],
+        "descriptor": "Ldev/herdr/ssh/ExpoHerdrSshModule$definition$lambda$14$$inlined$Coroutine$23;",
+        "dex": "classes4.dex",
+        "fields": 1,
+        "methods": 4,
+        "name": "dev.herdr.ssh.ExpoHerdrSshModule$definition$lambda$14$$inlined$Coroutine$23",
+        "superclass": "java.lang.Object"
+      },
+      {
+        "access": [
+          "public",
+          "final"
+        ],
+        "descriptor": "Ldev/herdr/ssh/ExpoHerdrSshModule$definition$lambda$14$$inlined$Coroutine$24;",
+        "dex": "classes4.dex",
+        "fields": 1,
+        "methods": 4,
+        "name": "dev.herdr.ssh.ExpoHerdrSshModule$definition$lambda$14$$inlined$Coroutine$24",
+        "superclass": "java.lang.Object"
+      },
+      {
+        "access": [
+          "public",
+          "final"
+        ],
+        "descriptor": "Ldev/herdr/ssh/ExpoHerdrSshModule$definition$lambda$14$$inlined$Coroutine$25;",
+        "dex": "classes4.dex",
+        "fields": 3,
+        "methods": 4,
+        "name": "dev.herdr.ssh.ExpoHerdrSshModule$definition$lambda$14$$inlined$Coroutine$25",
+        "superclass": "kotlin.coroutines.jvm.internal.SuspendLambda"
+      },
+      {
+        "access": [
+          "public",
+          "final"
+        ],
+        "descriptor": "Ldev/herdr/ssh/ExpoHerdrSshModule$definition$lambda$14$$inlined$Coroutine$26;",
+        "dex": "classes4.dex",
+        "fields": 1,
+        "methods": 4,
+        "name": "dev.herdr.ssh.ExpoHerdrSshModule$definition$lambda$14$$inlined$Coroutine$26",
+        "superclass": "java.lang.Object"
+      },
+      {
+        "access": [
+          "public",
+          "final"
+        ],
+        "descriptor": "Ldev/herdr/ssh/ExpoHerdrSshModule$definition$lambda$14$$inlined$Coroutine$27;",
+        "dex": "classes4.dex",
+        "fields": 1,
+        "methods": 4,
+        "name": "dev.herdr.ssh.ExpoHerdrSshModule$definition$lambda$14$$inlined$Coroutine$27",
+        "superclass": "java.lang.Object"
+      },
+      {
+        "access": [
+          "public",
+          "final"
+        ],
+        "descriptor": "Ldev/herdr/ssh/ExpoHerdrSshModule$definition$lambda$14$$inlined$Coroutine$28;",
+        "dex": "classes4.dex",
+        "fields": 1,
+        "methods": 4,
+        "name": "dev.herdr.ssh.ExpoHerdrSshModule$definition$lambda$14$$inlined$Coroutine$28",
+        "superclass": "java.lang.Object"
+      },
+      {
+        "access": [
+          "public",
+          "final"
+        ],
+        "descriptor": "Ldev/herdr/ssh/ExpoHerdrSshModule$definition$lambda$14$$inlined$Coroutine$29;",
+        "dex": "classes4.dex",
+        "fields": 3,
+        "methods": 4,
+        "name": "dev.herdr.ssh.ExpoHerdrSshModule$definition$lambda$14$$inlined$Coroutine$29",
+        "superclass": "kotlin.coroutines.jvm.internal.SuspendLambda"
+      },
+      {
+        "access": [
+          "public",
+          "final"
+        ],
+        "descriptor": "Ldev/herdr/ssh/ExpoHerdrSshModule$definition$lambda$14$$inlined$Coroutine$3;",
+        "dex": "classes4.dex",
+        "fields": 1,
+        "methods": 4,
+        "name": "dev.herdr.ssh.ExpoHerdrSshModule$definition$lambda$14$$inlined$Coroutine$3",
+        "superclass": "java.lang.Object"
+      },
+      {
+        "access": [
+          "public",
+          "final"
+        ],
+        "descriptor": "Ldev/herdr/ssh/ExpoHerdrSshModule$definition$lambda$14$$inlined$Coroutine$4;",
+        "dex": "classes4.dex",
+        "fields": 3,
+        "methods": 4,
+        "name": "dev.herdr.ssh.ExpoHerdrSshModule$definition$lambda$14$$inlined$Coroutine$4",
+        "superclass": "kotlin.coroutines.jvm.internal.SuspendLambda"
+      },
+      {
+        "access": [
+          "public",
+          "final"
+        ],
+        "descriptor": "Ldev/herdr/ssh/ExpoHerdrSshModule$definition$lambda$14$$inlined$Coroutine$5;",
+        "dex": "classes4.dex",
+        "fields": 1,
+        "methods": 4,
+        "name": "dev.herdr.ssh.ExpoHerdrSshModule$definition$lambda$14$$inlined$Coroutine$5",
+        "superclass": "java.lang.Object"
+      },
+      {
+        "access": [
+          "public",
+          "final"
+        ],
+        "descriptor": "Ldev/herdr/ssh/ExpoHerdrSshModule$definition$lambda$14$$inlined$Coroutine$6;",
+        "dex": "classes4.dex",
+        "fields": 1,
+        "methods": 4,
+        "name": "dev.herdr.ssh.ExpoHerdrSshModule$definition$lambda$14$$inlined$Coroutine$6",
+        "superclass": "java.lang.Object"
+      },
+      {
+        "access": [
+          "public",
+          "final"
+        ],
+        "descriptor": "Ldev/herdr/ssh/ExpoHerdrSshModule$definition$lambda$14$$inlined$Coroutine$7;",
+        "dex": "classes4.dex",
+        "fields": 3,
+        "methods": 4,
+        "name": "dev.herdr.ssh.ExpoHerdrSshModule$definition$lambda$14$$inlined$Coroutine$7",
+        "superclass": "kotlin.coroutines.jvm.internal.SuspendLambda"
+      },
+      {
+        "access": [
+          "public",
+          "final"
+        ],
+        "descriptor": "Ldev/herdr/ssh/ExpoHerdrSshModule$definition$lambda$14$$inlined$Coroutine$8;",
+        "dex": "classes4.dex",
+        "fields": 1,
+        "methods": 4,
+        "name": "dev.herdr.ssh.ExpoHerdrSshModule$definition$lambda$14$$inlined$Coroutine$8",
+        "superclass": "java.lang.Object"
+      },
+      {
+        "access": [
+          "public",
+          "final"
+        ],
+        "descriptor": "Ldev/herdr/ssh/ExpoHerdrSshModule$definition$lambda$14$$inlined$Coroutine$9;",
+        "dex": "classes4.dex",
+        "fields": 1,
+        "methods": 4,
+        "name": "dev.herdr.ssh.ExpoHerdrSshModule$definition$lambda$14$$inlined$Coroutine$9",
+        "superclass": "java.lang.Object"
+      },
+      {
+        "access": [
+          "final"
+        ],
+        "descriptor": "Ldev/herdr/ssh/ExpoHerdrSshModule$execOrEmpty$1;",
+        "dex": "classes4.dex",
+        "fields": 4,
+        "methods": 2,
+        "name": "dev.herdr.ssh.ExpoHerdrSshModule$execOrEmpty$1",
+        "superclass": "kotlin.coroutines.jvm.internal.ContinuationImpl"
+      },
+      {
+        "access": [
+          "final"
+        ],
+        "descriptor": "Ldev/herdr/ssh/ExpoHerdrSshModule$installUnixBridge$1;",
+        "dex": "classes4.dex",
+        "fields": 5,
+        "methods": 2,
+        "name": "dev.herdr.ssh.ExpoHerdrSshModule$installUnixBridge$1",
+        "superclass": "kotlin.coroutines.jvm.internal.ContinuationImpl"
+      },
+      {
+        "access": [
+          "final"
+        ],
+        "descriptor": "Ldev/herdr/ssh/ExpoHerdrSshModule$installWindowsBridge$1;",
+        "dex": "classes4.dex",
+        "fields": 5,
+        "methods": 2,
+        "name": "dev.herdr.ssh.ExpoHerdrSshModule$installWindowsBridge$1",
+        "superclass": "kotlin.coroutines.jvm.internal.ContinuationImpl"
+      },
+      {
+        "access": [
+          "public",
+          "final"
+        ],
+        "descriptor": "Ldev/herdr/ssh/ExpoHerdrSshModuleKt;",
+        "dex": "classes4.dex",
+        "fields": 24,
+        "methods": 3,
+        "name": "dev.herdr.ssh.ExpoHerdrSshModuleKt",
+        "superclass": "java.lang.Object"
+      },
+      {
+        "access": [
+          "final"
+        ],
+        "descriptor": "Ldev/herdr/ssh/MinisignVerifier;",
+        "dex": "classes4.dex",
+        "fields": 3,
+        "methods": 4,
+        "name": "dev.herdr.ssh.MinisignVerifier",
+        "superclass": "java.lang.Object"
+      },
+      {
+        "access": [
+          "final"
+        ],
+        "descriptor": "Ldev/herdr/ssh/PinningVerifier;",
+        "dex": "classes4.dex",
+        "fields": 3,
+        "methods": 8,
+        "name": "dev.herdr.ssh.PinningVerifier",
+        "superclass": "java.lang.Object"
+      },
+      {
+        "access": [
+          "public",
+          "final"
+        ],
+        "descriptor": "Ldev/herdr/ssh/R;",
+        "dex": "classes4.dex",
+        "fields": 0,
+        "methods": 1,
+        "name": "dev.herdr.ssh.R",
+        "superclass": "java.lang.Object"
+      },
+      {
+        "access": [
+          "public",
+          "final"
+        ],
+        "descriptor": "Ldev/herdr/ssh/SshConnectionConfig;",
+        "dex": "classes4.dex",
+        "fields": 6,
+        "methods": 19,
+        "name": "dev.herdr.ssh.SshConnectionConfig",
+        "superclass": "java.lang.Object"
+      },
+      {
+        "access": [
+          "public",
+          "final"
+        ],
+        "descriptor": "Ldev/herdr/ssh/SshEndpoint;",
+        "dex": "classes4.dex",
+        "fields": 2,
+        "methods": 7,
+        "name": "dev.herdr.ssh.SshEndpoint",
+        "superclass": "java.lang.Object"
+      }
+    ],
+    "classes_total": 38471,
+    "dex_files": [
+      "classes.dex",
+      "classes2.dex",
+      "classes3.dex",
+      "classes4.dex",
+      "classes5.dex",
+      "classes6.dex"
+    ],
+    "matches": 79,
+    "query": "dev.herdr"
+  },
+  "summary": "79 of 38471 classes match \"dev.herdr\" in 6 DEX file(s); showing 79.",
+  "confidence": "observed",
+  "authority": "original-files",
+  "environment": {
+    "clean_room": false,
+    "engine": "builtin",
+    "engine_version": "0.6.1",
+    "host": "windows-x86_64"
+  },
+  "limitations": [],
+  "coverage": {
+    "status": "complete",
+    "examined": 79,
+    "total": 79
+  },
+  "locations": [
+    {
+      "kind": "path",
+      "value": "C:\\Users\\pmpks\\AppData\\Local\\Temp\\craft-anything-extract-9fb2fe1d1504c9ec\\dev.herdr.mobile.apk"
+    }
+  ],
+  "links": []
+}

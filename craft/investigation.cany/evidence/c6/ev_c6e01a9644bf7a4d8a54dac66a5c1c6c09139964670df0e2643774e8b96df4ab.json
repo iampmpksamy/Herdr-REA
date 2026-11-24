@@ -1,0 +1,201 @@
+{
+  "id": "ev_c6e01a9644bf7a4d8a54dac66a5c1c6c09139964670df0e2643774e8b96df4ab",
+  "subject": {
+    "kind": "apk",
+    "sha256": "6ea7fe5b3073cb54d11288e4d888f20349375f8690d297f2322a19fdc7c881ab",
+    "name": "dev.herdr.mobile.apk"
+  },
+  "operation": "core_evidence_browse",
+  "params": {
+    "show": {
+      "fields": [
+        "kind",
+        "name",
+        "exported",
+        "intent_filters"
+      ],
+      "kind": "rows",
+      "limit": 20,
+      "list": "components"
+    },
+    "source": {
+      "evidence_id": "ev_a1651469bedde809e06a4356683a44729f567b1ea02eb82e68ab6a644f81b126",
+      "kind": "saved"
+    }
+  },
+  "result": {
+    "coverage": {
+      "at_end": true,
+      "examined": 13,
+      "next_offset": null,
+      "status": "page",
+      "total": 13
+    },
+    "from_evidence": "ev_a1651469bedde809e06a4356683a44729f567b1ea02eb82e68ab6a644f81b126",
+    "from_tool": "android_package_show",
+    "shown": {
+      "items": [
+        {
+          "exported": true,
+          "intent_filters": [
+            {
+              "actions": [
+                "android.intent.action.MAIN"
+              ],
+              "categories": [
+                "android.intent.category.LAUNCHER"
+              ],
+              "data": []
+            },
+            {
+              "actions": [
+                "android.intent.action.VIEW"
+              ],
+              "categories": [
+                "android.intent.category.DEFAULT",
+                "android.intent.category.BROWSABLE"
+              ],
+              "data": [
+                "scheme=herdrmobile",
+                "scheme=exp+herdr-mobile"
+              ]
+            }
+          ],
+          "kind": "activity",
+          "name": "dev.herdr.mobile.MainActivity"
+        },
+        {
+          "exported": false,
+          "intent_filters": [],
+          "kind": "provider",
+          "name": "com.reactnativecommunity.webview.RNCWebViewFileProvider"
+        },
+        {
+          "exported": false,
+          "intent_filters": [],
+          "kind": "provider",
+          "name": "expo.modules.filesystem.FileSystemFileProvider"
+        },
+        {
+          "exported": false,
+          "intent_filters": [],
+          "kind": "provider",
+          "name": "expo.modules.clipboard.ClipboardFileProvider"
+        },
+        {
+          "exported": false,
+          "intent_filters": [
+            {
+              "actions": [
+                "com.google.android.gms.metadata.MODULE_DEPENDENCIES"
+              ],
+              "categories": [],
+              "data": []
+            }
+          ],
+          "kind": "service",
+          "name": "com.google.android.gms.metadata.ModuleDependencies"
+        },
+        {
+          "exported": false,
+          "intent_filters": [],
+          "kind": "activity",
+          "name": "com.canhub.cropper.CropImageActivity"
+        },
+        {
+          "exported": false,
+          "intent_filters": [],
+          "kind": "activity",
+          "name": "expo.modules.imagepicker.ExpoCropImageActivity"
+        },
+        {
+          "exported": false,
+          "intent_filters": [],
+          "kind": "provider",
+          "name": "expo.modules.imagepicker.fileprovider.ImagePickerFileProvider"
+        },
+        {
+          "exported": false,
+          "intent_filters": [],
+          "kind": "service",
+          "name": "androidx.room.MultiInstanceInvalidationService"
+        },
+        {
+          "exported": false,
+          "intent_filters": [],
+          "kind": "provider",
+          "name": "com.canhub.cropper.CropFileProvider"
+        },
+        {
+          "exported": false,
+          "intent_filters": [],
+          "kind": "provider",
+          "name": "androidx.startup.InitializationProvider"
+        },
+        {
+          "exported": true,
+          "intent_filters": [
+            {
+              "actions": [
+                "androidx.profileinstaller.action.INSTALL_PROFILE"
+              ],
+              "categories": [],
+              "data": []
+            },
+            {
+              "actions": [
+                "androidx.profileinstaller.action.SKIP_FILE"
+              ],
+              "categories": [],
+              "data": []
+            },
+            {
+              "actions": [
+                "androidx.profileinstaller.action.SAVE_PROFILE"
+              ],
+              "categories": [],
+              "data": []
+            },
+            {
+              "actions": [
+                "androidx.profileinstaller.action.BENCHMARK_OPERATION"
+              ],
+              "categories": [],
+              "data": []
+            }
+          ],
+          "kind": "receiver",
+          "name": "androidx.profileinstaller.ProfileInstallReceiver"
+        },
+        {
+          "exported": false,
+          "intent_filters": [],
+          "kind": "activity",
+          "name": "com.pairip.licensecheck.LicenseActivity"
+        }
+      ],
+      "list": "components",
+      "offset": 0,
+      "total": 13
+    }
+  },
+  "summary": "Part of android_package_show evidence (page).",
+  "confidence": "observed",
+  "authority": "original-files",
+  "environment": {
+    "clean_room": false,
+    "engine": "builtin",
+    "engine_version": "0.6.1",
+    "host": "windows-x86_64"
+  },
+  "limitations": [],
+  "coverage": {
+    "status": "complete",
+    "examined": 13,
+    "total": 13
+  },
+  "locations": [],
+  "links": [
+    "ev_a1651469bedde809e06a4356683a44729f567b1ea02eb82e68ab6a644f81b126"
+  ]
+}

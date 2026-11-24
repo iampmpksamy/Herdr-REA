@@ -1,0 +1,519 @@
+{
+  "id": "ev_19b7090d8646b1960f38e862ee53c6f842545ad13e9a457115e9184531380b8b",
+  "subject": {
+    "kind": "website",
+    "name": "https://github.com/login"
+  },
+  "operation": "web_site_capture",
+  "params": {
+    "include_html": false,
+    "max_height": 12000,
+    "noise_pass": true,
+    "visitor_view": false,
+    "widths": [
+      1440,
+      768,
+      390
+    ]
+  },
+  "result": {
+    "counts": {
+      "forms": 5,
+      "headings": 1,
+      "images": 0,
+      "links": 10,
+      "outline": 30
+    },
+    "design": {
+      "backgrounds": [
+        {
+          "count": 8,
+          "value": "#ffffff"
+        },
+        {
+          "count": 3,
+          "value": "#f6f8fa"
+        },
+        {
+          "count": 1,
+          "value": "#0969da"
+        },
+        {
+          "count": 1,
+          "value": "#1f883d"
+        }
+      ],
+      "css_variables": {
+        "--Layout-column-gap": "var(--base-size-16)",
+        "--Layout-content-width": "100%",
+        "--Layout-inner-spacing-max": "0px",
+        "--Layout-inner-spacing-min": "0px",
+        "--Layout-outer-spacing-x": "0px",
+        "--Layout-outer-spacing-y": "0px",
+        "--Layout-pane-width": "220px",
+        "--Layout-row-gap": "var(--base-size-16)",
+        "--Layout-template-areas": "\"content pane\"",
+        "--Layout-template-columns": "1fr var(--Layout-pane-width)",
+        "--actionListContent-paddingBlock": "var(--control-medium-paddingBlock)",
+        "--base-duration-0": "0s",
+        "--base-duration-100": ".1s",
+        "--base-duration-1000": "1s",
+        "--base-duration-200": ".2s",
+        "--base-duration-300": ".3s",
+        "--base-duration-400": ".4s",
+        "--base-duration-50": "50ms",
+        "--base-duration-500": ".5s",
+        "--base-duration-600": ".6s",
+        "--base-duration-700": ".7s",
+        "--base-duration-800": ".8s",
+        "--base-duration-900": ".9s",
+        "--base-easing-ease": "cubic-bezier(.25, .1, .25, 1)",
+        "--base-easing-easeIn": "cubic-bezier(.7, .1, .75, .9)",
+        "--base-easing-easeInOut": "cubic-bezier(.6, 0, .2, 1)",
+        "--base-easing-easeOut": "cubic-bezier(.3, .8, .6, 1)",
+        "--base-easing-linear": "cubic-bezier(0, 0, 1, 1)",
+        "--base-size-112": "7rem",
+        "--base-size-12": ".75rem",
+        "--base-size-128": "8rem",
+        "--base-size-16": "1rem",
+        "--base-size-2": ".125rem",
+        "--base-size-20": "1.25rem",
+        "--base-size-24": "1.5rem",
+        "--base-size-28": "1.75rem",
+        "--base-size-32": "2rem",
+        "--base-size-36": "2.25rem",
+        "--base-size-4": ".25rem",
+        "--base-size-40": "2.5rem",
+        "--base-size-44": "2.75rem",
+        "--base-size-48": "3rem",
+        "--base-size-6": ".375rem",
+        "--base-size-64": "4rem",
+        "--base-size-8": ".5rem",
+        "--base-size-80": "5rem",
+        "--base-size-96": "6rem",
+        "--base-size-negative-12": "-.75rem",
+        "--base-size-negative-16": "-1rem",
+        "--base-size-negative-2": "-.125rem",
+        "--base-size-negative-20": "-1.25rem",
+        "--base-size-negative-24": "-1.5rem",
+        "--base-size-negative-28": "-1.75rem",
+        "--base-size-negative-32": "-2rem",
+        "--base-size-negative-36": "-2.25rem",
+        "--base-size-negative-4": "-.25rem",
+        "--base-size-negative-40": "-2.5rem",
+        "--base-size-negative-44": "-2.75rem",
+        "--base-size-negative-48": "-3rem",
+        "--base-size-negative-6": "-.375rem",
+        "--base-size-negative-8": "-.5rem",
+        "--base-text-lineHeight-loose": "1.75",
+        "--base-text-lineHeight-normal": "1.5",
+        "--base-text-lineHeight-relaxed": "1.625",
+        "--base-text-lineHeight-snug": "1.375",
+        "--base-text-lineHeight-tight": "1.25",
+        "--base-text-size-2xl": "2.5rem",
+        "--base-text-size-lg": "1.25rem",
+        "--base-text-size-md": "1rem",
+        "--base-text-size-sm": ".875rem",
+        "--base-text-size-xl": "2rem",
+        "--base-text-size-xs": ".75rem",
+        "--base-text-weight-light": "300",
+        "--base-text-weight-medium": "500",
+        "--base-text-weight-normal": "400",
+        "--base-text-weight-semibold": "600",
+        "--base-zIndex-0": "0",
+        "--base-zIndex-100": "100",
+        "--base-zIndex-200": "200",
+        "--base-zIndex-300": "300",
+        "--base-zIndex-400": "400",
+        "--base-zIndex-500": "500",
+        "--base-zIndex-600": "600",
+        "--body-font-size": ".875rem",
+        "--border-alpha": "max(0, min(calc((var(--perceived-lightness) - var(--border-threshold)) * 100), 1))",
+        "--border-threshold": ".96",
+        "--borderRadius-default": "var(--borderRadius-medium)",
+        "--borderRadius-full": "624.938rem",
+        "--borderRadius-large": ".75rem",
+        "--borderRadius-medium": ".375rem",
+        "--borderRadius-small": ".1875rem",
+        "--borderWidth-default": "var(--borderWidth-thin)",
+        "--borderWidth-thick": ".125rem",
+        "--borderWidth-thicker": ".25rem",
+        "--borderWidth-thin": ".0625rem",
+        "--boxShadow-thick": "inset 0 0 0 var(--borderWidth-thick)",
+        "--boxShadow-thicker": "inset 0 0 0 var(--borderWidth-thicker)",
+        "--boxShadow-thin": "inset 0 0 0 var(--borderWidth-thin)",
+        "--breakpoint-large": "63.25rem",
+        "--breakpoint-medium": "48rem",
+        "--breakpoint-small": "34rem",
+        "--breakpoint-xlarge": "80rem",
+        "--breakpoint-xsmall": "20rem",
+        "--breakpoint-xxlarge": "87.5rem",
+        "--color-bg-discussions-row-emoji-box": "#d1d5da80",
+        "--color-diff-blob-selected-line-highlight-mix-blend-mode": "multiply",
+        "--color-marketing-icon-primary": "#218bff",
+        "--color-marketing-icon-secondary": "#54aeff",
+        "--color-mktg-btn-shadow-outline": "#00000026 0 0 0 1px inset",
+        "--color-notifications-row-bg": "var(--bgColor-white)",
+        "--color-notifications-row-read-bg": "var(--bgColor-muted)",
+        "--color-project-gradient-in": "var(--bgColor-white)",
+        "--color-project-gradient-out": "#fff0",
+        "--color-project-header-bg": "#24292f",
+        "--color-project-sidebar-bg": "var(--bgColor-white)",
+        "--color-text-white": "var(--fgColor-white)",
+        "--color-user-mention-fg": "var(--fgColor-default)",
+        "--color-workflow-card-bg": "var(--bgColor-default)",
+        "--color-workflow-card-header-shadow": "#0000",
+        "--control-large-gap": ".5rem",
+        "--control-large-paddingBlock": ".625rem",
+        "--control-large-paddingInline-condensed": ".5rem",
+        "--control-large-paddingInline-normal": ".75rem",
+        "--control-large-paddingInline-spacious": "1rem",
+        "--control-large-size": "2.5rem",
+        "--control-medium-gap": ".5rem",
+        "--control-medium-paddingBlock": ".375rem",
+        "--control-medium-paddingInline-condensed": ".5rem",
+        "--control-medium-paddingInline-normal": ".75rem",
+        "--control-medium-paddingInline-spacious": "1rem",
+        "--control-medium-size": "2rem",
+        "--control-minTarget-auto": "1rem",
+        "--control-minTarget-coarse": "2.75rem",
+        "--control-minTarget-fine": "1rem",
+        "--control-small-gap": ".25rem",
+        "--control-small-paddingBlock": ".25rem",
+        "--control-small-paddingInline-condensed": ".5rem",
+        "--control-small-paddingInline-normal": ".75rem",
+        "--control-small-paddingInline-spacious": "1rem",
+        "--control-small-size": "1.75rem",
+        "--control-xlarge-gap": ".5rem",
+        "--control-xlarge-paddingBlock": ".875rem",
+        "--control-xlarge-paddingInline-condensed": ".5rem",
+        "--control-xlarge-paddingInline-normal": ".75rem",
+        "--control-xlarge-paddingInline-spacious": "1rem",
+        "--control-xlarge-size": "3rem",
+        "--control-xsmall-gap": ".25rem",
+        "--control-xsmall-paddingBlock": ".125rem",
+        "--control-xsmall-paddingInline-condensed": ".25rem",
+        "--control-xsmall-paddingInline-normal": ".5rem",
+        "--control-xsmall-paddingInline-spacious": ".75rem",
+        "--control-xsmall-size": "1.5rem",
+        "--controlStack-large-gap-auto": ".5rem",
+        "--controlStack-large-gap-condensed": ".5rem",
+        "--controlStack-large-gap-spacious": ".75rem",
+        "--controlStack-medium-gap-auto": ".5rem",
+        "--controlStack-medium-gap-condensed": ".5rem",
+        "--controlStack-medium-gap-spacious": ".75rem",
+        "--controlStack-small-gap-auto": ".5rem",
+        "--controlStack-small-gap-condensed": ".5rem",
+        "--controlStack-small-gap-spacious": "1rem",
+        "--duration-fast": "80ms",
+        "--easing-easeInOut": "cubic-bezier(.65,0,.35,1)",
+        "--focus-outline-offset": "-.125rem",
+        "--focus-outline-width": ".125rem",
+        "--font-size-small": ".75rem",
+        "--fontStack-monospace": "ui-monospace, SFMono-Regular, SF Mono, Menlo, Consolas, Liberation Mono, monospace",
+        "--fontStack-sansSerif": "\"Mona Sans VF\", -apple-system, BlinkMacSystemFont, \"Segoe UI\", \"Noto Sans Backtick Fix\", \"Noto Sans\", Helvetica, Arial, ",
+        "--fontStack-sansSerifDisplay": "\"Mona Sans VF\", -apple-system, BlinkMacSystemFont, \"Segoe UI\", \"Noto Sans Backtick Fix\", \"Noto Sans\", Helvetica, Arial, ",
+        "--fontStack-system": "\"Mona Sans VF\", -apple-system, BlinkMacSystemFont, \"Segoe UI\", \"Noto Sans Backtick Fix\", \"Noto Sans\", Helvetica, Arial, ",
+        "--h0-size": "2.5rem",
+        "--h0-size-mobile": "2rem",
+        "--h00-size": "3rem",
+        "--h00-size-mobile": "2.5rem",
+        "--h1-size": "2rem",
+        "--h1-size-mobile": "1.625rem",
+        "--h2-size": "1.5rem",
+        "--h2-size-mobile": "1.375rem",
+        "--h3-size": "1.25rem",
+        "--h3-size-mobile": "1.125rem",
+        "--h4-size": "1rem",
+        "--h5-size": ".875rem",
+        "--h6-size": ".75rem",
+        "--lightness-threshold": ".453",
+        "--motion-duration-long": "var(--base-duration-500)",
+        "--motion-duration-medium": "var(--base-duration-300)",
+        "--motion-duration-micro": "var(--base-duration-100)",
+        "--motion-duration-short": "var(--base-duration-200)",
+        "--motion-easing-enter": "var(--base-easing-easeOut)",
+        "--motion-easing-exit": "var(--base-easing-easeIn)",
+        "--motion-easing-hover": "var(--base-easing-ease)",
+        "--motion-easing-linear": "var(--base-easing-linear)",
+        "--motion-easing-move": "var(--base-easing-easeInOut)",
+        "--motion-transition-enter": "var(--motion-duration-medium) var(--motion-easing-enter)",
+        "--motion-transition-exit": "var(--motion-duration-short) var(--motion-easing-exit)",
+        "--motion-transition-hover": "var(--motion-duration-micro) var(--motion-easing-hover)",
+        "--motion-transition-stateChange": "var(--motion-duration-short) var(--motion-easing-move)",
+        "--outline-focus-offset": "var(--focus-outline-offset)",
+        "--outline-focus-width": "var(--focus-outline-width)",
+        "--overlay-borderRadius": ".375rem",
+        "--overlay-height-large": "27rem",
+        "--overlay-height-medium": "20rem",
+        "--overlay-height-small": "16rem",
+        "--overlay-height-xlarge": "37.5rem",
+        "--overlay-offset": ".25rem",
+        "--overlay-padding-condensed": ".5rem",
+        "--overlay-padding-normal": "1rem",
+        "--overlay-paddingBlock-condensed": ".25rem",
+        "--overlay-paddingBlock-normal": ".75rem",
+        "--overlay-width-large": "40rem",
+        "--overlay-width-medium": "30rem",
+        "--overlay-width-small": "20rem",
+        "--overlay-width-xlarge": "60rem",
+        "--overlay-width-xsmall": "12rem",
+        "--progress-bg": "LinkText",
+        "--progressBar-track-bgColor": "CanvasText",
+        "--space-lg": "1rem",
+        "--space-md": ".75rem",
+        "--space-sm": ".5rem",
+        "--space-xl": "1.5rem",
+        "--space-xs": ".25rem",
+        "--space-xxs": ".125rem",
+        "--spinner-size-large": "4rem",
+        "--spinner-size-medium": "2rem",
+        "--spinner-size-small": "1rem",
+        "--spinner-strokeWidth-default": ".125rem",
+        "--stack-gap-condensed": ".5rem",
+        "--stack-gap-normal": "1rem",
+        "--stack-gap-spacious": "1.5rem",
+        "--stack-padding-condensed": ".5rem",
+        "--stack-padding-normal": "1rem",
+        "--stack-padding-spacious": "1.5rem",
+        "--tab-size-preference": "4",
+        "--text-body-lineHeight-large": "var(--base-text-lineHeight-normal)",
+        "--text-body-lineHeight-medium": "var(--base-text-lineHeight-normal)",
+        "--text-body-lineHeight-small": "var(--base-text-lineHeight-relaxed)",
+        "--text-body-shorthand-large": "var(--text-body-weight) var(--text-body-size-large) / var(--text-body-lineHeight-large) var(--fontStack-sansSerif)",
+        "--text-body-shorthand-medium": "var(--text-body-weight) var(--text-body-size-medium) / var(--text-body-lineHeight-medium) var(--fontStack-sansSerif)",
+        "--text-body-shorthand-small": "var(--text-body-weight) var(--text-body-size-small) / var(--text-body-lineHeight-small) var(--fontStack-sansSerif)",
+        "--text-body-size-large": "var(--base-text-size-md)",
+        "--text-body-size-medium": "var(--base-text-size-sm)",
+        "--text-body-size-small": "var(--base-text-size-xs)",
+        "--text-body-weight": "var(--base-text-weight-normal)",
+        "--text-caption-lineHeight": "var(--base-text-lineHeight-tight)",
+        "--text-caption-shorthand": "var(--text-caption-weight) var(--text-caption-size) / var(--text-caption-lineHeight) var(--fontStack-sansSerif)",
+        "--text-caption-size": "var(--base-text-size-xs)",
+        "--text-caption-weight": "var(--base-text-weight-normal)",
+        "--text-codeBlock-lineHeight": "var(--base-text-lineHeight-normal)",
+        "--text-codeBlock-shorthand": "var(--text-codeBlock-weight) var(--text-codeBlock-size) / var(--text-codeBlock-lineHeight) var(--fontStack-monospace)",
+        "--text-codeBlock-size": ".8125rem",
+        "--text-codeBlock-weight": "var(--base-text-weight-normal)",
+        "--text-codeInline-shorthand": "var(--text-codeInline-weight) var(--text-codeInline-size) var(--fontStack-monospace)",
+        "--text-codeInline-size": ".9285em",
+        "--text-codeInline-weight": "var(--base-text-weight-normal)",
+        "--text-display-lineHeight": "var(--base-text-lineHeight-snug)",
+        "--text-display-shorthand": "var(--text-display-weight) var(--text-display-size) / var(--text-display-lineHeight) var(--fontStack-sansSerifDisplay)",
+        "--text-display-size": "var(--base-text-size-2xl)",
+        "--text-display-weight": "var(--base-text-weight-medium)",
+        "--text-subtitle-lineHeight": "var(--base-text-lineHeight-relaxed)",
+        "--text-subtitle-shorthand": "var(--text-subtitle-weight) var(--text-subtitle-size) / var(--text-subtitle-lineHeight) var(--fontStack-sansSerifDisplay",
+        "--text-subtitle-size": "var(--base-text-size-lg)",
+        "--text-subtitle-weight": "var(--base-text-weight-normal)",
+        "--text-title-lineHeight-large": "var(--base-text-lineHeight-normal)",
+        "--text-title-lineHeight-medium": "var(--base-text-lineHeight-relaxed)",
+        "--text-title-lineHeight-small": "var(--base-text-lineHeight-normal)",
+        "--text-title-shorthand-large": "var(--text-title-weight-large) var(--text-title-size-large) / var(--text-title-lineHeight-large) var(--fontStack-sansSer",
+        "--text-title-shorthand-medium": "var(--text-title-weight-medium) var(--text-title-size-medium) / var(--text-title-lineHeight-medium) var(--fontStack-sans",
+        "--text-title-shorthand-small": "var(--text-title-weight-small) var(--text-title-size-small) / var(--text-title-lineHeight-small) var(--fontStack-sansSer",
+        "--text-title-size-large": "var(--base-text-size-xl)",
+        "--text-title-size-medium": "var(--base-text-size-lg)",
+        "--text-title-size-small": "var(--base-text-size-md)",
+        "--text-title-weight-large": "var(--base-text-weight-semibold)",
+        "--text-title-weight-medium": "var(--base-text-weight-semibold)",
+        "--text-title-weight-small": "var(--base-text-weight-semibold)",
+        "--zIndex-behind": "-1",
+        "--zIndex-default": "0",
+        "--zIndex-dropdown": "200",
+        "--zIndex-modal": "400",
+        "--zIndex-overlay": "300",
+        "--zIndex-popover": "500",
+        "--zIndex-skipLink": "600",
+        "--zIndex-sticky": "100"
+      },
+      "font_faces": [
+        {
+          "family": "Noto Sans Backtick Fix",
+          "status": "unloaded",
+          "style": "normal",
+          "weight": "normal"
+        }
+      ],
+      "font_sizes": [
+        {
+          "count": 10,
+          "value": "14px"
+        },
+        {
+          "count": 6,
+          "value": "12px"
+        },
+        {
+          "count": 1,
+          "value": "20px"
+        }
+      ],
+      "font_weights": [
+        {
+          "count": 11,
+          "value": "400"
+        },
+        {
+          "count": 3,
+          "value": "500"
+        },
+        {
+          "count": 3,
+          "value": "600"
+        }
+      ],
+      "fonts": [
+        {
+          "count": 17,
+          "value": "\"Mona Sans VF\", -apple-system, BlinkMacSystemFont, \"Segoe UI\", \"Noto Sans Backtick Fix\", \"Noto Sans\", Helvetica, Arial, sans-serif, \"Apple Color Emoji\", \"Segoe UI Emoji\""
+        }
+      ],
+      "max_widths": [],
+      "radii": [
+        {
+          "count": 6,
+          "value": "6px"
+        },
+        {
+          "count": 1,
+          "value": "50%"
+        }
+      ],
+      "shadows": [
+        {
+          "count": 2,
+          "value": "rgba(31, 35, 40, 0.04) 0px 1px 0px 0px inset"
+        }
+      ],
+      "spacing": [
+        {
+          "count": 26,
+          "value": "16px"
+        },
+        {
+          "count": 10,
+          "value": "12px"
+        },
+        {
+          "count": 9,
+          "value": "4px"
+        },
+        {
+          "count": 8,
+          "value": "8px"
+        },
+        {
+          "count": 6,
+          "value": "5px"
+        },
+        {
+          "count": 2,
+          "value": "32px"
+        },
+        {
+          "count": 2,
+          "value": "-4px"
+        },
+        {
+          "count": 1,
+          "value": "243px"
+        }
+      ],
+      "text_colors": [
+        {
+          "count": 6,
+          "value": "#59636e"
+        },
+        {
+          "count": 5,
+          "value": "#1f2328"
+        },
+        {
+          "count": 3,
+          "value": "#0969da"
+        },
+        {
+          "count": 2,
+          "value": "#25292e"
+        },
+        {
+          "count": 1,
+          "value": "#ffffff"
+        }
+      ]
+    },
+    "files": [
+      "README.md",
+      "capture.json"
+    ],
+    "html_bytes": 0,
+    "output_directory": "C:\\Web Scraping\\Herdr-REA\\capture\\routes\\login",
+    "screenshots": [
+      {
+        "css_width": 1440,
+        "cut": false,
+        "file": "screenshot-1440.png",
+        "height": 900,
+        "noise_tiles": 0,
+        "sha256": "8d0b62ff77683c602886f03cbe861f2af28193d0f9521ea62700b6c3b4becdc8",
+        "width": 1440
+      },
+      {
+        "css_width": 768,
+        "cut": false,
+        "file": "screenshot-768.png",
+        "height": 900,
+        "noise_tiles": 0,
+        "sha256": "019e7049ffce6dd9f2cc374ad613de1d71d373f65701542cee08dfd287296d31",
+        "width": 768
+      },
+      {
+        "css_width": 390,
+        "cut": false,
+        "file": "screenshot-390.png",
+        "height": 900,
+        "noise_tiles": 0,
+        "sha256": "fab5124c49941e6cb4d831d43c5fa45ed5545b09c54781b2aedb4e4c39527e10",
+        "width": 390
+      }
+    ],
+    "title": "Sign in to GitHub · GitHub",
+    "url": "https://github.com/login"
+  },
+  "summary": "Captured https://github.com/login: 3 screenshot(s), 30 outline items, 1 headings, 0 images, 10 links, 5 forms → C:\\Web Scraping\\Herdr-REA\\capture\\routes\\login.",
+  "confidence": "observed",
+  "authority": "our-run",
+  "environment": {
+    "clean_room": false,
+    "engine": "cdp",
+    "engine_version": "1.3",
+    "host": "windows-x86_64"
+  },
+  "limitations": [
+    {
+      "code": "one_state",
+      "message": "One state of the page: menus, dialogs and content behind interactions are not opened."
+    },
+    {
+      "code": "cross_origin_css",
+      "message": "CSS custom properties and breakpoints from cross-origin stylesheets can't be read."
+    }
+  ],
+  "coverage": {
+    "status": "complete",
+    "examined": 3,
+    "total": 3
+  },
+  "locations": [
+    {
+      "kind": "url",
+      "value": "https://github.com/login"
+    },
+    {
+      "kind": "path",
+      "value": "C:\\Web Scraping\\Herdr-REA\\capture\\routes\\login"
+    }
+  ],
+  "links": []
+}

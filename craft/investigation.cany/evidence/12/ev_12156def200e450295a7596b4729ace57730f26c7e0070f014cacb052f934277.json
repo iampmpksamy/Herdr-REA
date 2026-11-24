@@ -1,0 +1,78 @@
+{
+  "id": "ev_12156def200e450295a7596b4729ace57730f26c7e0070f014cacb052f934277",
+  "subject": {
+    "kind": "website",
+    "name": "https://github.com/features/copilot"
+  },
+  "operation": "web_site_open",
+  "params": {
+    "height": 900,
+    "url": "https://github.com/features/copilot",
+    "width": 1440
+  },
+  "result": {
+    "browser": "Chrome/158.0.8127.36",
+    "facts": {
+      "elements": 2759,
+      "forms": 0,
+      "height": 9630,
+      "images": 48,
+      "lang": "en",
+      "links": 215,
+      "ready": "complete",
+      "title": "GitHub Copilot · Your AI coding agent · GitHub · GitHub",
+      "url": "https://github.com/features/copilot",
+      "width": 1425
+    },
+    "health": {
+      "errors": [
+        {
+          "kind": "log",
+          "text": "Permissions policy violation: unload is not allowed in this document.",
+          "url": "https://github.githubassets.com/assets/chunk-80448-5ba879d386e2b7d3.js"
+        },
+        {
+          "kind": "log",
+          "text": "Loading the image 'https://www.google.co.in/pagead/1p-conversion/923371515/?guid=ON&label=ReaDCJ2UjJcdEPuPprgD&script=0&value=1.0&ct_cookie_present=false&random=4573749&crd=CLTesQII8t-xAgit4bECCK_hsQIIobixAgixwbECCLDBsQIIscOxAgiKxbECCMLJsQII1-ixAgi0xrECCOHTsQIIh9uxAgjTxbECCOvMsQII7c6xAgjVz7ECCIrysQI",
+          "url": "https://github.com/features/copilot"
+        }
+      ],
+      "failed_requests": [
+        {
+          "error": "",
+          "type": "Image",
+          "url": "https://www.google.co.in/pagead/1p-conversion/923371515/"
+        }
+      ]
+    },
+    "title": "GitHub Copilot · Your AI coding agent · GitHub · GitHub",
+    "url": "https://github.com/features/copilot"
+  },
+  "summary": "Opened https://github.com/features/copilot: \"GitHub Copilot · Your AI coding agent · GitHub · GitHub\". While loading: 2 error(s), 1 failed request(s).",
+  "confidence": "observed",
+  "authority": "our-run",
+  "environment": {
+    "clean_room": false,
+    "engine": "cdp",
+    "engine_version": "1.3",
+    "host": "windows-x86_64"
+  },
+  "limitations": [
+    {
+      "code": "private_profile",
+      "message": "A fresh private browser: pages behind a login show their signed-out state."
+    }
+  ],
+  "coverage": {
+    "status": "complete",
+    "examined": 1,
+    "total": 1
+  },
+  "locations": [
+    {
+      "kind": "url",
+      "value": "https://github.com/features/copilot"
+    }
+  ],
+  "links": []
+}

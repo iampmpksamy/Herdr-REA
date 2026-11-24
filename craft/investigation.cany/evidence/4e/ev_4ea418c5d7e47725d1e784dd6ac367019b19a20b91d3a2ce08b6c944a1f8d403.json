@@ -1,0 +1,536 @@
+{
+  "id": "ev_4ea418c5d7e47725d1e784dd6ac367019b19a20b91d3a2ce08b6c944a1f8d403",
+  "subject": {
+    "kind": "apk",
+    "sha256": "45e369def3a32aa26c4fc4dcbbbd5c056c6c6e378ac36aefd41f2e7278ce8c74",
+    "name": "Herdr Mobile_0.4.3.xapk"
+  },
+  "operation": "core_archive_show",
+  "params": {
+    "if_tampered": true,
+    "limit": 60,
+    "max_depth": 1,
+    "max_entries": 200000,
+    "max_total_bytes": 4294967296,
+    "offset": 0,
+    "path": "C:\\Web Scraping\\Herdr-REA\\reference\\Android APK\\Herdr Mobile_0.4.3.xapk"
+  },
+  "result": {
+    "by_kind": {
+      "android-binary-xml": 750,
+      "apk": 4,
+      "binary": 53,
+      "dex": 6,
+      "elf": 25,
+      "gzip": 4,
+      "java-class": 1,
+      "json": 3,
+      "png": 71,
+      "text": 238,
+      "xml": 1
+    },
+    "containers": [
+      {
+        "declared": 6,
+        "entries": 6,
+        "kind": "apk",
+        "path": "",
+        "truncated": false,
+        "zip64": false
+      },
+      {
+        "declared": 1064,
+        "entries": 1064,
+        "kind": "apk",
+        "path": "dev.herdr.mobile.apk!/",
+        "truncated": false,
+        "zip64": false
+      },
+      {
+        "declared": 28,
+        "entries": 28,
+        "kind": "apk",
+        "path": "config.arm64_v8a.apk!/",
+        "truncated": false,
+        "zip64": false
+      },
+      {
+        "declared": 6,
+        "entries": 6,
+        "kind": "apk",
+        "path": "config.en.apk!/",
+        "truncated": false,
+        "zip64": false
+      },
+      {
+        "declared": 52,
+        "entries": 52,
+        "kind": "apk",
+        "path": "config.xhdpi.apk!/",
+        "truncated": false,
+        "zip64": false
+      }
+    ],
+    "content_id": "inv_a77b98d299c77f63ab67a72f8eaf92861a7eda8336751fccd4cf2414be6c43d7",
+    "contradictions": [],
+    "entries": [
+      {
+        "depth": 0,
+        "kind": "apk",
+        "path": "dev.herdr.mobile.apk",
+        "sha256": "6ea7fe5b3073cb54d11288e4d888f20349375f8690d297f2322a19fdc7c881ab",
+        "size": 65731775
+      },
+      {
+        "depth": 1,
+        "kind": "android-binary-xml",
+        "path": "dev.herdr.mobile.apk!/AndroidManifest.xml",
+        "role": "android-manifest",
+        "sha256": "53d979621e6115ced0ce142f45bcb1c1b8c39c262b1b2fb4ee0614ee6c19dd3e",
+        "size": 18460
+      },
+      {
+        "depth": 1,
+        "kind": "java-class",
+        "path": "dev.herdr.mobile.apk!/DebugProbesKt.bin",
+        "sha256": "cd3da36122413f84be484c77cde4a77729f9e8f81a285408d073300c8385ca3a",
+        "size": 1733
+      },
+      {
+        "depth": 1,
+        "kind": "text",
+        "path": "dev.herdr.mobile.apk!/META-INF/androidx/annotation/annotation/LICENSE.txt",
+        "sha256": "809fa1ed21450f59827d1e9aec720bbc4b687434fa22283c6cb5dd82a47ab9c0",
+        "size": 10175
+      },
+      {
+        "depth": 1,
+        "kind": "text",
+        "path": "dev.herdr.mobile.apk!/META-INF/androidx/collection/collection/LICENSE.txt",
+        "sha256": "809fa1ed21450f59827d1e9aec720bbc4b687434fa22283c6cb5dd82a47ab9c0",
+        "size": 10175
+      },
+      {
+        "depth": 1,
+        "kind": "text",
+        "path": "dev.herdr.mobile.apk!/META-INF/androidx/collection/collection-ktx/LICENSE.txt",
+        "sha256": "809fa1ed21450f59827d1e9aec720bbc4b687434fa22283c6cb5dd82a47ab9c0",
+        "size": 10175
+      },
+      {
+        "depth": 1,
+        "kind": "text",
+        "path": "dev.herdr.mobile.apk!/META-INF/androidx/lifecycle/lifecycle-common/LICENSE.txt",
+        "sha256": "809fa1ed21450f59827d1e9aec720bbc4b687434fa22283c6cb5dd82a47ab9c0",
+        "size": 10175
+      },
+      {
+        "depth": 1,
+        "kind": "text",
+        "path": "dev.herdr.mobile.apk!/META-INF/androidx/lifecycle/lifecycle-common-java8/LICENSE.txt",
+        "sha256": "809fa1ed21450f59827d1e9aec720bbc4b687434fa22283c6cb5dd82a47ab9c0",
+        "size": 10175
+      },
+      {
+        "depth": 1,
+        "kind": "text",
+        "path": "dev.herdr.mobile.apk!/META-INF/androidx.activity_activity-compose.version",
+        "sha256": "74ee4d121463989183f9a9b848577eb2434f3f5d095de2a4b197bf29ffa2399b",
+        "size": 7
+      },
+      {
+        "depth": 1,
+        "kind": "text",
+        "path": "dev.herdr.mobile.apk!/META-INF/androidx.activity_activity-ktx.version",
+        "sha256": "74ee4d121463989183f9a9b848577eb2434f3f5d095de2a4b197bf29ffa2399b",
+        "size": 7
+      },
+      {
+        "depth": 1,
+        "kind": "text",
+        "path": "dev.herdr.mobile.apk!/META-INF/androidx.activity_activity.version",
+        "sha256": "74ee4d121463989183f9a9b848577eb2434f3f5d095de2a4b197bf29ffa2399b",
+        "size": 7
+      },
+      {
+        "depth": 1,
+        "kind": "text",
+        "path": "dev.herdr.mobile.apk!/META-INF/androidx.annotation_annotation-experimental.version",
+        "sha256": "7d072b48526b023950e4c48db01e8c273554a6401119f5691e7589ba9bc65d9d",
+        "size": 6
+      },
+      {
+        "depth": 1,
+        "kind": "text",
+        "path": "dev.herdr.mobile.apk!/META-INF/androidx.appcompat_appcompat-resources.version",
+        "sha256": "249182a01164b81a5f7af87e5c5cdbd3344a80a7a66dfca624cecfb1501b2420",
+        "size": 6
+      },
+      {
+        "depth": 1,
+        "kind": "text",
+        "path": "dev.herdr.mobile.apk!/META-INF/androidx.appcompat_appcompat.version",
+        "sha256": "249182a01164b81a5f7af87e5c5cdbd3344a80a7a66dfca624cecfb1501b2420",
+        "size": 6
+      },
+      {
+        "depth": 1,
+        "kind": "text",
+        "path": "dev.herdr.mobile.apk!/META-INF/androidx.arch.core_core-runtime.version",
+        "sha256": "1b7c606370188534dac5561fba2b2988093829697fce9e6e8832e9291d24ed00",
+        "size": 67
+      },
+      {
+        "depth": 1,
+        "kind": "text",
+        "path": "dev.herdr.mobile.apk!/META-INF/androidx.autofill_autofill.version",
+        "sha256": "64d23f858ef51b0f996e4966d4e27c0371b437e2d2787890b1f7ad22d4ec5663",
+        "size": 6
+      },
+      {
+        "depth": 1,
+        "kind": "text",
+        "path": "dev.herdr.mobile.apk!/META-INF/androidx.biometric_biometric.version",
+        "sha256": "a6ec95d8fdec925cc2b071246b0818d82ba5774d4000d74908dd90aae35e00ea",
+        "size": 14
+      },
+      {
+        "depth": 1,
+        "kind": "text",
+        "path": "dev.herdr.mobile.apk!/META-INF/androidx.cardview_cardview.version",
+        "sha256": "59854984853104df5c353e2f681a15fc7924742f9a2e468c29af248dce45ce03",
+        "size": 6
+      },
+      {
+        "depth": 1,
+        "kind": "text",
+        "path": "dev.herdr.mobile.apk!/META-INF/androidx.compose.animation_animation-core.version",
+        "sha256": "3ef8a03c0c27f1e05b613d30b61e6c4ec0617d35a0ca3ff135c6eff9b24b59b6",
+        "size": 14
+      },
+      {
+        "depth": 1,
+        "kind": "text",
+        "path": "dev.herdr.mobile.apk!/META-INF/androidx.compose.animation_animation.version",
+        "sha256": "3ef8a03c0c27f1e05b613d30b61e6c4ec0617d35a0ca3ff135c6eff9b24b59b6",
+        "size": 14
+      },
+      {
+        "depth": 1,
+        "kind": "text",
+        "path": "dev.herdr.mobile.apk!/META-INF/androidx.compose.foundation_foundation-layout.version",
+        "sha256": "3ef8a03c0c27f1e05b613d30b61e6c4ec0617d35a0ca3ff135c6eff9b24b59b6",
+        "size": 14
+      },
+      {
+        "depth": 1,
+        "kind": "text",
+        "path": "dev.herdr.mobile.apk!/META-INF/androidx.compose.foundation_foundation.version",
+        "sha256": "3ef8a03c0c27f1e05b613d30b61e6c4ec0617d35a0ca3ff135c6eff9b24b59b6",
+        "size": 14
+      },
+      {
+        "depth": 1,
+        "kind": "text",
+        "path": "dev.herdr.mobile.apk!/META-INF/androidx.compose.material3_material3.version",
+        "sha256": "d7b934d1dd89980a4d28b79b8ae877aafd159d14355be2fcbe0997e4517738fe",
+        "size": 14
+      },
+      {
+        "depth": 1,
+        "kind": "text",
+        "path": "dev.herdr.mobile.apk!/META-INF/androidx.compose.material_material-ripple.version",
+        "sha256": "3ef8a03c0c27f1e05b613d30b61e6c4ec0617d35a0ca3ff135c6eff9b24b59b6",
+        "size": 14
+      },
+      {
+        "depth": 1,
+        "kind": "text",
+        "path": "dev.herdr.mobile.apk!/META-INF/androidx.compose.runtime_runtime-annotation.version",
+        "sha256": "3ef8a03c0c27f1e05b613d30b61e6c4ec0617d35a0ca3ff135c6eff9b24b59b6",
+        "size": 14
+      },
+      {
+        "depth": 1,
+        "kind": "text",
+        "path": "dev.herdr.mobile.apk!/META-INF/androidx.compose.runtime_runtime-retain.version",
+        "sha256": "3ef8a03c0c27f1e05b613d30b61e6c4ec0617d35a0ca3ff135c6eff9b24b59b6",
+        "size": 14
+      },
+      {
+        "depth": 1,
+        "kind": "text",
+        "path": "dev.herdr.mobile.apk!/META-INF/androidx.compose.runtime_runtime-saveable.version",
+        "sha256": "3ef8a03c0c27f1e05b613d30b61e6c4ec0617d35a0ca3ff135c6eff9b24b59b6",
+        "size": 14
+      },
+      {
+        "depth": 1,
+        "kind": "text",
+        "path": "dev.herdr.mobile.apk!/META-INF/androidx.compose.runtime_runtime.version",
+        "sha256": "3ef8a03c0c27f1e05b613d30b61e6c4ec0617d35a0ca3ff135c6eff9b24b59b6",
+        "size": 14
+      },
+      {
+        "depth": 1,
+        "kind": "text",
+        "path": "dev.herdr.mobile.apk!/META-INF/androidx.compose.ui_ui-geometry.version",
+        "sha256": "3ef8a03c0c27f1e05b613d30b61e6c4ec0617d35a0ca3ff135c6eff9b24b59b6",
+        "size": 14
+      },
+      {
+        "depth": 1,
+        "kind": "text",
+        "path": "dev.herdr.mobile.apk!/META-INF/androidx.compose.ui_ui-graphics.version",
+        "sha256": "3ef8a03c0c27f1e05b613d30b61e6c4ec0617d35a0ca3ff135c6eff9b24b59b6",
+        "size": 14
+      },
+      {
+        "depth": 1,
+        "kind": "text",
+        "path": "dev.herdr.mobile.apk!/META-INF/androidx.compose.ui_ui-text.version",
+        "sha256": "3ef8a03c0c27f1e05b613d30b61e6c4ec0617d35a0ca3ff135c6eff9b24b59b6",
+        "size": 14
+      },
+      {
+        "depth": 1,
+        "kind": "text",
+        "path": "dev.herdr.mobile.apk!/META-INF/androidx.compose.ui_ui-unit.version",
+        "sha256": "3ef8a03c0c27f1e05b613d30b61e6c4ec0617d35a0ca3ff135c6eff9b24b59b6",
+        "size": 14
+      },
+      {
+        "depth": 1,
+        "kind": "text",
+        "path": "dev.herdr.mobile.apk!/META-INF/androidx.compose.ui_ui-util.version",
+        "sha256": "3ef8a03c0c27f1e05b613d30b61e6c4ec0617d35a0ca3ff135c6eff9b24b59b6",
+        "size": 14
+      },
+      {
+        "depth": 1,
+        "kind": "text",
+        "path": "dev.herdr.mobile.apk!/META-INF/androidx.compose.ui_ui.version",
+        "sha256": "3ef8a03c0c27f1e05b613d30b61e6c4ec0617d35a0ca3ff135c6eff9b24b59b6",
+        "size": 14
+      },
+      {
+        "depth": 1,
+        "kind": "text",
+        "path": "dev.herdr.mobile.apk!/META-INF/androidx.coordinatorlayout_coordinatorlayout.version",
+        "sha256": "1e5b51cde515396a9fa762909cf8ca6584ccc564b325d2eebeea76175fe95c4d",
+        "size": 6
+      },
+      {
+        "depth": 1,
+        "kind": "text",
+        "path": "dev.herdr.mobile.apk!/META-INF/androidx.core_core-ktx.version",
+        "sha256": "04d659518a1793d5396007fcabdc9211a8c1db8406bf4e0fa8069171fdb06518",
+        "size": 7
+      },
+      {
+        "depth": 1,
+        "kind": "text",
+        "path": "dev.herdr.mobile.apk!/META-INF/androidx.core_core-splashscreen.version",
+        "sha256": "1e5b51cde515396a9fa762909cf8ca6584ccc564b325d2eebeea76175fe95c4d",
+        "size": 6
+      },
+      {
+        "depth": 1,
+        "kind": "text",
+        "path": "dev.herdr.mobile.apk!/META-INF/androidx.core_core-viewtree.version",
+        "sha256": "59854984853104df5c353e2f681a15fc7924742f9a2e468c29af248dce45ce03",
+        "size": 6
+      },
+      {
+        "depth": 1,
+        "kind": "text",
+        "path": "dev.herdr.mobile.apk!/META-INF/androidx.core_core.version",
+        "sha256": "04d659518a1793d5396007fcabdc9211a8c1db8406bf4e0fa8069171fdb06518",
+        "size": 7
+      },
+      {
+        "depth": 1,
+        "kind": "text",
+        "path": "dev.herdr.mobile.apk!/META-INF/androidx.cursoradapter_cursoradapter.version",
+        "sha256": "59854984853104df5c353e2f681a15fc7924742f9a2e468c29af248dce45ce03",
+        "size": 6
+      },
+      {
+        "depth": 1,
+        "kind": "text",
+        "path": "dev.herdr.mobile.apk!/META-INF/androidx.customview_customview-poolingcontainer.version",
+        "sha256": "59854984853104df5c353e2f681a15fc7924742f9a2e468c29af248dce45ce03",
+        "size": 6
+      },
+      {
+        "depth": 1,
+        "kind": "text",
+        "path": "dev.herdr.mobile.apk!/META-INF/androidx.customview_customview.version",
+        "sha256": "1575e1af4a95f12f70b4ee6a6adce8160953d93ea17dc2611b90883ccc3ad3b8",
+        "size": 6
+      },
+      {
+        "depth": 1,
+        "kind": "text",
+        "path": "dev.herdr.mobile.apk!/META-INF/androidx.databinding_viewbinding.version",
+        "sha256": "42e4e5f399b90ac9982ccb66aeaafc590d6965111961f2e7f0930b64d576959b",
+        "size": 6
+      },
+      {
+        "depth": 1,
+        "kind": "text",
+        "path": "dev.herdr.mobile.apk!/META-INF/androidx.documentfile_documentfile.version",
+        "sha256": "1575e1af4a95f12f70b4ee6a6adce8160953d93ea17dc2611b90883ccc3ad3b8",
+        "size": 6
+      },
+      {
+        "depth": 1,
+        "kind": "text",
+        "path": "dev.herdr.mobile.apk!/META-INF/androidx.drawerlayout_drawerlayout.version",
+        "sha256": "cc52f678848b814373757b460383bf61960e4943c203735adde0a350b3e50989",
+        "size": 6
+      },
+      {
+        "depth": 1,
+        "kind": "text",
+        "path": "dev.herdr.mobile.apk!/META-INF/androidx.dynamicanimation_dynamicanimation.version",
+        "sha256": "1575e1af4a95f12f70b4ee6a6adce8160953d93ea17dc2611b90883ccc3ad3b8",
+        "size": 6
+      },
+      {
+        "depth": 1,
+        "kind": "text",
+        "path": "dev.herdr.mobile.apk!/META-INF/androidx.emoji2_emoji2-views-helper.version",
+        "sha256": "78b591400c56b7b67b8cb3b2b8a8e65e9093897f02ce0878e6b5405c68620fa7",
+        "size": 6
+      },
+      {
+        "depth": 1,
+        "kind": "text",
+        "path": "dev.herdr.mobile.apk!/META-INF/androidx.emoji2_emoji2.version",
+        "sha256": "78b591400c56b7b67b8cb3b2b8a8e65e9093897f02ce0878e6b5405c68620fa7",
+        "size": 6
+      },
+      {
+        "depth": 1,
+        "kind": "text",
+        "path": "dev.herdr.mobile.apk!/META-INF/androidx.exifinterface_exifinterface.version",
+        "sha256": "7d072b48526b023950e4c48db01e8c273554a6401119f5691e7589ba9bc65d9d",
+        "size": 6
+      },
+      {
+        "depth": 1,
+        "kind": "text",
+        "path": "dev.herdr.mobile.apk!/META-INF/androidx.fragment_fragment-ktx.version",
+        "sha256": "f26c3d2f53617cde2e8471318e0a060d125c9f1edbf3a47e1a5271c1538a7ca4",
+        "size": 6
+      },
+      {
+        "depth": 1,
+        "kind": "text",
+        "path": "dev.herdr.mobile.apk!/META-INF/androidx.fragment_fragment.version",
+        "sha256": "f26c3d2f53617cde2e8471318e0a060d125c9f1edbf3a47e1a5271c1538a7ca4",
+        "size": 6
+      },
+      {
+        "depth": 1,
+        "kind": "text",
+        "path": "dev.herdr.mobile.apk!/META-INF/androidx.graphics_graphics-path.version",
+        "sha256": "44e161e4495cac2cf7858043e9e6418e9579f0ddcfae826f9a372622968ce066",
+        "size": 6
+      },
+      {
+        "depth": 1,
+        "kind": "text",
+        "path": "dev.herdr.mobile.apk!/META-INF/androidx.graphics_graphics-shapes.version",
+        "sha256": "1575e1af4a95f12f70b4ee6a6adce8160953d93ea17dc2611b90883ccc3ad3b8",
+        "size": 6
+      },
+      {
+        "depth": 1,
+        "kind": "text",
+        "path": "dev.herdr.mobile.apk!/META-INF/androidx.interpolator_interpolator.version",
+        "sha256": "59854984853104df5c353e2f681a15fc7924742f9a2e468c29af248dce45ce03",
+        "size": 6
+      },
+      {
+        "depth": 1,
+        "kind": "text",
+        "path": "dev.herdr.mobile.apk!/META-INF/androidx.lifecycle_lifecycle-livedata-core-ktx.version",
+        "sha256": "d2dbab0fd36c72f378865aeea0bb1d7b27e3e1637a4f3b0de0a108ecba8b48e1",
+        "size": 7
+      },
+      {
+        "depth": 1,
+        "kind": "text",
+        "path": "dev.herdr.mobile.apk!/META-INF/androidx.lifecycle_lifecycle-livedata-core.version",
+        "sha256": "d2dbab0fd36c72f378865aeea0bb1d7b27e3e1637a4f3b0de0a108ecba8b48e1",
+        "size": 7
+      },
+      {
+        "depth": 1,
+        "kind": "text",
+        "path": "dev.herdr.mobile.apk!/META-INF/androidx.lifecycle_lifecycle-livedata.version",
+        "sha256": "d2dbab0fd36c72f378865aeea0bb1d7b27e3e1637a4f3b0de0a108ecba8b48e1",
+        "size": 7
+      },
+      {
+        "depth": 1,
+        "kind": "text",
+        "path": "dev.herdr.mobile.apk!/META-INF/androidx.lifecycle_lifecycle-process.version",
+        "sha256": "d2dbab0fd36c72f378865aeea0bb1d7b27e3e1637a4f3b0de0a108ecba8b48e1",
+        "size": 7
+      },
+      {
+        "depth": 1,
+        "kind": "text",
+        "path": "dev.herdr.mobile.apk!/META-INF/androidx.lifecycle_lifecycle-runtime-compose.version",
+        "sha256": "d2dbab0fd36c72f378865aeea0bb1d7b27e3e1637a4f3b0de0a108ecba8b48e1",
+        "size": 7
+      },
+      {
+        "depth": 1,
+        "kind": "text",
+        "path": "dev.herdr.mobile.apk!/META-INF/androidx.lifecycle_lifecycle-runtime-ktx.version",
+        "sha256": "d2dbab0fd36c72f378865aeea0bb1d7b27e3e1637a4f3b0de0a108ecba8b48e1",
+        "size": 7
+      }
+    ],
+    "entries_total": 1156,
+    "files": 1156,
+    "hashed_bytes": 187819119,
+    "path": "C:\\Web Scraping\\Herdr-REA\\reference\\Android APK\\Herdr Mobile_0.4.3.xapk",
+    "root": "Herdr Mobile_0.4.3.xapk",
+    "root_kind": "apk",
+    "truncated": false,
+    "unopened_nested": 0
+  },
+  "summary": "Herdr Mobile_0.4.3.xapk (apk) holds 1156 files in 1156 entries; 4 nested container(s).",
+  "confidence": "observed",
+  "authority": "original-files",
+  "environment": {
+    "clean_room": false,
+    "engine": "builtin",
+    "engine_version": "0.6.1",
+    "host": "windows-x86_64"
+  },
+  "limitations": [
+    {
+      "code": "no_disk_images",
+      "message": "Disk images (DMG), installers (PKG/MSI) and compressed tarballs are listed as single files, not opened."
+    }
+  ],
+  "coverage": {
+    "status": "partial",
+    "examined": 60,
+    "total": 1156,
+    "next_offset": 60
+  },
+  "locations": [
+    {
+      "kind": "path",
+      "value": "C:\\Web Scraping\\Herdr-REA\\reference\\Android APK\\Herdr Mobile_0.4.3.xapk"
+    }
+  ],
+  "links": []
+}

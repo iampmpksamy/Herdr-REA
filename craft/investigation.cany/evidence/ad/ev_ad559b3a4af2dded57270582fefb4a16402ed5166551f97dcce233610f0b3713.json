@@ -1,0 +1,511 @@
+{
+  "id": "ev_ad559b3a4af2dded57270582fefb4a16402ed5166551f97dcce233610f0b3713",
+  "subject": {
+    "kind": "apk",
+    "sha256": "6ea7fe5b3073cb54d11288e4d888f20349375f8690d297f2322a19fdc7c881ab",
+    "name": "dev.herdr.mobile.apk"
+  },
+  "operation": "android_classes_find",
+  "params": {
+    "limit": 40,
+    "offset": 0,
+    "path": "C:\\Users\\pmpks\\AppData\\Local\\Temp\\craft-anything-extract-9fb2fe1d1504c9ec\\dev.herdr.mobile.apk",
+    "query": "ssh"
+  },
+  "result": {
+    "classes": [
+      {
+        "access": [
+          "public",
+          "final"
+        ],
+        "descriptor": "Landroidx/compose/foundation/internal/InlineClassHelperKt;",
+        "dex": "classes.dex",
+        "fields": 0,
+        "methods": 11,
+        "name": "androidx.compose.foundation.internal.InlineClassHelperKt",
+        "superclass": "java.lang.Object"
+      },
+      {
+        "access": [
+          "public",
+          "final"
+        ],
+        "descriptor": "Landroidx/compose/foundation/layout/internal/InlineClassHelperKt;",
+        "dex": "classes.dex",
+        "fields": 0,
+        "methods": 9,
+        "name": "androidx.compose.foundation.layout.internal.InlineClassHelperKt",
+        "superclass": "java.lang.Object"
+      },
+      {
+        "access": [
+          "public",
+          "final"
+        ],
+        "descriptor": "Landroidx/compose/runtime/retain/ClassHash_jvmKt;",
+        "dex": "classes3.dex",
+        "fields": 0,
+        "methods": 1,
+        "name": "androidx.compose.runtime.retain.ClassHash_jvmKt",
+        "superclass": "java.lang.Object"
+      },
+      {
+        "access": [
+          "public",
+          "final"
+        ],
+        "descriptor": "Landroidx/compose/ui/geometry/InlineClassHelperKt;",
+        "dex": "classes3.dex",
+        "fields": 9,
+        "methods": 9,
+        "name": "androidx.compose.ui.geometry.InlineClassHelperKt",
+        "superclass": "java.lang.Object"
+      },
+      {
+        "access": [
+          "public",
+          "final"
+        ],
+        "descriptor": "Landroidx/compose/ui/graphics/InlineClassHelperKt;",
+        "dex": "classes3.dex",
+        "fields": 0,
+        "methods": 2,
+        "name": "androidx.compose.ui.graphics.InlineClassHelperKt",
+        "superclass": "java.lang.Object"
+      },
+      {
+        "access": [
+          "public",
+          "final"
+        ],
+        "descriptor": "Landroidx/compose/ui/internal/InlineClassHelperKt;",
+        "dex": "classes3.dex",
+        "fields": 0,
+        "methods": 12,
+        "name": "androidx.compose.ui.internal.InlineClassHelperKt",
+        "superclass": "java.lang.Object"
+      },
+      {
+        "access": [
+          "public",
+          "final"
+        ],
+        "descriptor": "Landroidx/compose/ui/text/internal/InlineClassHelperKt;",
+        "dex": "classes3.dex",
+        "fields": 0,
+        "methods": 8,
+        "name": "androidx.compose.ui.text.internal.InlineClassHelperKt",
+        "superclass": "java.lang.Object"
+      },
+      {
+        "access": [
+          "public",
+          "final"
+        ],
+        "descriptor": "Landroidx/compose/ui/unit/InlineClassHelperKt;",
+        "dex": "classes3.dex",
+        "fields": 1,
+        "methods": 4,
+        "name": "androidx.compose.ui.unit.InlineClassHelperKt",
+        "superclass": "java.lang.Object"
+      },
+      {
+        "access": [
+          "public",
+          "final"
+        ],
+        "descriptor": "Landroidx/compose/ui/util/InlineClassHelperKt;",
+        "dex": "classes3.dex",
+        "fields": 0,
+        "methods": 8,
+        "name": "androidx.compose.ui.util.InlineClassHelperKt",
+        "superclass": "java.lang.Object"
+      },
+      {
+        "access": [
+          "public",
+          "final"
+        ],
+        "descriptor": "Landroidx/compose/ui/util/InlineClassHelper_jvmKt;",
+        "dex": "classes3.dex",
+        "fields": 0,
+        "methods": 4,
+        "name": "androidx.compose.ui.util.InlineClassHelper_jvmKt",
+        "superclass": "java.lang.Object"
+      },
+      {
+        "access": [
+          "public"
+        ],
+        "descriptor": "Lcom/hierynomus/sshj/common/KeyAlgorithm;",
+        "dex": "classes4.dex",
+        "fields": 5,
+        "methods": 1,
+        "name": "com.hierynomus.sshj.common.KeyAlgorithm",
+        "superclass": "java.lang.Object"
+      },
+      {
+        "access": [
+          "public"
+        ],
+        "descriptor": "Lcom/hierynomus/sshj/common/KeyDecryptionFailedException;",
+        "dex": "classes4.dex",
+        "fields": 1,
+        "methods": 2,
+        "name": "com.hierynomus.sshj.common.KeyDecryptionFailedException",
+        "superclass": "java.io.IOException"
+      },
+      {
+        "access": [
+          "public",
+          "interface",
+          "abstract"
+        ],
+        "descriptor": "Lcom/hierynomus/sshj/common/RemoteAddressProvider;",
+        "dex": "classes4.dex",
+        "fields": 0,
+        "methods": 1,
+        "name": "com.hierynomus.sshj.common.RemoteAddressProvider",
+        "superclass": "java.lang.Object"
+      },
+      {
+        "access": [
+          "public"
+        ],
+        "descriptor": "Lcom/hierynomus/sshj/common/ThreadNameProvider;",
+        "dex": "classes4.dex",
+        "fields": 1,
+        "methods": 2,
+        "name": "com.hierynomus.sshj.common.ThreadNameProvider",
+        "superclass": "java.lang.Object"
+      },
+      {
+        "access": [
+          "public"
+        ],
+        "descriptor": "Lcom/hierynomus/sshj/key/BaseKeyAlgorithm;",
+        "dex": "classes4.dex",
+        "fields": 3,
+        "methods": 6,
+        "name": "com.hierynomus.sshj.key.BaseKeyAlgorithm",
+        "superclass": "java.lang.Object"
+      },
+      {
+        "access": [
+          "public",
+          "interface",
+          "abstract"
+        ],
+        "descriptor": "Lcom/hierynomus/sshj/key/KeyAlgorithm;",
+        "dex": "classes4.dex",
+        "fields": 0,
+        "methods": 5,
+        "name": "com.hierynomus.sshj.key.KeyAlgorithm",
+        "superclass": "java.lang.Object"
+      },
+      {
+        "access": [
+          "public"
+        ],
+        "descriptor": "Lcom/hierynomus/sshj/key/KeyAlgorithms;",
+        "dex": "classes4.dex",
+        "fields": 0,
+        "methods": 15,
+        "name": "com.hierynomus.sshj.key.KeyAlgorithms",
+        "superclass": "java.lang.Object"
+      },
+      {
+        "access": [
+          "public"
+        ],
+        "descriptor": "Lcom/hierynomus/sshj/key/KeyAlgorithms$Factory;",
+        "dex": "classes4.dex",
+        "fields": 3,
+        "methods": 6,
+        "name": "com.hierynomus.sshj.key.KeyAlgorithms$Factory",
+        "superclass": "java.lang.Object"
+      },
+      {
+        "access": [
+          "public"
+        ],
+        "descriptor": "Lcom/hierynomus/sshj/secg/SecgUtils;",
+        "dex": "classes4.dex",
+        "fields": 0,
+        "methods": 5,
+        "name": "com.hierynomus.sshj.secg.SecgUtils",
+        "superclass": "java.lang.Object"
+      },
+      {
+        "access": [
+          "public"
+        ],
+        "descriptor": "Lcom/hierynomus/sshj/sftp/RemoteResourceFilterConverter;",
+        "dex": "classes4.dex",
+        "fields": 0,
+        "methods": 3,
+        "name": "com.hierynomus.sshj.sftp.RemoteResourceFilterConverter",
+        "superclass": "java.lang.Object"
+      },
+      {
+        "access": [
+          "public",
+          "final",
+          "synthetic"
+        ],
+        "descriptor": "Lcom/hierynomus/sshj/sftp/RemoteResourceFilterConverter$$ExternalSyntheticLambda0;",
+        "dex": "classes4.dex",
+        "fields": 1,
+        "methods": 2,
+        "name": "com.hierynomus.sshj.sftp.RemoteResourceFilterConverter$$ExternalSyntheticLambda0",
+        "superclass": "java.lang.Object"
+      },
+      {
+        "access": [
+          "public",
+          "interface",
+          "abstract"
+        ],
+        "descriptor": "Lcom/hierynomus/sshj/sftp/RemoteResourceSelector;",
+        "dex": "classes4.dex",
+        "fields": 1,
+        "methods": 2,
+        "name": "com.hierynomus.sshj.sftp.RemoteResourceSelector",
+        "superclass": "java.lang.Object"
+      },
+      {
+        "access": [],
+        "descriptor": "Lcom/hierynomus/sshj/sftp/RemoteResourceSelector$1;",
+        "dex": "classes4.dex",
+        "fields": 0,
+        "methods": 2,
+        "name": "com.hierynomus.sshj.sftp.RemoteResourceSelector$1",
+        "superclass": "java.lang.Object"
+      },
+      {
+        "access": [
+          "public",
+          "final",
+          "enum"
+        ],
+        "descriptor": "Lcom/hierynomus/sshj/sftp/RemoteResourceSelector$Result;",
+        "dex": "classes4.dex",
+        "fields": 4,
+        "methods": 4,
+        "name": "com.hierynomus.sshj.sftp.RemoteResourceSelector$Result",
+        "superclass": "java.lang.Enum"
+      },
+      {
+        "access": [
+          "public"
+        ],
+        "descriptor": "Lcom/hierynomus/sshj/signature/Ed25519PublicKey;",
+        "dex": "classes4.dex",
+        "fields": 0,
+        "methods": 3,
+        "name": "com.hierynomus.sshj.signature.Ed25519PublicKey",
+        "superclass": "net.i2p.crypto.eddsa.EdDSAPublicKey"
+      },
+      {
+        "access": [
+          "public"
+        ],
+        "descriptor": "Lcom/hierynomus/sshj/signature/SignatureEdDSA;",
+        "dex": "classes4.dex",
+        "fields": 0,
+        "methods": 4,
+        "name": "com.hierynomus.sshj.signature.SignatureEdDSA",
+        "superclass": "net.schmizz.sshj.signature.AbstractSignature"
+      },
+      {
+        "access": [
+          "public"
+        ],
+        "descriptor": "Lcom/hierynomus/sshj/signature/SignatureEdDSA$Factory;",
+        "dex": "classes4.dex",
+        "fields": 0,
+        "methods": 4,
+        "name": "com.hierynomus.sshj.signature.SignatureEdDSA$Factory",
+        "superclass": "java.lang.Object"
+      },
+      {
+        "access": [
+          "public"
+        ],
+        "descriptor": "Lcom/hierynomus/sshj/transport/IdentificationStringParser;",
+        "dex": "classes4.dex",
+        "fields": 3,
+        "methods": 6,
+        "name": "com.hierynomus.sshj.transport.IdentificationStringParser",
+        "superclass": "java.lang.Object"
+      },
+      {
+        "access": [
+          "public"
+        ],
+        "descriptor": "Lcom/hierynomus/sshj/transport/cipher/BlockCiphers;",
+        "dex": "classes4.dex",
+        "fields": 2,
+        "methods": 28,
+        "name": "com.hierynomus.sshj.transport.cipher.BlockCiphers",
+        "superclass": "java.lang.Object"
+      },
+      {
+        "access": [
+          "public"
+        ],
+        "descriptor": "Lcom/hierynomus/sshj/transport/cipher/BlockCiphers$Factory;",
+        "dex": "classes4.dex",
+        "fields": 5,
+        "methods": 5,
+        "name": "com.hierynomus.sshj.transport.cipher.BlockCiphers$Factory",
+        "superclass": "java.lang.Object"
+      },
+      {
+        "access": [
+          "public"
+        ],
+        "descriptor": "Lcom/hierynomus/sshj/transport/cipher/ChachaPolyCipher;",
+        "dex": "classes4.dex",
+        "fields": 13,
+        "methods": 9,
+        "name": "com.hierynomus.sshj.transport.cipher.ChachaPolyCipher",
+        "superclass": "net.schmizz.sshj.transport.cipher.BaseCipher"
+      },
+      {
+        "access": [
+          "public"
+        ],
+        "descriptor": "Lcom/hierynomus/sshj/transport/cipher/ChachaPolyCiphers;",
+        "dex": "classes4.dex",
+        "fields": 0,
+        "methods": 2,
+        "name": "com.hierynomus.sshj.transport.cipher.ChachaPolyCiphers",
+        "superclass": "java.lang.Object"
+      },
+      {
+        "access": [
+          "public"
+        ],
+        "descriptor": "Lcom/hierynomus/sshj/transport/cipher/ChachaPolyCiphers$Factory;",
+        "dex": "classes4.dex",
+        "fields": 4,
+        "methods": 5,
+        "name": "com.hierynomus.sshj.transport.cipher.ChachaPolyCiphers$Factory",
+        "superclass": "java.lang.Object"
+      },
+      {
+        "access": [
+          "public"
+        ],
+        "descriptor": "Lcom/hierynomus/sshj/transport/cipher/ExtendedBlockCiphers;",
+        "dex": "classes4.dex",
+        "fields": 0,
+        "methods": 13,
+        "name": "com.hierynomus.sshj.transport.cipher.ExtendedBlockCiphers",
+        "superclass": "java.lang.Object"
+      },
+      {
+        "access": [
+          "public"
+        ],
+        "descriptor": "Lcom/hierynomus/sshj/transport/cipher/GcmCipher;",
+        "dex": "classes4.dex",
+        "fields": 5,
+        "methods": 6,
+        "name": "com.hierynomus.sshj.transport.cipher.GcmCipher",
+        "superclass": "net.schmizz.sshj.transport.cipher.BaseCipher"
+      },
+      {
+        "access": [
+          "public"
+        ],
+        "descriptor": "Lcom/hierynomus/sshj/transport/cipher/GcmCipher$CounterGCMParameterSpec;",
+        "dex": "classes4.dex",
+        "fields": 1,
+        "methods": 6,
+        "name": "com.hierynomus.sshj.transport.cipher.GcmCipher$CounterGCMParameterSpec",
+        "superclass": "javax.crypto.spec.GCMParameterSpec"
+      },
+      {
+        "access": [
+          "public"
+        ],
+        "descriptor": "Lcom/hierynomus/sshj/transport/cipher/GcmCiphers;",
+        "dex": "classes4.dex",
+        "fields": 1,
+        "methods": 3,
+        "name": "com.hierynomus.sshj.transport.cipher.GcmCiphers",
+        "superclass": "java.lang.Object"
+      },
+      {
+        "access": [
+          "public"
+        ],
+        "descriptor": "Lcom/hierynomus/sshj/transport/cipher/GcmCiphers$Factory;",
+        "dex": "classes4.dex",
+        "fields": 6,
+        "methods": 5,
+        "name": "com.hierynomus.sshj.transport.cipher.GcmCiphers$Factory",
+        "superclass": "java.lang.Object"
+      },
+      {
+        "access": [
+          "public"
+        ],
+        "descriptor": "Lcom/hierynomus/sshj/transport/cipher/StreamCipher;",
+        "dex": "classes4.dex",
+        "fields": 0,
+        "methods": 2,
+        "name": "com.hierynomus.sshj.transport.cipher.StreamCipher",
+        "superclass": "net.schmizz.sshj.transport.cipher.BaseCipher"
+      },
+      {
+        "access": [
+          "public"
+        ],
+        "descriptor": "Lcom/hierynomus/sshj/transport/cipher/StreamCiphers;",
+        "dex": "classes4.dex",
+        "fields": 0,
+        "methods": 4,
+        "name": "com.hierynomus.sshj.transport.cipher.StreamCiphers",
+        "superclass": "java.lang.Object"
+      }
+    ],
+    "classes_total": 38471,
+    "dex_files": [
+      "classes.dex",
+      "classes2.dex",
+      "classes3.dex",
+      "classes4.dex",
+      "classes5.dex",
+      "classes6.dex"
+    ],
+    "matches": 511,
+    "query": "ssh"
+  },
+  "summary": "511 of 38471 classes match \"ssh\" in 6 DEX file(s); showing 40.",
+  "confidence": "observed",
+  "authority": "original-files",
+  "environment": {
+    "clean_room": false,
+    "engine": "builtin",
+    "engine_version": "0.6.1",
+    "host": "windows-x86_64"
+  },
+  "limitations": [],
+  "coverage": {
+    "status": "partial",
+    "examined": 40,
+    "total": 511,
+    "next_offset": 40
+  },
+  "locations": [
+    {
+      "kind": "path",
+      "value": "C:\\Users\\pmpks\\AppData\\Local\\Temp\\craft-anything-extract-9fb2fe1d1504c9ec\\dev.herdr.mobile.apk"
+    }
+  ],
+  "links": []
+}

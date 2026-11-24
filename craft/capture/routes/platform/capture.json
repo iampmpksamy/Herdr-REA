@@ -1,0 +1,6518 @@
+{
+  "a11y": {
+    "images_without_alt": 0,
+    "landmarks": {
+      "banner": 5,
+      "contentinfo": 1,
+      "main": 1,
+      "navigation": 7
+    },
+    "lang": "en",
+    "unnamed_controls": 0,
+    "unnamed_examples": []
+  },
+  "assets": {
+    "background_images": [],
+    "fonts": [
+      "https://github.githubassets.com/assets/MonaSansVF-wdth-wght-opsz-7a868ff47c93bd97.woff2",
+      "https://github.githubassets.com/assets/MonaSansMonoVF-wght-da74d51ce1316829.woff2"
+    ],
+    "images": [
+      {
+        "alt": "",
+        "h": 300,
+        "src": "https://github.githubassets.com/assets/platform-4ce65ae0bf273ce2.png",
+        "w": 480
+      },
+      {
+        "alt": "",
+        "h": 300,
+        "src": "https://github.githubassets.com/assets/platform-dark-ac89fbf373737ed3.png",
+        "w": 480
+      },
+      {
+        "alt": "",
+        "h": 300,
+        "src": "https://github.githubassets.com/assets/copilot-e2b89335a66dba00.png",
+        "w": 480
+      },
+      {
+        "alt": "",
+        "h": 300,
+        "src": "https://github.githubassets.com/assets/copilot-dark-2b28403b6080e898.png",
+        "w": 480
+      },
+      {
+        "alt": "",
+        "h": 300,
+        "src": "https://github.githubassets.com/assets/changelog-fd687bff072883b0.png",
+        "w": 480
+      },
+      {
+        "alt": "",
+        "h": 300,
+        "src": "https://github.githubassets.com/assets/changelog-dark-b1c25ae971bd641b.png",
+        "w": 480
+      },
+      {
+        "alt": "",
+        "h": 300,
+        "src": "https://github.githubassets.com/assets/universe-a98cd54821b27569.png",
+        "w": 480
+      },
+      {
+        "alt": "",
+        "h": 300,
+        "src": "https://github.githubassets.com/assets/universe-a98cd54821b27569.png",
+        "w": 480
+      },
+      {
+        "alt": "GitHub Projects table tracking team initiatives with issue titles, assignees, and in-progress statuses.",
+        "h": 1194,
+        "src": "https://images.ctfassets.net/8aevphvgewt8/fHlHLKgEzY9pYco3fHMPP/2217086f3ba40a0db7a65a4965984706/github-platform-plan-img.webp?w=2496&fm=webp&q=90",
+        "w": 2496
+      },
+      {
+        "alt": "GitHub Copilot Sessions dashboard with a background task prompt, suggested agent tasks, and active and completed session",
+        "h": 1194,
+        "src": "https://images.ctfassets.net/8aevphvgewt8/4sftcjpXVhwEc1XtSqY74V/5b2b7ed52eef8c4074d93630479781c0/github-platform-code-img_2x.webp?w=2496&fm=webp&q=90",
+        "w": 2496
+      },
+      {
+        "alt": "GitHub pull request with a Copilot review identifying one low-priority finding and requesting human visual validation.",
+        "h": 1194,
+        "src": "https://images.ctfassets.net/8aevphvgewt8/6nfEtHmWEhpl2M2jQJKBmn/72afe5d0ab2c54cf20edfb28d114dd45/github-platform-review-img_2x.webp?w=2496&fm=webp&q=90",
+        "w": 2496
+      },
+      {
+        "alt": "Critical server-side request forgery alert highlighting vulnerable code, with an option to assign remediation to Copilot",
+        "h": 1194,
+        "src": "https://images.ctfassets.net/8aevphvgewt8/3Xtdtg7nIzpNC0UDKQFf89/d4a4e3cf15113403c996aea98606edf5/github-platform-secure-img_2x.webp?w=2496&fm=webp&q=90",
+        "w": 2496
+      },
+      {
+        "alt": "GitHub Actions workflow showing successful Linux, macOS, and Windows builds, with publishing jobs waiting for approval.",
+        "h": 1194,
+        "src": "https://images.ctfassets.net/8aevphvgewt8/1cE1S5kpoofpFBO5QhjQrs/c22fc38a7de2b7252113e9e82dc22cdf/github-platform-ship-img_2x.webp?w=2496&fm=webp&q=90",
+        "w": 2496
+      },
+      {
+        "alt": "GitHub repository showing folders, recent commits, and tabs for code, issues, pull requests, agents, and discussions.",
+        "h": 762,
+        "src": "https://images.ctfassets.net/8aevphvgewt8/5iwbJzRf8FGAHYRa5EIhwx/97aa0b275f3813c06fa65324e62c2feb/github-platform-repos_2x.webp?fm=webp",
+        "w": 1086
+      },
+      {
+        "alt": "Open GitHub issue tracking a brand refactor initiative, with one of three sub-issues completed.",
+        "h": 762,
+        "src": "https://images.ctfassets.net/8aevphvgewt8/2K2XEZ0nRJYibukZ7Qi5CB/b9647f7a986074e5b18995c33446fab2/github-platform-issues-projects_2x.webp?fm=webp",
+        "w": 1086
+      },
+      {
+        "alt": "GitHub pull request with Copilot selected as a reviewer and feedback flagged as needing attention.",
+        "h": 762,
+        "src": "https://images.ctfassets.net/8aevphvgewt8/3cjFNr14LYHixyxvKopcid/245f766ac0a32ff694ac1a67c04b8782/github-platform-pull-requests-code-review_2x.webp?fm=webp",
+        "w": 1086
+      },
+      {
+        "alt": "Build, test, and publish checks have passed, and the pull request is ready to merge without conflicts.",
+        "h": 762,
+        "src": "https://images.ctfassets.net/8aevphvgewt8/26r4sXoI6l9klWtf1yI4IF/ab5c3d299a0821fbf7d806bc8692d86a/github-platform-actions_2x.webp?fm=webp",
+        "w": 1086
+      },
+      {
+        "alt": "Screenshot of the GitHub Open Source topic page listing three repositories with descriptions, star counts, and fork coun",
+        "h": 565,
+        "src": "https://images.ctfassets.net/8aevphvgewt8/6c2Pz8dmgbdHWtojTMuFe8/f9907db151bcf262c9899c7ea8ba51a3/github-platform-open-source-projects_2x.webp?w=720&fm=webp&q=90",
+        "w": 720
+      },
+      {
+        "alt": "Screenshot of a GitHub Discussions page with an announcement, an Ideas thread, and a Q&A thread.",
+        "h": 565,
+        "src": "https://images.ctfassets.net/8aevphvgewt8/1GQhthE7zB42W2uY1IFbjI/d687592b17bf753f6cbeedc5bcfaa3bd/github-platform-open-source-discussions_2x.webp?w=720&fm=webp&q=90",
+        "w": 720
+      },
+      {
+        "alt": "Grid of six open source contributor cards, each with an avatar and a Sponsor button, including Nikema, chaynHQ, Directus",
+        "h": 578,
+        "src": "https://images.ctfassets.net/8aevphvgewt8/5gjhGDoMbj5B9GDzLQlEJ3/d3503492be9f0c1eef3570d03dfaffa8/github-platform-open-source-contribute_2x.webp?w=720&fm=webp&q=90",
+        "w": 720
+      },
+      {
+        "alt": "Screenshot of the GitHub Open Source topic page listing three repositories with descriptions, star counts, and fork coun",
+        "h": 565,
+        "src": "https://images.ctfassets.net/8aevphvgewt8/6c2Pz8dmgbdHWtojTMuFe8/f9907db151bcf262c9899c7ea8ba51a3/github-platform-open-source-projects_2x.webp?w=720&fm=webp&q=90",
+        "w": 720
+      },
+      {
+        "alt": "Screenshot of a GitHub Discussions page with an announcement, an Ideas thread, and a Q&A thread.",
+        "h": 565,
+        "src": "https://images.ctfassets.net/8aevphvgewt8/1GQhthE7zB42W2uY1IFbjI/d687592b17bf753f6cbeedc5bcfaa3bd/github-platform-open-source-discussions_2x.webp?w=720&fm=webp&q=90",
+        "w": 720
+      },
+      {
+        "alt": "Grid of six open source contributor cards, each with an avatar and a Sponsor button, including Nikema, chaynHQ, Directus",
+        "h": 578,
+        "src": "https://images.ctfassets.net/8aevphvgewt8/5gjhGDoMbj5B9GDzLQlEJ3/d3503492be9f0c1eef3570d03dfaffa8/github-platform-open-source-contribute_2x.webp?w=720&fm=webp&q=90",
+        "w": 720
+      }
+    ],
+    "inline_scripts": 8,
+    "requests": [
+      {
+        "bytes": 0,
+        "type": "other",
+        "url": "https://github.githubassets.com/assets/react-fa5e2e82e6e0ecc0.js"
+      },
+      {
+        "bytes": 0,
+        "type": "other",
+        "url": "https://github.githubassets.com/assets/react-compiler-runtime-4610bd6d3de9c049.js"
+      },
+      {
+        "bytes": 0,
+        "type": "other",
+        "url": "https://github.githubassets.com/assets/scheduler-58b860b049ca307c.js"
+      },
+      {
+        "bytes": 0,
+        "type": "other",
+        "url": "https://github.githubassets.com/assets/react-dom-c7f52540bb6b77ed.js"
+      },
+      {
+        "bytes": 0,
+        "type": "other",
+        "url": "https://github.githubassets.com/assets/react-dom-client-35b308126995de85.js"
+      },
+      {
+        "bytes": 0,
+        "type": "other",
+        "url": "https://github.githubassets.com/assets/react-is-e0b593954b4706d8.js"
+      },
+      {
+        "bytes": 0,
+        "type": "other",
+        "url": "https://github.githubassets.com/assets/react-jsx-runtime-4915cb0f5b3aff04.js"
+      },
+      {
+        "bytes": 648,
+        "type": "link",
+        "url": "https://github.githubassets.com/assets/global-banner-disable-8ef2bcb2f4e43eea.js"
+      },
+      {
+        "bytes": 0,
+        "type": "link",
+        "url": "https://github.githubassets.com/assets/light-3ee16b3ea60adc77.css"
+      },
+      {
+        "bytes": 219688,
+        "type": "link",
+        "url": "https://github.githubassets.com/assets/MonaSansVF-wdth-wght-opsz-7a868ff47c93bd97.woff2"
+      },
+      {
+        "bytes": 0,
+        "type": "link",
+        "url": "https://github.githubassets.com/assets/light_high_contrast-bb77a780db30c175.css"
+      },
+      {
+        "bytes": 0,
+        "type": "link",
+        "url": "https://github.githubassets.com/assets/dark-534def0b30583f22.css"
+      },
+      {
+        "bytes": 0,
+        "type": "link",
+        "url": "https://github.githubassets.com/assets/dark_high_contrast-0f67518b61ff9e26.css"
+      },
+      {
+        "bytes": 0,
+        "type": "link",
+        "url": "https://github.githubassets.com/assets/primer-primitives-7b6f781f48ff31c6.css"
+      },
+      {
+        "bytes": 0,
+        "type": "link",
+        "url": "https://github.githubassets.com/assets/primer-8bf3b96910f68bc5.css"
+      },
+      {
+        "bytes": 0,
+        "type": "link",
+        "url": "https://github.githubassets.com/assets/global-af40a4a5125988a5.css"
+      },
+      {
+        "bytes": 0,
+        "type": "link",
+        "url": "https://github.githubassets.com/assets/github-f73c7caa132ed70b.css"
+      },
+      {
+        "bytes": 1485,
+        "type": "link",
+        "url": "https://github.githubassets.com/assets/marketing-ad382621f67ac457.css"
+      },
+      {
+        "bytes": 0,
+        "type": "other",
+        "url": "https://github.githubassets.com/assets/app-runtime-2f65407735308d12.js"
+      },
+      {
+        "bytes": 0,
+        "type": "script",
+        "url": "https://github.githubassets.com/assets/high-contrast-cookie-74ae35aa09cc7c63.js"
+      },
+      {
+        "bytes": 0,
+        "type": "other",
+        "url": "https://github.githubassets.com/assets/wp-runtime-7dc933a26b2a6d37.js"
+      },
+      {
+        "bytes": 0,
+        "type": "link",
+        "url": "https://github.githubassets.com/assets/app-runtime.99c5b23a5170ccb0.module.css"
+      },
+      {
+        "bytes": 0,
+        "type": "link",
+        "url": "https://github.githubassets.com/assets/primer-react-css.cba9218ca8d0ccc5.module.css"
+      },
+      {
+        "bytes": 0,
+        "type": "other",
+        "url": "https://github.githubassets.com/assets/react-core-ac80237300968934.js"
+      },
+      {
+        "bytes": 0,
+        "type": "script",
+        "url": "https://github.githubassets.com/assets/core-1ba15875f93c8c19.js"
+      },
+      {
+        "bytes": 0,
+        "type": "other",
+        "url": "https://github.githubassets.com/assets/19673-71bf889804f4d958.js"
+      },
+      {
+        "bytes": 0,
+        "type": "link",
+        "url": "https://github.githubassets.com/assets/react-core.2fa530f315f6f413.module.css"
+      },
+      {
+        "bytes": 4706,
+        "type": "script",
+        "url": "https://github.githubassets.com/assets/marketing-06a2ae533f119d15.js"
+      },
+      {
+        "bytes": 0,
+        "type": "other",
+        "url": "https://github.githubassets.com/assets/34719-2b062694fc1d0889.js"
+      },
+      {
+        "bytes": 0,
+        "type": "other",
+        "url": "https://github.githubassets.com/assets/28372-48e332726df8d20f.js"
+      },
+      {
+        "bytes": 0,
+        "type": "other",
+        "url": "https://github.githubassets.com/assets/primer-react-5b339c2b3d962aa2.js"
+      },
+      {
+        "bytes": 0,
+        "type": "other",
+        "url": "https://github.githubassets.com/assets/35284-c33fd03a0b8bc44e.js"
+      },
+      {
+        "bytes": 0,
+        "type": "other",
+        "url": "https://github.githubassets.com/assets/34948-3a209ed5684eb9c1.js"
+      },
+      {
+        "bytes": 27421,
+        "type": "other",
+        "url": "https://github.githubassets.com/assets/69023-a7360ec5c1042d78.js"
+      },
+      {
+        "bytes": 0,
+        "type": "other",
+        "url": "https://github.githubassets.com/assets/85486-58f1521ff3ad6397.js"
+      },
+      {
+        "bytes": 0,
+        "type": "other",
+        "url": "https://github.githubassets.com/assets/4926-aa172cb923bc2488.js"
+      },
+      {
+        "bytes": 118049,
+        "type": "other",
+        "url": "https://github.githubassets.com/assets/42918-ebd9a7f99e33e476.js"
+      },
+      {
+        "bytes": 1373,
+        "type": "other",
+        "url": "https://github.githubassets.com/assets/40320-75fcf060767bfb78.js"
+      },
+      {
+        "bytes": 6338,
+        "type": "other",
+        "url": "https://github.githubassets.com/assets/94597-626235b899fa93a4.js"
+      },
+      {
+        "bytes": 30102,
+        "type": "other",
+        "url": "https://github.githubassets.com/assets/50965-da03b798b8d4ef49.js"
+      },
+      {
+        "bytes": 0,
+        "type": "other",
+        "url": "https://github.githubassets.com/assets/27896-f330c16e705576ab.js"
+      },
+      {
+        "bytes": 0,
+        "type": "other",
+        "url": "https://github.githubassets.com/assets/59839-4986f8d3ed688800.js"
+      },
+      {
+        "bytes": 15424,
+        "type": "other",
+        "url": "https://github.githubassets.com/assets/21205-1f194a7697b7b3d2.js"
+      },
+      {
+        "bytes": 9809,
+        "type": "other",
+        "url": "https://github.githubassets.com/assets/76066-ecf34676acd78423.js"
+      },
+      {
+        "bytes": 48868,
+        "type": "other",
+        "url": "https://github.githubassets.com/assets/64244-0b84129b40e3a01d.js"
+      },
+      {
+        "bytes": 7239,
+        "type": "other",
+        "url": "https://github.githubassets.com/assets/62273-047607fce38f005b.js"
+      },
+      {
+        "bytes": 0,
+        "type": "link",
+        "url": "https://github.githubassets.com/assets/primer-react-brand-css.99dddccb73417aaf.module.css"
+      },
+      {
+        "bytes": 615473,
+        "type": "script",
+        "url": "https://github.githubassets.com/assets/landing-pages-e720f3d213f1667a.js"
+      },
+      {
+        "bytes": 27906,
+        "type": "link",
+        "url": "https://github.githubassets.com/assets/landing-pages.d47c5ee575a07158.module.css"
+      },
+      {
+        "bytes": 0,
+        "type": "other",
+        "url": "https://github.githubassets.com/assets/chunk-lazy-react-partial-keyboard-shortcuts-dialog-38554b109ba5dc5a.js"
+      },
+      {
+        "bytes": 0,
+        "type": "other",
+        "url": "https://github.githubassets.com/assets/82797-bcf735319b72c82e.js"
+      },
+      {
+        "bytes": 0,
+        "type": "link",
+        "url": "https://github.githubassets.com/assets/38963.9d8f2ab2609a4166.module.css"
+      },
+      {
+        "bytes": 15032,
+        "type": "other",
+        "url": "https://github.githubassets.com/assets/chunk-lazy-react-partial-marketing-global-banner-94f68df9b697b310.js"
+      },
+      {
+        "bytes": 2258,
+        "type": "link",
+        "url": "https://github.githubassets.com/assets/37220.84c84d80b3c19a84.module.css"
+      },
+      {
+        "bytes": 0,
+        "type": "other",
+        "url": "https://github.githubassets.com/assets/chunk-lazy-react-partial-app-install-banner-partial-2353b8c1569c13f7.js"
+      },
+      {
+        "bytes": 0,
+        "type": "link",
+        "url": "https://github.githubassets.com/assets/34019.5f5752f36b92b60f.module.css"
+      },
+      {
+        "bytes": 0,
+        "type": "other",
+        "url": "https://github.githubassets.com/assets/chunk-lazy-react-partial-marketing-header-c8b1ad2595121364.js"
+      },
+      {
+        "bytes": 0,
+        "type": "link",
+        "url": "https://github.githubassets.com/assets/7207.8a6cd6a3ad344969.module.css"
+      },
+      {
+        "bytes": 0,
+        "type": "link",
+        "url": "https://github.githubassets.com/assets/platform-4ce65ae0bf273ce2.png"
+      },
+      {
+        "bytes": 0,
+        "type": "link",
+        "url": "https://github.githubassets.com/assets/platform-dark-ac89fbf373737ed3.png"
+      },
+      {
+        "bytes": 0,
+        "type": "link",
+        "url": "https://github.githubassets.com/assets/copilot-e2b89335a66dba00.png"
+      },
+      {
+        "bytes": 0,
+        "type": "link",
+        "url": "https://github.githubassets.com/assets/copilot-dark-2b28403b6080e898.png"
+      },
+      {
+        "bytes": 0,
+        "type": "link",
+        "url": "https://github.githubassets.com/assets/changelog-fd687bff072883b0.png"
+      },
+      {
+        "bytes": 0,
+        "type": "link",
+        "url": "https://github.githubassets.com/assets/changelog-dark-b1c25ae971bd641b.png"
+      },
+      {
+        "bytes": 0,
+        "type": "link",
+        "url": "https://github.githubassets.com/assets/universe-a98cd54821b27569.png"
+      },
+      {
+        "bytes": 0,
+        "type": "link",
+        "url": "https://images.ctfassets.net/8aevphvgewt8/5iwbJzRf8FGAHYRa5EIhwx/97aa0b275f3813c06fa65324e62c2feb/github-platform-repos_2x.webp"
+      },
+      {
+        "bytes": 0,
+        "type": "link",
+        "url": "https://images.ctfassets.net/8aevphvgewt8/2K2XEZ0nRJYibukZ7Qi5CB/b9647f7a986074e5b18995c33446fab2/github-platform-issues-projects_2x.webp"
+      },
+      {
+        "bytes": 0,
+        "type": "link",
+        "url": "https://images.ctfassets.net/8aevphvgewt8/26r4sXoI6l9klWtf1yI4IF/ab5c3d299a0821fbf7d806bc8692d86a/github-platform-actions_2x.webp"
+      },
+      {
+        "bytes": 0,
+        "type": "link",
+        "url": "https://images.ctfassets.net/8aevphvgewt8/3cjFNr14LYHixyxvKopcid/245f766ac0a32ff694ac1a67c04b8782/github-platform-pull-requests-code-review_2x.webp"
+      },
+      {
+        "bytes": 0,
+        "type": "img",
+        "url": "https://images.ctfassets.net/8aevphvgewt8/fHlHLKgEzY9pYco3fHMPP/2217086f3ba40a0db7a65a4965984706/github-platform-plan-img.webp"
+      },
+      {
+        "bytes": 0,
+        "type": "img",
+        "url": "https://images.ctfassets.net/8aevphvgewt8/6nfEtHmWEhpl2M2jQJKBmn/72afe5d0ab2c54cf20edfb28d114dd45/github-platform-review-img_2x.webp"
+      },
+      {
+        "bytes": 0,
+        "type": "img",
+        "url": "https://images.ctfassets.net/8aevphvgewt8/3Xtdtg7nIzpNC0UDKQFf89/d4a4e3cf15113403c996aea98606edf5/github-platform-secure-img_2x.webp"
+      },
+      {
+        "bytes": 0,
+        "type": "img",
+        "url": "https://images.ctfassets.net/8aevphvgewt8/4sftcjpXVhwEc1XtSqY74V/5b2b7ed52eef8c4074d93630479781c0/github-platform-code-img_2x.webp"
+      },
+      {
+        "bytes": 0,
+        "type": "img",
+        "url": "https://images.ctfassets.net/8aevphvgewt8/1cE1S5kpoofpFBO5QhjQrs/c22fc38a7de2b7252113e9e82dc22cdf/github-platform-ship-img_2x.webp"
+      },
+      {
+        "bytes": 1705,
+        "type": "link",
+        "url": "https://github.githubassets.com/assets/7309.d23d9046f90b35fe.module.css"
+      },
+      {
+        "bytes": 10536,
+        "type": "other",
+        "url": "https://github.githubassets.com/assets/chunk-lazy-react-partial-marketing-footer-8af69f5bd62fe2fa.js"
+      },
+      {
+        "bytes": 0,
+        "type": "link",
+        "url": "https://github.com/manifest.json"
+      },
+      {
+        "bytes": 0,
+        "type": "script",
+        "url": "https://github.githubassets.com/assets/43198-ffc272575edea344.js"
+      },
+      {
+        "bytes": 0,
+        "type": "script",
+        "url": "https://github.githubassets.com/assets/chunk-50864-ebe6f93e707df7c4.js"
+      },
+      {
+        "bytes": 37664,
+        "type": "css",
+        "url": "https://github.githubassets.com/assets/MonaSansMonoVF-wght-da74d51ce1316829.woff2"
+      },
+      {
+        "bytes": 0,
+        "type": "script",
+        "url": "https://github.githubassets.com/assets/chunk-lazy-element-cookie-consent-link-146e1fb7319d25dc.js"
+      },
+      {
+        "bytes": 0,
+        "type": "script",
+        "url": "https://github.githubassets.com/assets/chunk-lazy-element-ghcc-consent-ebb9acf84a362e0c.js"
+      },
+      {
+        "bytes": 11958,
+        "type": "script",
+        "url": "https://github.githubassets.com/assets/chunk-lazy-element-fullstory-capture-3dbe29455cd09753.js"
+      },
+      {
+        "bytes": 0,
+        "type": "script",
+        "url": "https://github.githubassets.com/assets/chunk-lazy-element-toggle-switch-a98ece2c192413bc.js"
+      },
+      {
+        "bytes": 0,
+        "type": "script",
+        "url": "https://github.githubassets.com/assets/chunk-lazy-element-select-panel-8863c8433aa44837.js"
+      },
+      {
+        "bytes": 0,
+        "type": "script",
+        "url": "https://github.githubassets.com/assets/chunk-lazy-element-webauthn-get-e7e952e7bfb929d5.js"
+      },
+      {
+        "bytes": 0,
+        "type": "beacon",
+        "url": "https://collector.github.com/github/collect"
+      },
+      {
+        "bytes": 0,
+        "type": "other",
+        "url": "https://github.githubassets.com/assets/apple-touch-icon-144x144-b882e354c005.png"
+      },
+      {
+        "bytes": 19012,
+        "type": "script",
+        "url": "https://github.githubassets.com/assets/chunk-72199-e75fc78a17163562.js"
+      },
+      {
+        "bytes": 3694,
+        "type": "script",
+        "url": "https://github.githubassets.com/assets/chunk-48804-836454a83044fa4c.js"
+      },
+      {
+        "bytes": 1128,
+        "type": "script",
+        "url": "https://github.githubassets.com/assets/chunk-43718-9736f587b0b981df.js"
+      },
+      {
+        "bytes": 1071,
+        "type": "script",
+        "url": "https://github.githubassets.com/assets/chunk-70732-386f14ea76477f2f.js"
+      },
+      {
+        "bytes": 946,
+        "type": "script",
+        "url": "https://github.githubassets.com/assets/chunk-13811-fd45831245064d96.js"
+      },
+      {
+        "bytes": 941,
+        "type": "script",
+        "url": "https://github.githubassets.com/assets/chunk-22904-db5133aadea732a9.js"
+      },
+      {
+        "bytes": 1207,
+        "type": "script",
+        "url": "https://github.githubassets.com/assets/chunk-36099-aa9c02f500f6911d.js"
+      },
+      {
+        "bytes": 0,
+        "type": "link",
+        "url": "https://github.githubassets.com/assets/31961.4a824b38badbf9f5.module.css"
+      },
+      {
+        "bytes": 0,
+        "type": "script",
+        "url": "https://github.githubassets.com/assets/chunk-31961-8014dd61d3e959a2.js"
+      },
+      {
+        "bytes": 0,
+        "type": "beacon",
+        "url": "https://collector.github.com/github/collect"
+      },
+      {
+        "bytes": 0,
+        "type": "img",
+        "url": "https://images.ctfassets.net/8aevphvgewt8/fHlHLKgEzY9pYco3fHMPP/2217086f3ba40a0db7a65a4965984706/github-platform-plan-img.webp"
+      },
+      {
+        "bytes": 0,
+        "type": "img",
+        "url": "https://images.ctfassets.net/8aevphvgewt8/4sftcjpXVhwEc1XtSqY74V/5b2b7ed52eef8c4074d93630479781c0/github-platform-code-img_2x.webp"
+      },
+      {
+        "bytes": 0,
+        "type": "img",
+        "url": "https://images.ctfassets.net/8aevphvgewt8/3Xtdtg7nIzpNC0UDKQFf89/d4a4e3cf15113403c996aea98606edf5/github-platform-secure-img_2x.webp"
+      },
+      {
+        "bytes": 0,
+        "type": "img",
+        "url": "https://images.ctfassets.net/8aevphvgewt8/6nfEtHmWEhpl2M2jQJKBmn/72afe5d0ab2c54cf20edfb28d114dd45/github-platform-review-img_2x.webp"
+      },
+      {
+        "bytes": 0,
+        "type": "img",
+        "url": "https://images.ctfassets.net/8aevphvgewt8/1cE1S5kpoofpFBO5QhjQrs/c22fc38a7de2b7252113e9e82dc22cdf/github-platform-ship-img_2x.webp"
+      },
+      {
+        "bytes": 0,
+        "type": "other",
+        "url": "https://github.githubassets.com/favicons/favicon-dark.svg"
+      },
+      {
+        "bytes": 0,
+        "type": "other",
+        "url": "https://github.githubassets.com/favicons/favicon-dark.png"
+      },
+      {
+        "bytes": 0,
+        "type": "img",
+        "url": "https://images.ctfassets.net/8aevphvgewt8/fHlHLKgEzY9pYco3fHMPP/2217086f3ba40a0db7a65a4965984706/github-platform-plan-img.webp"
+      },
+      {
+        "bytes": 0,
+        "type": "img",
+        "url": "https://images.ctfassets.net/8aevphvgewt8/4sftcjpXVhwEc1XtSqY74V/5b2b7ed52eef8c4074d93630479781c0/github-platform-code-img_2x.webp"
+      },
+      {
+        "bytes": 0,
+        "type": "img",
+        "url": "https://images.ctfassets.net/8aevphvgewt8/6nfEtHmWEhpl2M2jQJKBmn/72afe5d0ab2c54cf20edfb28d114dd45/github-platform-review-img_2x.webp"
+      },
+      {
+        "bytes": 0,
+        "type": "img",
+        "url": "https://images.ctfassets.net/8aevphvgewt8/3Xtdtg7nIzpNC0UDKQFf89/d4a4e3cf15113403c996aea98606edf5/github-platform-secure-img_2x.webp"
+      },
+      {
+        "bytes": 0,
+        "type": "img",
+        "url": "https://images.ctfassets.net/8aevphvgewt8/1cE1S5kpoofpFBO5QhjQrs/c22fc38a7de2b7252113e9e82dc22cdf/github-platform-ship-img_2x.webp"
+      },
+      {
+        "bytes": 0,
+        "type": "beacon",
+        "url": "https://collector.github.com/github/collect"
+      },
+      {
+        "bytes": 0,
+        "type": "img",
+        "url": "https://images.ctfassets.net/8aevphvgewt8/6c2Pz8dmgbdHWtojTMuFe8/f9907db151bcf262c9899c7ea8ba51a3/github-platform-open-source-projects_2x.webp"
+      },
+      {
+        "bytes": 0,
+        "type": "img",
+        "url": "https://images.ctfassets.net/8aevphvgewt8/1GQhthE7zB42W2uY1IFbjI/d687592b17bf753f6cbeedc5bcfaa3bd/github-platform-open-source-discussions_2x.webp"
+      },
+      {
+        "bytes": 0,
+        "type": "img",
+        "url": "https://images.ctfassets.net/8aevphvgewt8/5gjhGDoMbj5B9GDzLQlEJ3/d3503492be9f0c1eef3570d03dfaffa8/github-platform-open-source-contribute_2x.webp"
+      }
+    ],
+    "scripts": [
+      "https://github.githubassets.com/assets/high-contrast-cookie-74ae35aa09cc7c63.js",
+      "https://github.githubassets.com/assets/core-1ba15875f93c8c19.js",
+      "https://github.githubassets.com/assets/marketing-06a2ae533f119d15.js",
+      "https://github.githubassets.com/assets/landing-pages-e720f3d213f1667a.js",
+      "https://github.githubassets.com/assets/global-banner-disable-8ef2bcb2f4e43eea.js"
+    ],
+    "stylesheets": [
+      "https://github.githubassets.com/assets/light-3ee16b3ea60adc77.css",
+      "https://github.githubassets.com/assets/light_high_contrast-bb77a780db30c175.css",
+      "https://github.githubassets.com/assets/dark-534def0b30583f22.css",
+      "https://github.githubassets.com/assets/dark_high_contrast-0f67518b61ff9e26.css",
+      "https://github.githubassets.com/assets/primer-primitives-7b6f781f48ff31c6.css",
+      "https://github.githubassets.com/assets/primer-8bf3b96910f68bc5.css",
+      "https://github.githubassets.com/assets/global-af40a4a5125988a5.css",
+      "https://github.githubassets.com/assets/github-f73c7caa132ed70b.css",
+      "https://github.githubassets.com/assets/marketing-ad382621f67ac457.css",
+      "https://github.githubassets.com/assets/app-runtime.99c5b23a5170ccb0.module.css",
+      "https://github.githubassets.com/assets/primer-react-css.cba9218ca8d0ccc5.module.css",
+      "https://github.githubassets.com/assets/react-core.2fa530f315f6f413.module.css",
+      "https://github.githubassets.com/assets/primer-react-brand-css.99dddccb73417aaf.module.css",
+      "https://github.githubassets.com/assets/landing-pages.d47c5ee575a07158.module.css",
+      "https://github.githubassets.com/assets/31961.4a824b38badbf9f5.module.css",
+      "https://github.githubassets.com/assets/38963.9d8f2ab2609a4166.module.css",
+      "https://github.githubassets.com/assets/primer-react-brand-css.99dddccb73417aaf.module.css",
+      "https://github.githubassets.com/assets/37220.84c84d80b3c19a84.module.css",
+      "https://github.githubassets.com/assets/34019.5f5752f36b92b60f.module.css",
+      "https://github.githubassets.com/assets/primer-react-brand-css.99dddccb73417aaf.module.css",
+      "https://github.githubassets.com/assets/7207.8a6cd6a3ad344969.module.css",
+      "https://github.githubassets.com/assets/primer-react-brand-css.99dddccb73417aaf.module.css",
+      "https://github.githubassets.com/assets/7309.d23d9046f90b35fe.module.css"
+    ]
+  },
+  "breakpoints": [
+    {
+      "count": 2,
+      "px": 320,
+      "query": "max-width 320px"
+    },
+    {
+      "count": 1,
+      "px": 360,
+      "query": "max-width 360px"
+    },
+    {
+      "count": 1,
+      "px": 380,
+      "query": "min-width 380px"
+    },
+    {
+      "count": 2,
+      "px": 400,
+      "query": "max-width 400px"
+    },
+    {
+      "count": 1,
+      "px": 408,
+      "query": "max-width 408px"
+    },
+    {
+      "count": 1,
+      "px": 420,
+      "query": "min-width 420px"
+    },
+    {
+      "count": 1,
+      "px": 456,
+      "query": "min-width 456px"
+    },
+    {
+      "count": 1,
+      "px": 479,
+      "query": "max-width 479px"
+    },
+    {
+      "count": 1,
+      "px": 480,
+      "query": "max-width 480px"
+    },
+    {
+      "count": 3,
+      "px": 500,
+      "query": "max-width 500px"
+    },
+    {
+      "count": 1,
+      "px": 500,
+      "query": "min-width 500px"
+    },
+    {
+      "count": 4,
+      "px": 542,
+      "query": "max-width 542px"
+    },
+    {
+      "count": 8,
+      "px": 542,
+      "query": "min-width 542px"
+    },
+    {
+      "count": 7,
+      "px": 543,
+      "query": "max-width 543px"
+    },
+    {
+      "count": 111,
+      "px": 544,
+      "query": "min-width 544px"
+    },
+    {
+      "count": 19,
+      "px": 544,
+      "query": "max-width 544px"
+    },
+    {
+      "count": 2,
+      "px": 600,
+      "query": "min-width 600px"
+    },
+    {
+      "count": 1,
+      "px": 601,
+      "query": "max-width 601px"
+    },
+    {
+      "count": 16,
+      "px": 618,
+      "query": "min-width 618px"
+    },
+    {
+      "count": 9,
+      "px": 640,
+      "query": "min-width 640px"
+    },
+    {
+      "count": 4,
+      "px": 640,
+      "query": "max-width 640px"
+    },
+    {
+      "count": 2,
+      "px": 750,
+      "query": "max-width 750px"
+    },
+    {
+      "count": 25,
+      "px": 767,
+      "query": "max-width 767px"
+    },
+    {
+      "count": 1,
+      "px": 767,
+      "query": "min-width 767px"
+    }
+  ],
+  "design": {
+    "backgrounds": [
+      {
+        "count": 16,
+        "value": "#ffffff"
+      },
+      {
+        "count": 7,
+        "value": "#ebf9f4"
+      },
+      {
+        "count": 3,
+        "value": "#08872b"
+      },
+      {
+        "count": 3,
+        "value": "#0000000f"
+      },
+      {
+        "count": 3,
+        "value": "#f2f5f3"
+      },
+      {
+        "count": 1,
+        "value": "#0969da"
+      },
+      {
+        "count": 1,
+        "value": "#000000"
+      },
+      {
+        "count": 1,
+        "value": "#0d6731"
+      }
+    ],
+    "css_variables": {
+      "--Layout-column-gap": "var(--base-size-16)",
+      "--Layout-content-width": "100%",
+      "--Layout-inner-spacing-max": "0px",
+      "--Layout-inner-spacing-min": "0px",
+      "--Layout-outer-spacing-x": "0px",
+      "--Layout-outer-spacing-y": "0px",
+      "--Layout-pane-width": "220px",
+      "--Layout-row-gap": "var(--base-size-16)",
+      "--Layout-template-areas": "\"content pane\"",
+      "--Layout-template-columns": "1fr var(--Layout-pane-width)",
+      "--actionListContent-paddingBlock": "var(--control-medium-paddingBlock)",
+      "--base-duration-0": "0s",
+      "--base-duration-100": ".1s",
+      "--base-duration-1000": "1s",
+      "--base-duration-200": ".2s",
+      "--base-duration-300": ".3s",
+      "--base-duration-400": ".4s",
+      "--base-duration-50": "50ms",
+      "--base-duration-500": ".5s",
+      "--base-duration-600": ".6s",
+      "--base-duration-700": ".7s",
+      "--base-duration-800": ".8s",
+      "--base-duration-900": ".9s",
+      "--base-easing-ease": "cubic-bezier(.25, .1, .25, 1)",
+      "--base-easing-easeIn": "cubic-bezier(.7, .1, .75, .9)",
+      "--base-easing-easeInOut": "cubic-bezier(.6, 0, .2, 1)",
+      "--base-easing-easeOut": "cubic-bezier(.3, .8, .6, 1)",
+      "--base-easing-linear": "cubic-bezier(0, 0, 1, 1)",
+      "--base-size-112": "7rem",
+      "--base-size-12": ".75rem",
+      "--base-size-128": "8rem",
+      "--base-size-16": "1rem",
+      "--base-size-2": ".125rem",
+      "--base-size-20": "1.25rem",
+      "--base-size-24": "1.5rem",
+      "--base-size-28": "1.75rem",
+      "--base-size-32": "2rem",
+      "--base-size-36": "2.25rem",
+      "--base-size-4": ".25rem",
+      "--base-size-40": "2.5rem",
+      "--base-size-44": "2.75rem",
+      "--base-size-48": "3rem",
+      "--base-size-6": ".375rem",
+      "--base-size-64": "4rem",
+      "--base-size-8": ".5rem",
+      "--base-size-80": "5rem",
+      "--base-size-96": "6rem",
+      "--base-size-negative-12": "-.75rem",
+      "--base-size-negative-16": "-1rem",
+      "--base-size-negative-2": "-.125rem",
+      "--base-size-negative-20": "-1.25rem",
+      "--base-size-negative-24": "-1.5rem",
+      "--base-size-negative-28": "-1.75rem",
+      "--base-size-negative-32": "-2rem",
+      "--base-size-negative-36": "-2.25rem",
+      "--base-size-negative-4": "-.25rem",
+      "--base-size-negative-40": "-2.5rem",
+      "--base-size-negative-44": "-2.75rem",
+      "--base-size-negative-48": "-3rem",
+      "--base-size-negative-6": "-.375rem",
+      "--base-size-negative-8": "-.5rem",
+      "--base-text-lineHeight-loose": "1.75",
+      "--base-text-lineHeight-normal": "1.5",
+      "--base-text-lineHeight-relaxed": "1.625",
+      "--base-text-lineHeight-snug": "1.375",
+      "--base-text-lineHeight-tight": "1.25",
+      "--base-text-size-2xl": "2.5rem",
+      "--base-text-size-lg": "1.25rem",
+      "--base-text-size-md": "1rem",
+      "--base-text-size-sm": ".875rem",
+      "--base-text-size-xl": "2rem",
+      "--base-text-size-xs": ".75rem",
+      "--base-text-weight-light": "300",
+      "--base-text-weight-medium": "500",
+      "--base-text-weight-normal": "400",
+      "--base-text-weight-semibold": "600",
+      "--base-zIndex-0": "0",
+      "--base-zIndex-100": "100",
+      "--base-zIndex-200": "200",
+      "--base-zIndex-300": "300",
+      "--base-zIndex-400": "400",
+      "--base-zIndex-500": "500",
+      "--base-zIndex-600": "600",
+      "--body-font-size": ".875rem",
+      "--border-alpha": "max(0, min(calc((var(--perceived-lightness) - var(--border-threshold)) * 100), 1))",
+      "--border-threshold": ".96",
+      "--borderRadius-default": "var(--borderRadius-medium)",
+      "--borderRadius-full": "624.938rem",
+      "--borderRadius-large": ".75rem",
+      "--borderRadius-medium": ".375rem",
+      "--borderRadius-small": ".1875rem",
+      "--borderWidth-default": "var(--borderWidth-thin)",
+      "--borderWidth-thick": ".125rem",
+      "--borderWidth-thicker": ".25rem",
+      "--borderWidth-thin": ".0625rem",
+      "--boxShadow-thick": "inset 0 0 0 var(--borderWidth-thick)",
+      "--boxShadow-thicker": "inset 0 0 0 var(--borderWidth-thicker)",
+      "--boxShadow-thin": "inset 0 0 0 var(--borderWidth-thin)",
+      "--brand-color-accent-primary": "var(--base-color-scale-green-7)",
+      "--brand-color-accent-secondary": "var(--base-color-scale-yellow-5)",
+      "--brand-color-danger-emphasis": "var(--base-color-scale-red-5)",
+      "--brand-color-danger-fg": "var(--base-color-scale-red-5)",
+      "--brand-color-danger-muted": "#ffaba899",
+      "--brand-color-danger-subtle": "var(--base-color-scale-red-0)",
+      "--brand-color-error-emphasis": "var(--brand-color-danger-emphasis)",
+      "--brand-color-error-fg": "var(--brand-color-danger-fg)",
+      "--brand-color-error-muted": "var(--brand-color-danger-muted)",
+      "--brand-color-error-subtle": "var(--brand-color-danger-subtle)",
+      "--brand-color-success-emphasis": "var(--base-color-scale-green-5)",
+      "--brand-color-success-fg": "var(--base-color-scale-green-6)",
+      "--brand-color-success-muted": "#8cf2a699",
+      "--brand-color-success-subtle": "var(--base-color-scale-green-1)",
+      "--brand-color-text-default": "var(--base-color-scale-black-0)",
+      "--brand-color-text-muted": "var(--base-color-scale-gray-7)",
+      "--brand-color-text-onEmphasis": "var(--base-color-scale-white-0)",
+      "--brand-color-text-subtle": "var(--brand-color-text-muted)",
+      "--breakpoint-large": "63.25rem",
+      "--breakpoint-medium": "48rem",
+      "--breakpoint-small": "34rem",
+      "--breakpoint-xlarge": "80rem",
+      "--breakpoint-xsmall": "20rem",
+      "--breakpoint-xxlarge": "87.5rem",
+      "--color-bg-discussions-row-emoji-box": "#d1d5da80",
+      "--color-diff-blob-selected-line-highlight-mix-blend-mode": "multiply",
+      "--color-marketing-icon-primary": "#218bff",
+      "--color-marketing-icon-secondary": "#54aeff",
+      "--color-mktg-btn-shadow-outline": "#00000026 0 0 0 1px inset",
+      "--color-notifications-row-bg": "var(--bgColor-white)",
+      "--color-notifications-row-read-bg": "var(--bgColor-muted)",
+      "--color-project-gradient-in": "var(--bgColor-white)",
+      "--color-project-gradient-out": "#fff0",
+      "--color-project-header-bg": "#24292f",
+      "--color-project-sidebar-bg": "var(--bgColor-white)",
+      "--color-text-white": "var(--fgColor-white)",
+      "--color-user-mention-fg": "var(--fgColor-default)",
+      "--color-workflow-card-bg": "var(--bgColor-default)",
+      "--color-workflow-card-header-shadow": "#0000",
+      "--control-large-gap": ".5rem",
+      "--control-large-paddingBlock": ".625rem",
+      "--control-large-paddingInline-condensed": ".5rem",
+      "--control-large-paddingInline-normal": ".75rem",
+      "--control-large-paddingInline-spacious": "1rem",
+      "--control-large-size": "2.5rem",
+      "--control-medium-gap": ".5rem",
+      "--control-medium-paddingBlock": ".375rem",
+      "--control-medium-paddingInline-condensed": ".5rem",
+      "--control-medium-paddingInline-normal": ".75rem",
+      "--control-medium-paddingInline-spacious": "1rem",
+      "--control-medium-size": "2rem",
+      "--control-minTarget-auto": "1rem",
+      "--control-minTarget-coarse": "2.75rem",
+      "--control-minTarget-fine": "1rem",
+      "--control-small-gap": ".25rem",
+      "--control-small-paddingBlock": ".25rem",
+      "--control-small-paddingInline-condensed": ".5rem",
+      "--control-small-paddingInline-normal": ".75rem",
+      "--control-small-paddingInline-spacious": "1rem",
+      "--control-small-size": "1.75rem",
+      "--control-xlarge-gap": ".5rem",
+      "--control-xlarge-paddingBlock": ".875rem",
+      "--control-xlarge-paddingInline-condensed": ".5rem",
+      "--control-xlarge-paddingInline-normal": ".75rem",
+      "--control-xlarge-paddingInline-spacious": "1rem",
+      "--control-xlarge-size": "3rem",
+      "--control-xsmall-gap": ".25rem",
+      "--control-xsmall-paddingBlock": ".125rem",
+      "--control-xsmall-paddingInline-condensed": ".25rem",
+      "--control-xsmall-paddingInline-normal": ".5rem",
+      "--control-xsmall-paddingInline-spacious": ".75rem",
+      "--control-xsmall-size": "1.5rem",
+      "--controlStack-large-gap-auto": ".5rem",
+      "--controlStack-large-gap-condensed": ".5rem",
+      "--controlStack-large-gap-spacious": ".75rem",
+      "--controlStack-medium-gap-auto": ".5rem",
+      "--controlStack-medium-gap-condensed": ".5rem",
+      "--controlStack-medium-gap-spacious": ".75rem",
+      "--controlStack-small-gap-auto": ".5rem",
+      "--controlStack-small-gap-condensed": ".5rem",
+      "--controlStack-small-gap-spacious": "1rem",
+      "--duration-fast": "80ms",
+      "--easing-easeInOut": "cubic-bezier(.65,0,.35,1)",
+      "--focus-outline-offset": "-.125rem",
+      "--focus-outline-width": ".125rem",
+      "--font-size-small": ".75rem",
+      "--fontStack-monospace": "ui-monospace, SFMono-Regular, SF Mono, Menlo, Consolas, Liberation Mono, monospace",
+      "--fontStack-sansSerif": "\"Mona Sans VF\", -apple-system, BlinkMacSystemFont, \"Segoe UI\", \"Noto Sans Backtick Fix\", \"Noto Sans\", Helvetica, Arial, ",
+      "--fontStack-sansSerifDisplay": "\"Mona Sans VF\", -apple-system, BlinkMacSystemFont, \"Segoe UI\", \"Noto Sans Backtick Fix\", \"Noto Sans\", Helvetica, Arial, ",
+      "--fontStack-system": "\"Mona Sans VF\", -apple-system, BlinkMacSystemFont, \"Segoe UI\", \"Noto Sans Backtick Fix\", \"Noto Sans\", Helvetica, Arial, ",
+      "--h0-size": "2.5rem",
+      "--h0-size-mobile": "2rem",
+      "--h00-size": "3rem",
+      "--h00-size-mobile": "2.5rem",
+      "--h1-size": "2rem",
+      "--h1-size-mobile": "1.625rem",
+      "--h2-size": "1.5rem",
+      "--h2-size-mobile": "1.375rem",
+      "--h3-size": "1.25rem",
+      "--h3-size-mobile": "1.125rem",
+      "--h4-size": "1rem",
+      "--h5-size": ".875rem",
+      "--h6-size": ".75rem",
+      "--lightness-threshold": ".453",
+      "--motion-duration-long": "var(--base-duration-500)",
+      "--motion-duration-medium": "var(--base-duration-300)",
+      "--motion-duration-micro": "var(--base-duration-100)",
+      "--motion-duration-short": "var(--base-duration-200)",
+      "--motion-easing-enter": "var(--base-easing-easeOut)",
+      "--motion-easing-exit": "var(--base-easing-easeIn)",
+      "--motion-easing-hover": "var(--base-easing-ease)",
+      "--motion-easing-linear": "var(--base-easing-linear)",
+      "--motion-easing-move": "var(--base-easing-easeInOut)",
+      "--motion-transition-enter": "var(--motion-duration-medium) var(--motion-easing-enter)",
+      "--motion-transition-exit": "var(--motion-duration-short) var(--motion-easing-exit)",
+      "--motion-transition-hover": "var(--motion-duration-micro) var(--motion-easing-hover)",
+      "--motion-transition-stateChange": "var(--motion-duration-short) var(--motion-easing-move)",
+      "--outline-focus-offset": "var(--focus-outline-offset)",
+      "--outline-focus-width": "var(--focus-outline-width)",
+      "--overlay-borderRadius": ".375rem",
+      "--overlay-height-large": "27rem",
+      "--overlay-height-medium": "20rem",
+      "--overlay-height-small": "16rem",
+      "--overlay-height-xlarge": "37.5rem",
+      "--overlay-offset": ".25rem",
+      "--overlay-padding-condensed": ".5rem",
+      "--overlay-padding-normal": "1rem",
+      "--overlay-paddingBlock-condensed": ".25rem",
+      "--overlay-paddingBlock-normal": ".75rem",
+      "--overlay-width-large": "40rem",
+      "--overlay-width-medium": "30rem",
+      "--overlay-width-small": "20rem",
+      "--overlay-width-xlarge": "60rem",
+      "--overlay-width-xsmall": "12rem",
+      "--progress-bg": "LinkText",
+      "--progressBar-track-bgColor": "CanvasText",
+      "--space-lg": "1rem",
+      "--space-md": ".75rem",
+      "--space-sm": ".5rem",
+      "--space-xl": "1.5rem",
+      "--space-xs": ".25rem",
+      "--space-xxs": ".125rem",
+      "--spinner-size-large": "4rem",
+      "--spinner-size-medium": "2rem",
+      "--spinner-size-small": "1rem",
+      "--spinner-strokeWidth-default": ".125rem",
+      "--stack-gap-condensed": ".5rem",
+      "--stack-gap-normal": "1rem",
+      "--stack-gap-spacious": "1.5rem",
+      "--stack-padding-condensed": ".5rem",
+      "--stack-padding-normal": "1rem",
+      "--stack-padding-spacious": "1.5rem",
+      "--tab-size-preference": "4",
+      "--text-body-lineHeight-large": "var(--base-text-lineHeight-normal)",
+      "--text-body-lineHeight-medium": "var(--base-text-lineHeight-normal)",
+      "--text-body-lineHeight-small": "var(--base-text-lineHeight-relaxed)",
+      "--text-body-shorthand-large": "var(--text-body-weight) var(--text-body-size-large) / var(--text-body-lineHeight-large) var(--fontStack-sansSerif)",
+      "--text-body-shorthand-medium": "var(--text-body-weight) var(--text-body-size-medium) / var(--text-body-lineHeight-medium) var(--fontStack-sansSerif)",
+      "--text-body-shorthand-small": "var(--text-body-weight) var(--text-body-size-small) / var(--text-body-lineHeight-small) var(--fontStack-sansSerif)",
+      "--text-body-size-large": "var(--base-text-size-md)",
+      "--text-body-size-medium": "var(--base-text-size-sm)",
+      "--text-body-size-small": "var(--base-text-size-xs)",
+      "--text-body-weight": "var(--base-text-weight-normal)",
+      "--text-caption-lineHeight": "var(--base-text-lineHeight-tight)",
+      "--text-caption-shorthand": "var(--text-caption-weight) var(--text-caption-size) / var(--text-caption-lineHeight) var(--fontStack-sansSerif)",
+      "--text-caption-size": "var(--base-text-size-xs)",
+      "--text-caption-weight": "var(--base-text-weight-normal)",
+      "--text-codeBlock-lineHeight": "var(--base-text-lineHeight-normal)",
+      "--text-codeBlock-shorthand": "var(--text-codeBlock-weight) var(--text-codeBlock-size) / var(--text-codeBlock-lineHeight) var(--fontStack-monospace)",
+      "--text-codeBlock-size": ".8125rem",
+      "--text-codeBlock-weight": "var(--base-text-weight-normal)",
+      "--text-codeInline-shorthand": "var(--text-codeInline-weight) var(--text-codeInline-size) var(--fontStack-monospace)",
+      "--text-codeInline-size": ".9285em",
+      "--text-codeInline-weight": "var(--base-text-weight-normal)",
+      "--text-display-lineHeight": "var(--base-text-lineHeight-snug)",
+      "--text-display-shorthand": "var(--text-display-weight) var(--text-display-size) / var(--text-display-lineHeight) var(--fontStack-sansSerifDisplay)",
+      "--text-display-size": "var(--base-text-size-2xl)",
+      "--text-display-weight": "var(--base-text-weight-medium)",
+      "--text-subtitle-lineHeight": "var(--base-text-lineHeight-relaxed)",
+      "--text-subtitle-shorthand": "var(--text-subtitle-weight) var(--text-subtitle-size) / var(--text-subtitle-lineHeight) var(--fontStack-sansSerifDisplay",
+      "--text-subtitle-size": "var(--base-text-size-lg)",
+      "--text-subtitle-weight": "var(--base-text-weight-normal)",
+      "--text-title-lineHeight-large": "var(--base-text-lineHeight-normal)",
+      "--text-title-lineHeight-medium": "var(--base-text-lineHeight-relaxed)",
+      "--text-title-lineHeight-small": "var(--base-text-lineHeight-normal)",
+      "--text-title-shorthand-large": "var(--text-title-weight-large) var(--text-title-size-large) / var(--text-title-lineHeight-large) var(--fontStack-sansSer",
+      "--text-title-shorthand-medium": "var(--text-title-weight-medium) var(--text-title-size-medium) / var(--text-title-lineHeight-medium) var(--fontStack-sans",
+      "--text-title-shorthand-small": "var(--text-title-weight-small) var(--text-title-size-small) / var(--text-title-lineHeight-small) var(--fontStack-sansSer",
+      "--text-title-size-large": "var(--base-text-size-xl)",
+      "--text-title-size-medium": "var(--base-text-size-lg)",
+      "--text-title-size-small": "var(--base-text-size-md)",
+      "--text-title-weight-large": "var(--base-text-weight-semibold)",
+      "--text-title-weight-medium": "var(--base-text-weight-semibold)",
+      "--text-title-weight-small": "var(--base-text-weight-semibold)",
+      "--zIndex-behind": "-1",
+      "--zIndex-default": "0",
+      "--zIndex-dropdown": "200",
+      "--zIndex-modal": "400",
+      "--zIndex-overlay": "300",
+      "--zIndex-popover": "500",
+      "--zIndex-skipLink": "600",
+      "--zIndex-sticky": "100"
+    },
+    "font_faces": [
+      {
+        "family": "Noto Sans Backtick Fix",
+        "status": "unloaded",
+        "style": "normal",
+        "weight": "normal"
+      },
+      {
+        "family": "Mona Sans",
+        "status": "loaded",
+        "style": "normal",
+        "weight": "200 900"
+      },
+      {
+        "family": "MonaSansFallback",
+        "status": "unloaded",
+        "style": "normal",
+        "weight": "normal"
+      },
+      {
+        "family": "MonaSansHeaderFallback",
+        "status": "unloaded",
+        "style": "normal",
+        "weight": "normal"
+      },
+      {
+        "family": "Hubot Sans",
+        "status": "unloaded",
+        "style": "normal",
+        "weight": "200 900"
+      },
+      {
+        "family": "Mona Sans Mono",
+        "status": "loaded",
+        "style": "normal",
+        "weight": "200 900"
+      }
+    ],
+    "font_sizes": [
+      {
+        "count": 65,
+        "value": "14px"
+      },
+      {
+        "count": 30,
+        "value": "16px"
+      },
+      {
+        "count": 14,
+        "value": "22px"
+      },
+      {
+        "count": 8,
+        "value": "40px"
+      },
+      {
+        "count": 5,
+        "value": "12px"
+      },
+      {
+        "count": 3,
+        "value": "18px"
+      },
+      {
+        "count": 2,
+        "value": "24px"
+      },
+      {
+        "count": 1,
+        "value": "11px"
+      },
+      {
+        "count": 1,
+        "value": "56px"
+      }
+    ],
+    "font_weights": [
+      {
+        "count": 60,
+        "value": "500"
+      },
+      {
+        "count": 42,
+        "value": "400"
+      },
+      {
+        "count": 19,
+        "value": "480"
+      },
+      {
+        "count": 5,
+        "value": "460"
+      },
+      {
+        "count": 2,
+        "value": "600"
+      },
+      {
+        "count": 1,
+        "value": "440"
+      }
+    ],
+    "fonts": [
+      {
+        "count": 110,
+        "value": "\"Mona Sans\", MonaSansFallback, -apple-system, BlinkMacSystemFont, \"Segoe UI\", Helvetica, Arial, sans-serif, \"Apple Color Emoji\", \"Segoe UI Emoji\""
+      },
+      {
+        "count": 17,
+        "value": "\"Mona Sans Mono\", monospace"
+      },
+      {
+        "count": 2,
+        "value": "\"Mona Sans VF\", -apple-system, BlinkMacSystemFont, \"Segoe UI\", \"Noto Sans Backtick Fix\", \"Noto Sans\", Helvetica, Arial, sans-serif, \"Apple Color Emoji\", \"Segoe UI Emoji\""
+      }
+    ],
+    "max_widths": [
+      {
+        "count": 15,
+        "value": "1280px"
+      },
+      {
+        "count": 2,
+        "value": "200px"
+      },
+      {
+        "count": 1,
+        "value": "600px"
+      },
+      {
+        "count": 1,
+        "value": "1296px"
+      },
+      {
+        "count": 1,
+        "value": "800px"
+      },
+      {
+        "count": 1,
+        "value": "520px"
+      },
+      {
+        "count": 1,
+        "value": "384px"
+      }
+    ],
+    "radii": [
+      {
+        "count": 21,
+        "value": "9999px"
+      },
+      {
+        "count": 21,
+        "value": "8px"
+      },
+      {
+        "count": 13,
+        "value": "6px"
+      },
+      {
+        "count": 12,
+        "value": "4px"
+      },
+      {
+        "count": 7,
+        "value": "12px"
+      },
+      {
+        "count": 5,
+        "value": "24px"
+      }
+    ],
+    "shadows": [
+      {
+        "count": 1,
+        "value": "rgb(228, 235, 230) 0px -1px 0px 0px inset"
+      }
+    ],
+    "spacing": [
+      {
+        "count": 88,
+        "value": "12px"
+      },
+      {
+        "count": 58,
+        "value": "64px"
+      },
+      {
+        "count": 45,
+        "value": "48px"
+      },
+      {
+        "count": 42,
+        "value": "4px"
+      },
+      {
+        "count": 40,
+        "value": "24px"
+      },
+      {
+        "count": 38,
+        "value": "16px"
+      },
+      {
+        "count": 28,
+        "value": "8px"
+      },
+      {
+        "count": 27,
+        "value": "20px"
+      },
+      {
+        "count": 20,
+        "value": "32px"
+      },
+      {
+        "count": 12,
+        "value": "36px"
+      },
+      {
+        "count": 8,
+        "value": "-20px"
+      },
+      {
+        "count": 8,
+        "value": "6px"
+      },
+      {
+        "count": 8,
+        "value": "-4px"
+      },
+      {
+        "count": 8,
+        "value": "80px"
+      },
+      {
+        "count": 4,
+        "value": "28px"
+      },
+      {
+        "count": 2,
+        "value": "1px"
+      },
+      {
+        "count": 2,
+        "value": "96px"
+      },
+      {
+        "count": 2,
+        "value": "2px"
+      },
+      {
+        "count": 1,
+        "value": "-16px"
+      },
+      {
+        "count": 1,
+        "value": "40px"
+      }
+    ],
+    "text_colors": [
+      {
+        "count": 76,
+        "value": "#000000"
+      },
+      {
+        "count": 38,
+        "value": "#58635b"
+      },
+      {
+        "count": 7,
+        "value": "#0055d5"
+      },
+      {
+        "count": 5,
+        "value": "#ffffff"
+      },
+      {
+        "count": 3,
+        "value": "#0d6731"
+      }
+    ]
+  },
+  "forms": [],
+  "headings": [
+    {
+      "level": 2,
+      "text": "Navigation Menu"
+    },
+    {
+      "level": 1,
+      "text": "GitHub Platform"
+    },
+    {
+      "level": 2,
+      "text": "Keep the work around your code connected"
+    },
+    {
+      "level": 3,
+      "text": "Repositories"
+    },
+    {
+      "level": 3,
+      "text": "Issues and Projects"
+    },
+    {
+      "level": 3,
+      "text": "Pull requests and code review"
+    },
+    {
+      "level": 3,
+      "text": "GitHub Actions"
+    },
+    {
+      "level": 2,
+      "text": "Set up agents for the way you work"
+    },
+    {
+      "level": 3,
+      "text": "Bring the agents you use"
+    },
+    {
+      "level": 3,
+      "text": "Connect agents to GitHub"
+    },
+    {
+      "level": 3,
+      "text": "Find tools built for agents"
+    },
+    {
+      "level": 2,
+      "text": "Build with the open source community"
+    },
+    {
+      "level": 3,
+      "text": "Find projects to build on"
+    },
+    {
+      "level": 3,
+      "text": "Learn and collaborate in public"
+    },
+    {
+      "level": 3,
+      "text": "Contribute to software you use"
+    },
+    {
+      "level": 3,
+      "text": "Join the largest developer community in the world"
+    },
+    {
+      "level": 2,
+      "text": "Explore more from GitHub"
+    },
+    {
+      "level": 3,
+      "text": "GitHub Copilot"
+    },
+    {
+      "level": 3,
+      "text": "GitHub Actions"
+    },
+    {
+      "level": 3,
+      "text": "GitHub Codespaces"
+    },
+    {
+      "level": 3,
+      "text": "GitHub Code Security"
+    },
+    {
+      "level": 2,
+      "text": "Site-wide Links"
+    },
+    {
+      "level": 3,
+      "text": "THE DEVELOPER NEWSLETTER"
+    },
+    {
+      "level": 3,
+      "text": "PRODUCTS"
+    },
+    {
+      "level": 3,
+      "text": "DEVELOPERS"
+    },
+    {
+      "level": 3,
+      "text": "SUPPORT"
+    },
+    {
+      "level": 3,
+      "text": "COMPANY"
+    }
+  ],
+  "health": {
+    "errors": [],
+    "failed_requests": []
+  },
+  "lang": "en",
+  "layouts": [
+    {
+      "blocks": [
+        {
+          "background": "#ffffff",
+          "h": 68,
+          "heading": "Navigation Menu",
+          "pad": [
+            0,
+            0,
+            0,
+            0
+          ],
+          "per_row": 1,
+          "tag": "header",
+          "w": 1425,
+          "y": 0
+        },
+        {
+          "h": 28,
+          "pad": [
+            0,
+            0,
+            0,
+            0
+          ],
+          "per_row": 4,
+          "tag": "nav",
+          "w": 491,
+          "y": 20
+        },
+        {
+          "background": "#ffffff",
+          "column": {
+            "max_w": 1280,
+            "pad": [
+              0,
+              0
+            ],
+            "w": 1280,
+            "x": 73
+          },
+          "h": 5790,
+          "heading": "GitHub Platform",
+          "pad": [
+            0,
+            0,
+            0,
+            0
+          ],
+          "per_row": 3,
+          "tag": "main",
+          "w": 1425,
+          "y": 68
+        },
+        {
+          "column": {
+            "max_w": 1280,
+            "pad": [
+              0,
+              0
+            ],
+            "w": 1280,
+            "x": 73
+          },
+          "h": 219,
+          "heading": "GitHub Platform",
+          "pad": [
+            0,
+            0,
+            0,
+            0
+          ],
+          "per_row": 2,
+          "tag": "section",
+          "w": 1425,
+          "y": 68
+        },
+        {
+          "gap": 12,
+          "h": 43,
+          "pad": [
+            0,
+            0,
+            0,
+            0
+          ],
+          "per_row": 2,
+          "tag": "section",
+          "w": 329,
+          "y": 180
+        },
+        {
+          "column": {
+            "max_w": 1280,
+            "pad": [
+              16,
+              16
+            ],
+            "w": 1280,
+            "x": 73
+          },
+          "h": 1563,
+          "heading": "Keep the work around your code connected",
+          "pad": [
+            0,
+            0,
+            0,
+            0
+          ],
+          "per_row": 2,
+          "tag": "section",
+          "w": 1425,
+          "y": 1070
+        },
+        {
+          "gap": 16,
+          "h": 96,
+          "heading": "Keep the work around your code connected",
+          "pad": [
+            24,
+            24,
+            24,
+            24
+          ],
+          "per_row": 1,
+          "tag": "header",
+          "w": 1248,
+          "y": 1134
+        },
+        {
+          "column": {
+            "max_w": 1280,
+            "pad": [
+              16,
+              16
+            ],
+            "w": 1280,
+            "x": 73
+          },
+          "h": 659,
+          "heading": "Set up agents for the way you work",
+          "pad": [
+            0,
+            0,
+            0,
+            0
+          ],
+          "per_row": 3,
+          "tag": "section",
+          "w": 1425,
+          "y": 2633
+        },
+        {
+          "gap": 16,
+          "h": 144,
+          "heading": "Set up agents for the way you work",
+          "pad": [
+            24,
+            24,
+            24,
+            24
+          ],
+          "per_row": 1,
+          "tag": "header",
+          "w": 600,
+          "y": 2697
+        },
+        {
+          "column": {
+            "max_w": 1280,
+            "pad": [
+              16,
+              16
+            ],
+            "w": 1280,
+            "x": 73
+          },
+          "h": 948,
+          "heading": "Build with the open source community",
+          "pad": [
+            0,
+            0,
+            0,
+            0
+          ],
+          "per_row": 1,
+          "tag": "section",
+          "w": 1425,
+          "y": 3292
+        },
+        {
+          "gap": 16,
+          "h": 144,
+          "heading": "Build with the open source community",
+          "pad": [
+            24,
+            24,
+            24,
+            24
+          ],
+          "per_row": 1,
+          "tag": "header",
+          "w": 600,
+          "y": 3356
+        },
+        {
+          "column": {
+            "max_w": 1296,
+            "pad": [
+              0,
+              0
+            ],
+            "w": 1296,
+            "x": 65
+          },
+          "h": 1570,
+          "heading": "Join the largest developer community in the world",
+          "pad": [
+            0,
+            0,
+            0,
+            0
+          ],
+          "per_row": 3,
+          "tag": "section",
+          "w": 1425,
+          "y": 4287
+        },
+        {
+          "column": {
+            "max_w": 1280,
+            "pad": [
+              0,
+              0
+            ],
+            "w": 1280,
+            "x": 73
+          },
+          "h": 343,
+          "heading": "Join the largest developer community in the world",
+          "pad": [
+            0,
+            0,
+            0,
+            0
+          ],
+          "per_row": 1,
+          "tag": "section",
+          "w": 1280,
+          "y": 4548
+        },
+        {
+          "gap": 16,
+          "h": 55,
+          "pad": [
+            12,
+            0,
+            0,
+            0
+          ],
+          "per_row": 2,
+          "tag": "section",
+          "w": 333,
+          "y": 4740
+        },
+        {
+          "gap": 16,
+          "h": 96,
+          "heading": "Explore more from GitHub",
+          "pad": [
+            24,
+            24,
+            24,
+            24
+          ],
+          "per_row": 1,
+          "tag": "header",
+          "w": 1425,
+          "y": 4956
+        },
+        {
+          "background": "#f2f5f3",
+          "column": {
+            "max_w": 1280,
+            "pad": [
+              32,
+              32
+            ],
+            "w": 1280,
+            "x": 73
+          },
+          "h": 939,
+          "heading": "Site-wide Links",
+          "pad": [
+            0,
+            0,
+            0,
+            0
+          ],
+          "per_row": 4,
+          "tag": "footer",
+          "w": 1425,
+          "y": 5858
+        },
+        {
+          "column": {
+            "max_w": 520,
+            "pad": [
+              0,
+              0
+            ],
+            "w": 520,
+            "x": 105
+          },
+          "gap": 12,
+          "h": 201,
+          "heading": "THE DEVELOPER NEWSLETTER",
+          "pad": [
+            0,
+            0,
+            0,
+            0
+          ],
+          "per_row": 1,
+          "tag": "section",
+          "w": 520,
+          "y": 5924
+        },
+        {
+          "gap": 16,
+          "h": 487,
+          "heading": "PRODUCTS",
+          "pad": [
+            32,
+            0,
+            0,
+            0
+          ],
+          "per_row": 1,
+          "tag": "nav",
+          "w": 286,
+          "y": 6173
+        },
+        {
+          "gap": 16,
+          "h": 487,
+          "heading": "DEVELOPERS",
+          "pad": [
+            32,
+            0,
+            0,
+            0
+          ],
+          "per_row": 1,
+          "tag": "nav",
+          "w": 286,
+          "y": 6173
+        },
+        {
+          "gap": 16,
+          "h": 487,
+          "heading": "SUPPORT",
+          "pad": [
+            32,
+            0,
+            0,
+            0
+          ],
+          "per_row": 1,
+          "tag": "nav",
+          "w": 286,
+          "y": 6173
+        },
+        {
+          "gap": 16,
+          "h": 487,
+          "heading": "COMPANY",
+          "pad": [
+            32,
+            0,
+            0,
+            0
+          ],
+          "per_row": 1,
+          "tag": "nav",
+          "w": 286,
+          "y": 6173
+        },
+        {
+          "h": 27,
+          "pad": [
+            0,
+            0,
+            0,
+            0
+          ],
+          "per_row": 1,
+          "tag": "nav",
+          "w": 264,
+          "y": 6736
+        }
+      ],
+      "page_h": 6797,
+      "page_w": 1425,
+      "type": {
+        "body": 16,
+        "h1": 56,
+        "h2": 24,
+        "h3": 22
+      },
+      "width": 1440
+    },
+    {
+      "blocks": [
+        {
+          "background": "#ffffff",
+          "h": 52,
+          "heading": "Navigation Menu",
+          "pad": [
+            0,
+            0,
+            0,
+            0
+          ],
+          "per_row": 1,
+          "tag": "header",
+          "w": 753,
+          "y": 0
+        },
+        {
+          "background": "#ffffff",
+          "column": {
+            "max_w": 1280,
+            "pad": [
+              0,
+              0
+            ],
+            "w": 753,
+            "x": 0
+          },
+          "h": 7123,
+          "heading": "GitHub Platform",
+          "pad": [
+            0,
+            0,
+            0,
+            0
+          ],
+          "per_row": 2,
+          "tag": "main",
+          "w": 753,
+          "y": 52
+        },
+        {
+          "column": {
+            "max_w": 1280,
+            "pad": [
+              0,
+              0
+            ],
+            "w": 753,
+            "x": 0
+          },
+          "h": 274,
+          "heading": "GitHub Platform",
+          "pad": [
+            0,
+            0,
+            0,
+            0
+          ],
+          "per_row": 2,
+          "tag": "section",
+          "w": 753,
+          "y": 52
+        },
+        {
+          "gap": 12,
+          "h": 43,
+          "pad": [
+            0,
+            0,
+            0,
+            0
+          ],
+          "per_row": 2,
+          "tag": "section",
+          "w": 329,
+          "y": 251
+        },
+        {
+          "column": {
+            "max_w": 1280,
+            "pad": [
+              40,
+              40
+            ],
+            "w": 753,
+            "x": 0
+          },
+          "h": 1341,
+          "heading": "Keep the work around your code connected",
+          "pad": [
+            0,
+            0,
+            0,
+            0
+          ],
+          "per_row": 2,
+          "tag": "section",
+          "w": 753,
+          "y": 858
+        },
+        {
+          "gap": 16,
+          "h": 130,
+          "heading": "Keep the work around your code connected",
+          "pad": [
+            24,
+            24,
+            24,
+            24
+          ],
+          "per_row": 1,
+          "tag": "header",
+          "w": 673,
+          "y": 922
+        },
+        {
+          "column": {
+            "max_w": 1280,
+            "pad": [
+              40,
+              40
+            ],
+            "w": 753,
+            "x": 0
+          },
+          "h": 1127,
+          "heading": "Set up agents for the way you work",
+          "pad": [
+            0,
+            0,
+            0,
+            0
+          ],
+          "per_row": 1,
+          "tag": "section",
+          "w": 753,
+          "y": 2199
+        },
+        {
+          "gap": 16,
+          "h": 89,
+          "heading": "Set up agents for the way you work",
+          "pad": [
+            24,
+            24,
+            24,
+            24
+          ],
+          "per_row": 1,
+          "tag": "header",
+          "w": 673,
+          "y": 2263
+        },
+        {
+          "column": {
+            "max_w": 1280,
+            "pad": [
+              40,
+              40
+            ],
+            "w": 753,
+            "x": 0
+          },
+          "h": 1227,
+          "heading": "Build with the open source community",
+          "pad": [
+            0,
+            0,
+            0,
+            0
+          ],
+          "per_row": 1,
+          "tag": "section",
+          "w": 753,
+          "y": 3326
+        },
+        {
+          "gap": 16,
+          "h": 89,
+          "heading": "Build with the open source community",
+          "pad": [
+            24,
+            24,
+            24,
+            24
+          ],
+          "per_row": 1,
+          "tag": "header",
+          "w": 673,
+          "y": 3390
+        },
+        {
+          "column": {
+            "max_w": 789,
+            "pad": [
+              0,
+              0
+            ],
+            "w": 753,
+            "x": 0
+          },
+          "h": 2574,
+          "heading": "Join the largest developer community in the world",
+          "pad": [
+            0,
+            0,
+            0,
+            0
+          ],
+          "per_row": 2,
+          "tag": "section",
+          "w": 753,
+          "y": 4600
+        },
+        {
+          "column": {
+            "max_w": 1280,
+            "pad": [
+              0,
+              0
+            ],
+            "w": 753,
+            "x": 0
+          },
+          "h": 297,
+          "heading": "Join the largest developer community in the world",
+          "pad": [
+            0,
+            0,
+            0,
+            0
+          ],
+          "per_row": 2,
+          "tag": "section",
+          "w": 753,
+          "y": 5071
+        },
+        {
+          "gap": 16,
+          "h": 55,
+          "pad": [
+            12,
+            0,
+            0,
+            0
+          ],
+          "per_row": 2,
+          "tag": "section",
+          "w": 333,
+          "y": 5232
+        },
+        {
+          "gap": 16,
+          "h": 89,
+          "heading": "Explore more from GitHub",
+          "pad": [
+            24,
+            24,
+            24,
+            24
+          ],
+          "per_row": 1,
+          "tag": "header",
+          "w": 753,
+          "y": 5432
+        },
+        {
+          "background": "#f2f5f3",
+          "column": {
+            "max_w": 1280,
+            "pad": [
+              32,
+              32
+            ],
+            "w": 753,
+            "x": 0
+          },
+          "h": 1460,
+          "heading": "Site-wide Links",
+          "pad": [
+            0,
+            0,
+            0,
+            0
+          ],
+          "per_row": 2,
+          "tag": "footer",
+          "w": 753,
+          "y": 7175
+        },
+        {
+          "column": {
+            "max_w": 520,
+            "pad": [
+              0,
+              0
+            ],
+            "w": 520,
+            "x": 32
+          },
+          "gap": 12,
+          "h": 201,
+          "heading": "THE DEVELOPER NEWSLETTER",
+          "pad": [
+            0,
+            0,
+            0,
+            0
+          ],
+          "per_row": 1,
+          "tag": "section",
+          "w": 520,
+          "y": 7241
+        },
+        {
+          "gap": 16,
+          "h": 487,
+          "heading": "PRODUCTS",
+          "pad": [
+            32,
+            0,
+            0,
+            0
+          ],
+          "per_row": 1,
+          "tag": "nav",
+          "w": 329,
+          "y": 7490
+        },
+        {
+          "gap": 16,
+          "h": 487,
+          "heading": "DEVELOPERS",
+          "pad": [
+            32,
+            0,
+            0,
+            0
+          ],
+          "per_row": 1,
+          "tag": "nav",
+          "w": 329,
+          "y": 7490
+        },
+        {
+          "gap": 16,
+          "h": 388,
+          "heading": "SUPPORT",
+          "pad": [
+            32,
+            0,
+            0,
+            0
+          ],
+          "per_row": 1,
+          "tag": "nav",
+          "w": 329,
+          "y": 8009
+        },
+        {
+          "gap": 16,
+          "h": 388,
+          "heading": "COMPANY",
+          "pad": [
+            32,
+            0,
+            0,
+            0
+          ],
+          "per_row": 1,
+          "tag": "nav",
+          "w": 329,
+          "y": 8009
+        },
+        {
+          "h": 56,
+          "pad": [
+            0,
+            0,
+            0,
+            0
+          ],
+          "per_row": 2,
+          "tag": "nav",
+          "w": 416,
+          "y": 8509
+        },
+        {
+          "h": 69,
+          "pad": [
+            0,
+            0,
+            0,
+            0
+          ],
+          "per_row": 1,
+          "tag": "nav",
+          "w": 257,
+          "y": 8470
+        }
+      ],
+      "page_h": 8635,
+      "page_w": 753,
+      "type": {
+        "body": 16,
+        "h1": 48,
+        "h2": 24,
+        "h3": 20
+      },
+      "width": 768
+    },
+    {
+      "blocks": [
+        {
+          "background": "#ffffff",
+          "h": 52,
+          "heading": "Navigation Menu",
+          "pad": [
+            0,
+            0,
+            0,
+            0
+          ],
+          "per_row": 1,
+          "tag": "header",
+          "w": 390,
+          "y": 0
+        },
+        {
+          "background": "#ffffff",
+          "column": {
+            "max_w": 1280,
+            "pad": [
+              0,
+              0
+            ],
+            "w": 390,
+            "x": 0
+          },
+          "h": 7135,
+          "heading": "GitHub Platform",
+          "pad": [
+            0,
+            0,
+            0,
+            0
+          ],
+          "per_row": 6,
+          "tag": "main",
+          "w": 390,
+          "y": 52
+        },
+        {
+          "column": {
+            "max_w": 1280,
+            "pad": [
+              0,
+              0
+            ],
+            "w": 390,
+            "x": 0
+          },
+          "h": 283,
+          "heading": "GitHub Platform",
+          "pad": [
+            0,
+            0,
+            0,
+            0
+          ],
+          "per_row": 2,
+          "tag": "section",
+          "w": 390,
+          "y": 52
+        },
+        {
+          "gap": 12,
+          "h": 43,
+          "pad": [
+            0,
+            0,
+            0,
+            0
+          ],
+          "per_row": 2,
+          "tag": "section",
+          "w": 329,
+          "y": 260
+        },
+        {
+          "column": {
+            "max_w": 1280,
+            "pad": [
+              16,
+              16
+            ],
+            "w": 390,
+            "x": 0
+          },
+          "h": 2187,
+          "heading": "Keep the work around your code connected",
+          "pad": [
+            0,
+            0,
+            0,
+            0
+          ],
+          "per_row": 1,
+          "tag": "section",
+          "w": 390,
+          "y": 740
+        },
+        {
+          "gap": 16,
+          "h": 115,
+          "heading": "Keep the work around your code connected",
+          "pad": [
+            24,
+            24,
+            24,
+            24
+          ],
+          "per_row": 1,
+          "tag": "header",
+          "w": 358,
+          "y": 788
+        },
+        {
+          "column": {
+            "max_w": 1280,
+            "pad": [
+              16,
+              16
+            ],
+            "w": 390,
+            "x": 0
+          },
+          "h": 1097,
+          "heading": "Set up agents for the way you work",
+          "pad": [
+            0,
+            0,
+            0,
+            0
+          ],
+          "per_row": 1,
+          "tag": "section",
+          "w": 390,
+          "y": 2927
+        },
+        {
+          "gap": 16,
+          "h": 115,
+          "heading": "Set up agents for the way you work",
+          "pad": [
+            24,
+            24,
+            24,
+            24
+          ],
+          "per_row": 1,
+          "tag": "header",
+          "w": 358,
+          "y": 2975
+        },
+        {
+          "column": {
+            "max_w": 1280,
+            "pad": [
+              16,
+              16
+            ],
+            "w": 390,
+            "x": 0
+          },
+          "h": 1131,
+          "heading": "Build with the open source community",
+          "pad": [
+            0,
+            0,
+            0,
+            0
+          ],
+          "per_row": 1,
+          "tag": "section",
+          "w": 390,
+          "y": 4024
+        },
+        {
+          "gap": 16,
+          "h": 115,
+          "heading": "Build with the open source community",
+          "pad": [
+            24,
+            24,
+            24,
+            24
+          ],
+          "per_row": 1,
+          "tag": "header",
+          "w": 358,
+          "y": 4072
+        },
+        {
+          "column": {
+            "max_w": 789,
+            "pad": [
+              0,
+              0
+            ],
+            "w": 390,
+            "x": 0
+          },
+          "h": 1984,
+          "heading": "Join the largest developer community in the world",
+          "pad": [
+            0,
+            0,
+            0,
+            0
+          ],
+          "per_row": 2,
+          "tag": "section",
+          "w": 390,
+          "y": 5203
+        },
+        {
+          "column": {
+            "max_w": 1280,
+            "pad": [
+              0,
+              0
+            ],
+            "w": 390,
+            "x": 0
+          },
+          "h": 250,
+          "heading": "Join the largest developer community in the world",
+          "pad": [
+            0,
+            0,
+            0,
+            0
+          ],
+          "per_row": 2,
+          "tag": "section",
+          "w": 390,
+          "y": 5656
+        },
+        {
+          "gap": 16,
+          "h": 55,
+          "pad": [
+            12,
+            0,
+            0,
+            0
+          ],
+          "per_row": 2,
+          "tag": "section",
+          "w": 333,
+          "y": 5788
+        },
+        {
+          "gap": 16,
+          "h": 82,
+          "heading": "Explore more from GitHub",
+          "pad": [
+            24,
+            24,
+            24,
+            24
+          ],
+          "per_row": 1,
+          "tag": "header",
+          "w": 390,
+          "y": 5956
+        },
+        {
+          "background": "#f2f5f3",
+          "column": {
+            "max_w": 1280,
+            "pad": [
+              24,
+              24
+            ],
+            "w": 390,
+            "x": 0
+          },
+          "h": 1552,
+          "heading": "Site-wide Links",
+          "pad": [
+            0,
+            0,
+            0,
+            0
+          ],
+          "per_row": 2,
+          "tag": "footer",
+          "w": 390,
+          "y": 7187
+        },
+        {
+          "column": {
+            "max_w": 520,
+            "pad": [
+              0,
+              0
+            ],
+            "w": 342,
+            "x": 24
+          },
+          "gap": 12,
+          "h": 225,
+          "heading": "THE DEVELOPER NEWSLETTER",
+          "pad": [
+            0,
+            0,
+            0,
+            0
+          ],
+          "per_row": 1,
+          "tag": "section",
+          "w": 342,
+          "y": 7253
+        },
+        {
+          "gap": 16,
+          "h": 487,
+          "heading": "PRODUCTS",
+          "pad": [
+            32,
+            0,
+            0,
+            0
+          ],
+          "per_row": 1,
+          "tag": "nav",
+          "w": 155,
+          "y": 7526
+        },
+        {
+          "gap": 16,
+          "h": 487,
+          "heading": "DEVELOPERS",
+          "pad": [
+            32,
+            0,
+            0,
+            0
+          ],
+          "per_row": 1,
+          "tag": "nav",
+          "w": 155,
+          "y": 7526
+        },
+        {
+          "gap": 16,
+          "h": 388,
+          "heading": "SUPPORT",
+          "pad": [
+            32,
+            0,
+            0,
+            0
+          ],
+          "per_row": 1,
+          "tag": "nav",
+          "w": 155,
+          "y": 8045
+        },
+        {
+          "gap": 16,
+          "h": 388,
+          "heading": "COMPANY",
+          "pad": [
+            32,
+            0,
+            0,
+            0
+          ],
+          "per_row": 1,
+          "tag": "nav",
+          "w": 155,
+          "y": 8045
+        },
+        {
+          "h": 94,
+          "pad": [
+            0,
+            0,
+            0,
+            0
+          ],
+          "per_row": 2,
+          "tag": "nav",
+          "w": 342,
+          "y": 8506
+        },
+        {
+          "h": 27,
+          "pad": [
+            0,
+            0,
+            0,
+            0
+          ],
+          "per_row": 1,
+          "tag": "nav",
+          "w": 264,
+          "y": 8616
+        }
+      ],
+      "page_h": 8739,
+      "page_w": 390,
+      "type": {
+        "body": 16,
+        "h1": 36,
+        "h2": 24,
+        "h3": 20
+      },
+      "width": 390
+    }
+  ],
+  "links": [
+    {
+      "href": "https://github.com/platform#start-of-content",
+      "text": "Skip to content"
+    },
+    {
+      "href": "https://github.com/",
+      "text": "Homepage"
+    },
+    {
+      "href": "https://github.com/login?return_to=https%3A%2F%2Fgithub.com%2Fplatform",
+      "text": "Sign in"
+    },
+    {
+      "href": "https://github.com/platform",
+      "text": ""
+    },
+    {
+      "href": "https://github.com/features/copilot",
+      "text": ""
+    },
+    {
+      "href": "https://github.com/features/actions",
+      "text": ""
+    },
+    {
+      "href": "https://github.com/features/code-quality",
+      "text": ""
+    },
+    {
+      "href": "https://github.com/features/codespaces",
+      "text": ""
+    },
+    {
+      "href": "https://github.com/security/advanced-security/code-security",
+      "text": ""
+    },
+    {
+      "href": "https://github.com/security/advanced-security/secret-protection",
+      "text": ""
+    },
+    {
+      "href": "https://github.com/features",
+      "text": ""
+    },
+    {
+      "href": "https://docs.github.com/en",
+      "text": ""
+    },
+    {
+      "href": "https://learn.github.com/skills",
+      "text": ""
+    },
+    {
+      "href": "https://learn.github.com/credentials",
+      "text": ""
+    },
+    {
+      "href": "https://github.com/features/ai",
+      "text": ""
+    },
+    {
+      "href": "https://docs.github.com/en/copilot/how-tos/copilot-on-github/customize-copilot/customize-copilot-overview",
+      "text": ""
+    },
+    {
+      "href": "https://github.com/marketplace",
+      "text": ""
+    },
+    {
+      "href": "https://github.com/trending",
+      "text": ""
+    },
+    {
+      "href": "https://github.com/open-source/sponsors",
+      "text": ""
+    },
+    {
+      "href": "https://github.com/resources/articles",
+      "text": ""
+    },
+    {
+      "href": "https://github.blog/changelog/",
+      "text": ""
+    },
+    {
+      "href": "https://github.com/enterprise",
+      "text": ""
+    },
+    {
+      "href": "https://github.com/team",
+      "text": ""
+    },
+    {
+      "href": "https://github.com/enterprise/startups",
+      "text": ""
+    },
+    {
+      "href": "https://github.com/solutions/industry/nonprofits",
+      "text": ""
+    },
+    {
+      "href": "https://github.com/solutions/industry/healthcare",
+      "text": ""
+    },
+    {
+      "href": "https://github.com/solutions/industry/financial-services",
+      "text": ""
+    },
+    {
+      "href": "https://github.com/solutions/industry/manufacturing",
+      "text": ""
+    },
+    {
+      "href": "https://github.com/solutions/industry/government",
+      "text": ""
+    },
+    {
+      "href": "https://github.com/solutions/industry",
+      "text": ""
+    },
+    {
+      "href": "https://github.com/why-github",
+      "text": ""
+    },
+    {
+      "href": "https://github.com/customer-stories",
+      "text": ""
+    },
+    {
+      "href": "https://github.com/solutions/executive-insights",
+      "text": ""
+    },
+    {
+      "href": "https://github.com/trust-center",
+      "text": ""
+    },
+    {
+      "href": "https://github.com/security/advanced-security",
+      "text": ""
+    },
+    {
+      "href": "https://github.com/features/copilot/copilot-business",
+      "text": ""
+    },
+    {
+      "href": "https://github.com/enterprise/premium-support",
+      "text": ""
+    },
+    {
+      "href": "https://docs.github.com/en",
+      "text": ""
+    },
+    {
+      "href": "https://github.com/resources",
+      "text": ""
+    },
+    {
+      "href": "https://github.blog/",
+      "text": ""
+    },
+    {
+      "href": "https://github.com/resources/events",
+      "text": ""
+    },
+    {
+      "href": "https://github.com/orgs/community/discussions",
+      "text": ""
+    },
+    {
+      "href": "https://github.com/customer-stories",
+      "text": ""
+    },
+    {
+      "href": "https://github.com/marketplace",
+      "text": ""
+    },
+    {
+      "href": "https://help.github.com/",
+      "text": ""
+    },
+    {
+      "href": "https://learn.github.com/skills",
+      "text": ""
+    },
+    {
+      "href": "https://www.githubstatus.com/",
+      "text": ""
+    },
+    {
+      "href": "https://github.com/about",
+      "text": ""
+    },
+    {
+      "href": "https://github.com/partners",
+      "text": ""
+    },
+    {
+      "href": "https://github.blog/changelog/",
+      "text": ""
+    },
+    {
+      "href": "https://githubuniverse.com/",
+      "text": ""
+    },
+    {
+      "href": "https://github.com/pricing",
+      "text": "Pricing"
+    },
+    {
+      "href": "https://github.com/login?return_to=https%3A%2F%2Fgithub.com%2Fplatform",
+      "text": "Sign in"
+    },
+    {
+      "href": "https://github.com/signup?ref_cta=Sign+up&ref_loc=header+logged+out&ref_page=%2Fplatform&source=header",
+      "text": "Sign up"
+    },
+    {
+      "href": "https://github.com/platform",
+      "text": "Reload"
+    },
+    {
+      "href": "https://github.com/platform",
+      "text": "Reload"
+    },
+    {
+      "href": "https://github.com/platform",
+      "text": "Reload"
+    },
+    {
+      "href": "https://github.com/signup?ref_cta=Sign+up&ref_loc=header+logged+out&ref_page=%2Ffeatures%2Fplatform&source=header-home&locale=en-US",
+      "text": "Get started for free"
+    },
+    {
+      "href": "https://github.com/pricing?locale=en-US",
+      "text": "See pricing"
+    },
+    {
+      "href": "https://github.com/skills/introduction-to-repository-management?locale=en-US",
+      "text": "Repositories"
+    },
+    {
+      "href": "https://www.youtube.com/watch?v=c67GaAkf1BE",
+      "text": "Issues and Projects"
+    },
+    {
+      "href": "https://github.com/skills/review-pull-requests?locale=en-US",
+      "text": "Pull requests and code review"
+    },
+    {
+      "href": "https://github.com/skills/hello-github-actions?locale=en-US",
+      "text": "GitHub Actions"
+    },
+    {
+      "href": "https://github.com/features/copilot/?locale=en-US",
+      "text": "Bring the agents you use"
+    },
+    {
+      "href": "https://docs.github.com/en/copilot/how-tos/copilot-in-your-ide/customize-copilot/extend-copilot-with-tools-and-context/set-up-the-github-mcp-server",
+      "text": "Connect agents to GitHub"
+    },
+    {
+      "href": "https://github.com/mcp?locale=en-US",
+      "text": "Find tools built for agents"
+    },
+    {
+      "href": "https://github.com/explore?locale=en-US",
+      "text": "Browse open source projects"
+    },
+    {
+      "href": "https://docs.github.com/en/discussions",
+      "text": "Explore GitHub Discussions"
+    },
+    {
+      "href": "https://github.com/open-source?locale=en-US",
+      "text": "Contribute to open source"
+    },
+    {
+      "href": "https://github.com/signup?ref_cta=Sign+up&ref_loc=header+logged+out&ref_page=%2Ffeatures%2Fplatform&source=header-home&locale=en-US",
+      "text": "Get started for free"
+    },
+    {
+      "href": "https://github.com/pricing?locale=en-US",
+      "text": "See pricing"
+    },
+    {
+      "href": "https://github.com/features/copilot/?locale=en-US",
+      "text": "GitHub Copilot"
+    },
+    {
+      "href": "https://github.com/features/actions?locale=en-US",
+      "text": "GitHub Actions"
+    },
+    {
+      "href": "https://github.com/features/codespaces?locale=en-US",
+      "text": "GitHub Codespaces"
+    },
+    {
+      "href": "https://github.com/security/advanced-security/code-security?locale=en-US",
+      "text": "GitHub Code Security"
+    },
+    {
+      "href": "https://github.com/",
+      "text": "Go to GitHub homepage"
+    },
+    {
+      "href": "https://github.com/newsletter",
+      "text": "Subscribe"
+    },
+    {
+      "href": "https://github.com/platform",
+      "text": "GitHub"
+    },
+    {
+      "href": "https://github.com/features/actions",
+      "text": "Actions"
+    },
+    {
+      "href": "https://github.com/features/code-quality",
+      "text": "Code Quality"
+    },
+    {
+      "href": "https://github.com/features/copilot",
+      "text": "Copilot"
+    },
+    {
+      "href": "https://github.com/features/codespaces",
+      "text": "Codespaces"
+    },
+    {
+      "href": "https://github.com/security/advanced-security/code-security",
+      "text": "Code Security"
+    },
+    {
+      "href": "https://github.com/security/advanced-security/secret-protection",
+      "text": "Secret Protection"
+    },
+    {
+      "href": "https://github.com/pricing",
+      "text": "Pricing"
+    },
+    {
+      "href": "https://github.com/team",
+      "text": "Team"
+    },
+    {
+      "href": "https://github.com/resources",
+      "text": "Resources"
+    },
+    {
+      "href": "https://github.com/github/roadmap",
+      "text": "Roadmap"
+    },
+    {
+      "href": "https://github.com/resources/articles/devops-tools-comparison",
+      "text": "Compare GitHub"
+    },
+    {
+      "href": "https://github.com/features",
+      "text": "All Features"
+    },
+    {
+      "href": "https://docs.github.com/integrations/concepts/about-building-integrations",
+      "text": "Developer API"
+    },
+    {
+      "href": "https://github.com/education",
+      "text": "Education"
+    },
+    {
+      "href": "https://cli.github.com/",
+      "text": "GitHub CLI"
+    },
+    {
+      "href": "https://github.com/apps/desktop",
+      "text": "GitHub Desktop"
+    },
+    {
+      "href": "https://github.com/mobile",
+      "text": "GitHub Mobile"
+    },
+    {
+      "href": "https://github.com/marketplace",
+      "text": "Integrations"
+    },
+    {
+      "href": "https://github.com/mcp",
+      "text": "MCP Registry"
+    },
+    {
+      "href": "https://skills.github.com/",
+      "text": "Training"
+    },
+    {
+      "href": "https://github.com/features/ai",
+      "text": "Build with Copilot"
+    },
+    {
+      "href": "https://docs.github.com/",
+      "text": "Docs"
+    },
+    {
+      "href": "https://github.community/",
+      "text": "Community Forum"
+    },
+    {
+      "href": "https://github.com/services",
+      "text": "Professional Services"
+    },
+    {
+      "href": "https://github.com/enterprise/premium-support",
+      "text": "Premium Support"
+    },
+    {
+      "href": "https://www.githubstatus.com/",
+      "text": "GitHub Status"
+    },
+    {
+      "href": "https://support.github.com/?tags=dotcom-footer",
+      "text": "Contact GitHub"
+    },
+    {
+      "href": "https://github.com/sitemap",
+      "text": "Sitemap"
+    },
+    {
+      "href": "https://github.com/about",
+      "text": "About"
+    },
+    {
+      "href": "https://github.com/why-github",
+      "text": "Why GitHub"
+    },
+    {
+      "href": "https://github.com/customer-stories?type=enterprise",
+      "text": "Customer Stories"
+    },
+    {
+      "href": "https://github.blog/",
+      "text": "Blog"
+    },
+    {
+      "href": "https://github.careers/",
+      "text": "Careers"
+    },
+    {
+      "href": "https://github.com/about/diversity",
+      "text": "Inclusion"
+    },
+    {
+      "href": "https://github.com/partners",
+      "text": "Partners"
+    },
+    {
+      "href": "https://socialimpact.github.com/",
+      "text": "Social Impact"
+    },
+    {
+      "href": "https://thegithubshop.com/",
+      "text": "Shop"
+    },
+    {
+      "href": "https://github.com/git-guides",
+      "text": "What is Git?"
+    },
+    {
+      "href": "https://docs.github.com/site-policy/github-terms/github-terms-of-service",
+      "text": "TERMS"
+    },
+    {
+      "href": "https://docs.github.com/site-policy/privacy-policies/github-general-privacy-statement",
+      "text": "PRIVACY"
+    },
+    {
+      "href": "https://www.linkedin.com/company/github",
+      "text": "GitHub on LinkedIn"
+    },
+    {
+      "href": "https://www.instagram.com/github",
+      "text": "GitHub on Instagram"
+    },
+    {
+      "href": "https://www.youtube.com/github",
+      "text": "GitHub on YouTube"
+    },
+    {
+      "href": "https://x.com/github",
+      "text": "GitHub on X"
+    },
+    {
+      "href": "https://www.tiktok.com/@github",
+      "text": "GitHub on TikTok"
+    },
+    {
+      "href": "https://www.twitch.tv/github",
+      "text": "GitHub on Twitch"
+    },
+    {
+      "href": "https://github.com/github",
+      "text": "GitHub’s organization on GitHub"
+    }
+  ],
+  "meta": {
+    "description": "Build with your team, AI agents, and the open source community on GitHub. Host your code, plan projects, review changes, and automate workflows.",
+    "icons": [
+      "https://github.githubassets.com/favicons/favicon.png",
+      "https://github.githubassets.com/favicons/favicon.svg"
+    ],
+    "og_image": "https://images.ctfassets.net/8aevphvgewt8/5Ru8X7KS0xQfQQk16AtPA3/ad6520dbf64a3119e98b6d35bb5845fb/github-platform-og-img.jpg",
+    "og_title": "GitHub Platform · Repositories, Collaboration, and AI",
+    "theme_color": "#1e2327"
+  },
+  "outline": [
+    {
+      "background": "#0969da",
+      "box": {
+        "h": 1,
+        "w": 1,
+        "x": 0,
+        "y": 0
+      },
+      "class": "px-2 tmp-py-4 color-bg-accent-emphasis color-fg-on-emphasis show-on-focus js-skip-to-content",
+      "color": "#ffffff",
+      "depth": 4,
+      "font": "14px 400",
+      "href": "https://github.com/platform#start-of-content",
+      "tag": "a",
+      "text": "Skip to content"
+    },
+    {
+      "background": "#ffffff",
+      "box": {
+        "h": 68,
+        "w": 1425,
+        "x": 0,
+        "y": 0
+      },
+      "class": "root__q6pgdo HeaderMktg header-logged-out",
+      "color": "#000000",
+      "depth": 8,
+      "display": "block",
+      "font": "16px 400",
+      "role": "banner",
+      "tag": "header"
+    },
+    {
+      "box": {
+        "h": 1,
+        "w": 1,
+        "x": 0,
+        "y": 0
+      },
+      "class": "visuallyHidden__TIbnmb",
+      "color": "#000000",
+      "depth": 9,
+      "font": "24px 600",
+      "tag": "h2",
+      "text": "Navigation Menu"
+    },
+    {
+      "box": {
+        "h": 32,
+        "w": 32,
+        "x": 89,
+        "y": 18
+      },
+      "class": "logo__bX9RKh",
+      "color": "#000000",
+      "depth": 12,
+      "font": "16px 400",
+      "href": "https://github.com/",
+      "tag": "a"
+    },
+    {
+      "box": {
+        "h": 32,
+        "w": 32,
+        "x": 89,
+        "y": 18
+      },
+      "color": "#000000",
+      "depth": 13,
+      "font": "16px 400",
+      "tag": "svg"
+    },
+    {
+      "box": {
+        "h": 28,
+        "w": 491,
+        "x": 137,
+        "y": 20
+      },
+      "class": "Nav__rJ6HZw",
+      "color": "#000000",
+      "depth": 12,
+      "display": "block",
+      "font": "16px 400",
+      "tag": "nav"
+    },
+    {
+      "box": {
+        "h": 28,
+        "w": 491,
+        "x": 137,
+        "y": 20
+      },
+      "class": "List__Rak7Mk",
+      "color": "#000000",
+      "depth": 13,
+      "display": "flex",
+      "flex": "row",
+      "font": "16px 400",
+      "tag": "ul"
+    },
+    {
+      "box": {
+        "h": 28,
+        "w": 97,
+        "x": 137,
+        "y": 20
+      },
+      "class": "Button__wfsCbG",
+      "color": "#000000",
+      "depth": 16,
+      "font": "14px 400",
+      "tag": "button",
+      "text": "Products"
+    },
+    {
+      "box": {
+        "h": 16,
+        "w": 16,
+        "x": 210,
+        "y": 26
+      },
+      "color": "#58635b",
+      "depth": 17,
+      "font": "14px 400",
+      "tag": "svg"
+    },
+    {
+      "box": {
+        "h": 28,
+        "w": 112,
+        "x": 234,
+        "y": 20
+      },
+      "class": "Button__wfsCbG",
+      "color": "#000000",
+      "depth": 16,
+      "font": "14px 400",
+      "tag": "button",
+      "text": "Developers"
+    },
+    {
+      "box": {
+        "h": 16,
+        "w": 16,
+        "x": 322,
+        "y": 26
+      },
+      "color": "#58635b",
+      "depth": 17,
+      "font": "14px 400",
+      "tag": "svg"
+    },
+    {
+      "box": {
+        "h": 28,
+        "w": 113,
+        "x": 346,
+        "y": 20
+      },
+      "class": "Button__wfsCbG",
+      "color": "#000000",
+      "depth": 16,
+      "font": "14px 400",
+      "tag": "button",
+      "text": "Businesses"
+    },
+    {
+      "box": {
+        "h": 16,
+        "w": 16,
+        "x": 434,
+        "y": 26
+      },
+      "color": "#58635b",
+      "depth": 17,
+      "font": "14px 400",
+      "tag": "svg"
+    },
+    {
+      "box": {
+        "h": 28,
+        "w": 107,
+        "x": 458,
+        "y": 20
+      },
+      "class": "Button__wfsCbG",
+      "color": "#000000",
+      "depth": 16,
+      "font": "14px 400",
+      "tag": "button",
+      "text": "Resources"
+    },
+    {
+      "box": {
+        "h": 16,
+        "w": 16,
+        "x": 542,
+        "y": 26
+      },
+      "color": "#58635b",
+      "depth": 17,
+      "font": "14px 400",
+      "tag": "svg"
+    },
+    {
+      "box": {
+        "h": 28,
+        "w": 62,
+        "x": 566,
+        "y": 20
+      },
+      "class": "NavLink__zcO0BA",
+      "color": "#000000",
+      "depth": 15,
+      "font": "14px 400",
+      "href": "https://github.com/pricing",
+      "tag": "a",
+      "text": "Pricing"
+    },
+    {
+      "box": {
+        "h": 36,
+        "w": 200,
+        "x": 971,
+        "y": 16
+      },
+      "class": "Primer_Brand__Button-module__Button___scH9Z Primer_Brand__Button-module__Button--subtle___F7pEE Primer_Brand__Button-mod",
+      "color": "#58635b",
+      "depth": 14,
+      "font": "16px 400",
+      "tag": "button",
+      "text": "Search /"
+    },
+    {
+      "box": {
+        "h": 32,
+        "w": 72,
+        "x": 1179,
+        "y": 18
+      },
+      "class": "Primer_Brand__Button-module__Button___scH9Z Primer_Brand__Button-module__Button--subtle___F7pEE Primer_Brand__Button-mod",
+      "color": "#000000",
+      "depth": 15,
+      "font": "16px 400",
+      "href": "https://github.com/login?return_to=https%3A%2F%2Fgithub.com%2Fplatform",
+      "tag": "a",
+      "text": "Sign in"
+    },
+    {
+      "background": "#000000",
+      "box": {
+        "h": 32,
+        "w": 78,
+        "x": 1259,
+        "y": 18
+      },
+      "class": "Primer_Brand__Button-module__Button___scH9Z Primer_Brand__Button-module__Button--primary___MSbnU Primer_Brand__Button-mo",
+      "color": "#ffffff",
+      "depth": 14,
+      "font": "16px 400",
+      "href": "https://github.com/signup?ref_cta=Sign+up&ref_loc=header+logged+out&ref_page=%2Fplatform&source=header",
+      "tag": "a",
+      "text": "Sign up"
+    },
+    {
+      "background": "#ffffff",
+      "box": {
+        "h": 5790,
+        "w": 1425,
+        "x": 0,
+        "y": 68
+      },
+      "class": "font-mktg",
+      "color": "#1f2328",
+      "depth": 4,
+      "display": "block",
+      "font": "14px 400",
+      "tag": "main"
+    },
+    {
+      "box": {
+        "h": 219,
+        "w": 1425,
+        "x": 0,
+        "y": 68
+      },
+      "class": "Primer_Brand__Hero-module__Hero___It6gj Primer_Brand__Hero-module__Hero--variant-gridline-expressive___yVRY3 Primer_Bran",
+      "color": "#1f2328",
+      "depth": 14,
+      "display": "flex",
+      "flex": "column",
+      "font": "14px 400",
+      "tag": "section"
+    },
+    {
+      "box": {
+        "h": 62,
+        "w": 415,
+        "x": 138,
+        "y": 147
+      },
+      "class": "Primer_Brand__Animation-module__Animation___cS_aI Primer_Brand__Animation-module__Animation--reveal-in-up___8fCQo Primer",
+      "color": "#000000",
+      "depth": 18,
+      "font": "56px 440",
+      "id": "hero-section-brand-heading",
+      "tag": "h1",
+      "text": "GitHub Platform"
+    },
+    {
+      "box": {
+        "h": 24,
+        "w": 388,
+        "x": 883,
+        "y": 132
+      },
+      "class": "Primer_Brand__Animation-module__Animation___cS_aI Primer_Brand__Animation-module__Animation--slide-in-up___P92b_ Primer_",
+      "color": "#58635b",
+      "depth": 18,
+      "font": "16px 400",
+      "tag": "p",
+      "text": "Repository hosting, code review, and collaboration."
+    },
+    {
+      "box": {
+        "h": 43,
+        "w": 329,
+        "x": 883,
+        "y": 180
+      },
+      "class": "Primer_Brand__ButtonGroup-module__ButtonGroup___YuqTd Primer_Brand__Hero-module__Hero-actions___RUotq heroActions__I2FZG",
+      "color": "#1f2328",
+      "depth": 19,
+      "display": "inline-flex",
+      "flex": "row",
+      "font": "14px 400",
+      "tag": "section"
+    },
+    {
+      "background": "#08872b",
+      "box": {
+        "h": 43,
+        "w": 189,
+        "x": 883,
+        "y": 180
+      },
+      "class": "Primer_Brand__Button-module__Button___scH9Z Primer_Brand__Button-module__Button--primary___MSbnU Primer_Brand__Button-mo",
+      "color": "#ffffff",
+      "depth": 20,
+      "font": "14px 400",
+      "href": "https://github.com/signup?ref_cta=Sign+up&ref_loc=header+logged+out&ref_page=%2Ffeatures%2Fplatform&source=header-home&locale=en-US",
+      "tag": "a",
+      "text": "Get started for free"
+    },
+    {
+      "background": "#0000000f",
+      "box": {
+        "h": 43,
+        "w": 129,
+        "x": 1084,
+        "y": 180
+      },
+      "class": "Primer_Brand__Button-module__Button___scH9Z Primer_Brand__Button-module__Button--secondary___gHnw_ Primer_Brand__Button-",
+      "color": "#000000",
+      "depth": 20,
+      "font": "14px 400",
+      "href": "https://github.com/pricing?locale=en-US",
+      "tag": "a",
+      "text": "See pricing"
+    },
+    {
+      "box": {
+        "h": 611,
+        "w": 1278,
+        "x": 74,
+        "y": 288
+      },
+      "color": "#1f2328",
+      "depth": 18,
+      "font": "14px 400",
+      "id": "carousel-panel-image-0",
+      "role": "tabpanel",
+      "tag": "div"
+    },
+    {
+      "box": {
+        "h": 611,
+        "w": 1278,
+        "x": 74,
+        "y": 288
+      },
+      "class": "Primer_Brand__Image-module__Image__container___CEHRD Primer_Brand__Image-module__Image--aspect-ratio-custom___38Uyb Imag",
+      "color": "#1f2328",
+      "depth": 22,
+      "font": "14px 400",
+      "tag": "picture"
+    },
+    {
+      "alt": "GitHub Projects table tracking team initiatives with issue titles, assignees, and in-progress statuses.",
+      "box": {
+        "h": 611,
+        "w": 1278,
+        "x": 74,
+        "y": 288
+      },
+      "class": "Primer_Brand__Image-module__Image___JSzlx",
+      "color": "#1f2328",
+      "depth": 23,
+      "font": "14px 400",
+      "src": "https://images.ctfassets.net/8aevphvgewt8/fHlHLKgEzY9pYco3fHMPP/2217086f3ba40a0db7a65a4965984706/github-platform-plan-img.webp?w=2496&fm=webp&q=90",
+      "tag": "img"
+    },
+    {
+      "box": {
+        "h": 50,
+        "w": 484,
+        "x": 471,
+        "y": 931
+      },
+      "class": "Primer_Brand__Tabs-module__Tabs___zia5x Primer_Brand__Tabs-module__Tabs--default___MUcm6",
+      "color": "#1f2328",
+      "depth": 19,
+      "font": "14px 400",
+      "role": "tablist",
+      "tag": "div",
+      "text": "Plan Code Review Secure Ship"
+    },
+    {
+      "box": {
+        "h": 40,
+        "w": 82,
+        "x": 476,
+        "y": 936
+      },
+      "class": "Primer_Brand__Tabs-module__Tabs__item___4V44f Primer_Brand__Tabs-module__Tabs__item--active___Guj0b",
+      "color": "#000000",
+      "depth": 20,
+      "font": "16px 400",
+      "id": "carousel-tab-0",
+      "role": "tab",
+      "tag": "button",
+      "text": "Plan"
+    },
+    {
+      "box": {
+        "h": 40,
+        "w": 89,
+        "x": 561,
+        "y": 936
+      },
+      "class": "Primer_Brand__Tabs-module__Tabs__item___4V44f",
+      "color": "#000000",
+      "depth": 20,
+      "font": "16px 400",
+      "id": "carousel-tab-1",
+      "role": "tab",
+      "tag": "button",
+      "text": "Code"
+    },
+    {
+      "box": {
+        "h": 40,
+        "w": 102,
+        "x": 655,
+        "y": 936
+      },
+      "class": "Primer_Brand__Tabs-module__Tabs__item___4V44f",
+      "color": "#000000",
+      "depth": 20,
+      "font": "16px 400",
+      "id": "carousel-tab-2",
+      "role": "tab",
+      "tag": "button",
+      "text": "Review"
+    },
+    {
+      "box": {
+        "h": 40,
+        "w": 102,
+        "x": 761,
+        "y": 936
+      },
+      "class": "Primer_Brand__Tabs-module__Tabs__item___4V44f",
+      "color": "#000000",
+      "depth": 20,
+      "font": "16px 400",
+      "id": "carousel-tab-3",
+      "role": "tab",
+      "tag": "button",
+      "text": "Secure"
+    },
+    {
+      "box": {
+        "h": 40,
+        "w": 82,
+        "x": 867,
+        "y": 936
+      },
+      "class": "Primer_Brand__Tabs-module__Tabs__item___4V44f",
+      "color": "#000000",
+      "depth": 20,
+      "font": "16px 400",
+      "id": "carousel-tab-4",
+      "role": "tab",
+      "tag": "button",
+      "text": "Ship"
+    },
+    {
+      "box": {
+        "h": 24,
+        "w": 1150,
+        "x": 138,
+        "y": 997
+      },
+      "color": "#1f2328",
+      "depth": 19,
+      "font": "14px 400",
+      "id": "carousel-panel-text-0",
+      "role": "tabpanel",
+      "tag": "div",
+      "text": "Turn ideas into Issues and track them with Projects."
+    },
+    {
+      "box": {
+        "h": 24,
+        "w": 1150,
+        "x": 138,
+        "y": 997
+      },
+      "class": "Primer_Brand__Text-module__Text___XeGJJ Primer_Brand__Text-module__Text-font--mona-sans___a8XJD Primer_Brand__Text-modul",
+      "color": "#000000",
+      "depth": 21,
+      "font": "16px 400",
+      "tag": "p",
+      "text": "Turn ideas into Issues and track them with Projects."
+    },
+    {
+      "box": {
+        "h": 1563,
+        "w": 1425,
+        "x": 0,
+        "y": 1070
+      },
+      "class": "Primer_Brand__Section-module__Section___O2zvq Primer_Brand__Section-module__Section--paddingBlockStart-none___4vMFc Prim",
+      "color": "#1f2328",
+      "depth": 12,
+      "display": "block",
+      "font": "14px 400",
+      "tag": "section"
+    },
+    {
+      "box": {
+        "h": 96,
+        "w": 1248,
+        "x": 89,
+        "y": 1134
+      },
+      "class": "Primer_Brand__SectionIntro-module__SectionIntro___lKLtX Primer_Brand__SectionIntro-module__SectionIntro--align-center___",
+      "color": "#1f2328",
+      "depth": 17,
+      "display": "flex",
+      "flex": "column",
+      "font": "14px 400",
+      "tag": "header"
+    },
+    {
+      "box": {
+        "h": 48,
+        "w": 799,
+        "x": 313,
+        "y": 1158
+      },
+      "class": "Primer_Brand__Heading-module__Heading___fudyh Primer_Brand__Heading-module__Heading-font--mona-sans___0OM_a Primer_Brand",
+      "color": "#000000",
+      "depth": 18,
+      "font": "40px 460",
+      "tag": "h2",
+      "text": "Keep the work around your code connected"
+    },
+    {
+      "alt": "GitHub repository showing folders, recent commits, and tabs for code, issues, pull requests, agents, and discussions.",
+      "box": {
+        "h": 381,
+        "w": 543,
+        "x": 122,
+        "y": 1343
+      },
+      "class": "Primer_Brand__Image-module__Image___JSzlx",
+      "color": "#000000",
+      "depth": 21,
+      "font": "14px 400",
+      "src": "https://images.ctfassets.net/8aevphvgewt8/5iwbJzRf8FGAHYRa5EIhwx/97aa0b275f3813c06fa65324e62c2feb/github-platform-repos_2x.webp?fm=webp",
+      "tag": "img"
+    },
+    {
+      "box": {
+        "h": 31,
+        "w": 543,
+        "x": 122,
+        "y": 1752
+      },
+      "class": "Primer_Brand__Heading-module__Heading___fudyh Primer_Brand__Heading-module__Heading-font--mona-sans___0OM_a Primer_Brand",
+      "color": "#000000",
+      "depth": 20,
+      "font": "22px 480",
+      "tag": "h3",
+      "text": "Repositories"
+    },
+    {
+      "box": {
+        "h": 31,
+        "w": 129,
+        "x": 122,
+        "y": 1751
+      },
+      "class": "Primer_Brand__Card-module__Card__link___LyRm6",
+      "color": "#000000",
+      "depth": 21,
+      "font": "22px 480",
+      "href": "https://github.com/skills/introduction-to-repository-management?locale=en-US",
+      "tag": "a",
+      "text": "Repositories"
+    },
+    {
+      "box": {
+        "h": 72,
+        "w": 543,
+        "x": 122,
+        "y": 1795
+      },
+      "class": "Primer_Brand__Text-module__Text___XeGJJ Primer_Brand__Text-module__Text-font--mona-sans___a8XJD Primer_Brand__Text-modul",
+      "color": "#58635b",
+      "depth": 20,
+      "font": "16px 400",
+      "tag": "p",
+      "text": "Keep code and history alongside the instructions, skills, and integrations agents use. Repository permissions define what they can access and change."
+    },
+    {
+      "box": {
+        "h": 16,
+        "w": 16,
+        "x": 303,
+        "y": 1895
+      },
+      "color": "#0055d5",
+      "depth": 22,
+      "font": "14px 400",
+      "tag": "svg"
+    },
+    {
+      "alt": "Open GitHub issue tracking a brand refactor initiative, with one of three sub-issues completed.",
+      "box": {
+        "h": 380,
+        "w": 542,
+        "x": 762,
+        "y": 1343
+      },
+      "class": "Primer_Brand__Image-module__Image___JSzlx",
+      "color": "#000000",
+      "depth": 21,
+      "font": "14px 400",
+      "src": "https://images.ctfassets.net/8aevphvgewt8/2K2XEZ0nRJYibukZ7Qi5CB/b9647f7a986074e5b18995c33446fab2/github-platform-issues-projects_2x.webp?fm=webp",
+      "tag": "img"
+    },
+    {
+      "box": {
+        "h": 31,
+        "w": 542,
+        "x": 762,
+        "y": 1752
+      },
+      "class": "Primer_Brand__Heading-module__Heading___fudyh Primer_Brand__Heading-module__Heading-font--mona-sans___0OM_a Primer_Brand",
+      "color": "#000000",
+      "depth": 20,
+      "font": "22px 480",
+      "tag": "h3",
+      "text": "Issues and Projects"
+    },
+    {
+      "box": {
+        "h": 31,
+        "w": 200,
+        "x": 762,
+        "y": 1751
+      },
+      "class": "Primer_Brand__Card-module__Card__link___LyRm6",
+      "color": "#000000",
+      "depth": 21,
+      "font": "22px 480",
+      "href": "https://www.youtube.com/watch?v=c67GaAkf1BE",
+      "tag": "a",
+      "text": "Issues and Projects"
+    },
+    {
+      "box": {
+        "h": 73,
+        "w": 542,
+        "x": 762,
+        "y": 1794
+      },
+      "class": "Primer_Brand__Text-module__Text___XeGJJ Primer_Brand__Text-module__Text-font--mona-sans___a8XJD Primer_Brand__Text-modul",
+      "color": "#58635b",
+      "depth": 20,
+      "font": "16px 400",
+      "tag": "p",
+      "text": "Define work in Issues and track it in Projects. Assign an issue to Copilot when you want to delegate the work."
+    },
+    {
+      "box": {
+        "h": 16,
+        "w": 16,
+        "x": 946,
+        "y": 1895
+      },
+      "color": "#0055d5",
+      "depth": 22,
+      "font": "14px 400",
+      "tag": "svg"
+    },
+    {
+      "alt": "GitHub pull request with Copilot selected as a reviewer and feedback flagged as needing attention.",
+      "box": {
+        "h": 381,
+        "w": 543,
+        "x": 122,
+        "y": 2012
+      },
+      "class": "Primer_Brand__Image-module__Image___JSzlx",
+      "color": "#000000",
+      "depth": 21,
+      "font": "14px 400",
+      "src": "https://images.ctfassets.net/8aevphvgewt8/3cjFNr14LYHixyxvKopcid/245f766ac0a32ff694ac1a67c04b8782/github-platform-pull-requests-code-review_2x.webp?fm=webp",
+      "tag": "img"
+    },
+    {
+      "box": {
+        "h": 31,
+        "w": 543,
+        "x": 122,
+        "y": 2421
+      },
+      "class": "Primer_Brand__Heading-module__Heading___fudyh Primer_Brand__Heading-module__Heading-font--mona-sans___0OM_a Primer_Brand",
+      "color": "#000000",
+      "depth": 20,
+      "font": "22px 480",
+      "tag": "h3",
+      "text": "Pull requests and code review"
+    },
+    {
+      "box": {
+        "h": 31,
+        "w": 306,
+        "x": 122,
+        "y": 2420
+      },
+      "class": "Primer_Brand__Card-module__Card__link___LyRm6",
+      "color": "#000000",
+      "depth": 21,
+      "font": "22px 480",
+      "href": "https://github.com/skills/review-pull-requests?locale=en-US",
+      "tag": "a",
+      "text": "Pull requests and code review"
+    },
+    {
+      "box": {
+        "h": 72,
+        "w": 543,
+        "x": 122,
+        "y": 2464
+      },
+      "class": "Primer_Brand__Text-module__Text___XeGJJ Primer_Brand__Text-module__Text-font--mona-sans___a8XJD Primer_Brand__Text-modul",
+      "color": "#58635b",
+      "depth": 20,
+      "font": "16px 400",
+      "tag": "p",
+      "text": "Review changes with team feedback, checks, and approvals. Add agent reviews for broader coverage, then ask Copilot to address comments or failing checks."
+    },
+    {
+      "box": {
+        "h": 16,
+        "w": 16,
+        "x": 291,
+        "y": 2564
+      },
+      "color": "#0055d5",
+      "depth": 22,
+      "font": "14px 400",
+      "tag": "svg"
+    },
+    {
+      "alt": "Build, test, and publish checks have passed, and the pull request is ready to merge without conflicts.",
+      "box": {
+        "h": 380,
+        "w": 542,
+        "x": 762,
+        "y": 2012
+      },
+      "class": "Primer_Brand__Image-module__Image___JSzlx",
+      "color": "#000000",
+      "depth": 21,
+      "font": "14px 400",
+      "src": "https://images.ctfassets.net/8aevphvgewt8/26r4sXoI6l9klWtf1yI4IF/ab5c3d299a0821fbf7d806bc8692d86a/github-platform-actions_2x.webp?fm=webp",
+      "tag": "img"
+    },
+    {
+      "box": {
+        "h": 31,
+        "w": 542,
+        "x": 762,
+        "y": 2420
+      },
+      "class": "Primer_Brand__Heading-module__Heading___fudyh Primer_Brand__Heading-module__Heading-font--mona-sans___0OM_a Primer_Brand",
+      "color": "#000000",
+      "depth": 20,
+      "font": "22px 480",
+      "tag": "h3",
+      "text": "GitHub Actions"
+    },
+    {
+      "box": {
+        "h": 31,
+        "w": 158,
+        "x": 762,
+        "y": 2419
+      },
+      "class": "Primer_Brand__Card-module__Card__link___LyRm6",
+      "color": "#000000",
+      "depth": 21,
+      "font": "22px 480",
+      "href": "https://github.com/skills/hello-github-actions?locale=en-US",
+      "tag": "a",
+      "text": "GitHub Actions"
+    },
+    {
+      "box": {
+        "h": 73,
+        "w": 542,
+        "x": 762,
+        "y": 2463
+      },
+      "class": "Primer_Brand__Text-module__Text___XeGJJ Primer_Brand__Text-module__Text-font--mona-sans___a8XJD Primer_Brand__Text-modul",
+      "color": "#58635b",
+      "depth": 20,
+      "font": "16px 400",
+      "tag": "p",
+      "text": "Run automation from repository events and use workflow results as required checks before merge."
+    },
+    {
+      "box": {
+        "h": 16,
+        "w": 16,
+        "x": 978,
+        "y": 2564
+      },
+      "color": "#0055d5",
+      "depth": 22,
+      "font": "14px 400",
+      "tag": "svg"
+    },
+    {
+      "box": {
+        "h": 659,
+        "w": 1425,
+        "x": 0,
+        "y": 2633
+      },
+      "class": "Primer_Brand__Section-module__Section___O2zvq Primer_Brand__Section-module__Section--paddingBlockStart-none___4vMFc Prim",
+      "color": "#1f2328",
+      "depth": 12,
+      "display": "block",
+      "font": "14px 400",
+      "id": "set-up-agents-for-the-way-you-work",
+      "tag": "section"
+    },
+    {
+      "box": {
+        "h": 144,
+        "w": 600,
+        "x": 413,
+        "y": 2697
+      },
+      "class": "Primer_Brand__SectionIntro-module__SectionIntro___lKLtX Primer_Brand__SectionIntro-module__SectionIntro--align-center___",
+      "color": "#1f2328",
+      "depth": 17,
+      "display": "flex",
+      "flex": "column",
+      "font": "14px 400",
+      "tag": "header"
+    },
+    {
+      "box": {
+        "h": 96,
+        "w": 552,
+        "x": 437,
+        "y": 2721
+      },
+      "class": "Primer_Brand__Heading-module__Heading___fudyh Primer_Brand__Heading-module__Heading-font--mona-sans___0OM_a Primer_Brand",
+      "color": "#000000",
+      "depth": 18,
+      "font": "40px 460",
+      "tag": "h2",
+      "text": "Set up agents for the way you work"
+    },
+    {
+      "box": {
+        "h": 20,
+        "w": 20,
+        "x": 150,
+        "y": 2982
+      },
+      "color": "#08872b",
+      "depth": 24,
+      "font": "14px 400",
+      "tag": "svg"
+    },
+    {
+      "box": {
+        "h": 31,
+        "w": 298,
+        "x": 138,
+        "y": 3038
+      },
+      "class": "Primer_Brand__Heading-module__Heading___fudyh Primer_Brand__Heading-module__Heading-font--mona-sans___0OM_a Primer_Brand",
+      "color": "#000000",
+      "depth": 23,
+      "font": "22px 480",
+      "tag": "h3",
+      "text": "Bring the agents you use"
+    },
+    {
+      "box": {
+        "h": 31,
+        "w": 255,
+        "x": 138,
+        "y": 3037
+      },
+      "class": "Primer_Brand__Card-module__Card__link___LyRm6",
+      "color": "#000000",
+      "depth": 24,
+      "font": "22px 480",
+      "href": "https://github.com/features/copilot/?locale=en-US",
+      "tag": "a",
+      "text": "Bring the agents you use"
+    },
+    {
+      "box": {
+        "h": 72,
+        "w": 298,
+        "x": 138,
+        "y": 3081
+      },
+      "class": "Primer_Brand__Text-module__Text___XeGJJ Primer_Brand__Text-module__Text-font--mona-sans___a8XJD Primer_Brand__Text-modul",
+      "color": "#58635b",
+      "depth": 23,
+      "font": "16px 400",
+      "tag": "p",
+      "text": "Use GitHub Copilot and third-party agents with repositories."
+    },
+    {
+      "box": {
+        "h": 16,
+        "w": 16,
+        "x": 147,
+        "y": 3198
+      },
+      "color": "#0055d5",
+      "depth": 25,
+      "font": "14px 400",
+      "tag": "svg"
+    },
+    {
+      "box": {
+        "h": 20,
+        "w": 20,
+        "x": 576,
+        "y": 2982
+      },
+      "color": "#08872b",
+      "depth": 24,
+      "font": "14px 400",
+      "tag": "svg"
+    },
+    {
+      "box": {
+        "h": 31,
+        "w": 298,
+        "x": 564,
+        "y": 3038
+      },
+      "class": "Primer_Brand__Heading-module__Heading___fudyh Primer_Brand__Heading-module__Heading-font--mona-sans___0OM_a Primer_Brand",
+      "color": "#000000",
+      "depth": 23,
+      "font": "22px 480",
+      "tag": "h3",
+      "text": "Connect agents to GitHub"
+    },
+    {
+      "box": {
+        "h": 31,
+        "w": 271,
+        "x": 564,
+        "y": 3037
+      },
+      "class": "Primer_Brand__Card-module__Card__link___LyRm6",
+      "color": "#000000",
+      "depth": 24,
+      "font": "22px 480",
+      "href": "https://docs.github.com/en/copilot/how-tos/copilot-in-your-ide/customize-copilot/extend-copilot-with-tools-and-context/set-up-the-github-mcp-server",
+      "tag": "a",
+      "text": "Connect agents to GitHub"
+    },
+    {
+      "box": {
+        "h": 72,
+        "w": 298,
+        "x": 564,
+        "y": 3081
+      },
+      "class": "Primer_Brand__Text-module__Text___XeGJJ Primer_Brand__Text-module__Text-font--mona-sans___a8XJD Primer_Brand__Text-modul",
+      "color": "#58635b",
+      "depth": 23,
+      "font": "16px 400",
+      "tag": "p",
+      "text": "Give agents repository context through the GitHub MCP server, APIs, or CLI."
+    },
+    {
+      "box": {
+        "h": 16,
+        "w": 16,
+        "x": 573,
+        "y": 3198
+      },
+      "color": "#0055d5",
+      "depth": 25,
+      "font": "14px 400",
+      "tag": "svg"
+    },
+    {
+      "box": {
+        "h": 20,
+        "w": 20,
+        "x": 1003,
+        "y": 2982
+      },
+      "color": "#08872b",
+      "depth": 24,
+      "font": "14px 400",
+      "tag": "svg"
+    },
+    {
+      "box": {
+        "h": 31,
+        "w": 297,
+        "x": 991,
+        "y": 3038
+      },
+      "class": "Primer_Brand__Heading-module__Heading___fudyh Primer_Brand__Heading-module__Heading-font--mona-sans___0OM_a Primer_Brand",
+      "color": "#000000",
+      "depth": 23,
+      "font": "22px 480",
+      "tag": "h3",
+      "text": "Find tools built for agents"
+    },
+    {
+      "box": {
+        "h": 31,
+        "w": 261,
+        "x": 991,
+        "y": 3037
+      },
+      "class": "Primer_Brand__Card-module__Card__link___LyRm6",
+      "color": "#000000",
+      "depth": 24,
+      "font": "22px 480",
+      "href": "https://github.com/mcp?locale=en-US",
+      "tag": "a",
+      "text": "Find tools built for agents"
+    },
+    {
+      "box": {
+        "h": 72,
+        "w": 297,
+        "x": 991,
+        "y": 3081
+      },
+      "class": "Primer_Brand__Text-module__Text___XeGJJ Primer_Brand__Text-module__Text-font--mona-sans___a8XJD Primer_Brand__Text-modul",
+      "color": "#58635b",
+      "depth": 23,
+      "font": "16px 400",
+      "tag": "p",
+      "text": "Discover MCP servers, skills, and plugins hosted on GitHub, or publish your own in a repository."
+    },
+    {
+      "box": {
+        "h": 16,
+        "w": 16,
+        "x": 1000,
+        "y": 3198
+      },
+      "color": "#0055d5",
+      "depth": 25,
+      "font": "14px 400",
+      "tag": "svg"
+    },
+    {
+      "box": {
+        "h": 948,
+        "w": 1425,
+        "x": 0,
+        "y": 3292
+      },
+      "class": "Primer_Brand__Section-module__Section___O2zvq Primer_Brand__Section-module__Section--paddingBlockStart-none___4vMFc Prim",
+      "color": "#1f2328",
+      "depth": 12,
+      "display": "block",
+      "font": "14px 400",
+      "id": "build-with-the-open-source-community",
+      "tag": "section"
+    },
+    {
+      "box": {
+        "h": 144,
+        "w": 600,
+        "x": 413,
+        "y": 3356
+      },
+      "class": "Primer_Brand__SectionIntro-module__SectionIntro___lKLtX Primer_Brand__SectionIntro-module__SectionIntro--align-center___",
+      "color": "#1f2328",
+      "depth": 17,
+      "display": "flex",
+      "flex": "column",
+      "font": "14px 400",
+      "tag": "header"
+    },
+    {
+      "box": {
+        "h": 96,
+        "w": 552,
+        "x": 437,
+        "y": 3380
+      },
+      "class": "Primer_Brand__Heading-module__Heading___fudyh Primer_Brand__Heading-module__Heading-font--mona-sans___0OM_a Primer_Brand",
+      "color": "#000000",
+      "depth": 18,
+      "font": "40px 460",
+      "tag": "h2",
+      "text": "Build with the open source community"
+    },
+    {
+      "box": {
+        "h": 39,
+        "w": 527,
+        "x": 154,
+        "y": 3729
+      },
+      "class": "Primer_Brand__Heading-module__Heading___fudyh Primer_Brand__Heading-module__Heading-font--mona-sans___0OM_a Primer_Brand",
+      "color": "#000000",
+      "depth": 20,
+      "font": "22px 480",
+      "tag": "h3",
+      "text": "Find projects to build on"
+    },
+    {
+      "box": {
+        "h": 39,
+        "w": 527,
+        "x": 150,
+        "y": 3729
+      },
+      "class": "Primer_Brand__RiverAccordion-module__RiverAccordion__trigger___1RM50",
+      "color": "#000000",
+      "depth": 21,
+      "font": "22px 480",
+      "tag": "button",
+      "text": "Find projects to build on"
+    },
+    {
+      "box": {
+        "h": 24,
+        "w": 24,
+        "x": 649,
+        "y": 3737
+      },
+      "color": "#000000",
+      "depth": 23,
+      "font": "22px 480",
+      "tag": "svg"
+    },
+    {
+      "box": {
+        "h": 54,
+        "w": 527,
+        "x": 154,
+        "y": 3776
+      },
+      "class": "Primer_Brand__Text-module__Text___XeGJJ Primer_Brand__Text-module__Text-font--mona-sans___a8XJD Primer_Brand__Text-modul",
+      "color": "#58635b",
+      "depth": 22,
+      "font": "18px 400",
+      "tag": "p",
+      "text": "Explore public repositories and packages. Review their code, history, dependencies, and licenses."
+    },
+    {
+      "box": {
+        "h": 24,
+        "w": 245,
+        "x": 154,
+        "y": 3851
+      },
+      "class": "Primer_Brand__Link-module__Link___lF11y Primer_Brand__Link-module__Link--accent___eC6rQ Primer_Brand__Link-module__Link-",
+      "color": "#0055d5",
+      "depth": 22,
+      "font": "14px 400",
+      "href": "https://github.com/explore?locale=en-US",
+      "tag": "a",
+      "text": "Browse open source projects"
+    },
+    {
+      "box": {
+        "h": 16,
+        "w": 16,
+        "x": 382,
+        "y": 3855
+      },
+      "color": "#0055d5",
+      "depth": 23,
+      "font": "14px 400",
+      "tag": "svg"
+    },
+    {
+      "box": {
+        "h": 39,
+        "w": 527,
+        "x": 154,
+        "y": 3936
+      },
+      "class": "Primer_Brand__Heading-module__Heading___fudyh Primer_Brand__Heading-module__Heading-font--mona-sans___0OM_a Primer_Brand",
+      "color": "#58635b",
+      "depth": 20,
+      "font": "22px 480",
+      "tag": "h3",
+      "text": "Learn and collaborate in public"
+    },
+    {
+      "box": {
+        "h": 39,
+        "w": 527,
+        "x": 150,
+        "y": 3936
+      },
+      "class": "Primer_Brand__RiverAccordion-module__RiverAccordion__trigger___1RM50",
+      "color": "#58635b",
+      "depth": 21,
+      "font": "22px 480",
+      "tag": "button",
+      "text": "Learn and collaborate in public"
+    },
+    {
+      "box": {
+        "h": 24,
+        "w": 24,
+        "x": 649,
+        "y": 3944
+      },
+      "color": "#58635b",
+      "depth": 23,
+      "font": "22px 480",
+      "tag": "svg"
+    },
+    {
+      "box": {
+        "h": 81,
+        "w": 527,
+        "x": 154,
+        "y": 4003
+      },
+      "class": "Primer_Brand__Text-module__Text___XeGJJ Primer_Brand__Text-module__Text-font--mona-sans___a8XJD Primer_Brand__Text-modul",
+      "color": "#58635b",
+      "depth": 22,
+      "font": "18px 400",
+      "tag": "p",
+      "text": "Follow issues and pull requests to see how projects evolve. Use Discussions to ask questions, share ideas, and connect with maintainers and contributors."
+    },
+    {
+      "box": {
+        "h": 24,
+        "w": 237,
+        "x": 154,
+        "y": 4105
+      },
+      "class": "Primer_Brand__Link-module__Link___lF11y Primer_Brand__Link-module__Link--accent___eC6rQ Primer_Brand__Link-module__Link-",
+      "color": "#0055d5",
+      "depth": 22,
+      "font": "14px 400",
+      "href": "https://docs.github.com/en/discussions",
+      "tag": "a",
+      "text": "Explore GitHub Discussions"
+    },
+    {
+      "box": {
+        "h": 16,
+        "w": 16,
+        "x": 374,
+        "y": 4109
+      },
+      "color": "#0055d5",
+      "depth": 23,
+      "font": "14px 400",
+      "tag": "svg"
+    },
+    {
+      "box": {
+        "h": 39,
+        "w": 527,
+        "x": 154,
+        "y": 4033
+      },
+      "class": "Primer_Brand__Heading-module__Heading___fudyh Primer_Brand__Heading-module__Heading-font--mona-sans___0OM_a Primer_Brand",
+      "color": "#58635b",
+      "depth": 20,
+      "font": "22px 480",
+      "tag": "h3",
+      "text": "Contribute to software you use"
+    },
+    {
+      "box": {
+        "h": 39,
+        "w": 527,
+        "x": 150,
+        "y": 4033
+      },
+      "class": "Primer_Brand__RiverAccordion-module__RiverAccordion__trigger___1RM50",
+      "color": "#58635b",
+      "depth": 21,
+      "font": "22px 480",
+      "tag": "button",
+      "text": "Contribute to software you use"
+    },
+    {
+      "box": {
+        "h": 24,
+        "w": 24,
+        "x": 649,
+        "y": 4040
+      },
+      "color": "#58635b",
+      "depth": 23,
+      "font": "22px 480",
+      "tag": "svg"
+    },
+    {
+      "box": {
+        "h": 54,
+        "w": 527,
+        "x": 154,
+        "y": 4100
+      },
+      "class": "Primer_Brand__Text-module__Text___XeGJJ Primer_Brand__Text-module__Text-font--mona-sans___a8XJD Primer_Brand__Text-modul",
+      "color": "#58635b",
+      "depth": 22,
+      "font": "18px 400",
+      "tag": "p",
+      "text": "Report issues, propose changes, and support the maintainers behind your dependencies."
+    },
+    {
+      "box": {
+        "h": 24,
+        "w": 224,
+        "x": 154,
+        "y": 4175
+      },
+      "class": "Primer_Brand__Link-module__Link___lF11y Primer_Brand__Link-module__Link--accent___eC6rQ Primer_Brand__Link-module__Link-",
+      "color": "#0055d5",
+      "depth": 22,
+      "font": "14px 400",
+      "href": "https://github.com/open-source?locale=en-US",
+      "tag": "a",
+      "text": "Contribute to open source"
+    },
+    {
+      "box": {
+        "h": 16,
+        "w": 16,
+        "x": 361,
+        "y": 4179
+      },
+      "color": "#0055d5",
+      "depth": 23,
+      "font": "14px 400",
+      "tag": "svg"
+    },
+    {
+      "box": {
+        "h": 357,
+        "w": 455,
+        "x": 781,
+        "y": 3723
+      },
+      "class": "Primer_Brand__Image-module__Image__container___CEHRD Primer_Brand__Image-module__Image--aspect-ratio-custom___38Uyb",
+      "color": "#1f2328",
+      "depth": 22,
+      "font": "14px 400",
+      "tag": "picture"
+    },
+    {
+      "alt": "Screenshot of the GitHub Open Source topic page listing three repositories with descriptions, star counts, and fork coun",
+      "box": {
+        "h": 357,
+        "w": 455,
+        "x": 781,
+        "y": 3723
+      },
+      "class": "Primer_Brand__Image-module__Image___JSzlx",
+      "color": "#1f2328",
+      "depth": 23,
+      "font": "14px 400",
+      "src": "https://images.ctfassets.net/8aevphvgewt8/6c2Pz8dmgbdHWtojTMuFe8/f9907db151bcf262c9899c7ea8ba51a3/github-platform-open-source-projects_2x.webp?w=720&fm=webp&q=90",
+      "tag": "img"
+    },
+    {
+      "box": {
+        "h": 375,
+        "w": 478,
+        "x": 769,
+        "y": 3714
+      },
+      "class": "Primer_Brand__Image-module__Image__container___CEHRD Primer_Brand__Image-module__Image--aspect-ratio-custom___38Uyb",
+      "color": "#1f2328",
+      "depth": 22,
+      "font": "14px 400",
+      "tag": "picture"
+    },
+    {
+      "alt": "Screenshot of a GitHub Discussions page with an announcement, an Ideas thread, and a Q&A thread.",
+      "box": {
+        "h": 375,
+        "w": 478,
+        "x": 769,
+        "y": 3714
+      },
+      "class": "Primer_Brand__Image-module__Image___JSzlx",
+      "color": "#1f2328",
+      "depth": 23,
+      "font": "14px 400",
+      "src": "https://images.ctfassets.net/8aevphvgewt8/1GQhthE7zB42W2uY1IFbjI/d687592b17bf753f6cbeedc5bcfaa3bd/github-platform-open-source-discussions_2x.webp?w=720&fm=webp&q=90",
+      "tag": "img"
+    },
+    {
+      "box": {
+        "h": 384,
+        "w": 478,
+        "x": 769,
+        "y": 3710
+      },
+      "class": "Primer_Brand__Image-module__Image__container___CEHRD Primer_Brand__Image-module__Image--aspect-ratio-custom___38Uyb",
+      "color": "#1f2328",
+      "depth": 22,
+      "font": "14px 400",
+      "tag": "picture"
+    },
+    {
+      "alt": "Grid of six open source contributor cards, each with an avatar and a Sponsor button, including Nikema, chaynHQ, Directus",
+      "box": {
+        "h": 384,
+        "w": 478,
+        "x": 769,
+        "y": 3710
+      },
+      "class": "Primer_Brand__Image-module__Image___JSzlx",
+      "color": "#1f2328",
+      "depth": 23,
+      "font": "14px 400",
+      "src": "https://images.ctfassets.net/8aevphvgewt8/5gjhGDoMbj5B9GDzLQlEJ3/d3503492be9f0c1eef3570d03dfaffa8/github-platform-open-source-contribute_2x.webp?w=720&fm=webp&q=90",
+      "tag": "img"
+    },
+    {
+      "box": {
+        "h": 1570,
+        "w": 1425,
+        "x": 0,
+        "y": 4287
+      },
+      "class": "Primer_Brand__Section-module__Section___O2zvq Primer_Brand__Section-module__Section--paddingBlockStart-none___4vMFc Prim",
+      "color": "#1f2328",
+      "depth": 13,
+      "display": "block",
+      "font": "14px 400",
+      "tag": "section"
+    },
+    {
+      "box": {
+        "h": 77,
+        "w": 177,
+        "x": 122,
+        "y": 4336
+      },
+      "class": "Primer_Brand__Text-module__Text___XeGJJ Primer_Brand__Text-module__Text-font--monospace___QXHDQ Primer_Brand__Text-modul",
+      "color": "#0d6731",
+      "depth": 21,
+      "font": "40px 400",
+      "tag": "p",
+      "text": "220M+ developers on GitHub"
+    },
+    {
+      "box": {
+        "h": 77,
+        "w": 168,
+        "x": 548,
+        "y": 4336
+      },
+      "class": "Primer_Brand__Text-module__Text___XeGJJ Primer_Brand__Text-module__Text-font--monospace___QXHDQ Primer_Brand__Text-modul",
+      "color": "#0d6731",
+      "depth": 21,
+      "font": "40px 400",
+      "tag": "p",
+      "text": "800M+ public repositories"
+    },
+    {
+      "box": {
+        "h": 98,
+        "w": 329,
+        "x": 975,
+        "y": 4336
+      },
+      "class": "Primer_Brand__Text-module__Text___XeGJJ Primer_Brand__Text-module__Text-font--monospace___QXHDQ Primer_Brand__Text-modul",
+      "color": "#0d6731",
+      "depth": 21,
+      "font": "40px 400",
+      "tag": "p",
+      "text": "1.9M open source contributions in the last year"
+    },
+    {
+      "box": {
+        "h": 343,
+        "w": 1280,
+        "x": 73,
+        "y": 4548
+      },
+      "class": "Primer_Brand__CTABanner-module__CTABanner___osRag Primer_Brand__CTABanner-module__CTABanner--variant-default___LX6Wi noB",
+      "color": "#1f2328",
+      "depth": 17,
+      "display": "flex",
+      "flex": "row",
+      "font": "14px 400",
+      "tag": "section"
+    },
+    {
+      "box": {
+        "h": 96,
+        "w": 800,
+        "x": 313,
+        "y": 4644
+      },
+      "class": "Primer_Brand__Heading-module__Heading___fudyh Primer_Brand__Heading-module__Heading-font--mona-sans___0OM_a Primer_Brand",
+      "color": "#000000",
+      "depth": 20,
+      "font": "40px 460",
+      "tag": "h3",
+      "text": "Join the largest developer community in the world"
+    },
+    {
+      "box": {
+        "h": 55,
+        "w": 333,
+        "x": 546,
+        "y": 4740
+      },
+      "class": "Primer_Brand__ButtonGroup-module__ButtonGroup___YuqTd Primer_Brand__CTABanner-module__CTABanner-buttonGroup___5SMyK",
+      "color": "#1f2328",
+      "depth": 20,
+      "display": "flex",
+      "flex": "row",
+      "font": "14px 400",
+      "tag": "section"
+    },
+    {
+      "background": "#08872b",
+      "box": {
+        "h": 43,
+        "w": 189,
+        "x": 546,
+        "y": 4752
+      },
+      "class": "Primer_Brand__Button-module__Button___scH9Z Primer_Brand__Button-module__Button--primary___MSbnU Primer_Brand__Button-mo",
+      "color": "#ffffff",
+      "depth": 21,
+      "font": "14px 400",
+      "href": "https://github.com/signup?ref_cta=Sign+up&ref_loc=header+logged+out&ref_page=%2Ffeatures%2Fplatform&source=header-home&locale=en-US",
+      "tag": "a",
+      "text": "Get started for free"
+    },
+    {
+      "background": "#0000000f",
+      "box": {
+        "h": 43,
+        "w": 129,
+        "x": 750,
+        "y": 4752
+      },
+      "class": "Primer_Brand__Button-module__Button___scH9Z Primer_Brand__Button-module__Button--secondary___gHnw_ Primer_Brand__Button-",
+      "color": "#000000",
+      "depth": 21,
+      "font": "14px 400",
+      "href": "https://github.com/pricing?locale=en-US",
+      "tag": "a",
+      "text": "See pricing"
+    },
+    {
+      "box": {
+        "h": 96,
+        "w": 1425,
+        "x": 0,
+        "y": 4956
+      },
+      "class": "Primer_Brand__SectionIntro-module__SectionIntro___lKLtX Primer_Brand__SectionIntro-module__SectionIntro--align-center___",
+      "color": "#1f2328",
+      "depth": 16,
+      "display": "flex",
+      "flex": "column",
+      "font": "14px 400",
+      "tag": "header"
+    },
+    {
+      "box": {
+        "h": 48,
+        "w": 479,
+        "x": 473,
+        "y": 4980
+      },
+      "class": "Primer_Brand__Heading-module__Heading___fudyh Primer_Brand__Heading-module__Heading-font--mona-sans___0OM_a Primer_Brand",
+      "color": "#000000",
+      "depth": 17,
+      "font": "40px 460",
+      "tag": "h2",
+      "text": "Explore more from GitHub"
+    },
+    {
+      "box": {
+        "h": 20,
+        "w": 20,
+        "x": 150,
+        "y": 5209
+      },
+      "color": "#08872b",
+      "depth": 25,
+      "font": "14px 400",
+      "tag": "svg"
+    },
+    {
+      "box": {
+        "h": 31,
+        "w": 511,
+        "x": 138,
+        "y": 5265
+      },
+      "class": "Primer_Brand__Heading-module__Heading___fudyh Primer_Brand__Heading-module__Heading-font--mona-sans___0OM_a Primer_Brand",
+      "color": "#000000",
+      "depth": 24,
+      "font": "22px 480",
+      "tag": "h3",
+      "text": "GitHub Copilot"
+    },
+    {
+      "box": {
+        "h": 31,
+        "w": 154,
+        "x": 138,
+        "y": 5264
+      },
+      "class": "Primer_Brand__Card-module__Card__link___LyRm6",
+      "color": "#000000",
+      "depth": 25,
+      "font": "22px 480",
+      "href": "https://github.com/features/copilot/?locale=en-US",
+      "tag": "a",
+      "text": "GitHub Copilot"
+    },
+    {
+      "box": {
+        "h": 24,
+        "w": 511,
+        "x": 138,
+        "y": 5308
+      },
+      "class": "Primer_Brand__Text-module__Text___XeGJJ Primer_Brand__Text-module__Text-font--mona-sans___a8XJD Primer_Brand__Text-modul",
+      "color": "#58635b",
+      "depth": 24,
+      "font": "16px 400",
+      "tag": "p",
+      "text": "AI coding agent with repository context"
+    },
+    {
+      "box": {
+        "h": 16,
+        "w": 16,
+        "x": 147,
+        "y": 5377
+      },
+      "color": "#0055d5",
+      "depth": 26,
+      "font": "14px 400",
+      "tag": "svg"
+    },
+    {
+      "box": {
+        "h": 20,
+        "w": 20,
+        "x": 790,
+        "y": 5209
+      },
+      "color": "#08872b",
+      "depth": 25,
+      "font": "14px 400",
+      "tag": "svg"
+    },
+    {
+      "box": {
+        "h": 31,
+        "w": 510,
+        "x": 778,
+        "y": 5265
+      },
+      "class": "Primer_Brand__Heading-module__Heading___fudyh Primer_Brand__Heading-module__Heading-font--mona-sans___0OM_a Primer_Brand",
+      "color": "#000000",
+      "depth": 24,
+      "font": "22px 480",
+      "tag": "h3",
+      "text": "GitHub Actions"
+    },
+    {
+      "box": {
+        "h": 31,
+        "w": 158,
+        "x": 778,
+        "y": 5264
+      },
+      "class": "Primer_Brand__Card-module__Card__link___LyRm6",
+      "color": "#000000",
+      "depth": 25,
+      "font": "22px 480",
+      "href": "https://github.com/features/actions?locale=en-US",
+      "tag": "a",
+      "text": "GitHub Actions"
+    },
+    {
+      "box": {
+        "h": 24,
+        "w": 510,
+        "x": 778,
+        "y": 5308
+      },
+      "class": "Primer_Brand__Text-module__Text___XeGJJ Primer_Brand__Text-module__Text-font--mona-sans___a8XJD Primer_Brand__Text-modul",
+      "color": "#58635b",
+      "depth": 24,
+      "font": "16px 400",
+      "tag": "p",
+      "text": "CI/CD and automation"
+    },
+    {
+      "box": {
+        "h": 16,
+        "w": 16,
+        "x": 787,
+        "y": 5377
+      },
+      "color": "#0055d5",
+      "depth": 26,
+      "font": "14px 400",
+      "tag": "svg"
+    },
+    {
+      "box": {
+        "h": 20,
+        "w": 20,
+        "x": 150,
+        "y": 5579
+      },
+      "color": "#08872b",
+      "depth": 25,
+      "font": "14px 400",
+      "tag": "svg"
+    },
+    {
+      "box": {
+        "h": 31,
+        "w": 511,
+        "x": 138,
+        "y": 5635
+      },
+      "class": "Primer_Brand__Heading-module__Heading___fudyh Primer_Brand__Heading-module__Heading-font--mona-sans___0OM_a Primer_Brand",
+      "color": "#000000",
+      "depth": 24,
+      "font": "22px 480",
+      "tag": "h3",
+      "text": "GitHub Codespaces"
+    },
+    {
+      "box": {
+        "h": 31,
+        "w": 209,
+        "x": 138,
+        "y": 5634
+      },
+      "class": "Primer_Brand__Card-module__Card__link___LyRm6",
+      "color": "#000000",
+      "depth": 25,
+      "font": "22px 480",
+      "href": "https://github.com/features/codespaces?locale=en-US",
+      "tag": "a",
+      "text": "GitHub Codespaces"
+    },
+    {
+      "box": {
+        "h": 24,
+        "w": 511,
+        "x": 138,
+        "y": 5678
+      },
+      "class": "Primer_Brand__Text-module__Text___XeGJJ Primer_Brand__Text-module__Text-font--mona-sans___a8XJD Primer_Brand__Text-modul",
+      "color": "#58635b",
+      "depth": 24,
+      "font": "16px 400",
+      "tag": "p",
+      "text": "Cloud development environments"
+    },
+    {
+      "box": {
+        "h": 16,
+        "w": 16,
+        "x": 147,
+        "y": 5747
+      },
+      "color": "#0055d5",
+      "depth": 26,
+      "font": "14px 400",
+      "tag": "svg"
+    },
+    {
+      "box": {
+        "h": 20,
+        "w": 20,
+        "x": 790,
+        "y": 5579
+      },
+      "color": "#08872b",
+      "depth": 25,
+      "font": "14px 400",
+      "tag": "svg"
+    },
+    {
+      "box": {
+        "h": 31,
+        "w": 510,
+        "x": 778,
+        "y": 5635
+      },
+      "class": "Primer_Brand__Heading-module__Heading___fudyh Primer_Brand__Heading-module__Heading-font--mona-sans___0OM_a Primer_Brand",
+      "color": "#000000",
+      "depth": 24,
+      "font": "22px 480",
+      "tag": "h3",
+      "text": "GitHub Code Security"
+    },
+    {
+      "box": {
+        "h": 31,
+        "w": 226,
+        "x": 778,
+        "y": 5634
+      },
+      "class": "Primer_Brand__Card-module__Card__link___LyRm6",
+      "color": "#000000",
+      "depth": 25,
+      "font": "22px 480",
+      "href": "https://github.com/security/advanced-security/code-security?locale=en-US",
+      "tag": "a",
+      "text": "GitHub Code Security"
+    },
+    {
+      "box": {
+        "h": 24,
+        "w": 510,
+        "x": 778,
+        "y": 5678
+      },
+      "class": "Primer_Brand__Text-module__Text___XeGJJ Primer_Brand__Text-module__Text-font--mona-sans___a8XJD Primer_Brand__Text-modul",
+      "color": "#58635b",
+      "depth": 24,
+      "font": "16px 400",
+      "tag": "p",
+      "text": "Vulnerability detection and remediation"
+    },
+    {
+      "box": {
+        "h": 16,
+        "w": 16,
+        "x": 787,
+        "y": 5747
+      },
+      "color": "#0055d5",
+      "depth": 26,
+      "font": "14px 400",
+      "tag": "svg"
+    },
+    {
+      "background": "#f2f5f3",
+      "box": {
+        "h": 939,
+        "w": 1425,
+        "x": 0,
+        "y": 5858
+      },
+      "class": "footer__8A4fhA",
+      "color": "#000000",
+      "depth": 7,
+      "display": "block",
+      "font": "14px 400",
+      "role": "contentinfo",
+      "tag": "footer"
+    },
+    {
+      "box": {
+        "h": 1,
+        "w": 1,
+        "x": 0,
+        "y": 5860
+      },
+      "class": "visually-hidden",
+      "color": "#000000",
+      "depth": 8,
+      "font": "24px 600",
+      "tag": "h2",
+      "text": "Site-wide Links"
+    },
+    {
+      "box": {
+        "h": 201,
+        "w": 520,
+        "x": 105,
+        "y": 5924
+      },
+      "class": "newsletter__5-VDgZ newsletter__vt4udc",
+      "color": "#000000",
+      "depth": 10,
+      "display": "flex",
+      "flex": "column",
+      "font": "14px 400",
+      "tag": "section"
+    },
+    {
+      "box": {
+        "h": 32,
+        "w": 32,
+        "x": 105,
+        "y": 5924
+      },
+      "class": "logoLink__uQwv2B",
+      "color": "#000000",
+      "depth": 11,
+      "font": "14px 400",
+      "href": "https://github.com/",
+      "tag": "a"
+    },
+    {
+      "box": {
+        "h": 32,
+        "w": 32,
+        "x": 105,
+        "y": 5924
+      },
+      "color": "#000000",
+      "depth": 12,
+      "font": "14px 400",
+      "tag": "svg"
+    },
+    {
+      "box": {
+        "h": 29,
+        "w": 520,
+        "x": 105,
+        "y": 5984
+      },
+      "class": "Primer_Brand__Heading-module__Heading___fudyh Primer_Brand__Heading-module__Heading-font--monospace___wf5_H Primer_Brand",
+      "color": "#000000",
+      "depth": 11,
+      "font": "14px 480",
+      "id": "subscribe-to-newsletter",
+      "tag": "h3",
+      "text": "THE DEVELOPER NEWSLETTER"
+    },
+    {
+      "box": {
+        "h": 48,
+        "w": 384,
+        "x": 105,
+        "y": 6025
+      },
+      "class": "Primer_Brand__Text-module__Text___XeGJJ Primer_Brand__Text-module__Text-font--mona-sans___a8XJD Primer_Brand__Text-modul",
+      "color": "#58635b",
+      "depth": 11,
+      "font": "16px 400",
+      "tag": "p",
+      "text": "Get tips, technical guides, and best practices. Twice a month. Right in your inbox."
+    },
+    {
+      "background": "#08872b",
+      "box": {
+        "h": 32,
+        "w": 95,
+        "x": 105,
+        "y": 6093
+      },
+      "class": "Primer_Brand__Button-module__Button___scH9Z Primer_Brand__Button-module__Button--primary___MSbnU Primer_Brand__Button-mo",
+      "color": "#ffffff",
+      "depth": 11,
+      "font": "14px 400",
+      "href": "https://github.com/newsletter",
+      "tag": "a",
+      "text": "Subscribe"
+    },
+    {
+      "box": {
+        "h": 487,
+        "w": 286,
+        "x": 105,
+        "y": 6173
+      },
+      "class": "column__aAtNRm",
+      "color": "#000000",
+      "depth": 11,
+      "display": "flex",
+      "flex": "column",
+      "font": "14px 400",
+      "tag": "nav"
+    },
+    {
+      "box": {
+        "h": 21,
+        "w": 286,
+        "x": 105,
+        "y": 6206
+      },
+      "class": "Primer_Brand__Heading-module__Heading___fudyh Primer_Brand__Heading-module__Heading-font--monospace___wf5_H Primer_Brand",
+      "color": "#58635b",
+      "depth": 12,
+      "font": "14px 480",
+      "id": "footer-title-products",
+      "tag": "h3",
+      "text": "PRODUCTS"
+    },
+    {
+      "box": {
+        "h": 417,
+        "w": 286,
+        "x": 105,
+        "y": 6243
+      },
+      "class": "list__ir_4b_",
+      "color": "#000000",
+      "depth": 12,
+      "display": "flex",
+      "flex": "column",
+      "font": "14px 400",
+      "tag": "ul"
+    },
+    {
+      "box": {
+        "h": 21,
+        "w": 49,
+        "x": 105,
+        "y": 6243
+      },
+      "class": "Primer_Brand__Link-module__Link___lF11y Primer_Brand__Link-module__Link--default___VRVW0",
+      "color": "#000000",
+      "depth": 14,
+      "font": "14px 400",
+      "href": "https://github.com/platform",
+      "tag": "a",
+      "text": "GitHub"
+    },
+    {
+      "box": {
+        "h": 21,
+        "w": 52,
+        "x": 105,
+        "y": 6276
+      },
+      "class": "Primer_Brand__Link-module__Link___lF11y Primer_Brand__Link-module__Link--default___VRVW0",
+      "color": "#000000",
+      "depth": 14,
+      "font": "14px 400",
+      "href": "https://github.com/features/actions",
+      "tag": "a",
+      "text": "Actions"
+    },
+    {
+      "box": {
+        "h": 21,
+        "w": 89,
+        "x": 105,
+        "y": 6309
+      },
+      "class": "Primer_Brand__Link-module__Link___lF11y Primer_Brand__Link-module__Link--default___VRVW0",
+      "color": "#000000",
+      "depth": 14,
+      "font": "14px 400",
+      "href": "https://github.com/features/code-quality",
+      "tag": "a",
+      "text": "Code Quality"
+    },
+    {
+      "box": {
+        "h": 21,
+        "w": 50,
+        "x": 105,
+        "y": 6342
+      },
+      "class": "Primer_Brand__Link-module__Link___lF11y Primer_Brand__Link-module__Link--default___VRVW0",
+      "color": "#000000",
+      "depth": 14,
+      "font": "14px 400",
+      "href": "https://github.com/features/copilot",
+      "tag": "a",
+      "text": "Copilot"
+    },
+    {
+      "box": {
+        "h": 21,
+        "w": 85,
+        "x": 105,
+        "y": 6375
+      },
+      "class": "Primer_Brand__Link-module__Link___lF11y Primer_Brand__Link-module__Link--default___VRVW0",
+      "color": "#000000",
+      "depth": 14,
+      "font": "14px 400",
+      "href": "https://github.com/features/codespaces",
+      "tag": "a",
+      "text": "Codespaces"
+    },
+    {
+      "box": {
+        "h": 21,
+        "w": 97,
+        "x": 105,
+        "y": 6408
+      },
+      "class": "Primer_Brand__Link-module__Link___lF11y Primer_Brand__Link-module__Link--default___VRVW0",
+      "color": "#000000",
+      "depth": 14,
+      "font": "14px 400",
+      "href": "https://github.com/security/advanced-security/code-security",
+      "tag": "a",
+      "text": "Code Security"
+    },
+    {
+      "box": {
+        "h": 21,
+        "w": 120,
+        "x": 105,
+        "y": 6441
+      },
+      "class": "Primer_Brand__Link-module__Link___lF11y Primer_Brand__Link-module__Link--default___VRVW0",
+      "color": "#000000",
+      "depth": 14,
+      "font": "14px 400",
+      "href": "https://github.com/security/advanced-security/secret-protection",
+      "tag": "a",
+      "text": "Secret Protection"
+    },
+    {
+      "box": {
+        "h": 21,
+        "w": 48,
+        "x": 105,
+        "y": 6474
+      },
+      "class": "Primer_Brand__Link-module__Link___lF11y Primer_Brand__Link-module__Link--default___VRVW0",
+      "color": "#000000",
+      "depth": 14,
+      "font": "14px 400",
+      "href": "https://github.com/pricing",
+      "tag": "a",
+      "text": "Pricing"
+    },
+    {
+      "box": {
+        "h": 21,
+        "w": 37,
+        "x": 105,
+        "y": 6507
+      },
+      "class": "Primer_Brand__Link-module__Link___lF11y Primer_Brand__Link-module__Link--default___VRVW0",
+      "color": "#000000",
+      "depth": 14,
+      "font": "14px 400",
+      "href": "https://github.com/team",
+      "tag": "a",
+      "text": "Team"
+    },
+    {
+      "box": {
+        "h": 21,
+        "w": 72,
+        "x": 105,
+        "y": 6540
+      },
+      "class": "Primer_Brand__Link-module__Link___lF11y Primer_Brand__Link-module__Link--default___VRVW0",
+      "color": "#000000",
+      "depth": 14,
+      "font": "14px 400",
+      "href": "https://github.com/resources",
+      "tag": "a",
+      "text": "Resources"
+    },
+    {
+      "box": {
+        "h": 21,
+        "w": 66,
+        "x": 105,
+        "y": 6573
+      },
+      "class": "Primer_Brand__Link-module__Link___lF11y Primer_Brand__Link-module__Link--default___VRVW0",
+      "color": "#000000",
+      "depth": 14,
+      "font": "14px 400",
+      "href": "https://github.com/github/roadmap",
+      "tag": "a",
+      "text": "Roadmap"
+    },
+    {
+      "box": {
+        "h": 21,
+        "w": 115,
+        "x": 105,
+        "y": 6606
+      },
+      "class": "Primer_Brand__Link-module__Link___lF11y Primer_Brand__Link-module__Link--default___VRVW0",
+      "color": "#000000",
+      "depth": 14,
+      "font": "14px 400",
+      "href": "https://github.com/resources/articles/devops-tools-comparison",
+      "tag": "a",
+      "text": "Compare GitHub"
+    },
+    {
+      "box": {
+        "h": 21,
+        "w": 81,
+        "x": 105,
+        "y": 6639
+      },
+      "class": "Primer_Brand__Link-module__Link___lF11y Primer_Brand__Link-module__Link--default___VRVW0",
+      "color": "#000000",
+      "depth": 14,
+      "font": "14px 400",
+      "href": "https://github.com/features",
+      "tag": "a",
+      "text": "All Features"
+    },
+    {
+      "box": {
+        "h": 487,
+        "w": 286,
+        "x": 415,
+        "y": 6173
+      },
+      "class": "column__aAtNRm",
+      "color": "#000000",
+      "depth": 11,
+      "display": "flex",
+      "flex": "column",
+      "font": "14px 400",
+      "tag": "nav"
+    },
+    {
+      "box": {
+        "h": 21,
+        "w": 286,
+        "x": 415,
+        "y": 6206
+      },
+      "class": "Primer_Brand__Heading-module__Heading___fudyh Primer_Brand__Heading-module__Heading-font--monospace___wf5_H Primer_Brand",
+      "color": "#58635b",
+      "depth": 12,
+      "font": "14px 480",
+      "id": "footer-title-developers",
+      "tag": "h3",
+      "text": "DEVELOPERS"
+    },
+    {
+      "box": {
+        "h": 285,
+        "w": 286,
+        "x": 415,
+        "y": 6243
+      },
+      "class": "list__ir_4b_",
+      "color": "#000000",
+      "depth": 12,
+      "display": "flex",
+      "flex": "column",
+      "font": "14px 400",
+      "tag": "ul"
+    },
+    {
+      "box": {
+        "h": 21,
+        "w": 97,
+        "x": 415,
+        "y": 6243
+      },
+      "class": "Primer_Brand__Link-module__Link___lF11y Primer_Brand__Link-module__Link--default___VRVW0",
+      "color": "#000000",
+      "depth": 14,
+      "font": "14px 400",
+      "href": "https://docs.github.com/integrations/concepts/about-building-integrations",
+      "tag": "a",
+      "text": "Developer API"
+    },
+    {
+      "box": {
+        "h": 21,
+        "w": 69,
+        "x": 415,
+        "y": 6276
+      },
+      "class": "Primer_Brand__Link-module__Link___lF11y Primer_Brand__Link-module__Link--default___VRVW0",
+      "color": "#000000",
+      "depth": 14,
+      "font": "14px 400",
+      "href": "https://github.com/education",
+      "tag": "a",
+      "text": "Education"
+    },
+    {
+      "box": {
+        "h": 21,
+        "w": 76,
+        "x": 415,
+        "y": 6309
+      },
+      "class": "Primer_Brand__Link-module__Link___lF11y Primer_Brand__Link-module__Link--default___VRVW0",
+      "color": "#000000",
+      "depth": 14,
+      "font": "14px 400",
+      "href": "https://cli.github.com/",
+      "tag": "a",
+      "text": "GitHub CLI"
+    },
+    {
+      "box": {
+        "h": 21,
+        "w": 110,
+        "x": 415,
+        "y": 6342
+      },
+      "class": "Primer_Brand__Link-module__Link___lF11y Primer_Brand__Link-module__Link--default___VRVW0",
+      "color": "#000000",
+      "depth": 14,
+      "font": "14px 400",
+      "href": "https://github.com/apps/desktop",
+      "tag": "a",
+      "text": "GitHub Desktop"
+    },
+    {
+      "box": {
+        "h": 21,
+        "w": 98,
+        "x": 415,
+        "y": 6375
+      },
+      "class": "Primer_Brand__Link-module__Link___lF11y Primer_Brand__Link-module__Link--default___VRVW0",
+      "color": "#000000",
+      "depth": 14,
+      "font": "14px 400",
+      "href": "https://github.com/mobile",
+      "tag": "a",
+      "text": "GitHub Mobile"
+    },
+    {
+      "box": {
+        "h": 21,
+        "w": 82,
+        "x": 415,
+        "y": 6408
+      },
+      "class": "Primer_Brand__Link-module__Link___lF11y Primer_Brand__Link-module__Link--default___VRVW0",
+      "color": "#000000",
+      "depth": 14,
+      "font": "14px 400",
+      "href": "https://github.com/marketplace",
+      "tag": "a",
+      "text": "Integrations"
+    },
+    {
+      "box": {
+        "h": 21,
+        "w": 94,
+        "x": 415,
+        "y": 6441
+      },
+      "class": "Primer_Brand__Link-module__Link___lF11y Primer_Brand__Link-module__Link--default___VRVW0",
+      "color": "#000000",
+      "depth": 14,
+      "font": "14px 400",
+      "href": "https://github.com/mcp",
+      "tag": "a",
+      "text": "MCP Registry"
+    },
+    {
+      "box": {
+        "h": 21,
+        "w": 55,
+        "x": 415,
+        "y": 6474
+      },
+      "class": "Primer_Brand__Link-module__Link___lF11y Primer_Brand__Link-module__Link--default___VRVW0",
+      "color": "#000000",
+      "depth": 14,
+      "font": "14px 400",
+      "href": "https://skills.github.com/",
+      "tag": "a",
+      "text": "Training"
+    },
+    {
+      "box": {
+        "h": 21,
+        "w": 121,
+        "x": 415,
+        "y": 6507
+      },
+      "class": "Primer_Brand__Link-module__Link___lF11y Primer_Brand__Link-module__Link--default___VRVW0",
+      "color": "#000000",
+      "depth": 14,
+      "font": "14px 400",
+      "href": "https://github.com/features/ai",
+      "tag": "a",
+      "text": "Build with Copilot"
+    },
+    {
+      "box": {
+        "h": 487,
+        "w": 286,
+        "x": 725,
+        "y": 6173
+      },
+      "class": "column__aAtNRm",
+      "color": "#000000",
+      "depth": 11,
+      "display": "flex",
+      "flex": "column",
+      "font": "14px 400",
+      "tag": "nav"
+    },
+    {
+      "box": {
+        "h": 21,
+        "w": 286,
+        "x": 725,
+        "y": 6206
+      },
+      "class": "Primer_Brand__Heading-module__Heading___fudyh Primer_Brand__Heading-module__Heading-font--monospace___wf5_H Primer_Brand",
+      "color": "#58635b",
+      "depth": 12,
+      "font": "14px 480",
+      "id": "footer-title-support",
+      "tag": "h3",
+      "text": "SUPPORT"
+    },
+    {
+      "box": {
+        "h": 219,
+        "w": 286,
+        "x": 725,
+        "y": 6243
+      },
+      "class": "list__ir_4b_",
+      "color": "#000000",
+      "depth": 12,
+      "display": "flex",
+      "flex": "column",
+      "font": "14px 400",
+      "tag": "ul"
+    },
+    {
+      "box": {
+        "h": 21,
+        "w": 35,
+        "x": 725,
+        "y": 6243
+      },
+      "class": "Primer_Brand__Link-module__Link___lF11y Primer_Brand__Link-module__Link--default___VRVW0",
+      "color": "#000000",
+      "depth": 14,
+      "font": "14px 400",
+      "href": "https://docs.github.com/",
+      "tag": "a",
+      "text": "Docs"
+    },
+    {
+      "box": {
+        "h": 21,
+        "w": 128,
+        "x": 725,
+        "y": 6276
+      },
+      "class": "Primer_Brand__Link-module__Link___lF11y Primer_Brand__Link-module__Link--default___VRVW0",
+      "color": "#000000",
+      "depth": 14,
+      "font": "14px 400",
+      "href": "https://github.community/",
+      "tag": "a",
+      "text": "Community Forum"
+    },
+    {
+      "box": {
+        "h": 21,
+        "w": 146,
+        "x": 725,
+        "y": 6309
+      },
+      "class": "Primer_Brand__Link-module__Link___lF11y Primer_Brand__Link-module__Link--default___VRVW0",
+      "color": "#000000",
+      "depth": 14,
+      "font": "14px 400",
+      "href": "https://github.com/services",
+      "tag": "a",
+      "text": "Professional Services"
+    },
+    {
+      "box": {
+        "h": 21,
+        "w": 120,
+        "x": 725,
+        "y": 6342
+      },
+      "class": "Primer_Brand__Link-module__Link___lF11y Primer_Brand__Link-module__Link--default___VRVW0",
+      "color": "#000000",
+      "depth": 14,
+      "font": "14px 400",
+      "href": "https://github.com/enterprise/premium-support",
+      "tag": "a",
+      "text": "Premium Support"
+    },
+    {
+      "box": {
+        "h": 21,
+        "w": 97,
+        "x": 725,
+        "y": 6375
+      },
+      "class": "Primer_Brand__Link-module__Link___lF11y Primer_Brand__Link-module__Link--default___VRVW0",
+      "color": "#000000",
+      "depth": 14,
+      "font": "14px 400",
+      "href": "https://www.githubstatus.com/",
+      "tag": "a",
+      "text": "GitHub Status"
+    },
+    {
+      "box": {
+        "h": 21,
+        "w": 108,
+        "x": 725,
+        "y": 6408
+      },
+      "class": "Primer_Brand__Link-module__Link___lF11y Primer_Brand__Link-module__Link--default___VRVW0",
+      "color": "#000000",
+      "depth": 14,
+      "font": "14px 400",
+      "href": "https://support.github.com/?tags=dotcom-footer",
+      "tag": "a",
+      "text": "Contact GitHub"
+    },
+    {
+      "box": {
+        "h": 21,
+        "w": 57,
+        "x": 725,
+        "y": 6441
+      },
+      "class": "Primer_Brand__Link-module__Link___lF11y Primer_Brand__Link-module__Link--default___VRVW0",
+      "color": "#000000",
+      "depth": 14,
+      "font": "14px 400",
+      "href": "https://github.com/sitemap",
+      "tag": "a",
+      "text": "Sitemap"
+    },
+    {
+      "box": {
+        "h": 487,
+        "w": 286,
+        "x": 1035,
+        "y": 6173
+      },
+      "class": "column__aAtNRm",
+      "color": "#000000",
+      "depth": 11,
+      "display": "flex",
+      "flex": "column",
+      "font": "14px 400",
+      "tag": "nav"
+    },
+    {
+      "box": {
+        "h": 21,
+        "w": 286,
+        "x": 1035,
+        "y": 6206
+      },
+      "class": "Primer_Brand__Heading-module__Heading___fudyh Primer_Brand__Heading-module__Heading-font--monospace___wf5_H Primer_Brand",
+      "color": "#58635b",
+      "depth": 12,
+      "font": "14px 480",
+      "id": "footer-title-company",
+      "tag": "h3",
+      "text": "COMPANY"
+    },
+    {
+      "box": {
+        "h": 318,
+        "w": 286,
+        "x": 1035,
+        "y": 6243
+      },
+      "class": "list__ir_4b_",
+      "color": "#000000",
+      "depth": 12,
+      "display": "flex",
+      "flex": "column",
+      "font": "14px 400",
+      "tag": "ul"
+    },
+    {
+      "box": {
+        "h": 21,
+        "w": 42,
+        "x": 1035,
+        "y": 6243
+      },
+      "class": "Primer_Brand__Link-module__Link___lF11y Primer_Brand__Link-module__Link--default___VRVW0",
+      "color": "#000000",
+      "depth": 14,
+      "font": "14px 400",
+      "href": "https://github.com/about",
+      "tag": "a",
+      "text": "About"
+    },
+    {
+      "box": {
+        "h": 21,
+        "w": 83,
+        "x": 1035,
+        "y": 6276
+      },
+      "class": "Primer_Brand__Link-module__Link___lF11y Primer_Brand__Link-module__Link--default___VRVW0",
+      "color": "#000000",
+      "depth": 14,
+      "font": "14px 400",
+      "href": "https://github.com/why-github",
+      "tag": "a",
+      "text": "Why GitHub"
+    },
+    {
+      "box": {
+        "h": 21,
+        "w": 119,
+        "x": 1035,
+        "y": 6309
+      },
+      "class": "Primer_Brand__Link-module__Link___lF11y Primer_Brand__Link-module__Link--default___VRVW0",
+      "color": "#000000",
+      "depth": 14,
+      "font": "14px 400",
+      "href": "https://github.com/customer-stories?type=enterprise",
+      "tag": "a",
+      "text": "Customer Stories"
+    },
+    {
+      "box": {
+        "h": 21,
+        "w": 31,
+        "x": 1035,
+        "y": 6342
+      },
+      "class": "Primer_Brand__Link-module__Link___lF11y Primer_Brand__Link-module__Link--default___VRVW0",
+      "color": "#000000",
+      "depth": 14,
+      "font": "14px 400",
+      "href": "https://github.blog/",
+      "tag": "a",
+      "text": "Blog"
+    },
+    {
+      "box": {
+        "h": 21,
+        "w": 53,
+        "x": 1035,
+        "y": 6375
+      },
+      "class": "Primer_Brand__Link-module__Link___lF11y Primer_Brand__Link-module__Link--default___VRVW0",
+      "color": "#000000",
+      "depth": 14,
+      "font": "14px 400",
+      "href": "https://github.careers/",
+      "tag": "a",
+      "text": "Careers"
+    },
+    {
+      "box": {
+        "h": 21,
+        "w": 62,
+        "x": 1035,
+        "y": 6408
+      },
+      "class": "Primer_Brand__Link-module__Link___lF11y Primer_Brand__Link-module__Link--default___VRVW0",
+      "color": "#000000",
+      "depth": 14,
+      "font": "14px 400",
+      "href": "https://github.com/about/diversity",
+      "tag": "a",
+      "text": "Inclusion"
+    },
+    {
+      "box": {
+        "h": 21,
+        "w": 58,
+        "x": 1035,
+        "y": 6441
+      },
+      "class": "Primer_Brand__Link-module__Link___lF11y Primer_Brand__Link-module__Link--default___VRVW0",
+      "color": "#000000",
+      "depth": 14,
+      "font": "14px 400",
+      "href": "https://github.com/partners",
+      "tag": "a",
+      "text": "Partners"
+    },
+    {
+      "box": {
+        "h": 21,
+        "w": 93,
+        "x": 1035,
+        "y": 6474
+      },
+      "class": "Primer_Brand__Link-module__Link___lF11y Primer_Brand__Link-module__Link--default___VRVW0",
+      "color": "#000000",
+      "depth": 14,
+      "font": "14px 400",
+      "href": "https://socialimpact.github.com/",
+      "tag": "a",
+      "text": "Social Impact"
+    },
+    {
+      "box": {
+        "h": 21,
+        "w": 36,
+        "x": 1035,
+        "y": 6507
+      },
+      "class": "Primer_Brand__Link-module__Link___lF11y Primer_Brand__Link-module__Link--default___VRVW0",
+      "color": "#000000",
+      "depth": 14,
+      "font": "14px 400",
+      "href": "https://thegithubshop.com/",
+      "tag": "a",
+      "text": "Shop"
+    },
+    {
+      "box": {
+        "h": 21,
+        "w": 83,
+        "x": 1035,
+        "y": 6540
+      },
+      "class": "Primer_Brand__Link-module__Link___lF11y Primer_Brand__Link-module__Link--default___VRVW0",
+      "color": "#000000",
+      "depth": 14,
+      "font": "14px 400",
+      "href": "https://github.com/git-guides",
+      "tag": "a",
+      "text": "What is Git?"
+    },
+    {
+      "box": {
+        "h": 18,
+        "w": 681,
+        "x": 105,
+        "y": 6740
+      },
+      "class": "legal__Ts6nlt",
+      "color": "#58635b",
+      "depth": 10,
+      "display": "block",
+      "font": "12px 500",
+      "tag": "nav"
+    },
+    {
+      "box": {
+        "h": 18,
+        "w": 681,
+        "x": 105,
+        "y": 6740
+      },
+      "class": "legalList__gYPndj",
+      "color": "#58635b",
+      "depth": 11,
+      "display": "flex",
+      "flex": "row",
+      "font": "12px 500",
+      "tag": "ul"
+    },
+    {
+      "box": {
+        "h": 17,
+        "w": 37,
+        "x": 265,
+        "y": 6740
+      },
+      "class": "legalLink__Qn3hUp",
+      "color": "#58635b",
+      "depth": 13,
+      "font": "12px 500",
+      "href": "https://docs.github.com/site-policy/github-terms/github-terms-of-service",
+      "tag": "a",
+      "text": "TERMS"
+    },
+    {
+      "box": {
+        "h": 17,
+        "w": 52,
+        "x": 323,
+        "y": 6740
+      },
+      "class": "legalLink__Qn3hUp",
+      "color": "#58635b",
+      "depth": 13,
+      "font": "12px 500",
+      "href": "https://docs.github.com/site-policy/privacy-policies/github-general-privacy-statement",
+      "tag": "a",
+      "text": "PRIVACY"
+    },
+    {
+      "box": {
+        "h": 18,
+        "w": 104,
+        "x": 395,
+        "y": 6740
+      },
+      "class": "legalLink__Qn3hUp",
+      "color": "#58635b",
+      "depth": 14,
+      "font": "12px 500",
+      "tag": "button",
+      "text": "MANAGE COOKIES"
+    },
+    {
+      "box": {
+        "h": 18,
+        "w": 267,
+        "x": 518,
+        "y": 6740
+      },
+      "class": "legalLink__Qn3hUp",
+      "color": "#58635b",
+      "depth": 14,
+      "font": "12px 500",
+      "tag": "button",
+      "text": "DO NOT SHARE MY PERSONAL INFORMATION"
+    },
+    {
+      "box": {
+        "h": 27,
+        "w": 264,
+        "x": 901,
+        "y": 6736
+      },
+      "color": "#000000",
+      "depth": 11,
+      "display": "block",
+      "font": "14px 400",
+      "tag": "nav"
+    },
+    {
+      "box": {
+        "h": 27,
+        "w": 264,
+        "x": 901,
+        "y": 6736
+      },
+      "class": "list__EUEGG6",
+      "color": "#000000",
+      "depth": 12,
+      "display": "flex",
+      "flex": "row",
+      "font": "14px 400",
+      "tag": "ul"
+    },
+    {
+      "box": {
+        "h": 24,
+        "w": 24,
+        "x": 901,
+        "y": 6736
+      },
+      "class": "iconLink__TFAvFj",
+      "color": "#58635b",
+      "depth": 14,
+      "font": "14px 400",
+      "href": "https://www.linkedin.com/company/github",
+      "tag": "a",
+      "text": "GitHub on LinkedIn"
+    },
+    {
+      "box": {
+        "h": 18,
+        "w": 19,
+        "x": 903,
+        "y": 6739
+      },
+      "color": "#58635b",
+      "depth": 15,
+      "font": "14px 400",
+      "tag": "svg"
+    },
+    {
+      "box": {
+        "h": 24,
+        "w": 24,
+        "x": 941,
+        "y": 6736
+      },
+      "class": "iconLink__TFAvFj",
+      "color": "#58635b",
+      "depth": 14,
+      "font": "14px 400",
+      "href": "https://www.instagram.com/github",
+      "tag": "a",
+      "text": "GitHub on Instagram"
+    },
+    {
+      "box": {
+        "h": 18,
+        "w": 18,
+        "x": 944,
+        "y": 6739
+      },
+      "color": "#58635b",
+      "depth": 15,
+      "font": "14px 400",
+      "tag": "svg"
+    },
+    {
+      "box": {
+        "h": 24,
+        "w": 24,
+        "x": 981,
+        "y": 6737
+      },
+      "class": "iconLink__TFAvFj",
+      "color": "#58635b",
+      "depth": 14,
+      "font": "14px 400",
+      "href": "https://www.youtube.com/github",
+      "tag": "a",
+      "text": "GitHub on YouTube"
+    },
+    {
+      "box": {
+        "h": 16,
+        "w": 23,
+        "x": 981,
+        "y": 6741
+      },
+      "color": "#58635b",
+      "depth": 15,
+      "font": "14px 400",
+      "tag": "svg"
+    },
+    {
+      "box": {
+        "h": 24,
+        "w": 24,
+        "x": 1021,
+        "y": 6737
+      },
+      "class": "iconLink__TFAvFj",
+      "color": "#58635b",
+      "depth": 14,
+      "font": "14px 400",
+      "href": "https://x.com/github",
+      "tag": "a",
+      "text": "GitHub on X"
+    },
+    {
+      "box": {
+        "h": 16,
+        "w": 16,
+        "x": 1025,
+        "y": 6741
+      },
+      "color": "#58635b",
+      "depth": 15,
+      "font": "14px 400",
+      "tag": "svg"
+    },
+    {
+      "box": {
+        "h": 24,
+        "w": 24,
+        "x": 1061,
+        "y": 6736
+      },
+      "class": "iconLink__TFAvFj",
+      "color": "#58635b",
+      "depth": 14,
+      "font": "14px 400",
+      "href": "https://www.tiktok.com/@github",
+      "tag": "a",
+      "text": "GitHub on TikTok"
+    },
+    {
+      "box": {
+        "h": 18,
+        "w": 18,
+        "x": 1064,
+        "y": 6739
+      },
+      "color": "#58635b",
+      "depth": 15,
+      "font": "14px 400",
+      "tag": "svg"
+    },
+    {
+      "box": {
+        "h": 24,
+        "w": 24,
+        "x": 1101,
+        "y": 6736
+      },
+      "class": "iconLink__TFAvFj",
+      "color": "#58635b",
+      "depth": 14,
+      "font": "14px 400",
+      "href": "https://www.twitch.tv/github",
+      "tag": "a",
+      "text": "GitHub on Twitch"
+    },
+    {
+      "box": {
+        "h": 18,
+        "w": 18,
+        "x": 1104,
+        "y": 6739
+      },
+      "color": "#58635b",
+      "depth": 15,
+      "font": "14px 400",
+      "tag": "svg"
+    },
+    {
+      "box": {
+        "h": 24,
+        "w": 24,
+        "x": 1141,
+        "y": 6736
+      },
+      "class": "iconLink__TFAvFj",
+      "color": "#58635b",
+      "depth": 14,
+      "font": "14px 400",
+      "href": "https://github.com/github",
+      "tag": "a",
+      "text": "GitHub’s organization on GitHub"
+    },
+    {
+      "box": {
+        "h": 20,
+        "w": 20,
+        "x": 1143,
+        "y": 6738
+      },
+      "color": "#58635b",
+      "depth": 15,
+      "font": "14px 400",
+      "tag": "svg"
+    },
+    {
+      "background": "#0000000f",
+      "box": {
+        "h": 32,
+        "w": 124,
+        "x": 1197,
+        "y": 6733
+      },
+      "class": "Primer_Brand__Button-module__Button___scH9Z Primer_Brand__Button-module__Button--secondary___gHnw_ Primer_Brand__Button-",
+      "color": "#000000",
+      "depth": 12,
+      "font": "14px 400",
+      "id": "_R_ad_-button",
+      "tag": "button",
+      "text": "English"
+    },
+    {
+      "box": {
+        "h": 16,
+        "w": 16,
+        "x": 1210,
+        "y": 6740
+      },
+      "color": "#000000",
+      "depth": 17,
+      "font": "14px 500",
+      "tag": "svg"
+    },
+    {
+      "box": {
+        "h": 16,
+        "w": 16,
+        "x": 1292,
+        "y": 6741
+      },
+      "color": "#000000",
+      "depth": 14,
+      "font": "14px 400",
+      "tag": "svg"
+    }
+  ],
+  "page": {
+    "h": 6797,
+    "w": 1425
+  },
+  "text": "Skip to content Navigation Menu Products Developers Businesses Resources Pricing Search / Sign in Sign up GitHub Platform Repository hosting, code review, and collaboration. Get started for free See pricing Plan Code Review Secure Ship Turn ideas into Issues and track them with Projects. Keep the work around your code connected Repositories Keep code and history alongside the instructions, skills, and integrations agents use. Repository permissions define what they can access and change. Learn to manage repos Issues and Projects Define work in Issues and track it in Projects. Assign an issue to Copilot when you want to delegate the work. Watch the walkthrough Pull requests and code review Review changes with team feedback, checks, and approvals. Add agent reviews for broader coverage, then ask Copilot to address comments or failing checks. Learn to manage PRs GitHub Actions Run automation from repository events and use workflow results as required checks before merge. Create an Actions workflow Set up agents for the way you work Bring the agents you use Use GitHub Copilot and third-party agents with repositories. Explore GitHub Copilot Connect agents to GitHub Give agents repository context through the GitHub MCP server, APIs, or CLI. Connect an agent Find tools built for agents Discover MCP servers, skills, and plugins hosted on GitHub, or publish your own in a repository. Explore agent tools Build with the open source community Find projects to build on Explore public repositories and packages. Review their code, history, dependencies, and licenses. Browse open source projects Learn and collaborate in public Follow issues and pull requests to see how projects evolve. Use Discussions to ask questions, share ideas, and connect with maintainers and contributors. Explore GitHub Discussions Contribute to software you use Report issues, propose changes, and support the maintainers behind your dependencies. Contribute to open source 220M+ developers on GitHub 800M+ public repositories 1.9M open source contributions in the last year Join the largest developer community in the world Get started for free See pricing Explore more from GitHub GitHub Copilot AI coding agent with repository context Learn more GitHub Actions CI/CD and automation Learn more GitHub Codespaces Cloud development environments Learn more GitHub Code Security Vulnerability detection and remediation Learn more Site-wide Links THE DEVELOPER NEWSLETTER Get tips, technical guides, and best practices. Twice a month. Right in your inbox. Subscribe PRODUCTS GitHub Actions Code Quality Copilot Codespaces Code Security Secret Protection Pricing Team Resources Roadmap Compare GitHub All Features DEVELOPERS Developer API Education GitHub CLI GitHub Desktop GitHub Mobile Integrations MCP Registry Training Build with Copilot SUPPORT Docs Community Forum Professional Services Premium Support GitHub Status Contact GitHub Sitemap COMPANY About Why GitHub Customer Stories Blog Careers Inclusion Partners Social Impact Shop What is Git? © 2026 GITHUB, INC. TERMS PRIVACY MANAGE COOKIES DO NOT SHARE MY PERSONAL INFORMATION GitHub on LinkedIn GitHub on Instagram GitHub on YouTube GitHub on X GitHub on TikTok GitHub on Twitch GitHub’s organization on GitHub English",
+  "title": "GitHub Platform · Repositories, Collaboration, and AI · GitHub",
+  "unreadable_stylesheets": 0,
+  "url": "https://github.com/platform",
+  "viewport": {
+    "h": 900,
+    "w": 1440
+  }
+}

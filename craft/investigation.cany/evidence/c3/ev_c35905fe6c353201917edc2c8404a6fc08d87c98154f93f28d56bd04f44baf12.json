@@ -1,0 +1,298 @@
+{
+  "id": "ev_c35905fe6c353201917edc2c8404a6fc08d87c98154f93f28d56bd04f44baf12",
+  "subject": {
+    "kind": "apk",
+    "sha256": "4ce610304f3f78f3c4a13c65d3a46d7eba13b019a8425c049a73688e1e25b040",
+    "name": "config.arm64_v8a.apk"
+  },
+  "operation": "core_archive_show",
+  "params": {
+    "if_tampered": true,
+    "limit": 40,
+    "max_depth": 0,
+    "max_entries": 200000,
+    "max_total_bytes": 4294967296,
+    "offset": 0,
+    "path": "C:\\Users\\pmpks\\AppData\\Local\\Temp\\craft-anything-extract-9fb2fe1d1504c9ec\\config.arm64_v8a.apk"
+  },
+  "result": {
+    "by_kind": {
+      "android-binary-xml": 1,
+      "binary": 2,
+      "elf": 23,
+      "text": 2
+    },
+    "containers": [
+      {
+        "declared": 28,
+        "entries": 28,
+        "kind": "apk",
+        "path": "",
+        "truncated": false,
+        "zip64": false
+      }
+    ],
+    "content_id": "inv_e44b67ac1666a98b8032b4ae8f25b4c7408df6b3355bb2ddc97f37909171e6a4",
+    "contradictions": [],
+    "entries": [
+      {
+        "depth": 0,
+        "kind": "android-binary-xml",
+        "path": "AndroidManifest.xml",
+        "role": "android-manifest",
+        "sha256": "fc7372ae0b0cebb16f111fdcbc1c694ba287d73ff9002712ca85d747aa27fc5e",
+        "size": 1028
+      },
+      {
+        "depth": 0,
+        "kind": "elf",
+        "path": "lib/arm64-v8a/libandroidx.graphics.path.so",
+        "role": "native-library",
+        "sha256": "41e9a793c43a0f4fddb19e33f346bace464f30f888ba7b9eaf96294ea115bfb6",
+        "size": 10096
+      },
+      {
+        "depth": 0,
+        "kind": "elf",
+        "path": "lib/arm64-v8a/libappmodules.so",
+        "role": "native-library",
+        "sha256": "effe92ec102229868f5e09d6fe7b471f50a333550dcd6f8574049b6930fa4bcf",
+        "size": 1881224
+      },
+      {
+        "depth": 0,
+        "kind": "elf",
+        "path": "lib/arm64-v8a/libc++_shared.so",
+        "role": "native-library",
+        "sha256": "3e852764502d06e0cf1080d532ae7c608b7649d946a3a9d7e84e3d4b7d683214",
+        "size": 1292904
+      },
+      {
+        "depth": 0,
+        "kind": "elf",
+        "path": "lib/arm64-v8a/libexpo-modules-core.so",
+        "role": "native-library",
+        "sha256": "f6ed41f1436b2edaf782e6f5f0f8082ddc6314d6fb8bb4fb309d4428df588979",
+        "size": 1472576
+      },
+      {
+        "depth": 0,
+        "kind": "elf",
+        "path": "lib/arm64-v8a/libexpo-updates.so",
+        "role": "native-library",
+        "sha256": "5b5b37e885f43fc16f816eed6d56e84dcad4f536981cf4bcc42451ed8fcf90e5",
+        "size": 101912
+      },
+      {
+        "depth": 0,
+        "kind": "elf",
+        "path": "lib/arm64-v8a/libfbjni.so",
+        "role": "native-library",
+        "sha256": "a9e35ba55d3f956920281f519385f8a72475ee24819799cb08375fdd4cce2b22",
+        "size": 177000
+      },
+      {
+        "depth": 0,
+        "kind": "elf",
+        "path": "lib/arm64-v8a/libgesturehandler.so",
+        "role": "native-library",
+        "sha256": "833e2ee28fb07eb9390a8c2cd59ee0fa57cb12da51d078e52b84844ab74c5037",
+        "size": 38456
+      },
+      {
+        "depth": 0,
+        "kind": "elf",
+        "path": "lib/arm64-v8a/libgifimage.so",
+        "role": "native-library",
+        "sha256": "9f605249728da7091569772a38a4dde298ed48e1e73fed3da0e4b662ef38715c",
+        "size": 318992
+      },
+      {
+        "depth": 0,
+        "kind": "elf",
+        "path": "lib/arm64-v8a/libhermestooling.so",
+        "role": "native-library",
+        "sha256": "fcab3faa0b4bffc06d789b9908b2403aa3420f0e2bab35d581b3017b063aa465",
+        "size": 141432
+      },
+      {
+        "depth": 0,
+        "kind": "elf",
+        "path": "lib/arm64-v8a/libhermesvm.so",
+        "role": "native-library",
+        "sha256": "1465c31fac3a0700530856400bbf3cc6ae2ea2bbc3bb1118e4157d2d1e697c20",
+        "size": 2474552
+      },
+      {
+        "depth": 0,
+        "kind": "elf",
+        "path": "lib/arm64-v8a/libimagepipeline.so",
+        "role": "native-library",
+        "sha256": "1b377992e4256fa9398ec057722f84a359c7d588e570c8a41f51d930c19ece7d",
+        "size": 8760
+      },
+      {
+        "depth": 0,
+        "kind": "elf",
+        "path": "lib/arm64-v8a/libjsi.so",
+        "role": "native-library",
+        "sha256": "5acb80d7eb93b2114a419c9e42b44476969299e806ad7eafe1b293e221b9a682",
+        "size": 412696
+      },
+      {
+        "depth": 0,
+        "kind": "elf",
+        "path": "lib/arm64-v8a/libnative-filters.so",
+        "role": "native-library",
+        "sha256": "4294b57460e70a6351ce7ae2733a79c088c907dfa54673a657227ec5bb669594",
+        "size": 23712
+      },
+      {
+        "depth": 0,
+        "kind": "elf",
+        "path": "lib/arm64-v8a/libnative-imagetranscoder.so",
+        "role": "native-library",
+        "sha256": "2aed28298a25afd52ac670cf9682398c6c7ba42a57195c01efd565e7ddfe17ca",
+        "size": 585376
+      },
+      {
+        "depth": 0,
+        "kind": "elf",
+        "path": "lib/arm64-v8a/libreact_codegen_rnscreens.so",
+        "role": "native-library",
+        "sha256": "49721f060d56e87c0aee8cb2064265b8dac22b51620475ebdcee3032bf7cbd55",
+        "size": 1200552
+      },
+      {
+        "depth": 0,
+        "kind": "elf",
+        "path": "lib/arm64-v8a/libreact_codegen_rnsvg.so",
+        "role": "native-library",
+        "sha256": "2867d033bb1c7493897c3616c88a3883f6c674d8b0bedbd654f387186dacace6",
+        "size": 789032
+      },
+      {
+        "depth": 0,
+        "kind": "elf",
+        "path": "lib/arm64-v8a/libreact_codegen_safeareacontext.so",
+        "role": "native-library",
+        "sha256": "3a4d44417935969d2ff96aca5bb727ab84c614677ae973d2661f5b2bda41d13c",
+        "size": 159208
+      },
+      {
+        "depth": 0,
+        "kind": "elf",
+        "path": "lib/arm64-v8a/libreactnative.so",
+        "role": "native-library",
+        "sha256": "131d893ce9cb2cf84de4bc5ad8cc400a6775d4abdce3f458dda6581819ae75ac",
+        "size": 6983872
+      },
+      {
+        "depth": 0,
+        "kind": "elf",
+        "path": "lib/arm64-v8a/libreanimated.so",
+        "role": "native-library",
+        "sha256": "1c5abc2757c4d4fffaf66d6cbf0291c469044f3433fec13e80a1c0142e82e660",
+        "size": 1500744
+      },
+      {
+        "depth": 0,
+        "kind": "elf",
+        "path": "lib/arm64-v8a/librnscreens.so",
+        "role": "native-library",
+        "sha256": "ee6fb572f97dbba1c99c4d0f5e47e1bc6a35bea9945e1c7796b11d88b81add41",
+        "size": 100904
+      },
+      {
+        "depth": 0,
+        "kind": "elf",
+        "path": "lib/arm64-v8a/libstatic-webp.so",
+        "role": "native-library",
+        "sha256": "f3e5f9ab4f93f2a0a057285a2de9c93ba0ab59c76c22874d0356493ce283c4c7",
+        "size": 501856
+      },
+      {
+        "depth": 0,
+        "kind": "elf",
+        "path": "lib/arm64-v8a/libworklets.so",
+        "role": "native-library",
+        "sha256": "14560ee41078ef17d89da4bba4e88fe893797d8e43f18ef3caefb70a2aeea429",
+        "size": 1101120
+      },
+      {
+        "depth": 0,
+        "kind": "elf",
+        "path": "lib/arm64-v8a/libzstd-kmp.so",
+        "role": "native-library",
+        "sha256": "10ec47f13bee884450b0911066019ba7aa6b4164a4c1f8c33c9d30dd3fd8868a",
+        "size": 731872
+      },
+      {
+        "depth": 0,
+        "kind": "binary",
+        "path": "stamp-cert-sha256",
+        "sha256": "1d9c2a02a93816ff5c7ae64f9aad02c23de49dc514620db1a7ad624d2a83679c",
+        "size": 32
+      },
+      {
+        "depth": 0,
+        "kind": "text",
+        "path": "META-INF/BNDLTOOL.SF",
+        "role": "signature",
+        "sha256": "416a2bcef1e22e9e9aa414c8971b06fb15e07d7d134956fd288e4c7133f4ff27",
+        "size": 2253
+      },
+      {
+        "depth": 0,
+        "kind": "binary",
+        "path": "META-INF/BNDLTOOL.RSA",
+        "role": "signature",
+        "sha256": "34f5af3f20fae397510e3ca815c2773b26a04fa25bb81277ca7ee32448f7bfe2",
+        "size": 2172
+      },
+      {
+        "depth": 0,
+        "kind": "text",
+        "path": "META-INF/MANIFEST.MF",
+        "role": "signature",
+        "sha256": "7ca3bfa3db6f28923677c95d1571ae06eec6d885cc7da2819bd12e01e442b19f",
+        "size": 2145
+      }
+    ],
+    "entries_total": 28,
+    "files": 28,
+    "hashed_bytes": 22016478,
+    "path": "C:\\Users\\pmpks\\AppData\\Local\\Temp\\craft-anything-extract-9fb2fe1d1504c9ec\\config.arm64_v8a.apk",
+    "root": "config.arm64_v8a.apk",
+    "root_kind": "apk",
+    "truncated": false,
+    "unopened_nested": 0
+  },
+  "summary": "config.arm64_v8a.apk (apk) holds 28 files in 28 entries; 0 nested container(s).",
+  "confidence": "observed",
+  "authority": "original-files",
+  "environment": {
+    "clean_room": false,
+    "engine": "builtin",
+    "engine_version": "0.6.1",
+    "host": "windows-x86_64"
+  },
+  "limitations": [
+    {
+      "code": "no_disk_images",
+      "message": "Disk images (DMG), installers (PKG/MSI) and compressed tarballs are listed as single files, not opened."
+    }
+  ],
+  "coverage": {
+    "status": "complete",
+    "examined": 28,
+    "total": 28
+  },
+  "locations": [
+    {
+      "kind": "path",
+      "value": "C:\\Users\\pmpks\\AppData\\Local\\Temp\\craft-anything-extract-9fb2fe1d1504c9ec\\config.arm64_v8a.apk"
+    }
+  ],
+  "links": []
+}

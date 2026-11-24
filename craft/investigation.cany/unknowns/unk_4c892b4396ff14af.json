@@ -1,0 +1,13 @@
+{
+  "id": "unk_4c892b4396ff14af",
+  "revision": 2,
+  "question": "Does Herdr REA lay out correctly at 125% and 150% Windows display scaling?",
+  "severity": "low",
+  "domain": "ui",
+  "status": "blocked",
+  "probes": [
+    "Needs the person to change a display to 125%/150% (system setting); then herdr-rea shot at each"
+  ],
+  "evidence_for": [],
+  "evidence_against": []
+}

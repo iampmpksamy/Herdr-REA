@@ -1,0 +1,87 @@
+{
+  "id": "ev_a0d524b308411859baa6568053d9c2faab5f5694a869f6589f67ebed2295651b",
+  "subject": {
+    "kind": "website",
+    "name": "https://github.com/herdrdev/herdr-app"
+  },
+  "operation": "web_page_states_capture",
+  "params": {
+    "max_states": 4,
+    "width": 390
+  },
+  "result": {
+    "folder": "C:\\Web Scraping\\Herdr-REA\\capture\\states-390",
+    "found": 4,
+    "states": [
+      {
+        "changed": [
+          "expanded"
+        ],
+        "file": "state-1.png",
+        "index": 0,
+        "kind": "menu",
+        "label": "Toggle navigation",
+        "sha256": "ea84622b5d40fc3718e0b943ac9e52311e8378163e5e673ebeab2c6ba5b5bfc9"
+      },
+      {
+        "changed": [
+          "expanded"
+        ],
+        "file": "state-2.png",
+        "index": 1,
+        "kind": "menu",
+        "label": "More items",
+        "sha256": "88fc5eba9b0c338185562941672635251bc2a58d8493640a03b5b11fa3acf968"
+      },
+      {
+        "changed": [
+          "expanded",
+          "dialog appeared"
+        ],
+        "file": "state-3.png",
+        "index": 2,
+        "kind": "menu",
+        "label": "master",
+        "sha256": "ff9937c6ca4efed800705bc4204d5cf10042e33886e682c71d20c6b7c4cc8434"
+      },
+      {
+        "changed": [
+          "expanded"
+        ],
+        "file": "state-4.png",
+        "index": 3,
+        "kind": "menu",
+        "label": "Code",
+        "sha256": "2a4b8474c2c373315d5a32de1e411c76257e3552ee0204aa15eeeee2dde8f154"
+      }
+    ],
+    "url": "https://github.com/herdrdev/herdr-app"
+  },
+  "summary": "Opened 4 of 4 control(s) on https://github.com/herdrdev/herdr-app; 4 pictured in C:\\Web Scraping\\Herdr-REA\\capture\\states-390.",
+  "confidence": "observed",
+  "authority": "our-run",
+  "environment": {
+    "clean_room": false,
+    "engine": "cdp",
+    "engine_version": "1.3",
+    "host": "windows-x86_64"
+  },
+  "limitations": [
+    {
+      "code": "first_controls",
+      "message": "Only the first controls found are opened, one at a time; menus inside menus and hover-only menus are not."
+    }
+  ],
+  "coverage": {
+    "status": "complete",
+    "examined": 4,
+    "total": 4
+  },
+  "locations": [
+    {
+      "kind": "url",
+      "value": "https://github.com/herdrdev/herdr-app"
+    }
+  ],
+  "links": []
+}

@@ -1,0 +1,14 @@
+{
+  "id": "unk_4d5fdf6e91c28ffe",
+  "revision": 2,
+  "question": "Does the per-user MSI uninstall cleanly (files, Start menu shortcut, HKCU key removed; settings kept)?",
+  "severity": "medium",
+  "domain": "packaging",
+  "status": "blocked",
+  "probes": [
+    "Needs the person's approval: msiexec /x {ProductCode} /qn after quitting Herdr REA and stopping its core (HC_SESSION=herdr-rea hc server stop); the workspace refuses system changes without it",
+    "Upgrade 0.2.0 -> 0.3.0 verified in M03 (one product registered)"
+  ],
+  "evidence_for": [],
+  "evidence_against": []
+}

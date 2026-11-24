@@ -1,0 +1,1880 @@
+{
+  "a11y": {
+    "images_without_alt": 0,
+    "landmarks": {
+      "banner": 1,
+      "contentinfo": 1,
+      "main": 1
+    },
+    "lang": "en",
+    "unnamed_controls": 0,
+    "unnamed_examples": []
+  },
+  "assets": {
+    "background_images": [],
+    "fonts": [],
+    "images": [],
+    "inline_scripts": 4,
+    "requests": [
+      {
+        "bytes": 0,
+        "type": "other",
+        "url": "https://github.githubassets.com/assets/react-fa5e2e82e6e0ecc0.js"
+      },
+      {
+        "bytes": 0,
+        "type": "other",
+        "url": "https://github.githubassets.com/assets/react-compiler-runtime-4610bd6d3de9c049.js"
+      },
+      {
+        "bytes": 0,
+        "type": "other",
+        "url": "https://github.githubassets.com/assets/scheduler-58b860b049ca307c.js"
+      },
+      {
+        "bytes": 0,
+        "type": "other",
+        "url": "https://github.githubassets.com/assets/react-dom-c7f52540bb6b77ed.js"
+      },
+      {
+        "bytes": 0,
+        "type": "link",
+        "url": "https://github.githubassets.com/assets/light-3ee16b3ea60adc77.css"
+      },
+      {
+        "bytes": 0,
+        "type": "other",
+        "url": "https://github.githubassets.com/assets/react-is-e0b593954b4706d8.js"
+      },
+      {
+        "bytes": 0,
+        "type": "other",
+        "url": "https://github.githubassets.com/assets/react-jsx-runtime-4915cb0f5b3aff04.js"
+      },
+      {
+        "bytes": 0,
+        "type": "other",
+        "url": "https://github.githubassets.com/assets/react-dom-client-35b308126995de85.js"
+      },
+      {
+        "bytes": 0,
+        "type": "link",
+        "url": "https://github.githubassets.com/assets/light_high_contrast-bb77a780db30c175.css"
+      },
+      {
+        "bytes": 0,
+        "type": "link",
+        "url": "https://github.githubassets.com/assets/dark-534def0b30583f22.css"
+      },
+      {
+        "bytes": 0,
+        "type": "link",
+        "url": "https://github.githubassets.com/assets/dark_high_contrast-0f67518b61ff9e26.css"
+      },
+      {
+        "bytes": 0,
+        "type": "link",
+        "url": "https://github.githubassets.com/assets/primer-primitives-7b6f781f48ff31c6.css"
+      },
+      {
+        "bytes": 0,
+        "type": "link",
+        "url": "https://github.githubassets.com/assets/primer-8bf3b96910f68bc5.css"
+      },
+      {
+        "bytes": 0,
+        "type": "link",
+        "url": "https://github.githubassets.com/assets/global-af40a4a5125988a5.css"
+      },
+      {
+        "bytes": 0,
+        "type": "link",
+        "url": "https://github.githubassets.com/assets/github-f73c7caa132ed70b.css"
+      },
+      {
+        "bytes": 0,
+        "type": "script",
+        "url": "https://github.githubassets.com/assets/high-contrast-cookie-74ae35aa09cc7c63.js"
+      },
+      {
+        "bytes": 0,
+        "type": "link",
+        "url": "https://github.githubassets.com/assets/app-runtime.99c5b23a5170ccb0.module.css"
+      },
+      {
+        "bytes": 0,
+        "type": "other",
+        "url": "https://github.githubassets.com/assets/wp-runtime-7dc933a26b2a6d37.js"
+      },
+      {
+        "bytes": 0,
+        "type": "other",
+        "url": "https://github.githubassets.com/assets/app-runtime-2f65407735308d12.js"
+      },
+      {
+        "bytes": 0,
+        "type": "other",
+        "url": "https://github.githubassets.com/assets/react-core-ac80237300968934.js"
+      },
+      {
+        "bytes": 0,
+        "type": "script",
+        "url": "https://github.githubassets.com/assets/core-1ba15875f93c8c19.js"
+      },
+      {
+        "bytes": 0,
+        "type": "other",
+        "url": "https://github.githubassets.com/assets/19673-71bf889804f4d958.js"
+      },
+      {
+        "bytes": 0,
+        "type": "link",
+        "url": "https://github.githubassets.com/assets/primer-react-css.cba9218ca8d0ccc5.module.css"
+      },
+      {
+        "bytes": 0,
+        "type": "link",
+        "url": "https://github.githubassets.com/assets/react-core.2fa530f315f6f413.module.css"
+      },
+      {
+        "bytes": 26651,
+        "type": "other",
+        "url": "https://github.githubassets.com/assets/34948-3a209ed5684eb9c1.js"
+      },
+      {
+        "bytes": 29384,
+        "type": "script",
+        "url": "https://github.githubassets.com/assets/settings-e43faabe3f39a816.js"
+      },
+      {
+        "bytes": 3251,
+        "type": "script",
+        "url": "https://github.githubassets.com/assets/signup-6bbfc3cd30248e41.js"
+      },
+      {
+        "bytes": 2646,
+        "type": "script",
+        "url": "https://github.githubassets.com/assets/sessions-87495ffd7857b4bc.js"
+      },
+      {
+        "bytes": 0,
+        "type": "other",
+        "url": "https://github.githubassets.com/assets/27896-f330c16e705576ab.js"
+      },
+      {
+        "bytes": 0,
+        "type": "other",
+        "url": "https://github.githubassets.com/assets/34719-2b062694fc1d0889.js"
+      },
+      {
+        "bytes": 0,
+        "type": "other",
+        "url": "https://github.githubassets.com/assets/chunk-lazy-react-partial-keyboard-shortcuts-dialog-38554b109ba5dc5a.js"
+      },
+      {
+        "bytes": 0,
+        "type": "other",
+        "url": "https://github.githubassets.com/assets/82797-bcf735319b72c82e.js"
+      },
+      {
+        "bytes": 0,
+        "type": "link",
+        "url": "https://github.githubassets.com/assets/38963.9d8f2ab2609a4166.module.css"
+      },
+      {
+        "bytes": 0,
+        "type": "other",
+        "url": "https://github.githubassets.com/assets/primer-react-5b339c2b3d962aa2.js"
+      },
+      {
+        "bytes": 1158,
+        "type": "link",
+        "url": "https://github.githubassets.com/assets/27525.ba17dcb34800fac0.module.css"
+      },
+      {
+        "bytes": 0,
+        "type": "other",
+        "url": "https://github.githubassets.com/assets/28372-48e332726df8d20f.js"
+      },
+      {
+        "bytes": 7099,
+        "type": "other",
+        "url": "https://github.githubassets.com/assets/chunk-lazy-react-partial-sessions-auth-header-3e2955694e1304d6.js"
+      },
+      {
+        "bytes": 0,
+        "type": "link",
+        "url": "https://github.com/manifest.json"
+      },
+      {
+        "bytes": 0,
+        "type": "script",
+        "url": "https://github.githubassets.com/assets/43198-ffc272575edea344.js"
+      },
+      {
+        "bytes": 0,
+        "type": "script",
+        "url": "https://github.githubassets.com/assets/chunk-50864-ebe6f93e707df7c4.js"
+      },
+      {
+        "bytes": 749,
+        "type": "script",
+        "url": "https://github.githubassets.com/assets/chunk-lazy-element-webauthn-status-16592dac9a85b75f.js"
+      },
+      {
+        "bytes": 617,
+        "type": "script",
+        "url": "https://github.githubassets.com/assets/chunk-lazy-element-webauthn-subtle-8e69109790e5152b.js"
+      },
+      {
+        "bytes": 0,
+        "type": "script",
+        "url": "https://github.githubassets.com/assets/chunk-lazy-element-cookie-consent-link-146e1fb7319d25dc.js"
+      },
+      {
+        "bytes": 0,
+        "type": "script",
+        "url": "https://github.githubassets.com/assets/chunk-lazy-element-ghcc-consent-ebb9acf84a362e0c.js"
+      },
+      {
+        "bytes": 9660,
+        "type": "script",
+        "url": "https://github.githubassets.com/assets/chunk-lazy-element-microsoft-analytics-65f6722478c0493c.js"
+      },
+      {
+        "bytes": 0,
+        "type": "script",
+        "url": "https://github.githubassets.com/assets/chunk-lazy-element-select-panel-8863c8433aa44837.js"
+      },
+      {
+        "bytes": 0,
+        "type": "script",
+        "url": "https://github.githubassets.com/assets/chunk-lazy-element-toggle-switch-a98ece2c192413bc.js"
+      },
+      {
+        "bytes": 0,
+        "type": "script",
+        "url": "https://github.githubassets.com/assets/chunk-lazy-element-webauthn-get-e7e952e7bfb929d5.js"
+      },
+      {
+        "bytes": 0,
+        "type": "beacon",
+        "url": "https://collector.github.com/github/collect"
+      },
+      {
+        "bytes": 0,
+        "type": "other",
+        "url": "https://github.githubassets.com/assets/apple-touch-icon-144x144-b882e354c005.png"
+      },
+      {
+        "bytes": 4363,
+        "type": "fetch",
+        "url": "https://github.com/u2f/login_fragment"
+      },
+      {
+        "bytes": 0,
+        "type": "link",
+        "url": "https://github.githubassets.com/assets/31961.4a824b38badbf9f5.module.css"
+      },
+      {
+        "bytes": 0,
+        "type": "script",
+        "url": "https://github.githubassets.com/assets/chunk-31961-8014dd61d3e959a2.js"
+      },
+      {
+        "bytes": 0,
+        "type": "other",
+        "url": "https://github.githubassets.com/favicons/favicon-dark.svg"
+      },
+      {
+        "bytes": 0,
+        "type": "other",
+        "url": "https://github.githubassets.com/favicons/favicon-dark.png"
+      }
+    ],
+    "scripts": [
+      "https://github.githubassets.com/assets/high-contrast-cookie-74ae35aa09cc7c63.js",
+      "https://github.githubassets.com/assets/core-1ba15875f93c8c19.js",
+      "https://github.githubassets.com/assets/settings-e43faabe3f39a816.js",
+      "https://github.githubassets.com/assets/sessions-87495ffd7857b4bc.js",
+      "https://github.githubassets.com/assets/signup-6bbfc3cd30248e41.js"
+    ],
+    "stylesheets": [
+      "https://github.githubassets.com/assets/light-3ee16b3ea60adc77.css",
+      "https://github.githubassets.com/assets/light_high_contrast-bb77a780db30c175.css",
+      "https://github.githubassets.com/assets/dark-534def0b30583f22.css",
+      "https://github.githubassets.com/assets/dark_high_contrast-0f67518b61ff9e26.css",
+      "https://github.githubassets.com/assets/primer-primitives-7b6f781f48ff31c6.css",
+      "https://github.githubassets.com/assets/primer-8bf3b96910f68bc5.css",
+      "https://github.githubassets.com/assets/global-af40a4a5125988a5.css",
+      "https://github.githubassets.com/assets/github-f73c7caa132ed70b.css",
+      "https://github.githubassets.com/assets/app-runtime.99c5b23a5170ccb0.module.css",
+      "https://github.githubassets.com/assets/primer-react-css.cba9218ca8d0ccc5.module.css",
+      "https://github.githubassets.com/assets/react-core.2fa530f315f6f413.module.css",
+      "https://github.githubassets.com/assets/github-f73c7caa132ed70b.css",
+      "https://github.githubassets.com/assets/31961.4a824b38badbf9f5.module.css",
+      "https://github.githubassets.com/assets/38963.9d8f2ab2609a4166.module.css",
+      "https://github.githubassets.com/assets/27525.ba17dcb34800fac0.module.css"
+    ]
+  },
+  "breakpoints": [
+    {
+      "count": 3,
+      "px": 320,
+      "query": "max-width 320px"
+    },
+    {
+      "count": 4,
+      "px": 400,
+      "query": "max-width 400px"
+    },
+    {
+      "count": 1,
+      "px": 408,
+      "query": "max-width 408px"
+    },
+    {
+      "count": 1,
+      "px": 480,
+      "query": "max-width 480px"
+    },
+    {
+      "count": 3,
+      "px": 500,
+      "query": "max-width 500px"
+    },
+    {
+      "count": 1,
+      "px": 500,
+      "query": "min-width 500px"
+    },
+    {
+      "count": 5,
+      "px": 543,
+      "query": "max-width 543px"
+    },
+    {
+      "count": 54,
+      "px": 544,
+      "query": "min-width 544px"
+    },
+    {
+      "count": 20,
+      "px": 544,
+      "query": "max-width 544px"
+    },
+    {
+      "count": 2,
+      "px": 750,
+      "query": "max-width 750px"
+    },
+    {
+      "count": 21,
+      "px": 767,
+      "query": "max-width 767px"
+    },
+    {
+      "count": 1,
+      "px": 767,
+      "query": "min-width 767px"
+    },
+    {
+      "count": 114,
+      "px": 768,
+      "query": "min-width 768px"
+    },
+    {
+      "count": 27,
+      "px": 768,
+      "query": "max-width 768px"
+    },
+    {
+      "count": 2,
+      "px": 840,
+      "query": "max-width 840px"
+    },
+    {
+      "count": 2,
+      "px": 980,
+      "query": "max-width 980px"
+    },
+    {
+      "count": 51,
+      "px": 1012,
+      "query": "min-width 1012px"
+    },
+    {
+      "count": 7,
+      "px": 1012,
+      "query": "max-width 1012px"
+    },
+    {
+      "count": 6,
+      "px": 1028,
+      "query": "max-width 1028px"
+    },
+    {
+      "count": 2,
+      "px": 1029,
+      "query": "min-width 1029px"
+    },
+    {
+      "count": 2,
+      "px": 1150,
+      "query": "max-width 1150px"
+    },
+    {
+      "count": 2,
+      "px": 1150,
+      "query": "min-width 1150px"
+    },
+    {
+      "count": 2,
+      "px": 1279,
+      "query": "max-width 1279px"
+    },
+    {
+      "count": 26,
+      "px": 1280,
+      "query": "min-width 1280px"
+    }
+  ],
+  "design": {
+    "backgrounds": [
+      {
+        "count": 8,
+        "value": "#ffffff"
+      },
+      {
+        "count": 3,
+        "value": "#f6f8fa"
+      },
+      {
+        "count": 1,
+        "value": "#0969da"
+      },
+      {
+        "count": 1,
+        "value": "#1f883d"
+      }
+    ],
+    "css_variables": {
+      "--Layout-column-gap": "var(--base-size-16)",
+      "--Layout-content-width": "100%",
+      "--Layout-inner-spacing-max": "0px",
+      "--Layout-inner-spacing-min": "0px",
+      "--Layout-outer-spacing-x": "0px",
+      "--Layout-outer-spacing-y": "0px",
+      "--Layout-pane-width": "220px",
+      "--Layout-row-gap": "var(--base-size-16)",
+      "--Layout-template-areas": "\"content pane\"",
+      "--Layout-template-columns": "1fr var(--Layout-pane-width)",
+      "--actionListContent-paddingBlock": "var(--control-medium-paddingBlock)",
+      "--base-duration-0": "0s",
+      "--base-duration-100": ".1s",
+      "--base-duration-1000": "1s",
+      "--base-duration-200": ".2s",
+      "--base-duration-300": ".3s",
+      "--base-duration-400": ".4s",
+      "--base-duration-50": "50ms",
+      "--base-duration-500": ".5s",
+      "--base-duration-600": ".6s",
+      "--base-duration-700": ".7s",
+      "--base-duration-800": ".8s",
+      "--base-duration-900": ".9s",
+      "--base-easing-ease": "cubic-bezier(.25, .1, .25, 1)",
+      "--base-easing-easeIn": "cubic-bezier(.7, .1, .75, .9)",
+      "--base-easing-easeInOut": "cubic-bezier(.6, 0, .2, 1)",
+      "--base-easing-easeOut": "cubic-bezier(.3, .8, .6, 1)",
+      "--base-easing-linear": "cubic-bezier(0, 0, 1, 1)",
+      "--base-size-112": "7rem",
+      "--base-size-12": ".75rem",
+      "--base-size-128": "8rem",
+      "--base-size-16": "1rem",
+      "--base-size-2": ".125rem",
+      "--base-size-20": "1.25rem",
+      "--base-size-24": "1.5rem",
+      "--base-size-28": "1.75rem",
+      "--base-size-32": "2rem",
+      "--base-size-36": "2.25rem",
+      "--base-size-4": ".25rem",
+      "--base-size-40": "2.5rem",
+      "--base-size-44": "2.75rem",
+      "--base-size-48": "3rem",
+      "--base-size-6": ".375rem",
+      "--base-size-64": "4rem",
+      "--base-size-8": ".5rem",
+      "--base-size-80": "5rem",
+      "--base-size-96": "6rem",
+      "--base-size-negative-12": "-.75rem",
+      "--base-size-negative-16": "-1rem",
+      "--base-size-negative-2": "-.125rem",
+      "--base-size-negative-20": "-1.25rem",
+      "--base-size-negative-24": "-1.5rem",
+      "--base-size-negative-28": "-1.75rem",
+      "--base-size-negative-32": "-2rem",
+      "--base-size-negative-36": "-2.25rem",
+      "--base-size-negative-4": "-.25rem",
+      "--base-size-negative-40": "-2.5rem",
+      "--base-size-negative-44": "-2.75rem",
+      "--base-size-negative-48": "-3rem",
+      "--base-size-negative-6": "-.375rem",
+      "--base-size-negative-8": "-.5rem",
+      "--base-text-lineHeight-loose": "1.75",
+      "--base-text-lineHeight-normal": "1.5",
+      "--base-text-lineHeight-relaxed": "1.625",
+      "--base-text-lineHeight-snug": "1.375",
+      "--base-text-lineHeight-tight": "1.25",
+      "--base-text-size-2xl": "2.5rem",
+      "--base-text-size-lg": "1.25rem",
+      "--base-text-size-md": "1rem",
+      "--base-text-size-sm": ".875rem",
+      "--base-text-size-xl": "2rem",
+      "--base-text-size-xs": ".75rem",
+      "--base-text-weight-light": "300",
+      "--base-text-weight-medium": "500",
+      "--base-text-weight-normal": "400",
+      "--base-text-weight-semibold": "600",
+      "--base-zIndex-0": "0",
+      "--base-zIndex-100": "100",
+      "--base-zIndex-200": "200",
+      "--base-zIndex-300": "300",
+      "--base-zIndex-400": "400",
+      "--base-zIndex-500": "500",
+      "--base-zIndex-600": "600",
+      "--body-font-size": ".875rem",
+      "--border-alpha": "max(0, min(calc((var(--perceived-lightness) - var(--border-threshold)) * 100), 1))",
+      "--border-threshold": ".96",
+      "--borderRadius-default": "var(--borderRadius-medium)",
+      "--borderRadius-full": "624.938rem",
+      "--borderRadius-large": ".75rem",
+      "--borderRadius-medium": ".375rem",
+      "--borderRadius-small": ".1875rem",
+      "--borderWidth-default": "var(--borderWidth-thin)",
+      "--borderWidth-thick": ".125rem",
+      "--borderWidth-thicker": ".25rem",
+      "--borderWidth-thin": ".0625rem",
+      "--boxShadow-thick": "inset 0 0 0 var(--borderWidth-thick)",
+      "--boxShadow-thicker": "inset 0 0 0 var(--borderWidth-thicker)",
+      "--boxShadow-thin": "inset 0 0 0 var(--borderWidth-thin)",
+      "--breakpoint-large": "63.25rem",
+      "--breakpoint-medium": "48rem",
+      "--breakpoint-small": "34rem",
+      "--breakpoint-xlarge": "80rem",
+      "--breakpoint-xsmall": "20rem",
+      "--breakpoint-xxlarge": "87.5rem",
+      "--color-bg-discussions-row-emoji-box": "#d1d5da80",
+      "--color-diff-blob-selected-line-highlight-mix-blend-mode": "multiply",
+      "--color-marketing-icon-primary": "#218bff",
+      "--color-marketing-icon-secondary": "#54aeff",
+      "--color-mktg-btn-shadow-outline": "#00000026 0 0 0 1px inset",
+      "--color-notifications-row-bg": "var(--bgColor-white)",
+      "--color-notifications-row-read-bg": "var(--bgColor-muted)",
+      "--color-project-gradient-in": "var(--bgColor-white)",
+      "--color-project-gradient-out": "#fff0",
+      "--color-project-header-bg": "#24292f",
+      "--color-project-sidebar-bg": "var(--bgColor-white)",
+      "--color-text-white": "var(--fgColor-white)",
+      "--color-user-mention-fg": "var(--fgColor-default)",
+      "--color-workflow-card-bg": "var(--bgColor-default)",
+      "--color-workflow-card-header-shadow": "#0000",
+      "--control-large-gap": ".5rem",
+      "--control-large-paddingBlock": ".625rem",
+      "--control-large-paddingInline-condensed": ".5rem",
+      "--control-large-paddingInline-normal": ".75rem",
+      "--control-large-paddingInline-spacious": "1rem",
+      "--control-large-size": "2.5rem",
+      "--control-medium-gap": ".5rem",
+      "--control-medium-paddingBlock": ".375rem",
+      "--control-medium-paddingInline-condensed": ".5rem",
+      "--control-medium-paddingInline-normal": ".75rem",
+      "--control-medium-paddingInline-spacious": "1rem",
+      "--control-medium-size": "2rem",
+      "--control-minTarget-auto": "1rem",
+      "--control-minTarget-coarse": "2.75rem",
+      "--control-minTarget-fine": "1rem",
+      "--control-small-gap": ".25rem",
+      "--control-small-paddingBlock": ".25rem",
+      "--control-small-paddingInline-condensed": ".5rem",
+      "--control-small-paddingInline-normal": ".75rem",
+      "--control-small-paddingInline-spacious": "1rem",
+      "--control-small-size": "1.75rem",
+      "--control-xlarge-gap": ".5rem",
+      "--control-xlarge-paddingBlock": ".875rem",
+      "--control-xlarge-paddingInline-condensed": ".5rem",
+      "--control-xlarge-paddingInline-normal": ".75rem",
+      "--control-xlarge-paddingInline-spacious": "1rem",
+      "--control-xlarge-size": "3rem",
+      "--control-xsmall-gap": ".25rem",
+      "--control-xsmall-paddingBlock": ".125rem",
+      "--control-xsmall-paddingInline-condensed": ".25rem",
+      "--control-xsmall-paddingInline-normal": ".5rem",
+      "--control-xsmall-paddingInline-spacious": ".75rem",
+      "--control-xsmall-size": "1.5rem",
+      "--controlStack-large-gap-auto": ".5rem",
+      "--controlStack-large-gap-condensed": ".5rem",
+      "--controlStack-large-gap-spacious": ".75rem",
+      "--controlStack-medium-gap-auto": ".5rem",
+      "--controlStack-medium-gap-condensed": ".5rem",
+      "--controlStack-medium-gap-spacious": ".75rem",
+      "--controlStack-small-gap-auto": ".5rem",
+      "--controlStack-small-gap-condensed": ".5rem",
+      "--controlStack-small-gap-spacious": "1rem",
+      "--duration-fast": "80ms",
+      "--easing-easeInOut": "cubic-bezier(.65,0,.35,1)",
+      "--focus-outline-offset": "-.125rem",
+      "--focus-outline-width": ".125rem",
+      "--font-size-small": ".75rem",
+      "--fontStack-monospace": "ui-monospace, SFMono-Regular, SF Mono, Menlo, Consolas, Liberation Mono, monospace",
+      "--fontStack-sansSerif": "\"Mona Sans VF\", -apple-system, BlinkMacSystemFont, \"Segoe UI\", \"Noto Sans Backtick Fix\", \"Noto Sans\", Helvetica, Arial, ",
+      "--fontStack-sansSerifDisplay": "\"Mona Sans VF\", -apple-system, BlinkMacSystemFont, \"Segoe UI\", \"Noto Sans Backtick Fix\", \"Noto Sans\", Helvetica, Arial, ",
+      "--fontStack-system": "\"Mona Sans VF\", -apple-system, BlinkMacSystemFont, \"Segoe UI\", \"Noto Sans Backtick Fix\", \"Noto Sans\", Helvetica, Arial, ",
+      "--h0-size": "2.5rem",
+      "--h0-size-mobile": "2rem",
+      "--h00-size": "3rem",
+      "--h00-size-mobile": "2.5rem",
+      "--h1-size": "2rem",
+      "--h1-size-mobile": "1.625rem",
+      "--h2-size": "1.5rem",
+      "--h2-size-mobile": "1.375rem",
+      "--h3-size": "1.25rem",
+      "--h3-size-mobile": "1.125rem",
+      "--h4-size": "1rem",
+      "--h5-size": ".875rem",
+      "--h6-size": ".75rem",
+      "--lightness-threshold": ".453",
+      "--motion-duration-long": "var(--base-duration-500)",
+      "--motion-duration-medium": "var(--base-duration-300)",
+      "--motion-duration-micro": "var(--base-duration-100)",
+      "--motion-duration-short": "var(--base-duration-200)",
+      "--motion-easing-enter": "var(--base-easing-easeOut)",
+      "--motion-easing-exit": "var(--base-easing-easeIn)",
+      "--motion-easing-hover": "var(--base-easing-ease)",
+      "--motion-easing-linear": "var(--base-easing-linear)",
+      "--motion-easing-move": "var(--base-easing-easeInOut)",
+      "--motion-transition-enter": "var(--motion-duration-medium) var(--motion-easing-enter)",
+      "--motion-transition-exit": "var(--motion-duration-short) var(--motion-easing-exit)",
+      "--motion-transition-hover": "var(--motion-duration-micro) var(--motion-easing-hover)",
+      "--motion-transition-stateChange": "var(--motion-duration-short) var(--motion-easing-move)",
+      "--outline-focus-offset": "var(--focus-outline-offset)",
+      "--outline-focus-width": "var(--focus-outline-width)",
+      "--overlay-borderRadius": ".375rem",
+      "--overlay-height-large": "27rem",
+      "--overlay-height-medium": "20rem",
+      "--overlay-height-small": "16rem",
+      "--overlay-height-xlarge": "37.5rem",
+      "--overlay-offset": ".25rem",
+      "--overlay-padding-condensed": ".5rem",
+      "--overlay-padding-normal": "1rem",
+      "--overlay-paddingBlock-condensed": ".25rem",
+      "--overlay-paddingBlock-normal": ".75rem",
+      "--overlay-width-large": "40rem",
+      "--overlay-width-medium": "30rem",
+      "--overlay-width-small": "20rem",
+      "--overlay-width-xlarge": "60rem",
+      "--overlay-width-xsmall": "12rem",
+      "--progress-bg": "LinkText",
+      "--progressBar-track-bgColor": "CanvasText",
+      "--space-lg": "1rem",
+      "--space-md": ".75rem",
+      "--space-sm": ".5rem",
+      "--space-xl": "1.5rem",
+      "--space-xs": ".25rem",
+      "--space-xxs": ".125rem",
+      "--spinner-size-large": "4rem",
+      "--spinner-size-medium": "2rem",
+      "--spinner-size-small": "1rem",
+      "--spinner-strokeWidth-default": ".125rem",
+      "--stack-gap-condensed": ".5rem",
+      "--stack-gap-normal": "1rem",
+      "--stack-gap-spacious": "1.5rem",
+      "--stack-padding-condensed": ".5rem",
+      "--stack-padding-normal": "1rem",
+      "--stack-padding-spacious": "1.5rem",
+      "--tab-size-preference": "4",
+      "--text-body-lineHeight-large": "var(--base-text-lineHeight-normal)",
+      "--text-body-lineHeight-medium": "var(--base-text-lineHeight-normal)",
+      "--text-body-lineHeight-small": "var(--base-text-lineHeight-relaxed)",
+      "--text-body-shorthand-large": "var(--text-body-weight) var(--text-body-size-large) / var(--text-body-lineHeight-large) var(--fontStack-sansSerif)",
+      "--text-body-shorthand-medium": "var(--text-body-weight) var(--text-body-size-medium) / var(--text-body-lineHeight-medium) var(--fontStack-sansSerif)",
+      "--text-body-shorthand-small": "var(--text-body-weight) var(--text-body-size-small) / var(--text-body-lineHeight-small) var(--fontStack-sansSerif)",
+      "--text-body-size-large": "var(--base-text-size-md)",
+      "--text-body-size-medium": "var(--base-text-size-sm)",
+      "--text-body-size-small": "var(--base-text-size-xs)",
+      "--text-body-weight": "var(--base-text-weight-normal)",
+      "--text-caption-lineHeight": "var(--base-text-lineHeight-tight)",
+      "--text-caption-shorthand": "var(--text-caption-weight) var(--text-caption-size) / var(--text-caption-lineHeight) var(--fontStack-sansSerif)",
+      "--text-caption-size": "var(--base-text-size-xs)",
+      "--text-caption-weight": "var(--base-text-weight-normal)",
+      "--text-codeBlock-lineHeight": "var(--base-text-lineHeight-normal)",
+      "--text-codeBlock-shorthand": "var(--text-codeBlock-weight) var(--text-codeBlock-size) / var(--text-codeBlock-lineHeight) var(--fontStack-monospace)",
+      "--text-codeBlock-size": ".8125rem",
+      "--text-codeBlock-weight": "var(--base-text-weight-normal)",
+      "--text-codeInline-shorthand": "var(--text-codeInline-weight) var(--text-codeInline-size) var(--fontStack-monospace)",
+      "--text-codeInline-size": ".9285em",
+      "--text-codeInline-weight": "var(--base-text-weight-normal)",
+      "--text-display-lineHeight": "var(--base-text-lineHeight-snug)",
+      "--text-display-shorthand": "var(--text-display-weight) var(--text-display-size) / var(--text-display-lineHeight) var(--fontStack-sansSerifDisplay)",
+      "--text-display-size": "var(--base-text-size-2xl)",
+      "--text-display-weight": "var(--base-text-weight-medium)",
+      "--text-subtitle-lineHeight": "var(--base-text-lineHeight-relaxed)",
+      "--text-subtitle-shorthand": "var(--text-subtitle-weight) var(--text-subtitle-size) / var(--text-subtitle-lineHeight) var(--fontStack-sansSerifDisplay",
+      "--text-subtitle-size": "var(--base-text-size-lg)",
+      "--text-subtitle-weight": "var(--base-text-weight-normal)",
+      "--text-title-lineHeight-large": "var(--base-text-lineHeight-normal)",
+      "--text-title-lineHeight-medium": "var(--base-text-lineHeight-relaxed)",
+      "--text-title-lineHeight-small": "var(--base-text-lineHeight-normal)",
+      "--text-title-shorthand-large": "var(--text-title-weight-large) var(--text-title-size-large) / var(--text-title-lineHeight-large) var(--fontStack-sansSer",
+      "--text-title-shorthand-medium": "var(--text-title-weight-medium) var(--text-title-size-medium) / var(--text-title-lineHeight-medium) var(--fontStack-sans",
+      "--text-title-shorthand-small": "var(--text-title-weight-small) var(--text-title-size-small) / var(--text-title-lineHeight-small) var(--fontStack-sansSer",
+      "--text-title-size-large": "var(--base-text-size-xl)",
+      "--text-title-size-medium": "var(--base-text-size-lg)",
+      "--text-title-size-small": "var(--base-text-size-md)",
+      "--text-title-weight-large": "var(--base-text-weight-semibold)",
+      "--text-title-weight-medium": "var(--base-text-weight-semibold)",
+      "--text-title-weight-small": "var(--base-text-weight-semibold)",
+      "--zIndex-behind": "-1",
+      "--zIndex-default": "0",
+      "--zIndex-dropdown": "200",
+      "--zIndex-modal": "400",
+      "--zIndex-overlay": "300",
+      "--zIndex-popover": "500",
+      "--zIndex-skipLink": "600",
+      "--zIndex-sticky": "100"
+    },
+    "font_faces": [
+      {
+        "family": "Noto Sans Backtick Fix",
+        "status": "unloaded",
+        "style": "normal",
+        "weight": "normal"
+      }
+    ],
+    "font_sizes": [
+      {
+        "count": 10,
+        "value": "14px"
+      },
+      {
+        "count": 6,
+        "value": "12px"
+      },
+      {
+        "count": 1,
+        "value": "20px"
+      }
+    ],
+    "font_weights": [
+      {
+        "count": 11,
+        "value": "400"
+      },
+      {
+        "count": 3,
+        "value": "500"
+      },
+      {
+        "count": 3,
+        "value": "600"
+      }
+    ],
+    "fonts": [
+      {
+        "count": 17,
+        "value": "\"Mona Sans VF\", -apple-system, BlinkMacSystemFont, \"Segoe UI\", \"Noto Sans Backtick Fix\", \"Noto Sans\", Helvetica, Arial, sans-serif, \"Apple Color Emoji\", \"Segoe UI Emoji\""
+      }
+    ],
+    "max_widths": [],
+    "radii": [
+      {
+        "count": 6,
+        "value": "6px"
+      },
+      {
+        "count": 1,
+        "value": "50%"
+      }
+    ],
+    "shadows": [
+      {
+        "count": 2,
+        "value": "rgba(31, 35, 40, 0.04) 0px 1px 0px 0px inset"
+      }
+    ],
+    "spacing": [
+      {
+        "count": 26,
+        "value": "16px"
+      },
+      {
+        "count": 10,
+        "value": "12px"
+      },
+      {
+        "count": 9,
+        "value": "4px"
+      },
+      {
+        "count": 8,
+        "value": "8px"
+      },
+      {
+        "count": 6,
+        "value": "5px"
+      },
+      {
+        "count": 2,
+        "value": "32px"
+      },
+      {
+        "count": 2,
+        "value": "-4px"
+      },
+      {
+        "count": 1,
+        "value": "243px"
+      }
+    ],
+    "text_colors": [
+      {
+        "count": 6,
+        "value": "#59636e"
+      },
+      {
+        "count": 5,
+        "value": "#1f2328"
+      },
+      {
+        "count": 3,
+        "value": "#0969da"
+      },
+      {
+        "count": 2,
+        "value": "#25292e"
+      },
+      {
+        "count": 1,
+        "value": "#ffffff"
+      }
+    ]
+  },
+  "forms": [
+    {
+      "action": "/session",
+      "fields": [
+        {
+          "label": "",
+          "name": "authenticity_token",
+          "placeholder": "",
+          "required": false,
+          "tag": "input",
+          "type": "hidden"
+        },
+        {
+          "label": "",
+          "name": "add_account",
+          "placeholder": "",
+          "required": false,
+          "tag": "input",
+          "type": "hidden"
+        },
+        {
+          "label": "Username or email address",
+          "name": "login",
+          "placeholder": "",
+          "required": true,
+          "tag": "input",
+          "type": "text"
+        },
+        {
+          "label": "Password",
+          "name": "password",
+          "placeholder": "",
+          "required": true,
+          "tag": "input",
+          "type": "password"
+        },
+        {
+          "label": "",
+          "name": "webauthn-conditional",
+          "placeholder": "",
+          "required": false,
+          "tag": "input",
+          "type": "hidden"
+        },
+        {
+          "label": "",
+          "name": "javascript-support",
+          "placeholder": "",
+          "required": false,
+          "tag": "input",
+          "type": "hidden"
+        },
+        {
+          "label": "",
+          "name": "webauthn-support",
+          "placeholder": "",
+          "required": false,
+          "tag": "input",
+          "type": "hidden"
+        },
+        {
+          "label": "",
+          "name": "webauthn-iuvpaa-support",
+          "placeholder": "",
+          "required": false,
+          "tag": "input",
+          "type": "hidden"
+        },
+        {
+          "label": "",
+          "name": "return_to",
+          "placeholder": "",
+          "required": false,
+          "tag": "input",
+          "type": "hidden"
+        },
+        {
+          "label": "",
+          "name": "allow_signup",
+          "placeholder": "",
+          "required": false,
+          "tag": "input",
+          "type": "hidden"
+        },
+        {
+          "label": "",
+          "name": "client_id",
+          "placeholder": "",
+          "required": false,
+          "tag": "input",
+          "type": "hidden"
+        },
+        {
+          "label": "",
+          "name": "integration",
+          "placeholder": "",
+          "required": false,
+          "tag": "input",
+          "type": "hidden"
+        },
+        {
+          "label": "",
+          "name": "required_field_9ea9",
+          "placeholder": "",
+          "required": false,
+          "tag": "input",
+          "type": "text"
+        },
+        {
+          "label": "",
+          "name": "timestamp",
+          "placeholder": "",
+          "required": false,
+          "tag": "input",
+          "type": "hidden"
+        },
+        {
+          "label": "",
+          "name": "timestamp_secret",
+          "placeholder": "",
+          "required": false,
+          "tag": "input",
+          "type": "hidden"
+        },
+        {
+          "label": "",
+          "name": "commit",
+          "placeholder": "",
+          "required": false,
+          "tag": "input",
+          "type": "submit"
+        }
+      ],
+      "method": "post"
+    },
+    {
+      "action": "/session",
+      "fields": [
+        {
+          "label": "",
+          "name": "authenticity_token",
+          "placeholder": "",
+          "required": false,
+          "tag": "input",
+          "type": "hidden"
+        },
+        {
+          "label": "",
+          "name": "webauthn_response",
+          "placeholder": "",
+          "required": false,
+          "tag": "input",
+          "type": "hidden"
+        },
+        {
+          "label": "",
+          "name": "webauthn-conditional",
+          "placeholder": "",
+          "required": false,
+          "tag": "input",
+          "type": "hidden"
+        },
+        {
+          "label": "",
+          "name": "javascript-support",
+          "placeholder": "",
+          "required": false,
+          "tag": "input",
+          "type": "hidden"
+        },
+        {
+          "label": "",
+          "name": "webauthn-support",
+          "placeholder": "",
+          "required": false,
+          "tag": "input",
+          "type": "hidden"
+        },
+        {
+          "label": "",
+          "name": "webauthn-iuvpaa-support",
+          "placeholder": "",
+          "required": false,
+          "tag": "input",
+          "type": "hidden"
+        },
+        {
+          "label": "",
+          "name": "return_to",
+          "placeholder": "",
+          "required": false,
+          "tag": "input",
+          "type": "hidden"
+        },
+        {
+          "label": "",
+          "name": "allow_signup",
+          "placeholder": "",
+          "required": false,
+          "tag": "input",
+          "type": "hidden"
+        },
+        {
+          "label": "",
+          "name": "client_id",
+          "placeholder": "",
+          "required": false,
+          "tag": "input",
+          "type": "hidden"
+        },
+        {
+          "label": "",
+          "name": "integration",
+          "placeholder": "",
+          "required": false,
+          "tag": "input",
+          "type": "hidden"
+        },
+        {
+          "label": "",
+          "name": "required_field_e3c7",
+          "placeholder": "",
+          "required": false,
+          "tag": "input",
+          "type": "text"
+        },
+        {
+          "label": "",
+          "name": "timestamp",
+          "placeholder": "",
+          "required": false,
+          "tag": "input",
+          "type": "hidden"
+        },
+        {
+          "label": "",
+          "name": "timestamp_secret",
+          "placeholder": "",
+          "required": false,
+          "tag": "input",
+          "type": "hidden"
+        }
+      ],
+      "method": "post"
+    },
+    {
+      "action": "/session",
+      "fields": [
+        {
+          "label": "",
+          "name": "authenticity_token",
+          "placeholder": "",
+          "required": false,
+          "tag": "input",
+          "type": "hidden"
+        },
+        {
+          "label": "",
+          "name": "",
+          "placeholder": "",
+          "required": false,
+          "tag": "button",
+          "type": "button"
+        },
+        {
+          "label": "",
+          "name": "webauthn_response",
+          "placeholder": "",
+          "required": false,
+          "tag": "input",
+          "type": "hidden"
+        },
+        {
+          "label": "",
+          "name": "webauthn-conditional",
+          "placeholder": "",
+          "required": false,
+          "tag": "input",
+          "type": "hidden"
+        },
+        {
+          "label": "",
+          "name": "javascript-support",
+          "placeholder": "",
+          "required": false,
+          "tag": "input",
+          "type": "hidden"
+        },
+        {
+          "label": "",
+          "name": "webauthn-support",
+          "placeholder": "",
+          "required": false,
+          "tag": "input",
+          "type": "hidden"
+        },
+        {
+          "label": "",
+          "name": "webauthn-iuvpaa-support",
+          "placeholder": "",
+          "required": false,
+          "tag": "input",
+          "type": "hidden"
+        },
+        {
+          "label": "",
+          "name": "return_to",
+          "placeholder": "",
+          "required": false,
+          "tag": "input",
+          "type": "hidden"
+        },
+        {
+          "label": "",
+          "name": "allow_signup",
+          "placeholder": "",
+          "required": false,
+          "tag": "input",
+          "type": "hidden"
+        },
+        {
+          "label": "",
+          "name": "client_id",
+          "placeholder": "",
+          "required": false,
+          "tag": "input",
+          "type": "hidden"
+        },
+        {
+          "label": "",
+          "name": "integration",
+          "placeholder": "",
+          "required": false,
+          "tag": "input",
+          "type": "hidden"
+        },
+        {
+          "label": "",
+          "name": "required_field_27be",
+          "placeholder": "",
+          "required": false,
+          "tag": "input",
+          "type": "text"
+        },
+        {
+          "label": "",
+          "name": "timestamp",
+          "placeholder": "",
+          "required": false,
+          "tag": "input",
+          "type": "hidden"
+        },
+        {
+          "label": "",
+          "name": "timestamp_secret",
+          "placeholder": "",
+          "required": false,
+          "tag": "input",
+          "type": "hidden"
+        }
+      ],
+      "method": "post"
+    },
+    {
+      "action": "/sessions/social/google/initiate",
+      "fields": [
+        {
+          "label": "",
+          "name": "return_to",
+          "placeholder": "",
+          "required": false,
+          "tag": "input",
+          "type": "hidden"
+        },
+        {
+          "label": "",
+          "name": "disable_signup",
+          "placeholder": "",
+          "required": false,
+          "tag": "input",
+          "type": "hidden"
+        },
+        {
+          "label": "",
+          "name": "",
+          "placeholder": "",
+          "required": false,
+          "tag": "button",
+          "type": "submit"
+        }
+      ],
+      "method": "get"
+    },
+    {
+      "action": "/sessions/social/apple/initiate",
+      "fields": [
+        {
+          "label": "",
+          "name": "return_to",
+          "placeholder": "",
+          "required": false,
+          "tag": "input",
+          "type": "hidden"
+        },
+        {
+          "label": "",
+          "name": "disable_signup",
+          "placeholder": "",
+          "required": false,
+          "tag": "input",
+          "type": "hidden"
+        },
+        {
+          "label": "",
+          "name": "",
+          "placeholder": "",
+          "required": false,
+          "tag": "button",
+          "type": "submit"
+        }
+      ],
+      "method": "get"
+    }
+  ],
+  "headings": [
+    {
+      "level": 1,
+      "text": "Sign in to GitHub"
+    }
+  ],
+  "health": {
+    "errors": [],
+    "failed_requests": []
+  },
+  "lang": "en",
+  "layouts": [
+    {
+      "blocks": [
+        {
+          "h": 575,
+          "heading": "Sign in to GitHub",
+          "pad": [
+            0,
+            0,
+            0,
+            0
+          ],
+          "per_row": 1,
+          "tag": "main",
+          "w": 1440,
+          "y": 32
+        }
+      ],
+      "page_h": 900,
+      "page_w": 1440,
+      "type": {
+        "body": 14,
+        "h1": 20,
+        "h2": 0,
+        "h3": 0
+      },
+      "width": 1440
+    },
+    {
+      "blocks": [
+        {
+          "h": 575,
+          "heading": "Sign in to GitHub",
+          "pad": [
+            0,
+            0,
+            0,
+            0
+          ],
+          "per_row": 1,
+          "tag": "main",
+          "w": 768,
+          "y": 32
+        }
+      ],
+      "page_h": 900,
+      "page_w": 768,
+      "type": {
+        "body": 14,
+        "h1": 20,
+        "h2": 0,
+        "h3": 0
+      },
+      "width": 768
+    },
+    {
+      "blocks": [
+        {
+          "h": 575,
+          "heading": "Sign in to GitHub",
+          "pad": [
+            0,
+            0,
+            0,
+            0
+          ],
+          "per_row": 2,
+          "tag": "main",
+          "w": 390,
+          "y": 32
+        }
+      ],
+      "page_h": 900,
+      "page_w": 390,
+      "type": {
+        "body": 14,
+        "h1": 20,
+        "h2": 0,
+        "h3": 0
+      },
+      "width": 390
+    }
+  ],
+  "links": [
+    {
+      "href": "https://github.com/login#start-of-content",
+      "text": "Skip to content"
+    },
+    {
+      "href": "https://github.com/login",
+      "text": "Reload"
+    },
+    {
+      "href": "https://github.com/login",
+      "text": "Reload"
+    },
+    {
+      "href": "https://github.com/login",
+      "text": "Reload"
+    },
+    {
+      "href": "https://github.com/password_reset",
+      "text": "Forgot password?"
+    },
+    {
+      "href": "https://github.com/signup?source=login",
+      "text": "Create an account"
+    },
+    {
+      "href": "https://docs.github.com/site-policy/github-terms/github-terms-of-service",
+      "text": "Terms"
+    },
+    {
+      "href": "https://docs.github.com/site-policy/privacy-policies/github-privacy-statement",
+      "text": "Privacy"
+    },
+    {
+      "href": "https://docs.github.com/",
+      "text": "Docs"
+    },
+    {
+      "href": "https://support.github.com/",
+      "text": "Contact GitHub Support"
+    }
+  ],
+  "meta": {
+    "description": "GitHub is where people build software. More than 225 million people use GitHub to discover, fork, and contribute to over 800 million projects.",
+    "icons": [
+      "https://github.githubassets.com/favicons/favicon.png",
+      "https://github.githubassets.com/favicons/favicon.svg"
+    ],
+    "og_image": "https://github.githubassets.com/assets/github-logo-55c5b9a1fe52.png",
+    "og_title": "Build software better, together",
+    "theme_color": "#1e2327"
+  },
+  "outline": [
+    {
+      "background": "#0969da",
+      "box": {
+        "h": 1,
+        "w": 1,
+        "x": 0,
+        "y": 0
+      },
+      "class": "px-2 tmp-py-4 color-bg-accent-emphasis color-fg-on-emphasis show-on-focus js-skip-to-content",
+      "color": "#ffffff",
+      "depth": 4,
+      "font": "14px 400",
+      "href": "https://github.com/login#start-of-content",
+      "tag": "a",
+      "text": "Skip to content"
+    },
+    {
+      "background": "#ffffff",
+      "box": {
+        "h": 32,
+        "w": 1440,
+        "x": 0,
+        "y": 0
+      },
+      "class": "authentication-header-page",
+      "color": "#1f2328",
+      "depth": 4,
+      "font": "14px 400",
+      "role": "banner",
+      "tag": "div"
+    },
+    {
+      "box": {
+        "h": 575,
+        "w": 1440,
+        "x": 0,
+        "y": 32
+      },
+      "color": "#1f2328",
+      "depth": 4,
+      "display": "block",
+      "font": "14px 400",
+      "tag": "main"
+    },
+    {
+      "background": "#ffffff",
+      "box": {
+        "h": 48,
+        "w": 48,
+        "x": 696,
+        "y": 46
+      },
+      "color": "#1f2328",
+      "depth": 12,
+      "font": "14px 400",
+      "tag": "svg"
+    },
+    {
+      "box": {
+        "h": 30,
+        "w": 157,
+        "x": 641,
+        "y": 108
+      },
+      "class": "authFormHeaderTitle__oGeDKl",
+      "color": "#1f2328",
+      "depth": 11,
+      "font": "20px 600",
+      "tag": "h1",
+      "text": "Sign in to GitHub"
+    },
+    {
+      "box": {
+        "h": 202,
+        "w": 352,
+        "x": 544,
+        "y": 162
+      },
+      "color": "#1f2328",
+      "depth": 7,
+      "display": "flex",
+      "flex": "column",
+      "font": "14px 400",
+      "tag": "form"
+    },
+    {
+      "background": "#ffffff",
+      "box": {
+        "h": 40,
+        "w": 352,
+        "x": 544,
+        "y": 187
+      },
+      "class": "form-control js-login-field",
+      "color": "#1f2328",
+      "depth": 9,
+      "font": "16px 400",
+      "id": "login_field",
+      "name": "login",
+      "placeholder": "",
+      "tag": "input",
+      "type": "text"
+    },
+    {
+      "background": "#ffffff",
+      "box": {
+        "h": 40,
+        "w": 352,
+        "x": 544,
+        "y": 268
+      },
+      "class": "form-control form-control js-password-field",
+      "color": "#1f2328",
+      "depth": 9,
+      "font": "16px 400",
+      "id": "password",
+      "name": "password",
+      "placeholder": "",
+      "tag": "input",
+      "type": "password"
+    },
+    {
+      "box": {
+        "h": 21,
+        "w": 110,
+        "x": 786,
+        "y": 243
+      },
+      "class": "label-link position-absolute top-0 right-0",
+      "color": "#0969da",
+      "depth": 9,
+      "font": "14px 400",
+      "href": "https://github.com/password_reset",
+      "id": "forgot-password",
+      "tag": "a",
+      "text": "Forgot password?"
+    },
+    {
+      "background": "#1f883d",
+      "box": {
+        "h": 40,
+        "w": 352,
+        "x": 544,
+        "y": 324
+      },
+      "class": "btn btn-primary btn-block js-sign-in-button",
+      "color": "#ffffff",
+      "depth": 9,
+      "font": "14px 500",
+      "name": "commit",
+      "placeholder": "",
+      "tag": "input",
+      "type": "submit"
+    },
+    {
+      "box": {
+        "h": 48,
+        "w": 352,
+        "x": 544,
+        "y": 417
+      },
+      "color": "#1f2328",
+      "depth": 8,
+      "display": "flex",
+      "flex": "column",
+      "font": "14px 400",
+      "tag": "form"
+    },
+    {
+      "background": "#f6f8fa",
+      "box": {
+        "h": 40,
+        "w": 352,
+        "x": 544,
+        "y": 425
+      },
+      "class": "Button--secondary Button--medium Button Button--fullWidth mt-2 tmp-mt-2",
+      "color": "#25292e",
+      "depth": 9,
+      "font": "14px 500",
+      "tag": "button",
+      "text": "Continue with Google"
+    },
+    {
+      "box": {
+        "h": 16,
+        "w": 16,
+        "x": 639,
+        "y": 437
+      },
+      "color": "#25292e",
+      "depth": 12,
+      "font": "14px 500",
+      "tag": "svg"
+    },
+    {
+      "box": {
+        "h": 16,
+        "w": 16,
+        "x": 639,
+        "y": 437
+      },
+      "color": "#1f2328",
+      "depth": 13,
+      "font": "14px 500",
+      "tag": "svg"
+    },
+    {
+      "box": {
+        "h": 48,
+        "w": 352,
+        "x": 544,
+        "y": 465
+      },
+      "color": "#1f2328",
+      "depth": 8,
+      "display": "flex",
+      "flex": "column",
+      "font": "14px 400",
+      "tag": "form"
+    },
+    {
+      "background": "#f6f8fa",
+      "box": {
+        "h": 40,
+        "w": 352,
+        "x": 544,
+        "y": 473
+      },
+      "class": "Button--secondary Button--medium Button Button--fullWidth mt-2 tmp-mt-2",
+      "color": "#25292e",
+      "depth": 9,
+      "font": "14px 500",
+      "tag": "button",
+      "text": "Continue with Apple"
+    },
+    {
+      "box": {
+        "h": 16,
+        "w": 16,
+        "x": 643,
+        "y": 485
+      },
+      "color": "#25292e",
+      "depth": 12,
+      "font": "14px 500",
+      "tag": "svg"
+    },
+    {
+      "box": {
+        "h": 15,
+        "w": 12,
+        "x": 645,
+        "y": 486
+      },
+      "color": "#25292e",
+      "depth": 13,
+      "font": "14px 500",
+      "tag": "svg"
+    },
+    {
+      "box": {
+        "h": 21,
+        "w": 214,
+        "x": 613,
+        "y": 533
+      },
+      "class": "mt-1 mb-0 p-0",
+      "color": "#1f2328",
+      "depth": 8,
+      "font": "14px 400",
+      "tag": "p",
+      "text": "New to GitHub? Create an account"
+    },
+    {
+      "box": {
+        "h": 19,
+        "w": 112,
+        "x": 715,
+        "y": 534
+      },
+      "color": "#0969da",
+      "depth": 9,
+      "font": "14px 400",
+      "href": "https://github.com/signup?source=login",
+      "tag": "a",
+      "text": "Create an account"
+    },
+    {
+      "box": {
+        "h": 21,
+        "w": 139,
+        "x": 650,
+        "y": 570
+      },
+      "class": "mb-0 mt-0 js-webauthn-subtle-emu-control",
+      "color": "#1f2328",
+      "depth": 8,
+      "font": "14px 400",
+      "tag": "p",
+      "text": "Sign in with a passkey"
+    },
+    {
+      "box": {
+        "h": 21,
+        "w": 139,
+        "x": 650,
+        "y": 570
+      },
+      "class": "Button--link Button--medium Button",
+      "color": "#0969da",
+      "depth": 9,
+      "font": "14px 500",
+      "tag": "button",
+      "text": "Sign in with a passkey"
+    },
+    {
+      "background": "#f6f8fa",
+      "box": {
+        "h": 50,
+        "w": 1440,
+        "x": 0,
+        "y": 850
+      },
+      "class": "footer-session-authentication",
+      "color": "#1f2328",
+      "depth": 3,
+      "font": "14px 400",
+      "role": "contentinfo",
+      "tag": "div",
+      "text": "Terms Privacy Docs Contact GitHub Support Manage cookies Do not share my personal information"
+    },
+    {
+      "box": {
+        "h": 50,
+        "w": 1440,
+        "x": 0,
+        "y": 850
+      },
+      "class": "footer-session-authentication-links",
+      "color": "#1f2328",
+      "depth": 4,
+      "display": "flex",
+      "flex": "row",
+      "font": "12px 400",
+      "tag": "ul"
+    },
+    {
+      "box": {
+        "h": 16,
+        "w": 31,
+        "x": 369,
+        "y": 867
+      },
+      "class": "Link--secondary Link",
+      "color": "#59636e",
+      "depth": 6,
+      "font": "12px 400",
+      "href": "https://docs.github.com/site-policy/github-terms/github-terms-of-service",
+      "tag": "a",
+      "text": "Terms"
+    },
+    {
+      "box": {
+        "h": 16,
+        "w": 37,
+        "x": 432,
+        "y": 867
+      },
+      "class": "Link--secondary Link",
+      "color": "#59636e",
+      "depth": 6,
+      "font": "12px 400",
+      "href": "https://docs.github.com/site-policy/privacy-policies/github-privacy-statement",
+      "tag": "a",
+      "text": "Privacy"
+    },
+    {
+      "box": {
+        "h": 16,
+        "w": 26,
+        "x": 501,
+        "y": 867
+      },
+      "class": "Link--secondary Link",
+      "color": "#59636e",
+      "depth": 6,
+      "font": "12px 400",
+      "href": "https://docs.github.com/",
+      "tag": "a",
+      "text": "Docs"
+    },
+    {
+      "box": {
+        "h": 16,
+        "w": 128,
+        "x": 559,
+        "y": 867
+      },
+      "class": "Link--secondary Link",
+      "color": "#59636e",
+      "depth": 6,
+      "font": "12px 400",
+      "href": "https://support.github.com/",
+      "tag": "a",
+      "text": "Contact GitHub Support"
+    },
+    {
+      "box": {
+        "h": 18,
+        "w": 86,
+        "x": 727,
+        "y": 866
+      },
+      "class": "Link--secondary underline-on-hover border-0 p-0 color-bg-transparent",
+      "color": "#59636e",
+      "depth": 7,
+      "font": "12px 400",
+      "tag": "button",
+      "text": "Manage cookies"
+    },
+    {
+      "box": {
+        "h": 18,
+        "w": 202,
+        "x": 861,
+        "y": 866
+      },
+      "class": "Link--secondary underline-on-hover border-0 p-0 color-bg-transparent text-left",
+      "color": "#59636e",
+      "depth": 7,
+      "font": "12px 400",
+      "tag": "button",
+      "text": "Do not share my personal information"
+    }
+  ],
+  "page": {
+    "h": 900,
+    "w": 1440
+  },
+  "text": "Skip to content Sign in to GitHub Username or email address Password Forgot password? or Continue with Google Continue with Apple New to GitHub? Create an account Sign in with a passkey Terms Privacy Docs Contact GitHub Support Manage cookies Do not share my personal information",
+  "title": "Sign in to GitHub · GitHub",
+  "unreadable_stylesheets": 0,
+  "url": "https://github.com/login",
+  "viewport": {
+    "h": 900,
+    "w": 1440
+  }
+}

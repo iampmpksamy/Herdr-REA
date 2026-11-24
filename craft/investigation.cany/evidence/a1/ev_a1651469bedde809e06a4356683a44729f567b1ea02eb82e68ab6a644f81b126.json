@@ -1,0 +1,521 @@
+{
+  "id": "ev_a1651469bedde809e06a4356683a44729f567b1ea02eb82e68ab6a644f81b126",
+  "subject": {
+    "kind": "apk",
+    "sha256": "6ea7fe5b3073cb54d11288e4d888f20349375f8690d297f2322a19fdc7c881ab",
+    "name": "dev.herdr.mobile.apk"
+  },
+  "operation": "android_package_show",
+  "params": {
+    "include_manifest_xml": false,
+    "path": "C:\\Users\\pmpks\\AppData\\Local\\Temp\\craft-anything-extract-9fb2fe1d1504c9ec\\dev.herdr.mobile.apk"
+  },
+  "result": {
+    "assets": 12,
+    "dex": [
+      {
+        "bytes": 13631532,
+        "checksum_ok": true,
+        "classes": 8862,
+        "fields": 33413,
+        "methods": 65532,
+        "name": "classes.dex",
+        "sha256": "3ce3f0d25a099dd7d6b091ebfa21f8d5c46fd53911067478231a5c615ff7deaf",
+        "strings": 72584,
+        "version": "037"
+      },
+      {
+        "bytes": 38588,
+        "checksum_ok": true,
+        "classes": 38,
+        "fields": 114,
+        "methods": 294,
+        "name": "classes2.dex",
+        "sha256": "154f009d79b8ee5cc024387f754c8ec8ac5812f809000b6279ba83caa5492e9c",
+        "strings": 588,
+        "version": "037"
+      },
+      {
+        "bytes": 10518320,
+        "checksum_ok": true,
+        "classes": 7928,
+        "fields": 28951,
+        "methods": 65487,
+        "name": "classes3.dex",
+        "sha256": "9d0b24263391f5f0a9398046881d3e6662bdfa044bee5da451e5eac54fa638dc",
+        "strings": 72342,
+        "version": "037"
+      },
+      {
+        "bytes": 9894744,
+        "checksum_ok": true,
+        "classes": 8591,
+        "fields": 26924,
+        "methods": 65527,
+        "name": "classes4.dex",
+        "sha256": "5de78d3f2ac1c7eec03cdfbe60ef430f176d8bb5ccd00b071fe321d3bba65cae",
+        "strings": 66803,
+        "version": "037"
+      },
+      {
+        "bytes": 10634388,
+        "checksum_ok": true,
+        "classes": 8346,
+        "fields": 21597,
+        "methods": 65273,
+        "name": "classes5.dex",
+        "sha256": "4a45cfaa49c9da033df29eda0621b6782df21523a3ef30387cef71dc13adcf35",
+        "strings": 63584,
+        "version": "037"
+      },
+      {
+        "bytes": 4768400,
+        "checksum_ok": true,
+        "classes": 4706,
+        "fields": 13086,
+        "methods": 30614,
+        "name": "classes6.dex",
+        "sha256": "7062e73238b8411e55837483b121045a6ca6e3701bad9d437c4463a4415cdcaf",
+        "strings": 27138,
+        "version": "037"
+      }
+    ],
+    "entries": 1064,
+    "has_resources_arsc": true,
+    "manifest": {
+      "application": {
+        "allow_backup": true,
+        "debuggable": null,
+        "enabled": null,
+        "extract_native_libs": false,
+        "label": "@0x7f12001f",
+        "name": "com.pairip.application.Application",
+        "network_security_config": null,
+        "permission": null,
+        "test_only": null,
+        "uses_cleartext_traffic": null
+      },
+      "components": [
+        {
+          "authorities": null,
+          "enabled": null,
+          "exported": true,
+          "exported_attribute": true,
+          "intent_filters": [
+            {
+              "actions": [
+                "android.intent.action.MAIN"
+              ],
+              "categories": [
+                "android.intent.category.LAUNCHER"
+              ],
+              "data": []
+            },
+            {
+              "actions": [
+                "android.intent.action.VIEW"
+              ],
+              "categories": [
+                "android.intent.category.DEFAULT",
+                "android.intent.category.BROWSABLE"
+              ],
+              "data": [
+                "scheme=herdrmobile",
+                "scheme=exp+herdr-mobile"
+              ]
+            }
+          ],
+          "kind": "activity",
+          "name": "dev.herdr.mobile.MainActivity",
+          "permission": null,
+          "read_permission": null,
+          "write_permission": null
+        },
+        {
+          "authorities": "dev.herdr.mobile.fileprovider",
+          "enabled": null,
+          "exported": false,
+          "exported_attribute": false,
+          "intent_filters": [],
+          "kind": "provider",
+          "name": "com.reactnativecommunity.webview.RNCWebViewFileProvider",
+          "permission": null,
+          "read_permission": null,
+          "write_permission": null
+        },
+        {
+          "authorities": "dev.herdr.mobile.FileSystemFileProvider",
+          "enabled": null,
+          "exported": false,
+          "exported_attribute": false,
+          "intent_filters": [],
+          "kind": "provider",
+          "name": "expo.modules.filesystem.FileSystemFileProvider",
+          "permission": null,
+          "read_permission": null,
+          "write_permission": null
+        },
+        {
+          "authorities": "dev.herdr.mobile.ClipboardFileProvider",
+          "enabled": null,
+          "exported": false,
+          "exported_attribute": false,
+          "intent_filters": [],
+          "kind": "provider",
+          "name": "expo.modules.clipboard.ClipboardFileProvider",
+          "permission": null,
+          "read_permission": null,
+          "write_permission": null
+        },
+        {
+          "authorities": null,
+          "enabled": false,
+          "exported": false,
+          "exported_attribute": false,
+          "intent_filters": [
+            {
+              "actions": [
+                "com.google.android.gms.metadata.MODULE_DEPENDENCIES"
+              ],
+              "categories": [],
+              "data": []
+            }
+          ],
+          "kind": "service",
+          "name": "com.google.android.gms.metadata.ModuleDependencies",
+          "permission": null,
+          "read_permission": null,
+          "write_permission": null
+        },
+        {
+          "authorities": null,
+          "enabled": null,
+          "exported": false,
+          "exported_attribute": false,
+          "intent_filters": [],
+          "kind": "activity",
+          "name": "com.canhub.cropper.CropImageActivity",
+          "permission": null,
+          "read_permission": null,
+          "write_permission": null
+        },
+        {
+          "authorities": null,
+          "enabled": null,
+          "exported": false,
+          "exported_attribute": false,
+          "intent_filters": [],
+          "kind": "activity",
+          "name": "expo.modules.imagepicker.ExpoCropImageActivity",
+          "permission": null,
+          "read_permission": null,
+          "write_permission": null
+        },
+        {
+          "authorities": "dev.herdr.mobile.ImagePickerFileProvider",
+          "enabled": null,
+          "exported": false,
+          "exported_attribute": false,
+          "intent_filters": [],
+          "kind": "provider",
+          "name": "expo.modules.imagepicker.fileprovider.ImagePickerFileProvider",
+          "permission": null,
+          "read_permission": null,
+          "write_permission": null
+        },
+        {
+          "authorities": null,
+          "enabled": null,
+          "exported": false,
+          "exported_attribute": false,
+          "intent_filters": [],
+          "kind": "service",
+          "name": "androidx.room.MultiInstanceInvalidationService",
+          "permission": null,
+          "read_permission": null,
+          "write_permission": null
+        },
+        {
+          "authorities": "dev.herdr.mobile.cropper.fileprovider",
+          "enabled": null,
+          "exported": false,
+          "exported_attribute": false,
+          "intent_filters": [],
+          "kind": "provider",
+          "name": "com.canhub.cropper.CropFileProvider",
+          "permission": null,
+          "read_permission": null,
+          "write_permission": null
+        },
+        {
+          "authorities": "dev.herdr.mobile.androidx-startup",
+          "enabled": null,
+          "exported": false,
+          "exported_attribute": false,
+          "intent_filters": [],
+          "kind": "provider",
+          "name": "androidx.startup.InitializationProvider",
+          "permission": null,
+          "read_permission": null,
+          "write_permission": null
+        },
+        {
+          "authorities": null,
+          "enabled": true,
+          "exported": true,
+          "exported_attribute": true,
+          "intent_filters": [
+            {
+              "actions": [
+                "androidx.profileinstaller.action.INSTALL_PROFILE"
+              ],
+              "categories": [],
+              "data": []
+            },
+            {
+              "actions": [
+                "androidx.profileinstaller.action.SKIP_FILE"
+              ],
+              "categories": [],
+              "data": []
+            },
+            {
+              "actions": [
+                "androidx.profileinstaller.action.SAVE_PROFILE"
+              ],
+              "categories": [],
+              "data": []
+            },
+            {
+              "actions": [
+                "androidx.profileinstaller.action.BENCHMARK_OPERATION"
+              ],
+              "categories": [],
+              "data": []
+            }
+          ],
+          "kind": "receiver",
+          "name": "androidx.profileinstaller.ProfileInstallReceiver",
+          "permission": "android.permission.DUMP",
+          "read_permission": null,
+          "write_permission": null
+        },
+        {
+          "authorities": null,
+          "enabled": null,
+          "exported": false,
+          "exported_attribute": false,
+          "intent_filters": [],
+          "kind": "activity",
+          "name": "com.pairip.licensecheck.LicenseActivity",
+          "permission": null,
+          "read_permission": null,
+          "write_permission": null
+        }
+      ],
+      "declared_permissions": [
+        {
+          "name": "dev.herdr.mobile.DYNAMIC_RECEIVER_NOT_EXPORTED_PERMISSION",
+          "protection_level": "0x2"
+        }
+      ],
+      "max_sdk": null,
+      "min_sdk": "24",
+      "package": "dev.herdr.mobile",
+      "target_sdk": "36",
+      "uses_features": [],
+      "uses_libraries": [
+        "androidx.window.extensions",
+        "androidx.window.sidecar"
+      ],
+      "uses_permissions": [
+        "android.permission.INTERNET",
+        "android.permission.READ_EXTERNAL_STORAGE",
+        "android.permission.RECORD_AUDIO",
+        "android.permission.SYSTEM_ALERT_WINDOW",
+        "android.permission.USE_BIOMETRIC",
+        "android.permission.USE_FINGERPRINT",
+        "android.permission.VIBRATE",
+        "android.permission.WRITE_EXTERNAL_STORAGE",
+        "android.permission.ACCESS_NETWORK_STATE",
+        "android.permission.CAMERA",
+        "dev.herdr.mobile.DYNAMIC_RECEIVER_NOT_EXPORTED_PERMISSION",
+        "com.android.vending.CHECK_LICENSE"
+      ],
+      "version_code": "11",
+      "version_name": "0.4.3"
+    },
+    "manifest_xml": null,
+    "max_sdk": null,
+    "min_sdk": "24",
+    "native_libraries": {},
+    "package": "dev.herdr.mobile",
+    "res_files": 800,
+    "signing": {
+      "schemes": [
+        "v2",
+        "v3"
+      ],
+      "signing_block": {
+        "entries": [
+          {
+            "id": "0x7109871a",
+            "name": "signature scheme v2",
+            "size": 2622
+          },
+          {
+            "id": "0x70e1c89f",
+            "name": "unknown",
+            "size": 24739
+          },
+          {
+            "id": "0xf05368c0",
+            "name": "signature scheme v3",
+            "size": 2646
+          },
+          {
+            "id": "0x6dff800d",
+            "name": "source stamp v2",
+            "size": 3057
+          },
+          {
+            "id": "0x2146444e",
+            "name": "store metadata",
+            "size": 3831
+          },
+          {
+            "id": "0x42726577",
+            "name": "verity padding",
+            "size": 3961
+          }
+        ],
+        "offset": 65589248,
+        "signers": [
+          {
+            "certificates": [
+              {
+                "bytes": 1420,
+                "issuer": "C=US, ST=California, L=Mountain View, O=Google Inc., OU=Android, CN=Android",
+                "not_after": "20560730165133Z",
+                "not_before": "260730165133Z",
+                "notes": [],
+                "public_key_algorithm": "rsaEncryption",
+                "serial": "3791931c735702940596964e8a9b32ee194c144c",
+                "sha256": "4b1c461eb1fff9498e955ba7da9d41f394920eafa2cc9aaa78577cd126eae894",
+                "signature_algorithm": "sha256WithRSAEncryption",
+                "subject": "C=US, ST=California, L=Mountain View, O=Google Inc., OU=Android, CN=Android",
+                "version": 3
+              }
+            ],
+            "digests": [
+              {
+                "algorithm": "0x0104",
+                "algorithm_name": "RSASSA-PKCS1-v1_5 with SHA2-512",
+                "digest": "2038d8ba8dbfebb4cee1c3c52e51a1a363097d6dc5eef78a8f2933439f6591d9d69681b5d938248ff1278fd94c510ecc30f6173709864977695d99631a5d6b1f"
+              }
+            ],
+            "max_sdk": null,
+            "min_sdk": null,
+            "public_key_bytes": 550,
+            "scheme": "v2",
+            "signature_algorithms": [
+              "RSASSA-PKCS1-v1_5 with SHA2-512 (0x0104)"
+            ],
+            "verification": {
+              "algorithm": "RSASSA-PKCS1-v1_5 with SHA2-512",
+              "certificate_sha256": "4b1c461eb1fff9498e955ba7da9d41f394920eafa2cc9aaa78577cd126eae894",
+              "digest_matches": true,
+              "max_sdk": null,
+              "min_sdk": null,
+              "notes": [
+                "the APK signer has incomplete required fields"
+              ],
+              "public_key_matches_certificate": true,
+              "scheme": "v2",
+              "signature_valid": {
+                "status": "valid"
+              },
+              "verified": false
+            }
+          },
+          {
+            "certificates": [
+              {
+                "bytes": 1420,
+                "issuer": "C=US, ST=California, L=Mountain View, O=Google Inc., OU=Android, CN=Android",
+                "not_after": "20560730165133Z",
+                "not_before": "260730165133Z",
+                "notes": [],
+                "public_key_algorithm": "rsaEncryption",
+                "serial": "3791931c735702940596964e8a9b32ee194c144c",
+                "sha256": "4b1c461eb1fff9498e955ba7da9d41f394920eafa2cc9aaa78577cd126eae894",
+                "signature_algorithm": "sha256WithRSAEncryption",
+                "subject": "C=US, ST=California, L=Mountain View, O=Google Inc., OU=Android, CN=Android",
+                "version": 3
+              }
+            ],
+            "digests": [
+              {
+                "algorithm": "0x0104",
+                "algorithm_name": "RSASSA-PKCS1-v1_5 with SHA2-512",
+                "digest": "2038d8ba8dbfebb4cee1c3c52e51a1a363097d6dc5eef78a8f2933439f6591d9d69681b5d938248ff1278fd94c510ecc30f6173709864977695d99631a5d6b1f"
+              }
+            ],
+            "max_sdk": 2147483647,
+            "min_sdk": 24,
+            "public_key_bytes": 550,
+            "scheme": "v3",
+            "signature_algorithms": [
+              "RSASSA-PKCS1-v1_5 with SHA2-512 (0x0104)"
+            ],
+            "verification": {
+              "algorithm": "RSASSA-PKCS1-v1_5 with SHA2-512",
+              "certificate_sha256": "4b1c461eb1fff9498e955ba7da9d41f394920eafa2cc9aaa78577cd126eae894",
+              "digest_matches": true,
+              "max_sdk": 2147483647,
+              "min_sdk": 24,
+              "notes": [],
+              "public_key_matches_certificate": true,
+              "scheme": "v3",
+              "signature_valid": {
+                "status": "valid"
+              },
+              "verified": true
+            }
+          }
+        ],
+        "size": 40952
+      },
+      "v1": []
+    },
+    "target_sdk": "36",
+    "version_code": "11",
+    "version_name": "0.4.3",
+    "warnings": []
+  },
+  "summary": "dev.herdr.mobile (dev.herdr.mobile.apk, version 0.4.3, SDK 24–36): 12 permissions, 13 components (2 exported), 6 DEX file(s), native code for no ABI; signed with scheme v2, v3 (cryptographically VERIFIED).",
+  "confidence": "observed",
+  "authority": "original-files",
+  "environment": {
+    "clean_room": false,
+    "engine": "builtin",
+    "engine_version": "0.6.1",
+    "host": "windows-x86_64"
+  },
+  "limitations": [
+    {
+      "code": "verification_scope",
+      "message": "Signatures ARE verified cryptographically here (v2/v3 signature over the signed data plus a recomputed APK content digest; v1 PKCS#7 over the .SF plus MANIFEST.MF per-file digests). NOT checked: certificate revocation, v3 key-rotation lineage/proof-of-rotation, rollback protection, source-stamp, and whether the signing certificate is one you trust (the certificate SHA-256 fingerprint is reported so you can compare it yourself)."
+    }
+  ],
+  "coverage": {
+    "status": "complete"
+  },
+  "locations": [
+    {
+      "kind": "path",
+      "value": "C:\\Users\\pmpks\\AppData\\Local\\Temp\\craft-anything-extract-9fb2fe1d1504c9ec\\dev.herdr.mobile.apk"
+    }
+  ],
+  "links": []
+}

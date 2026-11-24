@@ -1,0 +1,22 @@
+[
+  {
+    "path": "/login",
+    "slug": "login",
+    "url": "https://github.com/login"
+  },
+  {
+    "path": "/platform",
+    "slug": "platform",
+    "url": "https://github.com/platform"
+  },
+  {
+    "path": "/features/copilot",
+    "slug": "features-copilot",
+    "url": "https://github.com/features/copilot"
+  },
+  {
+    "path": "/features/actions",
+    "slug": "features-actions",
+    "url": "https://github.com/features/actions"
+  }
+]

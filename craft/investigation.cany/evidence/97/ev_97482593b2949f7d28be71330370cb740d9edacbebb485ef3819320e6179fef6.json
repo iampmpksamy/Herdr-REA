@@ -1,0 +1,257 @@
+{
+  "id": "ev_97482593b2949f7d28be71330370cb740d9edacbebb485ef3819320e6179fef6",
+  "subject": {
+    "kind": "website",
+    "name": "http://127.0.0.1:52842/platform"
+  },
+  "operation": "web_site_capture",
+  "params": {
+    "include_html": false,
+    "max_height": 12000,
+    "noise_pass": false,
+    "visitor_view": false,
+    "widths": [
+      1440,
+      768,
+      390
+    ]
+  },
+  "result": {
+    "counts": {
+      "forms": 0,
+      "headings": 4,
+      "images": 4,
+      "links": 7,
+      "outline": 24
+    },
+    "design": {
+      "backgrounds": [
+        {
+          "count": 2,
+          "value": "#22252b"
+        },
+        {
+          "count": 1,
+          "value": "#0e0f12"
+        },
+        {
+          "count": 1,
+          "value": "#17191d"
+        },
+        {
+          "count": 1,
+          "value": "#26a69a"
+        }
+      ],
+      "css_variables": {
+        "--accent": "#26a69a",
+        "--bg": "#0e0f12",
+        "--border": "#2a2d33",
+        "--card": "#17191d",
+        "--dim": "#8b909a",
+        "--fg": "#d2d4d9"
+      },
+      "font_faces": [],
+      "font_sizes": [
+        {
+          "count": 13,
+          "value": "15px"
+        },
+        {
+          "count": 4,
+          "value": "14px"
+        },
+        {
+          "count": 3,
+          "value": "13px"
+        },
+        {
+          "count": 3,
+          "value": "18px"
+        },
+        {
+          "count": 1,
+          "value": "26px"
+        }
+      ],
+      "font_weights": [
+        {
+          "count": 19,
+          "value": "400"
+        },
+        {
+          "count": 4,
+          "value": "700"
+        },
+        {
+          "count": 1,
+          "value": "600"
+        }
+      ],
+      "fonts": [
+        {
+          "count": 22,
+          "value": "\"Segoe UI\", system-ui, sans-serif"
+        },
+        {
+          "count": 2,
+          "value": "monospace"
+        }
+      ],
+      "max_widths": [
+        {
+          "count": 3,
+          "value": "980px"
+        }
+      ],
+      "radii": [
+        {
+          "count": 4,
+          "value": "8px"
+        },
+        {
+          "count": 2,
+          "value": "10px"
+        },
+        {
+          "count": 2,
+          "value": "4px"
+        }
+      ],
+      "shadows": [],
+      "spacing": [
+        {
+          "count": 10,
+          "value": "15px"
+        },
+        {
+          "count": 7,
+          "value": "20px"
+        },
+        {
+          "count": 6,
+          "value": "16px"
+        },
+        {
+          "count": 6,
+          "value": "10px"
+        },
+        {
+          "count": 5,
+          "value": "32px"
+        },
+        {
+          "count": 5,
+          "value": "14px"
+        },
+        {
+          "count": 4,
+          "value": "18px"
+        },
+        {
+          "count": 4,
+          "value": "1px"
+        },
+        {
+          "count": 4,
+          "value": "5px"
+        },
+        {
+          "count": 2,
+          "value": "9px"
+        },
+        {
+          "count": 1,
+          "value": "64px"
+        }
+      ],
+      "text_colors": [
+        {
+          "count": 12,
+          "value": "#d2d4d9"
+        },
+        {
+          "count": 6,
+          "value": "#26a69a"
+        },
+        {
+          "count": 5,
+          "value": "#8b909a"
+        },
+        {
+          "count": 1,
+          "value": "#04110f"
+        }
+      ]
+    },
+    "files": [
+      "README.md",
+      "capture.json"
+    ],
+    "html_bytes": 0,
+    "output_directory": "C:\\Web Scraping\\Herdr-REA\\checks\\round-20\\routes/platform",
+    "screenshots": [
+      {
+        "css_width": 1440,
+        "cut": false,
+        "file": "screenshot-1440.png",
+        "height": 1088,
+        "sha256": "b9c9aebfee89fdc71bced03e1b39cf62a682701609db7e2a2e2d921fa97e63ae",
+        "width": 1440
+      },
+      {
+        "css_width": 768,
+        "cut": false,
+        "file": "screenshot-768.png",
+        "height": 1413,
+        "sha256": "d29f7befd7e5fcfb10608eea53364948cd2e2fbee58f46e5f36ddc8cd7570fb3",
+        "width": 768
+      },
+      {
+        "css_width": 390,
+        "cut": false,
+        "file": "screenshot-390.png",
+        "height": 1898,
+        "sha256": "b1506ffab2e64462e4a72a305e7664fe6832cb23e98ac6878e30167de18f17f8",
+        "width": 390
+      }
+    ],
+    "title": "Herdr REA for Windows — release",
+    "url": "http://127.0.0.1:52842/platform"
+  },
+  "summary": "Captured http://127.0.0.1:52842/platform: 3 screenshot(s), 24 outline items, 4 headings, 4 images, 7 links, 0 forms → C:\\Web Scraping\\Herdr-REA\\checks\\round-20\\routes/platform.",
+  "confidence": "observed",
+  "authority": "our-run",
+  "environment": {
+    "clean_room": false,
+    "engine": "cdp",
+    "engine_version": "1.3",
+    "host": "windows-x86_64"
+  },
+  "limitations": [
+    {
+      "code": "one_state",
+      "message": "One state of the page: menus, dialogs and content behind interactions are not opened."
+    },
+    {
+      "code": "cross_origin_css",
+      "message": "CSS custom properties and breakpoints from cross-origin stylesheets can't be read."
+    }
+  ],
+  "coverage": {
+    "status": "complete",
+    "examined": 3,
+    "total": 3
+  },
+  "locations": [
+    {
+      "kind": "url",
+      "value": "http://127.0.0.1:52842/platform"
+    },
+    {
+      "kind": "path",
+      "value": "C:\\Web Scraping\\Herdr-REA\\checks\\round-20\\routes/platform"
+    }
+  ],
+  "links": []
+}

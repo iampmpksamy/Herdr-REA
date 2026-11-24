@@ -1,0 +1,59 @@
+{
+  "revision": 7,
+  "brief": {
+    "question": "Build Herdr REA: a standalone Windows x64 desktop app recreating the Herdr terminal/coding-agent workspace (spaces, tabs, split panes, real terminals via herdr-core, SSH machines, agent launcher, Files/Changes panels, persistence), with tests, packaging and evidence docs.",
+    "purpose": "The person is developing a distinct product (Herdr REA) from Apache-2.0 Herdr sources; Milestone 01 is a real, installable Windows app.",
+    "targets": [
+      "C:\\Web Scraping\\Herdr-REA\\reference",
+      "https://github.com/herdrdev/herdr-app",
+      "https://github.com/herdrdev/herdr-core",
+      "C:\\Users\\pmpks\\AppData\\Local\\Programs\\herdr-core\\herdr-core.exe"
+    ],
+    "constraints": [
+      "Reference folder read-only (clones into reference/Git-Repo-Clone allowed by the person)",
+      "Never touch the person's installed official Herdr app/core: separate home and HC_SESSION",
+      "No remote installs, pushes or system-level installs without approval",
+      "No fabricated terminals, agents, SSH or git state",
+      "The Craft Anything capture (GitHub web page) does not match the request; the request wins"
+    ],
+    "done_when": "The Windows app builds, runs standalone, passes functional tests (terminal, tabs/splits, persistence, files, changes, agents), is packaged with an installer or the packaging block is reported, and docs record evidence and limits."
+  },
+  "plan": [],
+  "hypotheses": [],
+  "findings": [
+    {
+      "id": "fnd_1",
+      "statement": "Herdr REA (built from herdr-app e7c0296 with Herdr REA identity changes) matches the reference Windows app at 99.6% layout / 98.0% perceptual similarity for the remote-space state and 99.6% / 98.2% for the command palette at 1919x1009.",
+      "evidence_ids": [
+        "ev_d7fc736edced570ea7e28a90d201f1ca581e245b277775f333fb12efb1e41f4a",
+        "ev_da04dd7c5cdde1b2eca843bb39da8a1efd79cbc06f5efaabffb224699e1797ae",
+        "ev_d7f877289d942a1bba4d8cd5754bb8ca1d7bf0d217e9d52287311cbbe8e24a1b"
+      ],
+      "confidence": "derived"
+    },
+    {
+      "id": "fnd_2",
+      "statement": "Herdr REA 0.2.0 (Milestone 02) recalculated native parity vs the person's reference screenshots: remote space 99.5% layout / 97.5% perceptual, command palette 99.3% / 97.7%, Files panel 97.8% / 91.1%, Changes panel 95.9% / 86.6% (differences are the new M02 controls). The automatic GitHub-page web comparison (16%) does not apply to this desktop app.",
+      "evidence_ids": [
+        "ev_b25b3d88edeed888b6bcaa28e5930e5b23630f1e2a856a6836d8b9c8834796d6",
+        "ev_b8872962687f70238e2f43c5f3f44f02f3e7bca51666cd7fa675c347f3509114",
+        "ev_23809bcb5daa0002620ffd83e289c006d3c2425ceb6794d268fd3d58dca30b14",
+        "ev_44524981689c2cbd0500f7d59f41641c23c8290aafb9aa9a159a3e6465488db4"
+      ],
+      "confidence": "derived"
+    },
+    {
+      "id": "fnd_3",
+      "statement": "The reference Android app dev.herdr.mobile 0.4.3 (SDK 24–36, v2+v3 signature verified) is a React Native/Expo app with 12 requested permissions (incl. INTERNET, CAMERA, RECORD_AUDIO, USE_BIOMETRIC, SYSTEM_ALERT_WINDOW, CHECK_LICENSE), 13 components (2 exported: MainActivity with herdrmobile:// deep links, and the AndroidX profile installer), PairIP license check, and its own SSH module dev.herdr.ssh (ExpoHerdrSshModule, SshConnectionConfig, SshEndpoint, ActiveConnection, PinningVerifier, MinisignVerifier, installUnixBridge/installWindowsBridge).",
+      "evidence_ids": [
+        "ev_a1651469bedde809e06a4356683a44729f567b1ea02eb82e68ab6a644f81b126",
+        "ev_7ce867e9766bb0c61900f5ea63bc5aff8fc0033029b018b3d66e904491b0a44f",
+        "ev_c6e01a9644bf7a4d8a54dac66a5c1c6c09139964670df0e2643774e8b96df4ab",
+        "ev_929243a527d51e4a3cee2cddd3277b80b35b882ca7ed5ac06da4f07cfd8db43c"
+      ],
+      "confidence": "observed"
+    }
+  ],
+  "handoff": "M03 done locally (0.3.0). app/ git: branch feature/m03-ssh-multi-machine = 5492c47 (M03) on 3d0c00c (CI) on e3fe533 (main, redacted M01+M02) on eefc943 (upstream). NOTHING pushed (publish approval refuses git push); backup/m02-unsanitized-local must never be pushed. New: writeTextFile(...,{on}) -> src/mods.rs write_remote (read+compare, then `hc file write --on` via stdin); editor saves remote files; files/ops.js REMOTE sh script (confined, never overwrite, delete -> ~/.local/share/Trash); Settings Machines Diagnose (DIAG_SCRIPT), Updates Check GitHub (iampmpksamy/Herdr-REA releases; repo public, no releases); quiet_print for --help/--version. Tests 493/5 known upstream/1. dist: HerdrREA-0.3.0-x64.msi 16e5ccd8..., zip 2803cac3..., exe 05eae64f...; installed copy upgraded 0.2.0->0.3.0. Docs: 22 M03 docs + docs/android/ (7). Evidence local only docs/evidence/m03 (gitignored). Traps: test window's focused space may be REMOTE (shared layout doc with official Herdr) - create a local space first (`do space.new '{\\\"machine\\\":\\\"\\\",...}'`); `herdr-app check` writes gpui-kit.d.ts/jsconfig.json into defaults (delete before build); PowerShell `$v = herdr-rea --version` captures nothing (GUI subsystem) - pipe it; deletion outside project (remote /tmp fixtures) is refused - 3 fixture dirs /tmp/herdr-rea-m03-* remain on the test server; Craft rebuild_check compares the GitHub page = NOT_APPLICABLE. Blocked on the person: push/PR/release/Project/Wiki, uninstall, DPI, reboot, Android dynamic, live reconnect host, signing.",
+  "updated": "2026-11-24T07:04:10Z"
+}

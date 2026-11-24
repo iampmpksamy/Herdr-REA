@@ -1,0 +1,46 @@
+{
+  "states": [
+    {
+      "changed": [
+        "expanded"
+      ],
+      "file": "state-1.png",
+      "index": 0,
+      "kind": "menu",
+      "label": "Products",
+      "sha256": "9ee7cdbeee79e2065fa1fa62dc38e03e57feeec863d95c312f50f13ccc54802a"
+    },
+    {
+      "changed": [
+        "expanded"
+      ],
+      "file": "state-2.png",
+      "index": 1,
+      "kind": "menu",
+      "label": "Developers",
+      "sha256": "25b9042559bbc7b5c2b70272d3579a2b3bf22037d107833b1f728bfcfa12ab6d"
+    },
+    {
+      "changed": [
+        "expanded"
+      ],
+      "file": "state-3.png",
+      "index": 2,
+      "kind": "menu",
+      "label": "Businesses",
+      "sha256": "bd6d300f4a4fb0d72897e63aa8b24776b7209ea6865cc5fc83ff4a84757985eb"
+    },
+    {
+      "changed": [
+        "expanded"
+      ],
+      "file": "state-4.png",
+      "index": 3,
+      "kind": "menu",
+      "label": "Resources",
+      "sha256": "47fb3c5dd4edf3859d83bb24382f3d628b585fa2050e44383be35d754d1397bc"
+    }
+  ],
+  "url": "https://github.com/herdrdev/herdr-app",
+  "width": 1440
+}

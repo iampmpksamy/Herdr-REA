@@ -1,0 +1,45 @@
+{
+  "id": "ev_5a231cb1d722f6487e7c4164c40606e7f8e25e3c746979f42b41a7a3ee715157",
+  "subject": {
+    "kind": "website",
+    "name": "http://127.0.0.1:54434/"
+  },
+  "operation": "web_page_states_capture",
+  "params": {
+    "max_states": 8,
+    "width": 1440
+  },
+  "result": {
+    "folder": "C:\\Web Scraping\\Herdr-REA\\checks\\round-5\\states",
+    "found": 0,
+    "states": [],
+    "url": "http://127.0.0.1:54434/"
+  },
+  "summary": "http://127.0.0.1:54434/ has no menus, pop-ups, tabs or collapsed sections to open.",
+  "confidence": "observed",
+  "authority": "our-run",
+  "environment": {
+    "clean_room": false,
+    "engine": "cdp",
+    "engine_version": "1.3",
+    "host": "windows-x86_64"
+  },
+  "limitations": [
+    {
+      "code": "first_controls",
+      "message": "Only the first controls found are opened, one at a time; menus inside menus and hover-only menus are not."
+    }
+  ],
+  "coverage": {
+    "status": "complete",
+    "examined": 0,
+    "total": 0
+  },
+  "locations": [
+    {
+      "kind": "url",
+      "value": "http://127.0.0.1:54434/"
+    }
+  ],
+  "links": []
+}

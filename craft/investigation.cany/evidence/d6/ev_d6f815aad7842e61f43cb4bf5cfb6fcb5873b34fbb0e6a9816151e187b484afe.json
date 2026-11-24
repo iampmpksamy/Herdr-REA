@@ -1,0 +1,49 @@
+{
+  "id": "ev_d6f815aad7842e61f43cb4bf5cfb6fcb5873b34fbb0e6a9816151e187b484afe",
+  "subject": {
+    "kind": "apk",
+    "sha256": "45e369def3a32aa26c4fc4dcbbbd5c056c6c6e378ac36aefd41f2e7278ce8c74",
+    "name": "Herdr Mobile_0.4.3.xapk"
+  },
+  "operation": "core_archive_extract",
+  "params": {
+    "max_bytes": 4294967296,
+    "max_files": 100000,
+    "path": "C:\\Web Scraping\\Herdr-REA\\reference\\Android APK\\Herdr Mobile_0.4.3.xapk"
+  },
+  "result": {
+    "bytes_written": 88204179,
+    "contradictions": [],
+    "files_written": 6,
+    "output_directory": "C:\\Users\\pmpks\\AppData\\Local\\Temp\\craft-anything-extract-9fb2fe1d1504c9ec",
+    "skipped": []
+  },
+  "summary": "Extracted 6 files (88204179 bytes) from Herdr Mobile_0.4.3.xapk into C:\\Users\\pmpks\\AppData\\Local\\Temp\\craft-anything-extract-9fb2fe1d1504c9ec.",
+  "confidence": "observed",
+  "authority": "original-files",
+  "environment": {
+    "clean_room": false,
+    "engine": "builtin",
+    "engine_version": "0.6.1",
+    "host": "windows-x86_64"
+  },
+  "limitations": [
+    {
+      "code": "nested_not_extracted",
+      "message": "Archives inside the archive are written as files, not unpacked; run core_archive_extract on them."
+    }
+  ],
+  "coverage": {
+    "status": "complete",
+    "examined": 6,
+    "total": 6
+  },
+  "locations": [
+    {
+      "kind": "path",
+      "value": "C:\\Users\\pmpks\\AppData\\Local\\Temp\\craft-anything-extract-9fb2fe1d1504c9ec",
+      "label": "output folder"
+    }
+  ],
+  "links": []
+}

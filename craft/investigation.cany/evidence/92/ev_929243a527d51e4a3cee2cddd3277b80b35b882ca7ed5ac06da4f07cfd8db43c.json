@@ -1,0 +1,297 @@
+{
+  "id": "ev_929243a527d51e4a3cee2cddd3277b80b35b882ca7ed5ac06da4f07cfd8db43c",
+  "subject": {
+    "kind": "apk",
+    "sha256": "6ea7fe5b3073cb54d11288e4d888f20349375f8690d297f2322a19fdc7c881ab",
+    "name": "dev.herdr.mobile.apk"
+  },
+  "operation": "core_evidence_browse",
+  "params": {
+    "show": {
+      "fields": [
+        "name"
+      ],
+      "kind": "rows",
+      "limit": 79,
+      "list": "classes"
+    },
+    "source": {
+      "evidence_id": "ev_7cecdaa3035b53a2e435c93459446b16a7c3f73995e2a4f9f23fbc6c66164251",
+      "kind": "saved"
+    }
+  },
+  "result": {
+    "coverage": {
+      "at_end": true,
+      "examined": 79,
+      "next_offset": null,
+      "status": "page",
+      "total": 79
+    },
+    "from_evidence": "ev_7cecdaa3035b53a2e435c93459446b16a7c3f73995e2a4f9f23fbc6c66164251",
+    "from_tool": "android_classes_find",
+    "shown": {
+      "items": [
+        {
+          "name": "dev.herdr.mobile.BuildConfig"
+        },
+        {
+          "name": "dev.herdr.mobile.MainActivity"
+        },
+        {
+          "name": "dev.herdr.mobile.MainActivity$createReactActivityDelegate$1"
+        },
+        {
+          "name": "dev.herdr.mobile.MainApplication"
+        },
+        {
+          "name": "dev.herdr.mobile.MainApplication$$ExternalSyntheticLambda0"
+        },
+        {
+          "name": "dev.herdr.mobile.R"
+        },
+        {
+          "name": "dev.herdr.mobile.R$color"
+        },
+        {
+          "name": "dev.herdr.mobile.R$drawable"
+        },
+        {
+          "name": "dev.herdr.mobile.R$integer"
+        },
+        {
+          "name": "dev.herdr.mobile.R$mipmap"
+        },
+        {
+          "name": "dev.herdr.mobile.R$raw"
+        },
+        {
+          "name": "dev.herdr.mobile.R$string"
+        },
+        {
+          "name": "dev.herdr.mobile.R$style"
+        },
+        {
+          "name": "dev.herdr.ssh.ActiveConnection"
+        },
+        {
+          "name": "dev.herdr.ssh.BuildConfig"
+        },
+        {
+          "name": "dev.herdr.ssh.ExpoHerdrSshModule"
+        },
+        {
+          "name": "dev.herdr.ssh.ExpoHerdrSshModule$$ExternalSyntheticLambda0"
+        },
+        {
+          "name": "dev.herdr.ssh.ExpoHerdrSshModule$$ExternalSyntheticLambda1"
+        },
+        {
+          "name": "dev.herdr.ssh.ExpoHerdrSshModule$$ExternalSyntheticLambda2"
+        },
+        {
+          "name": "dev.herdr.ssh.ExpoHerdrSshModule$collectProbeOutput$1"
+        },
+        {
+          "name": "dev.herdr.ssh.ExpoHerdrSshModule$commandOutput$2"
+        },
+        {
+          "name": "dev.herdr.ssh.ExpoHerdrSshModule$commandOutput$2$outputReader$1"
+        },
+        {
+          "name": "dev.herdr.ssh.ExpoHerdrSshModule$definition$1$1$1"
+        },
+        {
+          "name": "dev.herdr.ssh.ExpoHerdrSshModule$definition$1$10$1"
+        },
+        {
+          "name": "dev.herdr.ssh.ExpoHerdrSshModule$definition$1$10$1$expected$1"
+        },
+        {
+          "name": "dev.herdr.ssh.ExpoHerdrSshModule$definition$1$11$1"
+        },
+        {
+          "name": "dev.herdr.ssh.ExpoHerdrSshModule$definition$1$12$1"
+        },
+        {
+          "name": "dev.herdr.ssh.ExpoHerdrSshModule$definition$1$12$1$checksum$1"
+        },
+        {
+          "name": "dev.herdr.ssh.ExpoHerdrSshModule$definition$1$13$1"
+        },
+        {
+          "name": "dev.herdr.ssh.ExpoHerdrSshModule$definition$1$2$1"
+        },
+        {
+          "name": "dev.herdr.ssh.ExpoHerdrSshModule$definition$1$3$1"
+        },
+        {
+          "name": "dev.herdr.ssh.ExpoHerdrSshModule$definition$1$3$1$3"
+        },
+        {
+          "name": "dev.herdr.ssh.ExpoHerdrSshModule$definition$1$3$1$4"
+        },
+        {
+          "name": "dev.herdr.ssh.ExpoHerdrSshModule$definition$1$5$1"
+        },
+        {
+          "name": "dev.herdr.ssh.ExpoHerdrSshModule$definition$1$6$1"
+        },
+        {
+          "name": "dev.herdr.ssh.ExpoHerdrSshModule$definition$1$7$1"
+        },
+        {
+          "name": "dev.herdr.ssh.ExpoHerdrSshModule$definition$1$8$1"
+        },
+        {
+          "name": "dev.herdr.ssh.ExpoHerdrSshModule$definition$1$9$1"
+        },
+        {
+          "name": "dev.herdr.ssh.ExpoHerdrSshModule$definition$lambda$14$$inlined$AsyncFunction$1"
+        },
+        {
+          "name": "dev.herdr.ssh.ExpoHerdrSshModule$definition$lambda$14$$inlined$AsyncFunction$2"
+        },
+        {
+          "name": "dev.herdr.ssh.ExpoHerdrSshModule$definition$lambda$14$$inlined$AsyncFunction$3"
+        },
+        {
+          "name": "dev.herdr.ssh.ExpoHerdrSshModule$definition$lambda$14$$inlined$Coroutine$1"
+        },
+        {
+          "name": "dev.herdr.ssh.ExpoHerdrSshModule$definition$lambda$14$$inlined$Coroutine$10"
+        },
+        {
+          "name": "dev.herdr.ssh.ExpoHerdrSshModule$definition$lambda$14$$inlined$Coroutine$11"
+        },
+        {
+          "name": "dev.herdr.ssh.ExpoHerdrSshModule$definition$lambda$14$$inlined$Coroutine$12"
+        },
+        {
+          "name": "dev.herdr.ssh.ExpoHerdrSshModule$definition$lambda$14$$inlined$Coroutine$13"
+        },
+        {
+          "name": "dev.herdr.ssh.ExpoHerdrSshModule$definition$lambda$14$$inlined$Coroutine$14"
+        },
+        {
+          "name": "dev.herdr.ssh.ExpoHerdrSshModule$definition$lambda$14$$inlined$Coroutine$15"
+        },
+        {
+          "name": "dev.herdr.ssh.ExpoHerdrSshModule$definition$lambda$14$$inlined$Coroutine$16"
+        },
+        {
+          "name": "dev.herdr.ssh.ExpoHerdrSshModule$definition$lambda$14$$inlined$Coroutine$17"
+        },
+        {
+          "name": "dev.herdr.ssh.ExpoHerdrSshModule$definition$lambda$14$$inlined$Coroutine$18"
+        },
+        {
+          "name": "dev.herdr.ssh.ExpoHerdrSshModule$definition$lambda$14$$inlined$Coroutine$19"
+        },
+        {
+          "name": "dev.herdr.ssh.ExpoHerdrSshModule$definition$lambda$14$$inlined$Coroutine$2"
+        },
+        {
+          "name": "dev.herdr.ssh.ExpoHerdrSshModule$definition$lambda$14$$inlined$Coroutine$20"
+        },
+        {
+          "name": "dev.herdr.ssh.ExpoHerdrSshModule$definition$lambda$14$$inlined$Coroutine$21"
+        },
+        {
+          "name": "dev.herdr.ssh.ExpoHerdrSshModule$definition$lambda$14$$inlined$Coroutine$22"
+        },
+        {
+          "name": "dev.herdr.ssh.ExpoHerdrSshModule$definition$lambda$14$$inlined$Coroutine$23"
+        },
+        {
+          "name": "dev.herdr.ssh.ExpoHerdrSshModule$definition$lambda$14$$inlined$Coroutine$24"
+        },
+        {
+          "name": "dev.herdr.ssh.ExpoHerdrSshModule$definition$lambda$14$$inlined$Coroutine$25"
+        },
+        {
+          "name": "dev.herdr.ssh.ExpoHerdrSshModule$definition$lambda$14$$inlined$Coroutine$26"
+        },
+        {
+          "name": "dev.herdr.ssh.ExpoHerdrSshModule$definition$lambda$14$$inlined$Coroutine$27"
+        },
+        {
+          "name": "dev.herdr.ssh.ExpoHerdrSshModule$definition$lambda$14$$inlined$Coroutine$28"
+        },
+        {
+          "name": "dev.herdr.ssh.ExpoHerdrSshModule$definition$lambda$14$$inlined$Coroutine$29"
+        },
+        {
+          "name": "dev.herdr.ssh.ExpoHerdrSshModule$definition$lambda$14$$inlined$Coroutine$3"
+        },
+        {
+          "name": "dev.herdr.ssh.ExpoHerdrSshModule$definition$lambda$14$$inlined$Coroutine$4"
+        },
+        {
+          "name": "dev.herdr.ssh.ExpoHerdrSshModule$definition$lambda$14$$inlined$Coroutine$5"
+        },
+        {
+          "name": "dev.herdr.ssh.ExpoHerdrSshModule$definition$lambda$14$$inlined$Coroutine$6"
+        },
+        {
+          "name": "dev.herdr.ssh.ExpoHerdrSshModule$definition$lambda$14$$inlined$Coroutine$7"
+        },
+        {
+          "name": "dev.herdr.ssh.ExpoHerdrSshModule$definition$lambda$14$$inlined$Coroutine$8"
+        },
+        {
+          "name": "dev.herdr.ssh.ExpoHerdrSshModule$definition$lambda$14$$inlined$Coroutine$9"
+        },
+        {
+          "name": "dev.herdr.ssh.ExpoHerdrSshModule$execOrEmpty$1"
+        },
+        {
+          "name": "dev.herdr.ssh.ExpoHerdrSshModule$installUnixBridge$1"
+        },
+        {
+          "name": "dev.herdr.ssh.ExpoHerdrSshModule$installWindowsBridge$1"
+        },
+        {
+          "name": "dev.herdr.ssh.ExpoHerdrSshModuleKt"
+        },
+        {
+          "name": "dev.herdr.ssh.MinisignVerifier"
+        },
+        {
+          "name": "dev.herdr.ssh.PinningVerifier"
+        },
+        {
+          "name": "dev.herdr.ssh.R"
+        },
+        {
+          "name": "dev.herdr.ssh.SshConnectionConfig"
+        },
+        {
+          "name": "dev.herdr.ssh.SshEndpoint"
+        }
+      ],
+      "list": "classes",
+      "offset": 0,
+      "total": 79
+    }
+  },
+  "summary": "Part of android_classes_find evidence (page).",
+  "confidence": "observed",
+  "authority": "original-files",
+  "environment": {
+    "clean_room": false,
+    "engine": "builtin",
+    "engine_version": "0.6.1",
+    "host": "windows-x86_64"
+  },
+  "limitations": [],
+  "coverage": {
+    "status": "complete",
+    "examined": 79,
+    "total": 79
+  },
+  "locations": [],
+  "links": [
+    "ev_7cecdaa3035b53a2e435c93459446b16a7c3f73995e2a4f9f23fbc6c66164251"
+  ]
+}

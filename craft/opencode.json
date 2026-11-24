@@ -1,0 +1,13 @@
+{
+  "mcp": {
+    "servers": {
+      "craft-anything": {
+        "type": "local",
+        "command": [
+          "C:\\Program Files\\Craft Anything\\craft-anything-cli.exe",
+          "mcp"
+        ]
+      }
+    }
+  }
+}

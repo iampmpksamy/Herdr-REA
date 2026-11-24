@@ -1,0 +1,105 @@
+{
+  "id": "ev_211d8928d686f324a77eeb2c3f008c41aff3fc34bb5222dd66902c6c5de942d2",
+  "subject": {
+    "kind": "ui",
+    "name": "pid 39864"
+  },
+  "operation": "runtime_ui_read",
+  "params": {
+    "max_nodes": 80,
+    "pid": 39864,
+    "screenshot": false,
+    "window_id": null
+  },
+  "result": {
+    "nodes": [
+      {
+        "class": "Zed::Window",
+        "depth": 0,
+        "frame": {
+          "h": 1017,
+          "w": 1935,
+          "x": 753,
+          "y": 224
+        },
+        "role": "Window",
+        "title": "Herdr REA"
+      },
+      {
+        "depth": 1,
+        "frame": {
+          "h": 23,
+          "w": 1919,
+          "x": 761,
+          "y": 232
+        },
+        "identifier": "TitleBar",
+        "role": "TitleBar",
+        "title": "Herdr REA"
+      },
+      {
+        "depth": 2,
+        "frame": {
+          "h": 22,
+          "w": 22,
+          "x": 761,
+          "y": 232
+        },
+        "identifier": "SystemMenuBar",
+        "role": "MenuBar",
+        "title": "System Menu Bar"
+      },
+      {
+        "depth": 3,
+        "frame": {
+          "h": 22,
+          "w": 22,
+          "x": 761,
+          "y": 232
+        },
+        "identifier": "Item 1",
+        "role": "MenuItem",
+        "title": "System"
+      },
+      {
+        "depth": 2,
+        "identifier": "Minimize",
+        "role": "Button",
+        "title": "Minimize"
+      },
+      {
+        "depth": 2,
+        "identifier": "Maximize",
+        "role": "Button",
+        "title": "Maximize"
+      },
+      {
+        "depth": 2,
+        "identifier": "Close",
+        "role": "Button",
+        "title": "Close"
+      }
+    ],
+    "truncated": false,
+    "windows": 1
+  },
+  "summary": "Read 7 UI element(s) from pid 39864.",
+  "confidence": "observed",
+  "authority": "our-run",
+  "environment": {
+    "clean_room": false,
+    "engine": "ui-automation",
+    "host": "windows-x86_64"
+  },
+  "limitations": [
+    {
+      "code": "control_view",
+      "message": "UI Automation's control view: plain layout containers are left out, and an app that draws its own controls (many games) shows one pane."
+    }
+  ],
+  "coverage": {
+    "status": "unknown"
+  },
+  "locations": [],
+  "links": []
+}
