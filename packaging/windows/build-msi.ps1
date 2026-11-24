@@ -72,7 +72,7 @@ $manifest = [ordered]@{
     built_utc = (Get-Date).ToUniversalTime().ToString('o')
     rustc = (& rustc +1.95.0 --version); zig = (& $env:ZIG version 2>$null)
     upstream = [ordered]@{
-        'herdr-app' = 'e7c0296f8fab80d29901a3b065969fef8fa46d3e'
+        'herdr-app' = '2d1464e02ddad5484eaaf9a5b59b594e3930aeba'
         'ghostty (submodule)' = '291fd050b9e9c293c8adb6a140742649b7e42d3a'
         'herdr-core (source reference)' = '300a455b8cfa91f8f068b49bb9d78b94d3bd4f0e'
         'herdr (TUI reference)' = 'e8d7d9705a7a2c89cef4dd42079379f05685af87'

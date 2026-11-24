@@ -1,5 +1,15 @@
 # Herdr changelog
 
+## [0.5.0] - 2026-11-24
+
+### New
+- **Herdr REA tells you when a restart ended your programs.** After a reboot, signing out or herdr-core stopping, a terminal comes back with a fresh shell in its folder. Herdr REA now says which agent or program ended there and why ("Claude Code in my-app: herdr-core was stopped. A shell is open in the same folder; nothing was run again."), instead of leaving a quiet prompt that looks like it carried on. Each one is reported once.
+- Brings in the latest herdr-app changes for mods: editors can blur, set tab size and hard tabs, and switch soft wrap; markdown editors colour headings, lists, code, quotes and links; mods can use window-wide mouse moves and the mouse back/forward buttons; divider hover colours.
+
+### Fixed
+- Settings → Agents no longer says OpenCode failed its version check when it answered with its version.
+- `herdr-rea status`, `ls` and `do` no longer crash when the program reading their output stops early.
+
 ## [0.4.0] - 2026-11-24
 
 ### New
