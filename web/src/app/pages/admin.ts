@@ -1,4 +1,4 @@
-import { Component, OnInit, inject, signal } from '@angular/core';
+import { Component, OnDestroy, OnInit, inject, signal } from '@angular/core';
 import { FormsModule } from '@angular/forms';
 import { RouterLink } from '@angular/router';
 import { DatePipe } from '@angular/common';
@@ -47,9 +47,35 @@ interface SessionRow {
             <dt>Secure cookies</dt><dd>{{ i.cookie_secure ? 'yes (HTTPS)' : 'no — local testing only' }}</dd>
             <dt>Open terminal streams</dt><dd>{{ i.terminal_connections }}</dd>
           </dl>
-          <p class="dim">Machines are added on the gateway's computer with <span class="mono">hc machine add</span>; host keys are checked by OpenSSH and never skipped.</p>
+          <p class="dim">Machines are reached with the gateway computer's OpenSSH (its config, keys and known_hosts). Host keys are always checked and never accepted from here.</p>
         </section>
       }
+      <section>
+        <h2>Machines</h2>
+        <table>
+          <tr><th>Name</th><th>Reached as</th><th>State</th><th>Core</th><th></th></tr>
+          @for (m of machines(); track m.name) {
+            <tr>
+              <td>{{ m.name }}</td><td class="mono">{{ m.target }}</td>
+              <td [class.error]="m.state === 'unreachable' || m.state === 'needs_login'">{{ m.state ?? 'unknown' }}</td><td>{{ m.version ?? '' }}</td>
+              <td class="row"><button type="button" (click)="reconnect(m.name)">Reconnect</button>
+                <button class="danger" type="button" (click)="removeMachine(m.name)">Remove</button></td>
+            </tr>
+          } @empty { <tr><td colspan="5" class="dim">No other machines yet.</td></tr> }
+        </table>
+        <form (ngSubmit)="addMachine()">
+          <input name="target" [(ngModel)]="target" placeholder="ssh alias, user@host or user@host:port" aria-label="SSH target" />
+          <input name="mname" [(ngModel)]="machineName" placeholder="Name (optional)" aria-label="Machine name" />
+          <button type="submit" [disabled]="!target.trim() || adding()">{{ adding() ? 'Connecting…' : 'Add machine' }}</button>
+        </form>
+        @if (machineError()) {
+          <div class="error" role="alert">{{ machineError() }}</div>
+          @if (machineError().includes('Host key verification failed')) {
+            <p class="dim">The machine's SSH host key is not trusted yet, or it changed. Check the key's fingerprint with the machine's
+              owner, then connect once with <span class="mono">ssh</span> on the gateway's computer. Herdr REA never accepts a key for you.</p>
+          }
+        }
+      </section>
       <section>
         <h2>Signed-in browsers and devices</h2>
         <table>
@@ -83,7 +109,7 @@ interface SessionRow {
       }
     </div>`,
 })
-export class AdminPage implements OnInit {
+export class AdminPage implements OnInit, OnDestroy {
   protected api = inject(Api);
   protected info = signal<any>(null);
   protected sessions = signal<SessionRow[]>([]);
@@ -91,15 +117,35 @@ export class AdminPage implements OnInit {
   protected pwDone = signal('');
   protected current = '';
   protected next = '';
+  protected machines = signal<any[]>([]);
+  protected machineError = signal('');
+  protected adding = signal(false);
+  protected target = '';
+  protected machineName = '';
+
+  private poll?: ReturnType<typeof setInterval>;
 
   async ngOnInit() {
     await this.load();
+    // Machine states change on their own (connecting, reconnecting): follow them while shown.
+    this.poll = setInterval(async () => {
+      if (this.machines().some((m) => m.state !== 'connected')) {
+        try {
+          this.machines.set((await this.api.get('/machines')).machines ?? []);
+        } catch {}
+      }
+    }, 3000);
+  }
+
+  ngOnDestroy() {
+    clearInterval(this.poll);
   }
 
   async load() {
     try {
       this.info.set(await this.api.get('/admin/info'));
       this.sessions.set((await this.api.get('/sessions')).sessions);
+      this.machines.set((await this.api.get('/machines')).machines ?? []);
     } catch (e) {
       this.error.set((e as ApiError).message);
     }
@@ -108,6 +154,40 @@ export class AdminPage implements OnInit {
   async revoke(s: SessionRow) {
     if (!confirm('Sign out that browser? Its terminals keep running.')) return;
     await this.api.del(`/sessions/${s.id}`);
+    this.load();
+  }
+
+  async addMachine() {
+    this.adding.set(true);
+    this.machineError.set('');
+    try {
+      await this.api.post('/machines', { target: this.target.trim(), name: this.machineName.trim() || undefined });
+      this.target = this.machineName = '';
+    } catch (e) {
+      this.machineError.set((e as ApiError).message);
+    } finally {
+      this.adding.set(false);
+      this.load();
+    }
+  }
+
+  async reconnect(name: string) {
+    this.machineError.set('');
+    try {
+      await this.api.post(`/machines/${encodeURIComponent(name)}/connect`);
+    } catch (e) {
+      this.machineError.set((e as ApiError).message);
+    }
+    this.load();
+  }
+
+  async removeMachine(name: string) {
+    if (!confirm(`Remove ${name}? Its terminals keep running there.`)) return;
+    try {
+      await this.api.del(`/machines/${encodeURIComponent(name)}?confirm=remove`);
+    } catch (e) {
+      this.machineError.set((e as ApiError).message);
+    }
     this.load();
   }
 

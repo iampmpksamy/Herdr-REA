@@ -59,7 +59,9 @@ pub fn routes() -> Router<AppState> {
         .route("/sessions", get(sessions))
         .route("/sessions/{id}", delete(revoke))
         .route("/admin/info", get(admin_info))
-        .route("/machines", get(machines))
+        .route("/machines", get(machines).post(add_machine))
+        .route("/machines/{name}/connect", post(connect_machine))
+        .route("/machines/{name}", delete(remove_machine))
         .route("/terminals", get(terminals).post(start_terminal))
         .route("/terminals/{*address}", delete(kill_terminal))
         .route("/attach/{*address}", get(crate::ws::attach))
@@ -261,6 +263,58 @@ async fn machines(State(st): State<AppState>, headers: HeaderMap) -> R<Json<Valu
     let c = st.core.get().await.map_err(core_down)?;
     let list = c.call("machine.list", json!({}), Duration::from_secs(15)).await.map_err(internal)?;
     Ok(Json(json!({"local": {"name": null, "label": "This computer"}, "machines": list["machines"]})))
+}
+
+/// An ssh target as herdr-core takes it: `alias`, `user@host` or `user@host:port`. Never an
+/// option (`-o…`), a path, spaces or shell characters; OpenSSH still checks the host key.
+pub fn valid_target(t: &str) -> bool {
+    !t.is_empty() && t.len() <= 255 && !t.starts_with('-') && t.chars().all(|c| c.is_ascii_alphanumeric() || "._-@:[]".contains(c))
+}
+
+#[derive(Deserialize)]
+struct AddMachine {
+    target: String,
+    name: Option<String>,
+}
+
+/// Adds a machine through herdr-core (system OpenSSH, its config, keys and known_hosts). An
+/// unknown or changed host key is refused; the browser cannot accept a key.
+async fn add_machine(State(st): State<AppState>, headers: HeaderMap, Json(b): Json<AddMachine>) -> R<Json<Value>> {
+    change_guard(&st, &headers)?;
+    if !valid_target(&b.target) {
+        return Err(bad("Use an ssh alias, user@host or user@host:port"));
+    }
+    let name = b.name.filter(|n| !n.is_empty());
+    if name.as_deref().is_some_and(|n| !valid_name(n)) {
+        return Err(bad("Use letters, digits, - _ or . for the name"));
+    }
+    let c = st.core.get().await.map_err(core_down)?;
+    let r = c.call("machine.add", json!({"target": b.target, "name": name}), Duration::from_secs(60)).await.map_err(refused)?;
+    Ok(Json(json!({"machine": r})))
+}
+
+async fn connect_machine(State(st): State<AppState>, headers: HeaderMap, Path(name): Path<String>) -> R<Json<Value>> {
+    change_guard(&st, &headers)?;
+    if !valid_name(&name) {
+        return Err(bad("Unknown machine"));
+    }
+    let c = st.core.get().await.map_err(core_down)?;
+    let r = c.call("machine.connect", json!({"machine": name}), Duration::from_secs(60)).await.map_err(refused)?;
+    Ok(Json(json!({"result": r})))
+}
+
+/// Forgets a machine (its terminals keep running there). Needs `?confirm=remove`.
+async fn remove_machine(State(st): State<AppState>, headers: HeaderMap, Path(name): Path<String>, Query(q): Query<Confirm>) -> R<Json<Value>> {
+    change_guard(&st, &headers)?;
+    if !valid_name(&name) {
+        return Err(bad("Unknown machine"));
+    }
+    if q.confirm.as_deref() != Some("remove") {
+        return Err(bad("Removing a machine needs ?confirm=remove"));
+    }
+    let c = st.core.get().await.map_err(core_down)?;
+    c.call("machine.rm", json!({"machine": name}), Duration::from_secs(30)).await.map_err(refused)?;
+    Ok(Json(json!({"removed": name})))
 }
 
 async fn terminals(State(st): State<AppState>, headers: HeaderMap) -> R<Json<Value>> {
@@ -516,6 +570,16 @@ mod tests {
         }
         for bad in ["", "-t1", "../t1", "t1/..", "a//b", "t1;rm", "t 1"] {
             assert!(!valid_address(bad), "{bad}");
+        }
+    }
+
+    #[test]
+    fn ssh_targets_cannot_be_options_or_shell() {
+        for ok in ["vps", "rea@127.0.0.1:2222", "box-1.lan", "u@[::1]:22"] {
+            assert!(valid_target(ok), "{ok}");
+        }
+        for bad in ["-oProxyCommand=sh", "a b", "a;b", "$(x)", "a|b", "/path", ""] {
+            assert!(!valid_target(bad), "{bad}");
         }
     }
 
