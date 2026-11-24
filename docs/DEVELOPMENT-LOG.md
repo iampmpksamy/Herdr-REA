@@ -137,3 +137,16 @@ msiexec /i dist\HerdrREA-0.1.17-x64.msi /qn /l*v …        # exit 0 (install, u
 - Final build/mod-check and source revision are recorded in MILESTONE-06-DEVELOPER-REPORT.md.
 - Next: accessible isolated Ubuntu 24.04, reviewed Linux core, clean build, real desktop/runtime/
   SSH/package/DPI acceptance. No v0.6.0 completion claim, push, tag or publication.
+
+## 2026-11-24 — M06 continued (Claude Code), Linux setup postponed
+
+- WSL now reachable: distro `Ubuntu` = 24.04.4 LTS, WSL2, 16 cores, 15 GiB, WSLg (X11 + Wayland),
+  Mesa Vulkan; no compilers/dev libraries and sudo needs a password. The person chose to postpone
+  provisioning it; Linux build/runtime gates stay BLOCKED.
+- Review of 9ccb994 Linux code: control socket tests correctly `cfg(unix)`; desktop file name
+  matches the Wayland app_id; packager finds the bundled core through the `/usr/bin` symlink.
+- Files "Copy path/relative path/name" now uses GPUI `cx.write_to_clipboard` on every OS (as
+  machine-add, spaces and toast already do): removes PowerShell `Set-Clipboard`, the Linux
+  wl-copy/xclip path, the `"C:\\"` root hack, and wl-clipboard/xclip from the .deb Recommends.
+  `herdr-app check` on the Files mod PASS; Linux Python tests 7 PASS/2 SKIP; live click untested.
+- Phase E written up: docs/LINUX-PRODUCT-IDENTITY.md. Single XDG config home retained; no migration.

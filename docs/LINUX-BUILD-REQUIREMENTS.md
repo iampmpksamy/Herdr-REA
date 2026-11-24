@@ -53,8 +53,8 @@ deletion is needed. Native runtime and package acceptance are additional gates, 
 ## Runtime and packaging
 
 The local Linux Files backend explicitly depends on Python 3, GIO (`libglib2.0-bin`) for trash,
-and xdg-utils for opening the containing folder. Clipboard requires wl-clipboard on Wayland or
-xclip on X11; missing tools produce an error without a destructive fallback. GPUI needs the
+and xdg-utils for opening the containing folder. Copying a path uses GPUI's own X11/Wayland
+clipboard, so wl-clipboard/xclip are not dependencies. GPUI needs the
 font/X11/Wayland/Vulkan shared libraries listed in the packaging script; verify the complete
 dynamic dependency closure against a real executable before release.
 

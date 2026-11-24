@@ -117,8 +117,7 @@ def package(app, core_dir, expected_core_hash, output):
             'Unsigned development package. Portable: extract and run ./herdr-rea.\n'
             'Debian: install the companion .deb using your package manager.\n'
             'Uninstall: apt remove herdr-rea; user settings and core sessions are retained.\n'
-            'Uninstall never terminates programs. Explicitly close terminals when desired.\n'
-            'Clipboard: wl-copy on Wayland or xclip on X11; missing helpers report an error.\n')
+            'Uninstall never terminates programs. Explicitly close terminals when desired.\n')
         manifest = {
             'product': 'Herdr REA', 'version': version, 'target': 'x86_64-unknown-linux-gnu',
             'source_commit': git('rev-parse', 'HEAD'),
@@ -155,7 +154,7 @@ def package(app, core_dir, expected_core_hash, output):
         (control / 'control').write_text(
             f'Package: herdr-rea\nVersion: {version}\nArchitecture: amd64\n'
             f'Maintainer: Herdr REA project\nDepends: {DEPENDENCIES}\n'
-            'Recommends: mesa-vulkan-drivers, wl-clipboard, xclip\n'
+            'Recommends: mesa-vulkan-drivers\n'
             'Section: devel\nPriority: optional\n'
             'Description: Native persistent terminal and coding-agent workspace\n'
             ' Independent Apache-2.0 derivative, not an official Herdr release.\n')

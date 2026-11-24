@@ -16,7 +16,7 @@ Overall **IN_PROGRESS**, native acceptance **BLOCKED** by unavailable Linux exec
 | Build/test scripts | IMPLEMENTED_UNTESTED on Linux | Locked GNU target, no host install, project-local outputs, isolated tests |
 | Ubuntu CI | IMPLEMENTED_UNTESTED | Workflow prepared, not pushed/dispatched |
 | Independent Linux package/portable output | IMPLEMENTED_UNTESTED | ELF/checksum/version/license validation, .deb+tar packager; no native inputs produced |
-| XDG directory migration | DEFERRED | Existing home/protocol compatibility retained; explicit migration review needed |
+| Product identity / XDG directories (Phase E) | IMPLEMENTED_UNTESTED on Linux | One `$XDG_CONFIG_HOME/herdr-rea` home kept (upstream-compatible); no migration needed or run; see LINUX-PRODUCT-IDENTITY.md |
 | Windows regression | VERIFIED only for recorded scope | Same 514/5/1 unit result; command, notice and skill integration PASS; live native-input pending |
 | Linux desktop/terminal/SSH/agent/persistence tests | BLOCKED | Need isolated native display, reviewed core and disposable SSH host |
 | Linux install/uninstall and clean-profile launch | BLOCKED | No Linux package built or installed |

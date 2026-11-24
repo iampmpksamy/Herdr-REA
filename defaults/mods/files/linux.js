@@ -7,19 +7,6 @@ from pathlib import Path
 
 def operation(a):
     op = a['op']
-    if op == 'clipboard':
-        if os.environ.get('WAYLAND_DISPLAY') and shutil.which('wl-copy'):
-            argv = ['wl-copy']
-        elif os.environ.get('DISPLAY') and shutil.which('xclip'):
-            argv = ['xclip', '-selection', 'clipboard']
-        else:
-            raise ValueError('Clipboard needs wl-copy on Wayland or xclip on X11')
-        # Clipboard owners may fork and stay alive. Never leave a captured pipe
-        # inherited by that owner, or copy would wait until the next paste.
-        subprocess.run(argv, input=a.get('text', ''), text=True, stdout=subprocess.DEVNULL,
-                       stderr=subprocess.DEVNULL, check=True, timeout=5)
-        return {'ok': True}
-
     root = Path(a['root'])
     if not root.is_absolute() or '..' in root.parts:
         raise ValueError('The workspace root must be an absolute path without ..')

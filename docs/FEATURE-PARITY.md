@@ -99,7 +99,8 @@ VERIFIED means a functional test passed (see TEST-REPORT.md), not only that the 
 | Feature | State | Evidence |
 |---|---|---|
 | Linux local Files create/duplicate/confinement algorithm | VERIFIED only on portable test scope | 3 real-filesystem Python tests; native Linux dispatch untested |
-| Linux rename/move, symlink handling, trash, clipboard, reveal | IMPLEMENTED_UNTESTED | Linux backend source; 2 native-only tests skipped on Windows; desktop helpers not exercised |
+| Linux rename/move, symlink handling, trash, reveal | IMPLEMENTED_UNTESTED | Linux backend source; 2 native-only tests skipped on Windows; desktop helpers not exercised |
+| Files copy path/name (all OSes) | IMPLEMENTED_UNTESTED in a live window | GPUI `cx.write_to_clipboard`, as machine-add/spaces/toast already use; `herdr-app check` PASS |
 | Unix viewer control socket mode 0600 | IMPLEMENTED_UNTESTED | Unix-only helper/test; native execution blocked |
 | Linux build/test scripts and Ubuntu workflow | IMPLEMENTED_UNTESTED | No accessible Linux runner; no workflow dispatched |
 | Linux .deb and portable packaging | IMPLEMENTED_UNTESTED | 4 packaging guard tests pass on Windows; no actual package built |

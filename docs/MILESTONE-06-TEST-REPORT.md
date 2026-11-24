@@ -20,7 +20,7 @@ Generated evidence is local under `docs/evidence/m06/` (gitignored), fixtures un
 | `python -m unittest discover -s scripts -p test_linux_packaging.py -v` | PASS 4 | `packaging-tests-rerun.log`; actual fixture files using inherited project permissions |
 | `python -m unittest discover -s scripts -p test_linux_files.py -v` | PASS 3, SKIP 2 | `filesystem-tests.log`; actual creation/duplication/confinement against exact embedded backend; renameat2/symlinks require Linux |
 | Local Linux rename, symlink behavior | SKIP on Windows | Exact tests included; not claimed verified from source |
-| GIO trash/restore, wl-copy/xclip, xdg-open | BLOCKED | Need Linux desktop; no mock successful clipboard/trash operation claimed |
+| GIO trash/restore, xdg-open, GPUI clipboard on X11/Wayland | BLOCKED | Need Linux desktop; no mock successful clipboard/trash operation claimed |
 | Unix socket 0600 test | BLOCKED | Unix-only code/test; Windows compile cannot exercise it |
 | Linux Rust compile/full GPU suite | BLOCKED | WSL E_ACCESSDENIED; workflow prepared but not executed |
 | Linux terminal/SSH/agents/session persistence | BLOCKED | No native executable or disposable SSH host |

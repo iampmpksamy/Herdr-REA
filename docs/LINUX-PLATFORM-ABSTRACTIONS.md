@@ -9,7 +9,8 @@ API, never interpolated shell text. Python 3 is an explicit runtime/package depe
 
 Operations implemented: exclusive file creation, directory creation, rename/move with Linux
 `renameat2(RENAME_NOREPLACE)`, independent duplication, lstat information, GIO trash, containing
-folder opening, and clipboard copy through wl-copy/xclip. Failures reach the existing panel error
+folder opening. Copy path/name uses GPUI's native clipboard on every OS (no helper program).
+Failures reach the existing panel error
 UI. No permanent-delete or insecure rename fallback is used.
 
 The backend checks absolute/lexical workspace containment and the resolved parent directory,
@@ -21,8 +22,8 @@ would be needed for that stronger threat model. Existing remote confinement also
 symlink/race audit; it is not strengthened merely by adding this local backend.
 
 Linux file names permit Windows-reserved names; remote POSIX dialogs use the same naming rule.
-The folder action says "Open containing folder" on Linux. Actual GIO trash restore, Wayland/X11
-clipboard ownership and file-manager integration require a Linux desktop test, not mocked success.
+The folder action says "Open containing folder" on Linux. Actual GIO trash restore, GPUI's Wayland/X11
+clipboard and file-manager integration require a Linux desktop test, not mocked success.
 No new file content is sent to an online service.
 
 ## Viewer IPC

@@ -19,7 +19,7 @@ export function openDialog(action, p) {
 }
 
 function items(p) {
-  const abs = join(p.root, p.rel, p.on), change = canChange(p.on), here = !p.on, clip = canChange(null); // copying text uses this computer's clipboard
+  const abs = join(p.root, p.rel, p.on), change = canChange(p.on), here = !p.on, clip = true; // HERDR REA M06: GPUI's own clipboard, on every OS
   const folderRel = p.dir ? p.rel : parent(p.rel);
   const done = (what) => (r) => notify({ title: what, body: r?.path ?? "", level: "info", timeout: 2500 });
   const fail = (what) => (e) => notify({ title: `${what} failed`, body: String(e?.message ?? e), level: "error" });
@@ -27,9 +27,9 @@ function items(p) {
     !p.dir && ["file-text", "Open in editor", true, () => openEditor(abs, p.on)],
     ["terminal", "Open terminal here", true, () => run("terminal.open", { folder: join(p.root, folderRel, p.on), place: "right" })],
     null,
-    ["copy", "Copy full path", clip, () => copyText(abs).catch(fail("Copy"))],
-    ["copy", "Copy relative path", clip, () => copyText(p.rel || ".").catch(fail("Copy"))],
-    ["copy", "Copy name", clip, () => copyText(baseName(p.rel) || p.root).catch(fail("Copy"))],
+    ["copy", "Copy full path", clip, (cx) => copyText(abs, cx)],
+    ["copy", "Copy relative path", clip, (cx) => copyText(p.rel || ".", cx)],
+    ["copy", "Copy name", clip, (cx) => copyText(baseName(p.rel) || p.root, cx)],
     null,
     ["file-plus", "New file…", change, () => openDialog("new-file", { ...p, rel: folderRel, dir: true })],
     ["folder-plus", "New folder…", change, () => openDialog("new-folder", { ...p, rel: folderRel, dir: true })],
@@ -57,7 +57,7 @@ export function renderMenu(view) {
       ? div().h(1).my(4).mx(6).bg(t.border)
       : h_flex().id(`fm-${i}`).h(28).px(8).gap(9).items_center().rounded(6)
         .text_color(it[2] ? t.foreground : t.dim)
-        .when(it[2], (el) => el.cursor_pointer().hover((s) => s.bg(t.hover)).on_click(() => { closeOverlay(p.overlay); it[3](); }))
+        .when(it[2], (el) => el.cursor_pointer().hover((s) => s.bg(t.hover)).on_click((_e, cx) => { closeOverlay(p.overlay); it[3](cx); }))
         .child(svg(`mods/files/${it[0]}.svg`).size(14).flex_none().text_color(t.muted))
         .child(div().flex_1().truncate().child(it[1]))
         .when(!it[2], (el) => el.child(div().text_size(11).text_color(t.dim).child(p.on ? "remote" : "")))));

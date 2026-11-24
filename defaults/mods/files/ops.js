@@ -78,7 +78,6 @@ switch ($a.op) {
     $p = Inside $a.path
     Start-Process explorer.exe -ArgumentList ('/select,"' + $p + '"'); Reply @{ path = $p }
   }
-  'clipboard' { Set-Clipboard -Value ([string]$a.text); Reply @{ ok = $true } }
   default { throw "unknown operation $($a.op)" }
 }
 `;
@@ -186,9 +185,10 @@ export async function fileOp(request) {
   try { return JSON.parse(r.stdout.trim() || "{}"); } catch { return {}; }
 }
 
-/** Copies text to the system clipboard (this computer). */
-export function copyText(text) {
-  return fileOp({ op: "clipboard", root: "C:\\", text });
+/** Copies text to this computer's clipboard. HERDR REA M06: GPUI's own clipboard
+ *  (Windows, X11, Wayland), with no helper program or shell. */
+export function copyText(text, cx) {
+  cx.write_to_clipboard(String(text));
 }
 
 /** Joins a space folder and a relative path the way the folder's machine writes paths. */
