@@ -853,7 +853,11 @@ export default class Settings extends View {
       this.agentVersions ??= {};
       await Promise.all(this.agentList.filter((a) => a.installed && /^[\w.-]+$/.test(a.run[0]) && !(a.key in this.agentVersions)).map(async (a) => {
         const r = await exec(window()?.platform === "windows" ? "powershell" : "sh",
-          window()?.platform === "windows" ? ["-NoProfile", "-NonInteractive", "-Command", `& '${a.run[0]}' --version 2>&1 | Select-Object -First 1`] : ["-c", `"${a.run[0]}" --version 2>&1 | head -n 1`],
+          // All output first, then its first line, then the program's own exit code: piping into
+          // "first line" stopped OpenCode early and PowerShell reported exit 1 (M04 install check).
+          window()?.platform === "windows"
+            ? ["-NoProfile", "-NonInteractive", "-Command", `$o = & '${a.run[0]}' --version 2>&1; $o | Select-Object -First 1; exit $LASTEXITCODE`]
+            : ["-c", `o=$("${a.run[0]}" --version 2>&1); c=$?; printf '%s\\n' "$o" | head -n 1; exit $c`],
           { timeout: 15000 }).catch(() => null);
         // M04: a command that exists but fails (e.g. VS Code's Copilot shim when the CLI
         // itself is missing) is "found, not working", with its own first line as the reason.

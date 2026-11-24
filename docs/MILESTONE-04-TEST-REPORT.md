@@ -55,6 +55,20 @@ The Delegate dialog's own builder (`plan.js`) produced, for a read-only Claude C
 - The dialog itself was checked with `herdr-app check`; pressing through it with real input: NOT RUN (no Ctrl chords in
   `scripts/ui-input.ps1`; the command it runs was run exactly as built).
 
+## After release: installed 0.4.0 (2026-11-24, 15:31)
+
+- `msiexec /i HerdrREA-0.4.0-x64.msi /qn` over 0.3.0: exit 0, one product registered (Herdr REA 0.4.0),
+  installed `herdr-rea.exe` SHA-256 matches the release; "Updated to 0.4.0" shown; Settings → Agents shows the
+  new wording — PASS.
+- FOUND: Settings → Agents said "Found, but `opencode --version` failed: opencode v2.3.2". Piping the output into
+  `Select-Object -First 1` stopped OpenCode early and PowerShell reported exit 1. Fixed after 0.4.0 (all output
+  first, then the program's own exit code); ships with the next release.
+- FOUND (test side effect): Codex disappeared from this PC. At 14:58:42, when the silent test Codex (`t11`, sitting
+  on Codex's own "Update now (runs npm install -g @openai/codex)" prompt) was ended, an npm update of Codex started
+  and never finished: launchers removed, old copy left as `.codex-*`. Settings rightly said "Not installed".
+  Repaired with the person's approval: `npm install -g @openai/codex` → codex-cli 0.172.0. Lesson for agent tests:
+  never end an agent that sits on an update prompt; answer it with Skip (`hc keys <t> esc`) first.
+
 ## Not covered
 
 Remote (`--on`) delegation and remote agent detection (code path shared with M03's `knownAgents({on})`, not run against
