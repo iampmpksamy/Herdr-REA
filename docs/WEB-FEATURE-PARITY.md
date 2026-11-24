@@ -30,4 +30,4 @@ phone/tablet by emulation). Android/iOS native: future milestones.
 | Lost-program after core restart | VERIFIED (notice) | VERIFIED (notice) | VERIFIED (terminal says why; no separate notice list) | same | same | same | DEFERRED | DEFERRED |
 | Installable app | MSI | .deb / tar.gz | n/a | PARTIAL (manifest + SW verified; install prompt not exercised) | IMPLEMENTED_UNTESTED | IMPLEMENTED_UNTESTED | DEFERRED | DEFERRED |
 | Offline screen | n/a | n/a | VERIFIED (reconnecting state) | IMPLEMENTED_UNTESTED (offline navigation) | same | same | DEFERRED | DEFERRED |
-| Safari / WebKit | n/a | n/a | BLOCKED (WebKit system libraries) | BLOCKED | BLOCKED (no iOS device) | BLOCKED | DEFERRED | DEFERRED |
+| Safari / WebKit | n/a | n/a | VERIFIED in Playwright WebKit 27.2 (engine, not Safari); real Safari BLOCKED (no macOS) | same | BLOCKED (no iOS device) | BLOCKED (no iPad) | DEFERRED | DEFERRED |

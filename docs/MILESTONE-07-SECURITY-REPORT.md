@@ -45,4 +45,4 @@ No critical or high-severity gateway vulnerability is open. Gateway: `cargo audi
 Single owner only; HC_SESSION is not an authorization boundary. Files operations are not
 hardened against concurrent hostile directory swaps. Git hooks of a repository run on commit (as on
 the desktop). Desktop + browser on one shared core: the gateway coordinates browsers; desktop
-windows remain ordinary core viewers. WebKit/Safari and real mobile devices were not tested.
+windows remain ordinary core viewers. The WebKit engine was tested (Playwright); real Safari and real mobile devices were not.

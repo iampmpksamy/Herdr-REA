@@ -42,7 +42,7 @@ jobs:
           node gateway/tests/e2e.mjs http://127.0.0.1:18787 .tools/m07/ci/data/setup-token .tools/m07/ci/ws e2e-results.json
       - name: Browsers (Google Chrome, Firefox)
         run: |
-          cd web && npx playwright install --with-deps firefox
+          cd web && npx playwright install --with-deps firefox webkit
           cd .. && REA_GW_BIN=$PWD/gateway/target/release/herdr-rea-gateway REA_GW_WEB=$PWD/web/dist/web/browser \
             bash scripts/m07-gateway-run.sh start web 18788
           W=$PWD/.tools/m07/web/ws; git -C $W init -q -b main; git -C $W config user.name CI; git -C $W config user.email ci@example.invalid

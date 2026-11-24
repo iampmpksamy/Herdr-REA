@@ -44,7 +44,7 @@ counted from this table only).
 1. Approve: merge PR #1 (M06), tag v0.6.0, publish the Linux packages (and a Windows build).
 2. Approve: push `feature/m07-web-gateway`, open its PR, read ci-web / ci-windows / ci-linux /
    security-check results.
-3. Optional system libraries for WebKit tests (`sudo npx playwright install-deps webkit`).
+3. Done after approval: WebKit system libraries installed; browser suite 10/10 in Chrome, Firefox, WebKit.
 4. Build: Files upload/download, space editing from the browser, worktree creation, a separate
    lost-program list in the web UI, desktop+browser shared-core test.
 5. Then v0.7.0.

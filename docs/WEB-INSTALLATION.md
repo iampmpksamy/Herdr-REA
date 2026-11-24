@@ -25,6 +25,6 @@ caches only its own static files; your terminals, files and sign-in are never st
 
 ## Supported browsers (tested)
 
-Google Chrome 158 and Firefox 159 on Linux (automated end-to-end). Phone and tablet layouts were
-tested with browser emulation (360×800, 390×844, 768×1024, 1024×768), not on real devices. Safari
-and WebKit were not tested.
+Google Chrome 158, Firefox 159 and the WebKit engine 27.2 (Playwright builds of Firefox and WebKit)
+on Linux, automated end-to-end. Phone and tablet layouts were tested with browser emulation
+(360×800, 390×844, 768×1024, 1024×768), not on real devices. Real Safari was not tested.

@@ -27,7 +27,6 @@ cd deployment/self-host && ./install.sh              # container deployment
 
 1. M06: merge PR #1 (after reviewing CI), tag v0.6.0, publish packages; push `ce9e62a` first.
 2. M07: push this branch and open a PR (ci-web, ci-windows, ci-linux, security-check run then).
-3. Optional: `sudo npx playwright install-deps webkit` for WebKit tests.
 4. Desktop dependency advisories (W2): approve a desktop lockfile update branch.
 5. GitHub Project 8 and Wiki: not updated.
 

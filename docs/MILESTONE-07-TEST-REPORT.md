@@ -32,10 +32,10 @@ home, `~/.ssh` or Trash. Raw evidence is local and gitignored (`docs/evidence/m0
 | Suite | Result |
 |---|---|
 | Web unit (vitest) | 4 passed (incl. no input queue, observer cannot type, no reconnect after 4401/4000, `resumed=true`) |
-| Playwright (`web/e2e`) in **Google Chrome 158** and **Playwright Firefox 159** | **7 passed** (+1 skipped by design): setup/sign-in, real terminal by keyboard, reload keeps the pid, Files preview, Changes stage + explicit commit, palette, settings/sessions, sign-out with no API data in caches, **0 CSP violations** |
+| Playwright (`web/e2e`) in **Google Chrome 158**, **Playwright Firefox 159** and **Playwright WebKit 27.2** | **10 passed** (+2 skipped by design): setup/sign-in, real terminal by keyboard, reload keeps the pid, Files preview, Changes stage + explicit commit, palette, settings/sessions, sign-out with no API data in caches, **0 CSP violations** |
 | Responsive (Chrome) | 360×800, 390×844, 768×1024, 1024×768: drawer + touch keys; 1366×768 … 2560×1440: docked; no horizontal overflow at any size |
 | Machines UI (Chrome) | untrusted host → "Host key verification failed" + guidance; trusted → connected 0.1.22 |
-| Not run | WebKit (system libraries missing; needs sudo), Edge, real Safari/iOS/Android devices |
+| Not run | Edge, real Safari (macOS/iOS), real Android/iOS devices. WebKit ran after the person approved its system libraries |
 
 ## Deployment
 

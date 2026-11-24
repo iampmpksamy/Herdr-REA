@@ -9,5 +9,7 @@ export default defineConfig({
   projects: [
     { name: 'chrome', use: { browserName: 'chromium', channel: 'chrome' } },
     { name: 'firefox', use: { browserName: 'firefox' } },
+    // Playwright's WebKit build: Safari's engine, not Safari itself (no macOS/iOS here).
+    { name: 'webkit', use: { browserName: 'webkit' } },
   ],
 });
