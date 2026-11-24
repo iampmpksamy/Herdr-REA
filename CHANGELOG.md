@@ -1,5 +1,14 @@
 # Herdr changelog
 
+## [0.6.0] - 2026-11-24
+
+### New
+- **Herdr REA runs natively on Linux.** Ubuntu 24.04 x86-64 gets a .deb (installs to /opt/herdr-rea with a herdr-rea launcher and menu entry) and a portable .tar.gz, each with its own herdr-core 0.1.22. It works on X11 and Wayland, keeps its own settings in ~/.config/herdr-rea and its own core session, and runs beside an official Herdr without touching it.
+- On Linux the Files panel uses the desktop's Trash (restore it from there) and copies paths with the system clipboard; names Windows forbids, like CON or a:b, work there.
+
+### Fixed
+- The Files panel on another machine no longer follows a linked folder out of the space's folder.
+
 ## [0.5.0] - 2026-11-24
 
 ### New
