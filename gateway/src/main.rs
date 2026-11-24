@@ -1,0 +1,127 @@
+//! Herdr REA web gateway (M07): authenticated browser access to herdr-core.
+//!
+//! Browser → (HTTPS proxy) → this gateway → `hc connect` (private pipe) → herdr-core.
+//! The core's socket is never exposed; every operation is an explicit, validated API call.
+
+mod api;
+mod auth;
+mod config;
+mod core;
+mod registry;
+mod workspace;
+mod ws;
+
+use anyhow::{Context, Result};
+use axum::Router;
+use axum::extract::Request;
+use axum::http::{HeaderName, HeaderValue, header};
+use axum::middleware::{self, Next};
+use axum::response::Response;
+use std::sync::Arc;
+use tower_http::limit::RequestBodyLimitLayer;
+use tower_http::services::{ServeDir, ServeFile};
+use tower_http::set_header::SetResponseHeaderLayer;
+
+pub struct State {
+    pub cfg: config::Config,
+    pub auth: auth::Auth,
+    pub core: core::CoreHandle,
+    pub terminals: ws::Terminals,
+}
+pub type AppState = Arc<State>;
+
+/// Restrictive by default: scripts, connections and workers from this origin only. Inline styles
+/// are allowed because Angular and xterm.js set element styles; no inline or remote script.
+const CSP: &str = "default-src 'self'; script-src 'self'; style-src 'self' 'unsafe-inline'; img-src 'self' data:; \
+font-src 'self'; connect-src 'self'; worker-src 'self'; manifest-src 'self'; object-src 'none'; base-uri 'none'; \
+frame-ancestors 'none'; form-action 'self'";
+
+async fn request_id(req: Request, next: Next) -> Response {
+    let id = auth::random_token(9);
+    let api = req.uri().path().starts_with("/api/");
+    let mut res = next.run(req).await;
+    let h = res.headers_mut();
+    if let Ok(v) = HeaderValue::from_str(&id) {
+        h.insert(HeaderName::from_static("x-request-id"), v);
+    }
+    if api {
+        h.insert(header::CACHE_CONTROL, HeaderValue::from_static("no-store"));
+    }
+    res
+}
+
+fn app(state: AppState) -> Router {
+    let hsts = state.cfg.origins.iter().all(|o| o.starts_with("https://"));
+    let mut router = Router::new().nest("/api/v1", api::routes()).with_state(state.clone());
+    if let Some(web) = &state.cfg.web_dir {
+        // The single-page app: unknown paths fall back to index.html (client-side routes).
+        router = router.fallback_service(ServeDir::new(web).fallback(ServeFile::new(web.join("index.html"))));
+    }
+    let set = |name: HeaderName, value: &'static str| SetResponseHeaderLayer::overriding(name, HeaderValue::from_static(value));
+    let mut router = router
+        .layer(RequestBodyLimitLayer::new(api::MAX_BODY))
+        .layer(set(header::CONTENT_SECURITY_POLICY, CSP))
+        .layer(set(header::X_CONTENT_TYPE_OPTIONS, "nosniff"))
+        .layer(set(header::X_FRAME_OPTIONS, "DENY"))
+        .layer(set(header::REFERRER_POLICY, "no-referrer"))
+        .layer(set(HeaderName::from_static("permissions-policy"), "camera=(), microphone=(), geolocation=(), usb=(), payment=()"))
+        .layer(set(HeaderName::from_static("cross-origin-opener-policy"), "same-origin"))
+        .layer(set(HeaderName::from_static("cross-origin-resource-policy"), "same-origin"))
+        .layer(middleware::from_fn(request_id));
+    if hsts {
+        router = router.layer(set(header::STRICT_TRANSPORT_SECURITY, "max-age=31536000"));
+    }
+    router
+}
+
+#[tokio::main]
+async fn main() -> Result<()> {
+    tracing_subscriber::fmt()
+        .with_env_filter(tracing_subscriber::EnvFilter::try_from_env("REA_GW_LOG").unwrap_or_else(|_| "info".into()))
+        .with_target(false)
+        .init();
+    if std::env::args().nth(1).as_deref() == Some("--version") {
+        println!("herdr-rea-gateway {}", env!("CARGO_PKG_VERSION"));
+        return Ok(());
+    }
+    let cfg = config::Config::from_env()?;
+    #[cfg(unix)]
+    if unsafe { libc_geteuid() } == 0 && std::env::var("REA_GW_ALLOW_ROOT").as_deref() != Ok("1") {
+        anyhow::bail!("refusing to run as root: run the gateway as an ordinary user (REA_GW_ALLOW_ROOT=1 overrides)");
+    }
+    let auth = auth::Auth::open(&cfg.data_dir, cfg.session_max, cfg.session_idle).context("open the gateway database")?;
+    if let Some(path) = auth.ensure_setup_token()? {
+        tracing::warn!("first run: create the owner account with the setup token in {} (readable only by this user)", path.display());
+    }
+    if !cfg.bind.ip().is_loopback() {
+        tracing::warn!("listening on {} (not loopback): put HTTPS in front and keep the port private", cfg.bind);
+    }
+    let core = core::CoreHandle::new(cfg.hc.clone(), cfg.core_session.clone());
+    match core.get().await {
+        Ok(c) => tracing::info!("herdr-core {} (session {})", c.hello["version"].as_str().unwrap_or("?"), cfg.core_session),
+        Err(e) => tracing::warn!("herdr-core not reachable yet: {e:#}"),
+    }
+    let terminals = ws::Terminals::new(cfg.max_terminals);
+    let bind = cfg.bind;
+    let state = Arc::new(State { cfg, auth, core, terminals });
+    let listener = tokio::net::TcpListener::bind(bind).await.with_context(|| format!("bind {bind}"))?;
+    tracing::info!("herdr-rea-gateway {} on http://{bind}", env!("CARGO_PKG_VERSION"));
+    axum::serve(listener, app(state).into_make_service_with_connect_info::<std::net::SocketAddr>())
+        .with_graceful_shutdown(async {
+            // Whichever comes first: Ctrl+C, or SIGTERM (what `docker stop` sends).
+            let mut term = tokio::signal::unix::signal(tokio::signal::unix::SignalKind::terminate()).expect("SIGTERM handler");
+            tokio::select! {
+                _ = tokio::signal::ctrl_c() => {}
+                _ = term.recv() => {}
+            }
+            tracing::info!("shutting down: browsers detach, terminals keep running in herdr-core");
+        })
+        .await?;
+    Ok(())
+}
+
+#[cfg(unix)]
+unsafe extern "C" {
+    #[link_name = "geteuid"]
+    fn libc_geteuid() -> u32;
+}
