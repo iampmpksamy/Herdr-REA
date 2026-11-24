@@ -179,3 +179,11 @@ non-root user under Xvfb:
 
 Observation: with Appearance = System, a session without a desktop portal (the bare container)
 opens in the light theme; host sessions whose desktop prefers dark open in graphite.
+
+## Remote CI results (2026-11-24, PR #1 at `72ff8b9`)
+
+| Workflow | Result |
+|---|---|
+| ci-windows | success: `herdr-app` 514 passed, 5 failed (the known five), 1 ignored; integration tests pass |
+| ci-linux | failure by design: 567 passed, the same 5 failed, 2 ignored; other suites green; `.deb`/`.tar.gz` built, `SHA256SUMS: OK`, artifact `herdr-rea-linux-x86_64` (70 MB) uploaded |
+| security-check | secrets/files pass; dependency audit did not scan (cargo-audit 0.21.2 cannot parse CVSS 4.0 advisories) |

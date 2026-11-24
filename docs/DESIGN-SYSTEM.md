@@ -103,3 +103,13 @@ Linux differences, intentional or platform-imposed:
 - Appearance "System" follows the desktop's light/dark preference (XDG portal over D-Bus). With no
   portal (minimal or remote sessions) GPUI reports light, so the paper theme opens; choose Dark
   in the welcome or Settings to get graphite there.
+
+## Web (M07)
+
+The browser app uses the desktop's tokens (chrome `#101114`, surface `#17191d`, active `#262629`,
+focus `#96b2d7`, text `#d2d4d9`), the graphite terminal palette, and the bundled Geist and
+JetBrains Mono (browsers render the variable weights). Layout: 268 px sidebar (spaces and agents),
+compact tabs, terminal-first panes with a focus outline, 368 px Files/Changes panel, status bar,
+command palette. Tablets: drawer sidebar and overlay panels. Phones: one full-screen terminal and a
+touch key row. Linux desktop: static Geist Medium/SemiBold/Bold now give semibold headings
+(welcome layout SSIM vs Windows 0.973).

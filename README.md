@@ -38,6 +38,15 @@ herdr-core is included. Packages are **unsigned**: check `SHA256SUMS.txt`. Setti
 [docs/LINUX-INSTALLATION.md](docs/LINUX-INSTALLATION.md),
 [docs/LINUX-TROUBLESHOOTING.md](docs/LINUX-TROUBLESHOOTING.md).
 
+## In a browser (self-hosted, M07 preview)
+
+A gateway you run yourself serves Herdr REA as an installable web app: sign in, real terminals
+that keep running when the page closes, SSH machines, Files, Git changes and agent status, on
+desktop, tablet and phone browsers. Private by default (127.0.0.1); HTTPS through your own proxy,
+Tailscale or Cloudflare Tunnel. `cd deployment/self-host && ./install.sh` —
+[docs/SELF-HOST-DEPLOYMENT.md](docs/SELF-HOST-DEPLOYMENT.md), [docs/WEB-INSTALLATION.md](docs/WEB-INSTALLATION.md).
+Not released yet (see [docs/MILESTONE-07-PLAN.md](docs/MILESTONE-07-PLAN.md)).
+
 ## Use
 
 - **+** (top right): a terminal, any installed agent, a new space or a git worktree.

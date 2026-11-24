@@ -130,3 +130,13 @@ Python 3 + GIO), the private control-socket bind (`src/control.rs`), first-windo
 Wayland (`src/place.rs`), wording (`src/rea_lost.rs`, Settings → About) and packaging
 (`scripts/package-linux.py`). The platform map is in
 [CROSS-PLATFORM-COMPATIBILITY.md](CROSS-PLATFORM-COMPATIBILITY.md).
+
+## Milestone 07: web gateway and browser app (0.7.0 candidate)
+
+Browser → HTTPS proxy → `herdr-rea-gateway` (Rust, axum; `gateway/`) → private `hc connect` child
+→ herdr-core. The gateway adds single-owner authentication, explicit `/api/v1` operations and the
+`rea-terminal.v1` WebSocket; it reuses the desktop's registry, Files script and agent shell
+wrappers. The Angular app (`web/`) is served by the gateway. No second terminal runtime and no
+exposed core socket. See [GATEWAY-ARCHITECTURE.md](GATEWAY-ARCHITECTURE.md),
+[WEB-ARCHITECTURE.md](WEB-ARCHITECTURE.md), [PROTOCOL-SPECIFICATION.md](PROTOCOL-SPECIFICATION.md),
+[ARCHITECTURE-DECISIONS.md](ARCHITECTURE-DECISIONS.md).
