@@ -17,3 +17,6 @@
 # Parity shots show the person's server spaces; kept locally.
 /docs/evidence/m02/3*-parity-*.png
 /docs/evidence/m02/40-*.png
+
+# M03 screenshots and remote-test results show the test server's address and account names: local only
+/docs/evidence/m03/

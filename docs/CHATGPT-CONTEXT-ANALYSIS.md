@@ -71,3 +71,11 @@ plans, not as evidence: each requirement below is reconciled against code and te
 4. M02 asks for "Settings: General, Appearance, Terminal, Keyboard…"; the reference app's Settings
    has Look, Machines, Alerts, Updates, Privacy. Herdr REA keeps the reference sections and adds
    Agents, Shortcuts and About; General/Appearance/Terminal options live under Look and settings.json.
+
+## Milestone 03 status for the roadmap conversation
+
+Done locally in 0.3.0: remote editing/saving with conflict protection, remote file operations
+(trash), remote Git and search, machine diagnostics, manual GitHub release check, Windows CI
+workflows, Android XAPK static audit and an Android client design. Still needs the person: pushing
+to GitHub (and Project/Wiki/Releases), Android dynamic testing (SDK/emulator), DPI/uninstall/reboot
+checks, a disposable host for live reconnect tests, code signing.

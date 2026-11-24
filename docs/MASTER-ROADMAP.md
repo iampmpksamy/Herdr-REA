@@ -10,12 +10,12 @@ where possible), not rewriting the app.
 | 00 Reference analysis | Inventory, evidence matrix | Done (in M01) |
 | **01 Windows app** | Native app, terminals, splits, SSH, agents, Files/Changes, persistence, MSI | **Built and tested; uninstall/DPI/reboot checks pending** |
 | **02 Full desktop UX** | Files operations, editor, Git stage/commit/discard, workspace search, palette/keys, Settings Shortcuts/About (0.2.0) | **Built and tested locally; remote file writes, DPI, uninstall and live chord tests pending** |
-| 03 SSH management | Multi-machine, reconnect tests, remote core install review, session choice per machine (`--session`) | Planned |
+| **03 SSH & multi-machine** | Remote editor save, remote file ops (trash), remote Git/search, machine diagnostics, GitHub release check, Windows CI, Android static audit, protocol docs (0.3.0) | **Built and tested locally (remote writes in `/tmp` fixtures); push, live reconnect, Android dynamic, DPI, uninstall pending** |
 | 04 Coding agents | Status reporting per agent (OSC 7501 hooks), notifications, delegation via `hc run` | Planned |
-| 05 Reliability | Upstream sync process (rebase REA changes on new herdr-app tags), crash recovery, Windows CI | Planned |
+| 05 Reliability | Upstream sync process (rebase REA changes on new herdr-app tags), crash recovery (Windows CI written in M03) | Planned |
 | 06 Linux | Upstream supports Linux (Vulkan); package Herdr REA AppImage/tarball | Planned |
 | 07 Self-hosted web | Out of upstream scope; needs its own design (no unauthenticated ports) | Planned |
-| 08–09 Android / iOS | Study `Herdr Mobile 0.4.3` XAPK (hash recorded, not inspected yet) | Planned |
+| 08–09 Android / iOS | Static audit of `Herdr Mobile 0.4.3` done in M03 ([android/](android/ANDROID-XAPK-AUDIT.md)); client design in [android/FUTURE-ANDROID-ARCHITECTURE.md](android/FUTURE-ANDROID-ARCHITECTURE.md) | Designed; needs SDK/emulator |
 | 10 Customization | Layouts, themes, mods (already supported by the engine) | Partly available |
 | 11–12 Launch / commercial | Branding, signing, distribution, licensing review | Planned |
 

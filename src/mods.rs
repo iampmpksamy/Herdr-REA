@@ -975,6 +975,59 @@ fn known_agents(on: Option<String>, list: Vec<Value>) -> Result<Value, String> {
     ))
 }
 
+/// Herdr REA: saves a text file on another machine through the core's own
+/// `hc file write --on` (it swaps the file in whole and keeps its mode), after checking
+/// that the file still holds what the editor loaded. The check and the write are two
+/// steps, so a change landing between them is not caught; the write itself is atomic.
+fn write_remote(machine: &str, path: &str, text: &str, expected: Option<&str>) -> Result<(), String> {
+    use std::io::{Read, Write};
+    if text.len() as u64 > crate::mod_files::LIMIT {
+        return Err("Text file exceeds 1 MiB".into());
+    }
+    if read_remote(machine, path)?.as_deref() != expected {
+        return Err("The file changed outside Herdr. Reload before saving; your draft is still here.".into());
+    }
+    let mut child = crate::spawn::detached_command(crate::core_bin::path())
+        .args(["file", "write", "--json", "--on", machine, "--", path])
+        .current_dir(home())
+        .stdin(Stdio::piped())
+        .stdout(Stdio::piped())
+        .stderr(Stdio::piped())
+        .spawn()
+        .map_err(|e| format!("cannot run hc: {e}"))?;
+    let mut stdin = child.stdin.take().ok_or("hc file write: no input")?;
+    let body = text.to_owned();
+    let feed = std::thread::spawn(move || { let _ = stdin.write_all(body.as_bytes()); });
+    let mut out_pipe = child.stdout.take().ok_or("hc file write: no output")?;
+    let mut err_pipe = child.stderr.take().ok_or("hc file write: no output")?;
+    let out = std::thread::spawn(move || { let mut s = String::new(); let _ = (&mut out_pipe).take(EXEC_OUTPUT).read_to_string(&mut s); s });
+    let err = std::thread::spawn(move || { let mut s = String::new(); let _ = (&mut err_pipe).take(EXEC_OUTPUT).read_to_string(&mut s); s });
+    let start = std::time::Instant::now();
+    let status = loop {
+        match child.try_wait() {
+            Ok(Some(s)) => break s,
+            Ok(None) if start.elapsed() > EXEC_LIMIT + Duration::from_secs(5) => {
+                let _ = child.kill();
+                let _ = child.wait();
+                return Err(format!("saving on {machine} took too long and was stopped"));
+            }
+            Ok(None) => std::thread::sleep(Duration::from_millis(10)),
+            Err(e) => return Err(e.to_string()),
+        }
+    };
+    let _ = feed.join();
+    let (out, err) = (out.join().unwrap_or_default(), err.join().unwrap_or_default());
+    let reply: Option<Value> = serde_json::from_str(out.trim()).ok().or_else(|| serde_json::from_str(err.trim()).ok());
+    if let Some(e) = reply.as_ref().and_then(|v| v.get("error")) {
+        return Err(e.get("message").and_then(Value::as_str).unwrap_or("hc file write failed").to_owned());
+    }
+    if !status.success() {
+        let why = err.trim();
+        return Err(if why.is_empty() { format!("saving on {machine} failed") } else { why.to_owned() });
+    }
+    Ok(())
+}
+
 /// Only open regular files, and return at most one byte over the preview limit.
 fn read_remote(machine: &str, path: &str) -> Result<Option<String>, String> {
     read_remote_with(path, |command, args| run_remote(machine, command, args, None))
@@ -1152,7 +1205,19 @@ fn module(inst: Instance, copy: u64) -> HostModule {
             let expected = a.get(2).and_then(|v| match v { HostValue::Str(s) => Some(s.clone()), _ => None });
             let path = a.string(0)?.to_owned();
             if checking() { tracing::warn!("check: mod wrote `{path}`; the write lands for real"); }
-            Ok(crate::mod_files::write_text(path, a.string(1)?.to_owned(), expected))
+            let text = a.string(1)?.to_owned();
+            let on = opt_str(a.get(3), "on");
+            Ok(async move {
+                match on {
+                    None => crate::mod_files::write_text(path, text, expected).await,
+                    Some(machine) => {
+                        let (tx, rx) = async_channel::bounded(1);
+                        std::thread::spawn(move || { let _ = tx.send_blocking(write_remote(&machine, &path, &text, expected.as_deref())); });
+                        rx.recv().await.map_err(|e| HostError::new(e.to_string()))?.map_err(HostError::new)?;
+                        Ok(HostValue::Null)
+                    }
+                }
+            })
         })
         .async_function("hc", |a| {
             if checking() { tracing::warn!("check: mod called hc; it runs for real"); }

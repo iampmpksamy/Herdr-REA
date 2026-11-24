@@ -8,7 +8,8 @@
 //   file on disk is no longer what was loaded, so a change made elsewhere is never
 //   overwritten silently; the person then picks Reload or Overwrite.
 // - Ctrl+S save, Ctrl+F find, F3 / Shift+F3 next/previous, Ctrl+G go to line, Esc closes find.
-// - Other machines' files open read-only in Milestone 02.
+// - Files on another machine (props.on) save through herdr-core's `file write` there
+//   (Herdr REA M03): the same conflict check, then an atomic swap on that machine.
 import { View, div, svg } from "gpui-kit";
 import { v_flex, h_flex, Editor, EditorState, InputState, Input } from "gpui-base";
 import { props, readTextFile, writeTextFile, theme, settings, run, panes, checking, nextCommand } from "herdr";
@@ -61,7 +62,7 @@ export default class EditorPane extends View {
         const t = theme(), ext = (name(this.file).split(".").pop() || "txt").toLowerCase();
         this.code?.release();
         this.code = EditorState.new({
-          language: LANG[ext] ?? ext, readonly: Boolean(this.on), value: body.replace(/\r\n/g, "\n"),
+          language: LANG[ext] ?? ext, readonly: false, value: body.replace(/\r\n/g, "\n"),
           syntax: { keyword: t.ansi5, string: t.ansi2, comment: t.dim, function: t.ansi4, type: t.ansi3, number: t.ansi1, constant: t.ansi6 },
         });
         this.clean = this.code.value();
@@ -83,15 +84,14 @@ export default class EditorPane extends View {
 
   save(cx, overwrite) {
     if (this.state !== "ready" || this.saving) return;
-    if (this.on) { this.note = "Files on another machine are read-only here for now."; cx.notify(); return; }
     if (!this.dirty && !overwrite) { this.note = "No changes to save."; cx.notify(); return; }
     this.saving = true; this.note = null; cx.notify();
     cx.spawn(async (cx) => {
       try {
         let expected = this.loaded;
-        if (overwrite) expected = await readTextFile(this.file, {}); // the person chose to replace what's there now
+        if (overwrite) expected = await readTextFile(this.file, { on: this.on }); // the person chose to replace what's there now
         const text = this.output();
-        await writeTextFile(this.file, text, expected);
+        await writeTextFile(this.file, text, expected, { on: this.on });
         this.loaded = text; this.clean = this.code.value(); this.dirty = false; this.conflict = false;
         this.note = `Saved ${new Date().toLocaleTimeString()}`;
       } catch (e) {
@@ -157,8 +157,8 @@ export default class EditorPane extends View {
       .child(div().text_color(this.dirty ? t.accent : t.dim).child(this.dirty ? "●" : "○"))
       .child(div().font_semibold().text_color(t.foreground).child(name(this.file)))
       .child(div().flex_1().min_w(0).truncate().text_size(11.5).text_color(t.dim).child(`${this.on ? this.on + ":" : ""}${this.file ?? ""}`))
-      .child(div().text_size(11).text_color(t.dim).child(this.state === "ready" ? `${this.eol === "\r\n" ? "CRLF" : "LF"} · UTF-8${this.bom ? " BOM" : ""}${this.on ? " · read-only" : ""}` : ""))
-      .when(this.state === "ready" && !this.on, el => el.child(button("ed-save", this.saving ? "Saving…" : "Save", this.dirty, (cx) => this.save(cx, false))));
+      .child(div().text_size(11).text_color(t.dim).child(this.state === "ready" ? `${this.eol === "\r\n" ? "CRLF" : "LF"} · UTF-8${this.bom ? " BOM" : ""}${this.on ? " · " + this.on : ""}` : ""))
+      .when(this.state === "ready", el => el.child(button("ed-save", this.saving ? "Saving…" : "Save", this.dirty, (cx) => this.save(cx, false))));
     const strip = (children) => h_flex().h(36).flex_none().px(10).gap(8).items_center().border_b(1).border_color(t.border).bg(t.chrome).children(children);
     return v_flex().id("editor").track_focus(this.handle).on_key_down((e, cx) => this.key(e, cx))
       .size_full().min_h(0).bg(t.background).text_color(t.foreground).text_size(13)

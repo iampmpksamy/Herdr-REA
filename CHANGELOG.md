@@ -1,5 +1,17 @@
 # Herdr changelog
 
+## [0.3.0] - 2026-11-24
+
+### New
+- **Edit and save files on your other machines.** Files opened from a remote space are no longer read-only: Save writes them on that machine through herdr-core, and if the file changed there since you opened it you get Reload or Overwrite instead of losing either version.
+- **Manage remote files from the Files panel.** New file, new folder, rename, move, duplicate and delete work on other machines too; delete moves to that machine's trash so it can be restored.
+- **Diagnose a machine** in Settings → Machines: core versions on both ends, round-trip time, system, uptime, shell, disk and Git, with a Copy report that leaves out host and user names.
+- **Check GitHub for Herdr REA releases** in Settings → Updates. It asks only when you press the button and never downloads or installs anything by itself.
+- Git staging, commits, discards and workspace search work in remote spaces, using that machine's Git.
+
+### Fixed
+- `herdr-rea --version` and `--help` no longer crash when their output is captured or piped and closed early.
+
 ## [0.2.0] - 2026-11-24
 
 ### New

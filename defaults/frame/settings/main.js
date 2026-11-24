@@ -6,6 +6,21 @@ import { hc, exec, run, theme, themes, fonts, updates, telemetry, settings, layo
 
 const I = (name) => `frame/settings/${name}.svg`;
 
+// HERDR REA: where the fork's own releases are published (never Herdr's servers).
+const REA_REPO = "iampmpksamy/Herdr-REA";
+const REA_RELEASES = `https://github.com/${REA_REPO}/releases`;
+const semver = (tag) => { const m = /^v?(\d+)\.(\d+)\.(\d+)/.exec(String(tag)); return m ? [Number(m[1]), Number(m[2]), Number(m[3])] : null; };
+const cmpVersion = (a, b) => a[0] - b[0] || a[1] - b[1] || a[2] - b[2];
+// Read-only facts about a machine; prints no host name, user or address.
+const DIAG_SCRIPT = [
+  `printf 'system=%s\\n' "$(uname -srm 2>/dev/null)"`,
+  `printf 'uptime=%s\\n' "$( (uptime -p 2>/dev/null || uptime 2>/dev/null) | sed 's/^ *//' )"`,
+  `printf 'hc on PATH=%s\\n' "$( (hc --version || "$HOME/.local/bin/hc" --version) 2>/dev/null | head -n 1)"`,
+  `printf 'shell=%s\\n' "\${SHELL##*/}"`,
+  `printf 'home disk=%s\\n' "$(df -hP "$HOME" 2>/dev/null | awk 'NR==2 {print $4 " free of " $2}')"`,
+  `printf 'git=%s\\n' "$(git --version 2>/dev/null)"`,
+].join("\n");
+
 const SECTIONS = [
   { id: "look", title: "Look", icon: "palette" },
   ...(window()?.platform === "macos" ? [{ id: "keyboard", title: "Keyboard", icon: "keyboard" }] : []),
@@ -61,6 +76,7 @@ export default class Settings extends View {
     this.machineError = null;
     this.machineBusy = {};
     this.machineResults = {};
+    this.machineDiag = {};
     this.machineEdit = null;
     this.machineNotice = null;
     this.handle = cx.focus_handle();
@@ -652,6 +668,39 @@ export default class Settings extends View {
     });
   }
 
+  // HERDR REA: read-only machine diagnostics. One fixed sh script (no values
+  // from settings are put into it) and a timed no-op for the round trip. The
+  // report leaves out the ssh target, user and host name so it can be shared.
+  diagnose(m, cx) {
+    if (this.machineBusy[m.name]) return;
+    this.machineBusy[m.name] = "diagnose";
+    delete this.machineResults[m.name];
+    cx.notify();
+    cx.spawn(async (cx) => {
+      const lines = [`machine: ${m.name}`, `state: ${m.state ?? "unknown"}`, `herdr-core there: ${m.version ?? "unknown"}`, `herdr-core here: ${updates().core.version ?? "unknown"}`];
+      let ok = true;
+      try {
+        const times = [];
+        for (let i = 0; i < 3; i++) {
+          const start = Date.now();
+          const r = await exec("true", [], { on: m.name, timeout: 15000 });
+          if (r.code !== 0) throw new Error(`a no-op exited with ${r.code}`);
+          times.push(Date.now() - start);
+        }
+        lines.push(`round trip (hc exec, 3 runs): ${times.join(" / ")} ms`);
+        const r = await exec("sh", ["-c", DIAG_SCRIPT], { on: m.name, timeout: 20000 });
+        for (const l of r.stdout.split("\n")) if (l.includes("=")) { const i = l.indexOf("="); lines.push(`${l.slice(0, i)}: ${l.slice(i + 1).trim() || "unknown"}`); }
+      } catch (e) {
+        ok = false;
+        lines.push(`error: ${String(e?.message ?? e).split("\n")[0]}`);
+      }
+      lines.push(`checked: ${new Date().toISOString()}`);
+      this.machineDiag[m.name] = { ok, text: lines.join("\n") };
+      delete this.machineBusy[m.name];
+      cx.notify();
+    });
+  }
+
   olderCore(remote, local) {
     const parse = (v) => /^(\d+)\.(\d+)\.(\d+)(?:-([^+]+))?(?:\+.*)?$/.exec(v ?? "");
     const a = parse(remote), b = parse(local);
@@ -677,8 +726,9 @@ export default class Settings extends View {
     const color = ["connected", "online"].includes(m.state) ? t.ansi2 : ["connecting", "reconnecting"].includes(m.state) ? t.working : t.blocked;
     const result = this.machineResults[m.name];
     const controls = h_flex().gap(6).items_center();
-    if (busy) controls.child(svg("mods/workspace-chrome/spinner.svg").size(12).text_color(t.working).spin(900)).child(div().text_size(12).text_color(t.muted).child(busy === "update" ? "Updating…" : busy === "rename" ? "Renaming…" : "Removing…"));
+    if (busy) controls.child(svg("mods/workspace-chrome/spinner.svg").size(12).text_color(t.working).spin(900)).child(div().text_size(12).text_color(t.muted).child(busy === "update" ? "Updating…" : busy === "rename" ? "Renaming…" : busy === "diagnose" ? "Checking…" : "Removing…"));
     else {
+      if (["connected", "online"].includes(m.state)) controls.child(this.button(t, `st-m-diag-${m.name}`, "Diagnose", (_e, cx) => this.diagnose(m, cx)));
       if (this.olderCore(m.version, localVersion)) controls.child(this.button(t, `st-m-update-${m.name}`, "Update", (_e, cx) => this.machineAction(m.name, "update", cx)));
       for (const [action, label] of [["rename", "Rename"], ["rm", "Remove"]]) {
         controls.child(this.button(t, `st-m-${action}-${m.name}`, label, (_e, cx) => {
@@ -728,6 +778,13 @@ export default class Settings extends View {
           .child(cancel).child(this.button(t, `st-m-save-${m.name}`, "Save", (_e, cx) => this.machineAction(m.name, "rename", cx, edit.name)))));
     }
     if (result) row.child(div().text_size(12.5).text_color(result.ok ? t.ansi2 : t.blocked).child(result.message));
+    const diag = this.machineDiag[m.name];
+    if (diag) row.child(v_flex().gap(6).p(10).rounded(7).bg(t.raised)
+      .child(h_flex().items_center().gap(8)
+        .child(div().flex_1().text_size(12.5).font_semibold().text_color(diag.ok ? t.ansi2 : t.blocked).child(diag.ok ? "Diagnostics" : "Diagnostics (failed)"))
+        .child(this.button(t, `st-m-diag-copy-${m.name}`, this.copiedDiag === m.name ? "Copied" : "Copy report", (_e, cx) => { cx.write_to_clipboard(diag.text); this.copiedDiag = m.name; cx.notify(); }))
+        .child(this.button(t, `st-m-diag-close-${m.name}`, "Close", (_e, cx) => { delete this.machineDiag[m.name]; cx.notify(); })))
+      .children(diag.text.split("\n").map((l) => div().text_size(12).text_color(t.muted).child(l))));
     return row;
   }
 
@@ -898,7 +955,66 @@ export default class Settings extends View {
       .child(div().h(18))
       .child(this.heading(t, "herdr-core"))
       .child(this.row(t, `herdr-core ${c.version ?? ""}`, core[0], core[1] ?? div()))
-      .child(div().pt(12).text_size(12.5).line_height("18px").text_color(t.dim).child("Herdr looks for both every hour and tells you in the corner. herdr-core runs your terminals, so they keep running through its updates."));
+      .child(div().pt(12).text_size(12.5).line_height("18px").text_color(t.dim).child("Herdr REA never updates itself or herdr-core on its own. herdr-core runs your terminals, so they keep running through its updates."))
+      .child(div().h(18))
+      .child(this.heading(t, "Herdr REA releases"))
+      .child(this.row(t, "GitHub releases", this.releaseText(u.app.version), h_flex().gap(8).flex_none()
+        .when(Boolean(this.rel?.url), (el) => el.child(this.button(t, "st-rel-open", "Open release page", () => this.openRelease())))
+        .child(this.rel?.state === "checking"
+          ? div().px(12).py(5).text_size(13).text_color(t.dim).child("Checking…")
+          : this.button(t, "st-rel-check", "Check GitHub", (_e, cx) => this.checkReleases(u.app.version, cx)))))
+      .child(div().pt(12).text_size(12.5).line_height("18px").text_color(t.dim).child(`Only when you press Check GitHub, Herdr REA asks ${REA_RELEASES} for its published releases. It never downloads or installs anything by itself: you download the MSI, check it against SHA256SUMS.txt and install it.`));
+  }
+
+  // Herdr REA: a manual, read-only look at the fork's GitHub releases (drafts and
+  // pre-releases are left out). Nothing is downloaded or run.
+  checkReleases(version, cx) {
+    this.rel = { state: "checking" };
+    cx.notify();
+    cx.spawn(async (cx) => {
+      try {
+        const r = await fetch(`https://api.github.com/repos/${REA_REPO}/releases?per_page=20`, { headers: { Accept: "application/vnd.github+json", "User-Agent": "Herdr-REA" } });
+        if (r.status === 404) this.rel = { state: "missing" };
+        else if (r.status === 403 || r.status === 429) this.rel = { state: "error", error: "GitHub's rate limit was reached; try again in an hour." };
+        else if (!r.ok) this.rel = { state: "error", error: `GitHub answered ${r.status}.` };
+        else {
+          const list = JSON.parse(await r.text()).filter((x) => x && !x.draft && !x.prerelease && typeof x.tag_name === "string");
+          if (!list.length) this.rel = { state: "none" };
+          else {
+            const best = list.map((x) => ({ tag: x.tag_name, v: semver(x.tag_name), url: x.html_url })).filter((x) => x.v).sort((a, b) => cmpVersion(b.v, a.v))[0];
+            const url = typeof best?.url === "string" && best.url.startsWith(`https://github.com/${REA_REPO}/releases/`) ? best.url : REA_RELEASES;
+            this.rel = !best ? { state: "none" }
+              : cmpVersion(best.v, semver(version) ?? [0, 0, 0]) > 0 ? { state: "newer", tag: best.tag, url }
+              : { state: "current", tag: best.tag, url };
+          }
+        }
+      } catch (e) {
+        this.rel = { state: "error", error: `Couldn't reach GitHub: ${e?.message ?? e}` };
+      }
+      this.rel.at = Date.now();
+      cx.notify();
+    });
+  }
+
+  releaseText(version) {
+    const r = this.rel;
+    if (!r) return `Not checked. Your version is ${version}.`;
+    switch (r.state) {
+      case "checking": return "Asking GitHub…";
+      case "missing": return "The Herdr REA repository isn't published on GitHub yet (or isn't public).";
+      case "none": return "No release published yet. Builds are made locally (see docs/RELEASE.md).";
+      case "newer": return `${r.tag} is published. Download the MSI from the release page and install it over this one.`;
+      case "current": return `Up to date: the newest published release is ${r.tag}.`;
+      default: return r.error ?? "The check failed.";
+    }
+  }
+
+  openRelease() {
+    const url = this.rel?.url;
+    if (typeof url !== "string" || !url.startsWith(`https://github.com/${REA_REPO}/releases`)) return;
+    const p = window()?.platform;
+    const [cmd, args] = p === "windows" ? ["rundll32", ["url.dll,FileProtocolHandler", url]] : p === "macos" ? ["open", [url]] : ["xdg-open", [url]];
+    exec(cmd, args).catch(() => {});
   }
 
 

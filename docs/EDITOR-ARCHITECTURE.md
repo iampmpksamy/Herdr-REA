@@ -35,12 +35,12 @@ ending, encoding/BOM and read-only state.
 
 The editor is a pane: it survives tab switches and window restarts (the pane and its props are kept
 with the tab), reloading the file from disk when it starts again. Unsaved text is **not** kept
-across a window restart (documented limit). Files on another machine open read-only.
+across a window restart (documented limit). Files on another machine are editable since 0.3.0 and save through herdr-core ([REMOTE-FILES-ARCHITECTURE.md](REMOTE-FILES-ARCHITECTURE.md)).
 
 ## Known limits
 
 - No "Save As"; no prompt when closing a pane with unsaved changes (the pane closes; the ● shows
-  beforehand). Planned for M03 together with remote saving.
+  beforehand). Remote saving shipped in M03; the rest stays planned.
 - Each "open" adds a pane even if the file is already open in another one.
 - Encodings other than UTF-8 are not converted (non-UTF-8 bytes show as replacement characters
   and the file would be rewritten as UTF-8 — avoid editing such files).

@@ -1216,7 +1216,8 @@ All of it is in `herdr.d.ts`. In short:
   resolves with the files' paths or null on cancel, and rejects if the picker fails
   or a path cannot be represented as a string.
 - Files: `readTextFile(path, { on })` (here, or on that machine),
-  `writeTextFile(path, text, expected)` (here only), and
+  `writeTextFile(path, text, expected, { on })` (Herdr REA: `on` saves on that machine
+  through herdr-core's `file write`, after the same stale-text check), and
   `watchFolder(dir)` (here only; poll a remote space's folder): resolves with the changed paths the next time anything
   under `dir` changes. On Linux, Git-ignored directories and Git objects are skipped,
   and trees above 4096 non-ignored directories reject the watch; use a timer fallback.

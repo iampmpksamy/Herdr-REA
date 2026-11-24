@@ -19,7 +19,7 @@ export function openDialog(action, p) {
 }
 
 function items(p) {
-  const abs = join(p.root, p.rel, p.on), change = canChange(p.on), here = !p.on;
+  const abs = join(p.root, p.rel, p.on), change = canChange(p.on), here = !p.on, clip = canChange(null); // copying text uses this computer's clipboard
   const folderRel = p.dir ? p.rel : parent(p.rel);
   const done = (what) => (r) => notify({ title: what, body: r?.path ?? "", level: "info", timeout: 2500 });
   const fail = (what) => (e) => notify({ title: `${what} failed`, body: String(e?.message ?? e), level: "error" });
@@ -27,17 +27,17 @@ function items(p) {
     !p.dir && ["file-text", "Open in editor", true, () => openEditor(abs, p.on)],
     ["terminal", "Open terminal here", true, () => run("terminal.open", { folder: join(p.root, folderRel, p.on), place: "right" })],
     null,
-    ["copy", "Copy full path", here, () => copyText(abs).catch(fail("Copy"))],
-    ["copy", "Copy relative path", here, () => copyText(p.rel || ".").catch(fail("Copy"))],
-    ["copy", "Copy name", here, () => copyText(baseName(p.rel) || p.root).catch(fail("Copy"))],
+    ["copy", "Copy full path", clip, () => copyText(abs).catch(fail("Copy"))],
+    ["copy", "Copy relative path", clip, () => copyText(p.rel || ".").catch(fail("Copy"))],
+    ["copy", "Copy name", clip, () => copyText(baseName(p.rel) || p.root).catch(fail("Copy"))],
     null,
     ["file-plus", "New file…", change, () => openDialog("new-file", { ...p, rel: folderRel, dir: true })],
     ["folder-plus", "New folder…", change, () => openDialog("new-folder", { ...p, rel: folderRel, dir: true })],
     p.rel && ["square-pen", "Rename…", change, () => openDialog("rename", p)],
-    p.rel && ["copy", "Duplicate", change, () => fileOp({ op: "duplicate", root: p.root, path: abs }).then((r) => { refreshFiles(); done("Duplicated")(r); }).catch(fail("Duplicate"))],
+    p.rel && ["copy", "Duplicate", change, () => fileOp({ op: "duplicate", root: p.root, path: abs, on: p.on ?? null }).then((r) => { refreshFiles(); done("Duplicated")(r); }).catch(fail("Duplicate"))],
     p.rel && ["trash", "Delete…", change, () => openDialog("delete", p)],
     null,
-    ["folder", "Reveal in File Explorer", change, () => fileOp({ op: "reveal", root: p.root, path: abs }).catch(fail("Reveal"))],
+    ["folder", "Reveal in File Explorer", change && here, () => fileOp({ op: "reveal", root: p.root, path: abs }).catch(fail("Reveal"))],
     ["refresh", "Refresh", true, () => refreshFiles()],
   ].filter((x) => x !== false && x !== "" && x !== undefined);
 }

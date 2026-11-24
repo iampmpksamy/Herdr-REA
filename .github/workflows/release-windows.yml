@@ -62,7 +62,6 @@ jobs:
             dist/*.zip
             dist/SHA256SUMS.txt
             dist/build-manifest.json
-            dist/release-manifest.json
           retention-days: 30
 
   draft-release:

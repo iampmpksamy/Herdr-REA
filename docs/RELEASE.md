@@ -69,3 +69,10 @@ pwsh -NoProfile -File packaging\windows\build-msi.ps1
 - PowerShell prints plain text if `NO_COLOR` is set in the environment the core starts from.
 - Agents in Herdr REA terminals find `hc` from PATH; if a separate herdr-core is installed it may be
   found first (same session is still used via `HC_SESSION`).
+
+## 0.3.0
+
+`packaging/windows/build-msi.ps1` now also writes `dist/HerdrREA-<version>-x64.zip` (portable) and
+lists it in `SHA256SUMS.txt` and `build-manifest.json`. Hashes and the publish checklist:
+[MILESTONE-03-RELEASE.md](MILESTONE-03-RELEASE.md). The GitHub workflow `release-windows.yml` builds
+the same files and makes a draft release.

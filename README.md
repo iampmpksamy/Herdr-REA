@@ -36,6 +36,13 @@ them yourself; Herdr REA finds the ones on each machine and starts them in a ter
 - **Changes (0.2.0):** + stages a file, − unstages it, ↺ discards its changes (after asking);
   Commit takes only what's staged and shows the new commit id.
 - **Ctrl+Shift+H:** find file names and text in the space's folder.
+- **Other machines (0.3.0):** in a space on another machine, the editor saves there (with the same
+  "changed meanwhile" protection), the Files panel creates, renames, duplicates and deletes there
+  (delete goes to that machine's trash), and Changes and search use that machine's Git.
+- **Settings → Machines → Diagnose (0.3.0):** versions, round-trip time and system facts, with a
+  report you can copy (no host or user names in it).
+- **Settings → Updates → Check GitHub (0.3.0):** looks for newer Herdr REA releases only when you
+  press it; download and install the MSI yourself.
 - **Add machine** (sidebar): pick a host from `~/.ssh/config` or type `user@host[:port]`.
 - Closing the window leaves terminals running; closing a pane or tab ends its terminals.
 

@@ -6,7 +6,7 @@
 # Inputs:  target/release/herdr-app.exe, the verified herdr-core release in
 #          .tools/vendor-core/<version>/ (see docs/RELEASE.md), licenses.
 # Outputs: dist/stage/ (what gets installed), dist/HerdrREA-<version>-x64.msi,
-#          dist/SHA256SUMS.txt and dist/build-manifest.json.
+#          dist/HerdrREA-<version>-x64.zip (portable), dist/SHA256SUMS.txt and dist/build-manifest.json.
 # The MSI is unsigned (no code-signing certificate is available).
 $ErrorActionPreference = 'Stop'
 $app = Split-Path -Parent (Split-Path -Parent $PSScriptRoot)
@@ -59,7 +59,11 @@ dotnet tool run wix build packaging\windows\HerdrREA.wxs -arch x64 -d "Version=$
     -bindpath "stage=$stage" -bindpath "assets=$(Join-Path $app 'assets\icons')" -o $msi
 if ($LASTEXITCODE) { throw "wix build failed ($LASTEXITCODE)" }
 
-$files = @($msi) + (Get-ChildItem -Recurse -File $stage | ForEach-Object FullName)
+# Portable zip of the same files (no installer; unzip and run herdr-rea.exe).
+$zip = Join-Path $dist "HerdrREA-$version-x64.zip"
+if (Test-Path $zip) { Remove-Item $zip }
+Compress-Archive -Path (Join-Path $stage '*') -DestinationPath $zip -CompressionLevel Optimal
+$files = @($msi, $zip) + (Get-ChildItem -Recurse -File $stage | ForEach-Object FullName)
 $sums = foreach ($f in $files) { '{0}  {1}' -f (Get-FileHash $f -Algorithm SHA256).Hash.ToLower(), $f.Substring($dist.Length + 1).Replace('\', '/') }
 $sums | Set-Content (Join-Path $dist 'SHA256SUMS.txt') -Encoding utf8
 
@@ -76,6 +80,7 @@ $manifest = [ordered]@{
     bundled_core = [ordered]@{ version = $coreVersion; url = "https://releases.herdr.dev/core/$coreVersion/herdr-core-windows-x86_64.zip"; sha256 = $coreZipSha }
     signed = $false
     msi = [ordered]@{ file = (Split-Path -Leaf $msi); sha256 = (Get-FileHash $msi -Algorithm SHA256).Hash.ToLower(); bytes = (Get-Item $msi).Length }
+    zip = [ordered]@{ file = (Split-Path -Leaf $zip); sha256 = (Get-FileHash $zip -Algorithm SHA256).Hash.ToLower(); bytes = (Get-Item $zip).Length }
 }
 $manifest | ConvertTo-Json -Depth 5 | Set-Content (Join-Path $dist 'build-manifest.json') -Encoding utf8
 # The release page (dist\index.html) that links the installer, checksums and screenshots.
@@ -83,7 +88,9 @@ New-Item -ItemType Directory -Force (Join-Path $dist 'site') | Out-Null
 Copy-Item packaging\release-page\index.html (Join-Path $dist 'index.html')
 Copy-Item assets\icons\herdr-rea.ico (Join-Path $dist 'favicon.ico')
 Copy-Item assets\icons\herdr-rea.png (Join-Path $dist 'site\herdr-rea.png')
-Copy-Item docs\evidence\shots\20-parity-remote-1919.png (Join-Path $dist 'site\remote.png')
-Copy-Item docs\evidence\shots\05-changes.png (Join-Path $dist 'site\changes.png')
-Copy-Item docs\evidence\shots\42-installed-final-agents.png (Join-Path $dist 'site\agents.png')
+# Local evidence screenshots are not in git, so CI builds skip them.
+foreach ($pair in @(@('20-parity-remote-1919.png', 'remote.png'), @('05-changes.png', 'changes.png'), @('42-installed-final-agents.png', 'agents.png'))) {
+    $src = Join-Path 'docs\evidence\shots' $pair[0]
+    if (Test-Path $src) { Copy-Item $src (Join-Path $dist ('site\' + $pair[1])) }
+}
 "built $msi"

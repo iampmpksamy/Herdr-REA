@@ -50,3 +50,11 @@ maintainers.
 | Generated files | `herdr-app check` writes `.d.ts`/`jsconfig.json` into checked folders; these are ignored and removed from `defaults/` so they never ship | `.gitignore` |
 
 No critical data-loss or command-injection defect is known. Known limit: closing an editor pane with unsaved text doesn't ask first (the ● shows); planned for M03.
+
+## Milestone 03 additions
+
+Remote writes (editor save, Files operations) go through herdr-core with contents on stdin or as
+script arguments, confined to the space folder, never overwriting, and deleting to the machine's
+trash. Diagnostics and the GitHub release check are read-only and run only when clicked. Full
+review: [MILESTONE-03-SECURITY-REPORT.md](MILESTONE-03-SECURITY-REPORT.md),
+[SSH-SECURITY-MODEL.md](SSH-SECURITY-MODEL.md).

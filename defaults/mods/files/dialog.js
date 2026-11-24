@@ -42,6 +42,7 @@ function submit(view, cx) {
       request = { op: p.action, root: p.root, path: join(p.root, rel, p.on), name };
     }
   }
+  request.on = p.on ?? null; // another machine: the remote script (ops.js)
   view.busy = true; view.error = null; cx.notify();
   cx.spawn(async (cx) => {
     try {
@@ -77,11 +78,11 @@ export function renderDialog(view) {
       .child(div().text_size(11).text_color(t.dim).child("Esc")))
     .child(div().text_size(11.5).text_color(t.dim).truncate().child(p.action === "delete" || p.action === "rename" ? where : `In ${where}`))
     .when(p.action === "delete", (el) => el.child(div().text_size(12.5).text_color(t.muted).child(
-      p.dir ? "This folder and everything in it go to the Recycle Bin. You can restore them from there." : "This file goes to the Recycle Bin. You can restore it from there.")))
+      p.on ? `${p.dir ? "This folder and everything in it go" : "This file goes"} to the trash on ${p.on} (~/.local/share/Trash). You can restore it from there.` : p.dir ? "This folder and everything in it go to the Recycle Bin. You can restore them from there." : "This file goes to the Recycle Bin. You can restore it from there.")))
     .when(p.action !== "delete", (el) => el.child(Input.new(view.input).h(36).px(10).rounded(9).border_1().border_color(view.error ? t.blocked : t.accent).bg(t.background).text_size(12.8).text_color(t.foreground)))
     .when(Boolean(view.error), (el) => el.child(div().text_size(12).text_color(t.blocked).child(view.error)))
     .child(div().flex_1())
     .child(h_flex().gap(8).justify_end()
       .child(button("fd-cancel", "Cancel", false, false, () => closeOverlay(p.overlay)))
-      .child(button("fd-ok", p.action === "delete" ? "Move to Recycle Bin" : p.action === "rename" ? "Rename" : "Create", true, p.action === "delete", (cx) => submit(view, cx))));
+      .child(button("fd-ok", p.action === "delete" ? (p.on ? "Move to trash" : "Move to Recycle Bin") : p.action === "rename" ? "Rename" : "Create", true, p.action === "delete", (cx) => submit(view, cx))));
 }

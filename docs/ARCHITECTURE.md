@@ -106,3 +106,10 @@ New mods, all in `defaults/mods/` and embedded at build:
 
 Rust changes in M02 are limited to the version (0.2.0), the shipped-keys list (`src/keys.rs`) and a
 test mock; the app core was not grown (upstream AGENTS.md: features belong in mods).
+
+## Milestone 03: remote writes and machines
+
+- Host API `writeTextFile` takes `{ on }`: `write_remote` in `src/mods.rs` (stale check, then `hc file write --on` via stdin).
+- `defaults/mods/files/ops.js` `REMOTE`: one POSIX script for operations on other machines.
+- `defaults/frame/settings/main.js`: `diagnose()` (Machines) and `checkReleases()` (Updates).
+- Big picture across clients: [CLIENT-ARCHITECTURE.md](CLIENT-ARCHITECTURE.md), [CROSS-PLATFORM-PROTOCOL.md](CROSS-PLATFORM-PROTOCOL.md), [SSH-ARCHITECTURE.md](SSH-ARCHITECTURE.md).

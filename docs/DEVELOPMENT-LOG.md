@@ -102,3 +102,15 @@ msiexec /i dist\HerdrREA-0.1.17-x64.msi /qn /l*v …        # exit 0 (install, u
 2. Authorize a disposable remote repository for remote file/Git write tests (M03).
 3. Review the two local commits, then approve pushing `feature/m02-desktop-workspace`.
 4. M03: SSH profiles, remote file writes, editor Save As + unsaved-close prompt, open-file reuse.
+
+## 2026-11-24 — Milestone 03 (0.3.0)
+
+- Audited herdr-core's SSH and file API (`hc file read|write|edit --on`, OpenRPC `file.write`): remote saving uses the core instead of a new transport.
+- `writeTextFile(path, text, expected, {on})` (`src/mods.rs` `write_remote`): compare, then `hc file write` with the text on stdin.
+- Editor saves remote files; Files ops gained a fixed `sh` script for other machines (trash, confinement); menu/dialogs pass the machine.
+- Settings: Machines → Diagnose; Updates → Check GitHub (manual, fork releases only); removed the upstream "looks every hour" line.
+- CLI: `quiet_print` for `--help`/`--version`/`--skill` (no panic on a closed pipe).
+- Packaging: portable zip, CI-safe screenshot copy; release workflow expects only what the script makes.
+- Tests in an isolated session against `/tmp` fixtures on the test server; incidents and leftovers listed in MILESTONE-03-TEST-REPORT §7.
+- Android XAPK static audit (7 docs under `docs/android/`); dynamic analysis blocked.
+- Blocked: push/publish (approval), Project/Wiki (`gh`), uninstall, DPI, reboot, live reconnect, remote fixture cleanup (delete outside the project).

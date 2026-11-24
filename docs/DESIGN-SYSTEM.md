@@ -71,3 +71,9 @@ All reuse the theme tokens above (`theme()` in mods), the 12.5–13 px UI text a
 | Changes row controls | 20 px buttons: + `ansi2`, − `ansi1`, ↺ `muted`; dots ● staged (`ansi2`), ◐ partly, ○ unstaged |
 | Discard confirmation | inline strip, `raised` with `blocked` top border |
 | Search popup | 760 px wide, 46 px input row, 26 px status row, 28 px results, match highlighted with `selection` |
+
+## Milestone 03 components
+
+The Diagnose report is a `raised` card with 12 px `muted` lines and the standard secondary buttons
+(Copy report, Close); the Herdr REA releases section reuses the Settings `heading` / `row` /
+`button` styles. Remote files show `· <machine>` in the editor's status text. No new colours or sizes.

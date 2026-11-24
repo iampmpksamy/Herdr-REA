@@ -50,3 +50,7 @@ test setup. Remote paths are never interpreted as Windows paths.
 - Drag-and-drop move between folders is not implemented (move exists in `ops.js` only).
 - Long paths beyond 260 characters depend on Windows' long-path setting.
 - File metadata (`info` op) is available to code but not yet shown in the panel.
+
+## Milestone 03
+
+Remote machines now get new file/folder, rename, move, duplicate, delete (to that machine's trash) and info through a fixed POSIX `sh` script: see [REMOTE-FILES-ARCHITECTURE.md](REMOTE-FILES-ARCHITECTURE.md). The disabled-with-reason note above applies to 0.2.0 only.

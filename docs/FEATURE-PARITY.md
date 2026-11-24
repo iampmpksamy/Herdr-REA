@@ -59,7 +59,7 @@ VERIFIED means a functional test passed (see TEST-REPORT.md), not only that the 
 | Files | Confinement: `..\`, outside paths, the space folder itself refused | VERIFIED | script test |
 | Files | Breadcrumb, parent folder, follow terminal; toolbar | VERIFIED (UI) | shot 01 |
 | Files | Refresh after operations even with the window in the background | VERIFIED | shot 06 |
-| Files | Remote create/rename/delete | DEFERRED (M03) | disabled with reason |
+| Files | Remote create/rename/delete | VERIFIED (M03, module level) | fixed `sh` script; delete → trash; UI on a remote space not driven (shared layout) |
 | Files | Duplicate, copy path, reveal | IMPLEMENTED_UNTESTED (UI click) | ops script paths shared with tested ops |
 | Editor | Open, edit, save, unsaved dot, Saved note | VERIFIED | shots 04–06 |
 | Editor | External-change conflict: refuse, Reload, Overwrite | VERIFIED | shot 07 + disk content |
@@ -72,10 +72,25 @@ VERIFIED means a functional test passed (see TEST-REPORT.md), not only that the 
 | Git | Commit only staged; empty/nothing-staged refusal; commit id shown | VERIFIED | `git log`, shot 12 |
 | Git | Discard tracked file after confirmation | VERIFIED | shot 13, status |
 | Git | Stage all / unstage all | IMPLEMENTED_UNTESTED (UI) | — |
-| Git | Remote repository operations | BLOCKED | needs an authorized disposable remote repo |
+| Git | Remote repository operations | VERIFIED (M03) | disposable `/tmp` repo on the test server |
 | Search | Workspace file-name + text search, highlight, Enter opens at line | VERIFIED (local) | shots 15–16 |
 | Search | Cancel, excluded folders, .gitignore | IMPLEMENTED_UNTESTED (cancel); exclusions by construction | — |
 | Palette | Toggle Files/Changes, Files and Git commands, Find in workspace | VERIFIED (toggle via `mod.open`) | shot 01 |
 | Keys | Ctrl+Shift+H + shipped-keys migration | IMPLEMENTED_UNTESTED (chord) | keys tests pass |
 | Settings | Shortcuts (search, overrides), About, agent versions | VERIFIED | shots 20-* |
 | Tests | Upstream suite on Windows | 493 pass / 5 upstream Windows failures (see test report) | logs |
+
+## Milestone 03 (0.3.0)
+
+| Area | Feature | State | Notes |
+|---|---|---|---|
+| Editor | Save files on another machine, conflict Reload / Overwrite | VERIFIED | `hc file write --on`, stale-text check |
+| Files | Remote new / rename / move / duplicate / delete (trash) / info | VERIFIED | 17 fixture cases incl. refusals |
+| Git | Remote stage / unstage / commit / discard / diff / branch | VERIFIED | fixture repo |
+| Search | Remote `ls-files` / `git grep` | VERIFIED | fixture repo |
+| Machines | Diagnose with copyable report | VERIFIED | |
+| Machines | Live reconnect after network loss | NOT RUN | would disrupt the person's server |
+| Updates | Manual GitHub release check | VERIFIED (no-release case) | newer-release path untested (no release) |
+| CI | Windows build/test, security, draft release | IMPLEMENTED_UNTESTED | not pushed yet |
+| Android | Static audit | VERIFIED | dynamic BLOCKED |
+| CLI | `--version`/`--help` on a closed pipe | VERIFIED | |

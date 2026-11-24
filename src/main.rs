@@ -94,6 +94,14 @@ fn link_check_path(args: &[String]) -> Option<&std::path::Path> {
     (!path.starts_with('-') && paths.next().is_none()).then(|| std::path::Path::new(path))
 }
 
+/// Prints to stdout and ignores a reader that went away (`print!` would panic).
+fn quiet_print(text: &str) {
+    use std::io::Write;
+    let mut out = std::io::stdout().lock();
+    let _ = out.write_all(text.as_bytes());
+    let _ = out.flush();
+}
+
 fn main() {
     // HERDR REA: its own herdr-core session, before any thread or child process.
     rea::select_core_session();
@@ -132,9 +140,10 @@ fn main() {
         // Already open on this home: that window comes to the front.
         None if control::raise_running() => return,
         None => {}
-        Some("-h" | "--help" | "help") => return print!("{HELP}"),
-        Some("--skill") => return print!("{}", include_str!("SKILL.md")),
-        Some("-V" | "--version" | "version") => return println!("herdr-app {} ({})", env!("CARGO_PKG_VERSION"), rea::PRODUCT),
+        // Herdr REA: a closed stdout pipe (PowerShell capturing a variable) must not panic.
+        Some("-h" | "--help" | "help") => return quiet_print(HELP),
+        Some("--skill") => return quiet_print(include_str!("SKILL.md")),
+        Some("-V" | "--version" | "version") => return quiet_print(&format!("herdr-app {} ({})\n", env!("CARGO_PKG_VERSION"), rea::PRODUCT)),
         Some(other) => {
             eprint!("herdr-app: unknown argument {other:?}\n\n{HELP}");
             std::process::exit(2);

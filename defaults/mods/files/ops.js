@@ -4,8 +4,8 @@
 // paths) travels as base64-encoded JSON, so names never become part of a
 // command line (no quoting or injection). The script refuses targets outside
 // the space's folder, never overwrites, and deletes to the Recycle Bin.
-// Other machines: listing and reading only in Milestone 02 (changing files
-// there needs an authorized remote test setup; see docs/FILE-EXPLORER-ARCHITECTURE.md).
+// Other machines (M03): a fixed sh script run through herdr-core (REMOTE below);
+// see docs/REMOTE-FILES-ARCHITECTURE.md.
 import { exec, window } from "herdr";
 
 const SCRIPT = String.raw`
@@ -101,14 +101,73 @@ export function b64(text) {
   return out;
 }
 
-/** Can this machine's files be changed from here? Only this Windows computer in M02. */
+// HERDR REA M03: the same operations on another machine (a Unix shell there).
+// One fixed sh script; the operation and paths are its positional arguments,
+// passed by herdr-core's exec as an argument vector, so names are never parsed
+// as shell. Same rules: inside the space folder, never overwrite, and delete
+// moves to the user's trash there (~/.local/share/Trash, as desktops do), never rm.
+export const REMOTE = String.raw`
+set -eu
+op=$1; root=\${2%/}; p=\${3-}; to=\${4-}; url=\${5:-$p}
+die() { printf '%s\n' "$*" >&2; exit 3; }
+inside() {
+  case "$1" in "$root"|"$root"/*) ;; *) die "refused: $1 is outside $root" ;; esac
+  case "/$1/" in */../*|*/./*) die "refused: $1 has . or .. in it" ;; esac
+}
+inside "$p"
+case "$op" in
+  new-file) [ -e "$p" ] || [ -L "$p" ] && die "\${p##*/} already exists"; ( set -C; : > "$p" ) ;;
+  new-folder) [ -e "$p" ] || [ -L "$p" ] && die "\${p##*/} already exists"; mkdir -- "$p" ;;
+  rename|move)
+    inside "$to"; [ "$p" = "$root" ] && die "refused: the space folder itself"
+    [ -e "$p" ] || [ -L "$p" ] || die "it no longer exists"
+    [ -e "$to" ] || [ -L "$to" ] && die "\${to##*/} already exists"
+    mv -- "$p" "$to" ;;
+  duplicate)
+    [ -e "$p" ] || die "it no longer exists"
+    dir=\${p%/*}; name=\${p##*/}; base=$name; ext=
+    if [ ! -d "$p" ]; then case "$name" in ?*.*) base=\${name%.*}; ext=.\${name##*.} ;; esac; fi
+    n=1; while :; do if [ $n -eq 1 ]; then s=" copy"; else s=" copy $n"; fi; to="$dir/$base$s$ext"; [ -e "$to" ] || [ -L "$to" ] || break; n=$((n+1)); done
+    inside "$to"; cp -R -p -- "$p" "$to"; printf '%s\n' "$to" ;;
+  delete)
+    [ "$p" = "$root" ] && die "refused: the space folder itself"
+    [ -e "$p" ] || [ -L "$p" ] || die "it no longer exists"
+    trash=\${XDG_DATA_HOME:-$HOME/.local/share}/Trash; mkdir -p -- "$trash/files" "$trash/info"
+    name=\${p##*/}; t=$name; n=1; while [ -e "$trash/files/$t" ] || [ -e "$trash/info/$t.trashinfo" ]; do n=$((n+1)); t="$name.$n"; done
+    printf '[Trash Info]\nPath=%s\nDeletionDate=%s\n' "$url" "$(date +%Y-%m-%dT%H:%M:%S)" > "$trash/info/$t.trashinfo"
+    mv -- "$p" "$trash/files/$t" ;;
+  info)
+    if [ -d "$p" ]; then printf 'kind=folder\n'; else printf 'kind=file\nsize=%s\n' "$(wc -c < "$p" | tr -d ' ')"; fi
+    printf 'modified=%s\n' "$(date -r "$p" +%Y-%m-%dT%H:%M:%S%z 2>/dev/null || true)"
+    [ -w "$p" ] || printf 'readonly=1\n'; [ -L "$p" ] && printf 'link=symlink\n'; : ;;
+  *) die "unknown operation $op" ;;
+esac
+`.replaceAll("\\${", "${"); // String.raw keeps the backslash that stops JS from reading ${ as a placeholder
+
+/** Can this machine's files be changed from here? This Windows computer, or another machine. */
 export function canChange(on) {
-  return !on && window()?.platform === "windows";
+  return Boolean(on) || window()?.platform === "windows";
+}
+
+async function remoteOp(request) {
+  const { op, on, root, path, to } = request;
+  if (!["new-file", "new-folder", "rename", "move", "duplicate", "delete", "info"].includes(op)) throw new Error("That isn't available on another machine");
+  // $5: the path URL-encoded, as the freedesktop trash spec wants it in .trashinfo.
+  const r = await exec("sh", ["-c", REMOTE, "sh", op, root, path ?? "", to ?? "", encodeURI(path ?? "")], { on, timeout: 60000 });
+  if (r.code !== 0) throw new Error((r.stderr || r.stdout || "it failed").trim().split("\n").pop());
+  if (op === "duplicate") return { path: r.stdout.trim() };
+  if (op === "delete") return { path, trashed: true };
+  if (op === "info") {
+    const f = Object.fromEntries(r.stdout.split("\n").filter((l) => l.includes("=")).map((l) => [l.slice(0, l.indexOf("=")), l.slice(l.indexOf("=") + 1)]));
+    return { path, size: f.size ? Number(f.size) : null, modified: f.modified || null, readonly: f.readonly === "1", hidden: /(^|\/)\.[^/]+$/.test(path), link: f.link ?? null };
+  }
+  return { path: to ?? path };
 }
 
 /** Runs one operation; resolves with its reply object or rejects with a readable message. */
 export async function fileOp(request) {
-  if (request.on || window()?.platform !== "windows") throw new Error("Changing files here isn't available yet (this computer on Windows only)");
+  if (request.on) return remoteOp(request);
+  if (window()?.platform !== "windows") throw new Error("Changing files here isn't available yet (this computer on Windows only)");
   // The request rides in an environment variable set by the script's own first line,
   // so it is data, never parsed as PowerShell.
   const payload = b64(JSON.stringify(request));
