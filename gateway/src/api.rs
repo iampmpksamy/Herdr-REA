@@ -375,7 +375,8 @@ async fn start_terminal(State(st): State<AppState>, headers: HeaderMap, Json(b):
         "shell" => None,
         "agent" => {
             let a = b.agent.as_deref().and_then(registry::agent).ok_or_else(|| bad("Unknown agent"))?;
-            Some(registry::argv(a, b.task.as_deref()))
+            // In that machine's own shell, as the desktop does (finds ~/.local/bin, nvm, ...).
+            Some(registry::launch(registry::argv(a, b.task.as_deref())))
         }
         _ => return Err(bad("kind must be shell or agent")),
     };
@@ -426,11 +427,14 @@ async fn agents(State(st): State<AppState>, headers: HeaderMap, Query(q): Query<
     }
     let c = st.core.get().await.map_err(core_down)?;
     let cmds: Vec<&str> = registry::AGENTS.iter().map(|a| a.run[0].as_str()).collect();
-    // A login shell, so ~/.local/bin and the like are on PATH; names are arguments, not code.
-    let mut argv = vec!["sh".to_owned(), "-lc".to_owned(), "for c in \"$@\"; do command -v -- \"$c\" >/dev/null 2>&1 && printf '%s\\n' \"$c\"; done; exit 0".to_owned(), "sh".to_owned()];
-    argv.extend(cmds.iter().map(|s| s.to_string()));
+    // The desktop's check: that machine's login+interactive shell; names are arguments, not code.
+    let argv = registry::check(cmds.iter().map(|s| s.to_string()).collect());
     let (found, checked) = match workspace::exec(&c, machine.as_deref(), argv, None, 20).await {
-        Ok((0, out, _)) => (String::from_utf8_lossy(&out).lines().map(str::to_owned).collect::<Vec<_>>(), true),
+        Ok((0, out, _)) => {
+            let text = String::from_utf8_lossy(&out).into_owned();
+            let complete = text.contains("herdr-check-complete");
+            (text.lines().filter_map(|l| l.strip_prefix("herdr-has:")).map(str::to_owned).collect::<Vec<_>>(), complete)
+        }
         _ => (Vec::new(), false),
     };
     let list: Vec<Value> = registry::AGENTS
