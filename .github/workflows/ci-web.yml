@@ -1,0 +1,81 @@
+# HERDR REA M07: web gateway + browser app. Unit tests, real end-to-end against herdr-core,
+# browsers (Google Chrome, Playwright Firefox) and the self-hosted container. Read-only token.
+name: ci-web
+on:
+  push:
+    branches: [main]
+  pull_request:
+  workflow_dispatch:
+permissions:
+  contents: read
+concurrency:
+  group: ${{ github.workflow }}-${{ github.ref }}
+  cancel-in-progress: true
+jobs:
+  web-gateway:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 45
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: dtolnay/rust-toolchain@683b588c487a69d01f6c6ddf40f036ff682cc2c8
+        with:
+          toolchain: 1.95.0
+      - uses: actions/setup-node@v4 # tag: pin to a commit after verifying it
+        with:
+          node-version: 22.23.5
+      - name: Fetch and verify Linux herdr-core 0.1.22
+        run: |
+          dir=.tools/vendor-core-linux; mkdir -p "$dir/0.1.22"
+          curl -fsSL --retry 3 -o "$dir/core.tar.gz" https://releases.herdr.dev/core/0.1.22/herdr-core-linux-x86_64.tar.gz
+          echo "3054ec3992ce80c5715d721caa9dcefa6056721d15dc113f4750afce763ba5df  $dir/core.tar.gz" | sha256sum -c
+          tar -xzf "$dir/core.tar.gz" -C "$dir/0.1.22" --no-same-owner
+          echo "b8a6ed378e1c8be04452aa23cf12ddec87f1479627d6b4f9ed7ab65abe8f619f  $dir/0.1.22/herdr-core" | sha256sum -c
+      - name: Gateway unit tests and build
+        run: cd gateway && cargo test --locked && cargo build --locked --release
+      - name: Web unit tests and production build
+        run: cd web && npm ci --no-audit --no-fund && npx ng test --watch=false && npx ng build
+      - name: Gateway end-to-end against a real herdr-core
+        run: |
+          REA_GW_BIN=$PWD/gateway/target/release/herdr-rea-gateway bash scripts/m07-gateway-run.sh start ci 18787
+          node gateway/tests/e2e.mjs http://127.0.0.1:18787 .tools/m07/ci/data/setup-token .tools/m07/ci/ws e2e-results.json
+      - name: Browsers (Google Chrome, Firefox)
+        run: |
+          cd web && npx playwright install --with-deps firefox
+          cd .. && REA_GW_BIN=$PWD/gateway/target/release/herdr-rea-gateway REA_GW_WEB=$PWD/web/dist/web/browser \
+            bash scripts/m07-gateway-run.sh start web 18788
+          W=$PWD/.tools/m07/web/ws; git -C $W init -q -b main; git -C $W config user.name CI; git -C $W config user.email ci@example.invalid
+          mkdir -p shots; cd web
+          REA_SETUP_TOKEN_FILE=$PWD/../.tools/m07/web/data/setup-token REA_WORKSPACE=$W REA_SHOTS=$PWD/../shots \
+            npx playwright test -c e2e
+      - uses: actions/upload-artifact@v4 # tag: pin to a commit after verifying it
+        if: ${{ !cancelled() }}
+        with:
+          name: web-e2e
+          path: |
+            e2e-results.json
+            web/playwright-results.json
+            web/test-results/
+          if-no-files-found: ignore
+
+  self-host-image:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 40
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - name: Build the image
+        run: docker build -f deployment/self-host/Dockerfile -t herdr-rea-gateway:ci .
+      - name: Compose smoke test (127.0.0.1 only, healthy, non-root, read-only)
+        run: |
+          cd deployment/self-host
+          docker compose -p rea-ci up -d gateway
+          for i in $(seq 60); do [ "$(docker inspect -f '{{.State.Health.Status}}' rea-ci-gateway-1)" = healthy ] && break; sleep 2; done
+          docker inspect -f '{{.State.Health.Status}} {{.Config.User}} {{.HostConfig.ReadonlyRootfs}} {{json .HostConfig.PortBindings}}' rea-ci-gateway-1
+          test "$(docker inspect -f '{{.State.Health.Status}}' rea-ci-gateway-1)" = healthy
+          test "$(docker inspect -f '{{.Config.User}}' rea-ci-gateway-1)" = rea
+          curl -fsS http://127.0.0.1:8787/api/v1/ready
+          test "$(curl -s -o /dev/null -w '%{http_code}' http://127.0.0.1:8787/api/v1/terminals)" = 401
+          docker compose -p rea-ci down -v

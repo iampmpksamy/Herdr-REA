@@ -48,7 +48,16 @@ jobs:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
           persist-credentials: false
-      - name: RustSec advisories for Cargo.lock
+      # 0.21.2 could not parse CVSS 4.0 advisories and stopped before scanning anything, while
+      # the step still passed (found in M07). 0.23.0 reads the current database.
+      - name: Install cargo-audit
+        run: cargo install --locked cargo-audit --version 0.23.0
+      - name: RustSec advisories, web gateway (blocking)
+        run: cargo audit --file gateway/Cargo.lock
+      - name: RustSec advisories, desktop app (reported; see docs/MILESTONE-07-SECURITY-REPORT.md)
         run: |
-          cargo install --locked cargo-audit --version 0.21.2
-          cargo audit --file Cargo.lock || echo "::warning::cargo audit reported advisories (see log)"
+          if ! cargo audit --file Cargo.lock; then
+            echo "::warning::desktop Cargo.lock has open RustSec advisories (pre-existing, tracked)"
+          fi
+      - name: npm advisories, web app (blocking for high and critical)
+        run: cd web && npm audit --audit-level=high
