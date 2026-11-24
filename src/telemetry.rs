@@ -101,7 +101,8 @@ fn read_env_off() -> Option<&'static str> {
 fn endpoint() -> Option<String> {
     match std::env::var("HERDR_TELEMETRY_URL").ok().filter(|u| !u.is_empty()) {
         Some(url) => Some(url),
-        None => option_env!("HERDR_APP_RELEASE").map(|_| ENDPOINT.to_owned()),
+        // HERDR REA: never reports to the official Herdr telemetry service.
+        None => None::<&str>.map(|_| ENDPOINT.to_owned()),
     }
 }
 

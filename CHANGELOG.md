@@ -1,5 +1,15 @@
 # Herdr changelog
 
+## [0.2.0] - 2026-11-24
+
+### New
+- **Edit files in Herdr REA.** Open a file from the Files panel (Edit, double-click or its menu) or from search: syntax colours, Ctrl+S, Ctrl+F, Ctrl+G, unsaved-change dot, and a warning instead of overwriting a file that changed on disk. Line endings and BOMs are kept.
+- **Manage files from the Files panel.** Right-click for open, copy path, new file or folder, rename, duplicate, delete (to the Recycle Bin, after asking) and reveal in File Explorer. Browse up with the path at the top.
+- **Stage, unstage, commit and discard in Changes.** Commit takes only what you staged and shows the new commit id; discarding asks first and names the file.
+- **Find in workspace** with Ctrl+Shift+H: file names and text across the space's folder, skipping ignored and dependency folders.
+- Settings has Shortcuts (every binding, searchable) and About; Agents shows each agent's version.
+- The palette can toggle the Files and Changes panels and run Git and Files actions.
+
 ## [0.1.17] - 2026-11-22
 <!-- spotlight -->
 

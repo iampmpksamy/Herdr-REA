@@ -119,8 +119,11 @@ pub fn set_core(version: Option<String>, managed: Option<String>) {
     }
 }
 
+/// HERDR REA: never replaces itself with an official Herdr release from
+/// releases.herdr.dev. Only a test pointing HERDR_RELEASES_URL at its own
+/// server exercises the updater.
 fn checks_app() -> Option<PathBuf> {
-    root().filter(|_| option_env!("HERDR_APP_RELEASE").is_some() || std::env::var_os("HERDR_RELEASES_URL").is_some())
+    root().filter(|_| std::env::var_os("HERDR_RELEASES_URL").is_some())
 }
 
 /// A release build checks the core; a source build only when pointed at a test release server.

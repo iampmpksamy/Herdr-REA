@@ -124,6 +124,10 @@ pub fn find(configured: Option<&str>) -> Option<PathBuf> {
     if let Some(dirs) = std::env::var_os("HERDR_CORE_DIRS") {
         return pick(std::env::split_paths(&dirs).flat_map(|d| names(&d)).collect());
     }
+    // HERDR REA: the core shipped in the install folder (`core\` beside the app) comes first.
+    if let Some(found) = pick(crate::rea::bundled_core_dir().map(|d| names(&d).to_vec()).unwrap_or_default()) {
+        return Some(found);
+    }
     // The quick places first; the login shell (slow) only if they have none.
     let path = std::env::var_os("PATH").unwrap_or_default();
     let quick: Vec<PathBuf> = dirs_on(&path).chain(usual_dirs(&home)).flat_map(|d| names(&d)).collect();

@@ -1,7 +1,11 @@
 // A lazy file browser for the focused pane's folder, with bounded read-only previews.
 import { View, div, svg } from "gpui-kit";
 import { v_flex, h_flex, Editor, EditorState } from "gpui-base";
-import { spaces, panes, focused, exec, readTextFile, watchFolder, theme, settings, window } from "herdr";
+import { spaces, panes, focused, exec, readTextFile, watchFolder, theme, settings, window, props, openOverlay, shared, nextCommand, checking } from "herdr";
+// HERDR REA: the same mod also draws its right-click menu and its dialogs (props().view).
+import { initMenu, renderMenu, openEditor, openDialog } from "./menu.js";
+import { initDialog, renderDialog } from "./dialog.js";
+import { canChange } from "./ops.js";
 
 // The panels share data in one VM, but their host tasks belong to separate copies.
 const scans = globalThis[Symbol.for("herdr.repoStatus.v2")] ??= new Map();
@@ -84,7 +88,17 @@ async function directory(path, on) {
 
 export default class Files extends View {
   init(_props, cx) {
+    this.view = props()?.view ?? null;
+    if (this.view === "menu") return initMenu(this, cx);
+    if (this.view === "dialog") return initDialog(this, cx);
+    this.override = null; // HERDR REA: { key, path } when the person browses away from the terminal's folder
+    this.seenRefresh = shared("files.refresh") ?? 0;
     this.saved = new Map();
+    // HERDR REA: palette commands for a shown Files panel.
+    if (!checking()) cx.spawn(async (cx) => { for (;;) { const c = await nextCommand();
+      if (c === "refresh" && this.context) { this.context.catchUp = true; this.context.dirtyAt = Date.now(); this.refresh(cx); }
+      else if ((c === "new-file" || c === "new-folder") && this.root && canChange(this.on)) openDialog(c, { root: this.root, rel: "", dir: true, on: this.on });
+      cx.notify(); } });
     this.entries = new Map(); this.folders = new Set(); this.pending = new Set(); this.marks = {};
     this.refresh(cx);
     cx.timer.every(500, cx => this.refreshIfDue(cx));
@@ -123,7 +137,7 @@ export default class Files extends View {
   }
 
   current(context) {
-    return this.context === context && key() === context.key;
+    return this.context === context && this.located().key === context.key;
   }
 
   async loadFolder(path, context) {
@@ -135,8 +149,21 @@ export default class Files extends View {
     if (entries.length > PER_FOLDER || used + entries.length > TOTAL) this.limited = true;
   }
 
+  // HERDR REA: the folder shown: the focused terminal's, unless the person browsed elsewhere.
+  located() {
+    const at = location(), k = key();
+    if (this.override && this.override.key !== k) this.override = null;
+    return { ...at, cwd: this.override?.path ?? at.cwd, key: this.override ? k + "|" + this.override.path : k };
+  }
+
+  browse(path, cx) {
+    this.override = path ? { key: key(), path } : null;
+    this.refresh(cx);
+    cx.notify();
+  }
+
   refresh(cx) {
-    const { cwd, on } = location(), next = key();
+    const { cwd, on, key: next } = this.located();
     const visiting = next !== this.context?.key;
     if (visiting) {
       if (this.context) {
@@ -255,7 +282,9 @@ export default class Files extends View {
       if (out.length >= TOTAL) break;
       const path = prefix ? `${prefix}/${entry.name}` : entry.name, open = this.folders.has(path), mark = this.marks[`${this.root}/${path}`];
       out.push(h_flex().id(`file-${path}`).h(28).flex_none().pl(8 + depth * 18).pr(8).gap(7).items_center().rounded(7).cursor_pointer().hover(s => s.bg(t.hover))
-        .on_click((_e, cx) => entry.dir ? this.toggle(path, cx) : this.show(path, cx))
+        .on_click((e, cx) => entry.dir ? this.toggle(path, cx) : e.click_count === 2 ? openEditor(`${this.root}/${path}`, this.on) : this.show(path, cx))
+        // HERDR REA: right-click a file or folder for its actions.
+        .on_mouse_down("right", (_e, cx) => { cx.stop_propagation(); this.menu(path, entry.dir); })
         .child(entry.dir ? svg(`mods/files/chevron-${open ? "down" : "right"}.svg`).size(12).flex_none().text_color(t.dim) : div().w(12).flex_none())
         .child(svg(`mods/files/${entry.dir ? "folder" : "file"}.svg`).size(14).flex_none().text_color(t.muted))
         .child(div().flex_1().min_w(0).truncate().child(entry.name))
@@ -265,16 +294,63 @@ export default class Files extends View {
     return out;
   }
 
+  menu(rel, dir) {
+    if (!this.root) return;
+    openOverlay({ mod: "files", kind: "popup", width: 230, height: rel ? 430 : 300, props: { view: "menu", root: this.root, rel, dir, on: this.on ?? null } });
+  }
+
+  // HERDR REA: the folder's path as clickable segments (browse up), plus "follow the terminal".
+  crumbs(t) {
+    const root = this.root ?? "";
+    const parts = root.split(/[\\/]+/).filter(Boolean);
+    const win = /^[a-z]:/i.test(root), sep = win ? "\\" : "/";
+    const pathAt = (i) => (win ? "" : "/") + parts.slice(0, i + 1).join(sep) + (win && i === 0 ? "\\" : "");
+    const shown = parts.map((p, i) => ({ name: p, path: pathAt(i) })).slice(-3);
+    return h_flex().id("files-crumbs").h(26).flex_none().px(12).gap(3).items_center().text_size(11.5).text_color(t.dim).border_b(1).border_color(t.border)
+      .when(parts.length > 1, el => el.child(div().id("files-up").px(4).rounded(4).cursor_pointer().hover(s => s.bg(t.hover)).tooltip("Parent folder")
+        .on_click((_e, cx) => this.browse(pathAt(parts.length - 2), cx)).child(svg("mods/files/arrow-up.svg").size(12))))
+      .children(shown.map((c, i) => h_flex().id(`crumb-${i}`).gap(3).items_center().min_w(0)
+        .child(div().text_color(t.dim).child(i ? "›" : ""))
+        .child(div().px(3).rounded(4).truncate().cursor_pointer().hover(s => s.bg(t.hover).text_color(t.foreground))
+          .text_color(i === shown.length - 1 ? t.muted : t.dim).on_click((_e, cx) => this.browse(c.path, cx)).child(c.name))))
+      .child(div().flex_1())
+      .when(Boolean(this.override), el => el.child(div().id("files-follow").px(5).rounded(4).cursor_pointer().text_color(t.accent).hover(s => s.bg(t.hover))
+        .tooltip("Show the focused terminal's folder again").on_click((_e, cx) => this.browse(null, cx)).child("follow terminal")));
+  }
+
   render(cx) {
-    if (key() !== this.context?.key) this.refresh(cx);
+    if (this.view === "menu") return renderMenu(this);
+    if (this.view === "dialog") return renderDialog(this);
+    const asked = shared("files.refresh") ?? 0;
+    // An explicit refresh (after a file operation or the Refresh action) lists again even
+    // while the window is in the background; ordinary polling still waits for focus.
+    const forced = asked !== this.seenRefresh && Boolean(this.context) && !this.loading; // retried next render while loading
+    if (forced) {
+      this.seenRefresh = asked; this.context.catchUp = true; this.context.dirtyAt = Date.now();
+      if (this.file) this.show(this.file, cx); // a shown preview reads the file again too
+    }
+    if (forced || this.located().key !== this.context?.key) this.refresh(cx);
     else this.refreshIfDue(cx);
     const t = theme();
     const font = this.code ? settings() : null;
+    const change = canChange(this.on);
+    const tool = (id, icon, tip, enabled, action) => div().id(id).size(24).flex_none().flex().items_center().justify_center().rounded(6)
+      .text_color(enabled ? t.muted : t.dim).tooltip(enabled ? tip : `${tip} (not available on another machine yet)`)
+      .when(enabled, el => el.cursor_pointer().hover(s => s.bg(t.hover).text_color(t.foreground)).on_click((_e, cx) => { cx.stop_propagation(); action(cx); }))
+      .child(svg(`mods/files/${icon}.svg`).size(14));
     return v_flex().id("files").size_full().min_h(0).rounded(10).overflow_hidden().bg(t.background).border_1().border_color(t.border).text_color(t.foreground).text_size(13)
-      .child(h_flex().h(42).flex_none().px(14).gap(8).items_center().border_b(1).border_color(t.border)
+      .on_mouse_down("right", (_e, cx) => { cx.stop_propagation(); this.menu("", true); })
+      .child(h_flex().h(42).flex_none().px(14).gap(6).items_center().border_b(1).border_color(t.border)
         .when(Boolean(this.file), el => el.child(div().id("files-back").w(20).cursor_pointer().text_color(t.muted).on_click((_e, cx) => { this.show(null); cx.notify(); }).child("←")))
         .child(div().font_semibold().child("Files"))
-        .child(div().flex_1().min_w(0).truncate().text_right().text_size(12).text_color(t.dim).child(this.file ?? this.root?.split(/[\\/]/).pop() ?? "")))
+        .child(div().flex_1().min_w(0).truncate().text_right().text_size(12).text_color(t.dim).child(this.file ?? this.root?.split(/[\\/]/).pop() ?? ""))
+        .when(Boolean(this.file), el => el.child(tool("files-edit", "pencil", "Open in editor", true, () => openEditor(`${this.root}/${this.file}`, this.on))))
+        .when(!this.file && Boolean(this.root), el => el
+          .child(tool("files-new-file", "file-plus", "New file", change, () => openDialog("new-file", { root: this.root, rel: "", dir: true, on: this.on })))
+          .child(tool("files-new-folder", "folder-plus", "New folder", change, () => openDialog("new-folder", { root: this.root, rel: "", dir: true, on: this.on })))
+          .child(tool("files-search", "search", "Find in folder (Ctrl+Shift+H)", true, () => openOverlay({ mod: "search", kind: "dialog", width: 760, height: 0.7, props: { root: this.root, on: this.on ?? null } })))
+          .child(tool("files-refresh", "refresh", "Refresh", true, (cx) => { if (this.context) { this.context.catchUp = true; this.context.dirtyAt = Date.now(); } this.refresh(cx); }))))
+      .when(!this.file && Boolean(this.root), el => el.child(this.crumbs(t)))
       .when(!this.file, el => el.child(v_flex().id("files-tree").flex_1().min_h(0).overflow_y_scrollbar().p(6).children(this.rows("", 0, [], t))
         .when(Boolean(this.error) || !this.entries.get("")?.length, el => el.child(div().p(8).text_size(12).text_color(t.dim).child(this.error || (this.loading ? "Loading files…" : this.root ? "No files" : "No folder"))))
         .when(this.limited, el => el.child(div().p(8).text_size(11).text_color(t.dim).child("File list limited to 500 entries per folder and 5,000 total")))))

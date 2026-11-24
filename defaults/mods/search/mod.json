@@ -1,0 +1,5 @@
+{ "place": "none", "title": "Find in workspace",
+  "overlay": { "kind": "popup", "at": "top", "offset": 40, "width": 760, "height": 0.75 },
+  "palette": [
+    { "title": "Find in workspace", "command": "mod.open", "args": { "name": "search" }, "group": "Search", "words": "search grep text files ctrl+shift+h" }
+  ] }

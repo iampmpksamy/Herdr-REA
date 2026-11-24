@@ -1,0 +1,104 @@
+# Herdr REA — development log
+
+## 2026-11-24 — Milestone 01 session
+
+### Done (verified)
+
+1. **Reference inventory**: hashed all reference files; viewed 5 screenshots; sampled the 120 s
+   video (20 frames) with a checksum-verified portable ffmpeg 9.1. XAPK hashed only (out of M01 scope).
+2. **Upstream clones** (into `reference/Git-Repo-Clone`, allowed by the person): herdr-app
+   `e7c0296f`, herdr-core `300a455b`, herdr `e8d7d970`; ghostty submodule `291fd050`.
+   Target repo `github.com/iampmpksamy/Herdr-REA` is empty (`git ls-remote` → no refs).
+3. **Toolchain** (nothing system-wide): Rust 1.95.0 (rustup), Zig 0.16.0 (zip, SHA-256 checked),
+   libclang 18.1.1 (PyPI wheel), WiX 5.0.2 (local dotnet tool). `scripts/rea-env.ps1` sets the env.
+4. **Baseline**: unmodified herdr-app built on Windows: `cargo build --locked --release`, 7 m 36 s, exit 0.
+5. **Herdr REA changes** (all marked `HERDR REA`):
+   - `src/rea.rs` (new): product name, home folder `herdr-rea`, app id, core session `herdr-rea`,
+     bundled-core lookup and PATH.
+   - `src/main.rs`: select core session first; help/version/title/app id.
+   - `src/mods.rs`: home `~/.config/herdr-rea`.
+   - `src/setup.rs`, `src/window.rs`: titles.
+   - `src/settings.rs`: telemetry off by default (`is_false`), tests updated.
+   - `src/telemetry.rs`, `src/feedback.rs`: never use Herdr's endpoints.
+   - `src/update.rs`: no app self-update.
+   - `src/core_bin.rs`: prefer `core\` beside the exe.
+   - `build.rs`: own icon + Windows version resource.
+   - `defaults/…`: brand text/logo, welcome, palette, settings (Herdr REA heading, telemetry toggle
+     semantics, **new Agents section** + `bot.svg`), feedback text, `AGENTS.md` docs.
+   - `assets/icons/herdr-rea.{ico,png}`, `defaults/frame/welcome/rea.png` from `scripts/make-rea-icon.ps1`.
+   - Packaging: `packaging/windows/HerdrREA.wxs`, `build-msi.ps1`, `dotnet-tools.json`.
+   - Docs: this folder, `README.md`, `SECURITY.md`, `NOTICE-REA.md`; upstream README/security kept as
+     `docs/UPSTREAM-README.md`, `docs/upstream-security.md`.
+6. **Functional tests** (see TEST-REPORT.md): terminals, splits, persistence across window close,
+   core restart and core stop, SSH to <lan-server> + 4 refusal cases, agent discovery/launch, Files,
+   Changes, window controls, 4 window sizes, pixel parity 99.6 %/98 %.
+7. **Automated suite**: 493 passed, 5 failed (pre-existing upstream Windows failures, reproduced on
+   pristine upstream), 1 ignored; integration tests pass.
+8. **MSI**: built, installed per-user without elevation, upgraded twice, launched from Start menu;
+   bundled core used.
+
+### Commands executed (key ones)
+
+```powershell
+git clone --depth 50 https://github.com/herdrdev/{herdr-app,herdr-core,herdr}.git
+git submodule update --init --depth 1                     # vendor/ghostty
+rustup toolchain install 1.95.0 --profile minimal
+. .\scripts\rea-env.ps1; cargo build --locked --release   # exit 0
+cargo test --locked --release --no-fail-fast               # 493/5/1
+pwsh -File packaging\windows\build-msi.ps1                 # dist\HerdrREA-0.1.17-x64.msi
+msiexec /i dist\HerdrREA-0.1.17-x64.msi /qn /l*v …        # exit 0 (install, upgrade ×2)
+```
+
+### Artifacts (final build)
+
+| File | SHA-256 |
+|---|---|
+| `dist/HerdrREA-0.1.17-x64.msi` (23,601,152 bytes) | `e4413c16ca9315b615d308764baa159f738278d024a9ba74a43ad95845532d2a` |
+| `dist/stage/herdr-rea.exe` | `50c7e3c569e105f856f15fe23fe1f8c8fa754fb9a177e4eca56e629187230c54` |
+| `dist/stage/core/herdr-core.exe` (= `hc.exe`, official 0.1.22) | `9ad0b288251befa6ec6000fbc27e46073af5f9f19717be3bf762e9b876070f7b` |
+
+### Known failures / limits
+
+- 5 upstream unit tests fail on Windows (find bar, popup edge) — also on pristine upstream.
+- Uninstall not run: `msiexec /x` refused by the workspace safety rules (system change).
+- 125 %/150 % scaling, Windows reboot, fresh user profile, live keypress/mouse tests not run.
+- `NO_COLOR=1` in the build agent's environment made PowerShell print plain text in test terminals.
+- Craft Anything's automatic website comparison targets the GitHub page of herdr-app, which is not
+  what was requested (a Windows app); that comparison does not apply.
+
+### Next actions
+
+1. Person: review, then allow/run uninstall + reinstall test; check 125 %/150 % scaling.
+2. Git: `git init` in `app/`, convert `vendor/ghostty` to a submodule pinned at `291fd050`,
+   branch `feature/m01-windows-native`, first commit `feat: herdr rea windows milestone 01`,
+   push only after approval.
+3. Code-signing certificate decision.
+4. M02: staging/commit flow tests, copy/paste/selection by a person, keyboard audit.
+
+## 2026-11-24 — Milestone 02 session (0.2.0)
+
+### Done (verified unless stated)
+- Baseline recorded (MILESTONE-02-BASELINE.md); planning context reconciled (CHATGPT-CONTEXT-ANALYSIS.md).
+- Files panel: right-click menu, new/rename/duplicate/delete (Recycle Bin)/reveal/copy path, toolbar,
+  breadcrumb/up/follow terminal, confined operations (`files/ops.js`), forced refresh after operations.
+- Editor pane mod: open/edit/save, conflict detection with Reload/Overwrite, BOM + CRLF preserved, find, go to line.
+- Changes: per-file stage/unstage, stage all/unstage all, commit **staged only** (upstream staged
+  everything), discard with confirmation, branch / detached HEAD, counts.
+- Search mod (Ctrl+Shift+H), toggle-files/toggle-changes, palette entries, shipped-keys migration (v0.1.17).
+- Settings: Shortcuts, About, agent versions. Version 0.2.0; CHANGELOG entry.
+- Tests: final suite 493/5 (upstream)/1; two REA regressions found and fixed; UI tests with window-targeted input.
+- MSI 0.2.0 built; installed copy upgraded 0.1.17 → 0.2.0 with settings kept.
+- Git: local repository in `app/`, branch `feature/m02-desktop-workspace`, 2 commits (upstream import, Herdr REA). Not pushed.
+
+### Failures found and fixed
+- Changes header said "no commits yet" for a detached checkout with only untracked changes → checks HEAD.
+- File list didn't refresh after operations while the window was in the background → forced refresh.
+- Preview showed stale content after an edit → reloads on refresh.
+- Editor conflict banner hid the Overwrite button → shorter, truncating text.
+- `herdr-app check` wrote `.d.ts`/`jsconfig.json` into shipped mod folders → removed + ignored.
+
+### Next actions
+1. Approve and run: uninstall/reinstall test, DPI 125/150 %, reboot test (or provide a VM).
+2. Authorize a disposable remote repository for remote file/Git write tests (M03).
+3. Review the two local commits, then approve pushing `feature/m02-desktop-workspace`.
+4. M03: SSH profiles, remote file writes, editor Save As + unsaved-close prompt, open-file reuse.

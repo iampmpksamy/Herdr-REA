@@ -1,9 +1,11 @@
 # Security
 
-Report vulnerabilities privately through [GitHub's Report a vulnerability](https://github.com/herdrdev/herdr-app/security/advisories/new). Don't post exploit details in a public issue.
+Herdr REA is not an official Herdr release. Report Herdr REA vulnerabilities privately through
+GitHub's "Report a vulnerability" on https://github.com/iampmpksamy/Herdr-REA (Security tab), not to
+the Herdr maintainers. Don't post exploit details in a public issue.
 
-Include the Herdr version, OS, what you found, steps to reproduce it, and the impact. A small proof of concept helps. Remove secrets and personal data from logs.
+Include the Herdr REA version (`herdr-rea --version`), Windows version, what you found, steps to
+reproduce and the impact. Remove secrets and personal data from logs.
 
-Only the latest release is supported.
-
-For how Herdr handles trusted mods, updates and telemetry, see [security and privacy](docs/security.md).
+Only the latest Herdr REA build is supported. See [docs/SECURITY.md](docs/SECURITY.md) for how Herdr REA
+handles SSH, secrets, telemetry, updates and mods.

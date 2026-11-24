@@ -1,0 +1,62 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Herdr REA for Windows — release</title>
+<link rel="icon" href="/favicon.ico">
+<style>
+  :root { --bg:#0e0f12; --card:#17191d; --border:#2a2d33; --fg:#d2d4d9; --dim:#8b909a; --accent:#26a69a; }
+  * { box-sizing: border-box; }
+  body { margin:0; background:var(--bg); color:var(--fg); font:15px/1.55 "Segoe UI", system-ui, sans-serif; }
+  main { max-width: 980px; margin: 0 auto; padding: 32px 20px 64px; }
+  nav { display:flex; gap:18px; font-size:14px; margin-bottom:24px; }
+  footer { margin-top:40px; padding-top:16px; border-top:1px solid var(--border); font-size:13px; color:var(--dim); }
+  header { display:flex; gap:14px; align-items:center; }
+  header img { width:44px; height:44px; border-radius:10px; }
+  h1 { font-size:26px; margin:0; } h2 { font-size:18px; margin:32px 0 10px; }
+  .dim { color:var(--dim); } a { color:var(--accent); }
+  .card { background:var(--card); border:1px solid var(--border); border-radius:10px; padding:16px 18px; margin-top:14px; }
+  .btn { display:inline-block; background:var(--accent); color:#04110f; font-weight:600; padding:9px 16px; border-radius:8px; text-decoration:none; }
+  code { background:#22252b; padding:1px 5px; border-radius:4px; font-size:13px; word-break:break-all; }
+  ul { padding-left: 20px; } img.shot { width:100%; height:auto; border:1px solid var(--border); border-radius:8px; margin-top:10px; }
+  .grid { display:grid; grid-template-columns: repeat(auto-fit, minmax(280px, 1fr)); gap:14px; }
+</style>
+</head>
+<body>
+<nav aria-label="Release" style="max-width:980px;margin:0 auto;padding:16px 20px 0"><a href="/">Herdr REA</a><a href="/HerdrREA-0.1.17-x64.msi">Download</a><a href="/SHA256SUMS.txt">Checksums</a><a href="https://github.com/iampmpksamy/Herdr-REA">Source</a></nav>
+<main>
+  <header>
+    <img src="/site/herdr-rea.png" alt="">
+    <div><h1>Herdr REA for Windows</h1><div class="dim">Terminals and coding agents in spaces, tabs and split panes. Version 0.1.17 · Windows 10/11 x64 · unsigned</div></div>
+  </header>
+
+  <div class="card">
+    <p><a class="btn" href="/HerdrREA-0.1.17-x64.msi">Download the installer (.msi)</a></p>
+    <p class="dim">Installs for your user only (no administrator rights) into <code>%LOCALAPPDATA%\Programs\Herdr REA</code> and adds Herdr REA to the Start menu. Checksums: <a href="/SHA256SUMS.txt">SHA256SUMS.txt</a> · build details: <a href="/build-manifest.json">build-manifest.json</a>.</p>
+    <p class="dim">Herdr REA is built from the Apache-2.0 herdr-app source and is not an official Herdr release.</p>
+  </div>
+
+  <h2>What it does</h2>
+  <ul>
+    <li>Real PowerShell terminals that keep running when you close the window.</li>
+    <li>Spaces, tabs and split panes; command palette (Ctrl+Shift+P).</li>
+    <li>Files and Changes panels with real folders and Git diffs.</li>
+    <li>Other machines over SSH, with host keys checked by OpenSSH.</li>
+    <li>Starts installed coding agents (Claude Code, Codex, Copilot, …) in a terminal.</li>
+    <li>Usage data off by default; no automatic updates.</li>
+  </ul>
+
+  <h2>Screens</h2>
+  <div class="grid">
+    <img class="shot" src="/site/remote.png" alt="A terminal on a remote machine">
+    <img class="shot" src="/site/changes.png" alt="Changes panel with a Git diff">
+    <img class="shot" src="/site/agents.png" alt="Settings, Agents section">
+  </div>
+
+  <h2>Uninstall</h2>
+  <p>Quit Herdr REA, then Settings → Apps → Installed apps → Herdr REA → Uninstall. Your settings in <code>%USERPROFILE%\.config\herdr-rea</code> are kept.</p>
+</main>
+<footer style="max-width:980px;margin:0 auto 32px;padding:16px 20px 0">Herdr REA · Apache-2.0 · built from herdr-app; not an official Herdr release.</footer>
+</body>
+</html>

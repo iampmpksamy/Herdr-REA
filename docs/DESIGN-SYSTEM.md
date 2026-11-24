@@ -1,0 +1,73 @@
+# Herdr REA — design system
+
+Values come from the source (`defaults/layouts/main.json`, `src/settings.rs`, mods) and were
+checked against the reference screenshots (1917–1919 × 1007–1009 px, 100 % scaling, zoom 1).
+
+## Geometry (zoom 1, logical px)
+
+| Element | Value | Reference check |
+|---|---|---|
+| Sidebar width | 268 default (min 44, max 480; < 160 draws a rail) | reference 242 = the person's saved drag; matched by `layout.resize` |
+| Brand row | 46 | ✓ |
+| Sidebar footer (Settings, Add machine) | 69 | ✓ |
+| Tab strip / title bar | 42, window-draggable | ✓ |
+| Tab pill | h 29, px 10, gap 7, radius 7, text 12.8 | ✓ |
+| Work area padding / gap | 8 / 8 | ✓ |
+| Pane card | radius 10, border 1 `border`, focus border 1 `accent`, gap 8, header 30 | ✓ |
+| Terminal padding | 14 vertical, 12 horizontal | ✓ |
+| Right panel (Files/Changes) | 368 default (280–900) | reference 357 = saved drag |
+| Status bar | 28 | ✓ |
+| Minimum usable window | sidebar folds to a 44 px rail; panes keep ≥ 1 column | see TEST-REPORT |
+
+## Colour (theme "graphite", dark default)
+
+| Token | Hex |
+|---|---|
+| background (terminals, cards) | `#17191d` |
+| foreground | `#d2d4d9` |
+| selection | `#394454` |
+| ANSI 0–7 | `#45484f #dc8c95 #a6bd91 #d8be87 #96b2d7 #b5a2ce #8cbdc3 #d2d4d9` |
+| ANSI 8–15 | `#818793 #f0a5ad #bad5a2 #ead2a1 #b0cbef #cbb7e6 #a4d5db #f0f0f2` |
+
+Panel colours (`canvas`, `chrome`, `surface`, `raised`, `hover`, `selected`, `border`, `input`,
+`muted`, `dim`, `accent`, status `working/blocked/done/idle`) are derived from the palette in
+`src/settings.rs`; mods read them through `theme()`. Other presets: `ink`, `moss` (dark), `paper`
+(light), plus `atom-one-dark` and `win98` files. Appearance: System / Light / Dark.
+
+## Typography
+
+| Use | Font | Size |
+|---|---|---|
+| Terminal | JetBrains Mono (bundled), weight 500 / bold 700 | 14 |
+| UI | Geist (bundled) | 12–14 per mod |
+| Ligatures | off by default | — |
+
+## Icons
+
+Lucide-style 14–15 px stroke SVGs in `defaults/mods/workspace-chrome/`, tinted with text colour.
+Program icons (Claude Code, Codex, …) in `defaults/icons/`. **Herdr REA's own mark**
+(`assets/icons/herdr-rea.*`, `defaults/frame/welcome/rea.png`): a teal rounded square with a white
+`>_` prompt, drawn by `scripts/make-rea-icon.ps1` — deliberately different from the Herdr logo.
+
+## States
+
+Spaces: selected row `selected` background, radius 7; machine rows show `+`, status dot
+(connected green, unreachable grey + "unreachable"), chevron. Space suffixes: `(detached)`, folder
+name. Agents: spinner (working), dot (blocked/done), nothing when unreported.
+
+## Milestone 02 components
+
+All reuse the theme tokens above (`theme()` in mods), the 12.5–13 px UI text and JetBrains Mono for code.
+
+| Component | Geometry / tokens |
+|---|---|
+| Files toolbar icons | 24 px squares, radius 6, `muted` → `foreground` on hover; disabled = `dim` with a reason tooltip |
+| Breadcrumb row | 26 px, 11.5 px text, `dim`; last segment `muted`; "follow terminal" in `accent` |
+| Context menu (files) | 230 px popup, 28 px rows, radius 6, icons 14 px `muted`, separators 1 px `border` |
+| File dialogs | 460 × 210–230 dialog, 36 px input radius 9 (`accent` border, `blocked` on error), 32 px buttons radius 8; destructive = `blocked` fill |
+| Editor header | 34 px: ● `accent` dirty / ○ `dim` clean, name semibold, path `dim`, encoding chip 11 px, Save button 24 px (`solid` when dirty) |
+| Editor strips (find, go to line, conflict) | 36 px on `chrome`; conflict text `blocked` |
+| Changes branch row | 30 px, 11.5 px; detached HEAD in `blocked` |
+| Changes row controls | 20 px buttons: + `ansi2`, − `ansi1`, ↺ `muted`; dots ● staged (`ansi2`), ◐ partly, ○ unstaged |
+| Discard confirmation | inline strip, `raised` with `blocked` top border |
+| Search popup | 760 px wide, 46 px input row, 26 px status row, 28 px results, match highlighted with `selection` |

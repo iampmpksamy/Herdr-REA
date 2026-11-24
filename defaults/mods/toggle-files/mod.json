@@ -1,0 +1,2 @@
+{ "place": "none", "overlay": { "kind": "popup", "width": 1, "height": 1 },
+  "palette": [ { "title": "Toggle Files panel", "command": "mod.open", "args": { "name": "toggle-files" }, "group": "Panels", "words": "show hide right panel files" } ] }

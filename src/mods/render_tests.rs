@@ -370,6 +370,9 @@ fn changes_retries_when_the_files_copy_owning_its_git_scan_closes_or_reloads(cx:
                         ("f\0recovered.txt\0", false)
                     } else if args.iter().any(|arg| arg == "--show-toplevel") {
                         ("/fixture/project\n", false)
+                    } else if args.iter().any(|arg| arg == "symbolic-ref") {
+                        // HERDR REA: the Changes panel also reads the branch name.
+                        ("main\n", false)
                     } else {
                         assert!(args.iter().any(|arg| arg == "status"), "{args:?}");
                         calls.set(calls.get() + 1);

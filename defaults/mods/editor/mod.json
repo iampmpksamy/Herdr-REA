@@ -1,0 +1,6 @@
+{ "place": "none", "focusable": true,
+  "palette": [
+    { "title": "Save file", "command": "editor.save", "group": "Editor", "words": "write ctrl+s" },
+    { "title": "Find in file", "command": "editor.find", "group": "Editor", "words": "search ctrl+f" },
+    { "title": "Go to line", "command": "editor.goto", "group": "Editor", "words": "jump ctrl+g" }
+  ] }

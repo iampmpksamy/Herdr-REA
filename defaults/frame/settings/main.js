@@ -2,7 +2,7 @@
 
 import { View, div, svg, image } from "gpui-kit";
 import { v_flex, h_flex, Scrollbar, InputState, Input, Popup } from "gpui-base";
-import { hc, run, theme, themes, fonts, updates, telemetry, settings, layouts, shared, appHome, readTextFile, writeTextFile, playSound, props, closeOverlay, notify, window } from "herdr";
+import { hc, exec, run, theme, themes, fonts, updates, telemetry, settings, layouts, shared, appHome, readTextFile, writeTextFile, playSound, props, closeOverlay, notify, window, knownAgents, keys } from "herdr";
 
 const I = (name) => `frame/settings/${name}.svg`;
 
@@ -10,9 +10,14 @@ const SECTIONS = [
   { id: "look", title: "Look", icon: "palette" },
   ...(window()?.platform === "macos" ? [{ id: "keyboard", title: "Keyboard", icon: "keyboard" }] : []),
   { id: "machines", title: "Machines", icon: "server" },
+  // HERDR REA: the agents this computer can start, as its own shell finds them.
+  { id: "agents", title: "Agents", icon: "bot" },
   { id: "alerts", title: "Alerts", icon: "bell" },
   { id: "updates", title: "Updates", icon: "refresh" },
   { id: "privacy", title: "Privacy", icon: "shield" },
+  // HERDR REA: every key binding, and what this build is.
+  { id: "shortcuts", title: "Shortcuts", icon: "keyboard" },
+  { id: "about", title: "About", icon: "info" },
 ];
 
 const LOOKS = { main: "Herdr", terminals: "Terminals", win98: "Herdr 98" };
@@ -34,6 +39,10 @@ export default class Settings extends View {
     this.filter = "";
     this.fontInput = InputState.new({ placeholder: "Type to search fonts" });
     this.fontInput.on("change", (_e, cx) => { this.filter = this.fontInput.value(); cx.notify(); });
+    // HERDR REA: Shortcuts search.
+    this.keyFilter = "";
+    this.keyInput = InputState.new({ placeholder: "Search shortcuts or commands" });
+    this.keyInput.on("change", (_e, cx) => { this.keyFilter = this.keyInput.value(); cx.notify(); });
     this.renameInput = InputState.new();
     this.renameInput.on("focus", (_e, cx) => { this.renameFocused = true; cx.notify(); });
     this.renameInput.on("blur", (_e, cx) => { this.renameFocused = false; cx.notify(); });
@@ -59,6 +68,7 @@ export default class Settings extends View {
     cx.spawn(async (cx) => {
       await this.load();
       if (this.section === "machines") await this.loadMachines();
+      if (this.section === "agents") await this.loadAgents();
       cx.notify();
     });
     // After "Check now": follow the look (the answer comes from the app), then
@@ -735,6 +745,82 @@ export default class Settings extends View {
       .child(h_flex().pt(16).child(this.button(t, "st-m-add", "Add a machine", () => run("mod.open", { name: "machine-add" }))));
   }
 
+  // Shortcuts (HERDR REA) ------------------------------------------------
+
+  shortcuts(t) {
+    const all = keys();
+    const q = this.keyFilter.trim().toLowerCase();
+    const shown = all.filter((k) => !q || `${k.keys} ${k.action} ${k.section}`.toLowerCase().includes(q));
+    // A global key that a terminal binding takes over while a terminal has focus.
+    const terminalKeys = new Set(all.filter((k) => k.section === "terminal").map((k) => k.keys));
+    const shadowed = (k) => k.section === "global" && terminalKeys.has(k.keys);
+    const sections = [...new Set(shown.map((k) => k.section))];
+    const chip = (text) => div().px(6).py(1).rounded(5).border_1().border_color(t.border).bg(t.raised).text_size(11.5).font_family("JetBrains Mono").text_color(t.foreground).child(text);
+    return v_flex().w_full()
+      .child(this.heading(t, "Shortcuts"))
+      .child(div().pb(10).text_size(12.5).line_height("18px").text_color(t.dim).child("Every key binding from keys.json. Edit keys.json to change one; Herdr REA reloads it at once and reports mistakes in keys.error. Plain Ctrl+letters stay with terminal programs unless you bind them."))
+      .child(h_flex().gap(8).pb(10)
+        .child(Input.new(this.keyInput).flex_1().h(32).px(10).rounded(8).border_1().border_color(t.input).bg(t.background).text_size(12.5))
+        .child(this.button(t, "st-keys-edit", "Edit keys.json", () => { closeOverlay(props().overlay); run("pane.split", { direction: "right", mod: "editor", props: { file: `${appHome()}/keys.json` } }); })))
+      .children(sections.map((section) => v_flex().w_full().pb(8)
+        .child(div().pt(6).pb(4).text_size(11).font_semibold().text_color(t.dim).child(section === "global" ? "EVERYWHERE" : section === "terminal" ? "WHEN A TERMINAL HAS FOCUS" : section.toUpperCase()))
+        .children(shown.filter((k) => k.section === section).map((k) => h_flex().w_full().py(5).gap(10).items_center().border_b(1).border_color(t.border)
+          .child(div().flex_1().min_w(0).truncate().text_size(12.5).text_color(t.muted).child(k.action))
+          .when(shadowed(k), (el) => el.child(div().text_size(11).text_color(t.blocked).tooltip("A terminal binding uses the same key while a terminal has focus").child("overridden in terminals")))
+          .child(chip(k.keys))))))
+      .when(!shown.length, (el) => el.child(div().py(14).text_size(12.5).text_color(t.dim).child("No shortcut matches.")));
+  }
+
+  // About (HERDR REA) ----------------------------------------------------
+
+  about(t) {
+    const u = updates(), tele = telemetry();
+    return v_flex().w_full()
+      .child(this.heading(t, "Herdr REA"))
+      .child(this.row(t, `Version ${u.app.version}`, "Windows x64 · built from the Apache-2.0 herdr-app source. Not an official Herdr release.", div()))
+      .child(this.row(t, `herdr-core ${u.core.version ?? "not connected"}`, "Runs your terminals in the background (session herdr-rea). Ships in the install folder's core\\ folder.", div()))
+      .child(this.row(t, "Updates", "Herdr REA never updates itself and never contacts Herdr's update, telemetry or feedback servers.", div()))
+      .child(this.row(t, "Usage data", tele?.setting ? "On (you turned it on). This build has nowhere to send it." : "Off. Turn it on or off in Privacy.", div()))
+      .child(this.heading(t, "Open source"))
+      .child(div().pb(8).text_size(12.5).line_height("18px").text_color(t.dim).child("LICENSE, NOTICE-REA.md and THIRD-PARTY-NOTICES are in the install folder (%LOCALAPPDATA%\\Programs\\Herdr REA), with the licenses\\ folder; herdr-core's are in core\\. Upstream projects: herdr-app and herdr-core (Apache-2.0), Ghostty's libghostty-vt (MIT), GPUI, QuickJS and the crates listed in THIRD-PARTY-NOTICES."))
+      .child(this.row(t, "Your settings", appHome(), this.button(t, "st-about-settings", "Open settings.json", () => { closeOverlay(props().overlay); run("pane.split", { direction: "right", mod: "editor", props: { file: `${appHome()}/settings.json` } }); })));
+  }
+
+  // Agents (HERDR REA) ---------------------------------------------------
+
+  async loadAgents() {
+    this.agentError = null;
+    try {
+      this.agentList = await knownAgents();
+      // The version each installed agent reports itself (`<program> --version`), asked once.
+      this.agentVersions ??= {};
+      await Promise.all(this.agentList.filter((a) => a.installed && /^[\w.-]+$/.test(a.run[0]) && !(a.key in this.agentVersions)).map(async (a) => {
+        const r = await exec(window()?.platform === "windows" ? "powershell" : "sh",
+          window()?.platform === "windows" ? ["-NoProfile", "-NonInteractive", "-Command", `& '${a.run[0]}' --version 2>&1 | Select-Object -First 1`] : ["-c", `"${a.run[0]}" --version 2>&1 | head -n 1`],
+          { timeout: 15000 }).catch(() => null);
+        const v = r?.code === 0 ? r.stdout.trim().split(/\r?\n/)[0].slice(0, 60) : null;
+        this.agentVersions[a.key] = v || "version unknown";
+      }));
+    } catch (e) {
+      this.agentList = [];
+      this.agentError = `Couldn't check which agents are installed: ${e?.message ?? e}`;
+    }
+  }
+
+  agents(t) {
+    const list = this.agentList;
+    return v_flex().w_full()
+      .child(this.heading(t, "Agents"))
+      .child(div().pb(8).text_size(12.5).line_height("18px").text_color(t.dim).child("Coding agents this computer can start, found by its own shell. Herdr REA doesn't include them: install the ones you use. An agent shows working, blocked or done only when it reports its status itself."))
+      .when(list === undefined || list === null, (el) => el.child(h_flex().py(14).gap(8).items_center().child(svg("mods/workspace-chrome/spinner.svg").size(12).text_color(t.working).spin(900)).child(div().text_size(12.5).text_color(t.dim).child("Looking for agents…"))))
+      .children((list ?? []).map((a) => this.row(t, a.name, a.installed ? "Installed · " + (this.agentVersions?.[a.key] ?? "checking version…") + " · starts with " + a.run.join(" ") : "Not installed · Herdr REA looks for " + a.run[0],
+        a.installed
+          ? this.button(t, `st-agent-${a.key}`, "Start", () => { closeOverlay(props().overlay); run("tab.new", { argv: a.run }); })
+          : div().text_size(12).text_color(t.dim).child("Not installed"))))
+      .when(Boolean(this.agentError), (el) => el.child(div().py(10).text_size(12.5).text_color(t.blocked).child(this.agentError)))
+      .child(h_flex().pt(16).child(this.button(t, "st-agents-refresh", "Check again", (_e, cx) => { this.agentList = null; cx.spawn(async (cx) => { await this.loadAgents(); cx.notify(); }); cx.notify(); })));
+  }
+
   // Alerts ---------------------------------------------------------------
 
   alerts(t) {
@@ -805,8 +891,8 @@ export default class Settings extends View {
               : ["Not checked: a build from source looks for no updates.", null];
     return v_flex()
       .w_full()
-      .child(this.heading(t, "Herdr"))
-      .child(this.row(t, `Herdr ${u.app.version}`, app[0], h_flex().gap(8).flex_none()
+      .child(this.heading(t, "Herdr REA"))
+      .child(this.row(t, `Herdr REA ${u.app.version}`, app[0], h_flex().gap(8).flex_none()
         .child(this.button(t, "st-whats-new", "What's new", () => { closeOverlay(props()?.overlay); run("app.whats_new"); }))
         .when(Boolean(app[1]), (el) => el.child(app[1]))))
       .child(div().h(18))
@@ -843,7 +929,7 @@ export default class Settings extends View {
 
   privacy(t) {
     const s = telemetry();
-    const on = s ? s.setting : this.person.telemetry !== false;
+    const on = s ? s.setting : this.person.telemetry === true; // Herdr REA: off unless turned on
     const at = (secs) => new Date(secs * 1000).toLocaleString();
     const why = s?.off_because ? `Off for now: ${s.off_because} is set where Herdr started.` : null;
     const body = v_flex()
@@ -856,8 +942,8 @@ export default class Settings extends View {
           why ?? "Once a day: which agents and features you use, how many spaces and tabs, your system and Herdr's version. Never what's in your terminals, never names of files, folders or projects.",
           this.toggle(t, "st-telemetry", on, (_e, cx) =>
             this.change((p) => {
-              if (on) p.telemetry = false;
-              else delete p.telemetry;
+              if (on) delete p.telemetry;
+              else p.telemetry = true;
             }, cx),
           ),
         ),
@@ -914,6 +1000,7 @@ export default class Settings extends View {
               this.machineEdit = null;
               this.handle.focus();
               if (s.id === "machines") cx.spawn(async (cx) => { await this.loadMachines(); cx.notify(); });
+              if (s.id === "agents") cx.spawn(async (cx) => { await this.loadAgents(); cx.notify(); });
               cx.notify();
             })
             .child(svg(I(s.icon)).size(15).text_color(on ? t.accent : t.dim))
@@ -977,6 +1064,12 @@ export default class Settings extends View {
                       ? this.look(t, cx)
                       : this.section === "keyboard"
                         ? this.keyboard(t)
+                      : this.section === "shortcuts"
+                        ? this.shortcuts(t)
+                      : this.section === "about"
+                        ? this.about(t)
+                      : this.section === "agents"
+                        ? this.agents(t)
                       : this.section === "machines"
                         ? this.machines(t)
                       : this.section === "alerts"

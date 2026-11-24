@@ -10,7 +10,8 @@ const ENDPOINT: &str = "https://telemetry.herdr.dev/v1/feedback";
 
 fn endpoint() -> Option<String> {
     std::env::var("HERDR_FEEDBACK_URL").ok().filter(|u| !u.is_empty())
-        .or_else(|| option_env!("HERDR_APP_RELEASE").map(|_| ENDPOINT.to_owned()))
+        // HERDR REA: never posts to the official Herdr feedback service.
+        .or_else(|| None::<&str>.map(|_| ENDPOINT.to_owned()))
 }
 
 pub fn draft(message: &str, email: &str, images: usize, from: &str, layout: &str) -> Value {
@@ -116,7 +117,7 @@ pub async fn send(body: Value, shots: Vec<String>) -> Result<(), String> {
         return Err("Up to 3 screenshots.".into());
     }
     let files = shots.iter().map(|s| shot_file(s)).collect::<Result<Vec<_>, _>>()?;
-    let url = endpoint().ok_or("This build was made from source and doesn't send feedback. Use a release build.")?;
+    let url = endpoint().ok_or("Herdr REA doesn't send feedback anywhere. Report it at github.com/iampmpksamy/Herdr-REA/issues.")?;
     let (tx, rx) = async_channel::bounded(1);
     std::thread::spawn(move || {
         let result = post(&url, &body.to_string(), &files);

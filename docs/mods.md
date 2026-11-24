@@ -25,6 +25,6 @@ herdr-app status
 The check loads a mod and renders it once. It does not replace looking at the result in the window.
 
 Mods can run programs, read files and use the network. Only install code you trust.
-See [security and privacy](security.md).
+See [security and privacy](SECURITY.md).
 
 [Back to Herdr](../README.md)

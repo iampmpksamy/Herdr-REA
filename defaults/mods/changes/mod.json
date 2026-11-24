@@ -1,1 +1,7 @@
-{ "place": "none" }
+{ "place": "none",
+  "palette": [
+    { "title": "Git: stage all", "command": "changes.stage-all", "group": "Git", "words": "add" },
+    { "title": "Git: unstage all", "command": "changes.unstage-all", "group": "Git", "words": "reset" },
+    { "title": "Git: commit staged changes", "command": "changes.commit", "group": "Git", "words": "message" },
+    { "title": "Git: refresh changes", "command": "changes.refresh", "group": "Git", "words": "status reload" }
+  ] }

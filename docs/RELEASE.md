@@ -1,0 +1,71 @@
+# Herdr REA — release (Milestone 01)
+
+**Herdr REA 0.1.17 for Windows x64 — unsigned.** Built 2026-11-24 from herdr-app `e7c0296` with
+herdr-core 0.1.22. Not an official Herdr release.
+
+## Artifacts (in `app/dist/`, not committed to Git)
+
+| File | What |
+|---|---|
+| `HerdrREA-0.1.17-x64.msi` | Per-user Windows Installer package (WiX 5.0.2) |
+| `stage/` | Exactly what the MSI installs (`herdr-rea.exe`, `core\`, licenses) |
+| `SHA256SUMS.txt` | SHA-256 of the MSI and every staged file |
+| `build-manifest.json` | Toolchain, upstream commits, bundled core URL + hash, MSI hash |
+
+SHA-256 values are in `SHA256SUMS.txt` and `build-manifest.json` (regenerated on every build).
+
+## Build prerequisites (Windows)
+
+| Tool | Version | How it was obtained |
+|---|---|---|
+| Visual Studio Build Tools (MSVC, Windows SDK) | 2022 / 18 | already installed |
+| Rust | 1.95.0 | `rustup toolchain install 1.95.0 --profile minimal` (user-level) |
+| Zig | 0.16.0 | `https://ziglang.org/download/0.16.0/zig-x86_64-windows-0.16.0.zip`, SHA-256 `68659eb5f1e4eb1437a722f1dd889c5a322c9954607f5edcf337bc3684a75a7e`, unzipped to `app/.tools/` |
+| libclang | 18.1.1 | `pip download libclang==18.1.1 --only-binary=:all: --platform win_amd64`, `libclang.dll` from the wheel → `app/.tools/libclang/` |
+| herdr-core (bundled) | 0.1.22 | `https://releases.herdr.dev/core/0.1.22/herdr-core-windows-x86_64.zip`, SHA-256 `37cae9d6c522e205efcdb55a42d354285f41b8cbb4c6e60fb505b73b151966c9` (from the release manifest) → `app/.tools/vendor-core/0.1.22/` |
+| .NET SDK | 10.0.202 | already installed; WiX 5.0.2 as a local tool (`dotnet tool restore`) |
+| ghostty submodule | `291fd050b9e9c293c8adb6a140742649b7e42d3a` | `git submodule update --init` in the herdr-app clone |
+
+Nothing was installed system-wide.
+
+## Build
+
+```powershell
+cd app
+. .\scripts\rea-env.ps1
+cargo build --locked --release
+pwsh -NoProfile -File packaging\windows\build-msi.ps1
+```
+
+## Install / upgrade / uninstall
+
+- Install or upgrade: double-click the MSI, or `msiexec /i HerdrREA-0.1.17-x64.msi`. Per-user, no
+  administrator rights; installs to `%LOCALAPPDATA%\Programs\Herdr REA`; Start menu → Herdr REA.
+- Before upgrading or uninstalling, quit Herdr REA and stop its core so no file is in use:
+  `$env:HC_SESSION='herdr-rea'; & "$env:LOCALAPPDATA\Programs\Herdr REA\core\hc.exe" server stop`
+  (this parks Herdr REA's terminals; they come back as fresh shells in their folders).
+- Uninstall: Settings → Apps → Installed apps → Herdr REA → Uninstall, or
+  `msiexec /x <ProductCode>`. Settings in `%USERPROFILE%\.config\herdr-rea` are left in place;
+  delete that folder yourself to remove them. Herdr REA's core state lives in herdr-core's
+  session `herdr-rea`.
+- **Not verified in M01**: uninstall (blocked by the workspace's safety rules; needs your OK).
+
+## Release notes — 0.1.17 (Herdr REA M01)
+
+### New
+- Herdr REA for Windows: spaces, tabs and split panes of real terminals that keep running when the
+  window closes; Files and Changes panels; command palette; SSH machines; coding-agent launcher.
+- Its own name, icon, settings folder and core session, so it runs beside an official Herdr.
+- Settings → Agents lists the coding agents this computer can start.
+- herdr-core 0.1.22 ships inside the install folder.
+
+### Changed from upstream
+- Usage data is off by default and never sent; feedback is never sent.
+- No automatic updates.
+
+### Known limitations
+- Unsigned (SmartScreen may warn).
+- 5 upstream unit tests fail on Windows (also on unmodified upstream); see TEST-REPORT.md.
+- PowerShell prints plain text if `NO_COLOR` is set in the environment the core starts from.
+- Agents in Herdr REA terminals find `hc` from PATH; if a separate herdr-core is installed it may be
+  found first (same session is still used via `HC_SESSION`).

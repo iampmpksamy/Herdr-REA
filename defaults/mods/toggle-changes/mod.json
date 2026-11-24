@@ -1,0 +1,2 @@
+{ "place": "none", "overlay": { "kind": "popup", "width": 1, "height": 1 },
+  "palette": [ { "title": "Toggle Changes panel", "command": "mod.open", "args": { "name": "toggle-changes" }, "group": "Panels", "words": "show hide right panel changes" } ] }

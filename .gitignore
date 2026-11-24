@@ -2,3 +2,18 @@
 /dist
 /.brain
 /AGENTS.local.md
+# HERDR REA: local build tools (Zig, libclang, ffmpeg, WiX cache), test homes,
+# fixtures and logs; never committed.
+/.tools
+# Frames taken from the private reference recording stay local.
+/docs/evidence/video-frames
+/docs/evidence/video-sheet-*.png
+# Milestone 01 screenshots show the person's own server and spaces; kept locally.
+/docs/evidence/shots/
+# Written by `herdr-app check` into a mod folder; never ship them in defaults/.
+/defaults/**/gpui-kit.d.ts
+/defaults/**/herdr.d.ts
+/defaults/**/jsconfig.json
+# Parity shots show the person's server spaces; kept locally.
+/docs/evidence/m02/3*-parity-*.png
+/docs/evidence/m02/40-*.png

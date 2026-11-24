@@ -1,1 +1,6 @@
-{ "place": "none" }
+{ "place": "none",
+  "palette": [
+    { "title": "Refresh Files", "command": "files.refresh", "group": "Files", "words": "reload folder" },
+    { "title": "New file", "command": "files.new-file", "group": "Files", "words": "create" },
+    { "title": "New folder", "command": "files.new-folder", "group": "Files", "words": "create directory mkdir" }
+  ] }
