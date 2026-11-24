@@ -905,6 +905,18 @@ pub const BUNDLED_FONTS: &[&[u8]] = &[
     SYMBOLS_FONT_FILE,
 ];
 
+/// HERDR REA (Linux): static Geist weights. GPUI's Linux text system picks a face by weight and
+/// cannot instance the variable font's `wght` axis (its own test returns the regular face for
+/// medium or bold), so semibold headings drew regular. Same family, same OFL 1.1 as Geist.ttf
+/// (vercel/geist-font 1.9.2, npm `geist`). Windows and macOS render the variable font's weights
+/// themselves and keep using only it.
+#[cfg(target_os = "linux")]
+pub const LINUX_STATIC_WEIGHTS: &[&[u8]] = &[
+    include_bytes!("../assets/fonts/Geist-Medium.ttf"),
+    include_bytes!("../assets/fonts/Geist-SemiBold.ttf"),
+    include_bytes!("../assets/fonts/Geist-Bold.ttf"),
+];
+
 /// The symbols font itself: terminals read icons' glyphs from it directly.
 pub const SYMBOLS_FONT_FILE: &[u8] = include_bytes!("../assets/fonts/SymbolsNerdFont-Regular.ttf");
 
