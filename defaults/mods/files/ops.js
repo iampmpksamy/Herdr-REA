@@ -179,7 +179,7 @@ export async function fileOp(request) {
     if (r.code !== 0) throw new Error((r.stderr || r.stdout || "File operation failed (Python 3 is required)").trim());
     return JSON.parse(r.stdout.trim());
   }
-  if (window()?.platform !== "windows") throw new Error("Changing files here isn't available yet (this computer on Windows only)");
+  if (window()?.platform !== "windows") throw new Error("Changing files here isn't available yet (this computer on Windows or Linux only)");
   // The request rides in an environment variable set by the script's own first line,
   // so it is data, never parsed as PowerShell.
   const payload = b64(JSON.stringify(request));

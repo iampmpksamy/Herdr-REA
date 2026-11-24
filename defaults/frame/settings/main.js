@@ -832,10 +832,13 @@ export default class Settings extends View {
 
   about(t) {
     const u = updates(), tele = telemetry();
+    // HERDR REA M06: say which build this is, not always Windows.
+    const os = { windows: "Windows x64", linux: "Linux x86-64", macos: "macOS" }[window()?.platform] ?? "This computer";
+    const coreDir = window()?.platform === "windows" ? "core\\" : "core/";
     return v_flex().w_full()
       .child(this.heading(t, "Herdr REA"))
-      .child(this.row(t, `Version ${u.app.version}`, "Windows x64 · built from the Apache-2.0 herdr-app source. Not an official Herdr release.", div()))
-      .child(this.row(t, `herdr-core ${u.core.version ?? "not connected"}`, "Runs your terminals in the background (session herdr-rea). Ships in the install folder's core\\ folder.", div()))
+      .child(this.row(t, `Version ${u.app.version}`, `${os} · built from the Apache-2.0 herdr-app source. Not an official Herdr release.`, div()))
+      .child(this.row(t, `herdr-core ${u.core.version ?? "not connected"}`, `Runs your terminals in the background (session herdr-rea). Ships in the install folder's ${coreDir} folder.`, div()))
       .child(this.row(t, "Updates", "Herdr REA never updates itself and never contacts Herdr's update, telemetry or feedback servers.", div()))
       .child(this.row(t, "Usage data", tele?.setting ? "On (you turned it on). This build has nowhere to send it." : "Off. Turn it on or off in Privacy.", div()))
       .child(this.heading(t, "Open source"))

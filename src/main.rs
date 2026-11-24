@@ -270,7 +270,11 @@ pub fn open_main(core: std::sync::Arc<hc::Core>, requests: async_channel::Receiv
                 app_id: Some(std::env::var("HERDR_APP_ID").ok().filter(|s| !s.is_empty()).unwrap_or_else(|| rea::APP_ID.into())),
                 ..Default::default()
             };
-            cx.open_window(options, |window, cx| cx.new(|cx| window::AppWindow::new(core, requests, window, cx)))
-                .expect("cannot open the Herdr REA window");
+            cx.open_window(options, |window, cx| {
+                #[cfg(target_os = "linux")]
+                place::fit_once_screens_known(window, cx);
+                cx.new(|cx| window::AppWindow::new(core, requests, window, cx))
+            })
+            .expect("cannot open the Herdr REA window");
             cx.activate(true);
 }
