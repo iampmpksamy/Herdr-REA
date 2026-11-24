@@ -94,3 +94,14 @@ VERIFIED means a functional test passed (see TEST-REPORT.md), not only that the 
 | CI | Windows build/test, security, draft release | IMPLEMENTED_UNTESTED | not pushed yet |
 | Android | Static audit | VERIFIED | dynamic BLOCKED |
 | CLI | `--version`/`--help` on a closed pipe | VERIFIED | |
+## M06 current feature supplement — 2026-11-24
+
+| Feature | State | Evidence |
+|---|---|---|
+| Linux local Files create/duplicate/confinement algorithm | VERIFIED only on portable test scope | 3 real-filesystem Python tests; native Linux dispatch untested |
+| Linux rename/move, symlink handling, trash, clipboard, reveal | IMPLEMENTED_UNTESTED | Linux backend source; 2 native-only tests skipped on Windows; desktop helpers not exercised |
+| Unix viewer control socket mode 0600 | IMPLEMENTED_UNTESTED | Unix-only helper/test; native execution blocked |
+| Linux build/test scripts and Ubuntu workflow | IMPLEMENTED_UNTESTED | No accessible Linux runner; no workflow dispatched |
+| Linux .deb and portable packaging | IMPLEMENTED_UNTESTED | 4 packaging guard tests pass on Windows; no actual package built |
+| Native Linux launch/terminal/SSH/agents/persistence/installation/DPI | BLOCKED | WSL access denied; no authorized accessible Ubuntu desktop |
+| Advanced orchestration beyond Delegate | NOT_STARTED / IN_PROGRESS prerequisites | ADVANCED-ORCHESTRATION-BACKLOG.md, not completed by M04's smaller scope |

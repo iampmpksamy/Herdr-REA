@@ -1,5 +1,13 @@
 # Herdr REA
 
+Linux milestone status (2026-11-24): **M06 IN_PROGRESS; no verified v0.6.0 Linux release yet**.
+The native Rust/GPUI/Ghostty application is being extended from the v0.5.0 Windows baseline.
+See [M05 closure](docs/MILESTONE-05-CLOSURE-REPORT.md),
+[Linux requirements](docs/LINUX-BUILD-REQUIREMENTS.md),
+[M06 test results](docs/MILESTONE-06-TEST-REPORT.md) and the
+[advanced orchestration backlog](docs/ADVANCED-ORCHESTRATION-BACKLOG.md).
+Do not use upstream Herdr's installer to install this independent product.
+
 Herdr REA is a Windows desktop app for terminals and coding agents: keep work in **spaces**, split
 **tabs** into **panes**, see which agents need you, open your other machines over SSH, and leave
 terminals running when you close the window.

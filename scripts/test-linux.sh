@@ -1,0 +1,19 @@
+#!/usr/bin/env bash
+# HERDR REA M06: headless tests only; desktop tests require the isolated sandbox.
+set -euo pipefail
+cd "$(dirname "$0")/.."
+source scripts/rea-env.sh
+mkdir -p docs/evidence/m06 .tools/m06-test-home
+export HERDR_APP_HOME="$PWD/.tools/m06-test-home"
+export HC_SESSION=rea-m06-tests
+export HERDR_TEST_TMPDIR="$PWD/.tools/test-tmp/m06"
+export XDG_CONFIG_HOME="$PWD/.tools/m06-xdg/config"
+export XDG_STATE_HOME="$PWD/.tools/m06-xdg/state"
+export XDG_DATA_HOME="$PWD/.tools/m06-xdg/data"
+export XDG_CACHE_HOME="$PWD/.tools/m06-xdg/cache"
+export PYTHONDONTWRITEBYTECODE=1
+node --test scripts/delegate-plan.test.mjs 2>&1 | tee docs/evidence/m06/linux-mod-tests.log
+python3 -m unittest discover -s scripts -p 'test_linux_files.py' -v 2>&1 | tee docs/evidence/m06/linux-files-tests.log
+python3 -m unittest discover -s scripts -p 'test_linux_packaging.py' -v 2>&1 | tee docs/evidence/m06/linux-packaging-tests.log
+# Unlike the earlier Windows CI, no known-failure allow-list applies on Linux.
+cargo test --locked --release --target x86_64-unknown-linux-gnu --no-fail-fast 2>&1 | tee docs/evidence/m06/linux-rust-tests.log

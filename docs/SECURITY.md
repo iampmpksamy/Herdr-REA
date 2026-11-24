@@ -58,3 +58,16 @@ script arguments, confined to the space folder, never overwriting, and deleting 
 trash. Diagnostics and the GitHub release check are read-only and run only when clicked. Full
 review: [MILESTONE-03-SECURITY-REPORT.md](MILESTONE-03-SECURITY-REPORT.md),
 [SSH-SECURITY-MODEL.md](SSH-SECURITY-MODEL.md).
+
+## M06 security supplement — 2026-11-24
+
+The Linux Files backend passes requests as JSON argv data and rejects lexical/resolved-parent
+escapes, root operations and destination overwrites. Rename uses Linux RENAME_NOREPLACE; trash
+uses GIO with no permanent removal fallback. This is not protection against a hostile process
+concurrently swapping ancestor directories. Existing remote file-operation symlink/race handling
+needs a separate audit; it was not silently advertised as hardened by the new local backend.
+Unix viewer IPC now requires socket mode 0600 or refuses to serve; Linux execution remains
+untested. The prepared package has no daemon, autostart, firewall, SSH-config or process-kill
+maintainer scripts. Core/settings layout migration is not automatic. SSH checks remain upstream.
+No signing credentials were inspected or created. No security certification or fully verified
+Linux release is claimed; see MILESTONE-05-CLOSURE-REPORT.md for remaining gates.

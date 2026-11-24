@@ -16,6 +16,13 @@ fn socket() -> PathBuf {
     mods::app_dir().join("herdr-app.sock")
 }
 
+// HERDR REA M06: an explicit policy, independent of the launcher's umask.
+#[cfg(unix)]
+fn secure_socket(path: &std::path::Path) -> std::io::Result<()> {
+    use std::os::unix::fs::PermissionsExt;
+    std::fs::set_permissions(path, std::fs::Permissions::from_mode(0o600))
+}
+
 /// Serves the socket for this window. A live socket means another window owns this home.
 pub fn listen(tx: async_channel::Sender<Request>) {
     let path = socket();
@@ -28,6 +35,15 @@ pub fn listen(tx: async_channel::Sender<Request>) {
         Ok(l) => l,
         Err(e) => return tracing::warn!("cannot serve {}: {e}", path.display()),
     };
+    // HERDR REA M06: do not rely on a caller's umask for a command socket.
+    // Fail closed if owner-only permissions cannot be applied.
+    #[cfg(unix)]
+    {
+        if let Err(e) = secure_socket(&path) {
+            let _ = std::fs::remove_file(&path);
+            return tracing::warn!("cannot secure {}: {e}", path.display());
+        }
+    }
     let _ = std::thread::Builder::new().name("herdr-app-control".into()).spawn(move || {
         for stream in listener.incoming().flatten() {
             let tx = tx.clone();
@@ -185,6 +201,21 @@ fn fail(message: &str) -> i32 {
 #[cfg(all(test, unix))]
 mod tests {
     use super::*;
+
+    #[test]
+    fn command_socket_is_accessible_only_to_its_owner() {
+        use std::os::unix::fs::PermissionsExt;
+        let dir = crate::test_tmp().join(format!("rea-private-control-{}", std::process::id()));
+        std::fs::create_dir_all(&dir).unwrap();
+        let path = dir.join("control.sock");
+        let listener = UnixListener::bind(&path).unwrap();
+        std::fs::set_permissions(&path, std::fs::Permissions::from_mode(0o666)).unwrap();
+        secure_socket(&path).unwrap();
+        assert_eq!(std::fs::metadata(&path).unwrap().permissions().mode() & 0o777, 0o600);
+        drop(listener);
+        std::fs::remove_file(&path).unwrap();
+        std::fs::remove_dir(&dir).unwrap();
+    }
 
     #[test]
     fn flag_values_that_parse_as_json_are_json() {

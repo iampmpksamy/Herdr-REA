@@ -77,3 +77,10 @@ All reuse the theme tokens above (`theme()` in mods), the 12.5–13 px UI text a
 The Diagnose report is a `raised` card with 12 px `muted` lines and the standard secondary buttons
 (Copy report, Close); the Herdr REA releases section reuses the Settings `heading` / `row` /
 `button` styles. Remote files show `· <machine>` in the editor's status text. No new colours or sizes.
+
+## M06 development supplement — 2026-11-24
+
+The shared native UI and measured theme tokens are retained. Linux introduces platform-correct
+folder/trash labels in the existing Files dialogs, not a redesigned layout. Native Linux fonts,
+DPI, input, X11 and Wayland rendering have not been captured or measured. Existing Windows parity
+numbers are historical and must not be reported as a new Linux score.

@@ -7,6 +7,7 @@
 // Other machines (M03): a fixed sh script run through herdr-core (REMOTE below);
 // see docs/REMOTE-FILES-ARCHITECTURE.md.
 import { exec, window } from "herdr";
+import { LINUX_SCRIPT } from "./linux.js"; // HERDR REA M06
 
 const SCRIPT = String.raw`
 $ErrorActionPreference = 'Stop'
@@ -146,7 +147,7 @@ esac
 
 /** Can this machine's files be changed from here? This Windows computer, or another machine. */
 export function canChange(on) {
-  return Boolean(on) || window()?.platform === "windows";
+  return Boolean(on) || ["windows", "linux"].includes(window()?.platform);
 }
 
 async function remoteOp(request) {
@@ -167,6 +168,12 @@ async function remoteOp(request) {
 /** Runs one operation; resolves with its reply object or rejects with a readable message. */
 export async function fileOp(request) {
   if (request.on) return remoteOp(request);
+  // HERDR REA M06: local Linux uses an argument vector, with no shell interpolation.
+  if (window()?.platform === "linux") {
+    const r = await exec("python3", ["-c", LINUX_SCRIPT, JSON.stringify(request)], { timeout: 60000 });
+    if (r.code !== 0) throw new Error((r.stderr || r.stdout || "File operation failed (Python 3 is required)").trim());
+    return JSON.parse(r.stdout.trim());
+  }
   if (window()?.platform !== "windows") throw new Error("Changing files here isn't available yet (this computer on Windows only)");
   // The request rides in an environment variable set by the script's own first line,
   // so it is data, never parsed as PowerShell.
@@ -201,8 +208,13 @@ export function baseName(rel) {
 }
 
 /** A name a person typed: one path segment, no reserved characters or names. */
-export function badName(name) {
+export function badName(name, on) {
   if (!name || !name.trim()) return "Type a name";
+  // HERDR REA M06: Linux and the POSIX remote backend allow Windows-reserved names.
+  if (on || window()?.platform === "linux") {
+    if (/[\/\u0000-\u001f]/.test(name) || name === "." || name === "..") return "Use one file name without / or control characters";
+    return null;
+  }
   if (/[\\/:*?"<>|\u0000-\u001f]/.test(name)) return "A name can't contain \\ / : * ? \" < > |";
   if (name === "." || name === "..") return "Not a valid name";
   if (/[. ]$/.test(name)) return "Windows names can't end with a dot or a space";

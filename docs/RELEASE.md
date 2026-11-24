@@ -76,3 +76,11 @@ pwsh -NoProfile -File packaging\windows\build-msi.ps1
 lists it in `SHA256SUMS.txt` and `build-manifest.json`. Hashes and the publish checklist:
 [MILESTONE-03-RELEASE.md](MILESTONE-03-RELEASE.md). The GitHub workflow `release-windows.yml` builds
 the same files and makes a draft release.
+
+## Current release status — 2026-11-24, M06 work
+
+The M01 section above is historical. Local v0.5.0 Windows artifacts and hashes were reverified;
+see MILESTONE-05-CLOSURE-REPORT.md and MILESTONE-05-RELEASE.md. Remote release/CI access is blocked.
+There is no v0.6.0 Linux executable, installer, signature or artifact hash to publish. The prepared
+Linux packager requires a real Linux build and separately reviewed core, creates .deb and tar.gz,
+and does not install or publish. Do not label the existing Windows artifacts as Linux releases.

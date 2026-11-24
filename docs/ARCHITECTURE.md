@@ -1,5 +1,9 @@
 # Herdr REA — architecture (Milestone 01)
 
+M06 supplement: [CROSS-PLATFORM-ARCHITECTURE.md](CROSS-PLATFORM-ARCHITECTURE.md) and
+[LINUX-PLATFORM-ABSTRACTIONS.md](LINUX-PLATFORM-ABSTRACTIONS.md). Native stack and protocol
+are retained. Linux source changes are under development; a successful Linux build is not claimed.
+
 ## Decision
 
 **Native Rust + GPUI, built from the Apache-2.0 herdr-app source, with herdr-core as the runtime.**

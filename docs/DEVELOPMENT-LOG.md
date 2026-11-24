@@ -114,3 +114,26 @@ msiexec /i dist\HerdrREA-0.1.17-x64.msi /qn /l*v …        # exit 0 (install, u
 - Tests in an isolated session against `/tmp` fixtures on the test server; incidents and leftovers listed in MILESTONE-03-TEST-REPORT §7.
 - Android XAPK static audit (7 docs under `docs/android/`); dynamic analysis blocked.
 - Blocked: push/publish (approval), Project/Wiki (`gh`), uninstall, DPI, reboot, live reconnect, remote fixture cleanup (delete outside the project).
+
+## 2026-11-24 — M06 native Linux preparation
+
+- Verified clean main bd9c4c1, local history/refs, repository connectivity and existing v0.5.0
+  MSI/ZIP hashes; created feature/m06-linux-desktop. Reference tree left unchanged.
+- Reconciled cumulative log with M04/M05 reports. Recorded open M05 reboot/sign-out, uninstall,
+  DPI, SSH reconnect, signing and remote-verification gates; retained five Windows test failures.
+- WSL list/status both returned E_ACCESSDENIED; no Docker/QEMU command or authorized Ubuntu host
+  available. GitHub CLI proxy and connector HTTP 404 prevent live release/CI/Project verification.
+- Implemented Linux local Files backend, platform naming and Unix control-socket owner permissions;
+  preserved GPUI/Ghostty, Windows backend, core/SSH protocol and persistent session ownership.
+- Added locked Linux environment/build/test scripts, prepared Ubuntu CI and independent
+  ELF/checksum/version/license-validated .deb/portable packaging. No Linux package built.
+- Added original-M04 advanced orchestration backlog (18 IDs), architecture/environment/build
+  requirements, M05 closure and M06 evidence reports. GitHub Project sync remains blocked.
+- Tests: identity 1 PASS; corrected Windows suite 514 PASS/5 known FAIL/1 IGNORE; selected
+  integration 4 PASS/1 IGNORE; Delegate 9 PASS; filesystem 3 PASS/2 native-Linux SKIP; package
+  guards 4 PASS. Initial fixture-path/Node worker/temporary-folder failures are preserved.
+- rebuild_check again compares GitHub website pages (16%); NOT_APPLICABLE to the native app.
+  No Linux visual measurement, reboot, sign-out, uninstall or production network test performed.
+- Final build/mod-check and source revision are recorded in MILESTONE-06-DEVELOPER-REPORT.md.
+- Next: accessible isolated Ubuntu 24.04, reviewed Linux core, clean build, real desktop/runtime/
+  SSH/package/DPI acceptance. No v0.6.0 completion claim, push, tag or publication.

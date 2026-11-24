@@ -1,5 +1,17 @@
 # Herdr REA — master roadmap
 
+## Current reconciliation — 2026-11-24
+
+M04's narrower coding-agent release and M05's reliability work are present at baseline
+`bd9c4c1`. Their published release/CI claims are recorded in the cumulative log; remote
+verification is currently blocked. M05 has open closure gates in
+[MILESTONE-05-CLOSURE-REPORT.md](MILESTONE-05-CLOSURE-REPORT.md).
+M06 is **IN_PROGRESS / native build BLOCKED** on `feature/m06-linux-desktop`;
+[MILESTONE-06-PLAN.md](MILESTONE-06-PLAN.md) records actual progress.
+The broader original M04 orchestration requirements remain open in
+[ADVANCED-ORCHESTRATION-BACKLOG.md](ADVANCED-ORCHESTRATION-BACKLOG.md); the Delegate dialog
+does not complete them. Historical milestone rows below are retained for traceability.
+
 Source: the person's roadmap (`reference/ChatGPT - Chat & Prompt/App Roadmap Planning.md`), adjusted
 to what Milestone 01 established: Herdr REA tracks the herdr-app source and herdr-core runtime, so
 most later milestones are about verification, packaging and Herdr REA-specific additions (as mods

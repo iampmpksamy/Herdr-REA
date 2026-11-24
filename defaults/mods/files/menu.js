@@ -2,7 +2,7 @@
 // mod with props { view: "menu", root, rel, dir, on }).
 import { div, svg } from "gpui-kit";
 import { v_flex, h_flex } from "gpui-base";
-import { run, props, closeOverlay, openOverlay, theme, setShared, notify } from "herdr";
+import { run, props, closeOverlay, openOverlay, theme, setShared, notify, window } from "herdr";
 import { canChange, fileOp, copyText, join, parent, baseName } from "./ops.js";
 
 export function openEditor(file, on, line) {
@@ -37,7 +37,7 @@ function items(p) {
     p.rel && ["copy", "Duplicate", change, () => fileOp({ op: "duplicate", root: p.root, path: abs, on: p.on ?? null }).then((r) => { refreshFiles(); done("Duplicated")(r); }).catch(fail("Duplicate"))],
     p.rel && ["trash", "Delete…", change, () => openDialog("delete", p)],
     null,
-    ["folder", "Reveal in File Explorer", change && here, () => fileOp({ op: "reveal", root: p.root, path: abs }).catch(fail("Reveal"))],
+    ["folder", window()?.platform === "linux" ? "Open containing folder" : "Reveal in File Explorer", change && here, () => fileOp({ op: "reveal", root: p.root, path: abs }).catch(fail("Reveal"))],
     ["refresh", "Refresh", true, () => refreshFiles()],
   ].filter((x) => x !== false && x !== "" && x !== undefined);
 }

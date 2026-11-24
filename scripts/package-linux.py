@@ -1,0 +1,181 @@
+#!/usr/bin/env python3
+"""HERDR REA M06: package existing, verified Linux builds; never install or publish.
+
+Run on Linux after build-linux.sh. Requires a separately reviewed core executable
+SHA-256, not an inferred checksum or a downloaded latest version. Outputs unsigned
+portable tar.gz + genuine dpkg-deb package + manifest and checksums.
+"""
+import argparse
+import hashlib
+import json
+import os
+from pathlib import Path
+import platform
+import re
+import shutil
+import struct
+import subprocess
+import tarfile
+import tempfile
+import tomllib
+
+ROOT = Path(__file__).resolve().parent.parent
+APP_ID = "herdr-rea"  # matches src/rea.rs; intentionally separate from herdr-app
+CORE_VERSION = "0.1.22"
+DEPENDENCIES = ", ".join([
+    "libc6 (>= 2.39)", "libstdc++6", "libgcc-s1", "libfontconfig1", "libfreetype6",
+    "libxcb1", "libxkbcommon0", "libxkbcommon-x11-0", "libwayland-client0",
+    "libwayland-cursor0", "libwayland-egl1", "libvulkan1", "python3",
+    "libglib2.0-bin", "xdg-utils",
+])
+
+def sha256(path):
+    with Path(path).open('rb') as stream:
+        return hashlib.file_digest(stream, 'sha256').hexdigest()
+
+def linux_binary(path):
+    """Refuse PE, scripts, archives, wrong architectures and non-executable ELF."""
+    with Path(path).open('rb') as stream:
+        header = stream.read(64)
+    if (len(header) != 64 or header[:6] != b'\x7fELF\x02\x01'
+            or struct.unpack_from('<H', header, 16)[0] not in (2, 3)
+            or struct.unpack_from('<H', header, 18)[0] != 62):
+        raise ValueError(f'{path}: expected an x86-64 little-endian ELF executable')
+
+def desktop_entry():
+    return '''[Desktop Entry]
+Type=Application
+Name=Herdr REA
+Comment=Persistent terminals and coding agents
+Exec=/opt/herdr-rea/herdr-rea
+Icon=herdr-rea
+Terminal=false
+Categories=Development;TerminalEmulator;
+StartupWMClass=herdr-rea
+'''
+
+def confined(path):
+    path = Path(path).resolve()
+    path.relative_to(ROOT)
+    return path
+
+def git(*args):
+    return subprocess.check_output(['git', *args], cwd=ROOT, text=True).strip()
+
+def package(app, core_dir, expected_core_hash, output):
+    if platform.system() != 'Linux' or platform.machine() not in ('x86_64', 'amd64'):
+        raise ValueError('Packaging requires native Linux x86-64; no Windows binary substitution')
+    app, core_dir, output = confined(app), confined(core_dir), confined(output)
+    if not re.fullmatch('[0-9a-fA-F]{64}', expected_core_hash):
+        raise ValueError('Supply the independently reviewed core executable SHA-256')
+    core = core_dir / 'herdr-core'
+    for binary in (app, core):
+        linux_binary(binary)
+    if sha256(core) != expected_core_hash.lower():
+        raise ValueError('Core checksum mismatch')
+    for notice in ('LICENSE', 'THIRD-PARTY-NOTICES'):
+        if not (core_dir / notice).is_file() or not (core_dir / notice).stat().st_size:
+            raise ValueError(f'Core {notice} required')
+    version = tomllib.loads((ROOT / 'Cargo.toml').read_text())['package']['version']
+    if not re.fullmatch(r'[0-9]+\.[0-9]+\.[0-9]+(?:[+~-][A-Za-z0-9.]+)?', version):
+        raise ValueError('Unsafe or unsupported package version')
+    # These are local build inputs whose provenance/checksum was reviewed above,
+    # never reference binaries or arbitrary downloaded programs.
+    core_version = subprocess.check_output([str(core), '--version'], text=True, timeout=10).strip()
+    if not re.match(r'^(?:hc|herdr-core) ' + re.escape(CORE_VERSION) + r'(?:\s|$)', core_version):
+        raise ValueError('Bundled core must report the pinned 0.1.22 version')
+    app_version = subprocess.check_output([str(app), '--version'], text=True, timeout=10).strip()
+    if app_version != f'herdr-app {version} (Herdr REA)':
+        raise ValueError('Application version/identity does not match the source manifest')
+    name = f'herdr-rea-{version}-linux-x86_64'
+    outputs = [output / (name + suffix) for suffix in ('.tar.gz', '.deb', '.manifest.json', '.SHA256SUMS')]
+    if any(p.exists() for p in outputs):
+        raise ValueError('Output already exists; choose a new output directory (never overwrite releases)')
+    if not shutil.which('dpkg-deb'):
+        raise ValueError('dpkg-deb required for a genuine Debian package')
+    output.mkdir(parents=True, exist_ok=True)
+    scratch = ROOT / '.tools' / 'linux-package'
+    scratch.mkdir(parents=True, exist_ok=True)
+    with tempfile.TemporaryDirectory(prefix='stage-', dir=scratch) as temporary:
+        work = Path(temporary)
+        stage = work / name
+        stage.mkdir()
+        shutil.copy2(app, stage / APP_ID)
+        (stage / APP_ID).chmod(0o755)
+        (stage / 'core').mkdir()
+        for executable in ('herdr-core', 'hc'):
+            shutil.copy2(core, stage / 'core' / executable)
+            (stage / 'core' / executable).chmod(0o755)
+        for notice in ('LICENSE', 'THIRD-PARTY-NOTICES', 'NOTICE-REA.md'):
+            shutil.copy2(ROOT / notice, stage / notice)
+        shutil.copytree(ROOT / 'licenses', stage / 'licenses')
+        for notice in ('LICENSE', 'THIRD-PARTY-NOTICES'):
+            shutil.copy2(core_dir / notice, stage / 'core' / notice)
+        shutil.copy2(ROOT / 'assets/icons/herdr-rea.png', stage / 'herdr-rea.png')
+        (stage / 'herdr-rea.desktop').write_text(desktop_entry())
+        (stage / 'INSTALL.txt').write_text(
+            'Unsigned development package. Portable: extract and run ./herdr-rea.\n'
+            'Debian: install the companion .deb using your package manager.\n'
+            'Uninstall: apt remove herdr-rea; user settings and core sessions are retained.\n'
+            'Uninstall never terminates programs. Explicitly close terminals when desired.\n'
+            'Clipboard: wl-copy on Wayland or xclip on X11; missing helpers report an error.\n')
+        manifest = {
+            'product': 'Herdr REA', 'version': version, 'target': 'x86_64-unknown-linux-gnu',
+            'source_commit': git('rev-parse', 'HEAD'),
+            'source_dirty': bool(git('status', '--porcelain')),
+            'ghostty_gitlink': git('ls-tree', 'HEAD', 'vendor/ghostty').split()[2],
+            'cargo_lock_sha256': sha256(ROOT / 'Cargo.lock'),
+            'core_version_declared': CORE_VERSION, 'core_sha256': sha256(core),
+            'version_probes': {'app': app_version, 'core': core_version},
+            'core_trust': 'caller supplied separately reviewed executable checksum',
+            'signed': False, 'runtime_acceptance': 'NOT_RUN',
+            'files': {str(p.relative_to(stage)): sha256(p) for p in sorted(stage.rglob('*')) if p.is_file()},
+        }
+        manifest_text = json.dumps(manifest, indent=2) + '\n'
+        (stage / 'build-manifest.json').write_text(manifest_text)
+        deb = work / 'deb'
+        install = deb / 'opt/herdr-rea'
+        shutil.copytree(stage, install)
+        desktop = deb / 'usr/share/applications/herdr-rea.desktop'
+        desktop.parent.mkdir(parents=True)
+        desktop.write_text(desktop_entry())
+        # Read the actual PNG's dimensions rather than assuming the Windows icon size.
+        png = (stage / 'herdr-rea.png').read_bytes()
+        if png[:8] != b'\x89PNG\r\n\x1a\n':
+            raise ValueError('Herdr REA PNG icon required')
+        width, height = struct.unpack_from('>II', png, 16)
+        icon = deb / f'usr/share/icons/hicolor/{width}x{height}/apps/herdr-rea.png'
+        icon.parent.mkdir(parents=True)
+        shutil.copy2(stage / 'herdr-rea.png', icon)
+        link = deb / 'usr/bin/herdr-rea'
+        link.parent.mkdir(parents=True)
+        link.symlink_to('/opt/herdr-rea/herdr-rea')
+        control = deb / 'DEBIAN'
+        control.mkdir()
+        (control / 'control').write_text(
+            f'Package: herdr-rea\nVersion: {version}\nArchitecture: amd64\n'
+            f'Maintainer: Herdr REA project\nDepends: {DEPENDENCIES}\n'
+            'Recommends: mesa-vulkan-drivers, wl-clipboard, xclip\n'
+            'Section: devel\nPriority: optional\n'
+            'Description: Native persistent terminal and coding-agent workspace\n'
+            ' Independent Apache-2.0 derivative, not an official Herdr release.\n')
+        # These packages have no maintainer scripts, daemons, autostart or service changes.
+        subprocess.run(['dpkg-deb', '--root-owner-group', '--build', str(deb), str(outputs[1])], check=True)
+        with tarfile.open(outputs[0], 'w:gz') as archive:
+            archive.add(stage, arcname=name)
+        outputs[2].write_text(manifest_text)
+    outputs[3].write_text(''.join(f'{sha256(p)}  {p.name}\n' for p in outputs[:3]))
+    return outputs
+
+if __name__ == '__main__':
+    parser = argparse.ArgumentParser(description=__doc__)
+    parser.add_argument('--app', default='target/linux/x86_64-unknown-linux-gnu/release/herdr-app')
+    parser.add_argument('--core-dir', required=True)
+    parser.add_argument('--core-sha256', required=True)
+    parser.add_argument('--output', default='dist/linux')
+    args = parser.parse_args()
+    try:
+        for result in package(args.app, args.core_dir, args.core_sha256, args.output):
+            print(result.relative_to(ROOT))
+    except (ValueError, OSError, subprocess.SubprocessError) as e:
+        parser.exit(1, f'BLOCKED: {e}\n')
