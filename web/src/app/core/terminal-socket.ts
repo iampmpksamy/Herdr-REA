@@ -6,6 +6,15 @@
  * connected: nothing is queued while offline, so nothing is ever replayed after a reconnect.
  */
 export type Mode = 'control' | 'observe';
+
+/** The core's reasons, in the desktop's words (src/rea_lost.rs). Nothing was run again. */
+const WHY: Record<string, string> = {
+  server_stop: 'herdr-core was stopped; a fresh shell is in its place and nothing was run again',
+  host_shutdown: 'the computer ended the session; nothing was run again',
+  holder_lost: 'the process holding it ended unexpectedly; nothing was run again',
+  signaled: 'it was killed by a signal',
+  stopped_by_restart: 'herdr-core restarted; nothing was run again',
+};
 export type State = 'connecting' | 'open' | 'reconnecting' | 'ended' | 'signed-out' | 'error';
 
 export interface SocketEvents {
@@ -74,7 +83,7 @@ export class TerminalSocket {
           break;
         case 'exit':
           this.stopped = true;
-          this.set('ended', m.exit_code != null ? `exited with ${m.exit_code}` : m.reason ?? 'ended');
+          this.set('ended', m.exit_code != null ? `exited with ${m.exit_code}` : (WHY[m.reason] ?? m.reason ?? 'ended'));
           break;
         case 'lost':
           this.set('reconnecting', m.reason);
