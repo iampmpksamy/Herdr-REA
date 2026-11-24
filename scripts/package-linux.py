@@ -22,12 +22,15 @@ import tomllib
 ROOT = Path(__file__).resolve().parent.parent
 APP_ID = "herdr-rea"  # matches src/rea.rs; intentionally separate from herdr-app
 CORE_VERSION = "0.1.22"
+# Measured on Ubuntu 24.04 (M06): ELF NEEDED entries plus the libraries the running app
+# dlopen()s under X11 and Wayland (/proc/<pid>/maps). fontconfig/freetype/wayland-cursor/egl
+# were never loaded, so they are not declared. GLIBC_2.39 is the newest symbol version used.
 DEPENDENCIES = ", ".join([
-    "libc6 (>= 2.39)", "libstdc++6", "libgcc-s1", "libfontconfig1", "libfreetype6",
-    "libxcb1", "libxkbcommon0", "libxkbcommon-x11-0", "libwayland-client0",
-    "libwayland-cursor0", "libwayland-egl1", "libvulkan1", "python3",
-    "libglib2.0-bin", "xdg-utils",
+    "libc6 (>= 2.39)", "libgcc-s1", "libxcb1", "libxkbcommon0", "libxkbcommon-x11-0",
+    "libwayland-client0", "libvulkan1", "python3", "libglib2.0-bin", "xdg-utils",
 ])
+# GPU Vulkan drivers (software llvmpipe included) and EGL, which the renderer probes.
+RECOMMENDS = "mesa-vulkan-drivers, libegl1"
 
 def sha256(path):
     with Path(path).open('rb') as stream:
@@ -87,8 +90,8 @@ def package(app, core_dir, expected_core_hash, output):
     app_version = subprocess.check_output([str(app), '--version'], text=True, timeout=10).strip()
     if app_version != f'herdr-app {version} (Herdr REA)':
         raise ValueError('Application version/identity does not match the source manifest')
-    name = f'herdr-rea-{version}-linux-x86_64'
-    outputs = [output / (name + suffix) for suffix in ('.tar.gz', '.deb', '.manifest.json', '.SHA256SUMS')]
+    name = f'HerdrREA-{version}-linux-x86_64'  # same family as HerdrREA-<v>-x64.msi
+    outputs = [output / (name + suffix) for suffix in ('.tar.gz', '.deb', '.manifest.json')] + [output / 'SHA256SUMS.txt']
     if any(p.exists() for p in outputs):
         raise ValueError('Output already exists; choose a new output directory (never overwrite releases)')
     if not shutil.which('dpkg-deb'):
@@ -149,12 +152,15 @@ def package(app, core_dir, expected_core_hash, output):
         link = deb / 'usr/bin/herdr-rea'
         link.parent.mkdir(parents=True)
         link.symlink_to('/opt/herdr-rea/herdr-rea')
+        installed_kib = (sum(f.lstat().st_size for f in deb.rglob('*') if f.is_file() or f.is_symlink()) + 1023) // 1024
         control = deb / 'DEBIAN'
         control.mkdir()
         (control / 'control').write_text(
             f'Package: herdr-rea\nVersion: {version}\nArchitecture: amd64\n'
             f'Maintainer: Herdr REA project\nDepends: {DEPENDENCIES}\n'
-            'Recommends: mesa-vulkan-drivers\n'
+            f'Recommends: {RECOMMENDS}\n'
+            f'Installed-Size: {installed_kib}\n'
+            'Homepage: https://github.com/iampmpksamy/Herdr-REA\n'
             'Section: devel\nPriority: optional\n'
             'Description: Native persistent terminal and coding-agent workspace\n'
             ' Independent Apache-2.0 derivative, not an official Herdr release.\n')
