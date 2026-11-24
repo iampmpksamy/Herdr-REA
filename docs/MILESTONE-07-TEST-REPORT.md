@@ -46,6 +46,13 @@ home, `~/.ssh` or Trash. Raw evidence is local and gitignored (`docs/evidence/m0
 | e2e against the container | **52/52** |
 | Backup → loss → restore | owner signs in again (200), workspace marker back; backups 0600 with SHA-256 |
 
+## Remote CI (GitHub)
+
+| PR | Head | Result |
+|---|---|---|
+| #1 (M06) | `ce9e62a` | ci-windows **514/5/1** (baseline); ci-linux 567/5 known/2, packages OK; security-check pass → merged `d6b308c`, tagged **v0.6.0** |
+| #2 (M07) | `c53e28b` | ci-web **pass**: gateway 20, e2e 52/52, Playwright 10 (Chrome, Firefox, WebKit), image + compose smoke; ci-windows **514/5/1**; security-check pass (gateway audit clean, npm 0, desktop 19 reported); ci-linux 567/5 known/2 |
+
 ## Security tooling
 
 `cargo audit` 0.23.0: gateway 0 advisories (142 crates); desktop app 19 pre-existing advisories

@@ -53,4 +53,4 @@ desktop, an OS reboot or the person's approval are open. No tag, push or publica
 | 17 Linux CI | Ran on GitHub: 567/5/2 as locally; packages built and uploaded; red only on the 5 known tests (by design) |
 | 18 Security CI | Passed, but its dependency audit was ineffective (cargo-audit 0.21.2); fixed on `feature/m07-web-gateway` |
 | 12 Visual | Linux semibold text fixed (`ce9e62a` on this branch, local): welcome layout SSIM 0.973 |
-| Release | PR #1 open (mergeable); not merged, tagged or published; logged-in desktop and reboot still open |
+| Release | PR #1 merged as `d6b308c` after CI on `ce9e62a` (Windows 514/5/1, Linux as expected); **tag v0.6.0** pushed; GitHub release not published; logged-in desktop and reboot still open |

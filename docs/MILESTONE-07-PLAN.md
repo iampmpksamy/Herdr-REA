@@ -1,6 +1,6 @@
 # Milestone 07 plan and outcome — secure web app and self-hosted gateway
 
-Branch `feature/m07-web-gateway` from the verified M06 candidate `72ff8b9` (local; not pushed).
+Branch `feature/m07-web-gateway` from the verified M06 candidate `72ff8b9`; pushed, PR #2.
 Target v0.7.0. **Verdict: PARTIAL** — the gateway, web app, PWA foundation and deployment are
 built and verified with real execution; release gates that need the M06 release, remote CI on this
 branch, WebKit/real devices or the person's approval are open. Nothing is merged, tagged or
@@ -10,7 +10,7 @@ published.
 
 | # | Gate | Status | Evidence |
 |---|---|---|---|
-| 1 | M06 mandatory release dependencies | **PARTIAL** | Windows regression PASS on GitHub CI (514/5/1 = baseline); Linux CI as expected; font parity fixed; PR #1 not merged, v0.6.0 not tagged/published; logged-in desktop and reboot not done |
+| 1 | M06 mandatory release dependencies | **PARTIAL** | PR #1 merged (`d6b308c`) after CI on its final head (Windows 514/5/1 = baseline; Linux 567/5 known/2; security pass); **v0.6.0 tagged**; GitHub release/artifacts not published; logged-in desktop and OS reboot not done |
 | 2 | Real web frontend built | PASS | Angular 22 production build |
 | 3 | Gateway built and running | PASS | 20 unit tests; runs against herdr-core 0.1.22 |
 | 4 | Secure first-run setup | PASS | one-time local token; e2e |
@@ -30,20 +30,20 @@ published.
 | 18 | Docker Compose deployment | PASS | hardened container; 52/52 e2e against it |
 | 19 | Backup and restore | PASS | loss → restore → owner signs in, workspace back |
 | 20 | Security and negative testing | PASS | security report; 0 open critical/high in the gateway |
-| 21 | Windows regression | PARTIAL | M06 source PASS on CI; this branch not yet run on Windows (needs push) |
+| 21 | Windows regression | PASS | `ci-windows` on this branch (`c53e28b`): 514 passed / 5 known / 1 ignored = baseline |
 | 22 | Linux regression | PASS | 567/5 known/2 on this branch; mods, Python, delegate green |
-| 23 | Required CI workflows passing | BLOCKED | ci-web and fixed security-check prepared; branch not pushed |
+| 23 | Required CI workflows passing | PARTIAL | PR #2 at `c53e28b`: ci-web PASS (gateway 20, e2e 52/52, browsers 10 in Chrome/Firefox/WebKit, image + compose smoke), ci-windows PASS, security-check PASS; ci-linux red only on the 5 known headless tests (not allow-listed, by decision) |
 | 24 | Architecture and user documentation | PASS | this set of documents |
 | 25 | Verified v0.7.0 release artifacts | NOT STARTED | waits for gates 1, 21, 23 and approval |
 
-**16 PASS, 7 PARTIAL (incl. gate 1), 1 BLOCKED, 1 NOT STARTED** — 16 of 25 gates pass (64 %,
+**17 PASS, 7 PARTIAL (incl. gates 1 and 23), 1 NOT STARTED** — 17 of 25 gates pass (68 %,
 counted from this table only).
 
 ## Next steps
 
-1. Approve: merge PR #1 (M06), tag v0.6.0, publish the Linux packages (and a Windows build).
-2. Approve: push `feature/m07-web-gateway`, open its PR, read ci-web / ci-windows / ci-linux /
-   security-check results.
+1. Done after approval: PR #1 merged, v0.6.0 tagged. Open: publish a GitHub release with the
+   Linux packages (and a Windows MSI/ZIP built by `release-windows`).
+2. Done after approval: PR #2 opened; CI results above. Open: review and merge.
 3. Done after approval: WebKit system libraries installed; browser suite 10/10 in Chrome, Firefox, WebKit.
 4. Build: Files upload/download, space editing from the browser, worktree creation, a separate
    lost-program list in the web UI, desktop+browser shared-core test.
