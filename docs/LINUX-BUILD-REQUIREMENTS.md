@@ -1,7 +1,7 @@
 # Linux build requirements
 
-Target: Ubuntu 24.04 LTS x86-64, Rust `x86_64-unknown-linux-gnu`. **Not yet built on Linux.**
-Requirements are derived from the pinned source and upstream Linux CI, not a tested Ubuntu install.
+Target: Ubuntu 24.04 LTS x86-64, Rust `x86_64-unknown-linux-gnu`. **Built and tested natively on
+Ubuntu 24.04.5 in M06** (clean locked build 11m28s on 8 CPUs, peak RSS 1.7 GB).
 
 ## Pinned source inputs
 
@@ -17,10 +17,8 @@ Requirements are derived from the pinned source and upstream Linux CI, not a tes
 | Rust / Zig | 1.95.0 / 0.16.0 |
 | Rust dependencies | Existing Cargo.lock, unchanged, `--locked` mandatory |
 
-The Ghostty directory contains source but has no independent Git metadata in this working copy;
-running git inside it walks to the parent REA repository. The gitlink is the recorded pin, not
-independent proof that every copied submodule file is pristine. A fresh recursive checkout and
-clean Linux build must verify it; no submodule directory was replaced or rewritten here.
+Verified in M06: a fresh recursive checkout of Ghostty at `291fd050…` is file-for-file identical
+to the copy in the Windows working tree (ignoring CRLF), except that copy's `zig-pkg/` build cache.
 
 ## Development dependencies
 
@@ -35,6 +33,10 @@ Node 22+ runs the existing delegation assertions; Python 3.11+ is used for packa
 The existing Weston/Xwayland sandbox additionally requires Weston, Xwayland and its input helpers.
 It currently uses `/var/tmp`; adapt its root to the project before using it under this task's
 artifact-location rule. Do not inject input into a real desktop. X11 and Wayland both need live tests.
+
+Ubuntu's `clang-18` package installs `clang-18` but no plain `clang`, which `rea-env.sh` checks
+for: put a project-local link first on PATH (`.tools/bin/clang -> /usr/bin/clang-18`) and set
+`LIBCLANG_PATH=/usr/lib/llvm-18/lib`. GitHub's ubuntu-24.04 image already has `clang`.
 
 ## Commands after environment provisioning
 
@@ -58,8 +60,18 @@ clipboard, so wl-clipboard/xclip are not dependencies. GPUI needs the
 font/X11/Wayland/Vulkan shared libraries listed in the packaging script; verify the complete
 dynamic dependency closure against a real executable before release.
 
-Linux herdr-core 0.1.22 must be sourced and checksum-reviewed separately. No Linux core hash is
-invented from the Windows binary. Given a reviewed executable and its LICENSE/THIRD-PARTY-NOTICES
+Linux herdr-core 0.1.22: `https://releases.herdr.dev/core/0.1.22/herdr-core-linux-x86_64.tar.gz`,
+SHA-256 `3054ec3992ce80c5715d721caa9dcefa6056721d15dc113f4750afce763ba5df` (listed in that
+release's `manifest.json`); the extracted static-PIE `herdr-core` is
+`b8a6ed378e1c8be04452aa23cf12ddec87f1479627d6b4f9ed7ab65abe8f619f` and reports `hc 0.1.22`.
+It ships one executable; the packager installs it as both `herdr-core` and `hc`.
+
+**Tests must never find a herdr-core the person installed.** Anything that can start a core
+(`cargo test`, `herdr-app check`, a test window) needs `HERDR_CORE_DIRS` pointing at the vendored
+core and its own `XDG_STATE_HOME`; otherwise it falls back to `~/.local/bin` and writes state
+under `~/.local/state/herdr-core/<session>` (both happened once in M06 and were cleaned up).
+
+Given a reviewed executable and its LICENSE/THIRD-PARTY-NOTICES
 inside `.tools/vendor-core-linux/0.1.22`, stage packages with:
 
 ```sh

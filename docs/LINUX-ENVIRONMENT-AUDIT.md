@@ -1,28 +1,40 @@
 # Linux environment audit
 
-Observed 2026-11-24 from the restricted Windows builder, not from an Ubuntu shell.
+Measured 2026-11-24 from a native Ubuntu shell (replaces the earlier audit, which was taken from a
+restricted Windows builder where WSL access was denied).
 
 | Probe | Result |
 |---|---|
-| Host | Windows x86-64; PowerShell 7 available |
-| `wsl --list --verbose` | BLOCKED: `Access is denied`, `Wsl/EnumerateDistros/Service/E_ACCESSDENIED` |
-| `wsl --status` | BLOCKED: same error; cannot establish installed distributions or WSL2 status |
-| WSLg, X11, Wayland, Linux GPU/software rendering | UNKNOWN: no accessible Linux session; never assumed |
-| Docker and QEMU commands | Not found by command discovery; does not establish absence of every VM product |
-| Authorized Ubuntu desktop VM/workstation | None available to this session |
-| GitHub Ubuntu runner | Workflow prepared; remote access blocked and no approved push performed |
-| Windows Rust | `rustc 1.95.0 (59807616e 2026-04-14)` |
-| Windows Cargo | `cargo 1.95.0 (f2d3ce0bd 2026-03-21)` |
-| Windows Zig | Project-local Zig `0.16.0` |
-| Windows libclang | Existing project-local 18.1.1 wheel path used by the successful Windows compilation |
-| Linux kernel, memory, disk, architecture, compilers and libraries | NOT MEASURED; Windows tool availability is not Linux availability |
+| OS | Ubuntu 24.04.5 LTS (Noble), **native install, not WSL** (`/proc/version` has no Microsoft marker) |
+| Kernel | 7.0.0-43-generic (HWE), x86_64 |
+| CPU / memory | 8 logical CPUs; 31 GiB RAM |
+| Disk | Build checkout on ext4 (`~`, 64 GB free). The person's project disks are NTFS via ntfs-3g (FUSE) — unsuitable for builds (no POSIX modes/symlinks) but used for a real Files-panel probe |
+| Display | **Headless server**: no running X11 or Wayland session, no `DISPLAY`/`WAYLAND_DISPLAY` |
+| GPU | Intel HD Graphics 630 (Mesa ANV, Vulkan 1.4) and llvmpipe (software Vulkan); `/dev/dri/renderD128` accessible |
+| Test displays used | Xvfb 21.1.12 (X11) and Weston 13.0.0 (Wayland; X11 backend inside a private Xvfb because the headless backend offers no `wl_seat`). Xvfb has no DRI3, so rendering ran on **llvmpipe**, not the Intel GPU |
+| Rust | 1.97.1 default; **1.95.0** installed with rustup for the pinned build (rustup itself self-updated 1.29.0 → 1.29.3 during that install) |
+| Zig | **0.16.0** downloaded to `.tools/` (official tarball, SHA-256 `70e49664…3d00` verified) |
+| C/C++ | gcc/g++ 13.3.0; **clang 18.1.3** and libclang-18 (installed with the person's approval) |
+| pkg-config libraries | x11 1.8.7, xcb 1.15, xkbcommon 1.6.0, xkbcommon-x11 1.6.0, wayland-client 1.22.0, vulkan 1.3.275, fontconfig 2.15.0, freetype2 26.1.20, gio-2.0 2.80.0 |
+| Node / Python | Node 22.23.5; Python 3.12.3 |
+| Packaging | dpkg-deb 1.22.6, file 5.45, binutils 2.42 |
+| Docker | 29.10.0, usable by the person's account — used for disposable SSH servers and clean-install tests (`rea-m06-*` containers only) |
+| Other services on the host | Production containers and an official herdr-core 0.1.18 (default session) run here; tests never touched them (see the test report) |
 
-No global packages, WSL distributions, system configuration, display settings, SSH server,
-firewall rule or credential was changed. No production host was selected as a test environment.
-The exact WSL failure prevents a Linux build, runtime acceptance, install/uninstall, ARM64 build,
-and Linux visual parity measurement here. No Linux executable or installer has been produced.
+## Packages installed for this milestone (approved by the person)
 
-Next environment: an authorized isolated Ubuntu 24.04 LTS x86-64 VM or runner. Keep a native Linux
-checkout for build speed, with generated caches, logs and test homes inside that checkout.
-Run `scripts/build-linux.sh` and `scripts/test-linux.sh`; record OS/kernel, memory/disk and rendering
-capabilities before claiming acceptance. WSLg must be demonstrated separately if WSL is chosen.
+```
+sudo apt-get install -y clang-18 libclang-18-dev libxkbcommon-x11-dev libvulkan-dev \
+  weston xdotool imagemagick zsh fish vim
+```
+
+The first four are build requirements; weston/xdotool/imagemagick are for headless GUI tests and
+screenshots; zsh/fish/vim for the shell and alternate-screen tests. Nothing was removed and no
+system configuration, service, firewall or SSH daemon was changed.
+
+## Not available here
+
+- A **logged-in Ubuntu desktop session** (GNOME/KDE): dock grouping, the file-manager "Open
+  containing folder", desktop notifications and real-GPU presentation need one.
+- Fractional Wayland scaling: Weston headless/X11 backends accept integer scales only.
+- A Windows machine: Windows regression could not be re-run from this host.

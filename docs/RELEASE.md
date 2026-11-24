@@ -84,3 +84,20 @@ see MILESTONE-05-CLOSURE-REPORT.md and MILESTONE-05-RELEASE.md. Remote release/C
 There is no v0.6.0 Linux executable, installer, signature or artifact hash to publish. The prepared
 Linux packager requires a real Linux build and separately reviewed core, creates .deb and tar.gz,
 and does not install or publish. Do not label the existing Windows artifacts as Linux releases.
+
+## 0.6.0 Linux release candidate — 2026-11-24 (not published)
+
+Built natively on Ubuntu 24.04.5 from `feature/m06-linux-desktop`; artifacts, sizes and
+SHA-256 values are in [MILESTONE-06-TEST-REPORT.md](MILESTONE-06-TEST-REPORT.md).
+
+```sh
+bash scripts/build-linux.sh
+python3 scripts/package-linux.py --core-dir .tools/vendor-core-linux/0.1.22 \
+  --core-sha256 b8a6ed378e1c8be04452aa23cf12ddec87f1479627d6b4f9ed7ab65abe8f619f --output dist/linux
+bash scripts/m06-package-test.sh dist/linux          # clean ubuntu:24.04 container lifecycle
+```
+
+Outputs: `HerdrREA-0.6.0-linux-x86_64.deb`, `HerdrREA-0.6.0-linux-x86_64.tar.gz`,
+`HerdrREA-0.6.0-linux-x86_64.manifest.json`, `SHA256SUMS.txt`. **Unsigned**; checksums are not
+signatures. Not published: the release gates in MILESTONE-06-HANDOFF.md (Windows regression,
+remote CI, approval) are open. No Windows 0.6.0 build was made.

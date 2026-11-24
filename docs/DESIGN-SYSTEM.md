@@ -84,3 +84,19 @@ The shared native UI and measured theme tokens are retained. Linux introduces pl
 folder/trash labels in the existing Files dialogs, not a redesigned layout. Native Linux fonts,
 DPI, input, X11 and Wayland rendering have not been captured or measured. Existing Windows parity
 numbers are historical and must not be reported as a new Linux score.
+
+## Linux (M06)
+
+The Linux build draws the same layouts, themes (graphite default), fonts (bundled JetBrains Mono
+for terminals, the UI font as on Windows) and spacing; X11 and Wayland frames match the Windows
+first-launch frame element for element (see the M06 test report for the measured comparison).
+Linux differences, intentional or platform-imposed:
+
+- Window controls: GPUI client-side decorations (minimise, maximise, close at the top right) on
+  Wayland; on X11 the window manager decides. No Windows-style caption buttons are drawn.
+- Text that names the OS: "Open containing folder" (not File Explorer), "Move to trash" (not
+  Recycle Bin), "Linux x86-64" in About, Linux key labels (`ctrl shift p`).
+- First window on small screens is limited to 95% × 90% of the screen (Linux only).
+- Terminal text: Indic clusters are compressed to the cell grid and emoji are monochrome.
+- Default UI zoom: the Windows reference was captured at 120 %; Linux starts at 100 % except on
+  very wide screens (upstream `first_zoom`).

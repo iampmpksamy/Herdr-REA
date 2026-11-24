@@ -1,8 +1,7 @@
 # Linux product identity and isolation (M06 Phase E)
 
-2026-11-24. This doc records decisions taken from source review. **None of it has run on Linux
-yet.** The Ubuntu WSL setup was postponed by the person, so every runtime claim below is
-IMPLEMENTED_UNTESTED unless it is marked otherwise.
+2026-11-24. Decisions were taken from source review; the runtime gates at the end were then
+**measured on native Ubuntu 24.04.5** (headless X11/Wayland, clean-install containers).
 
 ## Identity
 
@@ -68,11 +67,20 @@ Herdr's) and never copies anything from it. If the folder is split in a future m
 migration must be explicit and opt-in, copy without deleting, and leave a record. It must never
 move data silently.
 
-## Open gates (need Linux)
+## Gates measured on Linux (M06)
 
-1. Launch on X11 and on Wayland, and confirm that the dock or taskbar groups the window under
-   `herdr-rea.desktop` with the right icon.
-2. Confirm `herdr-rea` from `/usr/bin` finds `/opt/herdr-rea/core` and talks to session `herdr-rea`.
-3. Run beside an official Herdr: neither app reads or changes the other's home, desktop entry or session.
-4. Record the herdr-core state paths for `HC_SESSION=herdr-rea`.
-5. Check the socket's mode is 0600 and the home folder's mode on a fresh profile.
+| Gate | Result |
+|---|---|
+| X11 identity | `WM_CLASS = "herdr-rea", "herdr-rea"`, `WM_NAME = "Herdr REA"` (xprop) — matches `StartupWMClass` |
+| Wayland identity | `xdg_toplevel.set_app_id("herdr-rea")`, `set_title("Herdr REA")` (WAYLAND_DEBUG) |
+| Desktop entry | `desktop-file-validate` passes; icon in `hicolor/<size>/apps` |
+| Bundled core | `/usr/bin/herdr-rea` (symlink) runs `/opt/herdr-rea/core/herdr-core serve` with `HC_SESSION=herdr-rea`; the portable copy runs its own `core/` |
+| Side by side | An official core 0.1.18 in the default session (with a running job) kept its pid and job through REA's install, use and uninstall; separate `default.sock` / `herdr-rea.sock` |
+| Separate config | REA never created or read `~/.config/herdr-app` |
+| Control socket | 0600 from creation (bound in a 0700 dir, renamed into place) |
+| App home mode | `~/.config/herdr-rea` is created 0775 under Ubuntu's default umask 002 (0755 under 022). It holds no secrets; the socket inside is 0600 |
+| herdr-core state | Runtime sockets `$XDG_RUNTIME_DIR/herdr-core/<session>.sock` and `<session>.holder.*.sock` (directory 0700); persistent state under `~/.local/state/herdr-core/` keyed by session |
+| Update metadata | Build from source/packages: "no updates" (self-update off); independent GitHub release check unchanged |
+
+Coexistence caveat: a shell rc that puts `~/.local/bin` first makes `hc` inside REA terminals the
+official binary (it still talks to session `herdr-rea`). See MILESTONE-06-SECURITY-REVIEW.md S5.

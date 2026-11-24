@@ -71,3 +71,14 @@ untested. The prepared package has no daemon, autostart, firewall, SSH-config or
 maintainer scripts. Core/settings layout migration is not automatic. SSH checks remain upstream.
 No signing credentials were inspected or created. No security certification or fully verified
 Linux release is claimed; see MILESTONE-05-CLOSURE-REPORT.md for remaining gates.
+
+## M06 Linux security review — measured on Ubuntu 24.04.5
+
+Executed natively; details, reproduction and status in
+[MILESTONE-06-SECURITY-REVIEW.md](MILESTONE-06-SECURITY-REVIEW.md). Fixed: remote Files
+symlink-folder escape (High; also affects Windows users' remote spaces), control socket readable
+by the group/world before chmod (now 0600 from creation), Rename/Move failing on FUSE/NTFS, and
+tests that started the person's own herdr-core. Open and documented: shadowed `hc` in terminals
+when a shell rc puts an official core first, manual bundled-core update, setuid/capability
+programs invisible to the core, no protection against concurrent hostile directory swaps,
+unsigned packages.

@@ -29,6 +29,15 @@ settings in `%USERPROFILE%\.config\herdr-rea` are kept.
 Coding agents (Claude Code, Codex, Copilot, Antigravity, Pi, OpenCode, …) are not included: install
 them yourself; Herdr REA finds the ones on each machine and starts them in a terminal.
 
+## Install (Linux: Ubuntu 24.04 x86-64)
+
+`sudo apt install ./HerdrREA-<version>-linux-x86_64.deb` installs to `/opt/herdr-rea` with a
+`herdr-rea` launcher and a menu entry; or extract the portable `.tar.gz` and run `./herdr-rea`.
+herdr-core is included. Packages are **unsigned**: check `SHA256SUMS.txt`. Settings live in
+`~/.config/herdr-rea`; an official Herdr can stay installed beside it. Details:
+[docs/LINUX-INSTALLATION.md](docs/LINUX-INSTALLATION.md),
+[docs/LINUX-TROUBLESHOOTING.md](docs/LINUX-TROUBLESHOOTING.md).
+
 ## Use
 
 - **+** (top right): a terminal, any installed agent, a new space or a git worktree.

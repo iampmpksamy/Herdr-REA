@@ -94,15 +94,55 @@ VERIFIED means a functional test passed (see TEST-REPORT.md), not only that the 
 | CI | Windows build/test, security, draft release | IMPLEMENTED_UNTESTED | not pushed yet |
 | Android | Static audit | VERIFIED | dynamic BLOCKED |
 | CLI | `--version`/`--help` on a closed pipe | VERIFIED | |
-## M06 current feature supplement — 2026-11-24
+## M06 — Windows / Linux parity (0.6.0, 2026-11-24)
 
-| Feature | State | Evidence |
-|---|---|---|
-| Linux local Files create/duplicate/confinement algorithm | VERIFIED only on portable test scope | 3 real-filesystem Python tests; native Linux dispatch untested |
-| Linux rename/move, symlink handling, trash, reveal | IMPLEMENTED_UNTESTED | Linux backend source; 2 native-only tests skipped on Windows; desktop helpers not exercised |
-| Files copy path/name (all OSes) | IMPLEMENTED_UNTESTED in a live window | GPUI `cx.write_to_clipboard`, as machine-add/spaces/toast already use; `herdr-app check` PASS |
-| Unix viewer control socket mode 0600 | IMPLEMENTED_UNTESTED | Unix-only helper/test; native execution blocked |
-| Linux build/test scripts and Ubuntu workflow | IMPLEMENTED_UNTESTED | No accessible Linux runner; no workflow dispatched |
-| Linux .deb and portable packaging | IMPLEMENTED_UNTESTED | 4 packaging guard tests pass on Windows; no actual package built |
-| Native Linux launch/terminal/SSH/agents/persistence/installation/DPI | BLOCKED | WSL access denied; no authorized accessible Ubuntu desktop |
-| Advanced orchestration beyond Delegate | NOT_STARTED / IN_PROGRESS prerequisites | ADVANCED-ORCHESTRATION-BACKLOG.md, not completed by M04's smaller scope |
+Windows column: results recorded in M01–M05 (not re-run in M06; no Windows host was available).
+Linux column: executed natively on Ubuntu 24.04.5 in this session — Xvfb (X11) and Weston (Wayland)
+on a real host, disposable SSH containers, disposable git repositories. Evidence and commands:
+[MILESTONE-06-TEST-REPORT.md](MILESTONE-06-TEST-REPORT.md). States as in the top of this file,
+plus PARTIAL (works with a stated limitation) and NOT_APPLICABLE.
+
+| Feature | Windows | Linux impl. | Linux test | Linux evidence / limitation |
+|---|---|---|---|---|
+| Native build, locked deps | VERIFIED | done | VERIFIED | x86-64 PIE ELF, Rust 1.95.0, Zig 0.16.0, clang 18 |
+| Window, title, app identity | VERIFIED | done | VERIFIED | X11 `WM_CLASS=herdr-rea`; Wayland `app_id=herdr-rea`, title "Herdr REA" |
+| Window fits small screens | not measured | done (M06 fix) | VERIFIED | 1366×768 Wayland: 1280×691, status bar visible |
+| Sizes 1366×768…2560×1440, scale 100–200 % | DPI BLOCKED | done | VERIFIED (X11 1–2×, Wayland 1×/2×) | fractional Wayland scaling not measurable on Weston |
+| Terminal: shell, cwd, stdout/stderr, env, exit codes | VERIFIED | done | VERIFIED | 19/19 live checks (bash) |
+| Ctrl+C / Ctrl+D / SIGWINCH | VERIFIED | done | VERIFIED | 130 on SIGINT; EOF; 120→57 cols on split |
+| ANSI 16/256/truecolor, bold/underline | VERIFIED | done | VERIFIED | screenshot; `COLORTERM=truecolor` |
+| Unicode, CJK, Hangul | VERIFIED | done | VERIFIED | |
+| Tamil | not recorded | done | PARTIAL | legible; long clusters compressed to the grid |
+| Emoji | not recorded | done | PARTIAL | monochrome |
+| Bracketed paste, alt screen (vim/less/top) | partly | done | VERIFIED | |
+| 60,000 lines output | not recorded | done | VERIFIED | 0.4 s, responsive; ~4.7k lines of history kept |
+| bash / sh / zsh / fish | PowerShell 7 VERIFIED | herdr-core | VERIFIED | commands, arithmetic, exit codes in each (zsh -f, fish with isolated XDG) |
+| Clipboard copy/paste | VERIFIED | GPUI native | VERIFIED X11; Wayland IMPLEMENTED_UNTESTED | independent X11 client read/served CLIPBOARD (Tamil) |
+| Spaces, tabs, splits, rename/close | VERIFIED | done | VERIFIED | real clicks/keys |
+| Drag-resize split | IMPLEMENTED_UNTESTED | done | VERIFIED | divider 427→553 px |
+| Command palette (Ctrl+Shift+P), Settings, search | VERIFIED | done | VERIFIED | real keystroke; Linux key labels |
+| Files: new/rename/move/duplicate/copy paths | VERIFIED | Python backend | VERIFIED | real menu clicks; metacharacters literal |
+| Files: collision refused | VERIFIED | done | VERIFIED | "aux.txt:colon already exists" |
+| Files: delete to trash, restore | VERIFIED (Recycle Bin) | GIO Trash | VERIFIED | restore via gvfs in a D-Bus session |
+| Files: NTFS/FUSE drives | n/a | done (M06 fix) | VERIFIED | `renameat2` EINVAL fallback |
+| Files: open containing folder | VERIFIED (Explorer) | xdg-open | IMPLEMENTED_UNTESTED | needs a desktop file manager |
+| Changes: diff, stage, commit | VERIFIED | shared | VERIFIED | disposable repo, commit `QA commit from Linux UI` |
+| Git worktree | not recorded | shared | VERIFIED | new worktree space |
+| SSH: add, unknown/changed key, wrong user/port, unreachable | VERIFIED (except changed-key reconnect) | herdr-core | VERIFIED | all refused correctly; `known_hosts` untouched |
+| SSH: remote terminal, resize, Files, Git | VERIFIED | herdr-core | VERIFIED | containers `rea-m06-a/b` |
+| SSH: remote symlink confinement | not tested | done (M06 fix) | VERIFIED | escape refused in the UI |
+| SSH: interruption + reconnect, process kept | IMPLEMENTED_UNTESTED | herdr-core | VERIFIED | reconnect 4 s after network back; same remote pids |
+| Multiple machines | VERIFIED | herdr-core | VERIFIED | two machines, independent state |
+| Agents: detection, installed/not installed, local vs remote | VERIFIED | shared | VERIFIED | Claude Code, Codex, Antigravity found; Pi/OpenCode not installed; remote: none |
+| Agents: first-message args (OpenCode `--prompt`, Antigravity `-i`) | VERIFIED | shared | VERIFIED (agy -i); OpenCode not installed | |
+| Agents: blocked (trust) state, cancel, exit | VERIFIED | shared | VERIFIED | trust prompts refused, nothing trusted |
+| Agents: working → done | VERIFIED | shared | VERIFIED (Claude Code) | 3.2 s working, 4.3 s done |
+| Delegate dialog | VERIFIED | shared | IMPLEMENTED_UNTESTED live | plan tests 9/9 |
+| Window crash/close keeps programs | VERIFIED | shared | VERIFIED | same pids |
+| Core restart: lost-program notice, nothing re-run | VERIFIED | shared | VERIFIED | 8/8 lifetime checks |
+| Real reboot / logout | BLOCKED | — | BLOCKED | not authorized on this host |
+| Control socket owner-only | VERIFIED | done (M06 hardening) | VERIFIED | 0600 from creation |
+| Side-by-side with official Herdr | VERIFIED | done | VERIFIED | official core pid/job unchanged |
+| Installer | MSI/ZIP VERIFIED (uninstall pending) | .deb + tar.gz | VERIFIED in container | install, reinstall, upgrade, uninstall, portable |
+| AppImage / ARM64 | n/a | — | DEFERRED | |
+| Advanced orchestration beyond Delegate | NOT_STARTED | — | NOT_STARTED | ADVANCED-ORCHESTRATION-BACKLOG.md |
