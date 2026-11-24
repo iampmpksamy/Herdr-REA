@@ -1,5 +1,15 @@
 # Herdr changelog
 
+## [0.4.0] - 2026-11-24
+
+### New
+- **Delegate a task to a helper agent.** Hover an agent and press the branch icon (or use the palette): pick an installed agent, the folder, the task and its limits, see the exact command, and start it only when you press Delegate. The helper shows under its parent in Agents. Read-only is enforced by the agent itself where it can be (Claude Code plan mode, Codex read-only sandbox, Antigravity plan mode); for other agents the dialog tells you the limit is only asked.
+- **Agents that don't report a status now show "No status"** in the Agents list, in their own group, instead of disappearing. Herdr REA still never guesses a status from the screen.
+- Settings → Agents tells you when an agent command is found but doesn't work (for example VS Code's Copilot shim without the Copilot CLI), with the program's own message.
+
+### Fixed
+- Starting OpenCode or Antigravity with a first message no longer fails: OpenCode read the message as a folder and Antigravity refused it. They now get it through `--prompt` and `-i`.
+
 ## [0.3.0] - 2026-11-24
 
 ### New

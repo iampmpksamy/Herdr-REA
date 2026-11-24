@@ -37,7 +37,9 @@ export function writeTextFile(path: string, text: string, expected: string | nul
  *  first, and whether each is installed: asked of the shell agents start in (on another machine,
  *  `on`, its login/interactive shell when supported), at most once a minute per machine.
  *  Rejects if the check fails; failed checks are not cached. Start one with its `run` as `argv`. */
-export function knownAgents(options?: { on?: string | null }): Promise<(Program & { run: string[]; installed: boolean })[]>;
+export function knownAgents(options?: { on?: string | null }): Promise<(Program & { run: string[]; installed: boolean;
+  /** Herdr REA: the switch before its first message (programs.json `task`), [] when it goes last. */
+  task: string[] })[]>;
 
 /** Opens the system's folder picker (this machine). Resolves with the chosen folder, or null
  *  when the person cancels. `prompt`: the confirm button's text (default "Open"). */
@@ -174,6 +176,9 @@ export interface Program {
   color: string | null;
   shell: boolean;
   agent: boolean;
+  /** Herdr REA: an agent people can start (programs.json `run`) or one that reported itself.
+   *  Running without a 7501 report, it is listed in `agents()` as "unreported". */
+  known_agent: boolean;
 }
 
 export interface AgentInfo {
@@ -185,8 +190,10 @@ export interface AgentInfo {
   tab_index: number;
   tab_name: string;
   /** "done" means it finished while you weren't looking; it becomes "idle" once you look
-   *  (here or on another Herdr client). */
-  status: Status;
+   *  (here or on another Herdr client). Herdr REA: "unreported" is a known agent program
+   *  (`program.known_agent`) that hasn't reported a status; it never counts toward a
+   *  space's or tab's status and never alerts. */
+  status: Status | "unreported";
   /** What the agent reported (OSC 7501 `app`), e.g. "claude-code", "pi", "codex". */
   app: string | null;
   program: Program;
@@ -201,7 +208,8 @@ export interface AgentInfo {
   focused: boolean;
 }
 
-/** Terminals whose program reports a status (agents), in space, tab, pane order. Live. */
+/** Terminals whose program reports a status (agents), plus known agents that don't report
+ *  ("unreported", Herdr REA), in space, tab, pane order. Live. */
 export function agents(): AgentInfo[];
 
 /** History scroll as Ghostty reports it, read fresh by panes().

@@ -1,0 +1,5 @@
+{ "place": "none", "title": "Delegate a task",
+  "overlay": { "kind": "dialog", "width": 600 },
+  "palette": [
+    { "title": "Delegate a task to another agent", "command": "mod.open", "args": { "name": "delegate" }, "group": "Agents", "words": "helper sub-agent hc run" }
+  ] }

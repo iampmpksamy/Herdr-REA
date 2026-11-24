@@ -855,8 +855,14 @@ export default class Settings extends View {
         const r = await exec(window()?.platform === "windows" ? "powershell" : "sh",
           window()?.platform === "windows" ? ["-NoProfile", "-NonInteractive", "-Command", `& '${a.run[0]}' --version 2>&1 | Select-Object -First 1`] : ["-c", `"${a.run[0]}" --version 2>&1 | head -n 1`],
           { timeout: 15000 }).catch(() => null);
-        const v = r?.code === 0 ? r.stdout.trim().split(/\r?\n/)[0].slice(0, 60) : null;
-        this.agentVersions[a.key] = v || "version unknown";
+        // M04: a command that exists but fails (e.g. VS Code's Copilot shim when the CLI
+        // itself is missing) is "found, not working", with its own first line as the reason.
+        const first = (s) => (s ?? "").split(/\r?\n/).map((l) => l.trim()).find((l) => l && !/^(At line|\+|CategoryInfo|FullyQualifiedErrorId)/.test(l)) ?? "";
+        const v = r?.code === 0 ? first(r.stdout).slice(0, 60) : null;
+        const why = r == null ? "didn't answer in 15 s" : first(r.stdout) || first(r.stderr);
+        this.agentVersions[a.key] = r?.code === 0
+          ? { ok: true, text: v || "version unknown" }
+          : { ok: false, text: why.replace(/^[\w.-]+\.exe : /, "").slice(0, 140) || `exit code ${r?.code}` };
       }));
     } catch (e) {
       this.agentList = [];
@@ -868,14 +874,17 @@ export default class Settings extends View {
     const list = this.agentList;
     return v_flex().w_full()
       .child(this.heading(t, "Agents"))
-      .child(div().pb(8).text_size(12.5).line_height("18px").text_color(t.dim).child("Coding agents this computer can start, found by its own shell. Herdr REA doesn't include them: install the ones you use. An agent shows working, blocked or done only when it reports its status itself."))
+      .child(div().pb(8).text_size(12.5).line_height("18px").text_color(t.dim).child("Coding agents this computer can start, found by its own shell. Herdr REA doesn't include them: install the ones you use. An agent shows working, blocked or done only when it reports its status itself; one that doesn't shows No status, never a guess."))
       .when(list === undefined || list === null, (el) => el.child(h_flex().py(14).gap(8).items_center().child(svg("mods/workspace-chrome/spinner.svg").size(12).text_color(t.working).spin(900)).child(div().text_size(12.5).text_color(t.dim).child("Looking for agents…"))))
-      .children((list ?? []).map((a) => this.row(t, a.name, a.installed ? "Installed · " + (this.agentVersions?.[a.key] ?? "checking version…") + " · starts with " + a.run.join(" ") : "Not installed · Herdr REA looks for " + a.run[0],
+      .children((list ?? []).map((a) => [a, this.agentVersions?.[a.key]]).map(([a, v]) => this.row(t, a.name,
+        !a.installed ? "Not installed · Herdr REA looks for " + a.run[0]
+          : v && !v.ok ? `Found, but \`${a.run[0]} --version\` failed: ${v.text}`
+          : "Installed · " + (v?.text ?? "checking version…") + " · starts with " + a.run.join(" "),
         a.installed
           ? this.button(t, `st-agent-${a.key}`, "Start", () => { closeOverlay(props().overlay); run("tab.new", { argv: a.run }); })
           : div().text_size(12).text_color(t.dim).child("Not installed"))))
       .when(Boolean(this.agentError), (el) => el.child(div().py(10).text_size(12.5).text_color(t.blocked).child(this.agentError)))
-      .child(h_flex().pt(16).child(this.button(t, "st-agents-refresh", "Check again", (_e, cx) => { this.agentList = null; cx.spawn(async (cx) => { await this.loadAgents(); cx.notify(); }); cx.notify(); })));
+      .child(h_flex().pt(16).child(this.button(t, "st-agents-refresh", "Check again", (_e, cx) => { this.agentList = null; this.agentVersions = {}; cx.spawn(async (cx) => { await this.loadAgents(); cx.notify(); }); cx.notify(); })));
   }
 
   // Alerts ---------------------------------------------------------------

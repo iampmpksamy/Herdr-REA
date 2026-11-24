@@ -43,6 +43,10 @@ struct Entry {
     /// How to start it, for an agent people can start from a menu (`knownAgents()`).
     #[serde(default, skip_serializing_if = "Vec::is_empty")]
     run: Vec<String>,
+    /// HERDR REA (M04): the switch that gives the agent its first message (`["--prompt"]`
+    /// for OpenCode, `["-i"]` for Antigravity). None: the message is its last argument.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    task: Option<Vec<String>>,
 }
 
 impl Entry {
@@ -58,6 +62,7 @@ impl Entry {
         if !mine.run.is_empty() {
             self.run = mine.run;
         }
+        self.task = mine.task.or(self.task.take());
     }
 }
 
@@ -76,6 +81,7 @@ pub fn startable() -> Vec<Value> {
                 let e = &t.programs[k];
                 let mut v = shown(k, e, None, false, true);
                 v["run"] = json!(e.run);
+                v["task"] = json!(e.task.clone().unwrap_or_default());
                 v
             })
             .collect()
@@ -201,6 +207,21 @@ pub fn load() -> Result<(), String> {
 /// program it runs (`argv`). `{ key, name, icon, tint, tile, color, shell, agent }`.
 pub fn of(app: Option<&str>, argv: &[String]) -> Value {
     TABLE.with(|t| resolve(&t.borrow(), app, argv))
+}
+
+/// HERDR REA (M04): whether a process name (`pwsh.exe`, `/bin/zsh`) is a shell from the table.
+pub fn is_shell(name: &str) -> bool {
+    let name = base(name);
+    TABLE.with(|t| t.borrow().shells.iter().any(|s| s.eq_ignore_ascii_case(name)))
+}
+
+/// HERDR REA (M04): an agent command with its first message, the way that agent takes one:
+/// after its `task` switch when programs.json names one, else as its last argument.
+pub fn with_task(mut cmd: Vec<String>, task: &str) -> Vec<String> {
+    let flag = cmd.first().and_then(|c| TABLE.with(|t| find(&t.borrow(), base(c)).and_then(|(_, e)| e.task.clone())));
+    cmd.extend(flag.unwrap_or_default());
+    cmd.push(task.to_owned());
+    cmd
 }
 
 /// How the app calls an agent ("Kiro finished"), from its 7501 `app`: the
@@ -369,6 +390,9 @@ fn shown(key: &str, e: &Entry, name: Option<&str>, shell: bool, agent: bool) -> 
         "color": e.color,
         "shell": shell,
         "agent": agent,
+        // HERDR REA (M04): an agent people can start (an entry with `run`), or one that
+        // reported itself. Such a program running without a 7501 report is "unreported".
+        "known_agent": agent || !e.run.is_empty(),
     })
 }
 
@@ -389,6 +413,46 @@ mod tests {
     fn key(app: Option<&str>, argv: &[&str]) -> String {
         let argv: Vec<String> = argv.iter().map(|s| s.to_string()).collect();
         resolve(&t(), app, &argv)["key"].as_str().unwrap().to_owned()
+    }
+
+    // HERDR REA (M04): which running programs count as agents for the "unreported" state.
+    #[test]
+    fn startable_agents_are_known_agents_even_before_they_report() {
+        let known = |app: Option<&str>, argv: &[&str]| {
+            let argv: Vec<String> = argv.iter().map(|s| s.to_string()).collect();
+            resolve(&t(), app, &argv)["known_agent"].as_bool().unwrap()
+        };
+        assert!(known(None, &["claude"]));
+        assert!(known(None, &["agy"]));
+        assert!(known(None, &["pwsh.exe", "-NoExit", "-Command", "& 'codex' '--no-daemon'"]));
+        assert!(known(Some("some-new-agent"), &["/bin/zsh"]));
+        assert!(!known(None, &["nvim"]));
+        assert!(!known(None, &["/bin/zsh"]));
+        assert!(!known(None, &["mystery-tool"]));
+    }
+
+    // HERDR REA (M04): a crashed agent leaves its launcher shell in front; that's not an agent.
+    #[test]
+    fn launcher_shells_are_shells() {
+        TABLE.with(|x| *x.borrow_mut() = t());
+        assert!(is_shell("pwsh.exe"));
+        assert!(is_shell("C:\\Program Files\\PowerShell\\7\\pwsh.exe"));
+        assert!(is_shell("/bin/zsh"));
+        assert!(!is_shell("node.exe"));
+        assert!(!is_shell("agy.exe"));
+    }
+
+    // HERDR REA (M04): OpenCode read a trailing task as its project folder and Antigravity
+    // refused it (real runs, MILESTONE-04-TEST-REPORT): they take it after a switch.
+    #[test]
+    fn first_messages_go_where_each_agent_reads_them() {
+        TABLE.with(|x| *x.borrow_mut() = t());
+        let v = |cmd: &[&str]| with_task(cmd.iter().map(|s| s.to_string()).collect(), "do it");
+        assert_eq!(v(&["claude"]), ["claude", "do it"]);
+        assert_eq!(v(&["codex", "--no-daemon"]), ["codex", "--no-daemon", "do it"]);
+        assert_eq!(v(&["opencode"]), ["opencode", "--prompt", "do it"]);
+        assert_eq!(v(&["agy", "--mode", "plan"]), ["agy", "--mode", "plan", "-i", "do it"]);
+        assert_eq!(v(&["C:\\tools\\agy.exe"]), ["C:\\tools\\agy.exe", "-i", "do it"]);
     }
 
     #[test]

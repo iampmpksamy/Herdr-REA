@@ -1951,11 +1951,17 @@ impl AppWindow {
                         "status": m.status(addr), "app": a.and_then(|a| a.app.clone()), "program": self.program(addr),
                         "focused": focused, "zoomed": zoomed, "movable": self.pane_movable(&p.id),
                     }));
-                    let Some(status) = m.status(addr) else { continue };
+                    // HERDR REA (M04): a known agent that hasn't reported a status is listed as
+                    // "unreported", never guessed. Spaces, tabs and alerts still use reports only.
+                    // Only while the agent itself runs: after it exits, the launcher shell is the
+                    // foreground process again, still carrying the agent's command line.
+                    let program = self.program(addr);
+                    let shell_now = self.live.get(addr).and_then(|r| r.pointer("/foreground/name")).and_then(Value::as_str).is_some_and(crate::programs::is_shell);
+                    let Some(status) = m.status(addr).or_else(|| (program["known_agent"] == true && !shell_now).then_some("unreported")) else { continue };
                     agents.push(json!({
                         "address": addr, "pane": p.id, "space": pr.id, "space_name": m.space_name(pr, &home),
                         "tab": ctx.id, "tab_index": ci + 1, "tab_name": Model::tab_name(pr, ctx), "pane_name": p.title,
-                        "status": status, "app": a.and_then(|a| a.app.clone()), "program": self.program(addr), "title": title.unwrap_or_default(),
+                        "status": status, "app": a.and_then(|a| a.app.clone()), "program": program, "title": title.unwrap_or_default(),
                         "seq": a.map(|a| a.seq).unwrap_or(0),
                         "pinned": self.live.get(addr).and_then(|r| r.pointer("/labels/herdr.pinned")).and_then(Value::as_str).is_some_and(|v| !v.is_empty()),
                         "focused": m.active.as_deref() == Some(pr.id.as_str()) && focused_pane.as_deref() == Some(p.id.as_str()),
@@ -2673,8 +2679,9 @@ impl AppWindow {
     /// (on another machine: that machine's shell).
     fn agent_argv(argv: Option<Vec<String>>, task: Option<&str>, on: Option<&str>) -> Option<Vec<String>> {
         let task = task.map(str::trim).filter(|t| !t.is_empty());
-        argv.filter(|a| !a.is_empty()).map(|mut cmd| {
-            cmd.extend(task.map(str::to_owned));
+        argv.filter(|a| !a.is_empty()).map(|cmd| {
+            // HERDR REA (M04): OpenCode and Antigravity take it after a switch, not as an argument.
+            let cmd = match task { Some(t) => crate::programs::with_task(cmd, t), None => cmd };
             if on.is_some() {
                 return crate::remote_shell::launch(cmd);
             }

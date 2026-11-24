@@ -72,7 +72,8 @@ export default class Peek extends View {
     const parent = k?.parent ? terminals().find((p) => p.address === k.parent) : null;
     const home = panes().some((p) => p.terminal === terminal);
     const space = home ? null : this.keepSpace(terminal, k?.parent);
-    const glyph = st === "working" ? SPIN[0] : st === "idle" ? "○" : st ? "●" : "·";
+    // HERDR REA (M04): "unreported" (no 7501 report) reads as "?", not as a finished dot.
+    const glyph = st === "working" ? SPIN[0] : st === "idle" ? "○" : st === "unreported" ? "?" : st ? "●" : "·";
     return h_flex()
       .size_full()
       .px(12)

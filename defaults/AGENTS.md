@@ -159,6 +159,10 @@ the highlighted line shows where it will land.
   `working`, `blocked`, `idle`, or `done` = finished while the user wasn't
   looking (it becomes `idle` once they look). A space's and a tab's
   status is the most urgent of its agents: blocked > done > working > idle.
+  Herdr REA: a known agent (`program.known_agent`: a programs.json entry with
+  `run`) that runs without reporting is listed in `agents()` as `unreported`
+  ("No status"); its state is never guessed from its screen, and it never
+  alerts or counts toward a space's or tab's status.
 - **Sub-agents** are terminals an agent started with `hc run`: the core
   records the starter as `parent` (see `terminals()`). Parent addresses use
   the app's machine names, or a bare ID for this computer, when they can be
@@ -888,6 +892,10 @@ has 124 programs (agents, editors, runtimes, tools, databases, infra);
   inside `programs`. Use programs or shell functions, not aliases (the launcher
   does not expand them). On macOS both checks and the menu launcher load login profiles before
   running the agent and leaves an interactive login shell when it ends.
+  Herdr REA: `task` is the switch that gives an agent its first message
+  (`tab.new {task}`, the Delegate dialog), for agents that don't read it as their
+  last argument: OpenCode `["--prompt"]`, Antigravity `["-i"]`. Without it the
+  message goes last (`claude "…"`, `codex "…"`).
   Codex starts as `codex --no-daemon`: a shared Codex daemon would make later
   sessions use the first terminal's identity and stop with it.
   An explicit key still wins over another entry's `match`, so a personal
