@@ -205,6 +205,10 @@ fn main() {
             if let Err(e) = cx.text_system().add_fonts(fonts) {
                 tracing::warn!("bundled fonts not loaded: {e:#}");
             }
+            #[cfg(target_os = "linux")]
+            if let Err(e) = cx.text_system().add_fonts(settings::LINUX_STATIC_WEIGHTS.iter().map(|f| std::borrow::Cow::Borrowed(*f)).collect()) {
+                tracing::warn!("Geist weights not loaded: {e:#}");
+            }
             settings::note_fonts(cx.text_system().all_font_names());
             settings::load_home_fonts(cx);
             mods::init(cx);
