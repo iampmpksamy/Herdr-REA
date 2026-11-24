@@ -29,9 +29,12 @@ jobs:
         run: |
           if git ls-files | grep -E -i '(^|/)\.env$|id_rsa|id_ed25519|\.pem$|\.pfx$|\.p12$|known_hosts|\.xapk$|\.apk$|\.msi$|^\.tools/|^dist/|^reference/|^capture/'; then
             echo "::error::sensitive or generated file tracked"; exit 1; fi
+      # `herdr-app check` drops gpui-kit.d.ts and jsconfig.json next to checked mods.
+      # defaults/herdr.d.ts is NOT one of them: it is the app's own API file, shipped to every home.
       - name: Generated mod helper files stay out of defaults/
         run: |
-          if git ls-files defaults | grep -E '(gpui-kit|herdr)\.d\.ts$|jsconfig\.json$'; then exit 1; fi
+          if git ls-files defaults | grep -E '(^|/)gpui-kit\.d\.ts$|(^|/)jsconfig\.json$'; then
+            echo "::error::remove files written by herdr-app check"; exit 1; fi
 
   dependencies:
     runs-on: ubuntu-24.04
