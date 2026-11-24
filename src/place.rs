@@ -84,10 +84,15 @@ fn screen_size(display: Option<&dyn gpui::PlatformDisplay>, cx: &App) -> Option<
         .or_else(|| cx.displays().first().map(|d| size(d.as_ref())))
 }
 
-/// HERDR REA M06: a window no larger than its screen, leaving room for the panels and
+/// HERDR REA M06 (Linux): a window no larger than its screen, leaving room for the panels and
 /// docks the app cannot see (a 1366x768 laptop on Wayland otherwise hid the status bar
 /// and Settings below the screen's edge).
 fn fit(w: f32, h: f32, screen: Option<(f32, f32)>) -> (f32, f32) {
+    // Linux only: Windows and macOS already keep the window on screen; their behavior is
+    // unchanged (and cannot be re-checked from a Linux machine).
+    if !cfg!(target_os = "linux") {
+        return (w, h);
+    }
     match screen {
         Some((sw, sh)) if sw > 0.0 && sh > 0.0 => (w.min((sw * 0.95).floor()), h.min((sh * 0.9).floor())),
         _ => (w, h),
@@ -178,6 +183,7 @@ pub fn save(window: &Window, cx: &App) {
 mod tests {
     use super::fit;
 
+    #[cfg(target_os = "linux")]
     #[test]
     fn the_window_fits_small_screens_and_keeps_its_size_on_large_ones() {
         // 1366x768 laptop: room left for a top panel and the status bar stays visible.
