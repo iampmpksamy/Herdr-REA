@@ -10,7 +10,9 @@ services:
       dockerfile: deployment/self-host/Dockerfile
       args:
         REA_UID: ${REA_UID:-10001}
-    image: herdr-rea-gateway:0.7.0
+    # The tag names the uid baked into the image: /run/rea below is made for REA_UID, so an
+    # image built for another uid must never be reused (herdr-core: "Permission denied").
+    image: herdr-rea-gateway:0.7.0-uid${REA_UID:-10001}
     restart: unless-stopped
     ports:
       - "127.0.0.1:${REA_PORT:-8787}:8787"
@@ -19,6 +21,7 @@ services:
       REA_GW_COOKIE_SECURE: ${REA_GW_COOKIE_SECURE:-0}
       REA_GW_SESSION_HOURS: ${REA_GW_SESSION_HOURS:-12}
       REA_GW_IDLE_MINUTES: ${REA_GW_IDLE_MINUTES:-120}
+      REA_GW_LOG_SETUP_TOKEN: ${REA_GW_LOG_SETUP_TOKEN:-0}
       REA_GW_CORE_SESSION: herdr-rea-web
     volumes:
       - data:/data                 # gateway.db (owner account, sessions, audit)

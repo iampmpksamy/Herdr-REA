@@ -105,7 +105,14 @@ async fn main() -> Result<()> {
     }
     let auth = auth::Auth::open(&cfg.data_dir, cfg.session_max, cfg.session_idle).context("open the gateway database")?;
     if let Some(path) = auth.ensure_setup_token()? {
-        tracing::warn!("first run: create the owner account with the setup token in {} (readable only by this user)", path.display());
+        // Appliance installs (CasaOS / 6DAiNAS-OS) show container logs to the admin but give no
+        // shell: there the token is printed until the owner exists (it is deleted after setup).
+        if std::env::var("REA_GW_LOG_SETUP_TOKEN").as_deref() == Ok("1") {
+            let token = std::fs::read_to_string(&path).context("read the setup token")?;
+            tracing::warn!("first run: open the web page and create the owner account with this one-time setup token: {}", token.trim());
+        } else {
+            tracing::warn!("first run: create the owner account with the setup token in {} (readable only by this user)", path.display());
+        }
     }
     if !cfg.bind.ip().is_loopback() {
         tracing::warn!("listening on {} (not loopback): put HTTPS in front and keep the port private", cfg.bind);

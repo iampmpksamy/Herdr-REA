@@ -25,9 +25,11 @@ browser ──HTTPS (reverse proxy)──► herdr-rea-gateway (127.0.0.1:8787)
 
 Limits: request body 256 KiB; WebSocket message 64 KiB; 32 concurrent terminal streams
 (`REA_GW_MAX_TERMINALS`); file preview 1 MiB; `machine.exec` timeouts 20–60 s; core frames ≤ 16 MiB;
-RPC timeouts 10–60 s. Logs never include request bodies, tokens or terminal output.
+RPC timeouts 10–60 s. Logs never include request bodies, tokens or terminal output; the one
+exception is opt-in: with `REA_GW_LOG_SETUP_TOKEN=1` (CasaOS / 6DAiNAS-OS app) the one-time setup
+token is logged at start-up until the owner account exists, after which it is deleted.
 
 Configuration (environment): `REA_GW_BIND` (127.0.0.1:8787), `REA_GW_DATA`, `REA_GW_WEB`,
 `REA_GW_HC`, `REA_GW_CORE_SESSION`, `REA_GW_ORIGINS`, `REA_GW_ROOTS` (`/path` or `machine:/path`,
 comma separated), `REA_GW_COOKIE_SECURE`, `REA_GW_SESSION_HOURS`, `REA_GW_IDLE_MINUTES`,
-`REA_GW_MAX_TERMINALS`, `REA_GW_LOG`, `REA_GW_ALLOW_ROOT` (refused by default).
+`REA_GW_MAX_TERMINALS`, `REA_GW_LOG`, `REA_GW_LOG_SETUP_TOKEN` (0), `REA_GW_ALLOW_ROOT` (refused by default).

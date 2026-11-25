@@ -9,7 +9,7 @@ Candidate contents when released:
 |---|---|---|
 | Gateway binary `herdr-rea-gateway` 0.7.0 | `gateway/` | built and tested locally |
 | Web app (static files) | `web/` | built and tested locally |
-| Container image `herdr-rea-gateway:0.7.0` | `deployment/self-host/Dockerfile` | built locally (315 MB); not pushed to any registry |
+| Container image `herdr-rea-gateway:0.7.0-uid<REA_UID>` (default uid 10001) | `deployment/self-host/Dockerfile` | built locally (315 MB); not pushed to any registry |
 | Compose deployment | `deployment/self-host/` | tested locally |
 | Desktop 0.7.0 | unchanged from 0.6.0 except the Linux font weights | version still 0.6.0 |
 
