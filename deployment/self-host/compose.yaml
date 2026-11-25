@@ -17,7 +17,8 @@ services:
     ports:
       - "127.0.0.1:${REA_PORT:-8787}:8787"
     environment:
-      REA_GW_ORIGINS: ${REA_GW_ORIGINS:-http://127.0.0.1:8787,http://localhost:8787}
+      # Default origins follow REA_PORT, so changing only the port keeps sign-in working.
+      REA_GW_ORIGINS: ${REA_GW_ORIGINS:-http://127.0.0.1:${REA_PORT:-8787},http://localhost:${REA_PORT:-8787}}
       REA_GW_COOKIE_SECURE: ${REA_GW_COOKIE_SECURE:-0}
       REA_GW_SESSION_HOURS: ${REA_GW_SESSION_HOURS:-12}
       REA_GW_IDLE_MINUTES: ${REA_GW_IDLE_MINUTES:-120}

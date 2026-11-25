@@ -14,6 +14,10 @@ for _ in $(seq 60); do
 done
 port=$(grep -E '^REA_PORT=' .env | cut -d= -f2); port=${port:-8787}
 echo "Herdr REA gateway: http://127.0.0.1:${port}"
+origins=$(docker compose config --format json | python3 -c 'import json,sys; print(json.load(sys.stdin)["services"]["gateway"]["environment"]["REA_GW_ORIGINS"])' 2>/dev/null || true)
+if [[ -n $origins && $origins != *"127.0.0.1:${port}"* && $origins != *"localhost:${port}"* && $origins != *https://* ]]; then
+  echo "Warning: REA_GW_ORIGINS ($origins) does not include port ${port}; sign-in from http://127.0.0.1:${port} will be refused." >&2
+fi
 if docker compose exec -T gateway test -f /data/setup-token; then
   echo "First run: open it and enter this setup token (works once):"
   docker compose exec -T gateway cat /data/setup-token
