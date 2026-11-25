@@ -44,7 +44,7 @@ jobs:
         env:
           LIBCLANG_PATH: /usr/lib/llvm-18/lib
         run: bash scripts/build-linux.sh
-      - name: Headless regression tests (no Windows failure allow-list)
+      - name: Headless regression tests (same 5 known upstream failures as ci-windows allow-listed)
         env:
           LIBCLANG_PATH: /usr/lib/llvm-18/lib
         run: bash scripts/test-linux.sh
