@@ -56,7 +56,7 @@ the control plane. It runs no terminal runtime for desktops and never forwards r
 | `bus.rs` | event ring, epoch, snapshots, topic fan-out | implemented (S5) |
 | `corewatch.rs` | unfiltered subscription on the Hub's own core; doc and terminal tracking; `machine.list` every 5 s | implemented (S5) |
 | `endpoint.rs` | `Endpoint` trait; `LocalEndpoint{on: None \| alias}` for `hub-core` and `hub-ssh` | `LocalEndpoint` and route resolution implemented (S5); the trait comes with `ConnectorEndpoint` (S7) |
-| `link.rs` | `ConnectorEndpoint`: the `/api/v2/connector` WebSocket, one actor per link, op dispatch, stream multiplexing, credits | design |
+| `link.rs` | `ConnectorEndpoint`: the `/api/v2/connector` WebSocket, one actor per link, op dispatch, stream multiplexing, credits | implemented (S7; [SYNC-PROTOCOL.md](SYNC-PROTOCOL.md) "As implemented (S7)"); `relay.rs` relays browser streams (v2 and v1) over it |
 | `leases.rs` | `LeaseBook` for Hub-arbitrated cores using `rea_protocol::lease`; replaces the `ws.rs` controller map for v1 too | implemented (S5) |
 | `workspace_ops.rs` | `WorkspaceEdit` for Hub-owned cores | implemented (S5): workspace GET (ETag, cache fallback), ops (CAS, op_log, issued_at), `POST /machines/{id}/terminals` with placement |
 | `agents.rs` | agents and inbox | design |
@@ -337,7 +337,7 @@ Routed to the owning endpoint. The Hub core and `hub-ssh` machines keep the M07 
 | `GET /api/v2/events` | `rea-sync.v1` | browsers (cookie, exact Origin) |
 | `GET /api/v2/attach/{core_id}/{address}` | `rea-terminal.v2` | browsers (cookie, exact Origin) |
 | `GET /api/v1/attach/{*address}` | `rea-terminal.v1` | M07 clients; resolved to the canonical `(core_id, address)` and the same `LeaseBook` |
-| `GET /api/v2/connector` | `rea-connector.v1` | connectors only; any `Origin` or `Cookie` header gives 403. S4 ships the gating (404 while connectors are off, 403 for a cookie or Origin) and answers `501 not_implemented` until S7 adds the socket |
+| `GET /api/v2/connector` | `rea-connector.v1` | connectors only; any `Origin` or `Cookie` header gives 403. S4 shipped the gating (404 while connectors are off, 403 for a cookie or Origin); S7 serves the socket (429 over 30 upgrades a minute per address, 400 without the subprotocol) |
 
 ## Database v2
 
@@ -550,3 +550,39 @@ gain `REA_HUB_CONNECTORS=0`, `REA_HUB_NAME` and `REA_GW_TRUSTED_PROXIES`. `data/
 lives in the existing data volume and is included in backups. The migration backs the database up
 automatically, and the `-prev` image tag is kept. The upgrade drill and runbook are S18
 deliverables (`docs/MIGRATION-GUIDE.md`, not yet written).
+
+As implemented (S18; supersedes "still copy `gateway.db` only" under Data folder additions and
+"not yet written" above):
+
+- `backup.sh` writes `<backups>/<UTC time>/` (0700) with `gateway.db`, `hub.key` (from the
+  gateway's `<file>.hub.key`; schema 2 without it is an error), `workspace.tar.gz` with
+  `--workspace` (streamed out of the container, never staged in `/data`), `INFO` and
+  `SHA256SUMS`, all 0600, and removes its temporary database and key copies from `/data`. It
+  leaves an existing `REA_BACKUP_DIR` as it is. `restore.sh` checks `SHA256SUMS`, refuses a
+  schema-2 backup without `hub.key`, copies `gateway.db` and `hub.key` in first (owned by the data
+  folder's owner, 0600), then keeps the current `gateway.db` with its `-wal`/`-shm` as
+  `gateway.db.replaced-<UTC time>` and a different current key as `hub.key.replaced-<UTC time>`
+  (never deleted), and with `--no-start` leaves the gateway stopped for a rollback to another
+  image. Both take `COMPOSE_FILE`/`COMPOSE_PROJECT_NAME`, so they also serve the CasaOS tile and
+  the drill; folder arguments are taken from the caller's folder.
+- Self-host Compose: image `herdr-rea-gateway:${REA_VERSION:-0.8.0}-uid${REA_UID}`; the project
+  name `REA_PROJECT` is required (or `-p`), because on a CasaOS host the default `herdr-rea` is the
+  app's project; `REA_HUB_CONNECTORS` (default 0), `REA_HUB_NAME`, `REA_GW_TRUSTED_PROXIES`,
+  `REA_GW_CLIENT_IP_HEADER`. `install.sh` builds only when `REA_VERSION` is the tree's
+  `gateway/Cargo.toml` version and never over an existing tag whose
+  `org.opencontainers.image.version` label differs (the 0.7.0 rollback image has none);
+  `install.sh --no-build` starts an existing image (rollback, `.env` changes); it backs up before
+  replacing a running image and prints the network values for `REA_GW_TRUSTED_PROXIES`. The
+  Caddyfile removes `Cf-Connecting-Ip` and `True-Client-Ip` (`header_up -…`).
+- Trusted proxy on the host (cloudflared or Caddy reaching the published `127.0.0.1` port): every
+  local account and host-network container connects from the same network gateway address and
+  can choose its reported address; only the global sign-in limit applies to them. An accepted
+  deployment risk (not TM-30), documented in [MIGRATION-GUIDE.md](MIGRATION-GUIDE.md#new-settings).
+- CasaOS file (0.8.0): connectors off, `REA_GW_LOG_SETUP_TOKEN=0`, its own network `hub` pinned to
+  `172.31.92.0/24` so that the peer cloudflared's requests arrive from (docker-proxy, the network's
+  gateway) is known: `REA_GW_TRUSTED_PROXIES=172.31.92.1/32`,
+  `REA_GW_CLIENT_IP_HEADER=cf-connecting-ip`. The host's default address pools are exhausted, so a
+  network without a fixed subnet could not be created anyway.
+- `scripts/m08-migrate-drill.sh` and [MIGRATION-GUIDE.md](MIGRATION-GUIDE.md) (upgrade, checks,
+  rollback, the CasaOS runbook that waits for the person's approval); results in
+  `docs/evidence/m08/s18/`.

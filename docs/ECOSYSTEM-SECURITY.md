@@ -125,6 +125,15 @@ Each needs the owner's sign-off before M08 can be called complete. They are list
 - New public routes are off by default: `REA_HUB_CONNECTORS=0` in the compose files, plus the
   owner toggle, plus (for pairing) an open window.
 - `REA_GW_TRUSTED_PROXIES` lists only the real proxy peers; empty means trust none.
+- Accepted deployment risk (S18; proposed as AR-7, not yet in the table above): when the trusted
+  peer is a proxy on the Hub's own host reaching the published `127.0.0.1` port (cloudflared on
+  the CasaOS tile: `172.31.92.1/32`; the self-host Caddy subnet), every local account and
+  host-network container on that host connects from the same address and can choose its reported
+  address with the client-address header. That bypasses the per-address sign-in limit (the
+  global 30 failures per 10 minutes still applies) and sets the address in Sessions and the
+  audit log. TM-30 does not cover it (it is about same-user processes on a desktop). Mitigation:
+  a single-person host; on a shared host leave `REA_GW_TRUSTED_PROXIES` empty
+  ([MIGRATION-GUIDE.md](MIGRATION-GUIDE.md#new-settings)).
 - If Cloudflare Access fronts the hostname, the connector needs a service token (`access set`) or
   a path rule. That is a live change and needs the person's authorization.
 - `data/hub.key` is 0600, lives in the existing data volume, and is part of backups. Treat

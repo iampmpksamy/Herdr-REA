@@ -1,0 +1,32 @@
+{
+ "slice": "s18",
+ "label": "newly executed",
+ "started": "2026-11-26T18:05:46+05:30",
+ "commands": [
+  "docker network create rea-m08-s18pool2 (removed again if it had been created)",
+  "docker network inspect <every network> (subnets)",
+  "ip -4 route",
+  "docker network inspect herdr-rea_default (read-only)",
+  "ps (docker-proxy for host port 8792)",
+  "cat /etc/docker/daemon.json"
+ ],
+ "default_address_pools_exhausted": true,
+ "network_create_without_subnet": "Error response from daemon: all predefined address pools have been fully subnetted",
+ "userland_proxy": "on (daemon.json has no userland-proxy setting; a docker-proxy process serves 127.0.0.1:8792)",
+ "live_tile_network_herdr_rea_default": {
+  "subnet": "192.168.208.0/20",
+  "gateway": "192.168.208.1",
+  "note": "created by the 0.7.0 install without a fixed subnet. Inferred, not read from the live app: its gateway sees cloudflared requests from this gateway address (docker-proxy), as the drill measured for the 0.7.0 image on its own network (step: v1: the Hub TCP peer is the docker network gateway)"
+ },
+ "chosen_production_subnet": "172.31.92.0/24",
+ "chosen_subnet_free": {
+  "no_docker_network": true,
+  "no_route": true
+ },
+ "drill_subnets_free_before_runs": {
+  "172.31.193.0/24": true,
+  "172.31.194.0/24": true
+ },
+ "conclusion": "cloudflared on the host connects to 127.0.0.1:8792; docker-proxy connects to the container from the bridge's gateway address, so that address is the only peer to trust. The 0.8.0 CasaOS file pins the hub network (172.31.92.0/24, gateway 172.31.92.1) so REA_GW_TRUSTED_PROXIES=172.31.92.1/32 is known in advance; the drill measured the same mechanism on 172.31.193.0/24 (peer 172.31.193.1).",
+ "ended": "2026-11-26T18:05:46+05:30"
+}
