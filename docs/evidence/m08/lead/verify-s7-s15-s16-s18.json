@@ -1,0 +1,162 @@
+{
+ "label": "newly executed",
+ "by": "lead verification on the combined S7+S15+S16+S18 tree, one heavy.sh job, sandbox root <repo>/.tools/m08/lv2; web e2e ran against the current gateway and connector builds (S7 link included)",
+ "steps": [
+  {
+   "step": "crate-test",
+   "rc": 0,
+   "end": "2026-11-27T01:33:06+05:30",
+   "passed": 139,
+   "failed": 0,
+   "ignored": 1
+  },
+  {
+   "step": "crate-clippy",
+   "rc": 0,
+   "end": "2026-11-27T01:33:06+05:30"
+  },
+  {
+   "step": "gw-clippy",
+   "rc": 0,
+   "end": "2026-11-27T01:33:06+05:30"
+  },
+  {
+   "step": "gw-test",
+   "rc": 0,
+   "end": "2026-11-27T01:33:17+05:30",
+   "passed": 126,
+   "failed": 0,
+   "ignored": 0
+  },
+  {
+   "step": "gw-build",
+   "rc": 0,
+   "end": "2026-11-27T01:33:17+05:30"
+  },
+  {
+   "step": "conn-clippy",
+   "rc": 0,
+   "end": "2026-11-27T01:33:17+05:30"
+  },
+  {
+   "step": "conn-test",
+   "rc": 0,
+   "end": "2026-11-27T01:33:58+05:30",
+   "passed": 73,
+   "failed": 0,
+   "ignored": 4
+  },
+  {
+   "step": "conn-build",
+   "rc": 0,
+   "end": "2026-11-27T01:33:58+05:30"
+  },
+  {
+   "step": "conn-sandbox-core",
+   "rc": 0,
+   "end": "2026-11-27T01:33:59+05:30",
+   "passed": 1,
+   "failed": 0,
+   "ignored": 0
+  },
+  {
+   "step": "conn-keystore",
+   "rc": 0,
+   "end": "2026-11-27T01:34:03+05:30",
+   "passed": 2,
+   "failed": 0,
+   "ignored": 0
+  },
+  {
+   "step": "conn-tls",
+   "rc": 0,
+   "end": "2026-11-27T01:34:03+05:30",
+   "passed": 1,
+   "failed": 0,
+   "ignored": 0
+  },
+  {
+   "step": "e2e-connector",
+   "rc": 0,
+   "end": "2026-11-27T01:35:24+05:30",
+   "passed": 54,
+   "failed": 0
+  },
+  {
+   "step": "e2e-gw-pairing",
+   "rc": 0,
+   "end": "2026-11-27T01:35:31+05:30",
+   "passed": 18,
+   "failed": 0
+  },
+  {
+   "step": "e2e-pairing",
+   "rc": 0,
+   "end": "2026-11-27T01:35:59+05:30",
+   "passed": 72,
+   "failed": 0
+  },
+  {
+   "step": "e2e-sync",
+   "rc": 0,
+   "end": "2026-11-27T01:37:01+05:30",
+   "passed": 47,
+   "failed": 0
+  },
+  {
+   "step": "e2e-m07",
+   "rc": 0,
+   "end": "2026-11-27T01:38:07+05:30",
+   "passed": 52,
+   "failed": 0
+  },
+  {
+   "step": "e2e-migrate",
+   "rc": 0,
+   "end": "2026-11-27T01:38:16+05:30",
+   "passed": 14,
+   "failed": 0
+  },
+  {
+   "step": "web-unit",
+   "rc": 0,
+   "end": "2026-11-27T01:38:23+05:30",
+   "passed": 80
+  },
+  {
+   "step": "web-build",
+   "rc": 0,
+   "end": "2026-11-27T01:38:28+05:30"
+  },
+  {
+   "step": "web-e2e",
+   "rc": 0,
+   "end": "2026-11-27T01:39:42+05:30",
+   "passed": 14,
+   "browser": "Google Chrome, 1 worker"
+  },
+  {
+   "step": "mod-ecosystem",
+   "rc": 0,
+   "end": "2026-11-27T01:39:44+05:30",
+   "passed": 29,
+   "failed": 0
+  },
+  {
+   "step": "mod-settings",
+   "rc": 0,
+   "end": "2026-11-27T01:39:44+05:30",
+   "passed": 5,
+   "failed": 0
+  },
+  {
+   "step": "drill-scripts-test",
+   "rc": 0,
+   "end": "2026-11-27T01:39:45+05:30",
+   "passed": 28,
+   "failed": 0
+  }
+ ],
+ "host_snapshot_unchanged": true,
+ "live_tile": "herdr-rea-gateway:0.7.0-uid1000 still up and healthy, untouched"
+}

@@ -116,3 +116,35 @@ are reconciled with this list in S19.
   while watching or switching returns an error and is never replayed.
 - Connected mode needs policy.json `v` == 1 (integer) and `remote_access` true, file at most 256 KiB.
 - The desktop only removes its own `rea.control` entry and never prunes. One RESIZE after an in-place promotion.
+
+## From S7 (Hub connector link) and its review fixes
+- The Hub re-reads the device row after the proof, before hello.ack/bind, on lost notices and every 30 s:
+  revoked -> signed `revoked` + 4403; expired -> 4401 `credential_expired`; unknown -> 4401; connectors off -> 4404.
+- Rebind of a revoked machine answers 409 `revoked`; revoked rows are never held, rebound or routed.
+- Stream flow control: the Hub coalesces credit per stream (one `stream.credit` per 128 KiB); Hub outbound budget
+  200 msg/s (burst 1000) for credit, resize and input; connector paces DATA at 2000 frames/s per session (burst 1000),
+  under `limits::DATA_FRAMES_PER_SEC` / `DATA_FRAMES_BURST` (4000/s on the Hub). Input/resize over budget are
+  dropped (no queue, no replay); S10 decides how to surface that.
+- `limits::CONNECTOR_TERMINALS_MAX = 4096` per connector core; over it closes 4413 with audit `connector_limit`.
+- Pre-auth: at most 64 unauthenticated sockets Hub-wide (503 `busy`), 4 KiB buffers/messages until the proof.
+- Lease take/release and terminal start through a connector answer `202 {status:'unknown', op_id}` on timeout/loss.
+- Connector audit adds `stream_opened` / `stream_closed` (own budget 64/min).
+
+## From S16 (web UI)
+- Settings absorbs admin.ts; `/admin` redirects. Single-owner only: no users or invitations built.
+- Per-tab client ids: localStorage `rea.tabs.v1` holds random ids and markers only, so a duplicated tab observes
+  instead of resuming the other tab's lease.
+- Touch targets >= 44 px under `(max-width:760px)` or `(pointer:coarse)`; Playwright checks them with real touch contexts.
+- Routes from later slices sit behind one HubApi/FilesService method each and show disabled/empty states on 404/405/501.
+
+## From S15 (desktop Ecosystem settings)
+- The page takes the host's `overlay.close` action while one of its questions is open (Esc closes the question, not Settings).
+- Requests to the connector: return code `tls` for handshake/certificate failures and code the missing-CA-file error;
+  let `probe` use device.json's `ca_file` (or expose `ca_file` in status.json's hub view).
+
+## From S18 (migration and deployment)
+- `compose.yaml` needs a project name (`REA_PROJECT` in .env, default `herdr-rea`) so a plain `docker compose`
+  in another folder can never act on the live tile. `install.sh` refuses to build a tag whose version differs from
+  `gateway/Cargo.toml` and refuses to rebuild an existing tag with another version label; `--no-build` starts an
+  existing image. backup.sh/restore.sh carry hub.key; restore keeps the replaced DB/WAL/key as `*.replaced-<UTC>`.
+- Proposed AR-7 (trusted-proxy boundary: local processes reaching 127.0.0.1:8792 could set CF-Connecting-IP).
