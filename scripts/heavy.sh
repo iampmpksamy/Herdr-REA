@@ -15,6 +15,9 @@
 #   HEAVY_WAIT_LOCK     seconds to wait for the lock     (default 3600)
 #   HEAVY_WD_MAX_LOAD   watchdog stops the job above this 1-min load (default 14)
 #   HEAVY_WD_MIN_MEM_MB watchdog stops the job below this MemAvailable (default 1500)
+#   HEAVY_MIN_DISK_MB   start only with this much free space on / (default 8192; the root disk
+#                       is shared with production containers and filled up once on 2026-11-27)
+#   HEAVY_WD_MIN_DISK_MB watchdog stops the job below this free space on / (default 3072)
 #   HEAVY_WD_INTERVAL   watchdog poll interval in seconds (default 5)
 # The HEAVY_WD_* overrides exist so the watchdog can be proven on a synthetic threshold.
 set -u
@@ -27,6 +30,9 @@ MIN_MEM_MB=${HEAVY_MIN_MEM_MB:-4096}
 WAIT_LOCK=${HEAVY_WAIT_LOCK:-3600}
 WD_MAX_LOAD=${HEAVY_WD_MAX_LOAD:-14}
 WD_MIN_MEM_MB=${HEAVY_WD_MIN_MEM_MB:-1500}
+MIN_DISK_MB=${HEAVY_MIN_DISK_MB:-8192}
+WD_MIN_DISK_MB=${HEAVY_WD_MIN_DISK_MB:-3072}
+disk_mb() { df --output=avail -B1M / | tail -1 | tr -d ' '; }
 WD_INTERVAL=${HEAVY_WD_INTERVAL:-5}
 [[ $# -ge 2 ]] || { echo "usage: heavy.sh <timeout-seconds> <command...>" >&2; exit 2; }
 T=$1; shift
@@ -35,6 +41,7 @@ exec 9>"$LOCK"
 if ! flock -w "$WAIT_LOCK" 9; then echo "heavy.sh: lock wait timed out" >&2; exit 75; fi
 for i in $(seq 1 40); do
   load=$(cut -d' ' -f1 /proc/loadavg); mem=$(awk '/MemAvailable/{print int($2/1024)}' /proc/meminfo)
+  if [ "$(disk_mb)" -lt "$MIN_DISK_MB" ]; then echo "heavy.sh: only $(disk_mb) MB free on / (need $MIN_DISK_MB); free space first, not starting" >&2; exit 75; fi
   if awk -v l="$load" -v m="$MAX_LOAD" 'BEGIN{exit !(l<m)}' && [ "$mem" -ge "$MIN_MEM_MB" ]; then break; fi
   echo "heavy.sh: waiting (load $load, mem ${mem}MB)" >&2; sleep 15
   [ "$i" = 40 ] && { echo "heavy.sh: host stayed busy, not starting" >&2; exit 75; }
@@ -47,10 +54,10 @@ child=$!
 trap 'kill -TERM -- -$child 2>/dev/null; sleep 2; kill -KILL -- -$child 2>/dev/null' INT TERM
 # watchdog: stop the job if the host gets into trouble
 ( while kill -0 $child 2>/dev/null; do
-    l=$(cut -d' ' -f1 /proc/loadavg); m=$(awk '/MemAvailable/{print int($2/1024)}' /proc/meminfo)
-    if awk -v l="$l" -v x="$WD_MAX_LOAD" 'BEGIN{exit !(l>x)}' || [ "$m" -lt "$WD_MIN_MEM_MB" ]; then
-      echo "$(date -u +%FT%TZ) WATCHDOG stop pid=$child load=$l mem=${m}MB" >> "$LOG"
-      echo "heavy.sh: WATCHDOG stopped the job (load $l, mem ${m}MB); wait for a healthy host before retrying" >&2
+    l=$(cut -d' ' -f1 /proc/loadavg); m=$(awk '/MemAvailable/{print int($2/1024)}' /proc/meminfo); d=$(disk_mb)
+    if awk -v l="$l" -v x="$WD_MAX_LOAD" 'BEGIN{exit !(l>x)}' || [ "$m" -lt "$WD_MIN_MEM_MB" ] || [ "$d" -lt "$WD_MIN_DISK_MB" ]; then
+      echo "$(date -u +%FT%TZ) WATCHDOG stop pid=$child load=$l mem=${m}MB disk=${d}MB" >> "$LOG"
+      echo "heavy.sh: WATCHDOG stopped the job (load $l, mem ${m}MB, free disk ${d}MB); wait for a healthy host before retrying" >&2
       kill -TERM -- -$child 2>/dev/null; sleep 5; kill -KILL -- -$child 2>/dev/null; break
     fi; sleep "$WD_INTERVAL"; done ) 9>&- &
 wd=$!
