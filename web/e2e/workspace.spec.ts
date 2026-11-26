@@ -64,6 +64,7 @@ test('settings, sessions, sign out leaves nothing cached', async ({ browser, bro
   }
   await page.getByRole('button', { name: 'Sign out' }).filter({ visible: true }).first().click();
   await expect(page).toHaveURL(/\/login/);
+  await page.waitForLoadState('load');
   // The service worker may keep app files only: no API answer, terminal output or file content.
   const cached = await page.evaluate(async () => {
     const urls: string[] = [];
@@ -71,7 +72,8 @@ test('settings, sessions, sign out leaves nothing cached', async ({ browser, bro
     return urls;
   });
   expect(cached.filter((u) => u.includes('/api/')), cached.join('\n')).toEqual([]);
-  expect(await page.evaluate(() => fetch('/api/v2/terminals').then((r) => r.status))).toBe(401);
+  // Through the context (same cookies), so a late navigation of the page cannot destroy the call.
+  expect((await page.request.get('/api/v2/terminals')).status()).toBe(401);
   await ctx.close();
 });
 

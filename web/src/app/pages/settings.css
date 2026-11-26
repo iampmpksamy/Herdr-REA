@@ -41,7 +41,7 @@ ul.plain { margin: 0; padding-left: 18px; display: flex; flex-direction: column;
 /* Phones and touch screens: 44 px targets; the switch keeps its look, its hit area grows. */
 @media (max-width: 760px), (pointer: coarse) {
   .pv { height: 44px; }
-  .switch input { inset: -9px 0; width: auto; height: auto; }
+  .switch input { inset: auto; top: -9px; left: 0; width: 100%; height: 44px; } /* explicit size: WebKit does not stretch an input from its insets */
 }
 .switch input:disabled + span { opacity: .5; }
 .switch input:focus-visible + span { outline: 2px solid var(--accent); outline-offset: 2px; }

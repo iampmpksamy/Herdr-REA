@@ -165,6 +165,20 @@ export class LauncherDialog {
     effect(() => {
       if (this.kind() === 'agent' && this.launcher.target()) untracked(() => this.loadAgents());
     });
+    // Opened before the machine list arrived (a slow link, a fresh reload): pick the first online
+    // machine once the list is in, instead of leaving Start disabled with "Choose a machine".
+    effect(() => {
+      const machines = this.sync.machines();
+      if (!this.launcher.target()) return;
+      untracked(() => {
+        if (this.machineId()) return;
+        const first = machines.find((m) => m.state === 'online') ?? machines[0];
+        if (!first) return;
+        this.machineId.set(first.machine_id);
+        if (!this.spaceId()) this.spaceId.set(this.spaces()[0]?.id ?? '');
+        this.loadAgents();
+      });
+    });
   }
 
   protected pickMachine(id: string) {
