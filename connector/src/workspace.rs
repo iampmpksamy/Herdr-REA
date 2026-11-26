@@ -13,7 +13,7 @@
 
 use crate::agents;
 use crate::core_link::{CoreApi, CoreMethod, LocalCore};
-use rea_protocol::edits::{self, Outcome, Place};
+use rea_protocol::edits::{self, Place};
 use rea_protocol::wire_connector::{ErrorBody, ErrorCode, StartKind, TerminalFound, TerminalStartParams, TerminalStarted, WorkspaceDoc, WorkspaceEditParams, WorkspaceEdited};
 use rea_protocol::{HERDR_APP_DOC, herdr_app, ids, labels, limits};
 use serde_json::{Value, json};
@@ -100,24 +100,24 @@ pub async fn start<C: CoreApi>(core: &LocalCore<C>, layout: &tokio::sync::Mutex<
         return Ok(started);
     }
     // The terminal runs now; placement failures are reported, never retried as a new start.
-    let placed = {
-        let _write = layout.lock().await;
-        let mut store = core.doc(HERDR_APP_DOC);
-        edits::place_with_retries(&mut store, &p.place, &address).await
-    };
-    match placed {
-        Ok((_, outcome)) => {
-            let doc = core.doc_get(HERDR_APP_DOC).await.map(|(v, _)| v).unwrap_or(Value::Null);
-            if let Some((space, tab)) = p.place.target(&doc) {
-                let _ = core.label(&address, &labels::place(&space, &tab)).await;
-                started.space_id = Some(space);
-                started.tab_id = Some(tab);
-            }
-            started.placed = outcome == Outcome::Applied || herdr_app::is_placed(&doc, &address);
-            Ok(started)
-        }
-        Err(_) => Ok(started),
+    // The labels are set under the same lock, from the fresh document: a removal through this
+    // connector cannot land between the write and the labels, and a terminal the document no
+    // longer holds (removed by the desktop meanwhile) is never labelled for a space that is gone,
+    // which a desktop would adopt and re-create (review S8).
+    let _write = layout.lock().await;
+    let mut store = core.doc(HERDR_APP_DOC);
+    if edits::place_with_retries(&mut store, &p.place, &address).await.is_err() {
+        return Ok(started);
     }
+    let doc = core.doc_get(HERDR_APP_DOC).await.map(|(v, _)| v).unwrap_or(Value::Null);
+    let located = herdr_app::locate_terminal(&doc, &address).filter(|l| ids::is_doc_id(&l.space_id) && ids::is_doc_id(&l.tab_id));
+    if let Some(l) = &located {
+        let _ = core.label(&address, &labels::place(&l.space_id, &l.tab_id)).await;
+        started.space_id = Some(l.space_id.clone());
+        started.tab_id = Some(l.tab_id.clone());
+    }
+    started.placed = located.is_some();
+    Ok(started)
 }
 
 /// terminal.find: the live terminal labelled `rea.op = op_id`, with its place.

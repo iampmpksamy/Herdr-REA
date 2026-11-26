@@ -332,7 +332,8 @@ fn moving_a_spaces_last_tab_parks_or_relabels_its_labelled_terminals() {
     let mut doc = split_doc();
     let a = edits::apply(&mut doc, &[edit(json!({"op": "tab.move", "tab_id": TB3, "space_id": SP1, "index": 9}))]).unwrap();
     assert!(a.touches_terminals(), "a tab.move that removes a space needs the terminal steps");
-    assert!(!edits::is_interactive(&[edit(json!({"op": "tab.move", "tab_id": TB3, "space_id": SP1, "index": 9}))]));
+    // PR-09: a tab.move can close a space, so it needs an op_id and a fresh issued_at.
+    assert!(edits::is_interactive(&[edit(json!({"op": "tab.move", "tab_id": TB3, "space_id": SP1, "index": 9}))]));
     let live = [
         ("t9".to_owned(), labels::place(SP2, TB3)), // unplaced, mid-adoption into the moved tab
         ("t10".to_owned(), labels::place(SP2, "")), // unplaced, labelled with the removed space only
@@ -344,6 +345,93 @@ fn moving_a_spaces_last_tab_parks_or_relabels_its_labelled_terminals() {
         TerminalStep::Label { address: "t9".into(), labels: labels::place(SP1, TB3) },
     ]);
     assert_eq!(p.after, vec![TerminalStep::Unkeep { address: "t10".into() }, TerminalStep::Label { address: "t1b".into(), labels: labels::place(SP1, TB3) }]);
+}
+
+#[test]
+fn a_space_or_tab_closed_as_a_side_effect_closes_with_detach() {
+    // PR-37: 'end' on a space's last pane ends that pane's terminal only. Its tab and space close
+    // as a side effect, so unplaced terminals that only carry their labels are parked.
+    let mut doc = split_doc();
+    let a = edits::apply(&mut doc, &[edit(json!({"op": "pane.close", "tab_id": TB3, "pane_id": "pb4b4b4b4b4b4b4b4b4b4b4b4b4b4b4b4", "terminals": "end"}))]).unwrap();
+    assert_eq!(space_ids(&doc), [SP1]);
+    assert_eq!(a.removed_terminals, vec![("t1b".to_owned(), Terminals::End)]);
+    assert_eq!((a.removed_tabs.clone(), a.removed_spaces.clone()), (vec![(TB3.to_owned(), Terminals::Detach)], vec![(SP2.to_owned(), Terminals::Detach)]));
+    let live = [("t1b".to_owned(), labels::place(SP2, TB3)), ("t20".to_owned(), labels::place(SP2, "")), ("t21".to_owned(), labels::place(SP2, TB3))];
+    let plan = edits::removal_plan(&doc, &a, live.iter().map(|(a, l)| (a.as_str(), l)));
+    assert_eq!(plan, vec![
+        PreStep { address: "t1b".into(), mode: Terminals::End },
+        PreStep { address: "t20".into(), mode: Terminals::Detach },
+        PreStep { address: "t21".into(), mode: Terminals::Detach },
+    ]);
+    // An explicit tab.remove 'end' ends the tab's terminals and those labelled for the tab; its
+    // space, closed with it, parks the ones labelled only for the space.
+    let mut doc = split_doc();
+    let a = edits::apply(&mut doc, &[edit(json!({"op": "tab.remove", "tab_id": TB3, "terminals": "end"}))]).unwrap();
+    let plan = edits::removal_plan(&doc, &a, live.iter().map(|(a, l)| (a.as_str(), l)));
+    assert_eq!(plan, vec![
+        PreStep { address: "t1b".into(), mode: Terminals::End },
+        PreStep { address: "t20".into(), mode: Terminals::Detach },
+        PreStep { address: "t21".into(), mode: Terminals::End },
+    ]);
+    // An explicit space.remove 'end' covers everything labelled for it.
+    let mut doc = split_doc();
+    let a = edits::apply(&mut doc, &[edit(json!({"op": "space.remove", "space_id": SP2, "terminals": "end"}))]).unwrap();
+    assert!(edits::removal_plan(&doc, &a, live.iter().map(|(a, l)| (a.as_str(), l))).iter().all(|p| p.mode == Terminals::End));
+}
+
+#[test]
+fn terminals_in_floats_and_unknown_fields_leave_with_their_tab_and_are_not_placed() {
+    // PR-36: the newer build's tab-level `floating` holds t2; removing the tab removes it too.
+    let doc: Value = serde_json::from_str(&fixture("unknown-fields.json")).unwrap();
+    let mut d = doc.clone();
+    let a = edits::apply(&mut d, &[edit(json!({"op": "tab.remove", "tab_id": TB1, "terminals": "end"}))]).unwrap();
+    // Review S8: t2 was shown to no client, so 'end' (confirmed for what the web showed) never
+    // reaches it: it is parked, even when its labels name the removed tab.
+    assert_eq!(a.removed_terminals, vec![("t1".to_owned(), Terminals::End), ("t2".to_owned(), Terminals::Detach)]);
+    assert!(a.detach_only.contains("t2") && !a.detach_only.contains("t1"));
+    let live = [("t1".to_owned(), labels::place(SP1, TB1)), ("t2".to_owned(), labels::place(SP1, TB1))];
+    assert_eq!(
+        edits::removal_plan(&d, &a, live.iter().map(|(a, l)| (a.as_str(), l))),
+        vec![PreStep { address: "t1".into(), mode: Terminals::End }, PreStep { address: "t2".into(), mode: Terminals::Detach }]
+    );
+    let mut d = doc.clone();
+    let a = edits::apply(&mut d, &[edit(json!({"op": "pane.close", "tab_id": TB1, "pane_id": P1, "terminals": "detach"}))]).unwrap();
+    assert_eq!(a.removed_terminals, vec![("t1".to_owned(), Terminals::Detach), ("t2".to_owned(), Terminals::Detach)], "the last pane closes the tab with its floating pane");
+    let mut d = doc.clone();
+    let a = edits::apply(&mut d, &[edit(json!({"op": "space.remove", "space_id": SP1, "terminals": "detach"}))]).unwrap();
+    assert_eq!(a.removed_terminals.iter().map(|(t, _)| t.as_str()).collect::<Vec<_>>(), ["t1", "t2"]);
+    // PR-35: a closed pane's terminal also shown in a node-level float is not placed for the
+    // desktop (tree blocks only), so it is parked.
+    let mut d = split_doc();
+    d["spaces"][0]["tabs"][0]["root"]["floating"] = json!([{"id": format!("f{}", "e7".repeat(16)), "content": {"terminal": "t2"}}]);
+    herdr_app::validate(&d).unwrap();
+    let a = edits::apply(&mut d, &[edit(json!({"op": "pane.close", "tab_id": TB1, "pane_id": P2, "terminals": "detach"}))]).unwrap();
+    let live = [("t2".to_owned(), labels::place(SP1, TB1))];
+    assert_eq!(edits::removal_plan(&d, &a, live.iter().map(|(a, l)| (a.as_str(), l))), vec![PreStep { address: "t2".into(), mode: Terminals::Detach }]);
+    assert!(!herdr_app::is_placed(&d, "t2"));
+    // A placement never counts a float as a pane: a terminal shown only in a float gets one.
+    let place = Place::Split { tab_id: TB1.into(), target_pane_id: P1.into(), direction: edits::Direction::Right, pane_id: new_id("p", "e8"), container_id: new_id("s", "e9") };
+    assert_eq!(edits::apply_place(&mut d, &place, "t2").unwrap(), Outcome::Applied);
+    assert!(herdr_app::is_placed(&d, "t2"));
+}
+
+#[test]
+fn tabs_without_a_root_are_empty_tabs() {
+    // PR-38: the desktop's empty root, and a tab without one, are editable empty tabs.
+    let mut doc = split_doc();
+    let empty = new_id("tb", "aa");
+    let rootless = new_id("tb", "ab");
+    doc["spaces"][1]["tabs"].as_array_mut().unwrap().push(json!({"id": empty, "name": "", "root": {"id": "", "type": "row", "children": []}}));
+    doc["spaces"][1]["tabs"].as_array_mut().unwrap().push(json!({"id": rootless, "name": "x"}));
+    herdr_app::validate(&doc).unwrap();
+    let mut d = doc.clone();
+    let a = edits::apply(&mut d, &[edit(json!({"op": "tab.rename", "tab_id": rootless, "name": "y"})), edit(json!({"op": "pane.close", "tab_id": empty, "pane_id": P1, "terminals": "detach"}))]).unwrap();
+    assert_eq!(a.results.iter().map(|r| r.outcome).collect::<Vec<_>>(), [Outcome::Applied, Outcome::Noop]);
+    let split = Place::Split { tab_id: rootless.clone(), target_pane_id: P1.into(), direction: edits::Direction::Down, pane_id: new_id("p", "ac"), container_id: new_id("s", "ad") };
+    assert_eq!(edits::apply_place(&mut d, &split, "t9").unwrap_err().code, EditErrorCode::TargetMissing, "no pane to split, no panic");
+    let a = edits::apply(&mut d, &[edit(json!({"op": "tab.remove", "tab_id": empty, "terminals": "end"})), edit(json!({"op": "tab.remove", "tab_id": rootless, "terminals": "end"}))]).unwrap();
+    assert!(a.removed_terminals.is_empty());
+    assert_eq!(tab_ids(&d, SP2), [TB3]);
 }
 
 // ---- CAS re-apply against an in-memory store ---------------------------------------------------

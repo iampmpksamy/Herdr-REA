@@ -306,3 +306,39 @@ async fn plain_http_needs_loopback_and_the_flag_and_codes_are_checked() {
     assert_eq!(pairing::code_of(&e), "bad_code");
     let _ = std::fs::remove_dir_all(&home.app_home);
 }
+
+/// Open item 13 / review S8: while pairing waits, status.json says why the Hub cannot be polled
+/// (`unreachable` here; `tls`/`tls_failed` come from the same code path, tls::failure_code) and
+/// stays pairing_pending; a CA file that went missing between `pair` and approval is `tls`, not
+/// `bad_url`.
+#[tokio::test(flavor = "multi_thread", worker_threads = 2)]
+async fn the_pairing_wait_reports_why_the_hub_cannot_be_polled() {
+    let (hub, url) = rest_hub("approved").await;
+    let home = tmp_home("pairpoll");
+    let core = FakeCore::new();
+    pairing::pair(PairArgs { home: &home, url: &url, code: "k7qp2-m9xrd", name: "Desk", ca_file: None, file_store: true, allow_insecure_loopback: true, connector: FakeConnector(core.clone()) }).await.unwrap();
+    // The Hub moved away (a closed loopback port): polls fail and say so.
+    let mut p = PairingFile::load(&home).unwrap().unwrap();
+    let closed = std::net::TcpListener::bind("127.0.0.1:0").unwrap();
+    let dead = format!("http://127.0.0.1:{}", closed.local_addr().unwrap().port());
+    drop(closed);
+    p.hub_url = dead;
+    p.save(&home).unwrap();
+    let (_tx, mut rx) = tokio::sync::mpsc::channel::<Control>(4);
+    let mut status = StatusWriter::new(&home, Status::new(State::PairingPending));
+    let audit = Audit::new(&home);
+    let waited = tokio::time::timeout(std::time::Duration::from_secs(3), pairing::collect(&home, &mut status, &mut rx, &audit)).await;
+    assert!(waited.is_err(), "it keeps polling");
+    let st: Value = paths::read_json(&home.status_json(), 1 << 20).unwrap().unwrap();
+    assert_eq!((st["state"].as_str(), st["error"]["code"].as_str()), (Some("pairing_pending"), Some("unreachable")), "{st}");
+    assert_eq!(hub.polls.load(Ordering::SeqCst), 0);
+    // The CA file named at `pair` is gone: code tls.
+    p.ca_file = Some(home.app_home.join("gone-ca.pem").to_string_lossy().into_owned());
+    p.save(&home).unwrap();
+    let mut status = StatusWriter::new(&home, Status::new(State::PairingPending));
+    let r = tokio::time::timeout(std::time::Duration::from_secs(3), pairing::collect(&home, &mut status, &mut rx, &audit)).await.unwrap();
+    assert_eq!(r, Collected::Final(State::Error));
+    let st: Value = paths::read_json(&home.status_json(), 1 << 20).unwrap().unwrap();
+    assert_eq!(st["error"]["code"].as_str(), Some("tls"), "{st}");
+    let _ = std::fs::remove_dir_all(&home.app_home);
+}

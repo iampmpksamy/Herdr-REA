@@ -23,6 +23,7 @@ use crate::ops::{self, Decision, OpCtx};
 use crate::paths::{self, Home};
 use crate::state::DeviceFile;
 use crate::status::{State, StatusWriter, Sync as SyncState};
+use crate::leases::{Arbiter, Gate};
 use crate::streams::Streams;
 use crate::{agents, policy, snapshot};
 use futures_util::stream::SplitSink;
@@ -85,8 +86,11 @@ pub enum Control {
 pub enum Ended {
     /// The upgrade was refused with an HTTP status (404: connectors are disabled).
     Http(u16),
-    /// The Hub could not be reached (network, TLS, handshake).
+    /// The Hub could not be reached (network, the WebSocket handshake).
     Unreachable(String),
+    /// The TLS handshake failed: `code` is `tls` (the Hub's certificate was refused) or
+    /// `tls_failed` (any other handshake failure), see [`crate::tls::TlsFailure`].
+    Tls { code: &'static str, message: String },
     /// The challenge or welcome did not verify against the pinned Hub (we closed 4401).
     IdentityChanged(String),
     /// The peer closed the link before its welcome verified. Nothing about the peer is proven
@@ -140,6 +144,9 @@ pub struct SessionCtx<'a, C: CoreApi> {
     /// Ops running on this machine (a timed-out op keeps its slot until it really ends).
     pub inflight: Arc<AtomicU32>,
     pub layout: Arc<tokio::sync::Mutex<()>>,
+    /// The lease arbiter of this core (it outlives sessions: expiry and kept channels go on
+    /// while the Hub link is down).
+    pub leases: Arc<Arbiter<C>>,
     /// Set when the session reached hello.ack.
     pub online_since: Option<Instant>,
 }
@@ -217,7 +224,10 @@ fn ws_config() -> WebSocketConfig {
 /// Dials `<hub>/api/v2/connector` with `Sec-WebSocket-Protocol: rea-connector.v1`, no Origin and
 /// no Cookie (the Hub refuses both), plus the Cloudflare Access headers when a token is stored.
 pub async fn dial(settings: &LinkSettings) -> Result<Ws, Ended> {
-    let (stream, _) = crate::tls::connect(&settings.url, &settings.tls).await.map_err(|e| Ended::Unreachable(format!("{e:#}")))?;
+    let (stream, _) = crate::tls::connect(&settings.url, &settings.tls).await.map_err(|e| match crate::tls::failure_code(&e) {
+        Some(code) => Ended::Tls { code, message: format!("{e:#}") },
+        None => Ended::Unreachable(format!("{e:#}")),
+    })?;
     let mut req = settings.url.ws("/api/v2/connector").into_client_request().map_err(|e| Ended::Unreachable(e.to_string()))?;
     req.headers_mut().insert("Sec-WebSocket-Protocol", HeaderValue::from_static(rea_protocol::CONNECTOR_PROTOCOL));
     if let Some(h) = settings.cf_access.as_ref().and_then(CfAccess::headers) {
@@ -729,7 +739,7 @@ pub async fn run<C: CoreApi>(ctx: &mut SessionCtx<'_, C>) -> Ended {
         registry_written: None,
         registry_pending: None,
         registry_at: None,
-        streams: Streams::new(ctx.audit.clone()),
+        streams: Streams::new(ctx.audit.clone(), Some(ctx.leases.clone() as Arc<dyn Gate>)),
     };
     ctx.online_since = Some(Instant::now());
     ctx.status.status.held = session.hold.clone();
@@ -744,12 +754,15 @@ pub async fn run<C: CoreApi>(ctx: &mut SessionCtx<'_, C>) -> Ended {
             let (op_tx, mut op_rx) = mpsc::channel::<OpResult>(64);
             let mut tick = tokio::time::interval(Duration::from_millis(50));
             tick.set_missed_tick_behavior(tokio::time::MissedTickBehavior::Delay);
+            let mut lease_view = ctx.leases.subscribe();
             loop {
                 let r: Result<(), Ended> = tokio::select! {
                     m = stream.next() => session.on_frame(ctx, m, &op_tx).await,
                     Some((id, r)) = op_rx.recv() => session.on_result(id, r),
                     Some(m) = ctx.core_rx.recv() => session.on_core(ctx, m).await,
                     Some(c) = next_control(ctx.control, &mut session.held) => session.on_control(ctx, c).await,
+                    // The lease changed: streams follow it in place at once.
+                    Ok(()) = lease_view.changed() => session.on_lease(ctx),
                     _ = tick.tick() => session.on_tick(ctx).await,
                 };
                 if let Err(e) = r {
@@ -759,6 +772,13 @@ pub async fn run<C: CoreApi>(ctx: &mut SessionCtx<'_, C>) -> Ended {
         }
     };
     let end = session.finish(ctx, end).await;
+    if matches!(end, Ended::ProtocolError(..)) {
+        // We stopped reading mid-stream: what the Hub still sent (and its close reply) is read
+        // and dropped, 1 s at most, before the socket closes. Closing with unread bytes makes the
+        // kernel reset the connection, and the Hub could lose our close frame and its code (open
+        // item 17: `a_request_flood_closes_4429` saw no close at all, 2 runs in 15).
+        let _ = tokio::time::timeout(Duration::from_secs(1), async { while let Some(Ok(_)) = stream.next().await {} }).await;
+    }
     drop(stream);
     end
 }
@@ -792,7 +812,7 @@ struct Session {
     registry_written: Option<Value>,
     registry_pending: Option<Value>,
     registry_at: Option<Instant>,
-    /// Terminal streams of this session (observe only in this build: S10 adds control).
+    /// Terminal streams of this session (observe and control, following the arbiter's lease).
     streams: Streams,
 }
 
@@ -863,8 +883,13 @@ impl Session {
     /// After hello.ack: rotate.done for a recovered rotation, the hello snapshot, and a rotation
     /// when one is due or a key waits in 'next'.
     async fn start<C: CoreApi>(&mut self, ctx: &mut SessionCtx<'_, C>, recovered: bool) -> Result<(), Ended> {
-        // Events queued while offline are stale: the snapshot replaces them.
+        // Events queued while offline are stale: the snapshot replaces them (and the lease is
+        // read again).
         while ctx.core_rx.try_recv().is_ok() {}
+        ctx.leases.set_control(ctx.policy.capabilities.control);
+        ctx.leases.went_online();
+        let a = ctx.leases.clone();
+        tokio::spawn(async move { a.refresh(true).await });
         if recovered {
             self.send(&ConnectorMsg::RotateDone(Empty {}))?;
         }
@@ -914,8 +939,8 @@ impl Session {
     }
 
     fn input_refused<C: CoreApi>(&mut self, ctx: &SessionCtx<'_, C>) {
-        // Only a control stream takes input, and this build opens observe streams only: every
-        // DATA frame is dropped, counted, and audited at most once per minute.
+        // Only a control stream that holds the lease now takes input (and resize): anything else
+        // is dropped, counted, and audited at most once per minute. Never queued or replayed.
         self.refused_input += 1;
         if self.refused_audited.is_none_or(|t| t.elapsed() >= Duration::from_millis(limits::INPUT_REFUSED_AUDIT_MS)) {
             ctx.audit.write(&Line::new("input_refused", "dropped").detail(self.refused_input.to_string()));
@@ -1010,10 +1035,17 @@ impl Session {
                 self.on_hub(ctx, msg, op_tx).await
             }
             Message::Binary(b) => match decode_data(&b) {
-                Ok((stream_id, _)) => {
-                    // S10 forwards a control stream's input here; nothing else ever reaches the core.
-                    let _ = self.streams.accepts_input(stream_id);
-                    self.input_refused(ctx);
+                Ok((stream_id, payload)) => {
+                    // Only a control stream holding the lease now (checked against the arbiter's
+                    // view, which follows every take, release, expiry and desktop take) reaches the
+                    // core; in order, written at once, never kept for later.
+                    // The local policy too, synchronously: capability `control` off refuses input
+                    // whatever the lease document still says (review S10).
+                    let allowed = ctx.policy.remote_access && ctx.policy.capabilities.control;
+                    match (self.streams.input_channel(stream_id).filter(|_| allowed), current(&ctx.core_slot)) {
+                        (Some(channel), Some(core)) if payload.len() <= limits::CLIENT_INPUT_MAX => core.input(channel, payload).await,
+                        _ => self.input_refused(ctx),
+                    }
                     Ok(())
                 }
                 Err(e) => Err(self.protocol_error(ctx, e.close_code(), e.to_string())),
@@ -1077,8 +1109,14 @@ impl Session {
             HubMsg::StreamClose(c) => {
                 self.streams.close(c.stream_id);
             }
-            // Resize is for control streams with fit reflow (S10); prefs are S12.
-            HubMsg::StreamResize(_) | HubMsg::Prefs(_) | HubMsg::PrefsResult(_) => {}
+            // A control stream's new size (fit reflow), gated like input.
+            HubMsg::StreamResize(_) if !(ctx.policy.remote_access && ctx.policy.capabilities.control) => self.input_refused(ctx),
+            HubMsg::StreamResize(r) => match (self.streams.resize_channel(r.stream_id, r.cols, r.rows), current(&ctx.core_slot)) {
+                (Some(channel), Some(core)) => core.resize(channel, r.cols, r.rows).await,
+                _ => self.input_refused(ctx),
+            },
+            // Prefs are S12.
+            HubMsg::Prefs(_) | HubMsg::PrefsResult(_) => {}
             HubMsg::AuthChallenge(_) | HubMsg::Welcome(_) | HubMsg::HelloAck(_) => {
                 return Err(self.protocol_error(ctx, close::BAD_MESSAGE, "handshake message after authentication"));
             }
@@ -1136,7 +1174,7 @@ impl Session {
                 };
                 // The id is reserved here, in the session, before the attach task runs: a policy
                 // change (view off) handled next by this session always finds it.
-                let reservation = match self.streams.reserve(&p, &req.client.client_id, &req.client.label) {
+                let reservation = match self.streams.reserve(&p, &req.client) {
                     Ok(r) => r,
                     Err(e) => {
                         self.pacer.always(Instant::now(), 1);
@@ -1150,9 +1188,11 @@ impl Session {
                 let audit = ctx.audit.clone();
                 let id = req.id;
                 let client = (req.client.client_id.clone(), req.client.label.clone());
+                let client_ref = req.client.clone();
+                let arbiter = ctx.leases.clone();
                 tokio::spawn(async move {
                     let _slot = slot;
-                    let r = match tokio::time::timeout(Duration::from_millis(limits::TIMEOUT_DOC_MS), crate::streams::open(&core, &streams, out, &p, reservation)).await {
+                    let r = match tokio::time::timeout(Duration::from_millis(limits::TIMEOUT_DOC_MS), crate::streams::open(&core, &streams, out, &p, reservation, Some(&arbiter), &client_ref)).await {
                         Ok(r) => r,
                         Err(_) => {
                             streams.close(p.stream_id);
@@ -1170,7 +1210,7 @@ impl Session {
             Decision::Run { op, cwd } => {
                 ctx.inflight.fetch_add(1, Ordering::Relaxed);
                 let slot = InflightSlot(ctx.inflight.clone());
-                let op_ctx = OpCtx { core: current(&ctx.core_slot), audit: ctx.audit.clone(), layout: ctx.layout.clone() };
+                let op_ctx = OpCtx { core: current(&ctx.core_slot), audit: ctx.audit.clone(), layout: ctx.layout.clone(), leases: Some(ctx.leases.clone()) };
                 let tx = op_tx.clone();
                 let op_id = op.interactive().then(|| req.op_id.clone()).flatten();
                 let timeout = Duration::from_millis(op.timeout_ms());
@@ -1195,7 +1235,9 @@ impl Session {
                     let r = match tokio::time::timeout(timeout, job).await {
                         Ok(Ok(r)) => r,
                         Ok(Err(_)) => Err(ErrorBody::new(ErrorCode::Internal, "the op failed on this machine")),
-                        Err(_) => Err(ErrorBody::new(ErrorCode::Internal, "the op timed out on this machine; its outcome is unknown")),
+                        // Its own code: the Hub answers it as an unknown outcome (202), never as a
+                        // failure a person would repeat (review S8).
+                        Err(_) => Err(ErrorBody::new(ErrorCode::OutcomeUnknown, "the op timed out on this machine; its outcome is unknown")),
                     };
                     let _ = tx.send((id, r)).await;
                 });
@@ -1228,6 +1270,9 @@ impl Session {
         let view = ctx.policy.capabilities.view;
         match m {
             CoreMsg::Up(_) => {
+                // A new core connection: its document versions start again.
+                let a = ctx.leases.clone();
+                tokio::spawn(async move { a.refresh(true).await });
                 ctx.status.status.core = Some("up".into());
                 self.send(&ConnectorMsg::CoreState(CoreState { state: CoreLinkState::Up }))?;
                 self.snapshot(ctx, SnapshotReason::CoreReconnect).await?;
@@ -1256,7 +1301,15 @@ impl Session {
                         self.forward(evs)?;
                     }
                 }
-                CoreEvent::Doc { name, .. } => self.docs.touch(&name, Instant::now()),
+                CoreEvent::Doc { name, .. } => {
+                    // The lease is read again at once (a desktop take demotes the remote stream
+                    // within the connector's own event latency); the Hub gets it debounced.
+                    if name == REA_CONTROL_DOC {
+                        let a = ctx.leases.clone();
+                        tokio::spawn(async move { a.refresh(false).await });
+                    }
+                    self.docs.touch(&name, Instant::now())
+                }
                 CoreEvent::Ignore => {}
             },
         }
@@ -1272,6 +1325,7 @@ impl Session {
                     return Err(Ended::Shutdown(reason::BYE_REMOTE_ACCESS_OFF));
                 }
                 let was_view = ctx.policy.capabilities.view;
+                let was_control = ctx.policy.capabilities.control;
                 let changed = p.wire() != ctx.policy.wire();
                 *ctx.policy = *p;
                 if changed {
@@ -1293,6 +1347,16 @@ impl Session {
                     (false, true) => self.snapshot(ctx, SnapshotReason::Requested).await?,
                     _ => {}
                 }
+                // control off: input and resize are refused and every control stream is demoted in
+                // place at once (the arbiter's View is disabled synchronously); no remote client
+                // keeps a lease here: the document is cleared now and retried by the ticker until
+                // it lands (review S10).
+                ctx.leases.set_control(ctx.policy.capabilities.control);
+                if was_control && !ctx.policy.capabilities.control {
+                    self.on_lease(ctx)?;
+                    let a = ctx.leases.clone();
+                    tokio::spawn(async move { a.clear_if_pending(Instant::now()).await });
+                }
             }
             Control::SyncNow | Control::Repair { dry_run: false } => self.snapshot(ctx, SnapshotReason::Requested).await?,
             Control::Repair { dry_run: true } => {}
@@ -1305,6 +1369,22 @@ impl Session {
         Ok(())
     }
 
+    /// The arbiter's view changed (or the tick): streams follow the lease in place; re-attaches
+    /// run in their own tasks.
+    fn on_lease<C: CoreApi>(&mut self, ctx: &mut SessionCtx<'_, C>) -> Result<(), Ended> {
+        let view = ctx.leases.view();
+        let out = self.writer.sender();
+        let actions = self.streams.reconcile(&view, out.as_ref(), Instant::now());
+        if actions.is_empty() {
+            return Ok(());
+        }
+        let (Some(core), Some(out)) = (current(&ctx.core_slot), out) else { return Ok(()) };
+        for a in actions {
+            tokio::spawn(crate::streams::run_action(core.clone(), self.streams.clone(), out.clone(), a));
+        }
+        Ok(())
+    }
+
     async fn on_tick<C: CoreApi>(&mut self, ctx: &mut SessionCtx<'_, C>) -> Result<(), Ended> {
         let now = Instant::now();
         if self.writer.dead() {
@@ -1312,6 +1392,8 @@ impl Session {
         }
         let due = self.coalescer.due(now);
         self.forward(due)?;
+        // Channels that lost control and wait for someone else to size the PTY.
+        self.on_lease(ctx)?;
         let view = ctx.policy.capabilities.view;
         for name in self.docs.ready(now) {
             if !view {
@@ -1384,7 +1466,10 @@ impl Session {
     /// How the socket goes when the session ends.
     async fn finish<C: CoreApi>(mut self, ctx: &mut SessionCtx<'_, C>, end: Ended) -> Ended {
         // Every stream is detached (the programs keep running); the Hub ends its relays itself.
-        self.streams.close_all(None, None);
+        // When the link dropped (not a local stop or a revocation), the channels of clients
+        // that still hold their lease are kept by the arbiter until they come back or expire.
+        let keep = !matches!(end, Ended::Shutdown(_) | Ended::Revoked);
+        self.streams.close_all_keeping(None, None, keep);
         match &end {
             Ended::Shutdown(why) => {
                 if *why == reason::BYE_REMOTE_ACCESS_OFF {

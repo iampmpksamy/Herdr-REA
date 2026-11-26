@@ -1730,6 +1730,10 @@ pub enum ErrorCode {
     Internal,
     /// The layout does not validate; it is never rewritten (REST 423).
     ReadOnly,
+    /// The op ran past its deadline on the connector and is still finishing there: its outcome
+    /// is not known (the Hub answers it like its own timeout: `202 {status:'unknown'}` for a
+    /// start, an edit or a lease op, never retried; a replay of the op_id gets the final result).
+    OutcomeUnknown,
 }
 
 /// workspace.edit params.
@@ -2004,6 +2008,7 @@ impl ErrorCode {
             ErrorCode::Held => "held",
             ErrorCode::Internal => "internal",
             ErrorCode::ReadOnly => "read_only",
+            ErrorCode::OutcomeUnknown => "outcome_unknown",
         }
     }
 }
@@ -2444,6 +2449,9 @@ mod tests {
         assert!(serde_json::from_value::<HubMsg>(json!({"t": "hello.ack", "x": 1})).is_err());
         let res = ConnectorMsg::Res(Response::err(9, ErrorCode::NotHolder, "no"));
         assert_eq!(serde_json::to_value(&res).unwrap(), json!({"t": "res", "id": 9, "ok": false, "error": {"code": "not_holder", "message": "no"}}));
+        // An op past its deadline on the connector has its own code (review S8: never `internal`).
+        assert_eq!(serde_json::to_value(ErrorCode::OutcomeUnknown).unwrap(), json!(ErrorCode::OutcomeUnknown.as_str()));
+        assert_eq!(serde_json::from_value::<ErrorCode>(json!("outcome_unknown")).unwrap(), ErrorCode::OutcomeUnknown);
     }
 
     #[test]

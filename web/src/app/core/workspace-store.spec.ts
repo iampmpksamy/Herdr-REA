@@ -2,7 +2,7 @@ import { TestBed } from '@angular/core/testing';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 import { Api } from './api';
 import { SyncService } from './sync';
-import { WorkspaceSummary } from './wire';
+import { Machine, WorkspaceSummary } from './wire';
 import { CATCH_UP_READS, WorkspaceStore } from './workspace-store';
 
 const M = 'mc_01hzx4p0a8m3k6r9t2w5y7z1c6';
@@ -55,6 +55,28 @@ describe('WorkspaceStore', () => {
     await done;
     expect(store.docs()[M].version).toBe(9);
     expect(reads.length).toBe(1);
+  });
+
+  it('a summary that turns read-only at the same version is read again, once (review S8)', async () => {
+    sync.machines.set([{ machine_id: M, core_id: CORE, state: 'online' } as Machine]);
+    sync.workspaces.set(summary(5));
+    TestBed.flushEffects();
+    await vi.waitFor(() => expect(reads.length).toBe(1));
+    reads[0](answer(5));
+    await vi.waitFor(() => expect(store.docs()[M]?.loading).toBe(false));
+    expect(store.docs()[M].editable).toBe(true);
+    // policy.changed layout_edit:false on the desktop: same version, editable false.
+    sync.workspaces.set({ [M]: { machine_id: M, core_id: CORE, version: 5, stale: false, editable: false } as WorkspaceSummary });
+    TestBed.flushEffects();
+    await vi.waitFor(() => expect(reads.length).toBe(2));
+    reads[1]({ status: 200, etag: '"v5ro"', body: { core_id: CORE, version: 5, editable: false, read_only_reason: 'capability_disabled', value: null } });
+    await vi.waitFor(() => expect(store.docs()[M].editable).toBe(false));
+    expect(store.machine(M)?.editable).toBe(false);
+    // Another summary event with the same state reads nothing more.
+    sync.workspaces.set({ [M]: { machine_id: M, core_id: CORE, version: 5, stale: false, editable: false } as WorkspaceSummary });
+    TestBed.flushEffects();
+    await new Promise((r) => setTimeout(r, 20));
+    expect(reads.length).toBe(2);
   });
 
   it('a Hub that keeps answering an older version is read at most CATCH_UP_READS more times', async () => {

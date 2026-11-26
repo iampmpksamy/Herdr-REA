@@ -45,6 +45,8 @@ pub struct FakeCore {
     pub alive: AtomicBool,
     /// The next doc.set of herdr-app meets another writer first (a CAS conflict).
     pub race_next_set: AtomicU32,
+    /// The next doc.set calls of rea.control meet another writer first (CAS conflicts).
+    pub race_control_sets: AtomicU32,
     /// Every doc.set takes this long (ms) before it is applied.
     pub slow_set_ms: AtomicU64,
     /// Attached viewers: channel → the core side of its stream.
@@ -53,6 +55,10 @@ pub struct FakeCore {
     pub credits: Mutex<Vec<(u32, usize)>>,
     /// Channels the connector detached.
     pub detached: Mutex<Vec<u32>>,
+    /// Input the connector wrote, by channel, in order.
+    pub inputs: Mutex<Vec<(u32, Vec<u8>)>>,
+    /// RESIZE frames the connector sent.
+    pub resizes: Mutex<Vec<(u32, u16, u16)>>,
 }
 
 fn core_error(kind: &str, msg: &str) -> anyhow::Error {
@@ -69,10 +75,13 @@ impl FakeCore {
             events: Mutex::new(None),
             alive: AtomicBool::new(true),
             race_next_set: AtomicU32::new(0),
+            race_control_sets: AtomicU32::new(0),
             slow_set_ms: AtomicU64::new(0),
             streams: Mutex::new(BTreeMap::new()),
             credits: Mutex::new(Vec::new()),
             detached: Mutex::new(Vec::new()),
+            inputs: Mutex::new(Vec::new()),
+            resizes: Mutex::new(Vec::new()),
         })
     }
 
@@ -169,6 +178,11 @@ impl FakeCore {
                     let e = s.docs.entry(name.clone()).or_insert((Value::Null, 0));
                     e.1 += 1;
                 }
+                if name == "rea.control" && self.race_control_sets.load(Ordering::SeqCst) > 0 {
+                    self.race_control_sets.fetch_sub(1, Ordering::SeqCst);
+                    let e = s.docs.entry(name.clone()).or_insert((Value::Null, 0));
+                    e.1 += 1;
+                }
                 let cur = s.docs.get(&name).map(|d| d.1).unwrap_or(0);
                 if p["version"].as_u64() != Some(cur) {
                     return Err(core_error("conflict", "the document changed"));
@@ -233,6 +247,14 @@ impl CoreApi for FakeCore {
 
     async fn detach(&self, channel: u32) {
         self.detached.lock().unwrap().push(channel);
+    }
+
+    async fn input(&self, channel: u32, bytes: &[u8]) {
+        self.inputs.lock().unwrap().push((channel, bytes.to_vec()));
+    }
+
+    async fn resize(&self, channel: u32, cols: u16, rows: u16) {
+        self.resizes.lock().unwrap().push((channel, cols, rows));
     }
 }
 
@@ -420,7 +442,12 @@ impl HubConn {
     }
 
     pub async fn request(&mut self, id: u64, op: &str, params: Value, op_id: Option<&str>, issued_at: u64) {
-        let req = Request { id, op: op.into(), op_id: op_id.map(Into::into), issued_at, client: client(), params };
+        self.request_as(client(), id, op, params, op_id, issued_at).await;
+    }
+
+    /// A request on behalf of another browser client.
+    pub async fn request_as(&mut self, client: ClientRef, id: u64, op: &str, params: Value, op_id: Option<&str>, issued_at: u64) {
+        let req = Request { id, op: op.into(), op_id: op_id.map(Into::into), issued_at, client, params };
         self.send(&HubMsg::Req(req)).await;
     }
 

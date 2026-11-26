@@ -1,0 +1,409 @@
+//! Windows only (S17; run by `.github/workflows/ci-connector.yml` on the GitHub-hosted
+//! windows-latest runner, never on a person's PC):
+//! - the Credential Manager key store, end to end through `Keys` and read back with `CredReadW`
+//!   (target name, persistence, user name);
+//! - start-root confinement on NTFS (`policy::set`, `policy::under_start_roots`, `within`):
+//!   junctions (`mklink /J`) out of and inside a root, a directory symlink when the runner may
+//!   create one, alternate data streams (`file.txt:ads`), device names (`CON`, `NUL`, `COM1`,
+//!   `con.txt`), `\\?\`, `\\.\` and UNC prefixes, trailing dots and spaces, case, `..`;
+//! - the HKCU Run autostart value of a non-default home (`autostart enable/disable`).
+//!
+//! The Credential Manager and HKCU Run tests write to the signed-in user's store and Run key, so
+//! they run only on a GitHub-hosted runner (`GITHUB_ACTIONS=true`, `RUNNER_ENVIRONMENT=
+//! github-hosted`) and print "skipped" elsewhere; each removes what it wrote with a drop guard,
+//! also when an assertion fails half-way. The start-root tests only use folders under %TEMP%.
+//!
+//! On other systems this file compiles to nothing.
+#![cfg(windows)]
+#![allow(unsafe_code)]
+
+use herdr_rea_connector::keystore::{Keys, Slot};
+use herdr_rea_connector::paths::{self, Home};
+use herdr_rea_connector::{autostart, policy};
+use rea_protocol::auth::KeyPair;
+use rea_protocol::paths::check_path;
+use rea_protocol::wire_connector::{KeyStore, LocalPolicy};
+use std::path::{Path, PathBuf};
+use std::process::Command;
+
+const RUN_KEY: &str = r"HKCU\Software\Microsoft\Windows\CurrentVersion\Run";
+
+/// A disposable GitHub-hosted runner: the only place these tests touch the user's Credential
+/// Manager or HKCU Run key. Elsewhere (a person's PC, a self-hosted runner) they skip.
+fn hosted_runner(test: &str) -> bool {
+    let hosted = std::env::var("GITHUB_ACTIONS").as_deref() == Ok("true") && std::env::var("RUNNER_ENVIRONMENT").as_deref() == Ok("github-hosted");
+    if !hosted {
+        eprintln!("{test}: skipped: writes the user's Credential Manager / HKCU Run key, only on a GitHub-hosted runner");
+    }
+    hosted
+}
+
+/// `reg delete <Run key> /v <name> /f` (best effort; a missing value is fine).
+fn reg_delete(name: &str) {
+    let _ = Command::new("reg").args(["delete", RUN_KEY, "/v", name, "/f"]).output();
+}
+
+/// A fresh folder of this test run under %TEMP%.
+fn scratch(tag: &str) -> PathBuf {
+    let d = std::env::temp_dir().join(format!("rea-s17-{tag}-{}", paths::random_hex(4)));
+    std::fs::create_dir_all(&d).unwrap();
+    d
+}
+
+fn s(p: &Path) -> String {
+    p.to_string_lossy().into_owned()
+}
+
+/// `\\?\C:\x` → `C:\x` (what a person or the desktop would type).
+fn plain(p: &Path) -> String {
+    let t = s(p);
+    t.strip_prefix(r"\\?\").map(str::to_owned).unwrap_or(t)
+}
+
+// ---- Credential Manager -----------------------------------------------------------------------
+
+/// Deletes every generic credential of this test's Hub and homes when dropped, so a failed
+/// assertion never leaves an item behind (CredDeleteW directly: Drop cannot await `Keys`).
+struct CredGuard {
+    targets: Vec<String>,
+}
+
+impl Drop for CredGuard {
+    fn drop(&mut self) {
+        use windows_sys::Win32::Security::Credentials::{CRED_TYPE_GENERIC, CredDeleteW};
+        for target in &self.targets {
+            let name: Vec<u16> = target.encode_utf16().chain(std::iter::once(0)).collect();
+            // SAFETY: `name` is NUL-terminated and outlives the call; a missing item just fails.
+            unsafe { CredDeleteW(name.as_ptr(), CRED_TYPE_GENERIC, 0) };
+        }
+    }
+}
+
+/// Reads one generic credential with the Win32 API: (blob, persist, user name).
+fn cred_read(target: &str) -> Option<(Vec<u8>, u32, String)> {
+    use windows_sys::Win32::Security::Credentials::{CRED_TYPE_GENERIC, CREDENTIALW, CredFree, CredReadW};
+    let name: Vec<u16> = target.encode_utf16().chain(std::iter::once(0)).collect();
+    let mut p: *mut CREDENTIALW = std::ptr::null_mut();
+    // SAFETY: `name` is NUL-terminated; on success `p` is freed with CredFree below.
+    let ok = unsafe { CredReadW(name.as_ptr(), CRED_TYPE_GENERIC, 0, &mut p) };
+    if ok == 0 {
+        return None;
+    }
+    // SAFETY: CredReadW succeeded, so `p` and the buffers it points to are valid until CredFree.
+    unsafe {
+        let c = &*p;
+        let blob = if c.CredentialBlob.is_null() { Vec::new() } else { std::slice::from_raw_parts(c.CredentialBlob, c.CredentialBlobSize as usize).to_vec() };
+        let mut user = String::new();
+        if !c.UserName.is_null() {
+            let mut n = 0;
+            while *c.UserName.add(n) != 0 {
+                n += 1;
+            }
+            user = String::from_utf16_lossy(std::slice::from_raw_parts(c.UserName, n));
+        }
+        let persist = c.Persist;
+        CredFree(p as *const core::ffi::c_void);
+        Some((blob, persist, user))
+    }
+}
+
+#[tokio::test]
+async fn credential_manager_round_trip() {
+    use windows_sys::Win32::Security::Credentials::CRED_PERSIST_LOCAL_MACHINE;
+    if !hosted_runner("credential_manager_round_trip") {
+        return;
+    }
+    let home = Home::resolve(Some(&scratch("credman")));
+    home.ensure().unwrap();
+    let other = Home::resolve(Some(&scratch("credman2")));
+    other.ensure().unwrap();
+    // A Hub id no real Hub has (hb_ + 26 characters): every item here is this test's own.
+    let hub = format!("hb_s17credmantest{}", &paths::random_hex(5)[..9]);
+    let mut targets = Vec::new();
+    for h in [&home, &other] {
+        for slot in Slot::ALL {
+            targets.push(format!("herdr-rea-connector/{hub}/{}/{}", h.home_tag(), slot.name()));
+        }
+    }
+    let _cleanup = CredGuard { targets };
+    let keys = Keys::new(KeyStore::Credman, &hub, &home);
+    keys.check_available().await.expect("Credential Manager is available");
+    for slot in Slot::ALL {
+        assert!(keys.get(slot).await.unwrap().is_none(), "{} empty at first", slot.name());
+    }
+
+    // Pairing: the key waits in 'pending', the approval promotes it to 'current'.
+    let (_, seed) = KeyPair::generate();
+    keys.put(Slot::Pending, &seed).await.unwrap();
+    assert_eq!(keys.get(Slot::Pending).await.unwrap().unwrap().as_slice(), &seed);
+    keys.promote(Slot::Pending, Slot::Current).await.unwrap();
+    assert!(keys.get(Slot::Pending).await.unwrap().is_none(), "promote deletes the source");
+    let current = keys.key(Slot::Current).await.unwrap().expect("current key");
+    assert_eq!(current.public_b64u(), KeyPair::from_seed(&seed).public_b64u());
+
+    // The documented item: generic credential 'herdr-rea-connector/<hub_id>/<home_tag>/<slot>',
+    // persisted for the local machine, user name 'herdr-rea-connector'.
+    let target = format!("herdr-rea-connector/{hub}/{}/current", home.home_tag());
+    let (blob, persist, user) = cred_read(&target).expect("the item under its documented target name");
+    assert_eq!(blob, seed);
+    assert_eq!(persist, CRED_PERSIST_LOCAL_MACHINE);
+    assert_eq!(user, "herdr-rea-connector");
+
+    // Rotation: 'next' then promoted over 'current'.
+    let (_, next) = KeyPair::generate();
+    keys.put(Slot::Next, &next).await.unwrap();
+    keys.promote(Slot::Next, Slot::Current).await.unwrap();
+    assert_eq!(keys.get(Slot::Current).await.unwrap().unwrap().as_slice(), &next);
+    assert!(keys.get(Slot::Next).await.unwrap().is_none());
+
+    // Another app home never sees this home's items.
+    assert_ne!(other.home_tag(), home.home_tag());
+    assert!(Keys::new(KeyStore::Credman, &hub, &other).get(Slot::Current).await.unwrap().is_none());
+
+    // The Access token slot holds JSON; an oversized secret is refused (Credential Manager limit).
+    keys.put(Slot::CfAccess, br#"{"client_id":"id.access","client_secret":"s"}"#).await.unwrap();
+    assert!(keys.put(Slot::Next, &vec![1u8; 2561]).await.is_err());
+
+    // forget / revocation: every slot gone, deleting again is fine.
+    keys.delete_all().await.unwrap();
+    for slot in Slot::ALL {
+        assert!(keys.get(slot).await.unwrap().is_none(), "{} deleted", slot.name());
+    }
+    assert!(cred_read(&target).is_none());
+    keys.delete(Slot::Current).await.unwrap();
+}
+
+// ---- start roots on NTFS -------------------------------------------------------------------------
+
+/// `mklink /J <link> <target>` (no administrator rights needed for a junction).
+fn junction(link: &Path, target: &Path) {
+    let out = Command::new("cmd").args(["/d", "/c", "mklink", "/J"]).arg(link).arg(target).output().unwrap();
+    assert!(out.status.success(), "mklink /J failed: {}", String::from_utf8_lossy(&out.stderr));
+}
+
+struct Roots {
+    root: PathBuf,
+    outside: PathBuf,
+    policy: LocalPolicy,
+}
+
+fn roots(tag: &str) -> Roots {
+    let base = scratch(tag);
+    let root = base.join("root");
+    let outside = base.join("outside");
+    std::fs::create_dir_all(root.join("sub")).unwrap();
+    std::fs::create_dir_all(outside.join("secret")).unwrap();
+    let mut policy = LocalPolicy::default();
+    policy::set(&mut policy, &format!("start_roots={}", serde_json::json!([s(&root)]))).unwrap();
+    Roots { root, outside, policy }
+}
+
+fn refused(r: &Roots, folder: &str) {
+    assert!(policy::under_start_roots(&r.policy, folder).is_err(), "{folder} must be refused");
+}
+
+#[test]
+fn start_roots_are_canonical_and_case_insensitive() {
+    let r = roots("case");
+    // Stored canonical (Windows canonical paths carry the \\?\ prefix).
+    assert_eq!(r.policy.start_roots.len(), 1);
+    let stored = PathBuf::from(&r.policy.start_roots[0]);
+    assert_eq!(stored, std::fs::canonicalize(&r.root).unwrap());
+    let sub = s(&r.root.join("sub"));
+    assert_eq!(policy::under_start_roots(&r.policy, &sub).unwrap(), std::fs::canonicalize(r.root.join("sub")).unwrap());
+    assert!(policy::under_start_roots(&r.policy, &s(&r.root)).is_ok(), "the root itself");
+    // NTFS is case-insensitive, and so is the prefix check.
+    assert!(policy::under_start_roots(&r.policy, &sub.to_uppercase()).is_ok());
+    assert!(policy::within(Path::new(r"\\?\C:\Work\Repo\x"), Path::new(r"\\?\c:\work\repo")));
+    assert!(!policy::within(Path::new(r"\\?\C:\Work\RepoX"), Path::new(r"\\?\C:\Work\Repo")), "component-wise, not a string prefix");
+    // Missing, a file, outside: one answer.
+    std::fs::write(r.root.join("file.txt"), "x").unwrap();
+    for probe in [s(&r.root.join("missing")), s(&r.root.join("file.txt")), s(&r.outside), s(&r.outside.join("secret"))] {
+        assert_eq!(policy::under_start_roots(&r.policy, &probe), Err(policy::NOT_UNDER_START_ROOTS.to_string()), "{probe}");
+    }
+}
+
+#[test]
+fn junctions_cannot_leave_a_root() {
+    let r = roots("junction");
+    junction(&r.root.join("jx"), &r.outside);
+    assert!(r.root.join("jx").join("secret").is_dir(), "the junction resolves on disk");
+    refused(&r, &s(&r.root.join("jx")));
+    refused(&r, &s(&r.root.join("jx").join("secret")));
+    // A junction that stays inside the root is followed to its target, which is allowed.
+    junction(&r.root.join("jin"), &r.root.join("sub"));
+    assert_eq!(policy::under_start_roots(&r.policy, &s(&r.root.join("jin"))).unwrap(), std::fs::canonicalize(r.root.join("sub")).unwrap());
+    // A start root that is itself a junction is stored as its target.
+    let mut p = LocalPolicy::default();
+    policy::set(&mut p, &format!("start_roots={}", serde_json::json!([s(&r.root.join("jx"))]))).unwrap();
+    assert_eq!(PathBuf::from(&p.start_roots[0]), std::fs::canonicalize(&r.outside).unwrap());
+}
+
+#[test]
+fn directory_symlinks_cannot_leave_a_root() {
+    let r = roots("symlink");
+    // Creating a symlink needs the privilege (or developer mode); the hosted runner has it, a
+    // limited account may not: then there is nothing to test.
+    match std::os::windows::fs::symlink_dir(&r.outside, r.root.join("sl")) {
+        Ok(()) => {
+            refused(&r, &s(&r.root.join("sl")));
+            refused(&r, &s(&r.root.join("sl").join("secret")));
+        }
+        Err(e) => eprintln!("symlink_dir not permitted here ({e}); junctions cover reparse points"),
+    }
+}
+
+#[test]
+fn alternate_data_streams_are_refused() {
+    let r = roots("ads");
+    let file = r.root.join("file.txt");
+    std::fs::write(&file, "visible").unwrap();
+    // NTFS really has the stream: the refusal is lexical, before the file system is asked.
+    let ads = format!("{}:secret", s(&file));
+    std::fs::write(&ads, "hidden").unwrap();
+    assert_eq!(std::fs::read_to_string(&ads).unwrap(), "hidden");
+    for p in [ads.clone(), format!("{}::$DATA", s(&file)), format!("{}:stream", s(&r.root.join("sub"))), format!("{}::$INDEX_ALLOCATION", s(&r.root.join("sub")))] {
+        refused(&r, &p);
+        assert!(check_path(&p, true).is_err(), "{p}");
+    }
+    let mut p = LocalPolicy::default();
+    assert!(policy::set(&mut p, &format!("start_roots={}", serde_json::json!([format!("{}:x", s(&r.root.join("sub")))]))).is_err());
+}
+
+#[test]
+fn device_names_are_refused() {
+    let r = roots("devices");
+    for name in ["CON", "nul", "NUL.txt", "con.txt", "COM1", "lpt1.log", "AUX", "PRN", "CONIN$", "CONOUT$", "com1 .log", "LPT\u{b9}"] {
+        refused(&r, &s(&r.root.join(name)));
+        refused(&r, &s(&r.root.join("sub").join(name).join("x")));
+        assert!(check_path(&s(&r.root.join(name)), true).is_err(), "{name}");
+    }
+    let mut p = LocalPolicy::default();
+    assert!(policy::set(&mut p, &format!("start_roots={}", serde_json::json!([s(&r.root.join("NUL"))]))).is_err());
+}
+
+#[test]
+fn device_unc_and_verbatim_prefixes_are_refused() {
+    let r = roots("prefix");
+    let sub = r.root.join("sub");
+    let plain_sub = plain(&std::fs::canonicalize(&sub).unwrap());
+    // The same folder, spelled with each prefix: all refused before canonicalization, although
+    // `\\?\` is the form std::fs::canonicalize itself returns.
+    let drive = &plain_sub[..1];
+    let rest = &plain_sub[2..];
+    for p in [
+        format!(r"\\?\{plain_sub}"),
+        format!(r"\\.\{plain_sub}"),
+        format!(r"\\?\UNC\localhost\{drive}$\{}", rest.trim_start_matches('\\')),
+        format!(r"\\localhost\{drive}$\{}", rest.trim_start_matches('\\')),
+        format!(r"\\127.0.0.1\{drive}$\{}", rest.trim_start_matches('\\')),
+        format!("//localhost/{drive}$/{}", rest.trim_start_matches('\\').replace('\\', "/")),
+        format!(r"\??\{plain_sub}"),
+    ] {
+        refused(&r, &p);
+    }
+    // Trailing dots and spaces (Win32 would silently drop them), drive-relative and rooted
+    // paths without a drive, forward slashes after the drive, and '..'.
+    for p in [
+        format!("{plain_sub}."),
+        format!("{plain_sub} "),
+        format!("{plain_sub}\\x. "),
+        format!("{drive}:{}", rest.trim_start_matches('\\')),
+        rest.to_owned(),
+        plain_sub.replace('\\', "/"),
+        format!("{plain_sub}\\..\\..\\outside"),
+    ] {
+        refused(&r, &p);
+    }
+    // The plain spelling of the same folder is accepted.
+    assert!(policy::under_start_roots(&r.policy, &plain_sub).is_ok(), "{plain_sub}");
+}
+
+// ---- autostart (HKCU Run) ---------------------------------------------------------------------------
+
+fn run_value(name: &str) -> Option<String> {
+    let out = Command::new("reg").args(["query", RUN_KEY, "/v", name]).output().unwrap();
+    out.status.success().then(|| String::from_utf8_lossy(&out.stdout).into_owned())
+}
+
+/// The `--home "<...>"` argument of a Run value's command line, if it has one.
+fn home_arg(data: &str) -> Option<String> {
+    let after = data.split("--home \"").nth(1)?;
+    after.split('"').next().map(str::to_owned)
+}
+
+/// Removes a test's Run value (through the connector, then with `reg delete`) when dropped, so a
+/// failed assertion never leaves an entry that starts a test executable at sign-in.
+struct RunGuard<'a> {
+    home: &'a Home,
+    name: String,
+}
+
+impl Drop for RunGuard<'_> {
+    fn drop(&mut self) {
+        let _ = autostart::disable(self.home);
+        reg_delete(&self.name);
+    }
+}
+
+#[test]
+fn autostart_writes_and_removes_its_own_hkcu_run_value() {
+    if !hosted_runner("autostart_writes_and_removes_its_own_hkcu_run_value") {
+        return;
+    }
+    let home = Home::resolve(Some(&scratch("autostart")));
+    home.ensure().unwrap();
+    // Not the default home: the value carries the home tag, so no other entry is touched.
+    let name = format!("HerdrREAConnector-{}", home.home_tag());
+    let _cleanup = RunGuard { home: &home, name: name.clone() };
+    assert!(!autostart::enabled(&home));
+    let r = autostart::enable(&home, "rea-m08-s17-auto").unwrap();
+    assert_eq!(r["kind"], "hkcu-run");
+    assert_eq!(r["value"].as_str(), Some(name.as_str()));
+    assert!(autostart::enabled(&home));
+    let text = run_value(&name).expect("the Run value exists");
+    assert!(text.contains("REG_SZ"), "{text}");
+    assert!(text.contains("\" run --home \"") && text.contains("--session \"rea-m08-s17-auto\""), "{text}");
+    // The program in the value is this executable (in either spelling, with or without \\?\),
+    // and the daemon that autostart starts finds its own entry again from the --home it is given.
+    let exe = std::fs::canonicalize(std::env::current_exe().unwrap()).unwrap();
+    assert!(text.to_lowercase().contains(&plain(&exe).to_lowercase()), "{text}");
+    let arg = home_arg(&text).unwrap_or_else(|| panic!("--home in the Run value: {text}"));
+    let started_as = Home::resolve(Some(Path::new(&arg)));
+    assert!(autostart::enabled(&started_as), "the started daemon sees its entry ({arg})");
+    // Enabling twice keeps one value; disabling removes it; disabling again is fine.
+    autostart::enable(&home, "rea-m08-s17-auto").unwrap();
+    autostart::disable(&home).unwrap();
+    assert!(!autostart::enabled(&home));
+    assert!(run_value(&name).is_none());
+    autostart::disable(&home).unwrap();
+}
+
+/// The default app home's value is the plain `HerdrREAConnector`. The daemon that autostart
+/// starts gets `--home <canonical app home>`, and a canonical Windows path carries `\\?\`, which
+/// is not the default home's spelling: that daemon then looks for (and on revocation removes)
+/// `HerdrREAConnector-<tag>` instead. Ignored until autostart.rs writes the plain spelling (S17
+/// report); ci-connector runs it as a reported check. It writes the real default value name, so
+/// it runs only on a GitHub-hosted runner and never touches an existing value.
+#[test]
+#[ignore = "known issue (S17 report): a \\\\?\\ --home in the Run value; the default home's daemon misses its entry"]
+fn the_default_homes_autostarted_daemon_finds_its_run_value() {
+    if !hosted_runner("the_default_homes_autostarted_daemon_finds_its_run_value") {
+        return;
+    }
+    // A fresh hosted VM has no such value: one here leaked from an earlier step, which is a bug.
+    assert!(run_value("HerdrREAConnector").is_none(), "a HerdrREAConnector Run value already exists on a fresh runner (leaked by an earlier step)");
+    let app = scratch("defhome");
+    // SAFETY: only this test changes the environment, and CI runs it alone (--ignored --exact).
+    unsafe { std::env::set_var("HERDR_APP_HOME", &app) };
+    let home = Home::resolve(None);
+    home.ensure().unwrap();
+    // Removes the default value however this test ends (before the asserts below).
+    let _cleanup = RunGuard { home: &home, name: "HerdrREAConnector".into() };
+    let r = autostart::enable(&home, "rea-m08-s17-def");
+    let text = run_value("HerdrREAConnector").unwrap_or_default();
+    let found = home_arg(&text).is_some_and(|arg| autostart::enabled(&Home::resolve(Some(Path::new(&arg)))));
+    let r = r.unwrap();
+    assert_eq!(r["value"].as_str(), Some("HerdrREAConnector"));
+    assert!(found, "the autostarted daemon does not see its own value: {text}");
+}

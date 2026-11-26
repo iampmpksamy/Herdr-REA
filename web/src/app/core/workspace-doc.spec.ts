@@ -64,6 +64,22 @@ describe('decodeDoc (herdr-app, tolerant)', () => {
     expect(decodeDoc(null)).toMatchObject({ spaces: [], understood: true });
   });
 
+  it("a tab without a root, and the desktop's empty root, are empty tabs (editable, as on the Hub; review S8)", () => {
+    const doc = (tab: Record<string, unknown>) => ({ spaces: [{ id: 'sp1', name: 'a', folder: '', tabs: [tab] }] });
+    for (const tab of [{ id: 'tb1', name: 'x' }, { id: 'tb1', name: '', root: { id: '', type: 'row', children: [] } }]) {
+      const d = decodeDoc(doc(tab));
+      expect(d.understood).toBe(true);
+      expect(d.problems).toEqual([]);
+      expect(d.spaces[0].tabs[0]).toMatchObject({ id: 'tb1', terminals: [], floating: [], root: { kind: 'split', children: [] } });
+    }
+    // An empty root's floating blocks are read like any node's.
+    const f = decodeDoc(doc({ id: 'tb1', name: '', root: { id: '', type: 'row', children: [], floating: [{ id: 'f1', content: { terminal: 't3' } }] } }));
+    expect(f.understood).toBe(true);
+    expect(f.spaces[0].tabs[0].floating[0]).toMatchObject({ kind: 'terminal', address: 't3' });
+    // A root with an empty id that is not the desktop's empty root is still refused.
+    expect(decodeDoc(doc({ id: 'tb1', name: '', root: { id: '', type: 'column', children: [] } })).understood).toBe(false);
+  });
+
   it.each([
     ['unknown content', unknownContent, 'Unknown pane content'],
     ['unknown node type', unknownType, 'Unsupported pane'],

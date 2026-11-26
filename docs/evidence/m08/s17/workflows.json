@@ -1,0 +1,75 @@
+{
+ "slice": "s17",
+ "label": "newly executed",
+ "start": "2026-11-27T02:38:03+05:30",
+ "command": "python3 -I: yaml.safe_load (PyYAML 6.0.1) of every .github/workflows/*.yml, every `uses:` checked for a 40-hex commit pin",
+ "actionlint": "not installed on this host (the brief allows no system package installs)",
+ "action_pins_resolved_with": "gh api repos/<owner>/<action>/git/ref/tags/<tag> (read-only): upload-artifact v4 = v4.6.2 ea165f8d65b6e75b540449e92b4886f43607fa02, download-artifact v4 = v4.3.0 d3f86a106a0bac45b974a628896c90dbdf5c8093, setup-node v4 = v4.4.0 49933ea5288caeca8642d1e84afbd3f7d6820020 (the commits the floating v4 tags point to today, so behaviour is unchanged); checkout v7.0.1 and cache v6.1.0 re-resolved to the SHAs already pinned",
+ "not_run": "GitHub Actions cannot be run from here; the lead dispatches the workflows",
+ "workflows": [
+  {
+   "file": ".github/workflows/ci-connector.yml",
+   "parses": true,
+   "jobs": [
+    "linux",
+    "windows"
+   ],
+   "actions": 10,
+   "pinned_by_sha": 10,
+   "unpinned": []
+  },
+  {
+   "file": ".github/workflows/ci-linux.yml",
+   "parses": true,
+   "jobs": [
+    "ubuntu"
+   ],
+   "actions": 4,
+   "pinned_by_sha": 4,
+   "unpinned": []
+  },
+  {
+   "file": ".github/workflows/ci-web.yml",
+   "parses": true,
+   "jobs": [
+    "web-gateway",
+    "self-host-image"
+   ],
+   "actions": 5,
+   "pinned_by_sha": 5,
+   "unpinned": []
+  },
+  {
+   "file": ".github/workflows/ci-windows.yml",
+   "parses": true,
+   "jobs": [
+    "windows"
+   ],
+   "actions": 5,
+   "pinned_by_sha": 5,
+   "unpinned": []
+  },
+  {
+   "file": ".github/workflows/release-windows.yml",
+   "parses": true,
+   "jobs": [
+    "build",
+    "draft-release"
+   ],
+   "actions": 5,
+   "pinned_by_sha": 5,
+   "unpinned": []
+  },
+  {
+   "file": ".github/workflows/security-check.yml",
+   "parses": true,
+   "jobs": [
+    "secrets-and-files",
+    "dependencies"
+   ],
+   "actions": 2,
+   "pinned_by_sha": 2,
+   "unpinned": []
+  }
+ ]
+}

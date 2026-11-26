@@ -131,9 +131,11 @@ impl WorkspaceEdit {
     }
 }
 
-/// A batch with a removal is interactive: op_id and a fresh issued_at are required.
+/// A batch that can remove anything is interactive: op_id and a fresh issued_at are required.
+/// Besides the removals, that is any `tab.move`: moving a space's last tab to another space
+/// closes that space (PR-09), and which space a tab is in is only known from the document.
 pub fn is_interactive(edits: &[WorkspaceEdit]) -> bool {
-    edits.iter().any(WorkspaceEdit::is_removal)
+    edits.iter().any(|e| e.is_removal() || matches!(e, WorkspaceEdit::TabMove { .. }))
 }
 
 /// A batch that ends terminals also needs capability `end`.
@@ -323,6 +325,10 @@ pub struct Applied {
     pub removed_tabs: Vec<(String, Terminals)>,
     /// Terminals that were in removed panes, tabs or spaces.
     pub removed_terminals: Vec<(String, Terminals)>,
+    /// Terminals that left only through fields this build does not know (a newer build's
+    /// tab-level `floating`): no client was shown them, so 'end' never reaches them; they are
+    /// parked (review S8, PR-36).
+    pub detach_only: BTreeSet<String>,
     /// (address, space, tab): terminals of tabs that moved to another space, each once, at the
     /// place it has in the resulting document. Only terminals still placed there are listed (a
     /// later edit of the batch may have closed or moved them again). Relabel them after the write.
@@ -380,8 +386,31 @@ fn tabs_mut(space: &mut Value) -> &mut Vec<Value> {
     m.get_mut("tabs").and_then(Value::as_array_mut).expect("tabs")
 }
 
-fn space_terminals(space: &Value) -> Vec<String> {
-    herdr_app::tabs(space).iter().filter_map(|t| t.get("root")).flat_map(herdr_app::terminals_in).collect()
+/// Every terminal that leaves the document with a tab: its tree and floating blocks with the
+/// edit's `mode`, and terminal content in tab fields this build does not know (a newer build's
+/// tab-level `floating`, PR-36) with Detach: no client showed those, so 'end' was never confirmed
+/// for them (review S8).
+fn tab_terminals(tab: &Value, mode: Terminals, report: &mut Applied) {
+    let shown: Vec<String> = tab.get("root").map(herdr_app::terminals_in).unwrap_or_default();
+    let unknown: Vec<String> = herdr_app::unknown_field_terminals(tab, &TAB_KEYS).into_iter().filter(|a| !shown.contains(a)).collect();
+    report.removed_terminals.extend(shown.into_iter().map(|a| (a, mode)));
+    unknown_terminals(unknown, report);
+}
+
+fn unknown_terminals(unknown: Vec<String>, report: &mut Applied) {
+    for a in unknown {
+        report.detach_only.insert(a.clone());
+        report.removed_terminals.push((a, Terminals::Detach));
+    }
+}
+
+/// Every terminal that leaves the document with a space (its tabs', and terminal content in
+/// space fields this build does not know, with Detach).
+fn space_terminals(space: &Value, mode: Terminals, report: &mut Applied) {
+    for t in herdr_app::tabs(space) {
+        tab_terminals(t, mode, report);
+    }
+    unknown_terminals(herdr_app::unknown_field_terminals(space, &SPACE_KEYS), report);
 }
 
 /// Whether any space, tab, node or floating block uses `id`.
@@ -412,20 +441,20 @@ fn remove_space_at(doc: &mut Value, si: usize, mode: Terminals, report: &mut App
     for t in herdr_app::tabs(&space) {
         report.removed_tabs.push((herdr_app::node_id(t).to_owned(), mode));
     }
-    report.removed_terminals.extend(space_terminals(&space).into_iter().map(|a| (a, mode)));
+    space_terminals(&space, mode, report);
     report.removed_spaces.push((herdr_app::node_id(&space).to_owned(), mode));
 }
 
-/// Removes a tab; a space left with no tab closes with it (model.rs `remove_tab`).
+/// Removes a tab; a space left with no tab closes with it (model.rs `remove_tab`). That space is
+/// a side effect, so it closes with Detach whatever `mode` is: 'end' was confirmed for the tab,
+/// not for unplaced terminals that only carry the space's label (PR-37).
 fn remove_tab_at(doc: &mut Value, si: usize, ti: usize, mode: Terminals, report: &mut Applied) {
     let space = &mut herdr_app::spaces_mut(doc)[si];
     let tab = tabs_mut(space).remove(ti);
     report.removed_tabs.push((herdr_app::node_id(&tab).to_owned(), mode));
-    if let Some(root) = tab.get("root") {
-        report.removed_terminals.extend(herdr_app::terminals_in(root).into_iter().map(|a| (a, mode)));
-    }
+    tab_terminals(&tab, mode, report);
     if herdr_app::tabs(space).is_empty() {
-        remove_space_at(doc, si, mode, report);
+        remove_space_at(doc, si, Terminals::Detach, report);
     }
 }
 
@@ -511,8 +540,10 @@ fn apply_one(doc: &mut Value, edit: &WorkspaceEdit, report: &mut Applied) -> Ste
             }
             let removed = herdr_app::remove(root, pane_id).expect("found above");
             report.removed_terminals.extend(herdr_app::terminals_in(&removed).into_iter().map(|a| (a, *terminals)));
+            // The tab (and maybe its space) closes as a side effect of its last pane: with
+            // Detach, so 'end' reaches only the confirmed pane's terminals (PR-37).
             if herdr_app::panes(root).is_empty() {
-                remove_tab_at(doc, si, ti, *terminals, report);
+                remove_tab_at(doc, si, ti, Terminals::Detach, report);
             }
             Ok(Outcome::Applied)
         }
@@ -605,16 +636,16 @@ pub fn apply_place(doc: &mut Value, place: &Place, address: &str) -> Result<Outc
             if id_in_use(&work, container_id) {
                 return Err(fail(IdExistsDifferent, format!("{container_id:?} is already in use")));
             }
-            let tab = &mut tabs_mut(&mut herdr_app::spaces_mut(&mut work)[si])[ti];
-            let root = tab.get_mut("root").expect("validated tab");
-            if !herdr_app::find(root, target_pane_id).is_some_and(herdr_app::is_pane) || herdr_app::node_id(root) == target_pane_id {
+            let tab = &herdr_app::tabs(&herdr_app::spaces(&work)[si])[ti];
+            let has_target = tab.get("root").is_some_and(|root| herdr_app::find(root, target_pane_id).is_some_and(herdr_app::is_pane) && herdr_app::node_id(root) != target_pane_id);
+            if !has_target {
                 return Err(fail(TargetMissing, format!("no pane {target_pane_id:?} in tab {tab_id:?}")));
             }
             if herdr_app::is_placed(doc, address) {
                 Outcome::Noop
             } else {
                 let tab = &mut tabs_mut(&mut herdr_app::spaces_mut(&mut work)[si])[ti];
-                let root = tab.get_mut("root").expect("validated tab");
+                let root = tab.get_mut("root").expect("the target pane is in it");
                 herdr_app::split(root, target_pane_id, direction.axis(), pane(pane_id, address), container_id);
                 Outcome::Applied
             }
@@ -690,6 +721,20 @@ fn classify<'a>(after: &Value, report: &Applied, live: impl IntoIterator<Item = 
         add(&mut gone, a, *m);
     }
     let in_removed_pane: BTreeSet<String> = gone.keys().cloned().collect();
+    // Shown to no client (only in fields this build does not know): parked, never ended, even
+    // when its labels name a tab or space removed with 'end' (review S8). One the batch also
+    // removed from a shown pane with 'end' is ended as confirmed.
+    // (Terminals from unknown fields are always listed with Detach, so an 'end' entry is a shown one.)
+    let shown_end: BTreeSet<&str> = report.removed_terminals.iter().filter(|(_, m)| *m == Terminals::End).map(|(a, _)| a.as_str()).collect();
+    let cap = |plan: &mut BTreeMap<String, Terminals>| {
+        for a in &report.detach_only {
+            if !shown_end.contains(a.as_str())
+                && let Some(m) = plan.get_mut(a)
+            {
+                *m = Terminals::Detach;
+            }
+        }
+    };
     let mut moved: BTreeMap<String, (String, String)> = BTreeMap::new();
     for (addr, l) in live {
         let space = l.get(labels::SPACE).filter(|s| !s.is_empty());
@@ -706,6 +751,7 @@ fn classify<'a>(after: &Value, report: &Applied, live: impl IntoIterator<Item = 
             _ => add(&mut gone, addr, mode),
         }
     }
+    cap(&mut gone);
     let placed = herdr_app::placed_terminals(after);
     gone.retain(|a, _| !placed.contains(a));
     moved.retain(|a, _| !placed.contains(a) && !gone.contains_key(a));

@@ -14,7 +14,7 @@ use crate::paths::{self, Home};
 use crate::state::{DeviceFile, PairingFile};
 use crate::status::{DeviceView, HubView, State, Status, StatusWriter};
 use crate::{policy, tls};
-use anyhow::{Context, Result, anyhow, bail};
+use anyhow::{Result, anyhow, bail};
 use rea_protocol::auth::KeyPair;
 use rea_protocol::wire_connector::{CoreRef, KeyStore, Os};
 use rea_protocol::wire_pairing::{DeviceKind, HubIdentity, PairCreated, PairPoll, PairRequest, PollAnswer, SelfRevoke};
@@ -51,13 +51,21 @@ pub fn code_of(e: &anyhow::Error) -> String {
     if s.contains("no_secure_store") { "no_secure_store".into() } else { "error".into() }
 }
 
+/// The CA file, canonical. One that cannot be found is code `tls`, like one that cannot be used
+/// (open item 13: the desktop's Ecosystem page names the CA file for both).
 fn ca_path(ca: Option<&Path>) -> Result<Option<PathBuf>> {
-    ca.map(|p| std::fs::canonicalize(p).with_context(|| format!("cannot find the CA file {}", paths::display_path(p)))).transpose()
+    ca.map(|p| std::fs::canonicalize(p).map_err(|e| coded("tls", format!("cannot find the CA file {}: {e}", paths::display_path(p))))).transpose()
+}
+
+/// A failed request to the Hub: `tls` / `tls_failed` when the TLS handshake failed
+/// ([`tls::TlsFailure`]), else `unreachable`.
+pub fn unreachable(e: anyhow::Error) -> anyhow::Error {
+    coded(tls::failure_code(&e).unwrap_or("unreachable"), format!("{e:#}"))
 }
 
 /// `GET /api/v2/hub`, checked.
 pub async fn hub_identity(url: &HubUrl, cfg: &std::sync::Arc<rustls::ClientConfig>, extra: &[(&'static str, String)]) -> Result<(HubIdentity, Option<tls::PeerInfo>)> {
-    let r = http::get(url, cfg, "/api/v2/hub", extra).await.map_err(|e| coded("unreachable", format!("{e:#}")))?;
+    let r = http::get(url, cfg, "/api/v2/hub", extra).await.map_err(unreachable)?;
     if r.status != 200 {
         return Err(coded("bad_hub", format!("GET /api/v2/hub answered {}", r.status)));
     }
@@ -141,7 +149,7 @@ pub async fn pair<K: CoreConnector>(a: PairArgs<'_, K>) -> Result<Value> {
         Ok(r) => r,
         Err(e) => {
             let _ = keys.delete(Slot::Pending).await;
-            return Err(coded("unreachable", format!("{e:#}")));
+            return Err(unreachable(e));
         }
     };
     if r.status != 201 && r.status != 200 {
@@ -238,8 +246,14 @@ pub async fn collect(home: &Home, status: &mut StatusWriter, control: &mut mpsc:
     };
     let (url, cfg) = match (HubUrl::parse(&p.hub_url, p.insecure_loopback), tls::client_config(p.ca_file.as_deref().map(Path::new))) {
         (Ok(u), Ok(c)) => (u, c),
-        _ => {
-            status.set(State::Error, Some(("bad_url", "pairing.json names an unusable Hub")));
+        (Err(e), _) => {
+            status.set(State::Error, Some(("bad_url", &format!("pairing.json names an unusable Hub: {e:#}"))));
+            return Collected::Final(State::Error);
+        }
+        // The CA file chosen at `pair` is gone or unusable (open item 13: code `tls`, as the
+        // paired daemon says).
+        (_, Err(e)) => {
+            status.set(State::Error, Some(("tls", &format!("{e:#}"))));
             return Collected::Final(State::Error);
         }
     };
@@ -261,7 +275,7 @@ pub async fn collect(home: &Home, status: &mut StatusWriter, control: &mut mpsc:
         let poll = PairPoll::signed(&key, &p.hub_id, &p.request_id, paths::now_ms());
         match http::post(&url, &cfg, &format!("/api/v2/pairing/requests/{}/poll", p.request_id), &poll, &cf).await {
             Ok(r) if r.status == 200 => match r.json::<PollAnswer>().ok().filter(|a| a.check().is_ok()) {
-                Some(PollAnswer::Pending {}) => {}
+                Some(PollAnswer::Pending {}) => status.set(State::PairingPending, None),
                 Some(a @ PollAnswer::Approved { .. }) if a.verify(&p.hub_pubkey, &p.hub_id, &p.request_id, &key.public_b64u()).is_err() => unverified(&mut unverified_audited, audit),
                 Some(PollAnswer::Approved { device_id, machine_id, .. }) => {
                     if !still_ours(home, &p.request_id) {
@@ -322,7 +336,14 @@ pub async fn collect(home: &Home, status: &mut StatusWriter, control: &mut mpsc:
                 status.set(State::Error, Some(("bad_signature", "the Hub refused this computer's poll signature")));
                 return Collected::Final(State::Error);
             }
-            Ok(_) | Err(_) => {}
+            // Still waiting: a poll that failed says why in status.json (`tls`, `tls_failed` or
+            // `unreachable`, open item 13) and the next one is tried; one that got through
+            // clears it.
+            Ok(_) => status.set(State::PairingPending, None),
+            Err(e) => {
+                let code = tls::failure_code(&e).unwrap_or("unreachable");
+                status.set(State::PairingPending, Some((code, &format!("{e:#}"))));
+            }
         }
         tokio::select! {
             _ = tokio::time::sleep(Duration::from_millis(limits::PAIRING_POLL_MS)) => {}

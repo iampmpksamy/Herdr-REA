@@ -398,6 +398,8 @@ impl LinkError {
                     ErrorCode::Held => (StatusCode::CONFLICT, "identity_conflict"),
                     ErrorCode::Internal => (StatusCode::INTERNAL_SERVER_ERROR, "internal"),
                     ErrorCode::ReadOnly => (StatusCode::LOCKED, "read_only"),
+                    // `result` turns it into Timeout; kept for a caller that builds one itself.
+                    ErrorCode::OutcomeUnknown => (StatusCode::GATEWAY_TIMEOUT, "unknown"),
                 };
                 (status, code.into(), e.message.clone(), Value::Object(extra))
             }
@@ -425,6 +427,8 @@ pub struct Stats {
     pub snapshots: u64,
     pub requests: u64,
     pub input_refused: u64,
+    /// Input or resizes of control streams dropped over the outbound budget (never queued).
+    pub input_dropped: u64,
     pub data_dropped: u64,
 }
 
@@ -554,6 +558,12 @@ impl Link {
             return OpResult::parse(op, &r).map(|p| p.to_value()).map_err(|e| LinkError::Remote(ErrorBody::new(ErrorCode::Internal, format!("the connector answered badly: {e}"))));
         }
         let e = res.error.unwrap_or_else(|| ErrorBody::new(ErrorCode::Internal, "no error body"));
+        // The op ran past its deadline on the connector and is still finishing there: the same
+        // unknown outcome as no reply in time (202 unknown for a start, an edit or a lease op;
+        // a start asks terminal.find first). Never stored as a failure (review S8).
+        if e.code == ErrorCode::OutcomeUnknown {
+            return Err(LinkError::Timeout);
+        }
         // A replay the connector already ran: its original success is the answer.
         if e.code == ErrorCode::Duplicate
             && let Some(orig) = &e.original
@@ -1345,7 +1355,9 @@ fn bind(st: &AppState, link: &Link) {
     if !reviewed {
         return;
     }
-    st.watch.set_connector_core(&link.core_id, &link.machine_id, link.enforced);
+    let p = link.policy();
+    forget_hidden_cache(st, &link.machine_id, &p);
+    st.watch.set_connector_core(&link.core_id, &link.machine_id, link.enforced, p.remote_access && p.capabilities.layout_edit);
     st.watch.set_online(&link.core_id, true);
     publish_workspace(&st.bus, &st.watch, &link.core_id);
 }
@@ -1621,6 +1633,12 @@ impl Actor {
                 let _ = db.execute("UPDATE devices SET capabilities = ?1 WHERE id = ?2", rusqlite::params![caps, self.link.device_id]);
                 drop(db);
                 publish_machine(&self.st, &self.link.machine_id);
+                // Layout edits on or off: the workspace is editable or read-only on the web.
+                if !self.held() && self.st.watch.set_layout_edit(&self.link.core_id, p.policy.remote_access && p.policy.capabilities.layout_edit) {
+                    publish_workspace(&self.st.bus, &self.st.watch, &self.link.core_id);
+                }
+                // View consent withdrawn: the Hub stops serving its copy of this layout.
+                forget_hidden_cache(&self.st, &self.link.machine_id, &p.policy);
             }
             ConnectorMsg::DeviceRotate(r) => match self.st.devices.rotate(&self.st.hub.id, &self.link.device_id, &r, db::now_ms()) {
                 Ok(()) => {
@@ -1853,6 +1871,11 @@ impl Actor {
         }
         self.cache_dirty = false;
         self.cache_written = Some(Instant::now());
+        // A desktop that does not share its layout (view off) leaves no copy here.
+        let p = self.link.policy();
+        if !(p.remote_access && p.capabilities.view) {
+            return;
+        }
         let Some(c) = self.st.watch.core(&self.link.core_id) else { return };
         if !c.layout_read || c.read_only_reason.is_some() {
             return;
@@ -1868,6 +1891,19 @@ impl Actor {
             tracing::warn!("workspace_cache: {e}");
         }
     }
+}
+
+/// A desktop that turned layout viewing (or remote access) off no longer shares its layout: its
+/// `workspace_cache` row is deleted, so the Hub never serves the last copy as "offline" (review
+/// S8). True when a row was deleted.
+pub(crate) fn forget_hidden_cache(st: &AppState, machine_id: &str, p: &Policy) -> bool {
+    if p.remote_access && p.capabilities.view {
+        return false;
+    }
+    st.db.lock().execute("DELETE FROM workspace_cache WHERE machine_id = ?1", rusqlite::params![machine_id]).map(|n| n > 0).unwrap_or_else(|e| {
+        tracing::warn!("workspace_cache: {e}");
+        false
+    })
 }
 
 // ---- background: notices, registry pushes, pairing expiry ------------------------------------------
@@ -1973,6 +2009,7 @@ pub fn sync_status(st: &AppState) -> Value {
             "streams": link.as_ref().map(|l| l.streams_open()),
             "requests": stats.requests,
             "input_refused": stats.input_refused,
+            "input_dropped": stats.input_dropped,
             "data_dropped": stats.data_dropped,
             "link_since_ms": link.as_ref().map(|l| l.since_ms),
         }));
@@ -2022,6 +2059,18 @@ pub(crate) mod tests {
         /// The link drops (what waits on it gets Lost).
         pub(crate) fn end_for_tests(&self) {
             self.end_all(LostReason::MachineOffline, "test");
+        }
+
+        /// The policy the connector reports (hello, policy.changed).
+        pub(crate) fn set_policy_for_tests(&self, p: Policy) {
+            *lock(&self.policy) = p;
+        }
+
+        /// The connector's `res` for request `id`, as the reader delivers it.
+        pub(crate) fn answer_for_tests(&self, res: OpResponse) {
+            if let Some((_, tx)) = lock(&self.pending).remove(&res.id) {
+                let _ = tx.send(Ok(res));
+            }
         }
     }
 
@@ -2376,6 +2425,9 @@ pub(crate) mod tests {
         assert!(matches!(Link::result("lease.take", res), Err(LinkError::Remote(b)) if b.code == ErrorCode::Duplicate));
         // A result outside the op's typed shape is refused.
         assert!(Link::result("lease.take", OpResponse::ok(1, json!({"epoch": 5, "x": 1}))).is_err());
+        // An op past its deadline on the connector is an unknown outcome, like no reply in time.
+        assert!(matches!(Link::result("terminal.start", OpResponse::err(1, ErrorCode::OutcomeUnknown, "x")), Err(LinkError::Timeout)));
+        assert!(matches!(Link::result("workspace.edit", OpResponse::err(1, ErrorCode::Internal, "x")), Err(LinkError::Remote(b)) if b.code == ErrorCode::Internal));
     }
 
     #[test]

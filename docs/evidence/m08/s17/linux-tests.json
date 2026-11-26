@@ -1,0 +1,12 @@
+{
+  "slice": "s17",
+  "label": "newly executed",
+  "what": "The Linux half of ci-connector's cargo steps, from the HEAD 250eae9 snapshot plus connector/tests/windows.rs (compiles to nothing on Linux), through scripts/heavy.sh (2 jobs, nice).",
+  "script": "<repo>/.tools/m08/s17/linux-build.sh",
+  "runs": [
+    {"command": "cargo test --locked --all-features", "dir": "protocol/rea-protocol", "start": "2026-11-27T01:59:47+05:30", "end": "2026-11-27T02:00:22+05:30", "rc": 0, "passed": 139, "failed": 0, "ignored": 1},
+    {"command": "cargo test --locked", "dir": "protocol/rea-protocol", "start": "2026-11-27T02:00:22+05:30", "end": "2026-11-27T02:00:38+05:30", "rc": 0, "passed": 123, "failed": 0, "ignored": 0},
+    {"command": "cargo test --locked", "dir": "connector", "start": "2026-11-27T02:00:38+05:30", "end": "2026-11-27T02:02:31+05:30", "rc": 0, "passed": 73, "failed": 0, "ignored": 4, "test_binaries": 12, "note": "tests/windows.rs ran with 0 tests on Linux, as designed"},
+    {"command": "cargo build --locked --release (connector, then gateway)", "start": "2026-11-27T02:02:31+05:30", "end": "2026-11-27T02:04:37+05:30", "rc": 101, "note": "No space left on device: the root filesystem was full (shared host). Rebuilt later, see release-builds in this folder."}
+  ]
+}

@@ -50,8 +50,14 @@ fn has_systemd() -> bool {
 /// Writes the autostart entry for this home and session.
 pub fn enable(home: &Home, session: &str) -> Result<Value> {
     let exe = std::env::current_exe().context("cannot find this program")?;
+    // Linux: resolved like /proc/self/exe. Windows: canonicalize would add `\\?\`, which neither a
+    // Run value nor the desktop's spelling of the home uses.
+    #[cfg(not(windows))]
     let exe = std::fs::canonicalize(&exe).unwrap_or(exe);
-    let app_home = std::fs::canonicalize(&home.app_home).unwrap_or_else(|_| home.app_home.clone());
+    // The home as this process names it (made absolute, not canonicalized): the daemon autostart
+    // starts then resolves the same entry name (the default home's plain name, or `-<tag>`),
+    // so revocation and `autostart status` from that daemon find this entry.
+    let app_home = std::path::absolute(&home.app_home).unwrap_or_else(|_| home.app_home.clone());
     enable_with(home, session, &exe, &app_home)
 }
 
@@ -64,7 +70,8 @@ fn enable_with(home: &Home, session: &str, exe: &Path, app_home: &Path) -> Resul
         std::fs::create_dir_all(dir.join("default.target.wants"))?;
         let unit = dir.join(format!("{name}.service"));
         let text = format!(
-            "# Written by herdr-rea-connector autostart enable (Keep remote access after sign-in).\n[Unit]\nDescription=Herdr REA connector\n\n[Service]\nType=simple\nExecStart={} run --home {} --session {}\nRestart=on-failure\nRestartSec=10\nRestartPreventExitStatus={}\nKillMode=process\n\n[Install]\nWantedBy=default.target\n",
+            "# Written by herdr-rea-connector autostart enable (Keep remote access after sign-in).\n[Unit]\nDescription=Herdr REA connector\n# Skipped, not restarted every 10 s, once the program is gone (package removed).\nConditionFileIsExecutable={}\n\n[Service]\nType=simple\nExecStart={} run --home {} --session {}\nRestart=on-failure\nRestartSec=10\nRestartPreventExitStatus={}\nKillMode=process\n\n[Install]\nWantedBy=default.target\n",
+            exe.to_string_lossy().replace('%', "%%"),
             systemd_quote(&exe.to_string_lossy()),
             systemd_quote(&app_home.to_string_lossy()),
             systemd_quote(session),

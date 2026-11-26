@@ -58,6 +58,9 @@ pub struct OwnedCore {
     pub control: ControlDoc,
     /// The desktop follows `rea.control` (connector cores; Hub-owned cores ignore it).
     pub enforced: bool,
+    /// The connector's policy refuses layout edits (capability `layout_edit` off, S8): the
+    /// workspace is shown read-only. Always false for Hub-owned cores.
+    pub layout_locked: bool,
 }
 
 #[derive(Default)]
@@ -150,7 +153,7 @@ impl Watch {
     }
 
     fn summary(core_id: &str, c: &OwnedCore) -> WorkspaceSummary {
-        WorkspaceSummary { core_id: core_id.to_owned(), version: c.layout_version, stale: !c.online || !c.layout_read, editable: c.online && c.layout_read && c.read_only_reason.is_none() }
+        WorkspaceSummary { core_id: core_id.to_owned(), version: c.layout_version, stale: !c.online || !c.layout_read, editable: c.online && c.layout_read && c.read_only_reason.is_none() && !c.layout_locked }
     }
 
     /// `workspaces` of the snapshot: machine_id → summary.
@@ -180,13 +183,27 @@ impl Watch {
     // ---- connector cores (S7) ---------------------------------------------------------------
 
     /// A connector link bound `core_id` to `machine_id` (the desktop's own core).
-    pub fn set_connector_core(&self, core_id: &str, machine_id: &str, enforced: bool) {
+    pub fn set_connector_core(&self, core_id: &str, machine_id: &str, enforced: bool, layout_edit: bool) {
         let mut s = self.lock();
         let c = s.cores.entry(core_id.to_owned()).or_default();
         c.machine_id = machine_id.to_owned();
         c.on = None;
         c.connector = true;
         c.enforced = enforced;
+        c.layout_locked = !layout_edit;
+    }
+
+    /// The connector's policy changed `layout_edit` (policy.changed). True when the workspace
+    /// summary changed.
+    pub fn set_layout_edit(&self, core_id: &str, layout_edit: bool) -> bool {
+        let mut s = self.lock();
+        match s.cores.get_mut(core_id).filter(|c| c.connector) {
+            Some(c) if c.layout_locked == layout_edit => {
+                c.layout_locked = !layout_edit;
+                true
+            }
+            _ => false,
+        }
     }
 
     /// Drops a connector core the Hub no longer routes (its machine was rebound to a new core).
@@ -973,7 +990,7 @@ mod tests {
     #[test]
     fn connector_terminals_are_capped() {
         let w = Watch::default();
-        w.set_connector_core(CORE, "mc_x", true);
+        w.set_connector_core(CORE, "mc_x", true, true);
         assert_eq!(w.upsert_terminal_capped(CORE, facts("t1", "a"), 2), Some(true));
         assert_eq!(w.upsert_terminal_capped(CORE, facts("t2", "b"), 2), Some(true));
         assert_eq!(w.upsert_terminal_capped(CORE, facts("t3", "c"), 2), None, "a new address over the cap");
@@ -998,5 +1015,20 @@ mod tests {
         assert!(!w.workspace(CORE).unwrap().1.editable);
         w.set_online(CORE, false);
         assert!(w.workspace(CORE).unwrap().1.stale);
+    }
+
+    /// S8: a desktop whose policy turns layout edits off is read-only on the web.
+    #[test]
+    fn a_connector_core_without_layout_edit_is_read_only() {
+        let w = Watch::default();
+        w.set_connector_core(CORE, "mc_x", true, false);
+        w.set_online(CORE, true);
+        assert!(w.set_layout(CORE, json!({"spaces": []}), 2, None, 1));
+        assert!(!w.workspace(CORE).unwrap().1.editable);
+        assert!(w.set_layout_edit(CORE, true), "turned on: the summary changed");
+        assert!(!w.set_layout_edit(CORE, true), "no change");
+        assert!(w.workspace(CORE).unwrap().1.editable);
+        assert!(w.set_layout_edit(CORE, false) && !w.workspace(CORE).unwrap().1.editable);
+        assert!(!w.set_layout_edit("ffffffffffffffffffffffffffffffff", true), "not a connector core");
     }
 }

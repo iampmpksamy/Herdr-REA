@@ -1,4 +1,4 @@
-//! Terminal streams at the connector (M08 slice S7, observe only): `stream.open` attaches as an
+//! Terminal streams at the connector (M08 slice S7; control streams: tests/control.rs): `stream.open` attaches as an
 //! observer with the crate's fixed params, output leaves only within the Hub's credit and the core
 //! channel is credited only for what the Hub's socket took, `stream.close` detaches, the core's
 //! end becomes `stream.closed`, and input from the Hub never reaches the core.
@@ -86,8 +86,9 @@ async fn observe_streams_flow_within_credit_and_detach_on_close() {
     .is_ok());
     assert_eq!(env.core.state.lock().unwrap().terminals["t2"]["state"], "live");
 
-    // A control request (with the capability) is answered observe in this build; the program's
-    // exit becomes stream.closed with its code.
+    // A control request (with the capability) for a terminal the desktop does not show is
+    // granted by the auto rule (S10; tests/control.rs has the lease cases); the program's exit
+    // becomes stream.closed with its code.
     env.core.add_terminal("t3", json!({}));
     let mut pol = LocalPolicy::default();
     pol.capabilities.control = true;
@@ -96,7 +97,7 @@ async fn observe_streams_flow_within_credit_and_detach_on_close() {
     conn.request(2, "stream.open", open_params(8, "t3", "control"), None, now()).await;
     let res = conn.res(2).await;
     assert!(res.ok, "{res:?}");
-    assert_eq!(res.result.unwrap()["mode"], "observe");
+    assert_eq!(res.result.unwrap()["mode"], "control");
     let ch3 = 101;
     env.core.stream(ch3, Stream::Closed(json!({"exit_code": 3})));
     let msgs = conn.until(5, |m| matches!(m, ConnectorMsg::StreamClosed(_))).await;

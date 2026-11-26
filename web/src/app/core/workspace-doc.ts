@@ -106,6 +106,29 @@ class Decoder {
     return { kind: 'unsupported', id, why: 'Unknown pane content', size: sz };
   }
 
+  floats(o: Record<string, unknown>, path: string, floating: PaneNode[]) {
+    if (!Array.isArray(o['floating'])) return;
+    o['floating'].forEach((f, i) => {
+      const fo = (f ?? {}) as Record<string, unknown>;
+      if (fo['hidden'] === true) return;
+      floating.push(this.content(fo['content'], this.id(fo['id'], `${path}/floating/${i}`), null, null, `${path}/floating/${i}`));
+    });
+  }
+
+  /** A tab's root. The desktop reads a tab without one as an empty tab and writes it back as
+   *  `{id:'', type:'row', children:[]}` (mirror.rs `empty_root`); the Hub accepts both as an
+   *  empty, editable tab (rea-protocol herdr_app.rs), and so does this decoder. */
+  root(r: unknown, path: string, floating: PaneNode[]): PaneNode {
+    const empty: PaneNode = { kind: 'split', id: '', axis: 'row', children: [], active: null, size: null };
+    if (r === undefined) return empty;
+    const o = r as Record<string, unknown>;
+    if (o && typeof o === 'object' && !Array.isArray(o) && o['id'] === '' && o['type'] === 'row' && Array.isArray(o['children']) && o['children'].length === 0) {
+      this.floats(o, path, floating);
+      return empty;
+    }
+    return this.node(r, path, 1, floating);
+  }
+
   node(n: unknown, path: string, depth: number, floating: PaneNode[]): PaneNode {
     if (depth > MAX_DEPTH) {
       this.fail(path, 'nested too deep');
@@ -122,13 +145,7 @@ class Decoder {
     this.seen.add(id);
     const sz = size(o['size']);
     if ('hidden' in o && typeof o['hidden'] !== 'boolean') this.fail(path, 'hidden is not true or false');
-    if (Array.isArray(o['floating'])) {
-      o['floating'].forEach((f, i) => {
-        const fo = (f ?? {}) as Record<string, unknown>;
-        if (fo['hidden'] === true) return;
-        floating.push(this.content(fo['content'], this.id(fo['id'], `${path}/floating/${i}`), null, null, `${path}/floating/${i}`));
-      });
-    }
+    this.floats(o, path, floating);
     if (!NODE_TYPES.has(type)) {
       this.fail(path, `unknown node type ${JSON.stringify(type).slice(0, 40)}`);
       return { kind: 'unsupported', id, why: 'Unsupported pane', size: sz };
@@ -182,7 +199,7 @@ export function decodeDoc(value: unknown): DecodedDoc {
           const to = t as Record<string, unknown>;
           const before = new Set(d.terminals);
           const floating: PaneNode[] = [];
-          const root = d.node(to['root'], `${path}/root`, 1, floating);
+          const root = d.root(to['root'], `${path}/root`, floating);
           const terminals = [...d.terminals].filter((a) => !before.has(a));
           tabs.push({ id: d.id(to['id'], path), name: str(to['name']), root, floating, terminals });
         });

@@ -1,0 +1,125 @@
+{
+ "slice": "S10",
+ "what": "re-run after the S10 review fixes (one heavy.sh job per block), label: newly executed",
+ "unit_and_clippy": {
+  "command": "RUSTUP_TOOLCHAIN=1.95.0 CARGO_INCREMENTAL=0 HEAVY_WAIT_LOCK=14400 scripts/heavy.sh 3600 bash <scratchpad>/s10/unit.sh (protocol: cargo test --all-features / clippy --all-features --all-targets -D warnings; connector and gateway: cargo test -j 2 / clippy --all-targets -j 2 -D warnings; then cargo build of gateway and connector)",
+  "first_attempt": {
+   "start": "2026-11-27T04:42:02+05:30",
+   "end": "2026-11-27T04:43:47+05:30",
+   "result": "connector clippy failed (nonminimal_bool in leases.rs set_control), fixed; everything else passed (protocol 144/0/1 ignored, connector 91/0/4 ignored, gateway 131/0)"
+  },
+  "final": [
+   {
+    "name": "protocol-test",
+    "label": "newly executed",
+    "exit_code": 0,
+    "start": "2026-11-27T04:43:56+05:30",
+    "end": "2026-11-27T04:43:58+05:30",
+    "passed": 144,
+    "failed": 0,
+    "ignored": 1
+   },
+   {
+    "name": "protocol-clippy",
+    "label": "newly executed",
+    "exit_code": 0,
+    "start": "2026-11-27T04:43:58+05:30",
+    "end": "2026-11-27T04:43:58+05:30"
+   },
+   {
+    "name": "connector-test",
+    "label": "newly executed",
+    "exit_code": 0,
+    "start": "2026-11-27T04:43:58+05:30",
+    "end": "2026-11-27T04:45:17+05:30",
+    "passed": 91,
+    "failed": 0,
+    "ignored": 4,
+    "new_tests": [
+     "leases::tests::a_disabled_view_holds_nothing",
+     "streams::tests::a_stale_or_twin_promotion_is_not_installed",
+     "control::control_off_refuses_input_at_once_and_the_clear_is_retried",
+     "control::a_second_controller_of_the_same_client_demotes_the_first"
+    ]
+   },
+   {
+    "name": "connector-clippy",
+    "label": "newly executed",
+    "exit_code": 0,
+    "start": "2026-11-27T04:45:17+05:30",
+    "end": "2026-11-27T04:45:24+05:30"
+   },
+   {
+    "name": "gateway-test",
+    "label": "newly executed",
+    "exit_code": 0,
+    "start": "2026-11-27T04:45:24+05:30",
+    "end": "2026-11-27T04:45:38+05:30",
+    "passed": 131,
+    "failed": 0,
+    "ignored": 0
+   },
+   {
+    "name": "gateway-clippy",
+    "label": "newly executed",
+    "exit_code": 0,
+    "start": "2026-11-27T04:45:38+05:30",
+    "end": "2026-11-27T04:45:38+05:30"
+   },
+   {
+    "name": "gateway-build",
+    "label": "newly executed",
+    "exit_code": 0
+   },
+   {
+    "name": "connector-build",
+    "label": "newly executed",
+    "exit_code": 0
+   }
+  ]
+ },
+ "s7_suites": [
+  {
+   "name": "m08-connector",
+   "label": "newly executed",
+   "command": "M08_SANDBOX_ROOT=<repo>/.tools/m08/s10 node gateway/tests/m08-connector.mjs 47833 <out>",
+   "start": "2026-11-27T04:46:17+05:30",
+   "end": "2026-11-27T04:47:38+05:30",
+   "exit_code": 0,
+   "passed": 54,
+   "failed": 0
+  },
+  {
+   "name": "m08-sync",
+   "label": "newly executed",
+   "command": "M08_SANDBOX_ROOT=<repo>/.tools/m08/s10 node gateway/tests/m08-sync.mjs 47837 <out>",
+   "start": "2026-11-27T04:47:38+05:30",
+   "end": "2026-11-27T04:48:41+05:30",
+   "exit_code": 0,
+   "passed": 47,
+   "failed": 0,
+   "note": "Hub-core take race 50 rounds: settle p50 52 ms, p95 55 ms, both wrote 50/50"
+  }
+ ],
+ "gui_e2e": {
+  "name": "s10-control-e2e",
+  "label": "newly executed",
+  "command": "M08_SANDBOX_ROOT=<repo>/.tools/m08/s10 node scripts/m08/s10-control-e2e.mjs 47931 174 <out>",
+  "start": "2026-11-27T04:48:41+05:30",
+  "end": "2026-11-27T04:50:47+05:30",
+  "exit_code": 0,
+  "passed": 20,
+  "failed": 0,
+  "file": "e2e-gui-review.json",
+  "settle_web_take_to_desktop_watching_ms": {
+   "p50": 177,
+   "p95": 208,
+   "max": 451
+  },
+  "desktop_take_to_web_demoted_ms_p95": 33,
+  "observer_saw_headless_size": false,
+  "not_verified": "desktop keystrokes reaching the PTY after a desktop take or an expiry (desktop_paste_on_screen false again under Xvfb)",
+  "host": "snapshot identical, person's core unchanged, teardown all exit 0, leftover processes 0; copied programs in <repo>/.tools/m08/s10/{app,bin} removed afterwards"
+ },
+ "not_rerun": "gateway_pairing.mjs, m08-pairing.mjs, M07 e2e.mjs, m08-migrate.mjs (no code they exercise changed)"
+}

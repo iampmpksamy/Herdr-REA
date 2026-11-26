@@ -1,0 +1,48 @@
+{
+ "slice": "S10",
+ "label": "newly executed",
+ "runs": [
+  {
+   "suite": "s10-control-e2e run 6",
+   "host_snapshot_identical": true,
+   "person_core_sockets_and_state_unchanged": true,
+   "leftover_processes": 0,
+   "teardown": [
+    {
+     "step": "connector stop",
+     "exit": 0
+    },
+    {
+     "step": "desktop stop",
+     "exit": 0
+    },
+    {
+     "step": "cutproxy close",
+     "exit": 0
+    },
+    {
+     "step": "hub stop",
+     "exit": 0
+    },
+    {
+     "step": "core stop",
+     "exit": 0
+    },
+    {
+     "step": "destroy",
+     "exit": 0
+    },
+    {
+     "step": "gui folder removed",
+     "exit": 0
+    }
+   ]
+  }
+ ],
+ "notes": [
+  "Only the vendored core 0.1.22 in sandbox devices ga/d and ga/hub (HC_SESSION rea-m08-ga-*), and s10 runs of the S7 suites; Xvfb :174; listeners on 127.0.0.1 only (Hub 47931, cutproxy and its control on ephemeral ports).",
+  "Run 2 was stopped by hand and torn down with m08-sandbox.sh (gui stop, connector stop, hub-stop, core-stop, destroy); pgrep afterwards found no process of the run.",
+  "Copied programs in .tools/m08/s10/{app,bin} removed at the end; .tools/gui/ga-d removed by the script (it held the throwaway file-store key).",
+  "Network: none beyond loopback; the desktop ran without HERDR_RELEASES_URL and with release-note media placeholders (as S8)."
+ ]
+}

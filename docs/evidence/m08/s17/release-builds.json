@@ -1,0 +1,34 @@
+{
+  "slice": "s17",
+  "label": "newly executed",
+  "what": "Release builds of the connector and the gateway (HEAD 250eae9 snapshot), used as inputs for the Linux packaging check and the two harness runs. Three attempts through scripts/heavy.sh; records from <repo>/.tools/m08/s17 (lb-summary.txt, rb-summary.txt) and <repo>/.tools/m08/heavy.log.",
+  "attempts": [
+    {
+      "attempt": 1,
+      "command": "cargo build --locked --release (connector, then gateway), last step of linux-build.sh",
+      "start": "2026-11-27T02:02:31+05:30",
+      "end": "2026-11-27T02:04:37+05:30",
+      "rc": {"connector": 101, "gateway": 101},
+      "note": "No space left on device: the shared root filesystem was full. Also recorded in linux-tests.json."
+    },
+    {
+      "attempt": 2,
+      "command": "heavy.sh ... bash .tools/m08/s17/rel-build.sh (connector, then gateway release builds)",
+      "start": "2026-11-27T02:10:51+05:30",
+      "end": null,
+      "rc": null,
+      "note": "Killed from outside: heavy.log has a start line and no end or WATCHDOG line, and the heavy lock was taken by another agent's job at 02:14:57+05:30, so the job had ended by then. Cause unknown; no rb-summary entry was written."
+    },
+    {
+      "attempt": 3,
+      "command": "heavy.sh ... bash .tools/m08/s17/rel-build.sh",
+      "heavy_start": "2026-11-27T02:37:43+05:30",
+      "heavy_end": "2026-11-27T02:41:00+05:30",
+      "builds": [
+        {"crate": "connector", "start": "2026-11-27T02:37:43+05:30", "end": "2026-11-27T02:38:31+05:30", "rc": 0, "bytes": 13136176, "sha256": "e8d163bdbaec77cec0dd7ed7108e65a07e472e49047923c2ed4d932ce0a0ca80"},
+        {"crate": "gateway", "start": "2026-11-27T02:38:31+05:30", "end": "2026-11-27T02:41:00+05:30", "rc": 0, "bytes": 13307008, "sha256": "5cbd02b0a39f0e0c23701be35483df84e3f0387311fa8088ee385ba94a06a00f"}
+      ],
+      "note": "The connector binary (13136176 bytes) is the one packaging-linux.json 'inputs.connector' names; both binaries are the --connector-bin / --hub-bin of harness-linux-sandbox.json, harness-linux-self.json and the review re-runs (review-checks.json)."
+    }
+  ]
+}

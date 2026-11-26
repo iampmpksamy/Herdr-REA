@@ -1,0 +1,84 @@
+{
+ "slice": "S8",
+ "what": "unit tests and clippy -D warnings of the three crates on the S8 tree (second run, after fixing one gateway compile error and one connector test fixture found by the first run at 01:55-01:56)",
+ "runs": [
+  {
+   "name": "protocol-test",
+   "label": "newly executed",
+   "command": "RUSTUP_TOOLCHAIN=1.95.0 HEAVY_WAIT_LOCK=14400 scripts/heavy.sh 3600 <scratchpad>/s8/unit.sh (cd protocol/rea-protocol && cargo test --all-features -j 2)",
+   "start": "2026-11-27T01:57:55+05:30",
+   "end": "2026-11-27T01:57:57+05:30",
+   "exit_code": 0,
+   "passed": 144,
+   "failed": 0,
+   "ignored": 1
+  },
+  {
+   "name": "protocol-clippy",
+   "label": "newly executed",
+   "command": "RUSTUP_TOOLCHAIN=1.95.0 HEAVY_WAIT_LOCK=14400 scripts/heavy.sh 3600 <scratchpad>/s8/unit.sh (cd protocol/rea-protocol && cargo clippy --all-features --all-targets -j 2 -- -D warnings)",
+   "start": "2026-11-27T01:57:57+05:30",
+   "end": "2026-11-27T01:57:58+05:30",
+   "exit_code": 0,
+   "warnings": 0,
+   "errors": 0
+  },
+  {
+   "name": "connector-test",
+   "label": "newly executed",
+   "command": "RUSTUP_TOOLCHAIN=1.95.0 HEAVY_WAIT_LOCK=14400 scripts/heavy.sh 3600 <scratchpad>/s8/unit.sh (cd connector && cargo test -j 2)",
+   "start": "2026-11-27T01:57:58+05:30",
+   "end": "2026-11-27T01:58:45+05:30",
+   "exit_code": 0,
+   "passed": 78,
+   "failed": 0,
+   "ignored": 4
+  },
+  {
+   "name": "connector-clippy",
+   "label": "newly executed",
+   "command": "RUSTUP_TOOLCHAIN=1.95.0 HEAVY_WAIT_LOCK=14400 scripts/heavy.sh 3600 <scratchpad>/s8/unit.sh (cd connector && cargo clippy --all-targets -j 2 -- -D warnings)",
+   "start": "2026-11-27T01:58:45+05:30",
+   "end": "2026-11-27T01:58:50+05:30",
+   "exit_code": 0,
+   "warnings": 0,
+   "errors": 0
+  },
+  {
+   "name": "gateway-test",
+   "label": "newly executed",
+   "command": "RUSTUP_TOOLCHAIN=1.95.0 HEAVY_WAIT_LOCK=14400 scripts/heavy.sh 3600 <scratchpad>/s8/unit.sh (cd gateway && cargo test -j 2)",
+   "start": "2026-11-27T01:58:50+05:30",
+   "end": "2026-11-27T01:59:14+05:30",
+   "exit_code": 0,
+   "passed": 127,
+   "failed": 0,
+   "ignored": 0
+  },
+  {
+   "name": "gateway-clippy",
+   "label": "newly executed",
+   "command": "RUSTUP_TOOLCHAIN=1.95.0 HEAVY_WAIT_LOCK=14400 scripts/heavy.sh 3600 <scratchpad>/s8/unit.sh (cd gateway && cargo clippy --all-targets -j 2 -- -D warnings)",
+   "start": "2026-11-27T01:59:14+05:30",
+   "end": "2026-11-27T01:59:18+05:30",
+   "exit_code": 0,
+   "warnings": 0,
+   "errors": 0
+  }
+ ],
+ "new_tests": [
+  "protocol herdr_app::tests::tab_roots_follow_the_desktop",
+  "protocol herdr_app::tests::floating_terminals_are_not_placed",
+  "protocol tests/edits.rs a_space_or_tab_closed_as_a_side_effect_closes_with_detach",
+  "protocol tests/edits.rs terminals_in_floats_and_unknown_fields_leave_with_their_tab_and_are_not_placed",
+  "protocol tests/edits.rs tabs_without_a_root_are_empty_tabs",
+  "connector cli::tests::probe_of_the_paired_hub_uses_its_ca_file",
+  "connector tls::tests::handshake_failures_carry_their_code",
+  "connector tests/workspace.rs (3 tests)",
+  "gateway corewatch a_connector_core_without_layout_edit_is_read_only"
+ ],
+ "first_run_failures": [
+  "gateway: E0599 self.held() is a bool (fixed)",
+  "connector: probe_of_the_paired_hub_uses_its_ca_file used an empty hub_pubkey, which DeviceFile::load refuses (test fixed)"
+ ]
+}

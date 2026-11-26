@@ -34,8 +34,8 @@ use axum::extract::{ConnectInfo, Path, State};
 use axum::http::{HeaderMap, HeaderValue, StatusCode, header};
 use axum::response::{IntoResponse, Response};
 use axum::Json;
-use rea_protocol::edits::{self, EditErrorCode, EditFailure, Outcome, Place};
-use rea_protocol::wire_sync::{TerminalStartRequest, WorkspaceOpsRequest, WorkspaceOpsResult, WorkspaceResponse, WorkspaceSource, workspace_etag};
+use rea_protocol::edits::{self, EditErrorCode, EditFailure, Place};
+use rea_protocol::wire_sync::{TerminalStartRequest, WorkspaceOpsRequest, WorkspaceOpsResult, WorkspaceResponse, WorkspaceSource};
 use rea_protocol::{HERDR_APP_DOC, StoreError, herdr_app, ids, labels, limits};
 use rusqlite::{OptionalExtension, params};
 use serde_json::{Value, json};
@@ -187,8 +187,9 @@ fn folder_allowed(st: &AppState, ep: &LocalEndpoint, folder: &str) -> bool {
 // ---- GET workspace ------------------------------------------------------------------------------
 
 /// `GET /api/v2/machines/{id}/workspace`: the live document of a Hub-owned machine (ETag
-/// `"<core_id>:<version>"`, `If-None-Match` gives 304), or its last cached copy (read-only,
-/// stale) when it is not reachable.
+/// `"<core_id>:<version>"`, plus the source and read-only reason when it is not live and
+/// editable; `If-None-Match` gives 304), or its last cached copy (read-only, stale) when it is
+/// not reachable.
 pub async fn get_workspace(State(st): State<AppState>, headers: HeaderMap, Path(id): Path<String>) -> Response {
     let s = match owner(&st, &headers) {
         Ok(s) => s,
@@ -202,7 +203,10 @@ pub async fn get_workspace(State(st): State<AppState>, headers: HeaderMap, Path(
             });
             match got {
                 Ok(d) => {
-                    let reason = herdr_app::validate(&d.value).err().map(|e| e.code().to_owned());
+                    // A document this build cannot fully validate is read-only; so is a desktop
+                    // whose policy turns layout edits off (contract client_sync_api).
+                    let p = link.policy();
+                    let reason = herdr_app::validate(&d.value).err().map(|e| e.code().to_owned()).or_else(|| (!(p.remote_access && p.capabilities.layout_edit)).then(|| "capability_disabled".to_owned()));
                     WorkspaceResponse {
                         machine_id: link.machine_id.clone(),
                         core_id: link.core_id.clone(),
@@ -216,7 +220,10 @@ pub async fn get_workspace(State(st): State<AppState>, headers: HeaderMap, Path(
                         fetched_ms: db::now_ms(),
                     }
                 }
-                Err(e) => match cached(&st, &id) {
+                // Only a machine that cannot be reached is served from the cache. A desktop that
+                // refused (`capability_disabled`: view consent turned off there) is answered as
+                // it said, never with the copy it no longer shares (review S8).
+                Err(e) => match cache_fallback(&e).then(|| cached(&st, &id)).flatten() {
                     Some(c) => c,
                     None => {
                         let (status, body) = e.body();
@@ -252,13 +259,23 @@ pub async fn get_workspace(State(st): State<AppState>, headers: HeaderMap, Path(
             None => return route_err(e),
         },
     };
-    let etag = workspace_etag(&resp.core_id, resp.version);
+    let etag = resp.etag();
     let matches = headers.get(header::IF_NONE_MATCH).and_then(|v| v.to_str().ok()).is_some_and(|v| v.split(',').any(|t| t.trim() == etag || t.trim() == "*"));
     let mut r = if matches { StatusCode::NOT_MODIFIED.into_response() } else { Json(&resp).into_response() };
     if let Ok(v) = HeaderValue::from_str(&etag) {
         r.headers_mut().insert(header::ETAG, v);
     }
     r
+}
+
+/// The link errors a cached copy may stand in for: the desktop is not reachable or its core is
+/// not, not one that answered with a refusal.
+fn cache_fallback(e: &LinkError) -> bool {
+    match e {
+        LinkError::Offline(_) | LinkError::Lost | LinkError::Timeout => true,
+        LinkError::Remote(b) => b.code == rea_protocol::wire_connector::ErrorCode::CoreUnavailable,
+        LinkError::Busy | LinkError::Held(_) => false,
+    }
 }
 
 fn cached(st: &AppState, machine_id: &str) -> Option<WorkspaceResponse> {
@@ -509,18 +526,22 @@ pub async fn start_terminal(State(st): State<AppState>, ConnectInfo(peer): Conne
     let (mut placed, mut space_id, mut tab_id) = (false, Value::Null, Value::Null);
     if !matches!(req.place, Place::Unplaced {}) {
         let mut store = ep.doc(HERDR_APP_DOC);
-        match edits::place_with_retries(&mut store, &req.place, &address).await {
-            Ok((_, outcome)) => placed = outcome == Outcome::Applied || outcome == Outcome::Noop,
-            Err(e) => tracing::warn!("terminal.start {}: placement failed: {e}", req.op_id),
-        }
-        let target = match ep.core.doc_get(HERDR_APP_DOC, ep.on.as_deref()).await {
-            Ok((doc, _)) => herdr_app::locate_terminal(&doc, &address).map(|l| (l.space_id, l.tab_id)).or_else(|| req.place.target(&doc)),
-            Err(_) => None,
+        let wrote = match edits::place_with_retries(&mut store, &req.place, &address).await {
+            Ok(_) => true,
+            Err(e) => {
+                tracing::warn!("terminal.start {}: placement failed: {e}", req.op_id);
+                false
+            }
         };
-        if let Some((s, t)) = target {
+        // Labelled only where the fresh document holds it: a failed placement (its space was
+        // removed meanwhile, its ids taken) leaves only the rea.* labels, so no desktop adopts
+        // the terminal into a space that does not exist (review S8).
+        let doc = if wrote { ep.core.doc_get(HERDR_APP_DOC, ep.on.as_deref()).await.ok().map(|(d, _)| d) } else { None };
+        if let Some((s, t)) = placement_target(wrote, doc.as_ref(), &address) {
             if let Err(e) = ep.core.label(&ep.target(&address), &labels::place(&s, &t)).await {
                 tracing::warn!("terminal.start {}: placement labels: {e:#}", req.op_id);
             }
+            placed = true;
             space_id = json!(s);
             tab_id = json!(t);
         }
@@ -528,6 +549,16 @@ pub async fn start_terminal(State(st): State<AppState>, ConnectInfo(peer): Conne
     let _ = db::audit(&st.db.lock(), &Audit { event: "terminal_started", detail: &format!("{} {}/{address}", req.op_id, ep.core_id), actor: "owner", machine_id: Some(&ep.machine_id), ip: &ip });
     let body = json!({"ref": format!("{}/{address}", ep.core_id), "pid": pid, "created_ms": created_ms, "placed": placed, "space_id": space_id, "tab_id": tab_id});
     finish(&st, &req.op_id, StatusCode::OK, body)
+}
+
+/// Where a just-started terminal is placed, for its `herdr.space`/`herdr.tab` labels and the
+/// answer: only after a successful placement write, and only where the fresh document holds it
+/// in a pane (never the requested place read from the request).
+fn placement_target(wrote: bool, doc: Option<&Value>, address: &str) -> Option<(String, String)> {
+    if !wrote {
+        return None;
+    }
+    herdr_app::locate_terminal(doc?, address).map(|l| (l.space_id, l.tab_id))
 }
 
 // ---- connector machines (S7) ------------------------------------------------------------------
@@ -790,5 +821,198 @@ mod tests {
         let logged: i64 = st.db.lock().query_row("SELECT COUNT(*) FROM op_log", [], |r| r.get(0)).unwrap();
         assert_eq!(logged, 0);
         let _ = std::fs::remove_dir_all(dir);
+    }
+
+    /// Review S8: a placement that fails (its space removed meanwhile) labels nothing; a
+    /// terminal is labelled only where the fresh document holds it.
+    #[test]
+    fn a_started_terminal_is_labelled_only_where_the_document_holds_it() {
+        let (sp, tb, p) = (format!("sp{}", "1".repeat(32)), format!("tb{}", "2".repeat(32)), format!("p{}", "3".repeat(32)));
+        let doc = json!({"spaces": [{"id": sp, "name": "a", "folder": "", "tabs": [{"id": tb, "name": "", "root": {"id": tb, "type": "row", "children": [{"id": p, "type": "block", "content": {"terminal": "t1"}}]}}]}]});
+        assert_eq!(placement_target(true, Some(&doc), "t1"), Some((sp.clone(), tb.clone())));
+        // A new_tab into a space that is gone: the write fails, so no labels, whatever it asked.
+        let missing = Place::NewTab { space_id: format!("sp{}", "9".repeat(32)), tab_id: format!("tb{}", "8".repeat(32)), tab_name: String::new(), pane_id: format!("p{}", "7".repeat(32)) };
+        let mut d = doc.clone();
+        assert!(edits::apply_place(&mut d, &missing, "t2").is_err());
+        assert!(missing.target(&doc).is_some(), "the requested place names a space; it is never used for labels");
+        assert_eq!(placement_target(false, Some(&doc), "t2"), None);
+        // Written, but the terminal is not in the fresh document (removed meanwhile), or the
+        // document could not be read: no labels.
+        assert_eq!(placement_target(true, Some(&doc), "t2"), None);
+        assert_eq!(placement_target(true, None, "t1"), None);
+    }
+
+    /// A reviewed connector machine with a registered test link (no socket): the owner's
+    /// headers, the machine id, the link and what it sends to the connector.
+    struct Desk {
+        st: AppState,
+        dir: std::path::PathBuf,
+        h: Vec<(&'static str, String)>,
+        mid: String,
+        core: String,
+        link: std::sync::Arc<Link>,
+        out: tokio::sync::mpsc::Receiver<crate::link::Out>,
+        _cmd: tokio::sync::mpsc::UnboundedReceiver<crate::link::Cmd>,
+    }
+
+    fn desk(name: &str) -> Desk {
+        let dir = crate::db::tests::temp(name);
+        let st = crate::State::for_tests(&dir, true);
+        let (cookie, csrf, _) = owner(&st);
+        let (key, _) = rea_protocol::auth::KeyPair::generate();
+        let dev = ids::encode_id(ids::IdKind::Device, [1; 16]);
+        crate::devices::tests::insert_device(&st.db.lock(), &dev, &key, db::now_ms());
+        let mid = crate::devices::machine_of(&st.db.lock(), &dev).unwrap().unwrap();
+        let core = crate::machines::get(&st.db.lock(), &mid).unwrap().unwrap().core_id.unwrap();
+        st.db.lock().execute("UPDATE machines SET reviewed = 1, state = 'online' WHERE id = ?1", params![mid]).unwrap();
+        let (link, out, cmd) = crate::link::tests::test_link(&dev, &mid, &core, 64, None);
+        st.links.register_for_tests(link.clone());
+        let h = vec![("origin", "http://127.0.0.1:8787".to_owned()), ("cookie", cookie), ("x-csrf-token", csrf), ("content-type", "application/json".to_owned())];
+        Desk { st, dir, h, mid, core, link, out, _cmd: cmd }
+    }
+
+    impl Desk {
+        /// The next request the Hub sent to the connector.
+        async fn next(&mut self) -> rea_protocol::wire_connector::Request {
+            loop {
+                let o = tokio::time::timeout(Duration::from_secs(5), self.out.recv()).await.expect("a request went out").expect("open");
+                if let crate::link::Out::Text(t) = o
+                    && let Ok(rea_protocol::wire_connector::HubMsg::Req(r)) = serde_json::from_str(&t)
+                {
+                    return r;
+                }
+            }
+        }
+
+        fn nothing_sent(&mut self) -> bool {
+            self.out.try_recv().is_err()
+        }
+
+        /// Sends a request through the router in its own task: (status, ETag, body).
+        fn send(&self, method: &'static str, path: String, extra: Vec<(&'static str, String)>, body: Option<Value>) -> tokio::task::JoinHandle<(StatusCode, Option<String>, Value)> {
+            let st = self.st.clone();
+            let mut h = self.h.clone();
+            h.extend(extra);
+            tokio::spawn(async move {
+                use tower::ServiceExt;
+                let mut req = axum::http::Request::builder().method(method).uri(path);
+                for (k, v) in &h {
+                    req = req.header(*k, v.as_str());
+                }
+                let mut req = req.body(body.map(|b| Body::from(b.to_string())).unwrap_or_else(Body::empty)).unwrap();
+                req.extensions_mut().insert(ConnectInfo(SocketAddr::from(([127, 0, 0, 1], 40000))));
+                let res = crate::app(st).oneshot(req).await.unwrap();
+                let status = res.status();
+                let etag = res.headers().get(header::ETAG).and_then(|v| v.to_str().ok()).map(str::to_owned);
+                let bytes = axum::body::to_bytes(res.into_body(), 1 << 20).await.unwrap();
+                (status, etag, serde_json::from_slice(&bytes).unwrap_or(Value::Null))
+            })
+        }
+    }
+
+    fn answer_err(link: &Link, id: u64, code: rea_protocol::wire_connector::ErrorCode) {
+        link.answer_for_tests(rea_protocol::wire_connector::Response::err(id, code, "test"));
+    }
+
+    /// Review S8: the connector answers an op that ran past its deadline with `outcome_unknown`
+    /// (it still finishes there). A start then asks `terminal.find` once and answers
+    /// `202 {status:'unknown'}`, an edit answers 202 too; neither ever stores a failure a person
+    /// would repeat (a second terminal), and a repeat of the op_id gets the stored 202.
+    #[tokio::test]
+    async fn a_connector_deadline_is_an_unknown_outcome_never_a_stored_failure() {
+        use rea_protocol::wire_connector::{ErrorCode, Response as Res};
+        let mut d = desk("ws-deadline");
+        let path = format!("/api/v2/machines/{}/terminals", d.mid);
+        let op = ids::new_id(ids::IdKind::Op);
+        let body = json!({"op_id": op, "issued_at": db::now_ms(), "client_id": ids::new_id(ids::IdKind::Client), "kind": "shell", "cols": 80, "rows": 24, "place": {"none": {}}});
+        let call = d.send("POST", path.clone(), vec![], Some(body.clone()));
+        let r = d.next().await;
+        assert_eq!((r.op.as_str(), r.op_id.as_deref()), ("terminal.start", Some(op.as_str())));
+        answer_err(&d.link, r.id, ErrorCode::OutcomeUnknown);
+        let f = d.next().await;
+        assert_eq!((f.op.as_str(), f.params["op_id"].as_str()), ("terminal.find", Some(op.as_str())), "the start is looked up once by its rea.op label");
+        d.link.answer_for_tests(Res::ok(f.id, json!({"terminal": null})));
+        let (status, _, v) = call.await.unwrap();
+        assert_eq!((status, v["status"].as_str(), v["op_id"].as_str()), (StatusCode::ACCEPTED, Some("unknown"), Some(op.as_str())), "{v}");
+        let (status, _, v) = d.send("POST", path.clone(), vec![], Some(body)).await.unwrap();
+        assert_eq!((status, v["status"].as_str()), (StatusCode::ACCEPTED, Some("unknown")), "the stored answer: {v}");
+        assert!(d.nothing_sent(), "a repeat never starts again");
+        // Found by its label: the start's answer, 200.
+        let op2 = ids::new_id(ids::IdKind::Op);
+        let call = d.send("POST", path, vec![], Some(json!({"op_id": op2, "issued_at": db::now_ms(), "client_id": ids::new_id(ids::IdKind::Client), "kind": "shell", "cols": 80, "rows": 24, "place": {"none": {}}})));
+        let r = d.next().await;
+        answer_err(&d.link, r.id, ErrorCode::OutcomeUnknown);
+        let f = d.next().await;
+        d.link.answer_for_tests(Res::ok(f.id, json!({"terminal": {"address": "t7", "pid": 42, "created_ms": 5, "placed": false, "space_id": null, "tab_id": null}})));
+        let (status, _, v) = call.await.unwrap();
+        assert_eq!((status, v["ref"].as_str()), (StatusCode::OK, Some(format!("{}/t7", d.core).as_str())), "{v}");
+        // An edit past its deadline: 202 unknown, stored as such (never 500).
+        let op3 = ids::new_id(ids::IdKind::Op);
+        let path = format!("/api/v2/machines/{}/workspace/ops", d.mid);
+        let edit = json!({"op_id": op3, "issued_at": db::now_ms(), "base_version": null, "edits": [{"op": "tab.rename", "tab_id": format!("tb{}", "2".repeat(32)), "name": "x"}]});
+        let call = d.send("POST", path, vec![], Some(edit));
+        let r = d.next().await;
+        assert_eq!(r.op, "workspace.edit");
+        answer_err(&d.link, r.id, ErrorCode::OutcomeUnknown);
+        let (status, _, v) = call.await.unwrap();
+        assert_eq!((status, v["status"].as_str()), (StatusCode::ACCEPTED, Some("unknown")), "{v}");
+        let stored: String = d.st.db.lock().query_row("SELECT status FROM op_log WHERE op_id = ?1", params![op3], |r| r.get(0)).unwrap();
+        assert_eq!(stored, "202");
+        let _ = std::fs::remove_dir_all(&d.dir);
+    }
+
+    /// Review S8: the read-only state is part of the ETag. After the desktop turns layout edits
+    /// off (same version), a GET with the editable answer's ETag gets 200 editable:false, not
+    /// 304. A desktop that refuses the read (view off there) is answered 403, never with the
+    /// Hub's cached copy; a desktop whose core is down is answered from the cache.
+    #[tokio::test]
+    async fn read_only_states_change_the_etag_and_a_refusal_is_not_served_from_the_cache() {
+        use rea_protocol::wire_connector::{ErrorCode, Response as Res};
+        let mut d = desk("ws-etag");
+        let path = format!("/api/v2/machines/{}/workspace", d.mid);
+        let doc = json!({"spaces": []});
+        let get = |d: &Desk, etag: Option<&str>| d.send("GET", path.clone(), etag.map(|e| vec![("if-none-match", e.to_owned())]).unwrap_or_default(), None);
+        let call = get(&d, None);
+        let r = d.next().await;
+        assert_eq!(r.op, "workspace.get");
+        d.link.answer_for_tests(Res::ok(r.id, json!({"version": 3, "value": doc})));
+        let (status, live, v) = call.await.unwrap();
+        assert_eq!((status, v["editable"].as_bool(), live.as_deref()), (StatusCode::OK, Some(true), Some(format!("\"{}:3\"", d.core).as_str())), "{v}");
+        // Same version, policy.changed layout_edit:false.
+        let mut p = d.link.policy();
+        p.capabilities.layout_edit = false;
+        d.link.set_policy_for_tests(p.clone());
+        let call = get(&d, live.as_deref());
+        let r = d.next().await;
+        d.link.answer_for_tests(Res::ok(r.id, json!({"version": 3, "value": doc})));
+        let (status, ro, v) = call.await.unwrap();
+        assert_eq!((status, v["editable"].as_bool(), v["read_only_reason"].as_str()), (StatusCode::OK, Some(false), Some("capability_disabled")), "{v}");
+        assert_ne!(ro, live);
+        let call = get(&d, ro.as_deref());
+        let r = d.next().await;
+        d.link.answer_for_tests(Res::ok(r.id, json!({"version": 3, "value": doc})));
+        assert_eq!(call.await.unwrap().0, StatusCode::NOT_MODIFIED, "the read-only answer's own tag still matches");
+        // A cached copy exists. The desktop refuses (view off there): 403, not the copy.
+        d.st.db.lock().execute("INSERT INTO workspace_cache (machine_id, core_id, version, value, sha256, fetched) VALUES (?1, ?2, 2, '{\"spaces\":[]}', 'x', 1)", params![d.mid, d.core]).unwrap();
+        let call = get(&d, None);
+        let r = d.next().await;
+        answer_err(&d.link, r.id, ErrorCode::CapabilityDisabled);
+        let (status, _, v) = call.await.unwrap();
+        assert_eq!((status, v["error"]["code"].as_str()), (StatusCode::FORBIDDEN, Some("capability_disabled")), "{v}");
+        // Its core is down: the cached copy, read-only, with its own tag.
+        let call = get(&d, live.as_deref());
+        let r = d.next().await;
+        answer_err(&d.link, r.id, ErrorCode::CoreUnavailable);
+        let (status, tag, v) = call.await.unwrap();
+        assert_eq!((status, v["source"].as_str(), v["editable"].as_bool(), v["version"].as_u64()), (StatusCode::OK, Some("cache"), Some(false), Some(2)), "{v}");
+        assert_eq!(tag, Some(format!("\"{}:2:cache:machine_offline\"", d.core)));
+        // View consent withdrawn: the copy is deleted.
+        p.capabilities.view = false;
+        assert!(crate::link::forget_hidden_cache(&d.st, &d.mid, &p));
+        let n: i64 = d.st.db.lock().query_row("SELECT COUNT(*) FROM workspace_cache", [], |r| r.get(0)).unwrap();
+        assert_eq!(n, 0);
+        p.capabilities.view = true;
+        assert!(!crate::link::forget_hidden_cache(&d.st, &d.mid, &p), "nothing to forget while it is shared");
+        let _ = std::fs::remove_dir_all(&d.dir);
     }
 }

@@ -144,13 +144,14 @@ async fn the_hub_certificate_is_verified_with_the_ca_file_and_refused_without_it
     assert_eq!(*handshakes.lock().unwrap(), 2);
 
     // The platform verifier (OS roots) does not know the sandbox CA: refused, no request sent.
+    // Code `tls` (open item 13: the Ecosystem page names the CA file).
     let e = pairing::probe(&format!("https://127.0.0.1:{port}"), None, false).await.unwrap_err();
-    assert_eq!(code(&e), "unreachable");
-    assert!(format!("{e:#}").contains("TLS"), "{e:#}");
+    assert_eq!(code(&e), "tls");
+    assert!(format!("{e:#}").contains("TLS") && format!("{e:#}").contains("certificate"), "{e:#}");
     // Another CA bundle: refused too.
     if let Some(other) = other_ca() {
         let e = pairing::probe(&format!("https://127.0.0.1:{port}"), Some(&other), false).await.unwrap_err();
-        assert_eq!(code(&e), "unreachable", "{e:#}");
+        assert_eq!(code(&e), "tls", "{e:#}");
     }
     // The name must match the certificate: a name outside its SANs is refused by the same client
     // configuration (reached on 127.0.0.1, presented as hub.example).
@@ -161,8 +162,8 @@ async fn the_hub_certificate_is_verified_with_the_ca_file_and_refused_without_it
     let e = e.to_string();
     assert!(e.contains("not valid for name") || e.contains("NotValidForName"), "{e}");
     assert_eq!(*handshakes.lock().unwrap(), 2, "no refused handshake completed");
-    // A missing or empty CA file is refused before any connection.
-    assert_eq!(code(&pairing::probe(&format!("https://127.0.0.1:{port}"), Some(Path::new("/nonexistent/ca.pem")), false).await.unwrap_err()), "error");
+    // A missing CA file is refused before any connection, with code `tls` (open item 13).
+    assert_eq!(code(&pairing::probe(&format!("https://127.0.0.1:{port}"), Some(Path::new("/nonexistent/ca.pem")), false).await.unwrap_err()), "tls");
 
     // The link dials WSS through the same verified TLS.
     let (wport, seen) = wss_hub(&ca).await;
@@ -175,8 +176,8 @@ async fn the_hub_certificate_is_verified_with_the_ca_file_and_refused_without_it
     assert!(h.iter().all(|(k, _)| !k.eq_ignore_ascii_case("origin") && !k.eq_ignore_ascii_case("cookie")));
     drop(ws);
     match link::dial(&settings(tls::client_config(None).unwrap())).await {
-        Err(Ended::Unreachable(m)) => assert!(m.contains("TLS"), "{m}"),
+        Err(Ended::Tls { code, message }) => assert!(code == "tls" && message.contains("TLS"), "{code} {message}"),
         other => panic!("the platform verifier accepted the sandbox CA: {:?}", other.map(|_| ())),
     }
-    println!("S6-EVIDENCE {}", json!({"tls_ca_file_verified": true, "by_ip_and_name": true, "platform_verifier_refused": true, "other_bundle_refused": other_ca().is_some(), "san_mismatch_refused": true, "wss_dial_verified": true}));
+    println!("S6-EVIDENCE {}", json!({"tls_ca_file_verified": true, "by_ip_and_name": true, "platform_verifier_refused": true, "other_bundle_refused": other_ca().is_some(), "san_mismatch_refused": true, "wss_dial_verified": true, "codes": {"refused_certificate": "tls", "missing_ca_file": "tls"}}));
 }

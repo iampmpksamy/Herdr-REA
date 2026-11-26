@@ -291,6 +291,7 @@ mod tests {
         }
     }
 
+    #[cfg(unix)]
     #[test]
     fn browse_refuses_symlinked_folders_out_of_the_root() {
         // Runs the BROWSE script itself with sh, as machine.exec does.

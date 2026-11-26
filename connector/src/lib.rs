@@ -11,6 +11,7 @@
 //! - [`link`]: one authenticated session (mutual auth, hello, snapshot, events, ops, kill switch,
 //!   rotation, graceful shutdown);
 //! - [`ops`], [`workspace`], [`snapshot`], [`events`], [`streams`]: what a session does;
+//! - [`leases`]: the controller-lease arbiter of the local core (grants, takes, releases, expiry);
 //! - [`core_link`]: the local core and the gate on every core call;
 //! - [`pairing`], [`http`], [`tls`]: the REST calls over verified TLS;
 //! - [`keystore`], [`state`], [`policy`], [`status`], [`audit`], [`log`], [`paths`],
@@ -29,6 +30,7 @@ pub mod daemon;
 pub mod events;
 pub mod http;
 pub mod keystore;
+pub mod leases;
 pub mod link;
 pub mod ops;
 pub mod pairing;

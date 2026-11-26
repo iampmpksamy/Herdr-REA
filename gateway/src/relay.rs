@@ -8,9 +8,9 @@
 //! resumes its current epoch); `take` first takes the lease (`lease.take`, an interactive op
 //! with its own op id) and then opens with that epoch. A machine whose policy has `control` off
 //! is only ever watched. In-place demotion and promotion come from the connector as
-//! `stream.mode` (v2 `control`; v1 closes with 4001 as in M07). The S7 connector opens observe
-//! streams only (its lease arbiter, control streams, input and resize are S10's), so today every
-//! relayed stream watches and a `take` answers the connector's refusal.
+//! `stream.mode` (v2 `control`; v1 closes with 4001 as in M07). The connector's arbiter (slice
+//! S10) grants, takes, releases and expires leases and gates input and resize again on its own
+//! view of `rea.control`.
 //!
 //! Output is relayed as it arrives and credited back only after the browser socket accepted it
 //! (handed to the link in batches of 64 KiB, or when nothing more is queued; the link coalesces
@@ -19,6 +19,12 @@
 //! the stream is in control mode; anything else is dropped and counted (`input_refused`), and the
 //! connector checks the lease again. Nothing is buffered or replayed. The session is re-checked
 //! every 30 s like every terminal socket.
+//!
+//! Input and resizes of a control stream share the link's outbound budget (200 messages per
+//! second, burst 1000, with credit): what does not fit is dropped, never queued or replayed, and
+//! the browser is told (`{type:'error', code:'input_dropped'}`, at most once a second per stream;
+//! counted as `input_dropped` in `GET /api/v2/sync/status`), so a person who pastes faster than
+//! the link carries sees that part of it did not reach the terminal.
 
 use crate::link::{CREDIT_BATCH, Link, LinkError, RelayEvent};
 use crate::{AppState, db, ws};
@@ -76,6 +82,19 @@ fn open_failure(e: &LinkError) -> (String, String, u16, &'static str) {
             (code, message, 1011, "machine offline")
         }
     }
+}
+
+/// What the browser is told when input or a resize did not fit the link's budget.
+const DROPPED: &str = "Some input did not reach the terminal: the link to that computer was busy. Nothing is queued or sent later; type it again.";
+
+/// Counts one dropped input or resize; true when the browser was told less than a second ago.
+fn dropped(link: &Link, told: &mut Option<std::time::Instant>) -> bool {
+    link.stats.lock().unwrap_or_else(|p| p.into_inner()).input_dropped += 1;
+    if told.is_some_and(|t| t.elapsed() < Duration::from_secs(1)) {
+        return true;
+    }
+    *told = Some(std::time::Instant::now());
+    false
 }
 
 /// One relayed stream until either side ends it.
@@ -160,6 +179,9 @@ pub async fn run(st: AppState, mut socket: WebSocket, link: Arc<Link>, core_id: 
         st.leases.refused(&ip);
         link.stats.lock().unwrap_or_else(|p| p.into_inner()).input_refused += 1;
     };
+    // Input or a resize over the link's outbound budget: dropped (never queued), counted, and
+    // the browser told at most once a second.
+    let mut dropped_told: Option<std::time::Instant> = None;
     loop {
         tokio::select! {
             ev = rx.recv() => match ev {
@@ -243,6 +265,8 @@ pub async fn run(st: AppState, mut socket: WebSocket, link: Arc<Link>, core_id: 
                     if input_allowed(mode, bytes.len()) {
                         if link.input(sid, &bytes) {
                             active = true;
+                        } else if !dropped(&link, &mut dropped_told) && !v1 {
+                            let _ = socket.send(text(&ServerMsg::Error { code: "input_dropped".into(), message: DROPPED.into() })).await;
                         }
                     } else {
                         refused(&st, &link);
@@ -277,7 +301,9 @@ pub async fn run(st: AppState, mut socket: WebSocket, link: Arc<Link>, core_id: 
                         ClientMsg::Resize { cols: c, rows: r } => {
                             client_size = (c, r);
                             if mode == StreamMode::Control && fit == Fit::Reflow {
-                                link.resize(sid, c, r);
+                                if !link.resize(sid, c, r) && !dropped(&link, &mut dropped_told) {
+                                    let _ = socket.send(text(&ServerMsg::Error { code: "input_dropped".into(), message: DROPPED.into() })).await;
+                                }
                             } else if mode != StreamMode::Control {
                                 refused(&st, &link);
                             }
@@ -334,4 +360,23 @@ pub async fn run(st: AppState, mut socket: WebSocket, link: Arc<Link>, core_id: 
         }
     }
     link.close_stream(sid);
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    /// Input or a resize that does not fit the link's outbound budget is counted every time, and
+    /// the browser is told at most once a second (never queued: the caller drops it).
+    #[test]
+    fn dropped_input_is_counted_and_told_at_most_once_a_second() {
+        let (link, _out, _cmd) = crate::link::tests::test_link("dv_x", "mc_x", "0f1e2d3c4b5a69788796a5b4c3d2e1f0", 8, None);
+        let mut told = None;
+        assert!(!dropped(&link, &mut told), "the first drop is told");
+        assert!(dropped(&link, &mut told) && dropped(&link, &mut told), "then quiet for a second");
+        assert_eq!(link.stats.lock().unwrap().input_dropped, 3);
+        told = Some(std::time::Instant::now() - Duration::from_millis(1100));
+        assert!(!dropped(&link, &mut told), "told again after a second");
+        assert_eq!(link.stats.lock().unwrap().input_dropped, 4);
+    }
 }

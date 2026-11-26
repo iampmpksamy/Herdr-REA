@@ -389,8 +389,13 @@ pub async fn paired<K: CoreConnector>(connector: Arc<K>, session: &str, home: &H
     let keys = Keys::new(device.key_store, &device.hub_id, home);
     let (url, tls_cfg) = match (HubUrl::parse(&device.hub_url, device.insecure_loopback), tls::client_config(device.ca_file.as_deref().map(Path::new))) {
         (Ok(u), Ok(t)) => (u, t),
-        (Err(e), _) | (_, Err(e)) => {
+        (Err(e), _) => {
             status.set(State::Error, Some(("bad_url", &format!("{e:#}"))));
+            return EXIT_STOPPED;
+        }
+        // The CA file chosen at pairing is gone or unusable (open item 13: code `tls`).
+        (_, Err(e)) => {
+            status.set(State::Error, Some(("tls", &format!("{e:#}"))));
             return EXIT_STOPPED;
         }
     };
@@ -404,7 +409,12 @@ pub async fn paired<K: CoreConnector>(connector: Arc<K>, session: &str, home: &H
     let slot: CoreSlot<K::Core> = Arc::new(RwLock::new(None));
     let (core_tx, mut core_rx) = mpsc::channel::<CoreMsg<K::Core>>(1024);
     let (stop_tx, stop_rx) = watch::channel(false);
-    let sup = tokio::spawn(supervise(connector, slot.clone(), core_tx, stop_rx));
+    let sup = tokio::spawn(supervise(connector, slot.clone(), core_tx, stop_rx.clone()));
+    // The lease arbiter lives as long as this daemon (expiry and kept channels go on while the
+    // Hub link is down); its ticker stops with the supervisor.
+    let leases = crate::leases::Arbiter::new(slot.clone(), audit.clone());
+    leases.set_control(pol.capabilities.control);
+    let ticker = tokio::spawn(crate::leases::run_ticker(leases.clone(), stop_rx));
     let dedupe = Arc::new(Mutex::new(OpDedupe::default()));
     let inflight = Arc::new(AtomicU32::new(0));
     let layout = Arc::new(tokio::sync::Mutex::new(()));
@@ -427,7 +437,10 @@ pub async fn paired<K: CoreConnector>(connector: Arc<K>, session: &str, home: &H
                     Some(c) = ctl_rx.recv() => match c {
                         Control::Shutdown(_) => break 'sessions,
                         Control::Policy(p) if !p.remote_access => { status.set(State::Disabled, None); break 'sessions; }
-                        Control::Policy(p) => pol = *p,
+                        Control::Policy(p) => {
+                            pol = *p;
+                            leases.set_control(pol.capabilities.control);
+                        }
                         _ => {}
                     },
                 }
@@ -478,6 +491,7 @@ pub async fn paired<K: CoreConnector>(connector: Arc<K>, session: &str, home: &H
                 dedupe: dedupe.clone(),
                 inflight: inflight.clone(),
                 layout: layout.clone(),
+                leases: leases.clone(),
                 online_since: None,
             };
             let ended = link::run(&mut ctx).await;
@@ -554,6 +568,12 @@ pub async fn paired<K: CoreConnector>(connector: Arc<K>, session: &str, home: &H
                 exit = EXIT_STOPPED;
                 Next::Stop
             }
+            // The Hub's certificate was refused, or the handshake failed: offline with the code
+            // the Ecosystem page explains (open item 13); try again later.
+            Ended::Tls { code, message } => {
+                status.set(State::Offline, Some((code, &message)));
+                Next::After(backoff.next(unit()))
+            }
             // 4409, 4426 and the rest before the welcome are unproven: back off and try again.
             other => {
                 let msg = format!("{other:?}");
@@ -577,7 +597,9 @@ pub async fn paired<K: CoreConnector>(connector: Arc<K>, session: &str, home: &H
     if let Some(core) = link::current(&slot).filter(|_| ever_online) {
         let _ = tokio::time::timeout(Duration::from_secs(2), link::clear_leases(&core)).await;
     }
+    leases.shutdown().await;
     let _ = stop_tx.send(true);
+    let _ = tokio::time::timeout(Duration::from_secs(1), ticker).await;
     let _ = tokio::time::timeout(Duration::from_secs(1), sup).await;
     exit
 }

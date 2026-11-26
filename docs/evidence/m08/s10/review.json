@@ -1,0 +1,61 @@
+{
+ "slice": "S10",
+ "review_date": "2026-11-27",
+ "evidence": "review-runs.json, e2e-gui-review.json",
+ "findings": [
+  {
+   "n": 1,
+   "severity": "high",
+   "file": "connector/src/link.rs",
+   "outcome": "fixed",
+   "verified": "yes: input/resize were gated only on the arbiter's View; on_control spawned a single clear whose failure (no core, CAS exhausted, store error) was swallowed and never retried, and the holder's open stream kept the entry from expiring.",
+   "fix": [
+    "leases.rs: View.disabled + Arbiter::set_control(allowed), called synchronously by the session at start and on every policy change (and by the daemon at start and on offline policy changes). Disabled: View::current is false for every entry, so holds()/input_channel/resize_channel refuse at once, reconcile demotes every control stream in place (reason released) and never promotes, decide_open answers observe, lease.take answers capability_disabled (both checked under the writers' lock), may_let_go hands the PTY back after HANDBACK_MS.",
+    "leases.rs: clear() returns Err when nothing was written; clear_if_pending runs on every ticker pass (at most once a second) while control is off and a clear is pending or the View still shows entries, until it lands.",
+    "link.rs: DATA and stream.resize are also refused unless policy.remote_access && capabilities.control (synchronous local-policy gate); control off calls on_lease at once and kicks the first clear."
+   ],
+   "test": "connector/tests/control.rs control_off_refuses_input_at_once_and_the_clear_is_retried: control stream types, control turned off with 5 forced CAS conflicts on rea.control (first clear exhausted), DATA and resize after policy.changed never reach the fake core, stream.mode observe/released, the clear lands on a ticker retry (conflicts consumed, lease_cleared control_off audited), no non-observe channel left after the hand-back. leases::tests::a_disabled_view_holds_nothing."
+  },
+  {
+   "n": 2,
+   "severity": "low",
+   "file": "connector/src/leases.rs",
+   "outcome": "fixed",
+   "verified": "yes: refresh(true) read and published with force outside the ops lock.",
+   "fix": "A forced refresh holds the writers' lock (ops) for its doc_get and publish. Also fixed a related gap: a forced refresh requested while another read ran was downgraded to unforced (again flag only); now again_force carries it.",
+   "test": "covered by the existing suites (no deterministic interleaving test)"
+  },
+  {
+   "n": 3,
+   "severity": "low",
+   "file": "connector/src/streams.rs",
+   "outcome": "fixed",
+   "verified": "yes: promoted() set Control and sent granted without re-checking the lease.",
+   "fix": "run_action(Promote) installs the new channel through install_promoted, which checks View::current(address, client, session, epoch) and that no other undemoted control stream of the same key exists; otherwise the new channel is detached and the stream stays observe on its old channel, with no granted message. reconcile no longer clears lost_at when it starts a promotion, so a refused promotion of a stream that still sizes the PTY is demoted later as before.",
+   "test": "streams::tests::a_stale_or_twin_promotion_is_not_installed"
+  },
+  {
+   "n": 4,
+   "severity": "low",
+   "file": "connector/src/leases.rs",
+   "outcome": "fixed",
+   "verified": "yes: decide_open's epoch path and reconcile promotion could leave two non-observe channels for one (address, client, session).",
+   "fix": [
+    "streams::open calls Streams::demote_twins after a stream opened as the controller: any other control stream of the same key in the session is demoted in place (stream.mode observe, taken); its channel lets go at once because the new channel's claim matches the entry epoch.",
+    "promoted() re-checks for a twin under the streams lock (a twin that opened after the install check): the promoted channel is not granted and is marked lost, so it is demoted.",
+    "Streams::stop keeps no channel for the arbiter when another stream of the same key still holds (so no keeper outlives the lease next to a live controller)."
+   ],
+   "test": "connector/tests/control.rs a_second_controller_of_the_same_client_demotes_the_first (promoted observe socket, then mode=take socket with the epoch: one non-observe channel left, only the new stream's input reaches the core); unit test above.",
+   "note": "The keeper claim comparison (claim at > since) is unchanged; the twin case is handled in stop() instead."
+  },
+  {
+   "n": 5,
+   "severity": "low",
+   "file": "scripts/m08/s10-control-e2e.mjs",
+   "outcome": "fixed (relabelled; desktop typing leg recorded as not verified)",
+   "verified": "yes: N3 recorded PASS with desktop_paste_on_screen false; N7 sends no desktop input.",
+   "fix": "N3/N7 header comments and check labels now say what is checked (ls 'mine', terminal.paste accepted, PTY sizing; no desktop input in N7); the output carries not_verified naming gate 15's desktop-typing leg. The earlier e2e-gui.json got a review_note (results untouched). Re-run after the fixes: 20/20 (e2e-gui-review.json), desktop_paste_on_screen false again.",
+   "deferred": "Actually verifying desktop keystrokes needs a desktop input path that does not depend on the Xvfb clipboard; the desktop (src/) is frozen in this run. Gate 15's desktop-typing leg stays NOT verified."
+  }
+ ]
+}

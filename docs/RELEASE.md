@@ -101,3 +101,26 @@ Outputs: `HerdrREA-0.6.0-linux-x86_64.deb`, `HerdrREA-0.6.0-linux-x86_64.tar.gz`
 `HerdrREA-0.6.0-linux-x86_64.manifest.json`, `SHA256SUMS.txt`. **Unsigned**; checksums are not
 signatures. Not published: the release gates in MILESTONE-06-HANDOFF.md (Windows regression,
 remote CI, approval) are open. No Windows 0.6.0 build was made.
+
+## M08: the desktop connector in every package (S17)
+
+`herdr-rea-connector` (optional remote access through a Herdr REA Hub, off until the computer is
+paired) ships beside the app:
+
+- Windows: `herdr-rea-connector.exe` next to `herdr-rea.exe` in the MSI and the portable ZIP. Build
+  it before `build-msi.ps1`: `cargo build --locked --release --manifest-path connector/Cargo.toml`.
+  `build-msi.ps1` refuses a missing connector or one whose `version --json` differs from
+  `connector/Cargo.toml`. It lists the connector in `SHA256SUMS.txt` and `build-manifest.json`
+  (`connector`: version, protocol, sha256, Cargo.lock sha256, `same_version_as_app`).
+  `release-windows.yml` builds it.
+- Linux: `/opt/herdr-rea/herdr-rea-connector` (0755) and the `/usr/bin/herdr-rea-connector` link in
+  the deb, and the root of the tar.gz. Pass `--connector connector/target/release/herdr-rea-connector`
+  to `scripts/package-linux.py` (that path is the default). The manifest has the same `connector`
+  entry, and the file's hash is also in `files`.
+
+No package installs a service, an autostart entry or a maintainer script. "Keep remote access after
+sign-in" writes a per-user entry (HKCU Run `HerdrREAConnector`, or a systemd user unit or XDG
+autostart file), and an uninstall leaves it in place. Before upgrading or uninstalling, turn it off
+in Settings > Ecosystem (or `herdr-rea-connector autostart disable`) and run
+`herdr-rea-connector stop`. Stop only detaches: terminals keep running. Tests, the Windows CI and
+open items: [WINDOWS-CONNECTOR-CI.md](WINDOWS-CONNECTOR-CI.md).

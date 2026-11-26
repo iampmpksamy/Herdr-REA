@@ -52,12 +52,25 @@ jobs:
       # the step still passed (found in M07). 0.23.0 reads the current database.
       - name: Install cargo-audit
         run: cargo install --locked cargo-audit --version 0.23.0
-      - name: RustSec advisories, web gateway (blocking)
+      # M08 (S17): the Hub, the desktop connector and the shared contract crate have their own
+      # lockfiles; an advisory in any of them fails the check. Unmaintained-crate warnings are
+      # printed and do not fail (cargo-audit's default).
+      - name: RustSec advisories, web gateway / Hub (blocking)
         run: cargo audit --file gateway/Cargo.lock
+      # `!cancelled()`: a failed audit above still lets every later audit run and print its
+      # advisories; the job fails if any blocking step failed.
+      - name: RustSec advisories, desktop connector (blocking)
+        if: ${{ !cancelled() }}
+        run: cargo audit --file connector/Cargo.lock
+      - name: RustSec advisories, rea-protocol (blocking)
+        if: ${{ !cancelled() }}
+        run: cargo audit --file protocol/rea-protocol/Cargo.lock
       - name: RustSec advisories, desktop app (reported; see docs/MILESTONE-07-SECURITY-REPORT.md)
+        if: ${{ !cancelled() }}
         run: |
           if ! cargo audit --file Cargo.lock; then
             echo "::warning::desktop Cargo.lock has open RustSec advisories (pre-existing, tracked)"
           fi
       - name: npm advisories, web app (blocking for high and critical)
+        if: ${{ !cancelled() }}
         run: cd web && npm audit --audit-level=high

@@ -1,0 +1,171 @@
+{
+  "slice": "s17",
+  "label": "newly executed",
+  "date": "2026-11-27",
+  "tree": "git 349c787 + the working tree (incl. S8's uncommitted connector/protocol changes), with gateway-windows-signal.patch and connector-windows-tests.patch (review version) applied, copied to <repo>/.tools/m08/s17/src-final (deleted afterwards)",
+  "script": "<repo>/.tools/m08/s17/review-check.sh via scripts/heavy.sh 3600 (RUSTUP_TOOLCHAIN=1.95.0)",
+  "cargo": [
+    {
+      "step": "git apply gateway-windows-signal.patch",
+      "rc": 0
+    },
+    {
+      "step": "git apply connector-windows-tests.patch",
+      "rc": 0
+    },
+    {
+      "command": "cargo test --locked",
+      "dir": "protocol/rea-protocol",
+      "target": "linux",
+      "start": "2026-11-27T03:13:15+05:30",
+      "end": "2026-11-27T03:13:37+05:30",
+      "rc": 0
+    },
+    {
+      "command": "cargo test --locked --all-features",
+      "dir": "protocol/rea-protocol",
+      "target": "linux",
+      "start": "2026-11-27T03:13:37+05:30",
+      "end": "2026-11-27T03:14:02+05:30",
+      "rc": 0
+    },
+    {
+      "command": "cargo test --locked --no-fail-fast",
+      "dir": "connector",
+      "target": "linux",
+      "start": "2026-11-27T03:14:02+05:30",
+      "end": "2026-11-27T03:16:06+05:30",
+      "rc": 101,
+      "passed": 77,
+      "failed": 1,
+      "ignored": 4,
+      "failed_test": "tests/malicious_hub.rs a_timed_out_edit_still_finishes_and_a_replay_gets_its_result: expects code 'internal', got 'outcome_unknown'",
+      "note": "Not from S17: the working tree's connector/src/link.rs and rea-protocol wire_connector.rs (another track, uncommitted, in progress) now answer a timed-out op ErrorCode::OutcomeUnknown and the test still expects 'internal'. tests/windows.rs ran with 0 tests on Linux, as designed."
+    },
+    {
+      "command": "cargo build --locked",
+      "dir": "gateway",
+      "target": "linux",
+      "start": "2026-11-27T03:16:06+05:30",
+      "end": "2026-11-27T03:16:58+05:30",
+      "rc": 0
+    },
+    {
+      "command": "cargo check --locked --target x86_64-pc-windows-msvc --all-features --all-targets",
+      "dir": "protocol/rea-protocol",
+      "start": "2026-11-27T03:16:58+05:30",
+      "end": "2026-11-27T03:17:15+05:30",
+      "rc": 0
+    },
+    {
+      "command": "cargo check --locked --target x86_64-pc-windows-msvc --all-targets",
+      "dir": "connector",
+      "start": "2026-11-27T03:17:15+05:30",
+      "end": "2026-11-27T03:17:43+05:30",
+      "rc": 0,
+      "note": "includes tests/windows.rs (review version: hosted-runner guard, CredGuard, RunGuard)"
+    },
+    {
+      "command": "cargo clippy --locked --target x86_64-pc-windows-msvc --all-targets",
+      "dir": "connector",
+      "start": "2026-11-27T03:17:43+05:30",
+      "end": "2026-11-27T03:17:48+05:30",
+      "rc": 0,
+      "warnings": "4 in src/autostart.rs (unused import PathBuf; unused desktop_quote, systemd_quote, unit_name on Windows), none in tests/windows.rs"
+    },
+    {
+      "command": "cargo check --locked --target x86_64-pc-windows-msvc --all-targets",
+      "dir": "gateway",
+      "start": "2026-11-27T03:17:48+05:30",
+      "end": "2026-11-27T03:18:21+05:30",
+      "rc": 0,
+      "note": "with gateway-windows-signal.patch"
+    }
+  ],
+  "harness": {
+    "script": "<repo>/.tools/m08/s17/review-harness.sh via scripts/heavy.sh 1800, as m08-sandbox device j/x, --self with the release binaries of release-builds.json attempt 3",
+    "normal_run": {
+      "started": "2026-11-26T21:48:21.663Z",
+      "finished": "2026-11-26T21:48:39.430Z",
+      "counts": {
+        "PASS": 34,
+        "PENDING": 1,
+        "INFO": 1,
+        "SKIP": 1
+      },
+      "non_pass": [
+        {
+          "result": "PENDING",
+          "check": "a: take control through the connector",
+          "detail": "the connector answers lease.take 'internal': lease.take is not available in this connector build (connector lease arbiter: S10); watching only"
+        },
+        {
+          "result": "INFO",
+          "check": "a: the started terminal's cwd as the core reports it",
+          "detail": "plain path"
+        },
+        {
+          "result": "SKIP",
+          "check": "job: the daemon breaks away from a kill-on-close Job object",
+          "detail": "Windows only"
+        }
+      ],
+      "rc": 0,
+      "leftover_processes": 0,
+      "leftover_listeners": 0,
+      "root_removed": true
+    },
+    "watchdog_run": {
+      "started": "2026-11-26T21:48:42.597Z",
+      "finished": "2026-11-26T21:48:57.856Z",
+      "counts": {
+        "PASS": 28,
+        "PENDING": 1,
+        "INFO": 1,
+        "FAIL": 1
+      },
+      "non_pass": [
+        {
+          "result": "PENDING",
+          "check": "a: take control through the connector",
+          "detail": "the connector answers lease.take 'internal': lease.take is not available in this connector build (connector lease arbiter: S10); watching only"
+        },
+        {
+          "result": "INFO",
+          "check": "a: the started terminal's cwd as the core reports it",
+          "detail": "plain path"
+        },
+        {
+          "result": "FAIL",
+          "check": "the run finished within 0.25 minutes",
+          "detail": "watchdog"
+        }
+      ],
+      "options": "--watchdog-minutes 0.25 (fires mid survival phase, daemon running)",
+      "rc": 1,
+      "leftover_processes": 0,
+      "leftover_listeners": 0,
+      "root_removed": true,
+      "meaning": "the watchdog path now records FAIL, runs the cleanup (stop, forget, cores, Hub) and exits 1; before the review it exited without cleanup"
+    },
+    "snapshots": "protected strict paths unchanged: True; person_core_runtime unchanged: True; sandbox run j destroyed"
+  },
+  "packaging_unit_tests": {
+    "command": "python3 -I scripts/test_linux_packaging.py -v",
+    "start": "2026-11-27T03:13:08+05:30",
+    "end": "2026-11-27T03:13:08+05:30",
+    "ran": 6,
+    "passed": 5,
+    "skipped": 1,
+    "failed": 0,
+    "note": "the connector probe test now covers empty output, a number, an array and an object without connector_version (subtests); no fixture folder is left behind"
+  },
+  "workflows": {
+    "command": "PyYAML parse of all 6 workflows + check every `uses:` is pinned by a 40-hex SHA + no ${{ inputs.* / github.event.* }} inside run: text",
+    "parsed": 6,
+    "uses": 31,
+    "unpinned": 0,
+    "inputs_in_run_text": 0,
+    "actionlint": "not installed"
+  }
+}

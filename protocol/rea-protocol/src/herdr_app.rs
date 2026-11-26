@@ -134,7 +134,18 @@ pub fn validate(doc: &Value) -> Result<DocStats, DocError> {
         }
         _ => return Err(shape("", "the document is not an object")),
     }
+    // A tab id names one tab's nodes only: the desktop's tab_of/space_of would resolve a node
+    // that reuses another tab's id to that tab (PR-38).
+    if let Some((path, id)) = v.rootless.iter().find(|(_, id)| v.nodes.contains(id)) {
+        return Err(DocError::DuplicateId { path: format!("{path}/id"), id: id.clone() });
+    }
     Ok(v.stats)
+}
+
+/// The desktop's empty root (mirror.rs `empty_root`, written back for a tab that had none):
+/// `{"id":"","type":"row","children":[]}`.
+pub fn is_empty_root(root: &Value) -> bool {
+    node_id(root).is_empty() && node_type(root) == Some("row") && root.get("children").and_then(Value::as_array).is_some_and(Vec::is_empty)
 }
 
 /// Validates document text before parsing it (size first, then shape).
@@ -159,6 +170,9 @@ struct Validator {
     spaces: HashSet<String>,
     tabs: HashSet<String>,
     nodes: HashSet<String>,
+    /// (path, id) of tabs whose root does not carry their id (no root, or the desktop's empty
+    /// root): no node anywhere may use those ids either (PR-38).
+    rootless: Vec<(String, String)>,
 }
 
 /// Field checks for the desktop's serde types. `Opt*` accept null (an `Option`), the others don't.
@@ -385,8 +399,42 @@ impl Validator {
             return Err(DocError::DuplicateId { path: format!("{path}/id"), id: id.to_owned() });
         }
         self.stats.tabs += 1;
-        let root = m.get("root").ok_or_else(|| shape(path, "a tab has no root"))?;
-        self.node(&format!("{path}/root"), root)
+        let root_path = format!("{path}/root");
+        match m.get("root") {
+            // The desktop reads a tab without a root as an empty tab (mirror.rs `empty_root`) and
+            // writes it back as `{"id":"","type":"row","children":[]}`: both are an empty tab here,
+            // so its own normalisation never makes a machine read-only (PR-38).
+            None => {
+                self.rootless.push((path.to_owned(), id.to_owned()));
+                Ok(())
+            }
+            Some(r) if is_empty_root(r) => {
+                self.count()?;
+                let o = r.as_object().expect("an object");
+                check_fields(&root_path, o, NODE_FIELDS)?;
+                // Its floating blocks are checked like any node's: unknown content or a reused
+                // id makes the machine read-only here too (review S8, TM-17).
+                self.floats(&root_path, o)?;
+                self.rootless.push((path.to_owned(), id.to_owned()));
+                Ok(())
+            }
+            Some(r) => {
+                // Contract data_model: a tab's root is a `row` container that carries the tab's
+                // id (model.rs Tab::with_pane); the desktop never makes another shape. An unknown
+                // type is left to `node` (unknown_node_type).
+                if let Some(k) = node_type(r)
+                    && k != "row"
+                    && NODE_TYPES.contains(&k)
+                {
+                    return Err(shape(&root_path, "a tab's root is a row"));
+                }
+                self.node(&root_path, r)?;
+                if node_id(r) != id {
+                    return Err(shape(&format!("{root_path}/id"), "a tab's root carries the tab's id"));
+                }
+                Ok(())
+            }
+        }
     }
 
     fn count(&mut self) -> Result<(), DocError> {
@@ -395,7 +443,8 @@ impl Validator {
     }
 
     /// Node ids are unique across the document. A tab's root carries the tab's own id
-    /// (model.rs Tab::with_pane); tab ids live in their own set, so that is no clash.
+    /// (model.rs Tab::with_pane), so no other node can use a tab's id either (a tab without a
+    /// root is checked at the end of [`validate`]).
     fn unique_node(&mut self, path: &str, id: &str) -> Result<(), DocError> {
         if !ids::is_doc_id(id) {
             return Err(DocError::BadId { path: format!("{path}/id"), id: id.to_owned() });
@@ -439,6 +488,11 @@ impl Validator {
                 }
             }
         }
+        self.floats(path, m)
+    }
+
+    /// A node's `floating` blocks.
+    fn floats(&mut self, path: &str, m: &serde_json::Map<String, Value>) -> Result<(), DocError> {
         if let Some(f) = m.get("floating") {
             let floats = f.as_array().ok_or_else(|| shape(&format!("{path}/floating"), "floating is not an array"))?;
             for (i, fl) in floats.iter().enumerate() {
@@ -588,7 +642,46 @@ pub fn is_pane(n: &Value) -> bool {
     node_type(n) == Some("block") && n.get("content").and_then(Value::as_object).is_some_and(|c| c.contains_key("terminal") || c.contains_key("mod"))
 }
 
-/// Every terminal under `n`: blocks in tree order, then floating blocks, depth first.
+/// Terminal blocks under `n` in tree order, floating blocks not included: what the desktop
+/// counts as placed (layout.rs `Node::terminals`, model.rs `pane_of`). A terminal shown only in a
+/// floating block is unplaced to the desktop, which adopts it from its labels (PR-35).
+pub fn tree_terminals(n: &Value) -> Vec<String> {
+    let mut out = Vec::new();
+    let mut stack = vec![n];
+    while let Some(v) = stack.pop() {
+        if let Some(t) = terminal_of(v) {
+            out.push(t.to_owned());
+        }
+        stack.extend(children(v).iter().rev());
+    }
+    out
+}
+
+/// Terminal addresses anywhere inside the fields of `obj` this build does not know (any key not
+/// in `known`): `{"terminal":"tN"}`-shaped content of a newer build (a tab-level `floating`,
+/// say). They leave the document with their tab or space, so removals count them (PR-36).
+pub fn unknown_field_terminals(obj: &Value, known: &[&str]) -> Vec<String> {
+    let mut out = Vec::new();
+    let Some(m) = obj.as_object() else { return out };
+    let mut stack: Vec<&Value> = m.iter().filter(|(k, _)| !known.contains(&k.as_str())).map(|(_, v)| v).collect();
+    stack.reverse();
+    while let Some(v) = stack.pop() {
+        match v {
+            Value::Object(o) => {
+                if let Some(t) = o.get("terminal").and_then(Value::as_str).filter(|t| ids::is_terminal_address(t)) {
+                    out.push(t.to_owned());
+                }
+                stack.extend(o.values().rev());
+            }
+            Value::Array(a) => stack.extend(a.iter().rev()),
+            _ => {}
+        }
+    }
+    out
+}
+
+/// Every terminal under `n`: blocks in tree order, then floating blocks, depth first. This is
+/// what leaves the document with `n`; [`tree_terminals`] is what the desktop counts as placed.
 pub fn terminals_in(n: &Value) -> Vec<String> {
     let mut out = Vec::new();
     let mut stack = vec![n];
@@ -693,7 +786,8 @@ pub struct Location {
     pub pane_id: String,
 }
 
-/// The pane (or floating block) showing `address`, if any.
+/// The pane showing `address`, if any. Tree blocks only, as the desktop's `pane_of` (PR-35): a
+/// terminal shown only in a floating block is not placed.
 pub fn locate_terminal(doc: &Value, address: &str) -> Option<Location> {
     for s in spaces(doc) {
         for t in tabs(s) {
@@ -703,11 +797,6 @@ pub fn locate_terminal(doc: &Value, address: &str) -> Option<Location> {
                 if terminal_of(n) == Some(address) {
                     return Some(Location { space_id: node_id(s).into(), tab_id: node_id(t).into(), pane_id: node_id(n).into() });
                 }
-                for f in n.get("floating").and_then(Value::as_array).into_iter().flatten() {
-                    if f.get("content").and_then(|c| c.get("terminal")).and_then(Value::as_str) == Some(address) {
-                        return Some(Location { space_id: node_id(s).into(), tab_id: node_id(t).into(), pane_id: node_id(f).into() });
-                    }
-                }
                 stack.extend(children(n).iter().rev());
             }
         }
@@ -715,9 +804,10 @@ pub fn locate_terminal(doc: &Value, address: &str) -> Option<Location> {
     None
 }
 
-/// Every terminal placed anywhere in the document (the auto-control rule's "in a pane").
+/// Every terminal placed in a pane of the document (the auto-control rule's "in a pane", and
+/// what the desktop never adopts): tree blocks only (PR-35).
 pub fn placed_terminals(doc: &Value) -> BTreeSet<String> {
-    spaces(doc).iter().flat_map(tabs).filter_map(|t| t.get("root")).flat_map(terminals_in).collect()
+    spaces(doc).iter().flat_map(tabs).filter_map(|t| t.get("root")).flat_map(tree_terminals).collect()
 }
 
 pub fn is_placed(doc: &Value, address: &str) -> bool {
@@ -922,12 +1012,76 @@ mod tests {
         assert_eq!(validate(&d).unwrap_err().code(), "duplicate_id", "a node reusing its tab root's id");
     }
 
+    /// `levels` node levels: a block under columns, under the tab's root row.
     fn chain(levels: usize) -> Value {
         let mut node = json!({"id":"x0","type":"block","content":{"terminal":"t1"}});
         for i in 1..levels {
-            node = json!({"id": format!("x{i}"), "type": "column", "children": [node]});
+            node = if i + 1 == levels { json!({"id": "t", "type": "row", "children": [node]}) } else { json!({"id": format!("x{i}"), "type": "column", "children": [node]}) };
         }
         json!({"spaces":[{"id":"s","tabs":[{"id":"t","root": node}]}]})
+    }
+
+    #[test]
+    fn tab_roots_follow_the_desktop() {
+        // PR-38: the root is a row carrying the tab's id; no other node may use a tab's id.
+        let mut d = doc();
+        d["spaces"][0]["tabs"][0]["root"]["type"] = json!("column");
+        assert_eq!(validate(&d).unwrap_err().code(), "bad_shape", "a column root");
+        let mut d = doc();
+        d["spaces"][0]["tabs"][0]["root"]["id"] = json!("other");
+        assert_eq!(validate(&d).unwrap_err().code(), "bad_shape", "a root without the tab's id");
+        let mut d = doc();
+        d["spaces"][0]["tabs"][0]["root"]["type"] = json!("grid");
+        assert_eq!(validate(&d).unwrap_err().code(), "unknown_node_type", "an unknown root type stays unknown_node_type");
+        // Two tabs; a pane of the second uses the first tab's id.
+        let second = |pane_id: &str| json!({"id":"tb2","name":"","root":{"id":"tb2","type":"row","children":[{"id": pane_id,"type":"block","content":{"terminal":"t2"}}]}});
+        let mut d = doc();
+        d["spaces"][0]["tabs"].as_array_mut().unwrap().push(second("tb1"));
+        assert_eq!(validate(&d).unwrap_err().code(), "duplicate_id");
+        // The desktop's empty root, and a tab with no root: an empty tab, editable.
+        let mut d = doc();
+        d["spaces"][0]["tabs"].as_array_mut().unwrap().push(json!({"id":"tb3","name":"","root":{"id":"","type":"row","children":[]}}));
+        d["spaces"][0]["tabs"].as_array_mut().unwrap().push(json!({"id":"tb4","name":"x"}));
+        let s = validate(&d).unwrap();
+        assert_eq!((s.tabs, s.nodes), (3, 3));
+        // ... whose ids no node may use either.
+        let mut e = d.clone();
+        e["spaces"][0]["tabs"].as_array_mut().unwrap().push(second("tb4"));
+        assert_eq!(validate(&e).unwrap_err().code(), "duplicate_id", "a pane named after a tab without a root");
+        let mut e = d.clone();
+        e["spaces"][0]["tabs"].as_array_mut().unwrap().insert(0, second("tb3"));
+        assert_eq!(validate(&e).unwrap_err().code(), "duplicate_id", "a pane before the empty tab it names");
+        // Review S8: an empty root's floating blocks are validated like any node's.
+        let mut e = d.clone();
+        e["spaces"][0]["tabs"][1]["root"]["floating"] = json!([{"id":"f1","content":{"newkind":{}}}]);
+        assert_eq!(validate(&e).unwrap_err().code(), "unknown_content", "unknown content in an empty root's float");
+        e["spaces"][0]["tabs"][1]["root"]["floating"] = json!([{"id":"tb1","content":{"terminal":"t5"}}]);
+        assert_eq!(validate(&e).unwrap_err().code(), "duplicate_id", "a float reusing a node id");
+        e["spaces"][0]["tabs"][1]["root"]["floating"] = json!("x");
+        assert_eq!(validate(&e).unwrap_err().code(), "bad_shape");
+        e["spaces"][0]["tabs"][1]["root"]["floating"] = json!([{"id":"f1","content":{"terminal":"t5"}}]);
+        assert!(validate(&e).is_ok(), "a known float on an empty root");
+        // An empty root with children is an ordinary root with a bad id.
+        let mut e = d;
+        e["spaces"][0]["tabs"][1]["root"]["children"] = json!([{"id":"p9","type":"block","content":{"terminal":"t9"}}]);
+        assert_eq!(validate(&e).unwrap_err().code(), "bad_id");
+    }
+
+    #[test]
+    fn floating_terminals_are_not_placed() {
+        // PR-35: the desktop counts tree blocks only (Node::terminals, pane_of).
+        let mut d = doc();
+        d["spaces"][0]["tabs"][0]["root"]["floating"] = json!([{"id":"f1","content":{"terminal":"t2"}}]);
+        assert!(validate(&d).is_ok());
+        assert_eq!(placed_terminals(&d).into_iter().collect::<Vec<_>>(), ["t1"]);
+        assert!(is_placed(&d, "t1") && !is_placed(&d, "t2") && locate_terminal(&d, "t2").is_none());
+        let root = &d["spaces"][0]["tabs"][0]["root"];
+        assert_eq!((tree_terminals(root), terminals_in(root)), (vec!["t1".to_owned()], vec!["t2".to_owned(), "t1".to_owned()]), "a node's floats come before its children");
+        // PR-36: terminal content inside fields this build does not know.
+        let mut t = d["spaces"][0]["tabs"][0].clone();
+        t["floating"] = json!([{"pane":{"id":"q","type":"block","content":{"terminal":"t3"}},"rect":[0.1]}, {"terminal": "x/t4"}, {"terminal": 5}]);
+        assert_eq!(unknown_field_terminals(&t, &["id", "name", "root"]), ["t3"]);
+        assert!(unknown_field_terminals(&t, &["id", "name", "root", "floating"]).is_empty());
     }
 
     #[test]

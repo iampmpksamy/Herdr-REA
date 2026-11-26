@@ -2,13 +2,24 @@
 //! `stream.credit`, `stream.close`, `stream.size`, `stream.closed`; docs/SYNC-PROTOCOL.md "Flow
 //! control").
 //!
-//! M08 slice S7 opens **observe** streams only: every stream is attached with `observe:true`, so
-//! the core itself drops anything a viewer could send, and no input from the Hub ever reaches the
-//! core (DATA for a stream is dropped and counted by the session). A `want:'control'` request
-//! (which the gate lets through only with the `control` capability) is answered `mode:'observe'`
-//! with the current `rea.control` holder: the lease arbiter (grant, the auto rule, in-place
-//! promotion and demotion, input and resize) is slice S10's, and builds on this module.
+//! M08 slice S7 opened **observe** streams; slice S10 adds **control** streams, arbitrated by this
+//! connector ([`crate::leases::Arbiter`]): a `want:'control'` open is decided by the lease (the
+//! epoch a `lease.take` just gave this client, a resume with the current epoch, or the auto rule),
+//! and attached without observe at the PTY's own size (`fit:'keep'`) or the client's
+//! (`fit:'reflow'`). Input (binary DATA from the Hub) and `stream.resize` reach the core only on a
+//! control stream whose (client, Hub session, epoch) is the current entry, and not while it
+//! switches; everything else is dropped and counted (`input_refused`), never kept for later.
 //!
+//! Streams follow the lease in place ([`Streams::reconcile`], on every change of the arbiter's
+//! [`View`]): a control stream that lost its entry turns observe at once (input refused,
+//! `stream.mode {observe, reason}`), and its core channel is re-attached with observe:true
+//! (resumed, history 0, resize_notifications) once someone else sizes the PTY (spike obs-1;
+//! [`View::may_let_go`]); the newest observe stream of a client that now holds the entry is
+//! re-attached without observe first and then told `stream.mode {control, granted}`. Observers are
+//! told when the holder changes. The socket to the Hub is never closed for a mode change. A control
+//! stream the Hub closes (or that ends with the session) while its client still holds the lease
+//! leaves its core channel to the arbiter ([`Gate::keep`]) rather than letting the PTY reflow.
+
 //! Flow control, end to end: output goes to the Hub only within the credit the Hub granted
 //! (256 KiB at open, then `stream.credit` as the browser took the bytes), in DATA frames of
 //! 64 KiB or less, and the core channel is credited only after the Hub's socket accepted the
@@ -38,10 +49,13 @@
 
 use crate::audit::{Audit, Line};
 use crate::core_link::{CoreApi, LocalCore};
+use crate::leases::{Arbiter, Gate, Kept, Opening, View};
 use crate::link::{Out, OutTx};
 use rea_protocol::hc::{AttachOpts, Stream};
 use rea_protocol::lease::{ControlDoc, HolderView};
-use rea_protocol::wire_connector::{ClosedReason, ConnectorMsg, ErrorBody, ErrorCode, StreamClosed, StreamMode, StreamOpenParams, StreamOpened, StreamSize, StreamTerminal, encode_data};
+use rea_protocol::wire_connector::{
+    ClientRef, ClosedReason, ConnectorMsg, ErrorBody, ErrorCode, Fit, ModeReason, StreamClosed, StreamMode, StreamModeMsg, StreamOpenParams, StreamOpened, StreamSize, StreamTerminal, Want, encode_data,
+};
 use rea_protocol::{REA_CONTROL_DOC, hc, limits};
 use serde_json::Value;
 use std::collections::HashMap;
@@ -72,20 +86,65 @@ impl Default for Pace {
 
 struct Handle {
     credit: Arc<Semaphore>,
-    /// Sent (or dropped) to stop the pump: it detaches the core channel and sends nothing more.
+    /// Sent (or dropped) to stop the pump: it detaches the core channel (or hands it to the
+    /// arbiter, see `keep`) and sends nothing more.
     stop: Option<oneshot::Sender<()>>,
+    /// Set before `stop` when the core channel goes to the arbiter instead of being detached.
+    keep: Arc<Mutex<Option<KeepFor>>>,
+    /// A new core channel for the pump (in-place promotion or demotion).
+    swap: mpsc::UnboundedSender<hc::Attached>,
     mode: StreamMode,
+    /// Control: this stream's lease epoch. Observe: the current holder's (as last told).
+    epoch: Option<u64>,
+    /// A re-attach is in flight: no input, no resize, no other mode change.
+    switching: bool,
+    /// Lost control at this instant while its core channel still sizes the PTY (spike obs-1):
+    /// re-attached with observe once [`View::may_let_go`].
+    lost_at: Option<Instant>,
+    /// The arbiter counts this control stream for expiry ([`Gate::attached`]).
+    counted: bool,
+    /// The core channel input and resize go to.
+    channel: Option<u32>,
     /// Attached (the pump runs): its end is audited.
     opened: bool,
-    /// For the audit: the client (id, label) and the address.
+    /// For the audit: the client (id, label) and the address; the Hub session tag.
     client: (String, String),
+    session: String,
     address: String,
+    fit: Fit,
+    /// The browser's size (fit reflow).
+    client_size: (u16, u16),
+    /// (holder label, epoch) last told to the Hub for this stream.
+    told: (Option<String>, Option<u64>),
+    /// Open order (the newest observe stream of a client is the one promoted).
+    order: u64,
+}
+
+/// Who a kept channel belongs to.
+#[derive(Clone, Debug)]
+struct KeepFor {
+    address: String,
+    client: String,
+    session: String,
+    epoch: u64,
+    lost_at: Option<Instant>,
 }
 
 /// A stream id reserved by the session before its attach task runs.
 pub struct Reservation {
     credit: Arc<Semaphore>,
     stop: oneshot::Receiver<()>,
+    keep: Arc<Mutex<Option<KeepFor>>>,
+    swap: mpsc::UnboundedReceiver<hc::Attached>,
+}
+
+/// What the session runs after [`Streams::reconcile`] (re-attaches need the core).
+#[derive(Clone, Debug, PartialEq, Eq)]
+pub enum Action {
+    /// Re-attach without observe at this epoch, then tell the Hub `control granted`.
+    Promote { stream_id: u32, address: String, epoch: u64, fit: Fit, client_size: (u16, u16) },
+    /// Re-attach with observe (the stream was already told).
+    Demote { stream_id: u32, address: String },
 }
 
 /// The open streams of one session, by the Hub's stream id.
@@ -94,12 +153,14 @@ pub struct Streams {
     inner: Arc<Mutex<HashMap<u32, Handle>>>,
     audit: Option<Arc<Audit>>,
     pace: Arc<Mutex<Pace>>,
+    gate: Option<Arc<dyn Gate>>,
+    order: Arc<std::sync::atomic::AtomicU64>,
 }
 
 impl Streams {
-    /// A session's streams, audited to `audit`.
-    pub fn new(audit: Arc<Audit>) -> Streams {
-        Streams { inner: Arc::default(), audit: Some(audit), pace: Arc::default() }
+    /// A session's streams, audited to `audit`, following the lease of `gate`.
+    pub fn new(audit: Arc<Audit>, gate: Option<Arc<dyn Gate>>) -> Streams {
+        Streams { inner: Arc::default(), audit: Some(audit), pace: Arc::default(), gate, order: Arc::default() }
     }
 
     /// Waits for one DATA frame's turn in the session's pace. None: the stream was stopped.
@@ -128,6 +189,10 @@ impl Streams {
         self.inner.lock().unwrap_or_else(|e| e.into_inner())
     }
 
+    fn view(&self) -> Option<Arc<View>> {
+        self.gate.as_ref().map(|g| g.view())
+    }
+
     /// A `stream_closed` line for a stream that was attached (`reason`: hub_close, exit,
     /// removed, lost, policy, session_end).
     fn audit_closed(&self, h: &Handle, reason: &str) {
@@ -136,12 +201,24 @@ impl Streams {
         }
     }
 
+    /// The arbiter stops counting this control stream for expiry.
+    fn uncount(&self, h: &mut Handle) {
+        if h.counted {
+            h.counted = false;
+            if let Some(g) = &self.gate {
+                g.detached(&h.address, &h.client.0, &h.session);
+            }
+        }
+    }
+
     /// Reserves `p.stream_id` for `client` (synchronously, in the session): the id cannot be
     /// used twice, there are at most 32, and [`Self::close_all`] sees it before its attach ran.
     // The error is the op's reply body as is (as everywhere the connector answers an op).
     #[allow(clippy::result_large_err)]
-    pub fn reserve(&self, p: &StreamOpenParams, client_id: &str, label: &str) -> Result<Reservation, ErrorBody> {
+    pub fn reserve(&self, p: &StreamOpenParams, client: &ClientRef) -> Result<Reservation, ErrorBody> {
         let (stop_tx, stop_rx) = oneshot::channel();
+        let (swap_tx, swap_rx) = mpsc::unbounded_channel();
+        let keep = Arc::new(Mutex::new(None));
         let credit = Arc::new(Semaphore::new(limits::STREAM_CREDIT_INITIAL));
         let mut g = self.lock();
         if g.contains_key(&p.stream_id) {
@@ -150,9 +227,29 @@ impl Streams {
         if g.len() >= limits::CONNECTOR_MAX_STREAMS as usize {
             return Err(err(ErrorCode::Busy, "32 streams are open on this link"));
         }
-        let h = Handle { credit: credit.clone(), stop: Some(stop_tx), mode: StreamMode::Observe, opened: false, client: (client_id.to_owned(), label.to_owned()), address: p.address.clone() };
+        let order = self.order.fetch_add(1, std::sync::atomic::Ordering::Relaxed);
+        let h = Handle {
+            credit: credit.clone(),
+            stop: Some(stop_tx),
+            keep: keep.clone(),
+            swap: swap_tx,
+            mode: StreamMode::Observe,
+            epoch: None,
+            switching: true,
+            lost_at: None,
+            counted: false,
+            channel: None,
+            opened: false,
+            client: (client.client_id.clone(), client.label.clone()),
+            session: client.session.clone(),
+            address: p.address.clone(),
+            fit: p.fit,
+            client_size: (p.cols, p.rows),
+            told: (None, None),
+            order,
+        };
         g.insert(p.stream_id, h);
-        Ok(Reservation { credit, stop: stop_rx })
+        Ok(Reservation { credit, stop: stop_rx, keep, swap: swap_rx })
     }
 
     pub fn len(&self) -> usize {
@@ -163,10 +260,50 @@ impl Streams {
         self.lock().is_empty()
     }
 
-    /// Whether DATA from the Hub for `stream_id` may reach the core: only a control stream's
-    /// (none in this build).
+    /// (control, observe) streams now (status, tests).
+    pub fn modes(&self) -> (usize, usize) {
+        let g = self.lock();
+        let c = g.values().filter(|h| h.mode == StreamMode::Control).count();
+        (c, g.len() - c)
+    }
+
+    /// Whether this control stream holds the lease now (and is not switching).
+    fn holds(h: &Handle, view: Option<&View>) -> bool {
+        h.mode == StreamMode::Control
+            && !h.switching
+            && h.lost_at.is_none()
+            && match (h.epoch, view) {
+                (Some(e), Some(v)) => v.current(&h.address, &h.client.0, &h.session, e),
+                _ => false,
+            }
+    }
+
+    /// Where DATA from the Hub for `stream_id` goes: the core channel of a control stream that
+    /// holds the lease now. None: dropped (and counted by the session).
+    pub fn input_channel(&self, stream_id: u32) -> Option<u32> {
+        let view = self.view();
+        let g = self.lock();
+        let h = g.get(&stream_id)?;
+        Self::holds(h, view.as_deref()).then_some(h.channel).flatten()
+    }
+
+    /// Whether DATA from the Hub for `stream_id` may reach the core now.
     pub fn accepts_input(&self, stream_id: u32) -> bool {
-        self.lock().get(&stream_id).is_some_and(|h| h.mode == StreamMode::Control)
+        self.input_channel(stream_id).is_some()
+    }
+
+    /// `stream.resize` (the Hub sends it for a control stream with fit reflow): the channel to
+    /// resize, or None (dropped and counted).
+    pub fn resize_channel(&self, stream_id: u32, cols: u16, rows: u16) -> Option<u32> {
+        let view = self.view();
+        let mut g = self.lock();
+        let h = g.get_mut(&stream_id)?;
+        if !Self::holds(h, view.as_deref()) {
+            return None;
+        }
+        h.fit = Fit::Reflow;
+        h.client_size = (cols, rows);
+        h.channel
     }
 
     /// `stream.credit`: the Hub's browser took `bytes` more. False for an unknown stream.
@@ -181,14 +318,39 @@ impl Streams {
         true
     }
 
-    /// `stream.close`: the browser left; the core channel is detached. False when unknown.
+    /// Stops a removed stream's pump; a control stream whose client still holds the lease (and
+    /// `keep`) leaves its core channel to the arbiter.
+    fn stop(&self, h: &mut Handle, keep: bool, view: Option<&View>) {
+        // Another stream of the same holder (address, client, Hub session) still holds and sizes
+        // the PTY: nothing to keep (review S10).
+        let twin = keep && self.lock().values().any(|o| Self::same_key(o, h) && Self::holds(o, view));
+        let kept = if keep && !twin && h.gate_ok() && Self::holds(h, view) {
+            Some(KeepFor { address: h.address.clone(), client: h.client.0.clone(), session: h.session.clone(), epoch: h.epoch.unwrap_or(0), lost_at: None })
+        } else if self.gate.is_some() && h.lost_at.is_some() && !h.switching {
+            // It lost control and still sizes the PTY until the new controller is attached
+            // (spike obs-1): closing it now would leave the PTY to the headless size. Whatever
+            // the close, the arbiter lets it go by the same rule.
+            Some(KeepFor { address: h.address.clone(), client: h.client.0.clone(), session: h.session.clone(), epoch: 0, lost_at: h.lost_at })
+        } else {
+            None
+        };
+        if kept.is_some() {
+            *h.keep.lock().unwrap_or_else(|e| e.into_inner()) = kept;
+        }
+        self.uncount(h);
+        if let Some(s) = h.stop.take() {
+            let _ = s.send(());
+        }
+    }
+
+    /// `stream.close`: the browser left; the core channel is detached (or kept for its holder).
+    /// False when unknown.
     pub fn close(&self, stream_id: u32) -> bool {
+        let view = self.view();
         let h = self.lock().remove(&stream_id);
         match h {
             Some(mut h) => {
-                if let Some(s) = h.stop.take() {
-                    let _ = s.send(());
-                }
+                self.stop(&mut h, self.gate.is_some(), view.as_deref());
                 self.audit_closed(&h, "hub_close");
                 true
             }
@@ -197,17 +359,22 @@ impl Streams {
     }
 
     /// Ends every stream: with `reason` the Hub is told (`stream.closed`), without it the session
-    /// is ending and nothing more is sent. Every core channel is detached.
+    /// is ending and nothing more is sent. Every core channel is detached, except the channels of
+    /// control streams whose clients still hold the lease when `keep` (the link dropped; they
+    /// come back with `resumed=1`).
     pub fn close_all(&self, reason: Option<ClosedReason>, out: Option<&OutTx>) -> usize {
+        self.close_all_keeping(reason, out, false)
+    }
+
+    pub fn close_all_keeping(&self, reason: Option<ClosedReason>, out: Option<&OutTx>, keep: bool) -> usize {
+        let view = self.view();
         let all: Vec<(u32, Handle)> = self.lock().drain().collect();
         let n = all.len();
         for (id, mut h) in all {
             if let (Some(r), Some(out)) = (reason, out) {
                 out.send(Out::Text(text(&ConnectorMsg::StreamClosed(StreamClosed { stream_id: id, reason: r, exit_code: None }))));
             }
-            if let Some(s) = h.stop.take() {
-                let _ = s.send(());
-            }
+            self.stop(&mut h, keep && reason.is_none(), view.as_deref());
             self.audit_closed(&h, if reason == Some(ClosedReason::Policy) { "policy" } else { "session_end" });
         }
         n
@@ -222,24 +389,302 @@ impl Streams {
     /// `close`/`close_all` removed it first and audited it there).
     fn ended(&self, stream_id: u32, reason: &str) {
         let h = self.lock().remove(&stream_id);
-        if let Some(h) = h {
+        if let Some(mut h) = h {
+            self.uncount(&mut h);
             self.audit_closed(&h, reason);
         }
     }
 
-    /// Marks an attached stream opened and audits it. False when the stream was closed while
-    /// the attach ran.
-    fn opened(&self, stream_id: u32) -> bool {
-        let line = {
+    /// Marks an attached stream opened in `mode` and audits it. False when the stream was closed
+    /// while the attach ran.
+    fn opened(&self, stream_id: u32, channel: u32, opened: &StreamOpened) -> bool {
+        let (line, attached) = {
             let mut g = self.lock();
             let Some(h) = g.get_mut(&stream_id) else { return false };
             h.opened = true;
-            Line::new("stream_opened", "observe").client(None, &h.client.0, &h.client.1).address(&h.address)
+            h.switching = false;
+            h.channel = Some(channel);
+            h.mode = opened.mode;
+            h.epoch = opened.epoch;
+            h.told = (opened.holder.as_ref().map(|x| x.label.clone()), opened.epoch);
+            let attached = (opened.mode == StreamMode::Control).then(|| (h.address.clone(), h.client.0.clone(), h.session.clone(), opened.epoch.unwrap_or(0)));
+            h.counted = attached.is_some();
+            let kind = if opened.mode == StreamMode::Control { "control" } else { "observe" };
+            (Line::new("stream_opened", kind).client(None, &h.client.0, &h.client.1).address(&h.address), attached)
         };
+        if let (Some(g), Some((a, c, s, e))) = (&self.gate, attached) {
+            g.attached(&a, &c, &s, e);
+        }
         if let Some(a) = &self.audit {
             a.write(&line);
         }
         true
+    }
+
+    /// Brings every stream in line with the lease `view` (see the module doc): mode messages go
+    /// out at once; re-attaches are returned for the session to run (each stream has at most one
+    /// in flight).
+    pub fn reconcile(&self, view: &View, out: Option<&OutTx>, now: Instant) -> Vec<Action> {
+        let mut actions = Vec::new();
+        let mut msgs = Vec::new();
+        let mut uncount = Vec::new();
+        {
+            let mut g = self.lock();
+            // The newest observe stream of each (address, client, session) that holds an entry
+            // and has no control stream yet: the one to promote.
+            let mut promote: HashMap<(String, String, String), (u64, u32)> = HashMap::new();
+            let mut controls: std::collections::HashSet<(String, String, String)> = std::collections::HashSet::new();
+            for (id, h) in g.iter() {
+                let key = (h.address.clone(), h.client.0.clone(), h.session.clone());
+                if h.mode == StreamMode::Control && (h.lost_at.is_none() || h.switching) {
+                    controls.insert(key);
+                } else if h.opened
+                    && !view.disabled
+                    && view.doc.entry(&h.address).is_some_and(|e| e.holder.same_client(&h.client.0, &h.session))
+                    && promote.get(&key).is_none_or(|(o, _)| h.order > *o)
+                {
+                    promote.insert(key, (h.order, *id));
+                }
+            }
+            for (id, h) in g.iter_mut() {
+                if !h.opened || h.switching {
+                    continue;
+                }
+                let entry = view.doc.entry(&h.address);
+                let key = (h.address.clone(), h.client.0.clone(), h.session.clone());
+                match h.mode {
+                    StreamMode::Control => {
+                        if h.epoch.is_some_and(|e| view.current(&h.address, &h.client.0, &h.session, e)) {
+                            continue;
+                        }
+                        // Lost control: input is refused from now on; the channel keeps sizing
+                        // the PTY until someone else does.
+                        let reason = view.reason_lost(&h.address, h.epoch);
+                        h.mode = StreamMode::Observe;
+                        h.lost_at = Some(now);
+                        if h.counted {
+                            h.counted = false;
+                            uncount.push((h.address.clone(), h.client.0.clone(), h.session.clone()));
+                        }
+                        h.epoch = entry.map(|e| e.epoch);
+                        h.told = (entry.map(|e| e.holder.label.clone()), h.epoch);
+                        msgs.push(mode_msg(*id, StreamMode::Observe, h.epoch, h.told.0.as_deref(), reason));
+                    }
+                    StreamMode::Observe => {
+                        if !controls.contains(&key) && promote.get(&key).is_some_and(|(_, sid)| sid == id) {
+                            let epoch = entry.map(|e| e.epoch).unwrap_or(0);
+                            // `lost_at` stays until the promotion lands: a promotion refused as
+                            // stale leaves a channel that still sizes the PTY to be demoted later.
+                            h.switching = true;
+                            controls.insert(key);
+                            actions.push(Action::Promote { stream_id: *id, address: h.address.clone(), epoch, fit: h.fit, client_size: h.client_size });
+                            continue;
+                        }
+                        if let Some(lost) = h.lost_at
+                            && view.may_let_go(&h.address, lost, now)
+                        {
+                            h.lost_at = None;
+                            h.switching = true;
+                            actions.push(Action::Demote { stream_id: *id, address: h.address.clone() });
+                        }
+                        let now_told = (entry.map(|e| e.holder.label.clone()), entry.map(|e| e.epoch));
+                        if now_told != h.told {
+                            let reason = if entry.is_some() { ModeReason::Taken } else { view.reason_lost(&h.address, h.told.1) };
+                            h.told = now_told;
+                            h.epoch = h.told.1;
+                            msgs.push(mode_msg(*id, StreamMode::Observe, h.epoch, h.told.0.as_deref(), reason));
+                        }
+                    }
+                }
+            }
+        }
+        if let Some(g) = &self.gate {
+            for (a, c, s) in uncount {
+                g.detached(&a, &c, &s);
+            }
+        }
+        if let Some(out) = out {
+            for m in msgs {
+                out.send(Out::Text(text(&ConnectorMsg::StreamMode(m))));
+            }
+        }
+        actions
+    }
+
+    /// A re-attach landed: the pump takes the new channel (and detaches the old one). False when
+    /// the stream is gone (the caller detaches the new channel).
+    fn install(&self, stream_id: u32, att: hc::Attached) -> Result<(), hc::Attached> {
+        let mut g = self.lock();
+        let Some(h) = g.get_mut(&stream_id) else { return Err(att) };
+        let channel = att.channel;
+        match h.swap.send(att) {
+            Ok(()) => {
+                h.channel = Some(channel);
+                Ok(())
+            }
+            Err(e) => Err(e.0),
+        }
+    }
+
+    /// A promotion's channel attached: installed only if (client, session, `epoch`) still holds
+    /// the lease and no other control stream of that key is in this session (review S10: a lease
+    /// that moved during the attach, or a second socket of the same client that opened with the
+    /// taken epoch meanwhile). Err: not installed (the caller detaches the new channel; the stream
+    /// stays an observer on its old channel).
+    fn install_promoted(&self, stream_id: u32, epoch: u64, att: hc::Attached) -> Result<(), hc::Attached> {
+        let view = self.view();
+        let ok = {
+            let g = self.lock();
+            match g.get(&stream_id) {
+                None => false,
+                Some(h) => {
+                    view.as_deref().is_some_and(|v| v.current(&h.address, &h.client.0, &h.session, epoch))
+                        && !g.iter().any(|(id, o)| *id != stream_id && Self::same_key(o, h) && o.mode == StreamMode::Control && o.lost_at.is_none())
+                }
+            }
+        };
+        if !ok {
+            return Err(att);
+        }
+        self.install(stream_id, att)
+    }
+
+    fn same_key(a: &Handle, b: &Handle) -> bool {
+        a.address == b.address && a.client.0 == b.client.0 && a.session == b.session
+    }
+
+    /// A stream just opened as the controller: any other control stream of the same (address,
+    /// client, Hub session) in this session is demoted in place (review S10: only the holder's one
+    /// channel is non-observe and sizes the PTY). Its channel lets go at once, as the new one is
+    /// attached ([`View::may_let_go`] sees the claim).
+    pub fn demote_twins(&self, stream_id: u32, out: Option<&OutTx>) {
+        let mut msgs = Vec::new();
+        let mut uncount = Vec::new();
+        {
+            let mut g = self.lock();
+            let Some(me) = g.get(&stream_id) else { return };
+            if me.mode != StreamMode::Control {
+                return;
+            }
+            let (address, client, session, epoch, label) = (me.address.clone(), me.client.0.clone(), me.session.clone(), me.epoch, me.client.1.clone());
+            for (id, h) in g.iter_mut() {
+                if *id == stream_id || h.address != address || h.client.0 != client || h.session != session || h.mode != StreamMode::Control || h.switching {
+                    continue;
+                }
+                h.mode = StreamMode::Observe;
+                h.lost_at = Some(Instant::now());
+                if h.counted {
+                    h.counted = false;
+                    uncount.push((h.address.clone(), h.client.0.clone(), h.session.clone()));
+                }
+                h.epoch = epoch;
+                h.told = (Some(label.clone()), epoch);
+                msgs.push(mode_msg(*id, StreamMode::Observe, epoch, Some(&label), ModeReason::Taken));
+            }
+        }
+        if let Some(g) = &self.gate {
+            for (a, c, s) in uncount {
+                g.detached(&a, &c, &s);
+            }
+        }
+        if let Some(out) = out {
+            for m in msgs {
+                out.send(Out::Text(text(&ConnectorMsg::StreamMode(m))));
+            }
+        }
+    }
+
+    /// A promotion landed (or failed: `epoch` None). Returns the mode message to send.
+    fn promoted(&self, stream_id: u32, epoch: Option<u64>) -> Option<StreamModeMsg> {
+        let (msg, attached) = {
+            let mut g = self.lock();
+            // A twin opened as the controller after the install check: this channel is not
+            // granted; it lets go like a demoted one (the twin's claim releases it at once).
+            let twin = g.get(&stream_id).is_some_and(|h| g.iter().any(|(id, o)| *id != stream_id && Self::same_key(o, h) && o.mode == StreamMode::Control && o.lost_at.is_none()));
+            let h = g.get_mut(&stream_id)?;
+            h.switching = false;
+            let e = epoch?;
+            if twin {
+                h.lost_at = Some(Instant::now());
+                return None;
+            }
+            h.mode = StreamMode::Control;
+            h.epoch = Some(e);
+            h.lost_at = None;
+            h.told = (Some(h.client.1.clone()), Some(e));
+            h.counted = true;
+            (mode_msg(stream_id, StreamMode::Control, Some(e), Some(&h.client.1), ModeReason::Granted), (h.address.clone(), h.client.0.clone(), h.session.clone(), e))
+        };
+        if let Some(g) = &self.gate {
+            g.attached(&attached.0, &attached.1, &attached.2, attached.3);
+        }
+        Some(msg)
+    }
+
+    fn switched(&self, stream_id: u32) {
+        if let Some(h) = self.lock().get_mut(&stream_id) {
+            h.switching = false;
+        }
+    }
+}
+
+impl Handle {
+    fn gate_ok(&self) -> bool {
+        self.counted && self.epoch.is_some()
+    }
+}
+
+fn mode_msg(stream_id: u32, mode: StreamMode, epoch: Option<u64>, holder: Option<&str>, reason: ModeReason) -> StreamModeMsg {
+    StreamModeMsg { stream_id, mode, epoch, holder: holder.map(|l| HolderView { label: l.to_owned() }.sanitized()), reason }
+}
+
+/// Runs one [`Action`] (spawned by the session): re-attach on the same stream id, the new core
+/// channel first, then the pump drops the old one. Input typed meanwhile was refused.
+pub async fn run_action<C: CoreApi>(core: LocalCore<C>, streams: Streams, out: OutTx, action: Action) {
+    match action {
+        Action::Promote { stream_id, address, epoch, fit, client_size } => {
+            // fit=keep: the PTY's own size, so nothing reflows; reflow: the browser's.
+            let size = match fit {
+                Fit::Keep => match core.get(&address).await {
+                    Ok(rec) => (u16_of(&rec, "cols").unwrap_or(client_size.0), u16_of(&rec, "rows").unwrap_or(client_size.1)),
+                    Err(_) => client_size,
+                },
+                Fit::Reflow => client_size,
+            };
+            let opts = AttachOpts { observe: false, resumed: true, history: 0, resize_notifications: true };
+            let r = match core.attach(&address, size.0.max(limits::COLS_MIN), size.1.max(limits::ROWS_MIN), opts).await {
+                Ok(att) => match streams.install_promoted(stream_id, epoch, att) {
+                    Ok(()) => true,
+                    Err(att) => {
+                        core.detach(att.channel).await;
+                        false
+                    }
+                },
+                Err(e) => {
+                    crate::warn!("promotion of stream {stream_id} failed: {e:#}");
+                    false
+                }
+            };
+            if let Some(m) = streams.promoted(stream_id, r.then_some(epoch)) {
+                out.send(Out::Text(text(&ConnectorMsg::StreamMode(m))));
+            }
+        }
+        Action::Demote { stream_id, address } => {
+            let size = match core.get(&address).await {
+                Ok(rec) => (u16_of(&rec, "cols").unwrap_or(80), u16_of(&rec, "rows").unwrap_or(24)),
+                Err(_) => (80, 24),
+            };
+            let opts = AttachOpts { observe: true, resumed: true, history: 0, resize_notifications: true };
+            match core.attach(&address, size.0.max(limits::COLS_MIN), size.1.max(limits::ROWS_MIN), opts).await {
+                Ok(att) => {
+                    if let Err(att) = streams.install(stream_id, att) {
+                        core.detach(att.channel).await;
+                    }
+                }
+                Err(e) => crate::warn!("demotion of stream {stream_id} failed: {e:#}"),
+            }
+            streams.switched(stream_id);
+        }
     }
 }
 
@@ -269,17 +714,21 @@ fn terminal_of(address: &str, rec: &Value, attached: &Value) -> StreamTerminal {
     }
 }
 
-/// `stream.open` after the gate and [`Streams::reserve`]: attaches as an observer and starts
-/// the pump.
-pub async fn open<C: CoreApi>(core: &LocalCore<C>, streams: &Streams, out: OutTx, p: &StreamOpenParams, r: Reservation) -> Result<StreamOpened, ErrorBody> {
-    match attach(core, p).await {
-        Ok((att, opened)) => {
+/// `stream.open` after the gate and [`Streams::reserve`]: decides the mode (the lease, for
+/// `want:'control'` with an arbiter), attaches and starts the pump.
+pub async fn open<C: CoreApi>(core: &LocalCore<C>, streams: &Streams, out: OutTx, p: &StreamOpenParams, r: Reservation, arbiter: Option<&Arbiter<C>>, client: &ClientRef) -> Result<StreamOpened, ErrorBody> {
+    match attach(core, p, arbiter, client).await {
+        Ok((att, opened, wrote)) => {
             // The Hub may have closed the stream (or `view` was turned off) while the attach ran.
-            if !streams.opened(p.stream_id) {
+            if !streams.opened(p.stream_id, att.channel, &opened) {
                 core.detach(att.channel).await;
+                if let (Some(a), Some(e)) = (arbiter, wrote) {
+                    a.expire(core, &p.address, &client.client_id, e, "stream_closed").await;
+                }
                 return Err(err(ErrorCode::NotFound, "the stream was closed"));
             }
-            tokio::spawn(pump(core.clone(), att.channel, p.stream_id, att.stream, r.credit, r.stop, out, streams.clone()));
+            streams.demote_twins(p.stream_id, Some(&out));
+            tokio::spawn(pump(core.clone(), att.channel, p.stream_id, att.stream, r, out, streams.clone()));
             Ok(opened)
         }
         Err(e) => {
@@ -289,30 +738,51 @@ pub async fn open<C: CoreApi>(core: &LocalCore<C>, streams: &Streams, out: OutTx
     }
 }
 
-async fn attach<C: CoreApi>(core: &LocalCore<C>, p: &StreamOpenParams) -> Result<(hc::Attached, StreamOpened), ErrorBody> {
+/// The attach; `wrote` is the epoch this open granted (undone if the stream is gone).
+async fn attach<C: CoreApi>(core: &LocalCore<C>, p: &StreamOpenParams, arbiter: Option<&Arbiter<C>>, client: &ClientRef) -> Result<(hc::Attached, StreamOpened, Option<u64>), ErrorBody> {
     let rec = core.get(&p.address).await.map_err(core_err)?;
-    if rec.get("machine").is_some() {
+    if rec.get("machine").is_some() || rec.get("address").and_then(Value::as_str).is_some_and(|a| a != p.address) {
         return Err(err(ErrorCode::NotFound, "no such terminal"));
     }
-    // Who holds the terminal now (shown to the observer); an unreadable document shows nobody.
-    let entry = match core.doc_get(REA_CONTROL_DOC).await {
-        Ok((v, _)) if !v.is_null() => ControlDoc::parse_repairing(&v).ok().and_then(|r| r.doc.entry(&p.address).cloned()),
-        _ => None,
+    let opening = match (p.want, arbiter) {
+        (Want::Control, Some(a)) => a.decide_open(core, &p.address, &rec, client, p.epoch, p.resumed).await,
+        _ => {
+            // Who holds the terminal now (shown to the observer); an unreadable document shows nobody.
+            let entry = match core.doc_get(REA_CONTROL_DOC).await {
+                Ok((v, _)) if !v.is_null() => ControlDoc::parse_repairing(&v).ok().and_then(|r| r.doc.entry(&p.address).cloned()),
+                _ => None,
+            };
+            Opening::Observe { entry }
+        }
     };
-    // An observer never sizes the PTY: it attaches at the terminal's current size.
-    let (cols, rows) = (u16_of(&rec, "cols").unwrap_or(p.cols), u16_of(&rec, "rows").unwrap_or(p.rows));
-    let opts = AttachOpts { observe: true, resumed: p.resumed, history: p.history.min(limits::HISTORY_MAX), resize_notifications: true };
-    let att = core.attach(&p.address, cols.max(limits::COLS_MIN), rows.max(limits::ROWS_MIN), opts).await.map_err(core_err)?;
+    let pty = (u16_of(&rec, "cols").unwrap_or(p.cols), u16_of(&rec, "rows").unwrap_or(p.rows));
+    let (control, epoch, holder, wrote) = match &opening {
+        Opening::Control { epoch, wrote } => (true, Some(*epoch), Some(client.label.clone()), wrote.then_some(*epoch)),
+        Opening::Observe { entry } => (false, entry.as_ref().map(|e| e.epoch), entry.as_ref().map(|e| e.holder.label.clone()), None),
+    };
+    // An observer never sizes the PTY: it attaches at the terminal's current size; a controller
+    // with fit=keep too (nothing reflows), with fit=reflow at the browser's.
+    let (cols, rows) = if control && p.fit == Fit::Reflow { (p.cols, p.rows) } else { pty };
+    let opts = AttachOpts { observe: !control, resumed: p.resumed, history: p.history.min(limits::HISTORY_MAX), resize_notifications: true };
+    let att = match core.attach(&p.address, cols.max(limits::COLS_MIN), rows.max(limits::ROWS_MIN), opts).await {
+        Ok(a) => a,
+        Err(e) => {
+            if let (Some(a), Some(ep)) = (arbiter, wrote) {
+                a.expire(core, &p.address, &client.client_id, ep, "attach_failed").await;
+            }
+            return Err(core_err(e));
+        }
+    };
     let resize_notifications = att.result.get("resize_notifications").and_then(Value::as_bool).unwrap_or(false);
     let opened = StreamOpened {
-        mode: StreamMode::Observe,
-        epoch: entry.as_ref().map(|e| e.epoch),
-        holder: entry.as_ref().map(|e| HolderView { label: e.holder.label.clone() }.sanitized()),
+        mode: if control { StreamMode::Control } else { StreamMode::Observe },
+        epoch,
+        holder: holder.map(|label| HolderView { label }.sanitized()),
         enforced: true,
         terminal: terminal_of(&p.address, &rec, &att.result),
         resize_notifications,
     };
-    Ok((att, opened))
+    Ok((att, opened, wrote))
 }
 
 fn core_err(e: anyhow::Error) -> ErrorBody {
@@ -327,7 +797,7 @@ fn core_err(e: anyhow::Error) -> ErrorBody {
 
 /// How a pump ended.
 enum End {
-    /// The Hub closed the stream, or the session ended: detach quietly.
+    /// The Hub closed the stream, or the session ended: detach quietly (or keep, see `keep`).
     Stopped,
     /// The core ended the stream: tell the Hub.
     Closed(ClosedReason, Option<i64>),
@@ -365,14 +835,25 @@ fn coalesce(buf: &mut Vec<u8>, rx: &mut mpsc::UnboundedReceiver<Stream>) -> Opti
     None
 }
 
-#[allow(clippy::too_many_arguments)]
-async fn pump<C: CoreApi>(core: LocalCore<C>, channel: u32, stream_id: u32, mut rx: mpsc::UnboundedReceiver<Stream>, credit: Arc<Semaphore>, mut stop: oneshot::Receiver<()>, out: OutTx, streams: Streams) {
+async fn pump<C: CoreApi>(core: LocalCore<C>, channel: u32, stream_id: u32, rx: mpsc::UnboundedReceiver<Stream>, r: Reservation, out: OutTx, streams: Streams) {
+    let Reservation { credit, mut stop, keep, swap: mut swap_rx } = r;
+    let mut channel = channel;
+    let mut rx = rx;
     let mut next: Option<Stream> = None;
     let end = 'run: loop {
         let item = match next.take() {
             Some(i) => Some(i),
             None => tokio::select! {
+                biased;
                 _ = &mut stop => break End::Stopped,
+                // An in-place re-attach: the new channel first, then the old one detached (its
+                // remaining output is dropped; the new one starts with history 0).
+                Some(att) = swap_rx.recv() => {
+                    let old = std::mem::replace(&mut channel, att.channel);
+                    rx = att.stream;
+                    let _ = tokio::time::timeout(Duration::from_secs(2), core.detach(old)).await;
+                    continue 'run;
+                }
                 item = rx.recv() => item,
             },
         };
@@ -407,13 +888,26 @@ async fn pump<C: CoreApi>(core: LocalCore<C>, channel: u32, stream_id: u32, mut 
             Some(Stream::Lost) | None => break End::Closed(ClosedReason::Lost, None),
         }
     };
+    // A re-attach that landed after the stop: its channel is detached too.
+    swap_rx.close();
+    while let Ok(att) = swap_rx.try_recv() {
+        let _ = tokio::time::timeout(Duration::from_secs(2), core.detach(att.channel)).await;
+    }
     match end {
         End::Stopped => {
             // Closed by the Hub, by `view` off or by the session end (audited there); or the
             // link's writer stopped (the session is ending).
             streams.ended(stream_id, "session_end");
-            // Bounded: a core that does not answer cannot hold this task.
-            let _ = tokio::time::timeout(Duration::from_secs(2), core.detach(channel)).await;
+            let kept = keep.lock().unwrap_or_else(|e| e.into_inner()).take();
+            match (kept, &streams.gate) {
+                // The holder's browser left while it holds the lease: the arbiter keeps sizing
+                // the PTY with this channel (spike obs-1).
+                (Some(k), Some(g)) => g.keep(Kept { address: k.address, client: k.client, session: k.session, epoch: k.epoch, channel, rx, lost_at: k.lost_at }),
+                // Bounded: a core that does not answer cannot hold this task.
+                _ => {
+                    let _ = tokio::time::timeout(Duration::from_secs(2), core.detach(channel)).await;
+                }
+            }
         }
         End::Closed(reason, exit_code) => {
             streams.ended(stream_id, match reason {
@@ -431,7 +925,35 @@ mod tests {
     use super::*;
 
     fn handle(credit: Arc<Semaphore>, stop: Option<oneshot::Sender<()>>) -> Handle {
-        Handle { credit, stop, mode: StreamMode::Observe, opened: true, client: ("cl_00000000000000000000000001".into(), "Firefox".into()), address: "t1".into() }
+        let (swap, _) = mpsc::unbounded_channel();
+        Handle {
+            credit,
+            stop,
+            keep: Arc::default(),
+            swap,
+            mode: StreamMode::Observe,
+            epoch: None,
+            switching: false,
+            lost_at: None,
+            counted: false,
+            channel: Some(100),
+            opened: true,
+            client: ("cl_00000000000000000000000001".into(), "Firefox".into()),
+            session: "0011aabb".into(),
+            address: "t1".into(),
+            fit: Fit::Keep,
+            client_size: (80, 24),
+            told: (None, None),
+            order: 0,
+        }
+    }
+
+    fn cref(id: &str, label: &str) -> ClientRef {
+        ClientRef { client_id: id.into(), session: "0011aabb".into(), device_id: None, label: label.into() }
+    }
+
+    fn observed() -> StreamOpened {
+        StreamOpened { mode: StreamMode::Observe, epoch: None, holder: None, enforced: true, terminal: terminal_of("t1", &serde_json::json!({}), &Value::Null), resize_notifications: true }
     }
 
     fn params(stream_id: u32) -> StreamOpenParams {
@@ -478,16 +1000,16 @@ mod tests {
         let s = Streams::default();
         let (tx, mut rx) = mpsc::unbounded_channel();
         let tx = OutTx::for_tests(tx);
-        let mut r = s.reserve(&params(9), "cl_00000000000000000000000001", "Firefox").unwrap();
-        assert_eq!(s.reserve(&params(9), "cl_x", "x").err().map(|e| e.code), Some(ErrorCode::Invalid), "one id once");
+        let mut r = s.reserve(&params(9), &cref("cl_00000000000000000000000001", "Firefox")).unwrap();
+        assert_eq!(s.reserve(&params(9), &cref("cl_x", "x")).err().map(|e| e.code), Some(ErrorCode::Invalid), "one id once");
         assert_eq!(s.close_all(Some(ClosedReason::Policy), Some(&tx)), 1, "view off sees the reservation");
         assert!(r.stop.try_recv().is_ok(), "its pump would stop at once");
         assert!(matches!(rx.try_recv(), Ok(Out::Text(_))), "the Hub is told");
-        assert!(!s.opened(9), "the attach finds it closed and detaches");
+        assert!(!s.opened(9, 100, &observed()), "the attach finds it closed and detaches");
         for id in 0..limits::CONNECTOR_MAX_STREAMS {
-            s.reserve(&params(100 + id), "cl_x", "x").unwrap();
+            s.reserve(&params(100 + id), &cref("cl_x", "x")).unwrap();
         }
-        assert_eq!(s.reserve(&params(1), "cl_x", "x").err().map(|e| e.code), Some(ErrorCode::Busy), "33rd");
+        assert_eq!(s.reserve(&params(1), &cref("cl_x", "x")).err().map(|e| e.code), Some(ErrorCode::Busy), "33rd");
     }
 
     /// Review S7 (critical): output already queued on the core channel goes out in one DATA frame
@@ -554,17 +1076,17 @@ mod tests {
         let home = crate::paths::Home::resolve(Some(&std::env::temp_dir().join(format!("rea-conn-streams-{}", crate::paths::random_hex(4)))));
         home.ensure().unwrap();
         let audit = Arc::new(Audit::new(&home));
-        let s = Streams::new(audit.clone());
+        let s = Streams::new(audit.clone(), None);
         let cl = "cl_00000000000000000000000001";
-        let _r1 = s.reserve(&params(1), cl, "Firefox").unwrap();
-        assert!(s.opened(1));
+        let _r1 = s.reserve(&params(1), &cref(cl, "Firefox")).unwrap();
+        assert!(s.opened(1, 100, &observed()));
         assert!(s.close(1));
-        let _r2 = s.reserve(&params(2), cl, "Firefox").unwrap();
-        assert!(s.opened(2));
+        let _r2 = s.reserve(&params(2), &cref(cl, "Firefox")).unwrap();
+        assert!(s.opened(2, 100, &observed()));
         s.ended(2, "exit");
-        let _r3 = s.reserve(&params(3), cl, "Firefox").unwrap();
-        assert!(s.opened(3));
-        let _r4 = s.reserve(&params(4), cl, "Firefox").unwrap();
+        let _r3 = s.reserve(&params(3), &cref(cl, "Firefox")).unwrap();
+        assert!(s.opened(3, 100, &observed()));
+        let _r4 = s.reserve(&params(4), &cref(cl, "Firefox")).unwrap();
         s.close_all(Some(ClosedReason::Policy), None);
         let lines = audit.tail(100);
         let kinds: Vec<(String, String)> = lines.iter().map(|l| (l["kind"].as_str().unwrap().to_owned(), l["result"].as_str().unwrap().to_owned())).collect();
@@ -572,6 +1094,73 @@ mod tests {
         assert_eq!(kinds, want.iter().map(|(k, r)| (k.to_string(), r.to_string())).collect::<Vec<_>>(), "stream 4 never attached: no line");
         assert!(lines.iter().all(|l| l["client_id"] == cl && l["address"] == "t1" && l["client_label"] == "Firefox"));
         std::fs::remove_dir_all(&home.app_home).unwrap();
+    }
+
+    struct FixedGate(Mutex<Arc<View>>);
+
+    impl Gate for FixedGate {
+        fn view(&self) -> Arc<View> {
+            self.0.lock().unwrap().clone()
+        }
+        fn attached(&self, _: &str, _: &str, _: &str, _: u64) {}
+        fn detached(&self, _: &str, _: &str, _: &str) {}
+        fn keep(&self, _: Kept) {}
+    }
+
+    fn held_by(client: &str, epoch: u64) -> View {
+        let mut doc = ControlDoc { epoch, ..ControlDoc::default() };
+        doc.terminals.insert("t1".into(), rea_protocol::lease::Entry { holder: rea_protocol::lease::Holder::remote(client, "0011aabb", None, "Firefox"), epoch, since_ms: 1 });
+        View { doc, known: true, ..View::default() }
+    }
+
+    fn attached_on(channel: u32) -> hc::Attached {
+        let (_tx, rx) = mpsc::unbounded_channel();
+        hc::Attached { channel, stream: rx, result: Value::Null }
+    }
+
+    /// Review S10: a promotion whose lease moved during its attach, or whose holder already has
+    /// another control stream in this session, is not installed (the stream stays an observer),
+    /// and a stream that opens as the controller demotes its twin in place.
+    #[test]
+    fn a_stale_or_twin_promotion_is_not_installed() {
+        let cl = "cl_00000000000000000000000001";
+        let gate = Arc::new(FixedGate(Mutex::new(Arc::new(held_by(cl, 7)))));
+        let s = Streams { gate: Some(gate.clone() as Arc<dyn Gate>), ..Streams::default() };
+        let mut h = handle(Arc::new(Semaphore::new(1)), None);
+        let (swap_tx, _swap_rx) = mpsc::unbounded_channel();
+        h.swap = swap_tx;
+        h.switching = true;
+        s.lock().insert(1, h);
+        // The lease moved to epoch 8 (another take) while the attach ran: not installed.
+        *gate.0.lock().unwrap() = Arc::new(held_by(cl, 8));
+        assert!(s.install_promoted(1, 7, attached_on(200)).is_err(), "stale epoch");
+        assert!(s.promoted(1, None).is_none());
+        assert_eq!(s.lock()[&1].mode, StreamMode::Observe);
+        // Current again, but a twin control stream of the same key exists: not installed.
+        let mut twin = handle(Arc::new(Semaphore::new(1)), None);
+        twin.mode = StreamMode::Control;
+        twin.epoch = Some(8);
+        s.lock().insert(2, twin);
+        s.lock().get_mut(&1).unwrap().switching = true;
+        assert!(s.install_promoted(1, 8, attached_on(201)).is_err(), "a twin holds");
+        s.promoted(1, None);
+        // No twin: installed (the pump would take the channel) and granted.
+        s.lock().remove(&2);
+        s.lock().get_mut(&1).unwrap().switching = true;
+        assert!(s.install_promoted(1, 8, attached_on(202)).is_ok());
+        assert_eq!(s.promoted(1, Some(8)).map(|m| (m.mode, m.reason)), Some((StreamMode::Control, ModeReason::Granted)));
+        assert!(s.accepts_input(1));
+        // A second socket of the same client opens as the controller: the first is demoted in place.
+        let mut second = handle(Arc::new(Semaphore::new(1)), None);
+        second.mode = StreamMode::Control;
+        second.epoch = Some(8);
+        s.lock().insert(3, second);
+        let (tx, mut rx) = mpsc::unbounded_channel();
+        s.demote_twins(3, Some(&OutTx::for_tests(tx)));
+        assert!(!s.accepts_input(1) && s.accepts_input(3), "only one controller");
+        assert_eq!(s.modes(), (1, 1));
+        let Ok(Out::Text(t)) = rx.try_recv() else { panic!("stream.mode expected") };
+        assert_eq!(serde_json::from_str::<Value>(&t).unwrap()["stream_id"], 1);
     }
 
     /// DATA leaves only within credit, one acknowledged write at a time.

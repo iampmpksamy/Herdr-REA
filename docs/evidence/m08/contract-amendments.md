@@ -148,3 +148,36 @@ are reconciled with this list in S19.
   `gateway/Cargo.toml` and refuses to rebuild an existing tag with another version label; `--no-build` starts an
   existing image. backup.sh/restore.sh carry hub.key; restore keeps the replaced DB/WAL/key as `*.replaced-<UTC>`.
 - Proposed AR-7 (trusted-proxy boundary: local processes reaching 127.0.0.1:8792 could set CF-Connecting-IP).
+
+## From S8 (workspace sync end to end) and its review fixes
+- New connector error code `outcome_unknown`: an op past its deadline. The Hub maps it to `202 unknown` (a start first
+  asks `terminal.find` once); no failure is stored for the op_id.
+- Workspace ETag is `"<core_id>:<version>"` only for a live, editable document; read-only or cached answers add
+  `:<live|cache>:<reason>`. A workspace is `editable:false` (`capability_disabled`) when the desktop's policy turns
+  `layout_edit` or remote access off.
+- The cache is served only when the machine is unreachable (offline, lost, timeout, core unavailable); it is deleted
+  when `view` or `remote_access` is withdrawn, and not written while `view` is off.
+- "Placed" means in a tree pane. Terminals found only in unknown tab/space fields are always detached, never ended.
+  Side-effect closes (last pane/tab gone) use detach. Every `tab.move` needs an op_id and a fresh `issued_at`.
+- A started terminal gets placement labels only where the fresh document holds it (`placed:false` otherwise).
+
+## From S10 (cross-client control) and its review fixes
+- The connector owns the lease arbiter for its desktop core: `lease.take`/`lease.release`, 30 s expiry, epochs
+  strictly increasing, `rea.control` names the holder.
+- Spike obs-1: a channel that loses control is refused input/resize at once but keeps sizing the PTY until the new
+  holder does (at once if attached here, 2 s for a remote holder without a stream, 1.5 s back to the desktop).
+  A holder whose socket closes keeps its core channel (read-only) until it returns, the lease moves, or it expires.
+- Input or resize over the Hub's 200/s budget is dropped, never queued or replayed: counted as `input_dropped` in
+  sync status, and the browser gets `{type:'error', code:'input_dropped'}` at most once a second per stream.
+- `control` off: the view is disabled at once, every control stream is demoted (`released`), `lease.take` answers
+  `capability_disabled`, and the clear of `rea.control` is retried every second until it lands.
+- A second controller of the same client and session demotes the first (`taken`). Opening with the epoch a
+  `lease.take` just returned is control with no extra write. New audit kinds `lease_kept` (`ok`/`handback`) and
+  `lease_cleared control_off`.
+
+## From S17 (Windows CI and packaging) and its review fixes
+- New `ci-connector.yml` (Linux and windows-2022, harness with `--require-take`); blocking `cargo audit` for the
+  connector and rea-protocol lockfiles; every action pinned by commit SHA; release-windows passes `VERSION` via env.
+- The connector ships in the Linux deb/tar.gz (`/opt/herdr-rea`, `/usr/bin/herdr-rea-connector`) and beside
+  `herdr-rea.exe` in the MSI/ZIP. Autostart writes plain (non-`\\?\`) paths; the systemd unit has
+  `ConditionFileIsExecutable=`. The MSI has no uninstall action yet (documented manual step).

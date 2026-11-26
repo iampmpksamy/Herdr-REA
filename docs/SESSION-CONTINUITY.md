@@ -2,7 +2,8 @@
 
 **Status: the Hub's arbitration of Hub-owned cores is implemented (M08 slice S5, 2026-11-26:
 `gateway/src/leases.rs`, `attach_v2.rs`, `ws.rs`; see "As implemented on the Hub" below). The
-connector's arbitration of desktop cores is S10; the desktop's part is S9.** Decision: ADR-16 in
+connector's arbitration of desktop cores is implemented too (S10, 2026-11-27; see "As implemented
+on the connector" below); the desktop's part is S9.** Decision: ADR-16 in
 [ARCHITECTURE-DECISIONS.md](ARCHITECTURE-DECISIONS.md). Messages:
 [SYNC-PROTOCOL.md](SYNC-PROTOCOL.md). Core behaviours marked "spike" must be confirmed by the S1
 core-fact spike before they are relied on ([MILESTONE-08-PLAN.md](MILESTONE-08-PLAN.md)).
@@ -272,6 +273,57 @@ alike.
   Hub before its demotion is announced; v1 control across a graceful restart and a SIGKILL;
   in-place demotion and promotion. (Before the S5 review the race had the holder's take return
   early, so only one take per round wrote.)
+
+### As implemented on the connector (S10)
+
+The connector arbitrates `rea.control` of its desktop's core (`connector/src/leases.rs`, the
+`Arbiter`, one per daemon; `connector/src/streams.rs` for the streams; tests
+`connector/tests/control.rs`, e2e `scripts/m08/s10-control-e2e.mjs`).
+
+- **Writes** go through the crate's transitions with CAS (5 tries), serialized in the arbiter:
+  a grant (`stream.open want:'control'` and the auto rule with `CoreKind::Desktop`: only a
+  terminal in no tree pane of `herdr-app`, or started by this client less than 60 s ago), a take
+  (`lease.take`, always a new epoch), a release (`lease.release`, client + Hub session + epoch), an
+  expiry, `control` turned off (all entries removed, `lease_cleared control_off`) and a graceful
+  stop (`clear_leases`). A grant whose attach fails is removed at once. Audit: `lease_taken`
+  (`auto`, or `from <previous holder or "this desktop">`), `lease_released`, `lease_expired`,
+  `lease_kept`, `lease_cleared`.
+- **Opening with an epoch**: a `stream.open` whose `epoch` is the current entry of the same client
+  and Hub session is control with no write (the Hub's `mode=take`: `lease.take`, then the open;
+  and resumes with `resumed=1`).
+- **The view**: the arbiter publishes what it knows of the document (a watch channel); a
+  `rea.control` doc event re-reads it at once (one read at a time, one more if events came
+  meanwhile), never going back to an older document version except after a core reconnect. Every
+  session's streams reconcile with it at once and gate input and resize on it: DATA and
+  `stream.resize` reach the core only on a control stream whose (client, session, epoch) is the
+  current entry and that is not switching; anything else is dropped and counted (`input_refused`).
+- **In place**: a stream that lost its entry turns observe at once (`stream.mode` with reason
+  `taken`, `released`, `expired` or `local_take`, the desktop's removal); the newest observe stream
+  of a client that now holds the entry is attached without observe first and then told
+  `control granted`. The socket is never closed.
+- **Spike obs-1**: a channel that lost control is re-attached with observe only once someone else
+  sizes the PTY: at once when the new holder's control channel is attached here, after 2 s for a
+  remote holder with no stream yet, after 1.5 s when control went back to the desktop (its drain
+  tick is 500 ms). When the holder's socket closes while it still holds the lease (a reload, a
+  network blip, the Hub link dropping), its core channel is kept by the arbiter (output read and
+  credited, nothing written) until the holder's new channel attaches, the lease moves on, or it
+  expires: a page reload never reflows the program to the headless size and back.
+- **Expiry** runs in the arbiter's own 250 ms ticker (checked every second) for the daemon's life,
+  so a lease expires 30 s after its last control stream closed even while the Hub link is down;
+  entries found at start get the same 30 s. The arbiter makes no core call before the first
+  session reached the Hub.
+- **fit**: `keep` attaches (and promotes) at the PTY's current size; `reflow` at the browser's,
+  and a `stream.resize` from the Hub switches the stream to reflow.
+- **Over the Hub's outbound budget** (200 messages/s, burst 1000, shared by input, resize and
+  credit): what does not fit is dropped (never queued or replayed), counted as `input_dropped` in
+  `GET /api/v2/sync/status`, and the browser gets `{type:'error', code:'input_dropped'}` at most
+  once a second per stream (the web shows the message).
+- Measured on Linux with the real release desktop (`docs/evidence/m08/s10/e2e-gui.json`, 20/20):
+  remote take -> desktop watching over 50 takeovers p50 178 ms, p95 204 ms, max 420 ms (the
+  verified shared-input bound; target 1 s); desktop take -> remote demoted p95 8 ms; a 50-round
+  take race gave exactly one holder each round with strictly increasing epochs; a lease whose
+  holder left expired after 30.3 s with the PTY at its size throughout; no headless reflow was
+  seen by an observer. Windows: not run (no hardware).
 
 ## Reconnect
 

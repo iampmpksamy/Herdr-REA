@@ -1,0 +1,97 @@
+{
+ "slice": "S10",
+ "what": "unit tests, clippy -D warnings and builds of the three crates, one heavy.sh job",
+ "final_run": [
+  {
+   "name": "protocol-test",
+   "label": "newly executed",
+   "exit_code": 0,
+   "start": "2026-11-27T04:24:43+05:30",
+   "end": "2026-11-27T04:24:46+05:30",
+   "passed": 144,
+   "failed": 0,
+   "ignored": 1,
+   "command": "RUSTUP_TOOLCHAIN=1.95.0 CARGO_INCREMENTAL=0 HEAVY_WAIT_LOCK=14400 scripts/heavy.sh 3600 <scratchpad>/s10/unit.sh (cd protocol/rea-protocol && cargo test --all-features -j 2)"
+  },
+  {
+   "name": "protocol-clippy",
+   "label": "newly executed",
+   "exit_code": 0,
+   "start": "2026-11-27T04:24:46+05:30",
+   "end": "2026-11-27T04:24:46+05:30",
+   "command": "RUSTUP_TOOLCHAIN=1.95.0 CARGO_INCREMENTAL=0 HEAVY_WAIT_LOCK=14400 scripts/heavy.sh 3600 <scratchpad>/s10/unit.sh (cd protocol/rea-protocol && cargo clippy --all-features --all-targets -j 2 -- -D warnings)"
+  },
+  {
+   "name": "connector-test",
+   "label": "newly executed",
+   "exit_code": 0,
+   "start": "2026-11-27T04:24:46+05:30",
+   "end": "2026-11-27T04:25:57+05:30",
+   "passed": 87,
+   "failed": 0,
+   "ignored": 4,
+   "command": "RUSTUP_TOOLCHAIN=1.95.0 CARGO_INCREMENTAL=0 HEAVY_WAIT_LOCK=14400 scripts/heavy.sh 3600 <scratchpad>/s10/unit.sh (cd connector && cargo test -j 2)"
+  },
+  {
+   "name": "connector-clippy",
+   "label": "newly executed",
+   "exit_code": 0,
+   "start": "2026-11-27T04:25:57+05:30",
+   "end": "2026-11-27T04:26:04+05:30",
+   "command": "RUSTUP_TOOLCHAIN=1.95.0 CARGO_INCREMENTAL=0 HEAVY_WAIT_LOCK=14400 scripts/heavy.sh 3600 <scratchpad>/s10/unit.sh (cd connector && cargo clippy --all-targets -j 2 -- -D warnings)"
+  },
+  {
+   "name": "gateway-test",
+   "label": "newly executed",
+   "exit_code": 0,
+   "start": "2026-11-27T04:26:04+05:30",
+   "end": "2026-11-27T04:26:32+05:30",
+   "passed": 131,
+   "failed": 0,
+   "ignored": 0,
+   "command": "RUSTUP_TOOLCHAIN=1.95.0 CARGO_INCREMENTAL=0 HEAVY_WAIT_LOCK=14400 scripts/heavy.sh 3600 <scratchpad>/s10/unit.sh (cd gateway && cargo test -j 2)"
+  },
+  {
+   "name": "gateway-clippy",
+   "label": "newly executed",
+   "exit_code": 0,
+   "start": "2026-11-27T04:26:32+05:30",
+   "end": "2026-11-27T04:26:38+05:30",
+   "command": "RUSTUP_TOOLCHAIN=1.95.0 CARGO_INCREMENTAL=0 HEAVY_WAIT_LOCK=14400 scripts/heavy.sh 3600 <scratchpad>/s10/unit.sh (cd gateway && cargo clippy --all-targets -j 2 -- -D warnings)"
+  },
+  {
+   "name": "gateway-build",
+   "label": "newly executed",
+   "exit_code": 0,
+   "start": "2026-11-27T04:26:38+05:30",
+   "end": "2026-11-27T04:26:51+05:30",
+   "command": "RUSTUP_TOOLCHAIN=1.95.0 CARGO_INCREMENTAL=0 HEAVY_WAIT_LOCK=14400 scripts/heavy.sh 3600 <scratchpad>/s10/unit.sh (cd gateway && cargo build -j 2)"
+  },
+  {
+   "name": "connector-build",
+   "label": "newly executed",
+   "exit_code": 0,
+   "start": "2026-11-27T04:26:51+05:30",
+   "end": "2026-11-27T04:26:51+05:30",
+   "command": "RUSTUP_TOOLCHAIN=1.95.0 CARGO_INCREMENTAL=0 HEAVY_WAIT_LOCK=14400 scripts/heavy.sh 3600 <scratchpad>/s10/unit.sh (cd connector && cargo build -j 2)"
+  }
+ ],
+ "earlier_runs": [
+  {
+   "start": "2026-11-27T03:55:56+05:30",
+   "end": "2026-11-27T03:57:34+05:30",
+   "result": "connector-test exit 101: tests/impostor_hub.rs a_refused_credential_is_retried_three_times_then_auth_required (left 1, right 0: the new lease arbiter read rea.control before any session was online); connector clippy: derivable Default on leases::View. Both fixed (the arbiter makes no core call before the first hello.ack; derive). Protocol 144/1 ignored, gateway 130, both clippy clean."
+  },
+  {
+   "start": "2026-11-27T03:58:09+05:30",
+   "end": "2026-11-27T03:59:30+05:30",
+   "result": "connector clippy clean; tests/streams.rs observe_streams_flow_within_credit_and_detach_on_close expected the S7 answer (control request answered observe); updated to the S10 grant (mode control), re-run alone: 1 passed."
+  },
+  {
+   "start": "2026-11-27T03:44:23+05:30",
+   "end": "2026-11-27T03:44:43+05:30",
+   "result": "new tests/control.rs first run: 3 passed, 2 failed (test bugs: a timing assert that included the collection window; the take's stream.mode came before the reply and res() skipped it); fixed, re-run 5/5; later 6/6 with the hand-back test."
+  }
+ ],
+ "notes": "connector 87 passed / 4 ignored (the 4 ignored are the sandbox-only tests, not run here except as stated in the report). Totals summed over every test binary."
+}

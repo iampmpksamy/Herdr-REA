@@ -242,12 +242,32 @@ fn load_policy_for_edit(home: &Home) -> Result<LocalPolicy> {
     }
 }
 
+/// `probe` of the paired Hub's own address without `--ca-file` uses the CA file chosen at
+/// pairing (device.json) and its loopback consent, so the desktop's "Test connection" checks what
+/// the link itself trusts (open item 13). Another address, or an explicit `--ca-file`, is probed
+/// as given.
+fn probe_tls(home: &Home, hub: &str, ca_file: Option<&str>, loopback: bool) -> (Option<String>, bool) {
+    if ca_file.is_some() {
+        return (ca_file.map(str::to_owned), loopback);
+    }
+    let Ok(Some(d)) = DeviceFile::load(home) else { return (None, loopback) };
+    let canonical = |u: &str| crate::http::HubUrl::parse(u, true).ok().map(|u| u.canonical());
+    match (canonical(hub), canonical(&d.hub_url)) {
+        (Some(a), Some(b)) if a == b => (d.ca_file.clone(), loopback || d.insecure_loopback),
+        _ => (None, loopback),
+    }
+}
+
 async fn command(args: &Args) -> Result<Value> {
     let home = args.home();
     let cmd = args.word(0).ok_or_else(|| coded("usage", "no command"))?;
     match cmd {
         "version" => Ok(json!({"ok": true, "connector_version": crate::VERSION, "protocol": rea_protocol::CONNECTOR_PROTOCOL, "min_core": rea_protocol::wire_connector::MIN_CORE_VERSION})),
-        "probe" => pairing::probe(args.need("--hub")?, args.flag("--ca-file").map(Path::new), args.has("--allow-insecure-loopback")).await,
+        "probe" => {
+            let hub = args.need("--hub")?;
+            let (ca, loopback) = probe_tls(&home, hub, args.flag("--ca-file"), args.has("--allow-insecure-loopback"));
+            pairing::probe(hub, ca.as_deref().map(Path::new), loopback).await
+        }
         "pair" => {
             let ks = args.flag("--key-store");
             if ks.is_some_and(|k| k != "file") {
@@ -489,5 +509,34 @@ mod tests {
         assert!(Args::parse(&["pair".into(), "--hub".into()]).is_err());
         let p = Args::parse(&["policy".into(), "set".into(), "capabilities.control=true".into(), "sync.theme=on".into()]).unwrap();
         assert_eq!(&p.words[2..], &["capabilities.control=true".to_string(), "sync.theme=on".to_string()]);
+    }
+
+    #[test]
+    fn probe_of_the_paired_hub_uses_its_ca_file() {
+        // Open item 13: "Test connection" on the paired Server page passes only --hub.
+        let dir = std::env::temp_dir().join(format!("rea-probe-tls-{}", std::process::id()));
+        let home = Home::resolve(Some(&dir));
+        home.ensure().unwrap();
+        assert_eq!(probe_tls(&home, "https://hub.lan:8443", None, false), (None, false), "not paired: as given");
+        let device = DeviceFile {
+            v: 1,
+            hub_url: "https://Hub.LAN:8443/".into(),
+            hub_id: rea_protocol::ids::encode_id(rea_protocol::ids::IdKind::Hub, [3; 16]),
+            hub_pubkey: rea_protocol::auth::KeyPair::generate().0.public_b64u(),
+            hub_name: "Hub".into(),
+            device_id: rea_protocol::ids::encode_id(rea_protocol::ids::IdKind::Device, [4; 16]),
+            machine_id: rea_protocol::ids::encode_id(rea_protocol::ids::IdKind::Machine, [5; 16]),
+            ca_file: Some("/etc/caddy/root.crt".into()),
+            key_store: rea_protocol::wire_connector::KeyStore::File,
+            paired_at: 1,
+            device_name: None,
+            key_created_at: None,
+            insecure_loopback: false,
+        };
+        device.save(&home).unwrap();
+        assert_eq!(probe_tls(&home, "https://hub.lan:8443", None, false), (Some("/etc/caddy/root.crt".into()), false), "the paired Hub, written another way");
+        assert_eq!(probe_tls(&home, "https://hub.lan:8443", Some("/tmp/other.pem"), false), (Some("/tmp/other.pem".into()), false), "an explicit CA file wins");
+        assert_eq!(probe_tls(&home, "https://other.lan:8443", None, false), (None, false), "another Hub");
+        let _ = std::fs::remove_dir_all(dir);
     }
 }

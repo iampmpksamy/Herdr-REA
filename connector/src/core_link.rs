@@ -135,6 +135,17 @@ pub trait CoreApi: Send + Sync + 'static {
         let _ = channel;
         async {}
     }
+    /// Input (DATA) on an attached channel: only a control stream's, gated on the lease
+    /// ([`crate::streams::Streams::input_channel`]).
+    fn input(&self, channel: u32, bytes: &[u8]) -> impl Future<Output = ()> + Send {
+        let _ = (channel, bytes);
+        async {}
+    }
+    /// A RESIZE on an attached channel (a control stream with fit reflow).
+    fn resize(&self, channel: u32, cols: u16, rows: u16) -> impl Future<Output = ()> + Send {
+        let _ = (channel, cols, rows);
+        async {}
+    }
 }
 
 pub trait EventSource: Send + 'static {
@@ -251,6 +262,16 @@ impl<C: CoreApi> LocalCore<C> {
         self.inner.detach(channel).await;
     }
 
+    pub async fn input(&self, channel: u32, bytes: &[u8]) {
+        if !bytes.is_empty() {
+            self.inner.input(channel, bytes).await;
+        }
+    }
+
+    pub async fn resize(&self, channel: u32, cols: u16, rows: u16) {
+        self.inner.resize(channel, cols, rows).await;
+    }
+
     pub fn doc(&self, name: &'static str) -> CoreDocStore<C> {
         CoreDocStore { core: self.clone(), name }
     }
@@ -346,6 +367,14 @@ impl CoreApi for RealCore {
 
     async fn detach(&self, channel: u32) {
         self.core.detach(channel).await;
+    }
+
+    async fn input(&self, channel: u32, bytes: &[u8]) {
+        self.core.input(channel, bytes).await;
+    }
+
+    async fn resize(&self, channel: u32, cols: u16, rows: u16) {
+        self.core.resize(channel, cols, rows).await;
     }
 }
 

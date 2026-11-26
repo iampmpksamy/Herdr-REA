@@ -253,12 +253,18 @@ async fn main() -> Result<()> {
     tracing::info!("herdr-rea-gateway {} on http://{bind}", env!("CARGO_PKG_VERSION"));
     axum::serve(listener, app(state).into_make_service_with_connect_info::<std::net::SocketAddr>())
         .with_graceful_shutdown(async move {
-            // Whichever comes first: Ctrl+C, or SIGTERM (what `docker stop` sends).
-            let mut term = tokio::signal::unix::signal(tokio::signal::unix::SignalKind::terminate()).expect("SIGTERM handler");
-            tokio::select! {
-                _ = tokio::signal::ctrl_c() => {}
-                _ = term.recv() => {}
+            // Whichever comes first: Ctrl+C, or SIGTERM (what `docker stop` sends). Windows (the
+            // test-only gateway.exe of ci-connector) has Ctrl+C only.
+            #[cfg(unix)]
+            {
+                let mut term = tokio::signal::unix::signal(tokio::signal::unix::SignalKind::terminate()).expect("SIGTERM handler");
+                tokio::select! {
+                    _ = tokio::signal::ctrl_c() => {}
+                    _ = term.recv() => {}
+                }
             }
+            #[cfg(not(unix))]
+            let _ = tokio::signal::ctrl_c().await;
             tracing::info!("shutting down: browsers detach, terminals keep running in herdr-core");
             // Open terminal and sync sockets say goodbye (lost hub_restart, close 1001).
             stopping.send_replace(true);

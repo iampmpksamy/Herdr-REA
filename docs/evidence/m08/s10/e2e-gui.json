@@ -1,0 +1,305 @@
+{
+ "slice": "S10",
+ "suite": "scripts/m08/s10-control-e2e.mjs",
+ "label": "newly executed",
+ "started": "2026-11-26T22:52:17.640Z",
+ "finished": "2026-11-26T22:54:21.096Z",
+ "command": "M08_SANDBOX_ROOT=<repo>/.tools/m08/s10 node scripts/m08/s10-control-e2e.mjs 47931 174 <out>",
+ "desktop": "<repo>/target/linux/x86_64-unknown-linux-gnu/release/herdr-app (copied into the sandbox)",
+ "connector": "<repo>/connector/target/debug/herdr-rea-connector",
+ "gateway": "<repo>/gateway/target/debug/herdr-rea-gateway",
+ "platform": "Linux (Xvfb sandbox); no Windows hardware",
+ "passed": 20,
+ "failed": 0,
+ "results": [
+  {
+   "check": "sandbox Hub up (owner, step-up, desktop connections on); cutproxy in front of it for the connector link",
+   "result": "PASS",
+   "detail": "200 200 200 200"
+  },
+  {
+   "check": "the real connector pairs through the proxy (file key store), goes online with control allowed; the owner reviews the machine",
+   "result": "PASS",
+   "detail": "0 200 online 0 200 null null"
+  },
+  {
+   "check": "G1. the desktop makes a space running the loop; it controls its terminal (connected mode: ls control 'mine')",
+   "result": "PASS",
+   "detail": "ok t1 mine"
+  },
+  {
+   "check": "G2. a second client discovers it over the Hub (GET /api/v2/terminals?machine=)",
+   "result": "PASS",
+   "detail": "a00c0fee427545077e912aa1a01f6857/t1 space=false"
+  },
+  {
+   "check": "G3. the client attaches (mode=auto): it watches, the desktop shows the terminal (holder: the desktop)",
+   "result": "PASS",
+   "detail": "{\"mode\":\"observe\",\"lease\":{\"holder\":null,\"epoch\":null,\"enforced\":true}}"
+  },
+  {
+   "check": "G4. core_id, address, pid, created_ms (hello) and foreground.pid (Hub view) equal the core's",
+   "result": "PASS",
+   "detail": "{\"core_id\":true,\"address\":\"t1\",\"pid\":2330191,\"created_ms\":1795733545889,\"foreground_pid_core\":2330191,\"foreground_pid_hub\":2330191,\"foreground_samples\":2}"
+  },
+  {
+   "check": "G5. the output marker keeps counting on the client (date +%s%N, increasing) and matches the core's screen",
+   "result": "PASS",
+   "detail": "3 new stamps"
+  },
+  {
+   "check": "G6. a rename from the client shows on the desktop (herdr-app ls)",
+   "result": "PASS",
+   "detail": "200 181 ms"
+  },
+  {
+   "check": "G7. the client takes control: control frame on the same socket, the desktop watches (ls 'theirs'), rea.control names the client",
+   "result": "PASS",
+   "detail": "{\"granted\":true,\"web_granted_ms\":7,\"desktop_watching_ms\":448}"
+  },
+  {
+   "check": "N1. an observer's input is dropped: the Hub's input_refused counter grows, the bytes never reach the terminal",
+   "result": "PASS",
+   "detail": "input_refused 0 -> 1"
+  },
+  {
+   "check": "N2. the demoted desktop cannot type (terminal.paste answers an error, no bytes) or resize (its pane shrinks, the PTY keeps its size)",
+   "result": "PASS",
+   "detail": "{\"paste_answer\":\"Watching \u00b7 controlled by Node: run terminal.take_control to type here\",\"pty_before\":\"112x32\",\"pty_after_pane_shrunk\":\"112x32\",\"split\":\"ok\",\"desktop_control\":\"theirs\"}"
+  },
+  {
+   "check": "G8. the client in control types: its bytes reach the terminal (seen on the core's screen and in its own stream)",
+   "result": "PASS",
+   "detail": "s10webq82h8d"
+  },
+  {
+   "check": "N3. a desktop take demotes the client in place (same socket, control observe local_take), drops the client's input; the desktop controls again (ls 'mine', terminal.paste accepted) and sizes the PTY",
+   "result": "PASS",
+   "detail": "{\"pending\":true,\"web_demoted_ms\":4,\"reason\":\"local_take\",\"socket_open\":true,\"desktop_mine\":true,\"client_input_on_screen\":false,\"paste_after\":\"ok\",\"desktop_paste_on_screen\":false,\"pty_now\":\"43x32\"}"
+  },
+  {
+   "check": "N4. settle time over 50 takeovers: client take -> desktop watching p95 <= 1 s; every desktop take demotes the client (local_take); no headless reflow",
+   "result": "PASS",
+   "detail": "{\"rounds\":50,\"web_take_to_desktop_watching_ms\":{\"n\":50,\"min\":100,\"p50\":178,\"p95\":204,\"p99\":420,\"max\":420,\"mean\":180.7},\"web_take_granted_ms\":{\"n\":50,\"min\":4,\"p50\":6,\"p95\":9,\"p99\":18,\"max\":18,\"mean\":6.5},\"desktop_take_to_web_demoted_ms\":{\"n\":50,\"min\":3,\"p50\":4,\"p95\":8,\"p99\":14,\"max\":14,\"mean\":4.3},\"desktop_take_to_desktop_mine_ms\":{\"n\":50,\"min\":12,\"p50\":24,\"p95\":36,\"p99\":81,\"max\":81,\"mean\":23.9},\"observer_saw_headless_size\":false,\"observer_size_frames\":2}"
+  },
+  {
+   "check": "N5. 50-round take race through the connector: both clients take at once, exactly one holder each round, rea.control names it, epochs strictly increasing",
+   "result": "PASS",
+   "detail": "{\"rounds\":50,\"exactly_one_holder\":50,\"entry_matches\":50,\"epochs_strictly_increasing\":true,\"wins\":{\"W\":6,\"B\":44}}"
+  },
+  {
+   "check": "N6. input over the Hub's outbound budget (200/s, burst 1000) is dropped, counted (input_dropped) and the client told; never queued; the link stays up",
+   "result": "PASS",
+   "detail": "{\"frames_sent\":1600,\"input_dropped\":591,\"told\":1,\"link_online\":true,\"still_control\":true}"
+  },
+  {
+   "check": "N7. obs-1: the holder's socket closes; its lease waits 30 s with the PTY at its size (channel kept), then expires and the desktop types again; no headless reflow",
+   "result": "PASS",
+   "detail": "{\"pty_kept_after_close\":true,\"expiry_ms\":30310,\"desktop_mine_after_expiry\":true,\"observer_sizes_after_close\":[],\"observer_saw_headless\":false,\"epoch_before\":1795733609586}"
+  },
+  {
+   "check": "G9. the desktop window closes: the core and the connector keep running; the client keeps controlling (types), the marker keeps counting, pid and created_ms unchanged",
+   "result": "PASS",
+   "detail": "{\"app_exited\":true,\"core_terminal_live\":\"live\",\"pid_same\":true,\"created_same\":true,\"connector\":\"online\",\"client_mode\":\"control\",\"new_stamps\":3,\"typed_seen\":true}"
+  },
+  {
+   "check": "N8. no replay after a cutproxy pause: input typed while the connector link was paused never reaches the terminal after the cut; the client resumes its lease (same epoch, no write) and types again",
+   "result": "PASS",
+   "detail": "{\"held_in_proxy\":[{\"held_up\":0,\"held_down\":0}],\"client_lost\":true,\"connector_back\":true,\"resumed_mode\":\"control\",\"resumed_epoch_same\":true,\"rea_control_version_same\":true,\"paused_marker_on_screen\":false,\"typed_after_resume\":true,\"stamps_after_resume\":2}"
+  },
+  {
+   "check": "platform: Linux sandbox only (no Windows hardware here; the Windows connector is compiled in CI, not run in this gate)",
+   "result": "PASS",
+   "detail": "gate 15 Linux-to-web leg"
+  }
+ ],
+ "metrics": {
+  "network": {
+   "release_note_media_placeholders": 2,
+   "update_check": "off (HERDR_RELEASES_URL unset)",
+   "telemetry": "off"
+  },
+  "identity": {
+   "core_id": true,
+   "address": "t1",
+   "pid": 2330191,
+   "created_ms": 1795733545889,
+   "foreground_pid_core": 2330191,
+   "foreground_pid_hub": 2330191,
+   "foreground_samples": 2
+  },
+  "demoted_desktop": {
+   "paste_answer": "Watching \u00b7 controlled by Node: run terminal.take_control to type here",
+   "pty_before": "112x32",
+   "pty_after_pane_shrunk": "112x32",
+   "split": "ok",
+   "desktop_control": "theirs"
+  },
+  "desktop_take": {
+   "pending": true,
+   "web_demoted_ms": 4,
+   "reason": "local_take",
+   "socket_open": true,
+   "desktop_mine": true,
+   "client_input_on_screen": false,
+   "paste_after": "ok",
+   "desktop_paste_on_screen": false,
+   "pty_now": "43x32"
+  },
+  "settle": {
+   "rounds": 50,
+   "web_take_to_desktop_watching_ms": {
+    "n": 50,
+    "min": 100,
+    "p50": 178,
+    "p95": 204,
+    "p99": 420,
+    "max": 420,
+    "mean": 180.7
+   },
+   "web_take_granted_ms": {
+    "n": 50,
+    "min": 4,
+    "p50": 6,
+    "p95": 9,
+    "p99": 18,
+    "max": 18,
+    "mean": 6.5
+   },
+   "desktop_take_to_web_demoted_ms": {
+    "n": 50,
+    "min": 3,
+    "p50": 4,
+    "p95": 8,
+    "p99": 14,
+    "max": 14,
+    "mean": 4.3
+   },
+   "desktop_take_to_desktop_mine_ms": {
+    "n": 50,
+    "min": 12,
+    "p50": 24,
+    "p95": 36,
+    "p99": 81,
+    "max": 81,
+    "mean": 23.9
+   },
+   "observer_saw_headless_size": false,
+   "observer_size_frames": 2
+  },
+  "take_race": {
+   "rounds": 50,
+   "exactly_one_holder": 50,
+   "entry_matches": 50,
+   "epochs_strictly_increasing": true,
+   "wins": {
+    "W": 6,
+    "B": 44
+   }
+  },
+  "over_budget": {
+   "frames_sent": 1600,
+   "input_dropped": 591,
+   "told": 1,
+   "link_online": true,
+   "still_control": true
+  },
+  "holder_gone": {
+   "pty_kept_after_close": true,
+   "expiry_ms": 30310,
+   "desktop_mine_after_expiry": true,
+   "observer_sizes_after_close": [],
+   "observer_saw_headless": false,
+   "epoch_before": 1795733609586
+  },
+  "window_closed": {
+   "app_exited": true,
+   "core_terminal_live": "live",
+   "pid_same": true,
+   "created_same": true,
+   "connector": "online",
+   "client_mode": "control",
+   "new_stamps": 3,
+   "typed_seen": true
+  },
+  "no_replay": {
+   "held_in_proxy": [
+    {
+     "held_up": 0,
+     "held_down": 0
+    }
+   ],
+   "client_lost": true,
+   "connector_back": true,
+   "resumed_mode": "control",
+   "resumed_epoch_same": true,
+   "rea_control_version_same": true,
+   "paused_marker_on_screen": false,
+   "typed_after_resume": true,
+   "stamps_after_resume": 2
+  },
+  "observer_size_frames": [
+   {
+    "cols": 112,
+    "rows": 32,
+    "at": 1795733549931
+   },
+   {
+    "cols": 43,
+    "rows": 32,
+    "at": 1795733554754
+   },
+   {
+    "phase": "N5",
+    "at": 1795733584110
+   },
+   {
+    "phase": "N6",
+    "at": 1795733609995
+   },
+   {
+    "phase": "N7",
+    "at": 1795733613576
+   },
+   {
+    "phase": "G9",
+    "at": 1795733645540
+   }
+  ]
+ },
+ "teardown": [
+  {
+   "step": "connector stop",
+   "exit": 0
+  },
+  {
+   "step": "desktop stop",
+   "exit": 0
+  },
+  {
+   "step": "cutproxy close",
+   "exit": 0
+  },
+  {
+   "step": "hub stop",
+   "exit": 0
+  },
+  {
+   "step": "core stop",
+   "exit": 0
+  },
+  {
+   "step": "destroy",
+   "exit": 0
+  },
+  {
+   "step": "gui folder removed",
+   "exit": 0
+  }
+ ],
+ "host_snapshot_identical": true,
+ "person_core_sockets_and_state_unchanged": true,
+ "host_snapshot_diff": null,
+ "leftover_processes": 0,
+ "review_note": "Review S10 (2026-11-27, finding 5): the N3 and N7 labels in this run overstate what was checked. N3 checked ls 'mine', terminal.paste accepted (not its bytes on screen: metrics.desktop_take.desktop_paste_on_screen is false) and the PTY sizing; N7 checked ls 'mine' after the expiry and sent no desktop input. Desktop keystrokes reaching the PTY after a desktop take or an expiry (the desktop-typing leg of gate 15) are NOT verified by this run. The script's labels were corrected and it now reports this under not_verified; results below are unchanged from the run."
+}

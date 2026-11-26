@@ -538,7 +538,8 @@ async fn a_timed_out_edit_still_finishes_and_a_replay_gets_its_result() {
     conn.request(1, "workspace.edit", edit.clone(), Some(&oid), now()).await;
     let msgs = conn.until(20, |m| matches!(m, ConnectorMsg::Res(r) if r.id == 1)).await;
     let ConnectorMsg::Res(first) = msgs.last().unwrap() else { panic!() };
-    assert_eq!(code(first), "internal");
+    // Its own code (review S8): the Hub answers it 202 unknown, never a stored failure.
+    assert_eq!(code(first), "outcome_unknown");
     assert!(first.error.as_ref().unwrap().message.contains("unknown"), "{first:?}");
     // The edit keeps running: the write lands, then keep=false for the parked terminal.
     let t0 = Instant::now();

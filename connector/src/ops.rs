@@ -15,8 +15,8 @@
 //! for kinds a Hub can trigger at will (see [`crate::audit`]); the session's inbound limits
 //! (20 ops per second, burst 50; 300 messages per second, burst 2000; else close 4429) run
 //! before the gate. A refused start folder gets one answer whether it is missing, a file or
-//! outside the roots. Lease, stream, answer, files and git ops pass the gate but this build
-//! answers them `internal` (S10, S11, S14).
+//! outside the roots. Lease ops run on the arbiter ([`crate::leases`]); answer, files and git
+//! ops pass the gate but this build answers them `internal` (S11, S14).
 
 use crate::agents;
 use crate::audit::{Audit, Line};
@@ -107,6 +107,8 @@ pub struct OpCtx<C: CoreApi> {
     pub audit: Arc<Audit>,
     /// Serializes this connector's herdr-app writes.
     pub layout: Arc<tokio::sync::Mutex<()>>,
+    /// The lease arbiter (None in tests without one: lease ops then answer `internal`).
+    pub leases: Option<Arc<crate::leases::Arbiter<C>>>,
 }
 
 fn err(code: ErrorCode, m: impl Into<String>) -> ErrorBody {
@@ -172,6 +174,16 @@ pub async fn execute<C: CoreApi>(ctx: &OpCtx<C>, op: Op, cwd: Option<PathBuf>, r
             r.map(|t| typed(&t))
         }
         Op::TerminalFind(f) => workspace::find(core, &f.op_id).await.map(|t| typed(&t)),
+        // The previous holder's stream (or the desktop, on its doc event) is demoted in place; a
+        // stream of this client is promoted (its session reconciles with the published lease).
+        Op::LeaseTake(a) if ctx.leases.is_some() => {
+            let arb = ctx.leases.as_ref().expect("checked");
+            arb.take(core, &a.address, &req.client, req.op_id.as_deref()).await.map(|epoch| typed(&rea_protocol::wire_connector::LeaseTaken { epoch }))
+        }
+        Op::LeaseRelease(r) if ctx.leases.is_some() => {
+            let arb = ctx.leases.as_ref().expect("checked");
+            arb.release(core, &r.address, &req.client, r.epoch).await.map(|_| typed(&Empty {}))
+        }
         Op::TerminalEnd(a) => {
             let r = core.call(CoreMethod::TerminalKill, json!({"terminal": a.address})).await.map_err(core_err);
             ctx.audit.write(&audit_line("terminal_ended", if r.is_ok() { "ok" } else { "error" }).address(&a.address));

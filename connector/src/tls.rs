@@ -23,6 +23,46 @@ use tokio::net::TcpStream;
 
 pub const CONNECT_TIMEOUT: Duration = Duration::from_secs(10);
 
+/// A failed TLS handshake, with the CLI/status code the desktop's Ecosystem page reads (open
+/// item 13): `tls` when the Hub's certificate was refused (an unknown issuer, a name it does not
+/// cover, expired...) and `tls_failed` for any other handshake failure (no TLS on that port, a
+/// protocol mismatch). A CA file that cannot be used is `tls` too ([`client_config`] errors).
+#[derive(Debug)]
+pub struct TlsFailure {
+    pub certificate: bool,
+    pub message: String,
+}
+
+impl TlsFailure {
+    pub fn code(&self) -> &'static str {
+        if self.certificate { "tls" } else { "tls_failed" }
+    }
+
+    /// Classifies the error of a TLS handshake (an io::Error that wraps the rustls error).
+    fn of(e: &std::io::Error, authority: &str) -> TlsFailure {
+        let inner = e.get_ref().and_then(|x| x.downcast_ref::<rustls::Error>());
+        let certificate = match inner {
+            Some(rustls::Error::InvalidCertificate(_) | rustls::Error::NoCertificatesPresented | rustls::Error::InvalidCertRevocationList(_)) => true,
+            Some(_) => false,
+            None => e.to_string().to_ascii_lowercase().contains("certificate"),
+        };
+        TlsFailure { certificate, message: format!("TLS with {authority} failed: {e}") }
+    }
+}
+
+impl std::fmt::Display for TlsFailure {
+    fn fmt(&self, f: &mut std::fmt::Formatter<'_>) -> std::fmt::Result {
+        f.write_str(&self.message)
+    }
+}
+
+impl std::error::Error for TlsFailure {}
+
+/// The code of a failed connection, if it failed in the TLS handshake (see [`TlsFailure`]).
+pub fn failure_code(e: &anyhow::Error) -> Option<&'static str> {
+    e.chain().find_map(|c| c.downcast_ref::<TlsFailure>()).map(TlsFailure::code)
+}
+
 /// The rustls client configuration: the platform verifier, or only the CA file's roots.
 pub fn client_config(ca_file: Option<&Path>) -> Result<Arc<ClientConfig>> {
     let provider = Arc::new(rustls::crypto::ring::default_provider());
@@ -79,7 +119,7 @@ pub async fn connect(url: &HubUrl, cfg: &Arc<ClientConfig>) -> Result<(Stream, O
     let tls = tokio::time::timeout(CONNECT_TIMEOUT, tokio_rustls::TlsConnector::from(cfg.clone()).connect(name, tcp))
         .await
         .map_err(|_| anyhow::anyhow!("timed out in the TLS handshake with {}", url.authority()))?
-        .map_err(|e| anyhow::anyhow!("TLS with {} failed: {e}", url.authority()))?;
+        .map_err(|e| anyhow::Error::new(TlsFailure::of(&e, &url.authority())))?;
     let peer = tls.get_ref().1.peer_certificates().and_then(|c| c.first()).map(|c| {
         let mut p = parse_certificate(c.as_ref()).unwrap_or_default();
         p.verified = true;
@@ -232,6 +272,35 @@ pub fn parse_certificate(der: &[u8]) -> Option<PeerInfo> {
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    /// Open item 13: a handshake with a port that does not speak TLS is `tls_failed`, a CA file
+    /// that cannot be used `tls` (a refused certificate is `tls` too: connector/tests/tls_hub.rs).
+    #[tokio::test]
+    async fn handshake_failures_carry_their_code() {
+        let listener = tokio::net::TcpListener::bind("127.0.0.1:0").await.unwrap();
+        let port = listener.local_addr().unwrap().port();
+        tokio::spawn(async move {
+            while let Ok((mut s, _)) = listener.accept().await {
+                use tokio::io::AsyncWriteExt;
+                let _ = s.write_all(b"HTTP/1.1 400 Bad Request\r\nContent-Length: 0\r\nConnection: close\r\n\r\n").await;
+            }
+        });
+        let url = HubUrl::parse(&format!("https://127.0.0.1:{port}"), false).unwrap();
+        let e = connect(&url, &client_config(None).unwrap()).await.err().expect("no TLS there");
+        assert_eq!(failure_code(&e), Some("tls_failed"), "{e:#}");
+        assert!(format!("{e:#}").starts_with("TLS with 127.0.0.1:"), "{e:#}");
+        let refused = TlsFailure::of(&std::io::Error::new(std::io::ErrorKind::InvalidData, rustls::Error::InvalidCertificate(rustls::CertificateError::UnknownIssuer)), "h");
+        assert_eq!(refused.code(), "tls");
+        let missing = std::env::temp_dir().join("rea-no-such-ca.pem");
+        assert!(client_config(Some(&missing)).is_err());
+        // Not a TLS failure: nothing listens there.
+        drop(e);
+        let closed = tokio::net::TcpListener::bind("127.0.0.1:0").await.unwrap();
+        let cport = closed.local_addr().unwrap().port();
+        drop(closed);
+        let e = connect(&HubUrl::parse(&format!("https://127.0.0.1:{cport}"), false).unwrap(), &client_config(None).unwrap()).await.err().expect("nothing there");
+        assert_eq!(failure_code(&e), None, "{e:#}");
+    }
 
     #[test]
     fn malformed_der_never_panics() {

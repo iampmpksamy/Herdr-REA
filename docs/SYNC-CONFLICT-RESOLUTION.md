@@ -173,3 +173,51 @@ until then its spaces do not appear in Home or Spaces, and nothing in the core c
 | A document with an unknown node is read-only on the web | S8 |
 | Offline desktop pref edit against a server change becomes a listed conflict | S12 |
 | Proxy pause during typing: marker count equals keystrokes delivered before the cut, zero duplicates | S10 |
+
+## As implemented (S8)
+
+Additive notes; S19 folds them into the sections above.
+
+- **Removals.** Before the write only labels change (herdr.space/herdr.tab cleared, the desktop's
+  Park labels); `keep=false` and `terminal.kill` run only after a successful `doc.set`; labels are
+  put back whenever the batch ends without writing (`rea_protocol::edits::edit_with_retries`).
+- **Side effects close with Detach.** A tab closed because its last pane closed, and a space closed
+  because its last tab went (by `pane.close`, `tab.remove` or `tab.move`), close with `detach`
+  whatever the edit asked for: `'end'` reaches only the confirmed pane's or tab's terminals (and,
+  for an explicit `tab.remove`/`space.remove`, terminals labelled for that tab or space).
+- **`tab.move` is interactive** (op_id and a fresh `issued_at`): moving a space's last tab closes
+  that space.
+- **Placed means "in a tree pane"**, as the desktop counts it (`Node::terminals`): a terminal shown
+  only in a floating block, or only inside fields this build does not know, is unplaced. Such
+  terminals still leave the document with their tab or space, so removals park or end them.
+- **Tab roots.** A tab's root must be a `row` carrying the tab's id (otherwise the workspace is
+  read-only on the web); no node may reuse a tab's id. A tab without a root, or with the desktop's
+  empty root `{"id":"","type":"row","children":[]}`, is an editable empty tab.
+- **Read-only reasons** on `GET /api/v2/machines/{id}/workspace`: the validation code
+  (`unknown_node_type`, `bad_shape`, ...), `capability_disabled` when the desktop's policy turns
+  `layout_edit` (or remote access) off, `machine_offline` for the Hub's cached copy. The sync
+  bus's workspace summary carries the same `editable`.
+- **Measured (S8, real release desktop + real connector + sandbox Hub, `scripts/m08/s8-workspace-e2e.mjs`,
+  `docs/evidence/m08/s8/e2e-gui.json`).** A desktop rename reaches the web (sync event, then
+  `GET workspace`) in 130 ms at p50 and 139 ms at p95 over 50 runs. Web rename, new space, new tab
+  and split appear in the desktop's `herdr-app ls` within 0.4-0.6 s. A web `detach` removal of a
+  space with three live terminals: gone from the desktop in 0.44 s, never re-created within 10 s,
+  the terminals still run with the same pid, unplaced, `keep` off. 100 rounds of a desktop tab
+  rename and a web space rename of the same space sent within ±200 ms of each other: 55 both
+  applied, 45 desktop conflicts shown ("Layout changed elsewhere", the desktop's rename dropped),
+  0 web conflicts, 0 silent losses: a 45 % conflict rate when edits are deliberately concurrent.
+  The conflicts happen when the web write lands first, inside the desktop's 400-500 ms read and
+  write cycle.
+- **Review fixes (S8 review, 2026-11-27).** Terminals found only in tab or space fields this build
+  does not know leave with their tab or space but are always parked, never ended, even with
+  `'end'` (no client showed them). An empty root's floating blocks are validated like any node's.
+  A connector op that runs past its deadline answers `outcome_unknown` (new connector error code),
+  which the Hub treats like no reply: `202 {status:'unknown', op_id}` for a start (after one
+  `terminal.find`), an edit or a lease op, never a stored `500`. A started terminal is labelled
+  only where the fresh document holds it (Hub-owned and connector paths; the connector does it
+  under its layout lock). The workspace ETag is `"<core_id>:<version>"` for a live, editable
+  document and `"<core_id>:<version>:<source>:<read_only_reason>"` otherwise, so turning layout
+  edits off (same version) or a fall-back to the cache never answers 304 to a client holding the
+  editable copy; the web also re-reads when the summary's `editable`/`stale` change. The Hub serves
+  its cached copy only when the desktop or its core cannot be reached (never for a refusal such as
+  `capability_disabled`), and deletes it when the desktop turns `view` (or remote access) off.

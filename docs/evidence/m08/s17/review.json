@@ -1,0 +1,110 @@
+{
+  "slice": "s17",
+  "date": "2026-11-27",
+  "label": "review outcomes",
+  "findings": [
+    {
+      "id": 1,
+      "severity": "medium",
+      "file": ".github/workflows/ci-connector.yml",
+      "outcome": "fixed",
+      "verified": "true: on: pull_request + push main; the Windows job would fail (no connector/tests/windows.rs; gateway/src/main.rs:257 tokio::signal::unix still unconditional in the current tree)",
+      "change": "option (b): the Windows job has `if: ${{ github.event_name == 'workflow_dispatch' }}` with a comment to remove it once both patches land (S17 cannot apply them: gateway/ and connector/ source belong to other tracks). open-items row 10 and docs/WINDOWS-CONNECTOR-CI.md now say the workflow runs on every PR push, the Linux job always, the Windows job only on dispatch until then."
+    },
+    {
+      "id": 2,
+      "severity": "medium",
+      "file": "scripts/ci/connector-harness.mjs",
+      "outcome": "fixed",
+      "verified": "true: the watchdog called finish(1) -> process.exit without cleanup; both JSON.parse calls in CoreClient unguarded; no uncaughtException/unhandledRejection handlers",
+      "change": "cleanupOnce() (runs once, whoever asks first); abort(): records FAIL, races the cleanup against 3 minutes, then finish(1), with a hard process.exit(1) backstop 60 s after that; watchdog, uncaughtException and unhandledRejection all call abort(); finish() guarded against re-entry; the hello parse rejects the open (and kills hc connect), a bad frame is logged and skipped; new --watchdog-minutes (default 20) to test it.",
+      "evidence": "review-checks.json harness.watchdog_run: watchdog fired mid-run, rc 1, FAIL recorded, 0 leftover processes and listeners, root removed"
+    },
+    {
+      "id": 3,
+      "severity": "low",
+      "file": ".github/workflows/ci-connector.yml",
+      "outcome": "fixed",
+      "change": "timeout-minutes: 15 on the reported Hub unit-test step, 5 on the known-issue step (both continue-on-error)."
+    },
+    {
+      "id": 4,
+      "severity": "low",
+      "file": ".github/workflows/security-check.yml",
+      "outcome": "fixed",
+      "verified": "true: no if: on later steps, so one failed audit skipped the rest",
+      "change": "`if: ${{ !cancelled() }}` on every audit step after the first gateway audit (connector, rea-protocol, desktop report, npm). The job still fails when any blocking step fails."
+    },
+    {
+      "id": 5,
+      "severity": "low",
+      "file": ".tools/m08/s17/patches/connector-windows-tests.patch",
+      "outcome": "fixed",
+      "verified": "true: credential_manager_round_trip and autostart_writes_and_removes_its_own_hkcu_run_value had no guard; no drop guards; home_arg expect() could panic before reg delete; the harness reported an existing HerdrREAConnector as SKIP",
+      "change": "patch regenerated: hosted_runner() guard (GITHUB_ACTIONS=true and RUNNER_ENVIRONMENT=github-hosted, else prints skipped) on both tests and the ignored one; CredGuard deletes every slot target of both homes with CredDeleteW on drop; RunGuard runs autostart::disable and reg delete /f on drop; home_arg returns Option; the ignored test asserts no pre-existing HerdrREAConnector value (leak = failure) and places its guard before enable. Harness: an existing HerdrREAConnector value on the (hosted-only) Windows autostart phase is now FAIL. git apply --check passes; Windows check and clippy of the final tree with it exit 0 (review-checks.json)."
+    },
+    {
+      "id": 6,
+      "severity": "low",
+      "file": "scripts/package-linux.py",
+      "outcome": "fixed",
+      "verified": "true: reproduced IndexError ('' output) and AttributeError ('5') with the old code, neither caught by __main__",
+      "change": "lines = text.strip().splitlines(); value = json.loads(lines[-1]) if lines else None; refuse unless a dict with ok true and a string connector_version. test_connector_version_probe_needs_its_json_answer covers text, empty, number, array, object without version."
+    },
+    {
+      "id": 7,
+      "severity": "low",
+      "file": "docs/evidence/m08/s17/linux-tests.json",
+      "outcome": "fixed",
+      "change": "new docs/evidence/m08/s17/release-builds.json with the three attempts (disk full rc 101; killed from outside with no end/watchdog line in heavy.log, lock taken by another job at 02:14:57+05:30; the passing build with timestamps, sizes and sha256), matching the reference in linux-tests.json."
+    },
+    {
+      "id": 8,
+      "severity": "low",
+      "file": "docs/evidence/m08/s17/windows-cross-check.json",
+      "outcome": "fixed",
+      "change": "re-ran on the final tree (349c787 + the working tree incl. S8 changes + both patches): Windows check of rea-protocol, connector (all targets) and gateway rc 0, connector Windows clippy rc 0; recorded in review-checks.json. Must be repeated if the connector/gateway trees change again before the first dispatch."
+    },
+    {
+      "id": 9,
+      "severity": "low",
+      "file": "scripts/ci/connector-harness.mjs",
+      "outcome": "fixed",
+      "verified": "true: any `internal` became PENDING. Note: the protocol has no `unsupported`/`not_implemented` codes; this build's stub answers `internal` with '<op> is not available in this connector build' (connector/src/ops.rs), so accepting only those two codes would turn the current run red.",
+      "change": "PENDING only for `unsupported`/`not_implemented` or `internal` whose message says 'not available in this connector build' (the stub); any other internal error on take is FAIL. Observed: the message reaches the harness (normal run: PENDING with that message). --require-take in CI stays an S10 follow-up."
+    },
+    {
+      "id": 10,
+      "severity": "low",
+      "file": "packaging/windows/build-msi.ps1",
+      "outcome": "deferred",
+      "why": "Valid gap, but not cheap or safe here: a WiX deferred custom action (stop + autostart disable before RemoveFiles on uninstall/upgrade) cannot be built or tested on this Linux host (no WiX, no Windows), and a wrong custom action can break install/upgrade/uninstall for every user. It also needs the connector to expose a home-independent 'stop and disable for the default home' that is safe when run by msiexec. Still documented as a manual step in README.txt, RELEASE.md and WINDOWS-CONNECTOR-CI.md. For the deb, connector-autostart-paths.patch (ConditionFileIsExecutable=) is the proposed fix and needs the connector track. Owner: S17 follow-up with a Windows runner (release-windows dispatch) once the connector exposes the command."
+    },
+    {
+      "id": 11,
+      "severity": "low",
+      "file": ".github/workflows/ci-connector.yml",
+      "outcome": "fixed",
+      "change": "runs-on: windows-2022 (as ci-windows and release-windows); job name, --environment label, ENVIRONMENT.txt and the doc table use the same name."
+    },
+    {
+      "id": 12,
+      "severity": "low",
+      "file": ".github/workflows/release-windows.yml",
+      "outcome": "fixed",
+      "verified": "true: ${{ inputs.version }} was in pwsh and bash script text (the bash one in the contents:write job)",
+      "change": "VERSION passed through env in both steps, validated against ^[0-9]+\\.[0-9]+\\.[0-9]+$ (pwsh -cnotmatch in the build job before anything else, bash [[ =~ ]] in draft-release), scripts use $env:VERSION / \"$VERSION\". Remaining ${{ inputs.version }} only in artifact `name:` fields (not script text). Scan: 0 inputs/github.event expressions in any run: text across all workflows."
+    },
+    {
+      "id": 13,
+      "severity": "low",
+      "file": "scripts/test_linux_packaging.py",
+      "outcome": "fixed",
+      "change": "both fixture tests use tempfile.TemporaryDirectory(dir=.tools/test-tmp/m06); unused uuid import removed; my 3 connector-fixture folders and 10 older package-fixture folders (>10 min old, test litter) removed."
+    }
+  ],
+  "evidence": [
+    "docs/evidence/m08/s17/review-checks.json",
+    "docs/evidence/m08/s17/release-builds.json"
+  ]
+}

@@ -571,6 +571,25 @@ pub fn workspace_etag(core_id: &str, version: u64) -> String {
     format!("\"{core_id}:{version}\"")
 }
 
+impl WorkspaceResponse {
+    /// The ETag of this answer: `"<core_id>:<version>"` for a live, editable document, else
+    /// `"<core_id>:<version>:<source>:<read_only_reason>"`. Whether the document may be edited
+    /// and where it came from change without a new version (a desktop turns layout edits off, the
+    /// Hub falls back to its cache), so they are part of the tag: a client holding the editable
+    /// answer never gets a 304 for the read-only one (review S8).
+    pub fn etag(&self) -> String {
+        if self.editable && self.source == WorkspaceSource::Live {
+            return workspace_etag(&self.core_id, self.version);
+        }
+        let source = match self.source {
+            WorkspaceSource::Live => "live",
+            WorkspaceSource::Cache => "cache",
+        };
+        let reason = self.read_only_reason.as_deref().unwrap_or(if self.editable { "e" } else { "ro" });
+        format!("\"{}:{}:{source}:{reason}\"", self.core_id, self.version)
+    }
+}
+
 #[derive(Clone, Debug, PartialEq, Eq, Serialize, Deserialize)]
 #[serde(deny_unknown_fields)]
 pub struct TerminalStartRequest {
@@ -761,6 +780,12 @@ mod tests {
         bad["value"] = json!({"spaces": []});
         assert!(serde_json::from_value::<WorkspaceOpsRequest>(bad).is_err(), "never a whole document");
         assert_eq!(workspace_etag("ab", 3), "\"ab:3\"");
+        let mut w = WorkspaceResponse { machine_id: "mc".into(), core_id: "ab".into(), doc: "herdr-app".into(), version: 3, value: Value::Null, editable: true, read_only_reason: None, source: WorkspaceSource::Live, stale: false, fetched_ms: 0 };
+        assert_eq!(w.etag(), "\"ab:3\"");
+        (w.editable, w.read_only_reason) = (false, Some("capability_disabled".into()));
+        assert_eq!(w.etag(), "\"ab:3:live:capability_disabled\"", "read-only at the same version: another tag");
+        (w.source, w.stale, w.read_only_reason) = (WorkspaceSource::Cache, true, Some("machine_offline".into()));
+        assert_eq!(w.etag(), "\"ab:3:cache:machine_offline\"");
         let e = ApiError { error: ApiErrorBody { code: "conflict".into(), message: None, extra: Map::from_iter([("current_version".to_owned(), json!(4))]) } };
         assert_eq!(serde_json::to_value(e).unwrap(), json!({"error": {"code": "conflict", "current_version": 4}}));
     }

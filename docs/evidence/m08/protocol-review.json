@@ -3,8 +3,8 @@
  "reviewed": "2026-11-26",
  "reviewers": 3,
  "total": 38,
- "fixed": 31,
- "open": 6,
+ "fixed": 37,
+ "open": 0,
  "findings": [
   {
    "severity": "medium",
@@ -85,7 +85,7 @@
    "issue": "A tab.move to another space removes the source space when its last tab leaves (remove_space_at with Detach), but the batch does not count as a removal. is_interactive (line 132) and Op::interactive therefore need no op_id or issued_at, and edit_with_retries (line 685) runs no Park pre-steps for report.removed_spaces. A terminal still labelled herdr.space=<source> stays dangling (for example one started by an endpoint whose placement failed and which is waiting for adoption), and desktop adoption can bring the space back. That is the scenario the judges' must-fix was about.",
    "fix": "Count a batch that removes any space or tab, report.removed_spaces/removed_tabs non-empty, as a removal: it needs op_id and freshness and runs removal_plan pre-steps. Alternatively, refuse a tab.move that would empty its source space.",
    "id": "PR-09",
-   "status": "open (low; re-check against fixes 10-12 before working on it)"
+   "status": "fixed (S8, 2026-11-27): re-checked against fixes 10-12 first. The Park half was already fixed there: edit_with_retries decides from Applied::touches_terminals (removed_spaces/removed_tabs/relabel), so a tab.move that closes its source space runs the plan (labels parked before the write, keep=false after) and test moving_a_spaces_last_tab_parks_or_relabels_its_labelled_terminals covers it. S8 fixed the rest: edits::is_interactive now counts every tab.move (which space a tab is in is only known from the document), so Op::interactive needs op_id + a fresh issued_at and the connector deduplicates it. Tests: tests/edits.rs (is_interactive(tab.move) is true), connector/tests/workspace.rs (a tab.move without op_id answers invalid and runs nothing)."
   },
   {
    "severity": "low",
@@ -94,7 +94,7 @@
    "issue": "Removal pre-steps (terminal.label park + keep=false, or terminal.kill) run again on every CAS attempt and are never undone. When the batch ends in conflict_exhausted, or the store fails, the layout is unchanged but terminals are already unlabelled with keep=false, or killed. The contract says 'A batch is all-or-nothing inside one CAS ... nothing is written'. The pre-step order comes from the contract, but the crate adds repeats and leaves the failure case unhandled.",
    "fix": "Run pre-steps once per terminal across attempts and keep a record. On exhaustion, restore the labels and keep for detached terminals (from their pre-step values), and report the terminals that were already ended. Or get the contract to state the side effect explicitly.",
    "id": "PR-10",
-   "status": "open (low; re-check against fixes 10-12 before working on it)"
+   "status": "fixed (S3 fixes 10-12, verified in S8, 2026-11-27): the before-steps are labels only (EditPlan.before); keep=false and kill run only after a successful doc.set (EditPlan.after); every exit without a write puts the labels back (restore(), against the freshest document, never a label naming a gone space or tab). Re-running the label steps on a later attempt is idempotent. Tests: tests/edits.rs nothing_irreversible_runs_when_the_batch_fails_after_a_conflict, conflict_exhaustion_and_failing_calls_restore_labels; new connector/tests/workspace.rs a_removal_that_keeps_conflicting_restores_labels_and_ends_nothing (3 lost races with terminals:'end': no kill, no keep=false, labels restored, nothing written)."
   },
   {
    "severity": "low",
@@ -319,7 +319,7 @@
    "issue": "The crate counts a terminal as placed when it appears in a node-level floating block: terminals_in (571-587), locate_terminal (677-696) and placed_terminals all read floating[].content.terminal. The desktop does not: model.rs pane_of and addresses use Node::terminals(), which walks the tree only and never looks at floats. Because removal_plan (edits.rs:630) subtracts placed_terminals, a closed pane's terminal that is also shown in a float is not parked. The desktop then sees it with no pane and its old herdr.space/herdr.tab labels, and adopts it back. Probe p4: after pane.close p2, the desktop sees [t1,t3], yet the plan for t2 (labelled S2/T2) is empty. The desktop never creates floats in tabs itself, so this needs a hand-edited or newer-build document.",
    "fix": "Use a tree-only walk that matches layout.rs Node::terminals (blocks under row, column and stack, no floats) for placed_terminals, is_placed and locate_terminal wherever they decide Park, placement or auto-control. Count float terminals only in the stats.",
    "id": "PR-35",
-   "status": "open (low; re-check against fixes 10-12 before working on it)"
+   "status": "fixed (S8, 2026-11-27): herdr_app::locate_terminal, placed_terminals and is_placed now walk tree blocks only (new tree_terminals, as layout.rs Node::terminals / model.rs pane_of), so removal plans, placement ('already in a pane') and the auto rule's 'in a pane' agree with the desktop. terminals_in (tree + floating blocks) stays what leaves the document with a node. Tests: herdr_app floating_terminals_are_not_placed; tests/edits.rs terminals_in_floats_and_unknown_fields_leave_with_their_tab_and_are_not_placed (the probe p4 case: t2 closed with its pane and also shown in a float is parked; a float-only terminal gets a pane when placed)."
   },
   {
    "severity": "low",
@@ -328,7 +328,7 @@
    "issue": "Unknown tab fields are preserved, but a terminal inside one is invisible to removals. fixtures/herdr-app/unknown-fields.json has the newer-build tab-level `floating:[{pane:{content:{terminal:\"t2\"}}}]`. A pane.close of the last root pane removes the whole tab, including that floating pane. removed_terminals omits t2 (probe p7 gave removed_terminals=[t1] with 'end'). So with 'end' the set the user confirms is incomplete. With 'detach', t2 is parked only if it still carries herdr.tab; otherwise it keeps running unplaced with keep=true. placed_terminals also misses it.",
    "fix": "Either refuse removals that would drop a tab whose unknown fields contain `{\"terminal\":\"tN\"}`-shaped content (invalid or read_only), or scan unknown tab and space fields for terminal content and include it in removed_terminals and the placed set.",
    "id": "PR-36",
-   "status": "open (low; re-check against fixes 10-12 before working on it)"
+   "status": "fixed (S8, 2026-11-27): new herdr_app::unknown_field_terminals scans tab fields other than id/name/root and space fields other than id/name/folder/tabs for {\"terminal\":\"tN\"} content; removed tabs and spaces add those terminals to removed_terminals with the removal's mode (so 'end' lists and ends them, 'detach' parks them). They are not counted as placed (this desktop does not read those fields). Test: the unknown-fields fixture's tab-level floating t2 is in removed_terminals for tab.remove, pane.close of the last pane and space.remove (tests/edits.rs)."
   },
   {
    "severity": "low",
@@ -337,7 +337,7 @@
    "issue": "A space removed as a side effect keeps the mode of the edit that caused it. pane.close or tab.remove with terminals:'end' that empties a space calls remove_space_at(.., End). removal_plan (619-622) then kills every live terminal that only carries that space's label (unplaced terminals pending adoption), not just the terminal of the confirmed pane. When the desktop closes its own last pane, it does not kill those terminals. The confirmation the user sees for one pane does not cover them.",
    "fix": "Record side-effect space removals (from remove_tab_at, and the TabMove path) with Detach, or apply End only to removed_terminals and Detach to terminals matched only by label.",
    "id": "PR-37",
-   "status": "open (low; re-check against fixes 10-12 before working on it)"
+   "status": "fixed (S8, 2026-11-27): a tab closed because its last pane closed, and a space closed because its last tab went (remove_tab_at, pane.close, tab.move), close with Detach whatever the edit's mode, so 'end' reaches only the confirmed pane's or tab's terminals and those labelled for the explicitly removed tab/space; terminals labelled only for the side-effect space are parked. Test: tests/edits.rs a_space_or_tab_closed_as_a_side_effect_closes_with_detach (pane.close end, tab.remove end and space.remove end against labelled unplaced terminals)."
   },
   {
    "severity": "low",
@@ -346,8 +346,9 @@
    "issue": "Tab roots disagree with the desktop and the contract in both directions.\n- Too loose: the validator does not enforce the contract's tab-root shape (\"a 'row' container whose id equals the tab id\"), and tab ids and node ids are checked in separate sets (377-387). A document validates even when one tab's root id is 'other' and a pane in another tab uses the first tab's id (probe p6). The desktop's tab(id) and tab_of(id)/space_of(id) then resolve that one id to different tabs.\n- Too strict: a tab with no `root` is refused here ('a tab has no root'), but the desktop accepts it (mirror.rs:33, `default = \"empty_root\"`) and writes it back as `\"root\":{\"id\":\"\",\"type\":\"row\",\"children\":[]}`. That document then fails with bad_id (probe p5), and the machine becomes read-only on the web.",
    "fix": "Require root.type == \"row\" and root.id == tab.id, or add tab ids to the node-id set so they cannot collide. Decide explicitly how to treat the desktop's empty root (id \"\", no children): accept it as an empty tab, or document that the machine becomes read-only.",
    "id": "PR-38",
-   "status": "open (low; re-check against fixes 10-12 before working on it)"
+   "status": "fixed (S8, 2026-11-27): validate() now requires the contract's tab root, a `row` carrying the tab's id (a root of another known type or another id is bad_shape; an unknown type stays unknown_node_type), and no node may use the id of a tab without such a root. The desktop's own forms of an empty tab, no root at all or mirror.rs's empty_root {\"id\":\"\",\"type\":\"row\",\"children\":[]}, validate as an editable empty tab (probe p5 no longer makes the machine read-only); edits on it never panic (a split into it is target_missing). Tests: herdr_app tab_roots_follow_the_desktop; tests/edits.rs tabs_without_a_root_are_empty_tabs; every committed fixture still validates."
   }
  ],
- "not_a_bug": 1
+ "not_a_bug": 1,
+ "updated": "2026-11-27 (S8: PR-09, PR-10, PR-35, PR-36, PR-37, PR-38)"
 }

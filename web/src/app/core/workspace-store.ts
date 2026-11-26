@@ -111,9 +111,13 @@ export class WorkspaceStore {
   private sync = inject(SyncService);
   readonly docs = signal<Record<string, MachineDoc>>({});
   private inflight = new Map<string, Promise<void>>();
+  /** The summary state (editable, stale) each machine was last read for. */
+  private readFor = new Map<string, string>();
 
   constructor() {
-    // A workspace summary with a version this browser has not read: read it.
+    // A workspace summary with a version this browser has not read, or whose editable/stale
+    // state changed at the same version (the desktop turned layout edits off, the Hub fell back
+    // to its cache): read it.
     effect(() => {
       const summaries = this.sync.workspaces();
       const machines = this.sync.machines();
@@ -121,7 +125,9 @@ export class WorkspaceStore {
         for (const m of machines) {
           const s = summaries[m.machine_id];
           const d = this.docs()[m.machine_id];
-          if (s && (!d || d.version !== s.version || d.coreId !== s.core_id) && !d?.loading) this.refresh(m.machine_id);
+          if (!s || d?.loading) continue;
+          const stateChanged = !!d && this.readFor.get(m.machine_id) !== summaryState(s) && (s.editable !== d.editable || s.stale !== d.stale);
+          if (!d || d.version !== s.version || d.coreId !== s.core_id || stateChanged) this.refresh(m.machine_id);
         }
       });
     });
@@ -160,6 +166,8 @@ export class WorkspaceStore {
 
   private async fetch(machineId: string) {
     const old = this.docs()[machineId];
+    const s = this.sync.workspaces()[machineId];
+    if (s) this.readFor.set(machineId, summaryState(s));
     this.patch(machineId, { loading: true });
     try {
       const r = await this.api.v2raw<any>('GET', `/machines/${encodeURIComponent(machineId)}/workspace`, undefined, { etag: old?.etag ?? undefined });
@@ -230,7 +238,10 @@ export class WorkspaceStore {
       });
       const placed = doc?.decoded.terminals ?? new Set<string>();
       const unplaced = terminals.filter((t) => !placed.has(t.address));
-      const editable = !!doc && doc.editable && doc.decoded.understood && machine.state === 'online';
+      // The Hub's summary is the latest word on whether edits are allowed (it changes with the
+      // desktop's policy without a new version).
+      const summary = this.sync.workspaces()[machine.machine_id];
+      const editable = !!doc && doc.editable && doc.decoded.understood && machine.state === 'online' && (summary?.editable ?? true);
       return { machine, doc, spaces, unplaced, terminals, editable };
     });
   });
@@ -282,6 +293,10 @@ export class WorkspaceStore {
       this.refresh(machineId);
     }
   }
+}
+
+function summaryState(s: { editable: boolean; stale: boolean }): string {
+  return `${s.editable}:${s.stale}`;
 }
 
 function emptyDoc(machineId: string): MachineDoc {
