@@ -43,11 +43,12 @@ jobs:
       - name: Browsers (Google Chrome, Firefox)
         run: |
           cd web && npx playwright install --with-deps firefox webkit
+          # The m08 specs need the Hub's connector routes (pairing, Ecosystem) and read REA_BASE.
           cd .. && REA_GW_BIN=$PWD/gateway/target/release/herdr-rea-gateway REA_GW_WEB=$PWD/web/dist/web/browser \
-            bash scripts/m07-gateway-run.sh start web 18788
+            REA_HUB_CONNECTORS=1 bash scripts/m07-gateway-run.sh start web 18788
           W=$PWD/.tools/m07/web/ws; git -C $W init -q -b main; git -C $W config user.name CI; git -C $W config user.email ci@example.invalid
           mkdir -p shots; cd web
-          REA_SETUP_TOKEN_FILE=$PWD/../.tools/m07/web/data/setup-token REA_WORKSPACE=$W REA_SHOTS=$PWD/../shots \
+          REA_BASE=http://127.0.0.1:18788 REA_SETUP_TOKEN_FILE=$PWD/../.tools/m07/web/data/setup-token REA_WORKSPACE=$W REA_SHOTS=$PWD/../shots \
             npx playwright test -c e2e
       - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4.6.2
         if: ${{ !cancelled() }}
