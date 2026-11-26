@@ -294,7 +294,7 @@ Not built in M08, by decision:
 | One-tap answers for real providers | Open and Mark seen until an adapter is verified |
 | Relaying into a desktop's SSH machines | sightings and import review only |
 | Push notifications, multi-user accounts | none |
-| Android and iOS clients | M09 and later ([MASTER-ROADMAP.md](MASTER-ROADMAP.md)) |
+| Android, Wear OS and iOS clients | M10 and later, after the M09 OpTermix rebrand ([MASTER-ROADMAP.md](MASTER-ROADMAP.md)) |
 
 **Why.** The judges' must-fix lists and the homelab's one-heavy-job constraint. The 30 gates are
 met by desktop-and-web scenarios.

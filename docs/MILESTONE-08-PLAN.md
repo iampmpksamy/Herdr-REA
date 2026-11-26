@@ -42,7 +42,7 @@ In scope:
 Out of scope (ADR-20): AEAD channel binding; native remote views in GPUI; the desktop 3-way
 merge; mobile bearer tokens; a web offline queue; a durable event log; observer letterboxing in
 GPUI; one-tap answers for real providers; relaying into a desktop's SSH machines; push
-notifications; multi-user accounts; Android and iOS (M09 and later); herdr-core changes.
+notifications; multi-user accounts; Android, Wear OS and iOS (M10 and later, after the M09 OpTermix rebrand); herdr-core changes.
 
 ## Phases
 
