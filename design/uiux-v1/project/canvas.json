@@ -1,0 +1,470 @@
+{
+ "v": 3,
+ "createdOnFiles": {
+  "v": 1,
+  "at": "2026-11-26T10:00:00Z"
+ },
+ "title": "Herdr REA — UI/UX v1 · Ecosystem",
+ "launch": {
+  "view": "canvas",
+  "page": "ecosystem"
+ },
+ "pages": [
+  {
+   "id": "ecosystem",
+   "name": "Ecosystem"
+  },
+  {
+   "id": "desktop",
+   "name": "Windows desktop"
+  },
+  {
+   "id": "linux",
+   "name": "Linux app"
+  },
+  {
+   "id": "web",
+   "name": "Web Hub"
+  },
+  {
+   "id": "tablet",
+   "name": "Tablet"
+  },
+  {
+   "id": "mobile",
+   "name": "Mobile"
+  },
+  {
+   "id": "admin",
+   "name": "Admin & users"
+  }
+ ],
+ "boards": {
+  "Eco-Map.dc.html": {
+   "x": 0,
+   "y": 0,
+   "w": 1440,
+   "h": 900,
+   "title": "Ecosystem map (v1)",
+   "page": "ecosystem"
+  },
+  "Flow-Pairing.dc.html": {
+   "x": 1520,
+   "y": 0,
+   "w": 1440,
+   "h": 760,
+   "title": "Flow · Pairing a device",
+   "page": "ecosystem"
+  },
+  "Flow-Continuity.dc.html": {
+   "x": 1520,
+   "y": 880,
+   "w": 1440,
+   "h": 760,
+   "title": "Flow · Cross-device continuity",
+   "page": "ecosystem"
+  },
+  "Main.dc.html": {
+   "x": 0,
+   "y": 0,
+   "w": 1440,
+   "h": 900,
+   "title": "Desktop · Workspace (connected)",
+   "expand": "fill",
+   "page": "desktop",
+   "is_interactive": true
+  },
+  "Desktop-Palette.dc.html": {
+   "x": 1520,
+   "y": 0,
+   "w": 1440,
+   "h": 900,
+   "title": "Desktop · Command palette + Changes",
+   "expand": "fill",
+   "page": "desktop"
+  },
+  "Win-Lease.dc.html": {
+   "x": 3040,
+   "y": 0,
+   "w": 1440,
+   "h": 900,
+   "title": "Desktop · Controlled from another device",
+   "expand": "fill",
+   "page": "desktop",
+   "is_interactive": true
+  },
+  "Win-Ecosystem.dc.html": {
+   "x": 0,
+   "y": 1020,
+   "w": 1440,
+   "h": 900,
+   "title": "Desktop · Settings → Ecosystem",
+   "expand": "fill",
+   "page": "desktop",
+   "is_interactive": true
+  },
+  "Win-Pair.dc.html": {
+   "x": 1520,
+   "y": 1020,
+   "w": 1440,
+   "h": 900,
+   "title": "Desktop · Pair this device",
+   "expand": "fill",
+   "page": "desktop"
+  },
+  "Linux-Workspace.dc.html": {
+   "x": 0,
+   "y": 0,
+   "w": 1440,
+   "h": 900,
+   "title": "Linux · Workspace",
+   "expand": "fill",
+   "page": "linux",
+   "is_interactive": true
+  },
+  "Linux-Welcome.dc.html": {
+   "x": 1520,
+   "y": 0,
+   "w": 1440,
+   "h": 900,
+   "title": "Linux · First run: local or Hub",
+   "expand": "fill",
+   "page": "linux",
+   "is_interactive": true
+  },
+  "Linux-Keyring.dc.html": {
+   "x": 3040,
+   "y": 0,
+   "w": 1440,
+   "h": 900,
+   "title": "Linux · Paired: keyring + connector",
+   "expand": "fill",
+   "page": "linux",
+   "is_interactive": true
+  },
+  "Web.dc.html": {
+   "x": 0,
+   "y": 0,
+   "w": 1440,
+   "h": 1040,
+   "title": "Web Hub · Ecosystem home",
+   "expand": "fill",
+   "page": "web",
+   "is_interactive": true
+  },
+  "Web-Workspace.dc.html": {
+   "x": 1520,
+   "y": 0,
+   "w": 1440,
+   "h": 900,
+   "title": "Web Hub · Terminal workspace",
+   "expand": "fill",
+   "page": "web",
+   "is_interactive": true
+  },
+  "Web-Login.dc.html": {
+   "x": 0,
+   "y": 1160,
+   "w": 1440,
+   "h": 900,
+   "title": "Web Hub · Sign in",
+   "expand": "fill",
+   "page": "web"
+  },
+  "Web-Approve.dc.html": {
+   "x": 1520,
+   "y": 1160,
+   "w": 1440,
+   "h": 900,
+   "title": "Web Hub · Approve a device",
+   "expand": "fill",
+   "page": "web",
+   "is_interactive": true
+  },
+  "Tablet.dc.html": {
+   "x": 0,
+   "y": 0,
+   "w": 1180,
+   "h": 820,
+   "title": "Tablet · Terminal + key bar",
+   "page": "tablet"
+  },
+  "Tablet-Home.dc.html": {
+   "x": 1260,
+   "y": 0,
+   "w": 1180,
+   "h": 820,
+   "title": "Tablet · Ecosystem home",
+   "page": "tablet"
+  },
+  "Tablet-Split.dc.html": {
+   "x": 2520,
+   "y": 0,
+   "w": 1180,
+   "h": 820,
+   "title": "Tablet · Split workspace",
+   "page": "tablet"
+  },
+  "Mobile-Spaces.dc.html": {
+   "x": 0,
+   "y": 0,
+   "w": 390,
+   "h": 844,
+   "title": "Mobile · Spaces",
+   "page": "mobile",
+   "is_interactive": true
+  },
+  "Mobile-Terminal.dc.html": {
+   "x": 470,
+   "y": 0,
+   "w": 390,
+   "h": 844,
+   "title": "Mobile · Terminal",
+   "page": "mobile",
+   "is_interactive": true
+  },
+  "Mobile-Agents.dc.html": {
+   "x": 940,
+   "y": 0,
+   "w": 390,
+   "h": 844,
+   "title": "Mobile · Agents inbox",
+   "page": "mobile",
+   "is_interactive": true
+  },
+  "Mobile-Machines.dc.html": {
+   "x": 1410,
+   "y": 0,
+   "w": 390,
+   "h": 844,
+   "title": "Mobile · Machines",
+   "page": "mobile",
+   "is_interactive": true
+  },
+  "Mobile-Settings.dc.html": {
+   "x": 1880,
+   "y": 0,
+   "w": 390,
+   "h": 844,
+   "title": "Mobile · Settings",
+   "page": "mobile",
+   "is_interactive": true
+  },
+  "Mobile-Pair.dc.html": {
+   "x": 2350,
+   "y": 0,
+   "w": 390,
+   "h": 844,
+   "title": "Mobile · Pair this phone",
+   "page": "mobile"
+  },
+  "Mobile-Login.dc.html": {
+   "x": 2820,
+   "y": 0,
+   "w": 390,
+   "h": 844,
+   "title": "Mobile · Sign in",
+   "page": "mobile",
+   "is_interactive": true
+  },
+  "Admin-Overview.dc.html": {
+   "x": 0,
+   "y": 0,
+   "w": 1440,
+   "h": 960,
+   "title": "Admin · Overview",
+   "expand": "fill",
+   "page": "admin",
+   "is_interactive": true
+  },
+  "Admin-Users.dc.html": {
+   "x": 1520,
+   "y": 0,
+   "w": 1440,
+   "h": 960,
+   "title": "Admin · Users",
+   "expand": "fill",
+   "page": "admin",
+   "is_interactive": true
+  },
+  "Admin-Invite.dc.html": {
+   "x": 3040,
+   "y": 0,
+   "w": 1440,
+   "h": 960,
+   "title": "Admin · Invite people",
+   "expand": "fill",
+   "page": "admin",
+   "is_interactive": true
+  },
+  "Admin-User-Detail.dc.html": {
+   "x": 0,
+   "y": 1080,
+   "w": 1440,
+   "h": 1180,
+   "title": "Admin · User detail + access",
+   "expand": "fill",
+   "page": "admin",
+   "is_interactive": true
+  },
+  "Invite-Accept.dc.html": {
+   "x": 1520,
+   "y": 1080,
+   "w": 1440,
+   "h": 1080,
+   "title": "Invitation · Accept",
+   "expand": "fill",
+   "page": "admin"
+  },
+  "Admin-Devices.dc.html": {
+   "x": 3040,
+   "y": 1080,
+   "w": 1440,
+   "h": 960,
+   "title": "Admin · Devices",
+   "expand": "fill",
+   "page": "admin",
+   "is_interactive": true
+  },
+  "Admin-Audit.dc.html": {
+   "x": 0,
+   "y": 2380,
+   "w": 1440,
+   "h": 960,
+   "title": "Admin · Audit log",
+   "expand": "fill",
+   "page": "admin",
+   "is_interactive": true
+  },
+  "Admin-Security.dc.html": {
+   "x": 1520,
+   "y": 2380,
+   "w": 1440,
+   "h": 1120,
+   "title": "Admin · Security",
+   "expand": "fill",
+   "page": "admin",
+   "is_interactive": true
+  },
+  "Mobile-Admin.dc.html": {
+   "x": 3040,
+   "y": 2380,
+   "w": 390,
+   "h": 844,
+   "title": "Admin · People (mobile)",
+   "page": "admin",
+   "is_interactive": true
+  }
+ },
+ "order": [
+  "Eco-Map.dc.html",
+  "Flow-Pairing.dc.html",
+  "Flow-Continuity.dc.html",
+  "Main.dc.html",
+  "Desktop-Palette.dc.html",
+  "Win-Lease.dc.html",
+  "Win-Ecosystem.dc.html",
+  "Win-Pair.dc.html",
+  "Linux-Workspace.dc.html",
+  "Linux-Welcome.dc.html",
+  "Linux-Keyring.dc.html",
+  "Web.dc.html",
+  "Web-Workspace.dc.html",
+  "Web-Login.dc.html",
+  "Web-Approve.dc.html",
+  "Tablet.dc.html",
+  "Tablet-Home.dc.html",
+  "Tablet-Split.dc.html",
+  "Mobile-Spaces.dc.html",
+  "Mobile-Terminal.dc.html",
+  "Mobile-Agents.dc.html",
+  "Mobile-Machines.dc.html",
+  "Mobile-Settings.dc.html",
+  "Mobile-Pair.dc.html",
+  "Mobile-Login.dc.html",
+  "Admin-Overview.dc.html",
+  "Admin-Users.dc.html",
+  "Admin-Invite.dc.html",
+  "Admin-User-Detail.dc.html",
+  "Invite-Accept.dc.html",
+  "Admin-Devices.dc.html",
+  "Admin-Audit.dc.html",
+  "Admin-Security.dc.html",
+  "Mobile-Admin.dc.html"
+ ],
+ "notes": {
+  "t_eco": {
+   "x": 0,
+   "y": -260,
+   "text": "Herdr REA ecosystem — UI/UX v1",
+   "kind": "title1",
+   "maxW": 2960,
+   "page": "ecosystem"
+  },
+  "n_ux": {
+   "x": 0,
+   "y": 1020,
+   "w": 420,
+   "text": "UX principles across platforms\n\n1. Agents that need you come first: a 'Needs you' queue on every platform, with Approve / Deny where the agent is asking.\n2. Same model everywhere: Machine → Space → Tab → Pane.\n3. Terminals keep running when you close the window or the phone app.\n4. One device controls a terminal; others observe until they Take control. Nothing typed is ever queued or replayed.\n5. Touch platforms get a key bar (Esc, Tab, Ctrl, arrows) instead of a hardware keyboard.",
+   "color": "teal",
+   "page": "ecosystem"
+  },
+  "t_desktop": {
+   "x": 0,
+   "y": -260,
+   "text": "Windows desktop",
+   "kind": "title1",
+   "maxW": 4480,
+   "page": "desktop"
+  },
+  "t_linux": {
+   "x": 0,
+   "y": -260,
+   "text": "Linux app (Ubuntu 24.04)",
+   "kind": "title1",
+   "maxW": 4480,
+   "page": "linux"
+  },
+  "t_web": {
+   "x": 0,
+   "y": -260,
+   "text": "Web Hub — chatagent.6dainas.cloud",
+   "kind": "title1",
+   "maxW": 2960,
+   "page": "web"
+  },
+  "t_tablet": {
+   "x": 0,
+   "y": -260,
+   "text": "Tablet",
+   "kind": "title1",
+   "maxW": 3700,
+   "page": "tablet"
+  },
+  "t_mobile": {
+   "x": 0,
+   "y": -260,
+   "text": "Mobile — Android & iOS (browser / PWA)",
+   "kind": "title1",
+   "maxW": 3210,
+   "page": "mobile"
+  },
+  "t_admin": {
+   "x": 0,
+   "y": -260,
+   "text": "Admin, users & invitations",
+   "kind": "title1",
+   "maxW": 4480,
+   "page": "admin"
+  },
+  "n_admin": {
+   "x": 3510,
+   "y": 2380,
+   "w": 400,
+   "text": "Scope note\n\nThese user-management and invitation screens are the v1 UI design. The M08 Hub backend is single-owner: the milestone brief keeps more users off until each person's terminals and files run in isolation from the others. Devices, audit and security screens map to M08 features.",
+   "color": "orange",
+   "page": "admin"
+  }
+ },
+ "designSystems": []
+}

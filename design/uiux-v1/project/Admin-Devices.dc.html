@@ -1,0 +1,282 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Hub devices</title>
+<script src="./support.js"></script>
+</head>
+<body>
+<x-dc>
+<helmet>
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&amp;family=JetBrains+Mono:wght@400;500&amp;display=swap" rel="stylesheet">
+<style>
+body{margin:0;background:#141518}
+a{color:#2dd4bf}a:hover{color:#5eead4}
+button,input,select{font:inherit;color:inherit}
+</style>
+</helmet>
+<div style="min-height: 960px; display: flex; flex-wrap: wrap; background: #141518; color: #e7e7ea; font-family: Inter, system-ui, sans-serif; font-size: 14px">
+
+  <aside style="flex: 1 1 248px; max-width: 100%; box-sizing: border-box; background: #0f1012; border-right: 1px solid #24262b; display: flex; flex-direction: column; gap: 2px; padding: 16px 12px 12px">
+    <div style="display: flex; align-items: center; gap: 10px; padding: 0 6px 14px">
+      <div style="width: 30px; height: 30px; flex-shrink: 0; border-radius: 8px; background: #157a74; display: flex; align-items: center; justify-content: center">
+        <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="#e7fffb" stroke-width="2.4" stroke-linecap="round" aria-hidden="true"><path d="M5 7l5 5-5 5"></path><path d="M13 18h6"></path></svg>
+      </div>
+      <div style="display: flex; flex-direction: column; align-items: flex-start; gap: 4px; min-width: 0">
+        <span style="font-weight: 700; font-size: 14px">Herdr REA Hub</span>
+        <span style="display: inline-flex; align-items: center; gap: 6px; height: 20px; padding: 0 8px; border-radius: 99px; background: #16301f; border: 1px solid #2f5a37; color: #b9dc9f; font-size: 11px; font-weight: 500"><span style="width: 6px; height: 6px; border-radius: 50%; background: #9fd17a"></span>Up to date</span>
+      </div>
+    </div>
+    <nav aria-label="Workspace" style="display: flex; flex-direction: column; gap: 2px">
+      <div style="padding: 8px 10px 6px; font-size: 12px; color: #858890">Workspace</div>
+      <a href="Web.dc.html" style="display: flex; align-items: center; gap: 10px; height: 40px; padding: 0 10px; border-radius: 8px; color: #c4c6cc; text-decoration: none"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 11l8-6.5 8 6.5"></path><path d="M6 9.5V19h12V9.5"></path><path d="M10 19v-5h4v5"></path></svg>Home</a>
+      <a href="Web-Workspace.dc.html" style="display: flex; align-items: center; gap: 10px; height: 40px; padding: 0 10px; border-radius: 8px; color: #c4c6cc; text-decoration: none"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="3" y="3" width="7" height="7" rx="1.5"></rect><rect x="14" y="3" width="7" height="7" rx="1.5"></rect><rect x="3" y="14" width="7" height="7" rx="1.5"></rect><rect x="14" y="14" width="7" height="7" rx="1.5"></rect></svg>Spaces</a>
+      <a href="#" style="display: flex; align-items: center; gap: 10px; height: 40px; padding: 0 10px; border-radius: 8px; color: #c4c6cc; text-decoration: none"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="5" y="8" width="14" height="11" rx="3"></rect><path d="M12 4v4M9 13h.01M15 13h.01"></path></svg>Agents</a>
+      <a href="#" style="display: flex; align-items: center; gap: 10px; height: 40px; padding: 0 10px; border-radius: 8px; color: #c4c6cc; text-decoration: none"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="3" y="4" width="18" height="7" rx="1.5"></rect><rect x="3" y="13" width="18" height="7" rx="1.5"></rect></svg>Machines</a>
+    </nav>
+    <nav aria-label="Admin" style="display: flex; flex-direction: column; gap: 2px; margin-top: 8px">
+      <div style="padding: 8px 10px 6px; font-size: 12px; color: #858890">Admin</div>
+      <a href="Admin-Overview.dc.html" style="display: flex; align-items: center; gap: 10px; height: 40px; padding: 0 10px; border-radius: 8px; color: #c4c6cc; text-decoration: none"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="3" y="3" width="8" height="9" rx="1.5"></rect><rect x="13" y="3" width="8" height="5" rx="1.5"></rect><rect x="13" y="10" width="8" height="11" rx="1.5"></rect><rect x="3" y="14" width="8" height="7" rx="1.5"></rect></svg>Overview</a>
+      <a href="Admin-Users.dc.html" style="display: flex; align-items: center; gap: 10px; height: 40px; padding: 0 10px; border-radius: 8px; color: #c4c6cc; text-decoration: none"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="9" cy="8" r="3.5"></circle><path d="M2.5 20c.7-3.4 3.3-5.5 6.5-5.5s5.8 2.1 6.5 5.5"></path><path d="M16 4.6a3.5 3.5 0 0 1 0 6.8"></path><path d="M18 14.8c1.8.7 3 2.4 3.5 5.2"></path></svg>Users</a>
+      <a href="Admin-Invite.dc.html" style="display: flex; align-items: center; gap: 10px; height: 40px; padding: 0 10px; border-radius: 8px; color: #c4c6cc; text-decoration: none"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="3" y="5" width="18" height="14" rx="2"></rect><path d="M3.5 7l8.5 6 8.5-6"></path></svg>Invitations</a>
+      <a href="Admin-Devices.dc.html" aria-current="page" style="display: flex; align-items: center; gap: 10px; height: 40px; padding: 0 10px; border-radius: 8px; background: #1e2024; color: #e7e7ea; font-weight: 600; text-decoration: none"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="2" y="5" width="13" height="10" rx="1.5"></rect><path d="M5 19h7"></path><rect x="17" y="8" width="5" height="12" rx="1.2"></rect></svg>Devices</a>
+      <a href="Admin-Audit.dc.html" style="display: flex; align-items: center; gap: 10px; height: 40px; padding: 0 10px; border-radius: 8px; color: #c4c6cc; text-decoration: none"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="5" y="4" width="14" height="17" rx="2"></rect><path d="M9 3h6v3H9z"></path><path d="M9 11h6M9 15h4"></path></svg>Audit log</a>
+      <a href="Admin-Security.dc.html" style="display: flex; align-items: center; gap: 10px; height: 40px; padding: 0 10px; border-radius: 8px; color: #c4c6cc; text-decoration: none"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 3l7.5 3v5.5c0 4.6-3.2 8.4-7.5 9.5-4.3-1.1-7.5-4.9-7.5-9.5V6z"></path><path d="M9 12l2 2 4-4"></path></svg>Security</a>
+    </nav>
+    <div style="flex-grow: 1"></div>
+    <div style="margin-top: 16px; padding: 12px 6px 0; border-top: 1px solid #24262b; display: flex; align-items: center; gap: 10px">
+      <span aria-hidden="true" style="width: 32px; height: 32px; flex-shrink: 0; border-radius: 50%; background: #2a2c31; display: flex; align-items: center; justify-content: center; font-weight: 600; font-size: 13px">P</span>
+      <div style="flex-grow: 1; min-width: 0; line-height: 1.3">
+        <div style="font-weight: 600">pmpksamy</div>
+        <div style="font-size: 12px; color: #9a9ca3">Owner</div>
+      </div>
+      <button aria-label="Account menu" style="width: 32px; height: 32px; border: 0; border-radius: 8px; background: none; color: #9a9ca3; display: flex; align-items: center; justify-content: center"><svg width="16" height="16" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><circle cx="5" cy="12" r="1.8"></circle><circle cx="12" cy="12" r="1.8"></circle><circle cx="19" cy="12" r="1.8"></circle></svg></button>
+    </div>
+  </aside>
+
+  <main style="flex: 999 1 560px; min-width: 0">
+    <div style="max-width: 1120px; margin: 0 auto; padding: 32px; box-sizing: border-box; display: flex; flex-direction: column; gap: 20px">
+
+      <div style="display: flex; align-items: flex-end; gap: 12px; flex-wrap: wrap">
+        <div style="flex: 1 1 320px; min-width: 0">
+          <h1 style="margin: 0; font-size: 26px; font-weight: 700; letter-spacing: -.01em">Devices</h1>
+          <p style="margin: 6px 0 0; color: #9a9ca3">Desktops, browsers and phones paired with this Hub. Each one holds its own key, kept by the device.</p>
+        </div>
+        <a href="Web-Approve.dc.html" style="display: inline-flex; align-items: center; gap: 8px; height: 40px; padding: 0 16px; border-radius: 8px; background: #2dd4bf; color: #04201c; font-weight: 600; text-decoration: none"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" aria-hidden="true"><path d="M12 5v14M5 12h14"></path></svg>Pair a device</a>
+      </div>
+
+      <div style="display: flex; align-items: center; gap: 10px; flex-wrap: wrap">
+        <div role="group" aria-label="Filter by status" style="display: inline-flex; gap: 2px; padding: 3px; border-radius: 9px; background: #0f1012; border: 1px solid #2a2c31">
+          <button aria-pressed="{{fAll.pressed}}" onClick="{{fAll.pick}}" style="display: inline-flex; align-items: center; gap: 6px; height: 30px; padding: 0 12px; border-radius: 7px; border: 0; background: {{fAll.bg}}; color: {{fAll.color}}; font-weight: {{fAll.weight}}; font-size: 13px; cursor: pointer">All<span style="font-weight: 400; color: #9a9ca3; font-variant-numeric: tabular-nums">6</span></button>
+          <button aria-pressed="{{fOnline.pressed}}" onClick="{{fOnline.pick}}" style="display: inline-flex; align-items: center; gap: 6px; height: 30px; padding: 0 12px; border-radius: 7px; border: 0; background: {{fOnline.bg}}; color: {{fOnline.color}}; font-weight: {{fOnline.weight}}; font-size: 13px; cursor: pointer">Online<span style="font-weight: 400; color: #9a9ca3; font-variant-numeric: tabular-nums">3</span></button>
+          <button aria-pressed="{{fOffline.pressed}}" onClick="{{fOffline.pick}}" style="display: inline-flex; align-items: center; gap: 6px; height: 30px; padding: 0 12px; border-radius: 7px; border: 0; background: {{fOffline.bg}}; color: {{fOffline.color}}; font-weight: {{fOffline.weight}}; font-size: 13px; cursor: pointer">Offline<span style="font-weight: 400; color: #9a9ca3; font-variant-numeric: tabular-nums">2</span></button>
+          <button aria-pressed="{{fRevoked.pressed}}" onClick="{{fRevoked.pick}}" style="display: inline-flex; align-items: center; gap: 6px; height: 30px; padding: 0 12px; border-radius: 7px; border: 0; background: {{fRevoked.bg}}; color: {{fRevoked.color}}; font-weight: {{fRevoked.weight}}; font-size: 13px; cursor: pointer">Revoked<span style="font-weight: 400; color: #9a9ca3; font-variant-numeric: tabular-nums">1</span></button>
+        </div>
+        <div style="position: relative; flex: 1 1 220px; max-width: 300px">
+          <label for="device-search" style="position: absolute; left: -9999px">Search devices</label>
+          <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="#9a9ca3" stroke-width="2" aria-hidden="true" style="position: absolute; left: 12px; top: 12px"><circle cx="11" cy="11" r="7"></circle><path d="M20 20l-4-4"></path></svg>
+          <input id="device-search" type="search" placeholder="Search device or owner" style="width: 100%; height: 38px; padding: 0 12px 0 36px; border-radius: 8px; border: 1px solid #34363c; background: #0f1012; box-sizing: border-box; outline: none">
+        </div>
+        <div style="position: relative">
+          <label for="owner-filter" style="position: absolute; left: -9999px">Owner</label>
+          <select id="owner-filter" style="appearance: none; -webkit-appearance: none; color-scheme: dark; height: 38px; padding: 0 34px 0 12px; border-radius: 8px; border: 1px solid #34363c; background: #1e2024; cursor: pointer">
+            <option>All owners</option>
+            <option>pmpksamy</option>
+            <option>Arun Kumar</option>
+            <option>Divya Raman</option>
+          </select>
+          <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="#9a9ca3" stroke-width="2" stroke-linecap="round" aria-hidden="true" style="position: absolute; right: 12px; top: 12px; pointer-events: none"><path d="M6 9l6 6 6-6"></path></svg>
+        </div>
+      </div>
+
+      <div style="border-radius: 12px; border: 1px solid #2a2c31; overflow-x: auto">
+        <table style="width: 100%; min-width: 1040px; border-collapse: collapse; font-size: 13px">
+          <thead>
+            <tr style="background: #17181b; color: #9a9ca3; text-align: left">
+              <th scope="col" style="padding: 10px 8px 10px 16px; font-weight: 500">Device</th>
+              <th scope="col" style="padding: 10px 8px; font-weight: 500">Owner</th>
+              <th scope="col" style="padding: 10px 8px; font-weight: 500">Type</th>
+              <th scope="col" style="padding: 10px 8px; font-weight: 500">Version</th>
+              <th scope="col" style="padding: 10px 8px; font-weight: 500">Key storage</th>
+              <th scope="col" style="padding: 10px 8px; font-weight: 500; white-space: nowrap">Remote access</th>
+              <th scope="col" style="padding: 10px 8px; font-weight: 500; white-space: nowrap">Last seen</th>
+              <th scope="col" style="padding: 10px 8px; font-weight: 500">Status</th>
+              <th scope="col" style="padding: 10px 16px 10px 8px; font-weight: 500; text-align: right"><span style="position: absolute; left: -9999px">Actions</span></th>
+            </tr>
+          </thead>
+          <tbody>
+            <tr style="border-top: 1px solid #24262b; display: {{rowOnline}}">
+              <td style="padding: 12px 8px 12px 16px">
+                <div style="display: flex; align-items: center; gap: 10px">
+                  <span style="width: 32px; height: 32px; flex-shrink: 0; border-radius: 8px; background: #1e2024; color: #c4c6cc; display: flex; align-items: center; justify-content: center"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><rect x="3" y="4" width="18" height="12" rx="2"></rect><path d="M8 20h8M12 16v4"></path></svg></span>
+                  <div style="min-width: 0; line-height: 1.4">
+                    <div style="font-weight: 500; white-space: nowrap">PMPK-WIN11</div>
+                    <div style="font-size: 12px; color: #9a9ca3">Paired today, 20:41</div>
+                  </div>
+                </div>
+              </td>
+              <td style="padding: 12px 8px"><span style="display: inline-flex; align-items: center; gap: 8px; white-space: nowrap; color: #c4c6cc"><span aria-hidden="true" style="width: 20px; height: 20px; border-radius: 50%; background: #2a2c31; color: #e7e7ea; font-size: 10px; font-weight: 600; display: inline-flex; align-items: center; justify-content: center">P</span>pmpksamy</span></td>
+              <td style="padding: 12px 8px; color: #c4c6cc; line-height: 1.35">Windows desktop</td>
+              <td style="padding: 12px 8px; color: #c4c6cc; font-family: 'JetBrains Mono', monospace; font-size: 12px">0.8.0</td>
+              <td style="padding: 12px 8px; color: #c4c6cc; line-height: 1.35">Windows Credential Manager</td>
+              <td style="padding: 12px 8px"><span style="display: inline-flex; align-items: center; gap: 6px; color: #9fe3d8"><span style="width: 6px; height: 6px; border-radius: 50%; background: #2dd4bf"></span>On</span></td>
+              <td style="padding: 12px 8px; color: #c4c6cc; white-space: nowrap">now</td>
+              <td style="padding: 12px 8px"><span style="display: inline-flex; align-items: center; gap: 6px; height: 22px; padding: 0 9px; border-radius: 99px; background: #16301f; border: 1px solid #2f5a37; color: #b9dc9f; font-size: 12px; white-space: nowrap; box-sizing: border-box"><span style="width: 6px; height: 6px; border-radius: 50%; background: #9fd17a"></span>Online</span></td>
+              <td style="padding: 12px 16px 12px 8px"><div style="display: flex; align-items: center; justify-content: flex-end; gap: 4px"><button aria-label="Rotate key for PMPK-WIN11" style="height: 30px; padding: 0 10px; border-radius: 7px; border: 1px solid #34363c; background: #1e2024; font-size: 12px; font-weight: 500; white-space: nowrap; cursor: pointer">Rotate key</button><button aria-label="Revoke PMPK-WIN11" style="height: 30px; padding: 0 8px; border-radius: 7px; border: 0; background: none; color: #ff9a9a; font-size: 12px; font-weight: 500; cursor: pointer">Revoke</button></div></td>
+            </tr>
+            <tr style="border-top: 1px solid #24262b; display: {{rowOnline}}">
+              <td style="padding: 12px 8px 12px 16px">
+                <div style="display: flex; align-items: center; gap: 10px">
+                  <span style="width: 32px; height: 32px; flex-shrink: 0; border-radius: 8px; background: #1e2024; color: #c4c6cc; display: flex; align-items: center; justify-content: center"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><rect x="5" y="5" width="14" height="10" rx="1.5"></rect><path d="M3 19h18"></path></svg></span>
+                  <div style="min-width: 0; line-height: 1.4">
+                    <div style="font-weight: 500; white-space: nowrap">ubuntu-dev</div>
+                    <div style="font-size: 12px; color: #9a9ca3">Ubuntu 24.04 laptop</div>
+                  </div>
+                </div>
+              </td>
+              <td style="padding: 12px 8px"><span style="display: inline-flex; align-items: center; gap: 8px; white-space: nowrap; color: #c4c6cc"><span aria-hidden="true" style="width: 20px; height: 20px; border-radius: 50%; background: #2a2c31; color: #e7e7ea; font-size: 10px; font-weight: 600; display: inline-flex; align-items: center; justify-content: center">P</span>pmpksamy</span></td>
+              <td style="padding: 12px 8px; color: #c4c6cc; line-height: 1.35">Linux desktop</td>
+              <td style="padding: 12px 8px; color: #c4c6cc; font-family: 'JetBrains Mono', monospace; font-size: 12px">0.8.0</td>
+              <td style="padding: 12px 8px; color: #c4c6cc; line-height: 1.35">GNOME Keyring</td>
+              <td style="padding: 12px 8px"><span style="display: inline-flex; align-items: center; gap: 6px; color: #9fe3d8"><span style="width: 6px; height: 6px; border-radius: 50%; background: #2dd4bf"></span>On</span></td>
+              <td style="padding: 12px 8px; color: #c4c6cc; white-space: nowrap">now</td>
+              <td style="padding: 12px 8px"><span style="display: inline-flex; align-items: center; gap: 6px; height: 22px; padding: 0 9px; border-radius: 99px; background: #16301f; border: 1px solid #2f5a37; color: #b9dc9f; font-size: 12px; white-space: nowrap; box-sizing: border-box"><span style="width: 6px; height: 6px; border-radius: 50%; background: #9fd17a"></span>Online</span></td>
+              <td style="padding: 12px 16px 12px 8px"><div style="display: flex; align-items: center; justify-content: flex-end; gap: 4px"><button aria-label="Rotate key for ubuntu-dev" style="height: 30px; padding: 0 10px; border-radius: 7px; border: 1px solid #34363c; background: #1e2024; font-size: 12px; font-weight: 500; white-space: nowrap; cursor: pointer">Rotate key</button><button aria-label="Revoke ubuntu-dev" style="height: 30px; padding: 0 8px; border-radius: 7px; border: 0; background: none; color: #ff9a9a; font-size: 12px; font-weight: 500; cursor: pointer">Revoke</button></div></td>
+            </tr>
+            <tr style="border-top: 1px solid #24262b; display: {{rowOnline}}">
+              <td style="padding: 12px 8px 12px 16px">
+                <div style="display: flex; align-items: center; gap: 10px">
+                  <span style="width: 32px; height: 32px; flex-shrink: 0; border-radius: 8px; background: #1d3533; color: #9fe3d8; display: flex; align-items: center; justify-content: center"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><rect x="3" y="4" width="18" height="16" rx="2"></rect><path d="M3 9h18M7 6.5h.01M10 6.5h.01"></path></svg></span>
+                  <div style="min-width: 0; line-height: 1.4">
+                    <div style="font-weight: 500; white-space: nowrap">Chrome on Windows</div>
+                    <div style="display: flex"><span style="display: inline-flex; align-items: center; height: 18px; padding: 0 7px; border-radius: 99px; background: #1d3533; color: #9fe3d8; font-size: 11px; font-weight: 500; white-space: nowrap">This browser</span></div>
+                  </div>
+                </div>
+              </td>
+              <td style="padding: 12px 8px"><span style="display: inline-flex; align-items: center; gap: 8px; white-space: nowrap; color: #c4c6cc"><span aria-hidden="true" style="width: 20px; height: 20px; border-radius: 50%; background: #2a2c31; color: #e7e7ea; font-size: 10px; font-weight: 600; display: inline-flex; align-items: center; justify-content: center">P</span>pmpksamy</span></td>
+              <td style="padding: 12px 8px; color: #c4c6cc; line-height: 1.35">Browser</td>
+              <td style="padding: 12px 8px; color: #c4c6cc; font-family: 'JetBrains Mono', monospace; font-size: 12px">0.8.0</td>
+              <td style="padding: 12px 8px; color: #c4c6cc; line-height: 1.35">Browser session</td>
+              <td style="padding: 12px 8px; color: #858890">—</td>
+              <td style="padding: 12px 8px; color: #c4c6cc; white-space: nowrap">now</td>
+              <td style="padding: 12px 8px"><span style="display: inline-flex; align-items: center; gap: 6px; height: 22px; padding: 0 9px; border-radius: 99px; background: #16301f; border: 1px solid #2f5a37; color: #b9dc9f; font-size: 12px; white-space: nowrap; box-sizing: border-box"><span style="width: 6px; height: 6px; border-radius: 50%; background: #9fd17a"></span>Online</span></td>
+              <td style="padding: 12px 16px 12px 8px"><div style="display: flex; align-items: center; justify-content: flex-end; gap: 4px"><button aria-label="Rotate key for Chrome on Windows" style="height: 30px; padding: 0 10px; border-radius: 7px; border: 1px solid #34363c; background: #1e2024; font-size: 12px; font-weight: 500; white-space: nowrap; cursor: pointer">Rotate key</button><button aria-label="Revoke Chrome on Windows" style="height: 30px; padding: 0 8px; border-radius: 7px; border: 0; background: none; color: #ff9a9a; font-size: 12px; font-weight: 500; cursor: pointer">Revoke</button></div></td>
+            </tr>
+            <tr style="border-top: 1px solid #24262b; display: {{rowOffline}}">
+              <td style="padding: 12px 8px 12px 16px">
+                <div style="display: flex; align-items: center; gap: 10px">
+                  <span style="width: 32px; height: 32px; flex-shrink: 0; border-radius: 8px; background: #1e2024; color: #c4c6cc; display: flex; align-items: center; justify-content: center"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><rect x="7" y="3" width="10" height="18" rx="2"></rect><path d="M11 18h2"></path></svg></span>
+                  <div style="min-width: 0; line-height: 1.4">
+                    <div style="font-weight: 500; white-space: nowrap">Pixel 8</div>
+                    <div style="font-size: 12px; color: #9a9ca3">Android · installed web app</div>
+                  </div>
+                </div>
+              </td>
+              <td style="padding: 12px 8px"><span style="display: inline-flex; align-items: center; gap: 8px; white-space: nowrap; color: #c4c6cc"><span aria-hidden="true" style="width: 20px; height: 20px; border-radius: 50%; background: #2a2c31; color: #e7e7ea; font-size: 10px; font-weight: 600; display: inline-flex; align-items: center; justify-content: center">DR</span>Divya Raman</span></td>
+              <td style="padding: 12px 8px; color: #c4c6cc; line-height: 1.35">Phone</td>
+              <td style="padding: 12px 8px; color: #c4c6cc; font-family: 'JetBrains Mono', monospace; font-size: 12px">0.8.0</td>
+              <td style="padding: 12px 8px; color: #c4c6cc; line-height: 1.35">Browser session</td>
+              <td style="padding: 12px 8px; color: #858890">—</td>
+              <td style="padding: 12px 8px; color: #c4c6cc; white-space: nowrap">2 h ago</td>
+              <td style="padding: 12px 8px"><span style="display: inline-flex; align-items: center; gap: 6px; height: 22px; padding: 0 9px; border-radius: 99px; border: 1px solid #2a2c31; color: #9a9ca3; font-size: 12px; white-space: nowrap; box-sizing: border-box"><span style="width: 6px; height: 6px; border-radius: 50%; background: #858890"></span>Offline</span></td>
+              <td style="padding: 12px 16px 12px 8px"><div style="display: flex; align-items: center; justify-content: flex-end; gap: 4px"><button aria-label="Rotate key for Pixel 8" style="height: 30px; padding: 0 10px; border-radius: 7px; border: 1px solid #34363c; background: #1e2024; font-size: 12px; font-weight: 500; white-space: nowrap; cursor: pointer">Rotate key</button><button aria-label="Revoke Pixel 8" style="height: 30px; padding: 0 8px; border-radius: 7px; border: 0; background: none; color: #ff9a9a; font-size: 12px; font-weight: 500; cursor: pointer">Revoke</button></div></td>
+            </tr>
+            <tr style="border-top: 1px solid #24262b; display: {{rowOffline}}">
+              <td style="padding: 12px 8px 12px 16px">
+                <div style="display: flex; align-items: center; gap: 10px">
+                  <span style="width: 32px; height: 32px; flex-shrink: 0; border-radius: 8px; background: #1e2024; color: #9a9ca3; display: flex; align-items: center; justify-content: center"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><rect x="5" y="3" width="14" height="18" rx="2"></rect><path d="M11 18h2"></path></svg></span>
+                  <div style="min-width: 0; line-height: 1.4">
+                    <div style="font-weight: 500; white-space: nowrap">iPad Air</div>
+                    <div style="font-size: 12px; color: #f8c08a">Not seen for 3 days</div>
+                  </div>
+                </div>
+              </td>
+              <td style="padding: 12px 8px"><span style="display: inline-flex; align-items: center; gap: 8px; white-space: nowrap; color: #c4c6cc"><span aria-hidden="true" style="width: 20px; height: 20px; border-radius: 50%; background: #2a2c31; color: #e7e7ea; font-size: 10px; font-weight: 600; display: inline-flex; align-items: center; justify-content: center">AK</span>Arun Kumar</span></td>
+              <td style="padding: 12px 8px; color: #c4c6cc; line-height: 1.35">Tablet</td>
+              <td style="padding: 12px 8px; color: #c4c6cc; font-family: 'JetBrains Mono', monospace; font-size: 12px">0.8.0</td>
+              <td style="padding: 12px 8px; color: #c4c6cc; line-height: 1.35">Browser session</td>
+              <td style="padding: 12px 8px; color: #858890">—</td>
+              <td style="padding: 12px 8px; line-height: 1.4; white-space: nowrap"><div style="color: #c4c6cc">3 days ago</div><div style="font-size: 12px; color: #9a9ca3">23 Nov, 21:40</div></td>
+              <td style="padding: 12px 8px"><span style="display: inline-flex; align-items: center; gap: 6px; height: 22px; padding: 0 9px; border-radius: 99px; border: 1px solid #2a2c31; color: #9a9ca3; font-size: 12px; white-space: nowrap; box-sizing: border-box"><span style="width: 6px; height: 6px; border-radius: 50%; background: #858890"></span>Offline</span></td>
+              <td style="padding: 12px 16px 12px 8px"><div style="display: flex; align-items: center; justify-content: flex-end; gap: 4px"><button aria-label="Rotate key for iPad Air" style="height: 30px; padding: 0 10px; border-radius: 7px; border: 1px solid #34363c; background: #1e2024; font-size: 12px; font-weight: 500; white-space: nowrap; cursor: pointer">Rotate key</button><button aria-label="Revoke iPad Air" style="height: 30px; padding: 0 8px; border-radius: 7px; border: 0; background: none; color: #ff9a9a; font-size: 12px; font-weight: 500; cursor: pointer">Revoke</button></div></td>
+            </tr>
+            <tr style="border-top: 1px solid #24262b; display: {{rowRevoked}}">
+              <td style="padding: 12px 8px 12px 16px">
+                <div style="display: flex; align-items: center; gap: 10px">
+                  <span style="width: 32px; height: 32px; flex-shrink: 0; border-radius: 8px; border: 1px dashed #34363c; color: #858890; display: flex; align-items: center; justify-content: center; box-sizing: border-box"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><rect x="5" y="5" width="14" height="10" rx="1.5"></rect><path d="M3 19h18"></path></svg></span>
+                  <div style="min-width: 0; line-height: 1.4">
+                    <div style="font-weight: 500; white-space: nowrap; color: #c4c6cc">old-laptop</div>
+                    <div style="font-size: 12px; color: #9a9ca3">Revoked by pmpksamy</div>
+                  </div>
+                </div>
+              </td>
+              <td style="padding: 12px 8px"><span style="display: inline-flex; align-items: center; gap: 8px; white-space: nowrap; color: #9a9ca3"><span aria-hidden="true" style="width: 20px; height: 20px; border-radius: 50%; background: #2a2c31; color: #c4c6cc; font-size: 10px; font-weight: 600; display: inline-flex; align-items: center; justify-content: center">P</span>pmpksamy</span></td>
+              <td style="padding: 12px 8px; color: #9a9ca3; line-height: 1.35">Linux desktop</td>
+              <td style="padding: 12px 8px; color: #9a9ca3; font-family: 'JetBrains Mono', monospace; font-size: 12px">0.7.2</td>
+              <td style="padding: 12px 8px; color: #9a9ca3; line-height: 1.35">GNOME Keyring</td>
+              <td style="padding: 12px 8px"><span style="display: inline-flex; align-items: center; gap: 6px; color: #9a9ca3"><span style="width: 6px; height: 6px; border-radius: 50%; border: 1px solid #858890; box-sizing: border-box"></span>Off</span></td>
+              <td style="padding: 12px 8px; color: #9a9ca3; white-space: nowrap">12 Nov</td>
+              <td style="padding: 12px 8px"><span style="display: inline-flex; align-items: center; gap: 6px; height: 22px; padding: 0 9px; border-radius: 99px; background: #3a1d1f; border: 1px solid #6e2c30; color: #ff9a9a; font-size: 12px; white-space: nowrap; box-sizing: border-box"><span style="width: 6px; height: 6px; border-radius: 50%; background: #e5484d"></span>Revoked 12 Nov</span></td>
+              <td style="padding: 12px 16px 12px 8px"><div style="display: flex; align-items: center; justify-content: flex-end; gap: 4px"><button aria-label="Remove old-laptop from this list" style="height: 30px; padding: 0 10px; border-radius: 7px; border: 1px solid #34363c; background: transparent; color: #c4c6cc; font-size: 12px; font-weight: 500; white-space: nowrap; cursor: pointer">Remove</button></div></td>
+            </tr>
+          </tbody>
+        </table>
+      </div>
+
+      <div style="display: grid; grid-template-columns: repeat(auto-fit, minmax(min(280px, 100%), 1fr)); gap: 12px">
+        <section aria-labelledby="revoke-h" style="display: flex; align-items: flex-start; gap: 12px; padding: 14px 16px; border-radius: 12px; border: 1px solid #2a2c31; background: #17181b">
+          <span style="width: 32px; height: 32px; flex-shrink: 0; border-radius: 8px; background: #3a1d1f; border: 1px solid #6e2c30; color: #ff9a9a; display: flex; align-items: center; justify-content: center; box-sizing: border-box"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><circle cx="12" cy="12" r="8.5"></circle><path d="M6 6l12 12"></path></svg></span>
+          <div style="min-width: 0; display: flex; flex-direction: column; gap: 4px">
+            <h2 id="revoke-h" style="margin: 0; font-size: 14px; font-weight: 600">Revoking a device</h2>
+            <p style="margin: 0; font-size: 13px; line-height: 1.45; color: #c4c6cc">Revoking a device cuts its access within a second. Its terminals keep running on its machine.</p>
+          </div>
+        </section>
+        <section aria-labelledby="rotate-h" style="display: flex; align-items: flex-start; gap: 12px; padding: 14px 16px; border-radius: 12px; border: 1px solid #2a2c31; background: #17181b">
+          <span style="width: 32px; height: 32px; flex-shrink: 0; border-radius: 8px; background: #1e2024; color: #c4c6cc; display: flex; align-items: center; justify-content: center"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M20 11a8 8 0 1 0-2.3 5.7"></path><path d="M20 4v7h-7"></path></svg></span>
+          <div style="min-width: 0; display: flex; flex-direction: column; gap: 4px">
+            <h2 id="rotate-h" style="margin: 0; font-size: 14px; font-weight: 600">Rotating a key</h2>
+            <p style="margin: 0; font-size: 13px; line-height: 1.45; color: #c4c6cc">The device makes a new key on its next connection and the old one stops working. It stays paired and keeps its spaces.</p>
+          </div>
+        </section>
+        <section aria-labelledby="keys-h" style="display: flex; align-items: flex-start; gap: 12px; padding: 14px 16px; border-radius: 12px; border: 1px solid #2a2c31; background: #17181b">
+          <span style="width: 32px; height: 32px; flex-shrink: 0; border-radius: 8px; background: #1e2024; color: #c4c6cc; display: flex; align-items: center; justify-content: center"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><rect x="5" y="11" width="14" height="10" rx="2"></rect><path d="M8 11V8a4 4 0 0 1 8 0v3"></path></svg></span>
+          <div style="min-width: 0; display: flex; flex-direction: column; gap: 4px">
+            <h2 id="keys-h" style="margin: 0; font-size: 14px; font-weight: 600">Where keys live</h2>
+            <p style="margin: 0; font-size: 13px; line-height: 1.45; color: #c4c6cc">Keys never leave the device. Desktops keep theirs in the system keychain; browsers hold a session key that ends with the session.</p>
+          </div>
+        </section>
+      </div>
+
+    </div>
+  </main>
+</div>
+</x-dc>
+<script type="text/x-dc" data-dc-script data-props='{"$preview":{"width":1440,"height":960}}'>
+class Component extends DCLogic {
+  renderVals() {
+    const s = this.state || {};
+    const f = s.filter || 'all';
+    const seg = (id) => {
+      const on = f === id;
+      return {
+        pressed: on,
+        bg: on ? '#24262b' : 'transparent',
+        color: on ? '#e7e7ea' : '#9a9ca3',
+        weight: on ? 600 : 500,
+        pick: () => this.setState({ filter: id })
+      };
+    };
+    return {
+      fAll: seg('all'),
+      fOnline: seg('online'),
+      fOffline: seg('offline'),
+      fRevoked: seg('revoked'),
+      rowOnline: f === 'all' || f === 'online' ? 'table-row' : 'none',
+      rowOffline: f === 'all' || f === 'offline' ? 'table-row' : 'none',
+      rowRevoked: f === 'all' || f === 'revoked' ? 'table-row' : 'none'
+    };
+  }
+}
+</script>
+</body>
+</html>

@@ -1,0 +1,345 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Invite people</title>
+<script src="./support.js"></script>
+</head>
+<body>
+<x-dc>
+<helmet>
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&amp;family=JetBrains+Mono:wght@400;500&amp;display=swap" rel="stylesheet">
+<style>
+body{margin:0;background:#141518}
+a{color:#2dd4bf}a:hover{color:#5eead4}
+button,input,select{font:inherit;color:inherit}
+</style>
+</helmet>
+<div style="display: grid; grid-template-columns: minmax(0, 1fr); min-height: 960px; background: #141518; color: #e7e7ea; font-family: Inter, system-ui, sans-serif; font-size: 14px">
+
+<div style="grid-area: 1 / 1; min-height: 960px; display: flex; flex-wrap: wrap">
+  <aside style="flex: 1 1 248px; max-width: 100%; box-sizing: border-box; background: #0f1012; border-right: 1px solid #24262b; display: flex; flex-direction: column; gap: 2px; padding: 16px 12px 12px">
+    <div style="display: flex; align-items: center; gap: 10px; padding: 0 6px 14px">
+      <div style="width: 30px; height: 30px; flex-shrink: 0; border-radius: 8px; background: #157a74; display: flex; align-items: center; justify-content: center">
+        <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="#e7fffb" stroke-width="2.4" stroke-linecap="round" aria-hidden="true"><path d="M5 7l5 5-5 5"></path><path d="M13 18h6"></path></svg>
+      </div>
+      <div style="display: flex; flex-direction: column; align-items: flex-start; gap: 4px; min-width: 0">
+        <span style="font-weight: 700; font-size: 14px">Herdr REA Hub</span>
+        <span style="display: inline-flex; align-items: center; gap: 6px; height: 20px; padding: 0 8px; border-radius: 99px; background: #16301f; border: 1px solid #2f5a37; color: #b9dc9f; font-size: 11px; font-weight: 500"><span style="width: 6px; height: 6px; border-radius: 50%; background: #9fd17a"></span>Up to date</span>
+      </div>
+    </div>
+    <nav aria-label="Workspace" style="display: flex; flex-direction: column; gap: 2px">
+      <div style="padding: 8px 10px 6px; font-size: 12px; color: #858890">Workspace</div>
+      <a href="Web.dc.html" style="display: flex; align-items: center; gap: 10px; height: 40px; padding: 0 10px; border-radius: 8px; color: #c4c6cc; text-decoration: none"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 11l8-6.5 8 6.5"></path><path d="M6 9.5V19h12V9.5"></path><path d="M10 19v-5h4v5"></path></svg>Home</a>
+      <a href="Web-Workspace.dc.html" style="display: flex; align-items: center; gap: 10px; height: 40px; padding: 0 10px; border-radius: 8px; color: #c4c6cc; text-decoration: none"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="3" y="3" width="7" height="7" rx="1.5"></rect><rect x="14" y="3" width="7" height="7" rx="1.5"></rect><rect x="3" y="14" width="7" height="7" rx="1.5"></rect><rect x="14" y="14" width="7" height="7" rx="1.5"></rect></svg>Spaces</a>
+      <a href="#" style="display: flex; align-items: center; gap: 10px; height: 40px; padding: 0 10px; border-radius: 8px; color: #c4c6cc; text-decoration: none"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="5" y="8" width="14" height="11" rx="3"></rect><path d="M12 4v4M9 13h.01M15 13h.01"></path></svg>Agents</a>
+      <a href="#" style="display: flex; align-items: center; gap: 10px; height: 40px; padding: 0 10px; border-radius: 8px; color: #c4c6cc; text-decoration: none"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="3" y="4" width="18" height="7" rx="1.5"></rect><rect x="3" y="13" width="18" height="7" rx="1.5"></rect></svg>Machines</a>
+    </nav>
+    <nav aria-label="Admin" style="display: flex; flex-direction: column; gap: 2px; margin-top: 8px">
+      <div style="padding: 8px 10px 6px; font-size: 12px; color: #858890">Admin</div>
+      <a href="Admin-Overview.dc.html" style="display: flex; align-items: center; gap: 10px; height: 40px; padding: 0 10px; border-radius: 8px; color: #c4c6cc; text-decoration: none"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="3" y="3" width="8" height="9" rx="1.5"></rect><rect x="13" y="3" width="8" height="5" rx="1.5"></rect><rect x="13" y="10" width="8" height="11" rx="1.5"></rect><rect x="3" y="14" width="8" height="7" rx="1.5"></rect></svg>Overview</a>
+      <a href="Admin-Users.dc.html" aria-current="page" style="display: flex; align-items: center; gap: 10px; height: 40px; padding: 0 10px; border-radius: 8px; background: #1e2024; color: #e7e7ea; font-weight: 600; text-decoration: none"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="9" cy="8" r="3.5"></circle><path d="M2.5 20c.7-3.4 3.3-5.5 6.5-5.5s5.8 2.1 6.5 5.5"></path><path d="M16 4.6a3.5 3.5 0 0 1 0 6.8"></path><path d="M18 14.8c1.8.7 3 2.4 3.5 5.2"></path></svg>Users</a>
+      <a href="Admin-Invite.dc.html" style="display: flex; align-items: center; gap: 10px; height: 40px; padding: 0 10px; border-radius: 8px; color: #c4c6cc; text-decoration: none"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="3" y="5" width="18" height="14" rx="2"></rect><path d="M3.5 7l8.5 6 8.5-6"></path></svg>Invitations</a>
+      <a href="Admin-Devices.dc.html" style="display: flex; align-items: center; gap: 10px; height: 40px; padding: 0 10px; border-radius: 8px; color: #c4c6cc; text-decoration: none"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="2" y="5" width="13" height="10" rx="1.5"></rect><path d="M5 19h7"></path><rect x="17" y="8" width="5" height="12" rx="1.2"></rect></svg>Devices</a>
+      <a href="Admin-Audit.dc.html" style="display: flex; align-items: center; gap: 10px; height: 40px; padding: 0 10px; border-radius: 8px; color: #c4c6cc; text-decoration: none"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="5" y="4" width="14" height="17" rx="2"></rect><path d="M9 3h6v3H9z"></path><path d="M9 11h6M9 15h4"></path></svg>Audit log</a>
+      <a href="Admin-Security.dc.html" style="display: flex; align-items: center; gap: 10px; height: 40px; padding: 0 10px; border-radius: 8px; color: #c4c6cc; text-decoration: none"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 3l7.5 3v5.5c0 4.6-3.2 8.4-7.5 9.5-4.3-1.1-7.5-4.9-7.5-9.5V6z"></path><path d="M9 12l2 2 4-4"></path></svg>Security</a>
+    </nav>
+    <div style="flex-grow: 1"></div>
+    <div style="margin-top: 16px; padding: 12px 6px 0; border-top: 1px solid #24262b; display: flex; align-items: center; gap: 10px">
+      <span aria-hidden="true" style="width: 32px; height: 32px; flex-shrink: 0; border-radius: 50%; background: #2a2c31; display: flex; align-items: center; justify-content: center; font-weight: 600; font-size: 13px">P</span>
+      <div style="flex-grow: 1; min-width: 0; line-height: 1.3">
+        <div style="font-weight: 600">pmpksamy</div>
+        <div style="font-size: 12px; color: #9a9ca3">Owner</div>
+      </div>
+      <button aria-label="Account menu" style="width: 32px; height: 32px; border: 0; border-radius: 8px; background: none; color: #9a9ca3; display: flex; align-items: center; justify-content: center"><svg width="16" height="16" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><circle cx="5" cy="12" r="1.8"></circle><circle cx="12" cy="12" r="1.8"></circle><circle cx="19" cy="12" r="1.8"></circle></svg></button>
+    </div>
+  </aside>
+
+  <main style="flex: 999 1 560px; min-width: 0">
+    <div style="max-width: 1120px; margin: 0 auto; padding: 32px; box-sizing: border-box; display: flex; flex-direction: column; gap: 20px">
+      <div style="display: flex; align-items: flex-end; gap: 12px; flex-wrap: wrap">
+        <div style="flex: 1 1 320px; min-width: 0">
+          <h1 style="margin: 0; font-size: 26px; font-weight: 700; letter-spacing: -.01em">Users</h1>
+          <p style="margin: 6px 0 0; color: #9a9ca3">People who can sign in to this Hub. Their role decides what they can manage; machine access decides where they can work.</p>
+        </div>
+        <span style="display: inline-flex; align-items: center; gap: 8px; height: 40px; padding: 0 16px; border-radius: 8px; background: #2dd4bf; color: #04201c; font-weight: 600"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" aria-hidden="true"><path d="M12 5v14M5 12h14"></path></svg>Invite people</span>
+      </div>
+
+      <div style="display: flex; align-items: center; gap: 10px; flex-wrap: wrap">
+        <div style="flex: 1 1 260px; max-width: 360px; height: 38px; display: flex; align-items: center; gap: 10px; padding: 0 12px; border-radius: 8px; border: 1px solid #34363c; background: #0f1012; box-sizing: border-box; color: #9a9ca3">
+          <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><circle cx="11" cy="11" r="7"></circle><path d="M20 20l-4-4"></path></svg>Search name or email
+        </div>
+        <span style="display: inline-flex; align-items: center; gap: 22px; height: 38px; padding: 0 12px; border-radius: 8px; border: 1px solid #34363c; background: #1e2024; box-sizing: border-box">All roles<svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="#9a9ca3" stroke-width="2" stroke-linecap="round" aria-hidden="true"><path d="M6 9l6 6 6-6"></path></svg></span>
+        <span style="display: inline-flex; align-items: center; gap: 22px; height: 38px; padding: 0 12px; border-radius: 8px; border: 1px solid #34363c; background: #1e2024; box-sizing: border-box">All statuses<svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="#9a9ca3" stroke-width="2" stroke-linecap="round" aria-hidden="true"><path d="M6 9l6 6 6-6"></path></svg></span>
+        <div style="flex-grow: 1"></div>
+        <span style="font-size: 13px; color: #9a9ca3">5 people · 3 active · 2 invitations</span>
+      </div>
+
+      <div style="border-radius: 12px; border: 1px solid #2a2c31; overflow-x: auto">
+        <table style="width: 100%; min-width: 900px; border-collapse: collapse; font-size: 13px">
+          <thead>
+            <tr style="background: #17181b; color: #9a9ca3; text-align: left">
+              <th scope="col" style="padding: 10px 16px; font-weight: 500">Name</th>
+              <th scope="col" style="padding: 10px 16px; font-weight: 500">Role</th>
+              <th scope="col" style="padding: 10px 16px; font-weight: 500">Status</th>
+              <th scope="col" style="padding: 10px 16px; font-weight: 500">Machine access</th>
+              <th scope="col" style="padding: 10px 16px; font-weight: 500">Devices</th>
+              <th scope="col" style="padding: 10px 16px; font-weight: 500">Last active</th>
+            </tr>
+          </thead>
+          <tbody>
+            <tr style="border-top: 1px solid #24262b">
+              <td style="padding: 12px 16px"><div style="display: flex; align-items: center; gap: 12px"><span aria-hidden="true" style="width: 32px; height: 32px; flex-shrink: 0; border-radius: 50%; background: #2a2c31; display: flex; align-items: center; justify-content: center; font-weight: 600; font-size: 12px">P</span><div style="line-height: 1.4"><div style="font-weight: 500">pmpksamy</div><div style="font-size: 12px; color: #9a9ca3">Hub owner account</div></div></div></td>
+              <td style="padding: 12px 16px"><span style="display: inline-flex; align-items: center; height: 22px; padding: 0 9px; border-radius: 99px; background: #1d3533; border: 1px solid #26393a; color: #9fe3d8; font-size: 12px; font-weight: 500">Owner</span></td>
+              <td style="padding: 12px 16px"><span style="display: inline-flex; align-items: center; gap: 6px; color: #b9dc9f"><span style="width: 7px; height: 7px; border-radius: 50%; background: #9fd17a"></span>Active</span></td>
+              <td style="padding: 12px 16px; line-height: 1.4"><div>All machines</div><div style="font-size: 12px; color: #9a9ca3">Full control</div></td>
+              <td style="padding: 12px 16px; color: #c4c6cc">3 devices</td>
+              <td style="padding: 12px 16px; color: #c4c6cc">now</td>
+            </tr>
+            <tr style="border-top: 1px solid #24262b">
+              <td style="padding: 12px 16px"><div style="display: flex; align-items: center; gap: 12px"><span aria-hidden="true" style="width: 32px; height: 32px; flex-shrink: 0; border-radius: 50%; background: #2a2c31; display: flex; align-items: center; justify-content: center; font-weight: 600; font-size: 12px">AK</span><div style="line-height: 1.4"><div style="font-weight: 500">Arun Kumar</div><div style="font-size: 12px; color: #9a9ca3">arun@example.com</div></div></div></td>
+              <td style="padding: 12px 16px"><span style="display: inline-flex; align-items: center; height: 22px; padding: 0 9px; border-radius: 99px; background: #1e2024; border: 1px solid #34363c; color: #c4c6cc; font-size: 12px; font-weight: 500">Admin</span></td>
+              <td style="padding: 12px 16px"><span style="display: inline-flex; align-items: center; gap: 6px; color: #b9dc9f"><span style="width: 7px; height: 7px; border-radius: 50%; background: #9fd17a"></span>Active</span></td>
+              <td style="padding: 12px 16px; line-height: 1.4"><div>All machines</div><div style="font-size: 12px; color: #9a9ca3">Observe and control</div></td>
+              <td style="padding: 12px 16px; color: #c4c6cc">1 device</td>
+              <td style="padding: 12px 16px; color: #c4c6cc">2 h ago</td>
+            </tr>
+            <tr style="border-top: 1px solid #24262b">
+              <td style="padding: 12px 16px"><div style="display: flex; align-items: center; gap: 12px"><span aria-hidden="true" style="width: 32px; height: 32px; flex-shrink: 0; border-radius: 50%; background: #2a2c31; display: flex; align-items: center; justify-content: center; font-weight: 600; font-size: 12px">DR</span><div style="line-height: 1.4"><div style="font-weight: 500">Divya Raman</div><div style="font-size: 12px; color: #9a9ca3">divya@example.com</div></div></div></td>
+              <td style="padding: 12px 16px"><span style="display: inline-flex; align-items: center; height: 22px; padding: 0 9px; border-radius: 99px; background: #1e2024; border: 1px solid #34363c; color: #c4c6cc; font-size: 12px; font-weight: 500">Member</span></td>
+              <td style="padding: 12px 16px"><span style="display: inline-flex; align-items: center; gap: 6px; color: #b9dc9f"><span style="width: 7px; height: 7px; border-radius: 50%; background: #9fd17a"></span>Active</span></td>
+              <td style="padding: 12px 16px; line-height: 1.4"><div>Hub container, nas-test</div><div style="font-size: 12px; color: #9a9ca3">Observe and control</div></td>
+              <td style="padding: 12px 16px; color: #c4c6cc">1 device</td>
+              <td style="padding: 12px 16px; color: #c4c6cc">yesterday</td>
+            </tr>
+            <tr style="border-top: 1px solid #24262b">
+              <td style="padding: 12px 16px"><div style="display: flex; align-items: center; gap: 12px"><span aria-hidden="true" style="width: 32px; height: 32px; flex-shrink: 0; border-radius: 50%; border: 1px dashed #858890; color: #c4c6cc; display: flex; align-items: center; justify-content: center; font-weight: 600; font-size: 12px; box-sizing: border-box">KS</span><div style="line-height: 1.4"><div style="font-weight: 500">Karthik S</div><div style="font-size: 12px; color: #9a9ca3">karthik@example.com</div></div></div></td>
+              <td style="padding: 12px 16px"><span style="display: inline-flex; align-items: center; height: 22px; padding: 0 9px; border-radius: 99px; background: #1e2024; border: 1px solid #34363c; color: #c4c6cc; font-size: 12px; font-weight: 500">Viewer</span></td>
+              <td style="padding: 12px 16px; line-height: 1.4"><span style="display: inline-flex; align-items: center; gap: 6px; color: #a9c9ff"><span style="width: 7px; height: 7px; border-radius: 50%; background: #7cb2ff"></span>Invited</span><div style="font-size: 12px; color: #9a9ca3">Invite sent 1 day ago</div></td>
+              <td style="padding: 12px 16px; line-height: 1.4"><div>Hub container</div><div style="font-size: 12px; color: #9a9ca3">Observe only</div></td>
+              <td style="padding: 12px 16px; color: #858890">—</td>
+              <td style="padding: 12px 16px; color: #9a9ca3">Not signed in yet</td>
+            </tr>
+            <tr style="border-top: 1px solid #24262b">
+              <td style="padding: 12px 16px"><div style="display: flex; align-items: center; gap: 12px"><span aria-hidden="true" style="width: 32px; height: 32px; flex-shrink: 0; border-radius: 50%; border: 1px dashed #858890; color: #c4c6cc; display: flex; align-items: center; justify-content: center; font-weight: 600; font-size: 12px; box-sizing: border-box">MN</span><div style="line-height: 1.4"><div style="font-weight: 500">Meera N</div><div style="font-size: 12px; color: #9a9ca3">meera@example.com</div></div></div></td>
+              <td style="padding: 12px 16px"><span style="display: inline-flex; align-items: center; height: 22px; padding: 0 9px; border-radius: 99px; background: #1e2024; border: 1px solid #34363c; color: #c4c6cc; font-size: 12px; font-weight: 500">Member</span></td>
+              <td style="padding: 12px 16px; line-height: 1.4"><span style="display: inline-flex; align-items: center; gap: 6px; color: #f8c08a"><span style="width: 7px; height: 7px; border-radius: 50%; background: #f5a55b"></span>Expired</span><div style="font-size: 12px; color: #9a9ca3">Invitation expired yesterday</div></td>
+              <td style="padding: 12px 16px; line-height: 1.4"><div>Hub container</div><div style="font-size: 12px; color: #9a9ca3">Observe only</div></td>
+              <td style="padding: 12px 16px; color: #858890">—</td>
+              <td style="padding: 12px 16px; color: #858890">—</td>
+            </tr>
+          </tbody>
+        </table>
+      </div>
+    </div>
+  </main>
+</div>
+
+<div style="grid-area: 1 / 1; background: rgba(5,6,8,.64); display: flex; justify-content: center; align-items: flex-start; padding: 32px 16px; box-sizing: border-box">
+  <div role="dialog" aria-modal="true" aria-labelledby="inv-title" style="width: min(620px, 100%); border-radius: 14px; background: #1b1c20; border: 1px solid #34363c; box-shadow: 0 24px 64px rgba(0,0,0,.5); display: flex; flex-direction: column">
+
+    <div style="display: flex; align-items: flex-start; gap: 12px; padding: 20px 24px 16px; border-bottom: 1px solid #2a2c31">
+      <div style="flex-grow: 1; min-width: 0">
+        <h2 id="inv-title" style="margin: 0; font-size: 18px; font-weight: 600">Invite people</h2>
+        <p style="margin: 4px 0 0; font-size: 13px; color: #9a9ca3">They get an email with a link to join <span style="font-family: 'JetBrains Mono', monospace; font-size: 12px; color: #c4c6cc">chatagent.6dainas.cloud</span></p>
+      </div>
+      <a href="Admin-Users.dc.html" aria-label="Close" style="width: 32px; height: 32px; flex-shrink: 0; border-radius: 8px; display: flex; align-items: center; justify-content: center; color: #9a9ca3; text-decoration: none"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><path d="M6 6l12 12M18 6L6 18"></path></svg></a>
+    </div>
+
+    <div style="padding: 20px 24px; display: flex; flex-direction: column; gap: 18px">
+
+      <div style="display: flex; flex-direction: column; gap: 8px">
+        <label for="inv-emails" style="font-size: 13px; font-weight: 500">Email addresses</label>
+        <div style="display: flex; flex-wrap: wrap; align-items: center; gap: 6px; min-height: 44px; padding: 6px 8px; border-radius: 8px; border: 1px solid #2dd4bf; background: #0f1012; box-sizing: border-box">
+          <span style="display: inline-flex; align-items: center; gap: 6px; height: 28px; padding: 0 2px 0 10px; border-radius: 99px; background: #24262b; border: 1px solid #34363c; font-size: 13px; box-sizing: border-box"><span style="width: 6px; height: 6px; border-radius: 50%; background: #7cb2ff"></span>karthik@example.com<button aria-label="Remove karthik@example.com" style="width: 24px; height: 24px; border: 0; border-radius: 50%; background: none; color: #9a9ca3; display: flex; align-items: center; justify-content: center; padding: 0"><svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" aria-hidden="true"><path d="M6 6l12 12M18 6L6 18"></path></svg></button></span>
+          <span style="display: inline-flex; align-items: center; gap: 6px; height: 28px; padding: 0 2px 0 10px; border-radius: 99px; background: #24262b; border: 1px solid #34363c; font-size: 13px; box-sizing: border-box"><span style="width: 6px; height: 6px; border-radius: 50%; background: #f5a55b"></span>meera@example.com<button aria-label="Remove meera@example.com" style="width: 24px; height: 24px; border: 0; border-radius: 50%; background: none; color: #9a9ca3; display: flex; align-items: center; justify-content: center; padding: 0"><svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" aria-hidden="true"><path d="M6 6l12 12M18 6L6 18"></path></svg></button></span>
+          <input id="inv-emails" placeholder="Add another email" style="flex: 1 1 140px; min-width: 0; height: 30px; padding: 0 4px; border: 0; background: transparent; outline: none">
+        </div>
+        <div style="display: flex; align-items: flex-start; gap: 8px; font-size: 12px; line-height: 1.4; color: #a9c9ff">
+          <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true" style="flex-shrink: 0; margin-top: 1px"><circle cx="12" cy="12" r="9"></circle><path d="M12 11v5M12 8h.01"></path></svg>
+          <span>karthik@example.com has a pending invitation and meera@example.com has an expired one. Sending replaces both with new links.</span>
+        </div>
+      </div>
+
+      <div style="display: flex; flex-direction: column; gap: 8px">
+        <span id="inv-role-label" style="font-size: 13px; font-weight: 500">Role</span>
+        <div role="radiogroup" aria-labelledby="inv-role-label" style="display: grid; grid-template-columns: repeat(auto-fit, minmax(min(160px, 100%), 1fr)); gap: 4px; padding: 4px; border-radius: 10px; background: #0f1012; border: 1px solid #2a2c31">
+          <button role="radio" aria-checked="{{rAdmin.checked}}" onClick="{{rAdmin.pick}}" style="display: flex; flex-direction: column; align-items: flex-start; gap: 2px; padding: 8px 10px; border-radius: 7px; border: 1px solid {{rAdmin.border}}; background: {{rAdmin.bg}}; text-align: left; cursor: pointer">
+            <span style="font-weight: 600; color: {{rAdmin.title}}">Admin</span>
+            <span style="font-size: 12px; line-height: 1.35; color: {{rAdmin.desc}}">Manages people, devices and access</span>
+          </button>
+          <button role="radio" aria-checked="{{rMember.checked}}" onClick="{{rMember.pick}}" style="display: flex; flex-direction: column; align-items: flex-start; gap: 2px; padding: 8px 10px; border-radius: 7px; border: 1px solid {{rMember.border}}; background: {{rMember.bg}}; text-align: left; cursor: pointer">
+            <span style="font-weight: 600; color: {{rMember.title}}">Member</span>
+            <span style="font-size: 12px; line-height: 1.35; color: {{rMember.desc}}">Works in the machines chosen below</span>
+          </button>
+          <button role="radio" aria-checked="{{rViewer.checked}}" onClick="{{rViewer.pick}}" style="display: flex; flex-direction: column; align-items: flex-start; gap: 2px; padding: 8px 10px; border-radius: 7px; border: 1px solid {{rViewer.border}}; background: {{rViewer.bg}}; text-align: left; cursor: pointer">
+            <span style="font-weight: 600; color: {{rViewer.title}}">Viewer</span>
+            <span style="font-size: 12px; line-height: 1.35; color: {{rViewer.desc}}">Observes only; never types or approves</span>
+          </button>
+        </div>
+      </div>
+
+      <div style="display: flex; flex-direction: column; gap: 8px">
+        <div style="display: flex; align-items: baseline; gap: 8px">
+          <span id="inv-machines-label" style="font-size: 13px; font-weight: 500; flex-grow: 1">Machine access</span>
+          <span style="font-size: 12px; color: #9a9ca3">{{machineCount}} of 4 selected</span>
+        </div>
+        <div role="group" aria-labelledby="inv-machines-label" style="border-radius: 10px; border: 1px solid #2a2c31; overflow: hidden">
+          <button role="checkbox" aria-checked="{{mHub.checked}}" onClick="{{mHub.toggle}}" style="width: 100%; display: flex; align-items: center; gap: 12px; min-height: 48px; padding: 6px 14px; border: 0; background: transparent; text-align: left; cursor: pointer; box-sizing: border-box">
+            <span style="width: 18px; height: 18px; flex-shrink: 0; border-radius: 5px; border: 1.5px solid {{mHub.boxBorder}}; background: {{mHub.boxBg}}; display: flex; align-items: center; justify-content: center; box-sizing: border-box; color: #04201c"><svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" style="opacity: {{mHub.checkOpacity}}"><path d="M5 12.5l4.5 4.5L19 7.5"></path></svg></span>
+            <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="#9a9ca3" stroke-width="2" stroke-linejoin="round" aria-hidden="true" style="flex-shrink: 0"><path d="M12 3l8 4.5v9L12 21l-8-4.5v-9z"></path><path d="M4 7.5l8 4.5 8-4.5M12 12v9"></path></svg>
+            <span style="flex-grow: 1; min-width: 0; line-height: 1.35"><span style="display: block; font-weight: 500">Hub container</span><span style="display: block; font-size: 12px; color: #9a9ca3">The Hub's own core</span></span>
+            <span style="display: inline-flex; align-items: center; gap: 6px; font-size: 12px; color: #b9dc9f"><span style="width: 6px; height: 6px; border-radius: 50%; background: #9fd17a"></span>Connected</span>
+          </button>
+          <button role="checkbox" aria-checked="{{mNas.checked}}" onClick="{{mNas.toggle}}" style="width: 100%; display: flex; align-items: center; gap: 12px; min-height: 48px; padding: 6px 14px; border: 0; border-top: 1px solid #24262b; background: transparent; text-align: left; cursor: pointer; box-sizing: border-box">
+            <span style="width: 18px; height: 18px; flex-shrink: 0; border-radius: 5px; border: 1.5px solid {{mNas.boxBorder}}; background: {{mNas.boxBg}}; display: flex; align-items: center; justify-content: center; box-sizing: border-box; color: #04201c"><svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" style="opacity: {{mNas.checkOpacity}}"><path d="M5 12.5l4.5 4.5L19 7.5"></path></svg></span>
+            <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="#9a9ca3" stroke-width="2" aria-hidden="true" style="flex-shrink: 0"><rect x="3" y="4" width="18" height="7" rx="1.5"></rect><rect x="3" y="13" width="18" height="7" rx="1.5"></rect></svg>
+            <span style="flex-grow: 1; min-width: 0; line-height: 1.35"><span style="display: block; font-weight: 500">nas-test <span style="font-weight: 400; color: #9a9ca3">· 10.0.0.2</span></span><span style="display: block; font-size: 12px; color: #9a9ca3">SSH server</span></span>
+            <span style="display: inline-flex; align-items: center; gap: 6px; font-size: 12px; color: #b9dc9f"><span style="width: 6px; height: 6px; border-radius: 50%; background: #9fd17a"></span>Connected</span>
+          </button>
+          <button role="checkbox" aria-checked="{{mWin.checked}}" onClick="{{mWin.toggle}}" style="width: 100%; display: flex; align-items: center; gap: 12px; min-height: 48px; padding: 6px 14px; border: 0; border-top: 1px solid #24262b; background: transparent; text-align: left; cursor: pointer; box-sizing: border-box">
+            <span style="width: 18px; height: 18px; flex-shrink: 0; border-radius: 5px; border: 1.5px solid {{mWin.boxBorder}}; background: {{mWin.boxBg}}; display: flex; align-items: center; justify-content: center; box-sizing: border-box; color: #04201c"><svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" style="opacity: {{mWin.checkOpacity}}"><path d="M5 12.5l4.5 4.5L19 7.5"></path></svg></span>
+            <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="#9a9ca3" stroke-width="2" aria-hidden="true" style="flex-shrink: 0"><rect x="3" y="4" width="18" height="12" rx="2"></rect><path d="M8 20h8"></path></svg>
+            <span style="flex-grow: 1; min-width: 0; line-height: 1.35"><span style="display: block; font-weight: 500">PMPK-WIN11</span><span style="display: block; font-size: 12px; color: #9a9ca3">Windows 11 desktop · pmpksamy</span></span>
+            <span style="display: inline-flex; align-items: center; gap: 6px; font-size: 12px; color: #9a9ca3"><svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><rect x="5" y="11" width="14" height="10" rx="2"></rect><path d="M8 11V8a4 4 0 0 1 8 0v3"></path></svg>Private</span>
+          </button>
+          <button role="checkbox" aria-checked="{{mUbuntu.checked}}" onClick="{{mUbuntu.toggle}}" style="width: 100%; display: flex; align-items: center; gap: 12px; min-height: 48px; padding: 6px 14px; border: 0; border-top: 1px solid #24262b; background: transparent; text-align: left; cursor: pointer; box-sizing: border-box">
+            <span style="width: 18px; height: 18px; flex-shrink: 0; border-radius: 5px; border: 1.5px solid {{mUbuntu.boxBorder}}; background: {{mUbuntu.boxBg}}; display: flex; align-items: center; justify-content: center; box-sizing: border-box; color: #04201c"><svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" style="opacity: {{mUbuntu.checkOpacity}}"><path d="M5 12.5l4.5 4.5L19 7.5"></path></svg></span>
+            <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="#9a9ca3" stroke-width="2" stroke-linecap="round" aria-hidden="true" style="flex-shrink: 0"><rect x="4" y="5" width="16" height="11" rx="1.5"></rect><path d="M2 19h20"></path></svg>
+            <span style="flex-grow: 1; min-width: 0; line-height: 1.35"><span style="display: block; font-weight: 500">ubuntu-dev</span><span style="display: block; font-size: 12px; color: #9a9ca3">Ubuntu 24.04 laptop · pmpksamy</span></span>
+            <span style="display: inline-flex; align-items: center; gap: 6px; font-size: 12px; color: #9a9ca3"><svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><rect x="5" y="11" width="14" height="10" rx="2"></rect><path d="M8 11V8a4 4 0 0 1 8 0v3"></path></svg>Private</span>
+          </button>
+        </div>
+        <div style="display: flex; align-items: center; gap: 8px; font-size: 12px; color: #9a9ca3">
+          <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true" style="flex-shrink: 0"><rect x="5" y="11" width="14" height="10" rx="2"></rect><path d="M8 11V8a4 4 0 0 1 8 0v3"></path></svg>
+          <span>Desktops stay private unless their owner shares them.</span>
+        </div>
+      </div>
+
+      <div style="display: grid; grid-template-columns: repeat(auto-fit, minmax(min(240px, 100%), 1fr)); gap: 12px">
+        <div style="display: flex; align-items: flex-start; gap: 12px; padding: 12px 14px; border-radius: 10px; border: 1px solid #2a2c31; background: #17181b">
+          <div style="flex-grow: 1; min-width: 0">
+            <div id="inv-control-label" style="font-weight: 500">Can control terminals</div>
+            <sc-if value="{{controlOff}}" hint-placeholder-val="{{ true }}">
+              <div style="margin-top: 4px; font-size: 12px; line-height: 1.4; color: #9a9ca3"><span style="color: #a9c9ff; font-weight: 500">Observe only.</span> They watch terminals and agents but cannot type or approve.</div>
+            </sc-if>
+            <sc-if value="{{controlOn}}" hint-placeholder-val="{{ false }}">
+              <div style="margin-top: 4px; font-size: 12px; line-height: 1.4; color: #9a9ca3"><span style="color: #9fe3d8; font-weight: 500">Observe and control.</span> They can use Take control; one controller at a time.</div>
+            </sc-if>
+          </div>
+          <button role="switch" aria-checked="{{controlChecked}}" aria-labelledby="inv-control-label" onClick="{{toggleControl}}" style="position: relative; flex-shrink: 0; width: 40px; height: 24px; margin-top: 2px; padding: 0; border-radius: 99px; border: 1px solid {{switchBorder}}; background: {{switchBg}}; cursor: pointer; box-sizing: border-box">
+            <span style="position: absolute; top: 3px; left: {{knobLeft}}; width: 16px; height: 16px; border-radius: 50%; background: {{knobBg}}"></span>
+          </button>
+        </div>
+        <div style="display: flex; flex-direction: column; gap: 6px; padding: 12px 14px; border-radius: 10px; border: 1px solid #2a2c31; background: #17181b">
+          <label for="inv-expiry" style="font-weight: 500">Invitation expires after</label>
+          <div style="position: relative">
+            <select id="inv-expiry" style="width: 100%; appearance: none; -webkit-appearance: none; color-scheme: dark; height: 34px; padding: 0 34px 0 10px; border-radius: 7px; border: 1px solid #34363c; background: #1e2024; cursor: pointer">
+              <option>7 days</option>
+              <option>24 hours</option>
+              <option>30 days</option>
+            </select>
+            <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="#9a9ca3" stroke-width="2" stroke-linecap="round" aria-hidden="true" style="position: absolute; right: 12px; top: 10px; pointer-events: none"><path d="M6 9l6 6 6-6"></path></svg>
+          </div>
+        </div>
+      </div>
+
+      <div style="border-radius: 10px; border: 1px dashed #34363c">
+        <button aria-expanded="{{linkOpen}}" aria-controls="inv-link-panel" onClick="{{toggleLink}}" style="width: 100%; display: flex; align-items: center; gap: 10px; height: 44px; padding: 0 14px; border: 0; background: transparent; text-align: left; cursor: pointer">
+          <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="#9a9ca3" stroke-width="2" stroke-linecap="round" aria-hidden="true"><path d="M10 14a4 4 0 0 0 5.7 0l3-3a4 4 0 0 0-5.7-5.7l-1 1"></path><path d="M14 10a4 4 0 0 0-5.7 0l-3 3a4 4 0 0 0 5.7 5.7l1-1"></path></svg>
+          <span style="flex-grow: 1; font-weight: 500">Invite by link instead</span>
+          <sc-if value="{{linkOpen}}" hint-placeholder-val="{{ true }}"><svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="#9a9ca3" stroke-width="2" stroke-linecap="round" aria-hidden="true"><path d="M6 15l6-6 6 6"></path></svg></sc-if>
+          <sc-if value="{{linkClosed}}" hint-placeholder-val="{{ false }}"><svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="#9a9ca3" stroke-width="2" stroke-linecap="round" aria-hidden="true"><path d="M6 9l6 6 6-6"></path></svg></sc-if>
+        </button>
+        <sc-if value="{{linkOpen}}" hint-placeholder-val="{{ true }}">
+          <div id="inv-link-panel" style="padding: 0 14px 14px; display: flex; flex-direction: column; gap: 8px">
+            <div style="display: flex; gap: 8px">
+              <label for="inv-link" style="position: absolute; left: -9999px">Invitation link</label>
+              <input id="inv-link" value="https://chatagent.6dainas.cloud/join/7QK2-M9XD-4HTA" style="flex: 1 1 auto; min-width: 0; height: 36px; padding: 0 10px; border-radius: 7px; border: 1px solid #34363c; background: #0f1012; box-sizing: border-box; font-family: 'JetBrains Mono', monospace; font-size: 12px; color: #c4c6cc">
+              <button onClick="{{copyLink}}" style="display: inline-flex; align-items: center; gap: 6px; height: 36px; padding: 0 12px; border-radius: 7px; border: 1px solid #34363c; background: #24262b; white-space: nowrap; cursor: pointer"><svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><rect x="9" y="9" width="11" height="11" rx="2"></rect><path d="M5 15V6a2 2 0 0 1 2-2h9"></path></svg><sc-if value="{{notCopied}}" hint-placeholder-val="{{ true }}">Copy link</sc-if><sc-if value="{{copied}}" hint-placeholder-val="{{ false }}">Copied</sc-if></button>
+            </div>
+            <div style="display: flex; align-items: center; gap: 8px; flex-wrap: wrap; font-size: 12px; color: #9a9ca3">
+              <span style="display: inline-flex; align-items: center; height: 20px; padding: 0 8px; border-radius: 99px; background: #1d3533; color: #9fe3d8; font-weight: 500">Single use</span>
+              <span>One person can join with it, using the role and access above. Send it privately.</span>
+            </div>
+          </div>
+        </sc-if>
+      </div>
+
+    </div>
+
+    <div style="display: flex; align-items: center; gap: 10px; flex-wrap: wrap; padding: 14px 24px; border-top: 1px solid #2a2c31">
+      <span style="flex: 1 1 200px; font-size: 12px; color: #9a9ca3">Each invitation is recorded in the audit log.</span>
+      <a href="Admin-Users.dc.html" style="display: inline-flex; align-items: center; height: 38px; padding: 0 16px; border-radius: 8px; border: 1px solid #34363c; background: #1e2024; color: #e7e7ea; text-decoration: none; box-sizing: border-box">Cancel</a>
+      <a href="Admin-Users.dc.html" style="display: inline-flex; align-items: center; gap: 8px; height: 38px; padding: 0 16px; border-radius: 8px; background: #2dd4bf; color: #04201c; font-weight: 600; text-decoration: none"><svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M21 3L10 14"></path><path d="M21 3l-7 18-4-7-7-4z"></path></svg>Send 2 invitations</a>
+    </div>
+  </div>
+</div>
+
+</div>
+</x-dc>
+<script type="text/x-dc" data-dc-script data-props='{"$preview":{"width":1440,"height":960}}'>
+class Component extends DCLogic {
+  renderVals() {
+    const s = this.state || {};
+    const role = s.role || 'member';
+    const control = s.control === true;
+    const linkOpen = s.linkOpen !== false;
+    const copied = s.copied === true;
+    const on = {
+      mHub: s.mHub !== false,
+      mNas: s.mNas !== false,
+      mWin: s.mWin === true,
+      mUbuntu: s.mUbuntu === true
+    };
+    const roleVals = (id) => {
+      const sel = role === id;
+      return {
+        checked: sel,
+        bg: sel ? '#26393a' : 'transparent',
+        border: sel ? '#2dd4bf' : 'transparent',
+        title: sel ? '#e7e7ea' : '#c4c6cc',
+        desc: sel ? '#9fe3d8' : '#9a9ca3',
+        pick: () => this.setState({ role: id })
+      };
+    };
+    const box = (key) => {
+      const v = on[key];
+      return {
+        checked: v,
+        boxBg: v ? '#2dd4bf' : 'transparent',
+        boxBorder: v ? '#2dd4bf' : '#858890',
+        checkOpacity: v ? 1 : 0,
+        toggle: () => this.setState({ [key]: !v })
+      };
+    };
+    const machineCount = Object.keys(on).filter((k) => on[k]).length;
+    return {
+      rAdmin: roleVals('admin'),
+      rMember: roleVals('member'),
+      rViewer: roleVals('viewer'),
+      mHub: box('mHub'),
+      mNas: box('mNas'),
+      mWin: box('mWin'),
+      mUbuntu: box('mUbuntu'),
+      machineCount,
+      controlChecked: control,
+      controlOn: control,
+      controlOff: !control,
+      switchBg: control ? '#2dd4bf' : '#2a2c31',
+      switchBorder: control ? '#2dd4bf' : '#858890',
+      knobLeft: control ? '19px' : '3px',
+      knobBg: control ? '#04201c' : '#c4c6cc',
+      toggleControl: () => this.setState({ control: !control }),
+      linkOpen,
+      linkClosed: !linkOpen,
+      toggleLink: () => this.setState({ linkOpen: !linkOpen }),
+      copied,
+      notCopied: !copied,
+      copyLink: () => this.setState({ copied: true })
+    };
+  }
+}
+</script>
+</body>
+</html>

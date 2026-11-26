@@ -1,0 +1,179 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Accept Hub invitation</title>
+<script src="./support.js"></script>
+</head>
+<body>
+<x-dc>
+<helmet>
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&amp;family=JetBrains+Mono:wght@400;500&amp;display=swap" rel="stylesheet">
+<style>
+body{margin:0;background:#0f1012}
+a{color:#2dd4bf}a:hover{color:#5eead4}
+button,input{font:inherit;color:inherit}
+</style>
+</helmet>
+<div style="min-height: 1080px; box-sizing: border-box; display: flex; flex-direction: column; background: #0f1012; color: #e7e7ea; font-family: Inter, system-ui, sans-serif; font-size: 14px">
+  <div style="flex-grow: 1; display: flex; align-items: center; justify-content: center; padding: 48px 16px">
+
+    <div style="width: 480px; max-width: 100%; display: flex; flex-direction: column; gap: 16px">
+      <main style="box-sizing: border-box; border-radius: 14px; border: 1px solid #2a2c31; background: #141518; padding: 32px; display: flex; flex-direction: column; gap: 22px">
+
+        <div style="display: flex; align-items: center; gap: 10px">
+          <span style="width: 32px; height: 32px; border-radius: 8px; background: #157a74; display: flex; align-items: center; justify-content: center">
+            <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="#e7fffb" stroke-width="2.4" stroke-linecap="round" aria-hidden="true"><path d="M5 7l5 5-5 5"></path><path d="M13 18h6"></path></svg>
+          </span>
+          <span style="font-weight: 700; font-size: 16px; flex-grow: 1">Herdr REA</span>
+          <span style="display: inline-flex; align-items: center; height: 24px; padding: 0 10px; border-radius: 99px; border: 1px solid #2a2c31; color: #9a9ca3; font-size: 12px">Invitation</span>
+        </div>
+
+        <div style="display: flex; flex-direction: column; gap: 8px">
+          <h1 style="margin: 0; font-size: 22px; line-height: 1.3; font-weight: 700; letter-spacing: -.01em; text-wrap: pretty">Arun Kumar invited you to the Herdr REA Hub</h1>
+          <span style="font-family: 'JetBrains Mono', monospace; font-size: 13px; color: #9a9ca3">chatagent.6dainas.cloud</span>
+        </div>
+
+        <dl style="margin: 0; border-radius: 10px; border: 1px solid #2a2c31; background: #17181b; display: flex; flex-direction: column; font-size: 13px">
+          <div style="display: flex; align-items: center; gap: 12px; padding: 11px 14px">
+            <dt style="flex: 0 0 64px; color: #9a9ca3">Role</dt>
+            <dd style="margin: 0; flex: 1 1 auto; min-width: 0; display: flex; align-items: center; gap: 8px; flex-wrap: wrap">
+              <span style="display: inline-flex; align-items: center; height: 22px; padding: 0 9px; border-radius: 99px; background: #1e2024; border: 1px solid #34363c; color: #c4c6cc; font-size: 12px; font-weight: 500">Member</span>
+              <span style="color: #9a9ca3; font-size: 12px">Works in the machines below</span>
+            </dd>
+          </div>
+          <div style="display: flex; align-items: flex-start; gap: 12px; padding: 11px 14px; border-top: 1px solid #24262b">
+            <dt style="flex: 0 0 64px; color: #9a9ca3">Access</dt>
+            <dd style="margin: 0; flex: 1 1 auto; min-width: 0; line-height: 1.5"><span style="color: #e7e7ea">Hub container</span> <span style="color: #858890">·</span> <span style="color: #e7e7ea">nas-test</span> <span style="color: #858890">·</span> <span style="color: #a9c9ff">Observe only</span></dd>
+          </div>
+          <div style="display: flex; align-items: center; gap: 12px; padding: 11px 14px; border-top: 1px solid #24262b">
+            <dt style="flex: 0 0 64px; color: #9a9ca3">Expires</dt>
+            <dd style="margin: 0; flex: 1 1 auto; min-width: 0; display: flex; align-items: center; gap: 6px; color: #c4c6cc"><svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><circle cx="12" cy="12" r="9"></circle><path d="M12 7v5l3 2"></path></svg>Invitation expires in 6 days</dd>
+          </div>
+        </dl>
+
+        <form style="display: flex; flex-direction: column; gap: 16px; margin: 0">
+          <div style="display: flex; align-items: center; gap: 8px; font-size: 13px; color: #9a9ca3">
+            <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="3" y="5" width="18" height="14" rx="2"></rect><path d="M3.5 7l8.5 6 8.5-6"></path></svg>
+            <span>You will sign in as <span style="color: #e7e7ea">meera@example.com</span></span>
+          </div>
+
+          <div style="display: flex; flex-direction: column; gap: 6px">
+            <label for="acc-name" style="font-size: 13px; color: #c4c6cc; font-weight: 500">Your name</label>
+            <input id="acc-name" autocomplete="name" value="{{name}}" onChange="{{setName}}" placeholder="How people on this Hub see you" style="height: 42px; border-radius: 8px; border: 1px solid #34363c; background: #0f1012; padding: 0 12px; box-sizing: border-box; outline: none">
+          </div>
+
+          <div style="display: flex; flex-direction: column; gap: 6px">
+            <label for="acc-pass" style="font-size: 13px; color: #c4c6cc; font-weight: 500">Choose a password</label>
+            <div style="display: flex; align-items: center; height: 42px; border-radius: 8px; border: 1px solid #2dd4bf; background: #0f1012; box-sizing: border-box; padding: 0 4px 0 12px; gap: 6px">
+              <input id="acc-pass" type="{{pwType}}" autocomplete="new-password" aria-describedby="acc-strength" value="{{pw}}" onChange="{{setPw}}" style="flex-grow: 1; min-width: 0; height: 38px; border: 0; background: transparent; outline: none; padding: 0">
+              <button type="button" onClick="{{toggleShow}}" aria-label="{{toggleAria}}" style="display: flex; align-items: center; gap: 6px; height: 32px; padding: 0 10px; border-radius: 6px; border: 0; background: #1e2024; color: #c4c6cc; font-size: 12px; cursor: pointer">
+                <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><path d="M2 12s3.5-7 10-7 10 7 10 7-3.5 7-10 7S2 12 2 12z"></path><circle cx="12" cy="12" r="3"></circle></svg>{{toggleLabel}}</button>
+            </div>
+            <div aria-hidden="true" style="display: flex; gap: 4px; margin-top: 4px">
+              <span style="flex: 1; height: 4px; border-radius: 99px; background: {{seg1}}"></span>
+              <span style="flex: 1; height: 4px; border-radius: 99px; background: {{seg2}}"></span>
+              <span style="flex: 1; height: 4px; border-radius: 99px; background: {{seg3}}"></span>
+              <span style="flex: 1; height: 4px; border-radius: 99px; background: {{seg4}}"></span>
+            </div>
+            <div id="acc-strength" aria-live="polite" style="font-size: 12px; line-height: 1.4; color: #9a9ca3"><span style="color: {{strengthColor}}; font-weight: 500">{{strengthLabel}}</span> {{strengthHint}}</div>
+          </div>
+
+          <div style="display: flex; flex-direction: column; gap: 6px">
+            <label for="acc-pass2" style="font-size: 13px; color: #c4c6cc; font-weight: 500">Confirm password</label>
+            <input id="acc-pass2" type="{{pwType}}" autocomplete="new-password" aria-describedby="acc-match" value="{{pw2}}" onChange="{{setPw2}}" style="height: 42px; border-radius: 8px; border: 1px solid {{confirmBorder}}; background: #0f1012; padding: 0 12px; box-sizing: border-box; outline: none">
+            <div id="acc-match" aria-live="polite" style="font-size: 12px; line-height: 1.4">
+              <sc-if value="{{match}}" hint-placeholder-val="{{ true }}">
+                <span style="display: inline-flex; align-items: center; gap: 6px; color: #b9dc9f"><svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 12l5 5 9-10"></path></svg>Passwords match</span>
+              </sc-if>
+              <sc-if value="{{mismatch}}" hint-placeholder-val="{{ false }}">
+                <span style="display: inline-flex; align-items: center; gap: 6px; color: #ff9a9a"><svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" aria-hidden="true"><path d="M6 6l12 12M18 6L6 18"></path></svg>Passwords do not match</span>
+              </sc-if>
+              <sc-if value="{{confirmEmpty}}" hint-placeholder-val="{{ false }}">
+                <span style="color: #9a9ca3">Type the same password again.</span>
+              </sc-if>
+            </div>
+          </div>
+
+          <sc-if value="{{canAccept}}" hint-placeholder-val="{{ true }}">
+            <a href="Web.dc.html" style="height: 44px; border-radius: 8px; background: #2dd4bf; color: #04201c; font-weight: 600; text-decoration: none; display: flex; align-items: center; justify-content: center">Accept invitation</a>
+          </sc-if>
+          <sc-if value="{{cannotAccept}}" hint-placeholder-val="{{ false }}">
+            <button type="button" disabled="disabled" style="height: 44px; border-radius: 8px; border: 0; background: #1d3533; color: #6fa59d; font-weight: 600; cursor: not-allowed">Accept invitation</button>
+          </sc-if>
+        </form>
+
+        <div style="display: flex; align-items: center; gap: 12px; color: #858890; font-size: 12px">
+          <span style="flex-grow: 1; height: 1px; background: #24262b"></span>or<span style="flex-grow: 1; height: 1px; background: #24262b"></span>
+        </div>
+
+        <a href="Web.dc.html" style="height: 42px; box-sizing: border-box; border-radius: 8px; border: 1px solid #34363c; background: #1e2024; color: #e7e7ea; text-decoration: none; display: flex; align-items: center; justify-content: center; gap: 8px">
+          <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><circle cx="8" cy="15" r="4"></circle><path d="M11 12l9-9M17 6l3 3M14 9l2 2"></path></svg>Use a passkey instead</a>
+
+        <p style="margin: 0; font-size: 12px; line-height: 1.5; color: #9a9ca3; text-align: center">Pair your devices after you sign in. You can leave at any time.</p>
+      </main>
+
+      <div style="display: flex; align-items: center; justify-content: center; gap: 6px; font-size: 12px; color: #858890; flex-wrap: wrap; text-align: center">
+        <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><rect x="5" y="11" width="14" height="10" rx="2"></rect><path d="M8 11V7a4 4 0 0 1 8 0v4"></path></svg>
+        <span>HTTPS · Hub identity <span style="font-family: 'JetBrains Mono', monospace; color: #9a9ca3">3F2A…D815</span> · single-use invitation link</span>
+      </div>
+    </div>
+
+  </div>
+</div>
+</x-dc>
+<script type="text/x-dc" data-dc-script data-props='{"$preview":{"width":1440,"height":1080}}'>
+class Component extends DCLogic {
+  renderVals() {
+    const s = this.state || {};
+    const name = s.name ?? 'Meera N';
+    const pw = s.pw ?? 'copper-kettle-harbor-9';
+    const pw2 = s.pw2 ?? 'copper-kettle-harbor-9';
+    const show = s.show === true;
+    const len = pw.length;
+    let level = 0;
+    if (len > 0) level = 1;
+    if (len >= 8) level = 2;
+    if (len >= 12) level = 3;
+    if (len >= 16) level = 4;
+    const meta = [
+      { label: '', hint: 'Use at least 12 characters. A few random words work well.', color: '#9a9ca3', seg: '#2a2c31' },
+      { label: 'Too short.', hint: 'Use at least 12 characters.', color: '#ff9a9a', seg: '#ff9a9a' },
+      { label: 'Weak.', hint: 'Add another word or two.', color: '#f8c08a', seg: '#f5a55b' },
+      { label: 'Good.', hint: 'A longer passphrase is even better.', color: '#a9c9ff', seg: '#7cb2ff' },
+      { label: 'Strong.', hint: len + ' characters.', color: '#b9dc9f', seg: '#9fd17a' }
+    ][level];
+    const seg = (i) => (i <= level ? meta.seg : '#2a2c31');
+    const match = pw2.length > 0 && pw2 === pw;
+    const mismatch = pw2.length > 0 && pw2 !== pw;
+    const canAccept = name.trim().length > 0 && level >= 3 && match;
+    return {
+      name,
+      pw,
+      pw2,
+      setName: (e) => this.setState({ name: e.target.value }),
+      setPw: (e) => this.setState({ pw: e.target.value }),
+      setPw2: (e) => this.setState({ pw2: e.target.value }),
+      pwType: show ? 'text' : 'password',
+      toggleLabel: show ? 'Hide' : 'Show',
+      toggleAria: show ? 'Hide passwords' : 'Show passwords',
+      toggleShow: () => this.setState({ show: !show }),
+      seg1: seg(1),
+      seg2: seg(2),
+      seg3: seg(3),
+      seg4: seg(4),
+      strengthLabel: meta.label,
+      strengthHint: meta.hint,
+      strengthColor: meta.color,
+      match,
+      mismatch,
+      confirmEmpty: pw2.length === 0,
+      confirmBorder: mismatch ? '#e5484d' : '#34363c',
+      canAccept,
+      cannotAccept: !canAccept
+    };
+  }
+}
+</script>
+</body>
+</html>

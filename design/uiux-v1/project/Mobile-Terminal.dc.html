@@ -1,0 +1,70 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Mobile terminal</title>
+<script src="./support.js"></script>
+</head>
+<body>
+<x-dc>
+<helmet>
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&amp;family=JetBrains+Mono:wght@400;500&amp;display=swap" rel="stylesheet">
+<style>
+body{margin:0}
+a{color:#2dd4bf}a:hover{color:#5eead4}
+button{font:inherit;color:inherit}
+</style>
+</helmet>
+<div style="width: 390px; height: 844px; box-sizing: border-box; display: flex; flex-direction: column; background: #121316; color: #e7e7ea; font-family: Inter, system-ui, sans-serif; font-size: 15px">
+  <div style="padding: 52px 12px 8px; display: flex; align-items: center; gap: 8px; background: #0f1012; border-bottom: 1px solid #24262b">
+    <a href="Mobile-Spaces.dc.html" aria-label="Back to spaces" style="width: 44px; height: 44px; display: flex; align-items: center; justify-content: center; color: #e7e7ea; text-decoration: none; font-size: 26px">‹</a>
+    <div style="flex-grow: 1; line-height: 1.3">
+      <div style="font-weight: 600">herdr-core</div>
+      <div style="font-size: 12px; color: #9a9ca3">This computer · main</div>
+    </div>
+    <button aria-label="More" style="width: 44px; height: 44px; border: 0; border-radius: 12px; background: #1e2024">⋯</button>
+  </div>
+
+  <div role="tablist" aria-label="Tabs" style="display: flex; gap: 6px; padding: 8px 12px; background: #0f1012">
+    <button role="tab" aria-selected="true" style="height: 36px; padding: 0 12px; border-radius: 9px; border: 1px solid #34363c; background: #24262b; display: flex; align-items: center; gap: 6px"><span style="width: 7px; height: 7px; border-radius: 50%; background: #f5a55b"></span>claude</button>
+    <button role="tab" aria-selected="false" style="height: 36px; padding: 0 12px; border-radius: 9px; border: 0; background: none; color: #b4b6bc">bash</button>
+    <button role="tab" aria-selected="false" style="height: 36px; padding: 0 12px; border-radius: 9px; border: 0; background: none; color: #b4b6bc">logs</button>
+  </div>
+
+  <div style="flex-grow: 1; padding: 14px; font-family: 'JetBrains Mono', monospace; font-size: 12.5px; line-height: 1.7; color: #d4d6db; white-space: pre-wrap; overflow: hidden">&gt; Fix the flaky reconnect
+  test in session/mod.rs
+
+<span style="color: #2dd4bf">●</span> Read src/session/mod.rs
+<span style="color: #2dd4bf">●</span> Edit src/session/mod.rs
+  <span style="color: #9fd17a">+18</span> <span style="color: #ff9a9a">−6</span>
+
+<span style="color: #f8c08a">? Run this command?</span>
+  cargo test -p herdr-core
+    session::reconnect</div>
+
+  <div style="margin: 0 12px 10px; padding: 12px; border-radius: 14px; background: #2a1f14; border: 1px solid #5a3d1c; display: flex; flex-direction: column; gap: 10px">
+    <div style="font-size: 13px; color: #f8c08a; font-weight: 600">Claude Code is asking</div>
+    <div style="display: flex; gap: 8px">
+      <button style="flex: 1; height: 44px; border-radius: 10px; border: 0; background: #f5a55b; color: #1d1206; font-weight: 600">Yes</button>
+      <button style="flex: 1; height: 44px; border-radius: 10px; border: 1px solid #5a3d1c; background: #1d1610; color: #f8c08a">Always</button>
+      <button style="flex: 1; height: 44px; border-radius: 10px; border: 1px solid #5a3d1c; background: transparent; color: #f8c08a">No</button>
+    </div>
+  </div>
+
+  <div aria-label="Terminal keys" style="display: grid; grid-template-columns: repeat(6, minmax(0, 1fr)); gap: 6px; padding: 8px 10px 30px; background: #1b1c20; border-top: 1px solid #2a2c31">
+    <button style="height: 44px; border-radius: 9px; border: 1px solid #34363c; background: #24262b; font-size: 13px">Esc</button>
+    <button style="height: 44px; border-radius: 9px; border: 1px solid #34363c; background: #24262b; font-size: 13px">Tab</button>
+    <button style="height: 44px; border-radius: 9px; border: 1px solid #34363c; background: #24262b; font-size: 13px">Ctrl</button>
+    <button aria-label="Up" style="height: 44px; border-radius: 9px; border: 1px solid #34363c; background: #24262b">↑</button>
+    <button aria-label="Down" style="height: 44px; border-radius: 9px; border: 1px solid #34363c; background: #24262b">↓</button>
+    <button aria-label="Show keyboard" style="height: 44px; border-radius: 9px; border: 0; background: #2dd4bf; color: #04201c; font-weight: 600; font-size: 13px">Aa</button>
+  </div>
+</div>
+</x-dc>
+<script type="text/x-dc" data-dc-script data-props='{"$preview":{"width":390,"height":844}}'>
+class Component extends DCLogic {
+  renderVals() { return {}; }
+}
+</script>
+</body>
+</html>

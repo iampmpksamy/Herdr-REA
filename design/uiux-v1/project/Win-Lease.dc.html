@@ -1,0 +1,242 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Observing a terminal</title>
+<script src="./support.js"></script>
+</head>
+<body>
+<x-dc>
+<helmet>
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&amp;family=JetBrains+Mono:wght@400;500&amp;display=swap" rel="stylesheet">
+<style>
+body{margin:0;background:#0f1012}
+a{color:#2dd4bf}a:hover{color:#5eead4}
+button{font:inherit;color:inherit}
+</style>
+</helmet>
+<div style="position: relative; min-height: 900px; display: flex; flex-wrap: wrap; background: #141518; color: #e7e7ea; font-family: Inter, system-ui, sans-serif; font-size: 13px">
+
+  <aside style="flex: 1 1 264px; max-width: 100%; box-sizing: border-box; background: #0f1012; border-right: 1px solid #24262b; display: flex; flex-direction: column; min-height: 900px">
+    <div style="display: flex; align-items: center; gap: 10px; padding: 14px 14px 10px">
+      <div style="width: 22px; height: 22px; border-radius: 6px; background: #157a74; display: flex; align-items: center; justify-content: center">
+        <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="#e7fffb" stroke-width="2.4" stroke-linecap="round" aria-hidden="true"><path d="M5 7l5 5-5 5"></path><path d="M13 18h6"></path></svg>
+      </div>
+      <span style="font-weight: 700; font-size: 14px; flex-grow: 1">Herdr REA</span>
+      <button aria-label="Search" style="background: none; border: 0; width: 28px; height: 28px; border-radius: 6px; color: #9a9ca3; display: flex; align-items: center; justify-content: center"><svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><circle cx="11" cy="11" r="7"></circle><path d="M20 20l-4-4"></path></svg></button>
+      <button aria-label="Hide sidebar" style="background: none; border: 0; width: 28px; height: 28px; border-radius: 6px; color: #9a9ca3; display: flex; align-items: center; justify-content: center"><svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><rect x="3" y="4" width="18" height="16" rx="2"></rect><path d="M9 4v16"></path></svg></button>
+    </div>
+
+    <div style="display: flex; align-items: center; padding: 14px 16px 6px; color: #858890">
+      <span style="flex-grow: 1">Spaces</span>
+      <button aria-label="New space" style="background: none; border: 0; color: #9a9ca3; font-size: 16px; width: 24px; height: 24px">+</button>
+    </div>
+
+    <div style="padding: 4px 16px; display: flex; align-items: center; gap: 8px; color: #858890; font-size: 12px">
+      <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><rect x="3" y="4" width="18" height="12" rx="2"></rect><path d="M8 20h8"></path></svg>
+      <span style="flex-grow: 1">PMPK-WIN11 · this device</span>
+      <span style="width: 6px; height: 6px; border-radius: 50%; background: #9fd17a"></span>
+    </div>
+    <div style="display: flex; flex-direction: column; gap: 2px; padding: 2px 8px">
+      <div style="display: flex; align-items: center; gap: 10px; padding: 7px 8px; border-radius: 8px; background: #1e2024">
+        <span style="width: 20px; height: 20px; border-radius: 5px; background: #4f7ee8; color: #fff; font-size: 11px; font-weight: 700; display: flex; align-items: center; justify-content: center">H</span>
+        <span style="flex-grow: 1; font-weight: 500">herdr-core</span>
+        <span style="width: 8px; height: 8px; border-radius: 50%; background: #7cb2ff" title="Agent working"></span>
+      </div>
+      <div style="display: flex; align-items: center; gap: 10px; padding: 7px 8px; border-radius: 8px">
+        <span style="width: 20px; height: 20px; border-radius: 5px; background: #8b5cf6; color: #fff; font-size: 11px; font-weight: 700; display: flex; align-items: center; justify-content: center">W</span>
+        <span style="flex-grow: 1">website</span>
+        <span style="font-size: 11px; color: #858890">feat/hero</span>
+      </div>
+    </div>
+
+    <div style="padding: 12px 16px 4px; display: flex; align-items: center; gap: 8px; color: #858890; font-size: 12px">
+      <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><rect x="3" y="4" width="18" height="7" rx="1.5"></rect><rect x="3" y="13" width="18" height="7" rx="1.5"></rect></svg>
+      <span style="flex-grow: 1">nas-test · 10.0.0.2</span>
+      <span style="font-size: 11px">18 ms</span>
+      <span style="width: 6px; height: 6px; border-radius: 50%; background: #9fd17a"></span>
+    </div>
+    <div style="display: flex; flex-direction: column; gap: 2px; padding: 2px 8px">
+      <div style="display: flex; align-items: center; gap: 10px; padding: 7px 8px; border-radius: 8px">
+        <span style="width: 20px; height: 20px; border-radius: 5px; background: #e07a3f; color: #fff; font-size: 11px; font-weight: 700; display: flex; align-items: center; justify-content: center">N</span>
+        <span style="flex-grow: 1">nod</span>
+        <span style="width: 8px; height: 8px; border-radius: 50%; background: #7cb2ff" title="Agent working"></span>
+      </div>
+      <div style="display: flex; align-items: center; gap: 10px; padding: 7px 8px; border-radius: 8px">
+        <span style="width: 20px; height: 20px; border-radius: 5px; background: #13a89e; color: #fff; font-size: 11px; font-weight: 700; display: flex; align-items: center; justify-content: center">C</span>
+        <span style="flex-grow: 1">casaos-apps</span>
+        <span style="font-size: 11px; color: #858890">detached</span>
+      </div>
+    </div>
+
+    <div style="padding: 18px 16px 6px; display: flex; align-items: center; color: #858890">
+      <span style="flex-grow: 1">Agents · 3</span>
+      <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><circle cx="12" cy="12" r="9"></circle><path d="M12 7v5l3 2"></path></svg>
+    </div>
+    <div style="display: flex; flex-direction: column; gap: 2px; padding: 0 8px">
+      <div style="display: flex; align-items: center; gap: 10px; padding: 7px 8px; border-radius: 8px">
+        <span style="width: 8px; height: 8px; border-radius: 50%; background: #7cb2ff"></span>
+        <span style="flex-grow: 1">Claude Code <span style="color: #858890">· herdr-core</span></span>
+        <span style="font-size: 11px; color: #a9c9ff">working 1m</span>
+      </div>
+      <div style="display: flex; align-items: center; gap: 10px; padding: 7px 8px; border-radius: 8px">
+        <span style="width: 8px; height: 8px; border-radius: 50%; background: #7cb2ff"></span>
+        <span style="flex-grow: 1">Codex <span style="color: #858890">· nod</span></span>
+        <span style="font-size: 11px; color: #a9c9ff">working 4m</span>
+      </div>
+      <div style="display: flex; align-items: center; gap: 10px; padding: 7px 8px; border-radius: 8px">
+        <span style="width: 8px; height: 8px; border-radius: 50%; background: #9fd17a"></span>
+        <span style="flex-grow: 1">OpenCode <span style="color: #858890">· website</span></span>
+        <span style="font-size: 11px; color: #b9dc9f">done</span>
+      </div>
+    </div>
+
+    <div style="flex-grow: 1"></div>
+    <div style="border-top: 1px solid #24262b; padding: 8px; display: flex; flex-direction: column; gap: 2px">
+      <button style="display: flex; align-items: center; gap: 10px; padding: 8px; border: 0; border-radius: 8px; background: none; color: #c4c6cc; text-align: left">
+        <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><circle cx="12" cy="12" r="3"></circle><path d="M12 2v3M12 19v3M2 12h3M19 12h3M4.9 4.9l2.1 2.1M17 17l2.1 2.1M4.9 19.1L7 17M17 7l2.1-2.1"></path></svg>Settings</button>
+      <button style="display: flex; align-items: center; gap: 10px; padding: 8px; border: 0; border-radius: 8px; background: none; color: #c4c6cc; text-align: left">
+        <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><path d="M12 5v14M5 12h14"></path></svg>Add machine</button>
+    </div>
+  </aside>
+
+  <main style="flex: 999 1 560px; min-width: 0; display: flex; flex-direction: column; min-height: 900px">
+    <div style="height: 44px; display: flex; align-items: center; gap: 6px; padding: 0 10px; border-bottom: 1px solid #24262b; flex-wrap: wrap">
+      <div style="display: flex; align-items: center; gap: 8px; height: 30px; padding: 0 10px; border-radius: 7px; background: #24262b; border: 1px solid #34363c">
+        <span style="width: 7px; height: 7px; border-radius: 50%; background: #7cb2ff"></span>claude<sc-if value="{{ observing }}" hint-placeholder-val="{{ true }}"><svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="#a9c9ff" stroke-width="2" role="img" aria-label="Observing"><path d="M2 12s3.5-7 10-7 10 7 10 7-3.5 7-10 7S2 12 2 12z"></path><circle cx="12" cy="12" r="3"></circle></svg></sc-if><span style="color: #858890">×</span>
+      </div>
+      <div style="display: flex; align-items: center; gap: 8px; height: 30px; padding: 0 10px; border-radius: 7px; color: #b4b6bc">
+        <span style="font-family: 'JetBrains Mono', monospace; color: #858890">&gt;_</span>bash
+      </div>
+      <div style="display: flex; align-items: center; gap: 8px; height: 30px; padding: 0 10px; border-radius: 7px; color: #b4b6bc">
+        <span style="font-family: 'JetBrains Mono', monospace; color: #858890">&gt;_</span>logs
+      </div>
+      <div style="flex-grow: 1"></div>
+      <button aria-label="New" style="background: none; border: 0; color: #b4b6bc; height: 30px; padding: 0 8px; font-size: 16px">+</button>
+      <a href="Win-Ecosystem.dc.html" title="Hub: Synchronizing…" style="display: flex; align-items: center; gap: 6px; height: 24px; padding: 0 9px; border-radius: 99px; border: 1px solid #2a2c31; color: #c4c6cc; font-size: 12px; text-decoration: none"><span style="width: 6px; height: 6px; border-radius: 50%; background: #7cb2ff"></span>Hub</a>
+      <button style="background: none; border: 0; color: #b4b6bc; height: 30px; padding: 0 8px">Files</button>
+      <button style="background: #1e2024; border: 1px solid #34363c; border-radius: 7px; color: #e7e7ea; height: 30px; padding: 0 10px">Changes <span style="color: #2dd4bf">4</span></button>
+    </div>
+
+    <div style="flex-grow: 1; display: flex; flex-wrap: wrap; gap: 8px; padding: 8px">
+      <section aria-label="Claude Code terminal" style="flex: 3 1 420px; min-width: 0; display: flex; flex-direction: column; border-radius: 10px; border: 1px solid {{ paneBorder }}; background: #121316; overflow: hidden">
+        <div style="height: 34px; display: flex; align-items: center; gap: 8px; padding: 0 12px; border-bottom: 1px solid #24262b; color: #c4c6cc">
+          <span style="width: 7px; height: 7px; border-radius: 50%; background: #7cb2ff"></span>
+          <span style="font-weight: 500">Claude Code</span>
+          <span style="color: #858890">~/herdr-core</span>
+          <div style="flex-grow: 1"></div>
+          <sc-if value="{{ observing }}" hint-placeholder-val="{{ true }}">
+            <span style="display: flex; align-items: center; gap: 6px; height: 22px; padding: 0 9px; border-radius: 99px; border: 1px solid #2b4a73; background: #15243a; color: #a9c9ff; font-size: 11.5px"><svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" aria-hidden="true"><path d="M2 12s3.5-7 10-7 10 7 10 7-3.5 7-10 7S2 12 2 12z"></path><circle cx="12" cy="12" r="3"></circle></svg>Observing · Chrome on Windows controls</span>
+          </sc-if>
+          <sc-if value="{{ mine }}" hint-placeholder-val="{{ false }}">
+            <span style="display: flex; align-items: center; gap: 6px; height: 22px; padding: 0 9px; border-radius: 99px; border: 1px solid #26393a; background: #1d3533; color: #9fe3d8; font-size: 11.5px"><span style="width: 6px; height: 6px; border-radius: 50%; background: #2dd4bf"></span>You control</span>
+          </sc-if>
+        </div>
+
+        <sc-if value="{{ observing }}" hint-placeholder-val="{{ true }}">
+          <div role="status" style="display: flex; align-items: center; gap: 10px; padding: 8px 12px; background: #15243a; border-bottom: 1px solid #2b4a73; flex-wrap: wrap">
+            <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="#a9c9ff" stroke-width="2" aria-hidden="true"><path d="M2 12s3.5-7 10-7 10 7 10 7-3.5 7-10 7S2 12 2 12z"></path><circle cx="12" cy="12" r="3"></circle></svg>
+            <span style="flex: 1 1 260px; min-width: 0">Chrome on Windows took control 2 min ago. You are watching.</span>
+            <button onClick="{{ takeControl }}" style="height: 28px; padding: 0 12px; border-radius: 7px; border: 0; background: #2dd4bf; color: #04201c; font-weight: 600">Take control</button>
+          </div>
+        </sc-if>
+        <sc-if value="{{ mine }}" hint-placeholder-val="{{ false }}">
+          <div role="status" style="display: flex; align-items: center; gap: 10px; padding: 8px 12px; min-height: 44px; box-sizing: border-box; background: #1d3533; border-bottom: 1px solid #26393a">
+            <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="#2dd4bf" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 12.5l4.5 4.5L19 7.5"></path></svg>
+            <span style="flex: 1 1 260px; min-width: 0">You took control. Chrome on Windows is observing now.</span>
+          </div>
+        </sc-if>
+
+        <div style="flex-grow: 1; padding: 14px 16px; font-family: 'JetBrains Mono', monospace; font-size: 12.5px; line-height: 1.7; color: #d4d6db; white-space: pre-wrap; opacity: {{ termOpacity }}">&gt; Fix the flaky reconnect test in session/mod.rs
+
+<span style="color: #2dd4bf">●</span> Read src/session/mod.rs (412 lines)
+<span style="color: #2dd4bf">●</span> Edit src/session/mod.rs  <span style="color: #9fd17a">+18</span> <span style="color: #ff9a9a">−6</span>
+  Wait for the PTY to report ready before the
+  reconnect, instead of sleeping 200 ms.
+
+<span style="color: #2dd4bf">●</span> Bash cargo test -p herdr-core session::reconnect
+  running 3 tests
+  test session::reconnect::waits_for_pty_ready ... <span style="color: #9fd17a">ok</span>
+  test session::reconnect::reattach_keeps_scrollback ... <span style="color: #9fd17a">ok</span>
+  test session::reconnect::gives_up_after_timeout ... <span style="color: #9fd17a">ok</span>
+  test result: <span style="color: #9fd17a">ok</span>. 3 passed; 0 failed; finished in 1.92s
+
+<span style="color: #2dd4bf">●</span> Edit tests/reconnect.rs
+<span style="color: #a9c9ff">✻ Writing a regression test for the 200 ms race…</span></div>
+
+        <div style="margin: 0 16px 12px; padding: 7px 10px; border-radius: 7px; border: 1px solid #2a2c31; font-family: 'JetBrains Mono', monospace; font-size: 12.5px; color: #c4c6cc; opacity: {{ termOpacity }}">&gt;<sc-if value="{{ mine }}" hint-placeholder-val="{{ false }}"><span style="background: #d4d6db; color: #121316"> </span></sc-if></div>
+
+        <sc-if value="{{ observing }}" hint-placeholder-val="{{ true }}">
+          <div style="display: flex; align-items: center; gap: 8px; padding: 10px 16px; border-top: 1px solid #24262b; color: #9a9ca3; font-size: 12px">
+            <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><rect x="5" y="11" width="14" height="10" rx="2"></rect><path d="M8 11V8a4 4 0 0 1 8 0v3"></path></svg>
+            <span>Typing is off while you observe. Nothing you type here is queued or sent later.</span>
+          </div>
+        </sc-if>
+      </section>
+
+      <div style="flex: 2 1 320px; min-width: 0; display: flex; flex-direction: column; gap: 8px">
+        <section aria-label="bash terminal" style="flex: 1 1 0; display: flex; flex-direction: column; border-radius: 10px; border: 1px solid #2a2c31; background: #121316">
+          <div style="height: 34px; display: flex; align-items: center; gap: 8px; padding: 0 12px; border-bottom: 1px solid #24262b; color: #c4c6cc">
+            <span style="font-family: 'JetBrains Mono', monospace; color: #858890">&gt;_</span>bash <span style="color: #858890">~/herdr-core</span>
+            <div style="flex-grow: 1"></div>
+            <span style="display: flex; align-items: center; gap: 6px; height: 22px; padding: 0 9px; border-radius: 99px; border: 1px solid #26393a; background: #1d3533; color: #9fe3d8; font-size: 11.5px"><span style="width: 6px; height: 6px; border-radius: 50%; background: #2dd4bf"></span>You control</span>
+          </div>
+          <div style="flex-grow: 1; padding: 12px 14px; font-family: 'JetBrains Mono', monospace; font-size: 12px; line-height: 1.7; color: #c4c6cc; white-space: pre-wrap"><span style="color: #2dd4bf">pmpksamy@6DAiNAS</span>:~/herdr-core$ cargo build --release
+   Compiling herdr-core v0.1.22
+    Finished release [optimized] in 41.2s
+<span style="color: #2dd4bf">pmpksamy@6DAiNAS</span>:~/herdr-core$ <span style="background: #d4d6db; color: #121316"> </span></div>
+        </section>
+        <section aria-label="Codex terminal" style="flex: 1 1 0; display: flex; flex-direction: column; border-radius: 10px; border: 1px solid #2a2c31; background: #121316">
+          <div style="height: 34px; display: flex; align-items: center; gap: 8px; padding: 0 12px; border-bottom: 1px solid #24262b; color: #c4c6cc">
+            <span style="width: 7px; height: 7px; border-radius: 50%; background: #7cb2ff"></span>Codex <span style="color: #858890">nas-test · ~/nod</span>
+            <div style="flex-grow: 1"></div>
+            <span style="font-size: 11px; color: #a9c9ff">working 4m</span>
+          </div>
+          <div style="flex-grow: 1; padding: 12px 14px; font-family: 'JetBrains Mono', monospace; font-size: 12px; line-height: 1.7; color: #c4c6cc; white-space: pre-wrap">• Updating docker-compose.yml
+• Running npm run build
+  ▸ 128 modules transformed
+  ▸ building client bundle…</div>
+        </section>
+      </div>
+    </div>
+
+    <div style="height: 30px; display: flex; align-items: center; gap: 16px; padding: 0 14px; border-top: 1px solid #24262b; color: #9a9ca3; font-size: 12px; flex-wrap: wrap">
+      <span style="display: flex; align-items: center; gap: 6px; height: 20px; padding: 0 8px; border-radius: 99px; border: 1px solid #2b4a73; background: #15243a; color: #a9c9ff; font-size: 11.5px"><span style="width: 6px; height: 6px; border-radius: 50%; background: #7cb2ff"></span>Synchronizing…</span>
+      <span>This computer</span>
+      <span><span style="color: #7cb2ff">●</span> 2 working</span>
+      <div style="flex-grow: 1"></div>
+      <span>Ctrl+Shift+P  commands</span>
+    </div>
+  </main>
+
+  <sc-if value="{{ showToast }}" hint-placeholder-val="{{ true }}">
+    <div role="status" style="position: absolute; right: 16px; bottom: 46px; width: min(400px, calc(100% - 32px)); box-sizing: border-box; display: flex; align-items: flex-start; gap: 12px; padding: 12px 12px 12px 14px; border-radius: 12px; background: #17181b; border: 1px solid #34363c; box-shadow: 0 16px 40px rgba(0,0,0,.45)">
+      <span style="width: 28px; height: 28px; flex-shrink: 0; border-radius: 8px; background: #15243a; color: #a9c9ff; display: flex; align-items: center; justify-content: center"><svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><rect x="3" y="4" width="18" height="16" rx="2"></rect><path d="M12 4v16M12 12h9"></path></svg></span>
+      <div style="flex: 1 1 0; min-width: 0; display: flex; flex-direction: column; gap: 3px">
+        <span style="font-weight: 500; line-height: 18px">Layout changed elsewhere — the Hub's layout is shown</span>
+        <span style="font-size: 12px; color: #9a9ca3">From Chrome on Windows · just now</span>
+      </div>
+      <button onClick="{{ dismissToast }}" style="flex-shrink: 0; height: 28px; padding: 0 10px; border-radius: 7px; border: 1px solid #34363c; background: #1e2024; color: #e7e7ea">Dismiss</button>
+    </div>
+  </sc-if>
+</div>
+</x-dc>
+<script type="text/x-dc" data-dc-script data-props='{"$preview":{"width":1440,"height":900}}'>
+class Component extends DCLogic {
+  renderVals() {
+    const st = this.state || {};
+    const mine = !!st.mine;
+    return {
+      observing: !mine,
+      mine: mine,
+      showToast: !st.toastGone,
+      paneBorder: mine ? '#2a2c31' : '#2b4a73',
+      termOpacity: mine ? '1' : '.72',
+      takeControl: () => this.setState({ mine: true }),
+      dismissToast: () => this.setState({ toastGone: true })
+    };
+  }
+}
+</script>
+</body>
+</html>
