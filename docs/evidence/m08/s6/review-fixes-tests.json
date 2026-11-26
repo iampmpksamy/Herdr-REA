@@ -1,0 +1,208 @@
+{
+ "slice": "S6",
+ "round": "review fixes",
+ "host": "every heavy command through scripts/heavy.sh (one heavy job at a time, -j 2), RUSTUP_TOOLCHAIN=1.95.0",
+ "core": "vendored herdr-core 0.1.22 (<repo>/.tools/vendor-core-linux/0.1.22), sessions rea-m08-s6-c1 and rea-m08-s6-hub only",
+ "runs": [
+  {
+   "name": "connector_clippy",
+   "label": "newly executed",
+   "command": "cd <repo>/connector && scripts/heavy.sh 2400 cargo clippy -j 2 --all-targets -- -D warnings",
+   "start": "2026-11-26T14:04:24+05:30",
+   "end": "2026-11-26T14:04:32+05:30",
+   "exit_code": 0,
+   "result": "clean"
+  },
+  {
+   "name": "connector_test",
+   "label": "newly executed",
+   "command": "cd <repo>/connector && scripts/heavy.sh 2400 cargo test -j 2 --no-fail-fast",
+   "start": "2026-11-26T14:04:32+05:30",
+   "end": "2026-11-26T14:05:19+05:30",
+   "exit_code": 0,
+   "passed": 62,
+   "failed": 0,
+   "ignored_in_this_run": 4,
+   "per_binary": {
+    "lib unit": 24,
+    "cli": 1,
+    "impostor_hub": 12,
+    "malicious_hub": 17,
+    "pairing": 5,
+    "rotation": 3,
+    "keystore (sandbox only)": "2 ignored",
+    "sandbox_core (sandbox only)": "1 ignored",
+    "tls_hub (sandbox only)": "1 ignored"
+   },
+   "new_tests": [
+    "impostor_hub: a_4403_before_the_welcome_keeps_the_keys_and_device_json, a_signed_revocation_before_the_welcome_deletes_an_unsigned_one_does_not, an_unproven_4401_never_deletes_next, conflict_or_upgrade_before_the_welcome_backs_off",
+    "rotation: a_lost_ack_is_recovered_without_losing_the_hubs_key",
+    "malicious_hub: the_kill_switch_works_while_the_hub_stops_reading, the_kill_switch_acts_during_the_handshake, a_request_flood_closes_4429, view_off_projects_nothing, a_reply_over_the_limit_is_answered_too_large, a_timed_out_edit_still_finishes_and_a_replay_gets_its_result",
+    "pairing: a_newer_pair_ends_the_old_wait_without_touching_the_new_request, an_approval_whose_key_promote_failed_is_finished_at_the_next_start",
+    "unit: audit hub_supplied_fields_are_checked_and_noisy_kinds_cannot_flood, agents a_one_word_task_cannot_name_a_subcommand, core_link a_hanging_hc_is_killed_after_5s"
+   ]
+  },
+  {
+   "name": "kill_switch_timings",
+   "label": "newly executed",
+   "command": "cd <repo>/connector && scripts/heavy.sh 1200 cargo test -j 2 --test malicious_hub -- --nocapture kill",
+   "start": "2026-11-26T14:07:19+05:30",
+   "end": "2026-11-26T14:07:29+05:30",
+   "exit_code": 0,
+   "passed": 3,
+   "failed": 0,
+   "measured": {
+    "kill_switch_reading_hub_ms": 232,
+    "kill_switch_stalled_hub_daemon_end_ms": 1705,
+    "handshake_kill_switch": "closed within 2 s, no proof/hello/snapshot"
+   }
+  },
+  {
+   "name": "protocol_test",
+   "label": "newly executed",
+   "command": "cd <repo>/protocol/rea-protocol && scripts/heavy.sh 2400 cargo test -j 2 --all-features --no-fail-fast",
+   "start": "2026-11-26T14:02:47+05:30",
+   "end": "2026-11-26T14:02:49+05:30",
+   "exit_code": 0,
+   "passed": 138,
+   "failed": 0,
+   "ignored_in_this_run": 1,
+   "per_binary": {
+    "lib unit": 92,
+    "auth_vectors": 3,
+    "desktop_contract": 18,
+    "edits": 17,
+    "fixtures": 8,
+    "hc_core": "1 ignored"
+   }
+  },
+  {
+   "name": "protocol_clippy",
+   "label": "newly executed",
+   "command": "cd <repo>/protocol/rea-protocol && scripts/heavy.sh 2400 cargo clippy -j 2 --all-features --all-targets -- -D warnings",
+   "start": "2026-11-26T14:02:49+05:30",
+   "end": "2026-11-26T14:02:56+05:30",
+   "exit_code": 0,
+   "result": "clean"
+  },
+  {
+   "name": "gateway_pairing",
+   "label": "newly executed",
+   "command": "M08_SANDBOX_ROOT=<repo>/.tools/m08/s6 scripts/heavy.sh 600 node connector/tests/gateway_pairing.mjs 47613 docs/evidence/m08/s6/gateway-pairing.json",
+   "what": "the connector CLI and daemon against the real S4 Hub (gateway binary as built by S4) on sandbox devices s6/hub and s6/c1: probe, pair, owner approval through the step-up API, device.json from the daemon's signed poll, link 501 and backoff, forget with a self-revoke the Hub accepts",
+   "start": "2026-11-26T14:06:45+05:30",
+   "end": "2026-11-26T14:06:52+05:30",
+   "exit_code": 0,
+   "passed": 17,
+   "failed": 0,
+   "details": "gateway-pairing.json",
+   "blocked_on_s7": [
+    "online (rea-connector.v1 link answers 501)",
+    "restart and snapshot again",
+    "rotation against the real Hub"
+   ]
+  },
+  {
+   "name": "sandbox_core",
+   "label": "newly executed",
+   "command": "M08_SANDBOX_ROOT=<repo>/.tools/m08/s6 scripts/heavy.sh 1800 scripts/m08-sandbox.sh exec s6 c1 cargo test -j 2 --manifest-path connector/Cargo.toml --test sandbox_core -- --ignored --test-threads=1 --nocapture; then core-stop s6 c1",
+   "start": "2026-11-26T14:06:52+05:30",
+   "end": "2026-11-26T14:06:53+05:30",
+   "exit_code": 0,
+   "passed": 1,
+   "failed": 0,
+   "measured": {
+    "connect_to_snapshot_end_ms": 64,
+    "workspace_edit_ms": 2,
+    "kill_switch_ms": 95,
+    "core_version": "0.1.22",
+    "terminal_pid_unchanged": true,
+    "leases_cleared": true,
+    "cas_base_version": 5,
+    "cas_written_version": 7
+   },
+   "core_stop": {
+    "stopped": true,
+    "leftovers_ended": "",
+    "remaining": ""
+   }
+  },
+  {
+   "name": "keystore",
+   "label": "newly executed",
+   "command": "M08_SANDBOX_ROOT=<repo>/.tools/m08/s6 scripts/heavy.sh 1800 scripts/m08-sandbox.sh keyring s6 k1 cargo test -j 2 --manifest-path connector/Cargo.toml --test keystore -- --ignored --test-threads=1",
+   "what": "Secret Service slots in a private dbus-run-session + gnome-keyring (never the login keyring), including the one-search delete_all scoped to its home; a copied device.json cannot authenticate (exit 3)",
+   "start": "2026-11-26T14:06:53+05:30",
+   "end": "2026-11-26T14:06:56+05:30",
+   "exit_code": 0,
+   "passed": 2,
+   "failed": 0
+  },
+  {
+   "name": "tls",
+   "label": "newly executed",
+   "command": "scripts/m08-sandbox.sh ca-init s6 > ca.json; M08_CA_JSON=ca.json scripts/heavy.sh 1800 cargo test -j 2 --manifest-path connector/Cargo.toml --test tls_hub -- --ignored --nocapture",
+   "start": "2026-11-26T14:06:56+05:30",
+   "end": "2026-11-26T14:06:56+05:30",
+   "exit_code": 0,
+   "passed": 1,
+   "failed": 0,
+   "measured": {
+    "tls_ca_file_verified": true,
+    "by_ip_and_name": true,
+    "platform_verifier_refused": true,
+    "other_bundle_refused": true,
+    "san_mismatch_refused": true,
+    "wss_dial_verified": true
+   }
+  }
+ ],
+ "earlier_runs_superseded_by_a_rerun": [
+  {
+   "name": "connector_test",
+   "label": "newly executed",
+   "start": "2026-11-26T13:57:01+05:30",
+   "end": "2026-11-26T13:57:54+05:30",
+   "exit_code": 0,
+   "passed": 61,
+   "failed": 0,
+   "ignored_in_this_run": 4,
+   "note": "before the stalled-Hub test was made deterministic (it then measured 10 ms because the session had already ended on the 8 MiB queue limit) and before the op-timeout test"
+  },
+  {
+   "name": "protocol_test",
+   "label": "newly executed",
+   "start": "2026-11-26T13:59:56+05:30",
+   "end": "2026-11-26T14:00:02+05:30",
+   "exit_code": 101,
+   "result": "lib test build failed in src/lease.rs (owned by the Hub slices, edited by another agent at that moment; fixed by its owner at 14:01:52); not touched by S6"
+  },
+  {
+   "name": "protocol_integration_tests_and_lib_clippy",
+   "label": "newly executed",
+   "start": "not recorded",
+   "end": "not recorded",
+   "exit_code": 0,
+   "result": "integration tests 46 passed, 1 ignored; lib clippy clean (run while lease.rs unit tests did not compile)"
+  },
+  {
+   "name": "sandbox suites, first pass",
+   "label": "newly executed",
+   "start": "2026-11-26T14:01:48+05:30",
+   "end": "2026-11-26T14:02:31+05:30",
+   "exit_code": 0,
+   "result": "gateway_pairing 17/17, sandbox_core 1/1, keystore 2/2, tls 1/1; re-run at 14:06 on the final code"
+  }
+ ],
+ "sandbox": {
+  "snapshot_before_and_after_identical": true,
+  "destroyed": "s6 (M08_SANDBOX_ROOT <repo>/.tools/m08/s6, then the empty root removed)",
+  "leftover_processes": "none (connector, core, Hub)"
+ },
+ "not_run_here": [
+  "Windows build and CredMan (S17)",
+  "a slow or locked keyring simulated for forget",
+  "online/restart/snapshot/rotation against the real Hub (S7)",
+  "cargo audit (S17 CI)"
+ ]
+}

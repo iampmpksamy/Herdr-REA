@@ -1,0 +1,493 @@
+//! The command line. Every command accepts `--json` (one JSON object on stdout, `{ok:true,...}` or
+//! `{ok:false, error:{code, message}}`) and returns within 15 s, so the desktop's Ecosystem mod
+//! can run it through `exec` with `timeout: 15000`. Global options, anywhere on the line:
+//! `--home <app home>`, `--session <core session>`, `--hc <hc binary>`, `--json`.
+
+use crate::audit::{Audit, Line};
+use crate::core_link::{self, HcConnector};
+use crate::daemon::{self, DaemonArgs, Lock};
+use crate::keystore::{self, CfAccess, Keys, Slot};
+use crate::pairing::{self, PairArgs, code_of, coded};
+use crate::paths::{self, Home};
+use crate::state::{DeviceFile, PairingFile};
+use crate::status::{State, Status};
+use crate::{autostart, policy};
+use anyhow::Result;
+use rea_protocol::limits;
+use rea_protocol::wire_connector::LocalPolicy;
+use serde_json::{Value, json};
+use std::collections::BTreeMap;
+use std::path::{Path, PathBuf};
+use std::time::{Duration, Instant};
+
+const USAGE: &str = "usage: herdr-rea-connector [--home <dir>] [--session <name>] [--hc <path>] [--json] <command>
+commands:
+  probe --hub <url> [--ca-file <pem>] [--allow-insecure-loopback]
+  pair --hub <url> --code <code> --name <name> [--ca-file <pem>] [--key-store file] [--allow-insecure-loopback]
+  status | ensure-running | run | stop | enable | disable | version
+  policy get | policy set <key>=<value>...
+  rotate | forget | sync-now | repair [--dry-run]
+  audit tail [--n <count>]
+  autostart enable|disable|status
+  access set --client-id <id> --client-secret-stdin | access clear";
+
+// The Access secret is read from stdin only: an argv value is readable by every local user
+// through /proc/<pid>/cmdline (TM-26).
+const VALUE_FLAGS: [&str; 10] = ["--home", "--session", "--hc", "--hub", "--code", "--name", "--ca-file", "--key-store", "--n", "--client-id"];
+const BOOL_FLAGS: [&str; 4] = ["--json", "--allow-insecure-loopback", "--dry-run", "--client-secret-stdin"];
+
+/// Parsed arguments.
+#[derive(Debug, Default)]
+pub struct Args {
+    pub flags: BTreeMap<String, String>,
+    pub bools: Vec<String>,
+    pub words: Vec<String>,
+}
+
+impl Args {
+    pub fn parse(argv: &[String]) -> Result<Args> {
+        let mut a = Args::default();
+        let mut i = 0;
+        while i < argv.len() {
+            let s = &argv[i];
+            if let Some((k, v)) = s.split_once('=').filter(|(k, _)| VALUE_FLAGS.contains(k)) {
+                a.flags.insert(k.into(), v.into());
+            } else if VALUE_FLAGS.contains(&s.as_str()) {
+                let v = argv.get(i + 1).ok_or_else(|| coded("usage", format!("{s} needs a value")))?;
+                a.flags.insert(s.clone(), v.clone());
+                i += 1;
+            } else if BOOL_FLAGS.contains(&s.as_str()) {
+                a.bools.push(s.clone());
+            } else if s.starts_with("--") {
+                return Err(coded("usage", format!("unknown option {s}")));
+            } else {
+                a.words.push(s.clone());
+            }
+            i += 1;
+        }
+        Ok(a)
+    }
+
+    pub fn flag(&self, k: &str) -> Option<&str> {
+        self.flags.get(k).map(String::as_str)
+    }
+
+    pub fn has(&self, k: &str) -> bool {
+        self.bools.iter().any(|b| b == k)
+    }
+
+    fn word(&self, i: usize) -> Option<&str> {
+        self.words.get(i).map(String::as_str)
+    }
+
+    fn need(&self, k: &str) -> Result<&str> {
+        self.flag(k).ok_or_else(|| coded("usage", format!("{k} is required")))
+    }
+
+    fn home(&self) -> Home {
+        Home::resolve(self.flag("--home").map(Path::new))
+    }
+}
+
+/// The process entry point. Returns the exit code.
+pub fn main() -> i32 {
+    let argv: Vec<String> = std::env::args().skip(1).collect();
+    let args = match Args::parse(&argv) {
+        Ok(a) => a,
+        Err(e) => return print_result(argv.iter().any(|a| a == "--json"), Err(e)),
+    };
+    let json = args.has("--json");
+    if args.word(0) == Some("run") {
+        let rt = tokio::runtime::Builder::new_multi_thread().worker_threads(2).enable_all().build();
+        let Ok(rt) = rt else { return 1 };
+        let session = match core_link::resolve_session(args.flag("--session")) {
+            Ok(s) => s,
+            Err(e) => return print_result(json, Err(coded("bad_session", format!("{e:#}")))),
+        };
+        return rt.block_on(daemon::run(DaemonArgs { home: args.home(), session, hc: args.flag("--hc").map(PathBuf::from) }));
+    }
+    let rt = match tokio::runtime::Builder::new_current_thread().enable_all().build() {
+        Ok(rt) => rt,
+        Err(_) => return 1,
+    };
+    let budget = Duration::from_millis(limits::CLI_TIMEOUT_MS - 1000);
+    let r = rt.block_on(async { tokio::time::timeout(budget, command(&args)).await.unwrap_or_else(|_| Err(coded("timeout", "the command did not finish within 15 s"))) });
+    print_result(json, r)
+}
+
+fn print_result(json: bool, r: Result<Value>) -> i32 {
+    match r {
+        Ok(v) => {
+            if json {
+                println!("{v}");
+            } else {
+                println!("{}", human(&v));
+            }
+            if v.get("ok") == Some(&Value::Bool(false)) { 1 } else { 0 }
+        }
+        Err(e) => {
+            let code = code_of(&e);
+            let message = rea_protocol::sanitize::msg(&e.downcast_ref::<pairing::Coded>().map(|c| c.message.clone()).unwrap_or_else(|| format!("{e:#}")));
+            if json {
+                println!("{}", json!({"ok": false, "error": {"code": code, "message": message}}));
+            } else {
+                eprintln!("herdr-rea-connector: {code}: {message}");
+                if code == "usage" {
+                    eprintln!("{USAGE}");
+                }
+            }
+            if code == "usage" { 2 } else { 1 }
+        }
+    }
+}
+
+fn human(v: &Value) -> String {
+    match v {
+        Value::Object(m) => m.iter().filter(|(k, _)| *k != "ok").map(|(k, v)| format!("{k}: {}", if let Value::String(s) = v { s.clone() } else { v.to_string() })).collect::<Vec<_>>().join("\n"),
+        other => other.to_string(),
+    }
+}
+
+fn connector(args: &Args) -> Result<HcConnector> {
+    let session = core_link::resolve_session(args.flag("--session")).map_err(|e| coded("bad_session", format!("{e:#}")))?;
+    let hc = core_link::find_hc(args.flag("--hc").map(Path::new)).map_err(|e| coded("no_core", format!("{e:#}")))?;
+    Ok(HcConnector { hc, session })
+}
+
+fn running(home: &Home) -> Option<u32> {
+    Lock::holder(home)
+}
+
+/// Starts the daemon unless it runs, it has nothing to do, or remote access is off.
+fn ensure_running(home: &Home, args: &Args) -> Result<Value> {
+    if let Some(pid) = running(home) {
+        return Ok(json!({"ok": true, "running": true, "started": false, "pid": pid}));
+    }
+    let paired = home.device_json().exists();
+    if !paired && !home.pairing_json().exists() {
+        return Ok(json!({"ok": true, "running": false, "started": false, "reason": "not_paired"}));
+    }
+    if paired && !policy::effective(home).remote_access {
+        return Ok(json!({"ok": true, "running": false, "started": false, "reason": "disabled"}));
+    }
+    let session = core_link::resolve_session(args.flag("--session")).map_err(|e| coded("bad_session", format!("{e:#}")))?;
+    home.ensure()?;
+    let child = daemon::spawn_detached(home, &session, args.flag("--hc").map(Path::new))?;
+    for _ in 0..40 {
+        if let Some(pid) = running(home) {
+            return Ok(json!({"ok": true, "running": true, "started": true, "pid": pid}));
+        }
+        std::thread::sleep(Duration::from_millis(50));
+    }
+    Ok(json!({"ok": true, "running": running(home).is_some(), "started": true, "pid": child}))
+}
+
+/// Asks the daemon to stop and waits up to `secs` for its lock to be released (then SIGTERM).
+async fn stop_daemon(home: &Home, secs: u64) -> Result<bool> {
+    let Some(pid) = running(home) else { return Ok(false) };
+    daemon::post_inbox(home, "stop", None)?;
+    for i in 0..(secs * 10) {
+        tokio::time::sleep(Duration::from_millis(100)).await;
+        if running(home).is_none() {
+            return Ok(true);
+        }
+        if i == secs * 10 / 2 {
+            terminate(pid);
+        }
+    }
+    Ok(running(home).is_none())
+}
+
+/// SIGTERM to the daemon whose pid its own lock file holds (SIGTERM is graceful too).
+#[cfg(unix)]
+#[allow(unsafe_code)]
+fn terminate(pid: u32) {
+    if pid > 1 {
+        // SAFETY: kill(2) only sends a signal.
+        unsafe {
+            libc::kill(pid as libc::pid_t, libc::SIGTERM);
+        }
+    }
+}
+
+#[cfg(not(unix))]
+fn terminate(_pid: u32) {}
+
+fn status_value(home: &Home) -> Value {
+    let pid = running(home);
+    let mut st = Status::load(home).unwrap_or_else(|| Status::new(if home.pairing_json().exists() { State::PairingPending } else { State::Local }));
+    let stale = pid.is_none() && matches!(st.state, State::Online | State::Connecting);
+    if stale {
+        st.state = State::Offline;
+    }
+    let mut v = json!(st);
+    v["ok"] = json!(true);
+    v["running"] = json!(pid.is_some());
+    v["paired"] = json!(home.device_json().exists());
+    v["stale"] = json!(stale);
+    v["key_store"] = json!(DeviceFile::load(home).ok().flatten().map(|d| keystore::kind_name(d.key_store)));
+    v["autostart"] = json!(autostart::enabled(home));
+    v
+}
+
+/// The policy an edit starts from. A missing file starts from the defaults (what approval
+/// writes). A file that exists but does not load is refused: the daemon treats it as "everything
+/// denied", and an unrelated edit must not rewrite it with remote access on. Only `enable` turns
+/// remote access on, and `disable` always works.
+fn load_policy_for_edit(home: &Home) -> Result<LocalPolicy> {
+    match policy::load(home) {
+        Some(p) => Ok(p),
+        None if !home.policy_json().exists() => Ok(LocalPolicy::default()),
+        None => Err(coded("invalid_policy", "policy.json cannot be read, so everything is denied; run disable (everything off) or enable (the defaults) to replace it")),
+    }
+}
+
+async fn command(args: &Args) -> Result<Value> {
+    let home = args.home();
+    let cmd = args.word(0).ok_or_else(|| coded("usage", "no command"))?;
+    match cmd {
+        "version" => Ok(json!({"ok": true, "connector_version": crate::VERSION, "protocol": rea_protocol::CONNECTOR_PROTOCOL, "min_core": rea_protocol::wire_connector::MIN_CORE_VERSION})),
+        "probe" => pairing::probe(args.need("--hub")?, args.flag("--ca-file").map(Path::new), args.has("--allow-insecure-loopback")).await,
+        "pair" => {
+            let ks = args.flag("--key-store");
+            if ks.is_some_and(|k| k != "file") {
+                return Err(coded("usage", "--key-store takes only 'file' (the OS store is the default)"));
+            }
+            // A pending request's daemon polls with the key it holds; a new request replaces
+            // both, so that daemon stops first.
+            if home.pairing_json().exists() && !home.device_json().exists() {
+                let _ = stop_daemon(&home, 4).await;
+            }
+            let v = pairing::pair(PairArgs {
+                home: &home,
+                url: args.need("--hub")?,
+                code: args.need("--code")?,
+                name: args.need("--name")?,
+                ca_file: args.flag("--ca-file").map(Path::new),
+                file_store: ks == Some("file"),
+                allow_insecure_loopback: args.has("--allow-insecure-loopback"),
+                connector: connector(args)?,
+            })
+            .await?;
+            let started = ensure_running(&home, args).map(|v| v.get("running").cloned().unwrap_or(Value::Null)).unwrap_or(Value::Bool(false));
+            let mut v = v;
+            v["daemon_running"] = started;
+            Ok(v)
+        }
+        "status" => Ok(status_value(&home)),
+        "ensure-running" => ensure_running(&home, args),
+        "stop" => {
+            let was = running(&home).is_some();
+            let stopped = stop_daemon(&home, 5).await?;
+            Ok(json!({"ok": !was || stopped, "was_running": was, "stopped": stopped}))
+        }
+        "enable" => {
+            home.ensure()?;
+            let mut p = load_policy_for_edit(&home).unwrap_or_default();
+            p.remote_access = true;
+            policy::save(&home, &p)?;
+            Audit::new(&home).write(&Line::new("remote_access_on", "ok"));
+            let r = ensure_running(&home, args)?;
+            Ok(json!({"ok": true, "remote_access": true, "running": r["running"]}))
+        }
+        "disable" => {
+            home.ensure()?;
+            let mut p = load_policy_for_edit(&home).unwrap_or_else(|_| policy::denied());
+            p.remote_access = false;
+            policy::save(&home, &p)?;
+            Audit::new(&home).write(&Line::new("remote_access_off", "ok"));
+            // The daemon notices within 2 s and shuts down gracefully; wait for it.
+            let mut stopped = running(&home).is_none();
+            for _ in 0..40 {
+                if stopped {
+                    break;
+                }
+                tokio::time::sleep(Duration::from_millis(100)).await;
+                stopped = running(&home).is_none();
+            }
+            Ok(json!({"ok": true, "remote_access": false, "running": !stopped}))
+        }
+        "policy" => match args.word(1) {
+            Some("get") => Ok(json!({"ok": true, "exists": home.policy_json().exists(), "policy": policy::effective(&home)})),
+            Some("set") => {
+                let sets = &args.words[2..];
+                if sets.is_empty() {
+                    return Err(coded("usage", "policy set <key>=<value>"));
+                }
+                home.ensure()?;
+                let mut p = load_policy_for_edit(&home)?;
+                for s in sets {
+                    policy::set(&mut p, s).map_err(|e| coded("invalid", format!("{e:#}")))?;
+                }
+                policy::save(&home, &p)?;
+                Audit::new(&home).write(&Line::new("policy_changed", "ok").detail(sets.iter().filter_map(|s| s.split_once('=').map(|(k, _)| k)).collect::<Vec<_>>().join(",")));
+                Ok(json!({"ok": true, "policy": p}))
+            }
+            _ => Err(coded("usage", "policy get | policy set <key>=<value>")),
+        },
+        "rotate" | "sync-now" => {
+            if running(&home).is_none() {
+                return Err(coded("not_running", "the connector is not running"));
+            }
+            daemon::post_inbox(&home, cmd, None)?;
+            Ok(json!({"ok": true, "requested": cmd}))
+        }
+        "repair" => {
+            let dry = args.has("--dry-run");
+            let pid = running(&home);
+            let plan = ["re-read herdr-app and rea.control from the local core", "send the Hub a fresh snapshot", "keep every terminal, layout and key as it is"];
+            if dry {
+                return Ok(json!({"ok": true, "dry_run": true, "running": pid.is_some(), "would": plan}));
+            }
+            if pid.is_some() {
+                daemon::post_inbox(&home, "repair", Some(false))?;
+                Ok(json!({"ok": true, "dry_run": false, "requested": true, "did": plan}))
+            } else {
+                let r = ensure_running(&home, args)?;
+                Ok(json!({"ok": true, "dry_run": false, "started": r["started"], "running": r["running"]}))
+            }
+        }
+        "forget" => forget(&home).await,
+        "audit" => match args.word(1) {
+            Some("tail") => {
+                let n = args.flag("--n").map(|n| n.parse::<usize>()).transpose().map_err(|_| coded("usage", "--n is a count"))?.unwrap_or(50).min(1000);
+                Ok(json!({"ok": true, "lines": Audit::new(&home).tail(n)}))
+            }
+            _ => Err(coded("usage", "audit tail [--n <count>]")),
+        },
+        "autostart" => {
+            let session = core_link::resolve_session(args.flag("--session")).map_err(|e| coded("bad_session", format!("{e:#}")))?;
+            match args.word(1) {
+                Some("enable") => {
+                    home.ensure()?;
+                    let mut p = load_policy_for_edit(&home)?;
+                    let where_ = autostart::enable(&home, &session)?;
+                    p.autostart = true;
+                    policy::save(&home, &p)?;
+                    Ok(json!({"ok": true, "autostart": true, "entry": where_}))
+                }
+                Some("disable") => {
+                    let r = autostart::disable(&home)?;
+                    // An unreadable policy stays as it is (denied); the entry is gone either way.
+                    if home.policy_json().exists()
+                        && let Ok(mut p) = load_policy_for_edit(&home)
+                    {
+                        p.autostart = false;
+                        policy::save(&home, &p)?;
+                    }
+                    Ok(json!({"ok": true, "autostart": false, "entry": r}))
+                }
+                Some("status") => Ok(json!({"ok": true, "autostart": autostart::enabled(&home)})),
+                _ => Err(coded("usage", "autostart enable|disable|status")),
+            }
+        }
+        "access" => access(&home, args).await,
+        "run" => unreachable!("handled in main"),
+        other => Err(coded("usage", format!("unknown command {other:?}"))),
+    }
+}
+
+/// The key store of this home's Hub (paired or pairing).
+fn keys_of(home: &Home) -> Option<Keys> {
+    if let Ok(Some(d)) = DeviceFile::load(home) {
+        return Some(Keys::new(d.key_store, &d.hub_id, home));
+    }
+    if let Ok(Some(p)) = PairingFile::load(home) {
+        return Some(Keys::new(p.key_store, &p.hub_id, home));
+    }
+    None
+}
+
+async fn access(home: &Home, args: &Args) -> Result<Value> {
+    let keys = keys_of(home).ok_or_else(|| coded("not_paired", "pair with a Hub first"))?;
+    match args.word(1) {
+        Some("set") => {
+            let client_id = args.need("--client-id")?.to_owned();
+            if !args.has("--client-secret-stdin") {
+                return Err(coded("usage", "the Access client secret is read from stdin: --client-secret-stdin"));
+            }
+            let mut client_secret = String::new();
+            std::io::stdin().read_line(&mut client_secret)?;
+            let client_secret = client_secret.trim().to_owned();
+            let token = CfAccess { client_id, client_secret };
+            if token.headers().is_none() {
+                return Err(coded("invalid", "the Access client id and secret must be printable ASCII, 512 characters or fewer"));
+            }
+            let secret = zeroize::Zeroizing::new(serde_json::to_vec(&token)?);
+            keys.put(Slot::CfAccess, &secret).await.map_err(|e| coded("no_secure_store", format!("{e:#}")))?;
+            Audit::new(home).write(&Line::new("access_token_set", "ok"));
+            Ok(json!({"ok": true, "stored": true, "key_store": keystore::kind_name(keys.kind), "restart_needed": running(home).is_some()}))
+        }
+        Some("clear") => {
+            keys.delete(Slot::CfAccess).await?;
+            Ok(json!({"ok": true, "stored": false}))
+        }
+        _ => Err(coded("usage", "access set --client-id <id> --client-secret-stdin | access clear")),
+    }
+}
+
+/// `forget`: stop the daemon (it clears its leases), remove device.json, pairing.json,
+/// registry.json and autostart, self-revoke on the Hub (best effort), then delete the keys.
+/// It manages its own budget: the files go first, so a slow or locked key store (each Secret
+/// Service step may wait 5 s) can only leave keys behind, reported as `keys_deleted: false`;
+/// they are useless once the Hub revoked the device, and a later `forget` removes them.
+async fn forget(home: &Home) -> Result<Value> {
+    let deadline = Instant::now() + Duration::from_millis(limits::CLI_TIMEOUT_MS - 2_500);
+    let left = || deadline.saturating_duration_since(Instant::now());
+    let device = DeviceFile::load(home).ok().flatten();
+    let keys = keys_of(home);
+    let stopped = stop_daemon(home, 4).await.unwrap_or(false);
+    for f in [home.device_json(), home.pairing_json(), home.registry_json()] {
+        paths::remove(&f)?;
+    }
+    let _ = autostart::disable(home);
+    if home.exists() {
+        Status::new(State::Local).save(home)?;
+    }
+    let mut hub_answer = Value::Null;
+    if let (Some(d), Some(keys)) = (&device, &keys) {
+        let budget = left().saturating_sub(Duration::from_secs(3)).min(Duration::from_secs(5));
+        hub_answer = match tokio::time::timeout(budget, pairing::self_revoke(d, keys)).await {
+            Ok(Ok(status)) => json!({"revoked": status == 200, "status": status}),
+            Ok(Err(e)) => json!({"revoked": false, "error": rea_protocol::sanitize::msg(&format!("{e:#}"))}),
+            Err(_) => json!({"revoked": false, "error": "timed out"}),
+        };
+    }
+    let mut keys_deleted = true;
+    let mut key_error = Value::Null;
+    if let Some(keys) = &keys {
+        match tokio::time::timeout(left(), keys.delete_all()).await {
+            Ok(Ok(())) => {}
+            Ok(Err(e)) => {
+                keys_deleted = false;
+                key_error = json!(rea_protocol::sanitize::msg(&format!("{e:#}")));
+            }
+            Err(_) => {
+                keys_deleted = false;
+                key_error = json!("the key store did not answer in time");
+            }
+        }
+    }
+    if keys_deleted {
+        paths::remove(&home.device_key())?;
+    }
+    if home.exists() {
+        Audit::new(home).write(&Line::new("forgotten", if keys_deleted { "ok" } else { "keys_kept" }));
+    }
+    Ok(json!({"ok": true, "daemon_stopped": stopped, "hub": hub_answer, "keys_deleted": keys_deleted, "key_error": key_error}))
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[test]
+    fn arguments_parse_anywhere_and_refuse_unknown_options() {
+        let a = Args::parse(&["--json".into(), "pair".into(), "--hub=https://h".into(), "--code".into(), "K7QP2-M9XRD".into(), "--name".into(), "PC".into()]).unwrap();
+        assert_eq!((a.word(0), a.flag("--hub"), a.flag("--code"), a.has("--json")), (Some("pair"), Some("https://h"), Some("K7QP2-M9XRD"), true));
+        assert!(Args::parse(&["status".into(), "--evil".into()]).is_err());
+        assert!(Args::parse(&["pair".into(), "--hub".into()]).is_err());
+        let p = Args::parse(&["policy".into(), "set".into(), "capabilities.control=true".into(), "sync.theme=on".into()]).unwrap();
+        assert_eq!(&p.words[2..], &["capabilities.control=true".to_string(), "sync.theme=on".to_string()]);
+    }
+}

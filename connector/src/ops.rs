@@ -1,0 +1,205 @@
+//! Requests from the Hub: the gate every request passes, and the ops this build executes.
+//!
+//! The gate, in order (nothing touches the core before it passes):
+//! 1. `held` (the Hub put the link on hold): refused with `held`;
+//! 2. [`Request::parse_op`]: the client reference, the op allow-list with its params (unknown op,
+//!    unknown param, non-canonical address, out-of-range value: `invalid`), op_id presence for
+//!    interactive ops, issued_at within 15 s of Hub time (`expired`);
+//! 3. the local policy ([`allowed_by`]): remote access and every capability the op needs;
+//! 4. folders where terminals would start (`Op::start_paths`) canonicalized and under
+//!    `start_roots`;
+//! 5. op_id deduplication for interactive ops (10,000 entries, 24 h): a replay gets `duplicate`
+//!    with the first run's reply and is never run again.
+//!
+//! Every refusal is audited (`op_refused` with the op and the code), within the audit's budget
+//! for kinds a Hub can trigger at will (see [`crate::audit`]); the session's inbound limits
+//! (20 ops per second, burst 50; 300 messages per second, burst 2000; else close 4429) run
+//! before the gate. A refused start folder gets one answer whether it is missing, a file or
+//! outside the roots. Lease, stream, answer, files and git ops pass the gate but this build
+//! answers them `internal` (S10, S11, S14).
+
+use crate::agents;
+use crate::audit::{Audit, Line};
+use crate::core_link::{CoreApi, CoreMethod, LocalCore};
+use crate::policy;
+use crate::workspace;
+use rea_protocol::wire_connector::{
+    AgentsDetected, Dedupe, Empty, ErrorBody, ErrorCode, Op, OpDedupe, Request, Response, Sighting, SightingsResult, TerminalText, allowed_by,
+};
+use rea_protocol::wire_connector::LocalPolicy;
+use rea_protocol::{hc, labels, sanitize};
+use serde_json::{Value, json};
+use std::path::PathBuf;
+use std::sync::Arc;
+
+/// What the gate decided.
+#[derive(Debug)]
+pub enum Decision {
+    /// Run it; `cwd` is the canonical start folder the gate checked (terminal.start).
+    Run { op: Op, cwd: Option<PathBuf> },
+    /// Answer at once.
+    Reply(Response),
+}
+
+fn refuse(audit: &Audit, req: &Request, code: ErrorCode, message: &str) -> Decision {
+    audit.write(&Line::new("op_refused", code.as_str()).client(req.op_id.as_deref(), &req.client.client_id, &req.client.label).detail(sanitize::display(&req.op, 40)));
+    Decision::Reply(Response::err(req.id, code, message))
+}
+
+/// The gate (see the module doc).
+pub fn gate(req: &Request, policy: &LocalPolicy, hub_now_ms: u64, held: bool, dedupe: &mut OpDedupe, now_ms: u64, audit: &Audit) -> Decision {
+    if held {
+        return refuse(audit, req, ErrorCode::Held, "this machine is on hold until the owner confirms it");
+    }
+    let op = match req.parse_op(hub_now_ms) {
+        Ok(op) => op,
+        Err(e) => return refuse(audit, req, e.code, &e.message),
+    };
+    if let Err(e) = allowed_by(&policy.wire(), &op) {
+        return refuse(audit, req, e.code, &e.message);
+    }
+    let mut cwd = None;
+    for p in op.start_paths() {
+        if p.is_empty() {
+            continue;
+        }
+        match policy::under_start_roots(policy, p) {
+            Ok(c) => {
+                if let Op::TerminalStart(s) = &op
+                    && s.cwd.as_deref() == Some(p)
+                {
+                    cwd = Some(c);
+                }
+            }
+            Err(m) => {
+                audit.write(&Line::new("op_refused", "invalid").client(req.op_id.as_deref(), &req.client.client_id, &req.client.label).detail(format!("{} path refused", req.op)).path_class("refused"));
+                return Decision::Reply(Response::err(req.id, ErrorCode::Invalid, m));
+            }
+        }
+    }
+    if op.interactive() {
+        let op_id = req.op_id.as_deref().unwrap_or_default();
+        match dedupe.begin(op_id, now_ms) {
+            Dedupe::New => {}
+            Dedupe::Running => {
+                audit.write(&Line::new("op_replayed", "duplicate").client(req.op_id.as_deref(), &req.client.client_id, &req.client.label).detail(sanitize::display(&req.op, 40)));
+                return Decision::Reply(Response::err_body(req.id, ErrorBody::duplicate(None)));
+            }
+            Dedupe::Done(v) => {
+                audit.write(&Line::new("op_replayed", "duplicate").client(req.op_id.as_deref(), &req.client.client_id, &req.client.label).detail(sanitize::display(&req.op, 40)));
+                return Decision::Reply(Response::err_body(req.id, ErrorBody::duplicate(Some(v))));
+            }
+        }
+    }
+    Decision::Run { op, cwd }
+}
+
+impl Line {
+    pub fn path_class(mut self, c: &str) -> Line {
+        self.path_class = Some(c.into());
+        self
+    }
+}
+
+/// What an op runs with.
+pub struct OpCtx<C: CoreApi> {
+    pub core: Option<LocalCore<C>>,
+    pub audit: Arc<Audit>,
+    /// Serializes this connector's herdr-app writes.
+    pub layout: Arc<tokio::sync::Mutex<()>>,
+}
+
+fn err(code: ErrorCode, m: impl Into<String>) -> ErrorBody {
+    ErrorBody::new(code, m)
+}
+
+fn core_err(e: anyhow::Error) -> ErrorBody {
+    if e.downcast_ref::<hc::Unavailable>().is_some() {
+        return err(ErrorCode::CoreUnavailable, "the local core is unavailable");
+    }
+    match hc::error_kind(&e) {
+        Some("not_found") => err(ErrorCode::NotFound, "no such terminal"),
+        _ => err(ErrorCode::Internal, sanitize::msg(&format!("{e:#}"))),
+    }
+}
+
+fn typed<T: serde::Serialize>(v: &T) -> Value {
+    serde_json::to_value(v).expect("serializable")
+}
+
+/// Runs one op that passed the gate. `sync.snapshot` is handled by the link itself.
+pub async fn execute<C: CoreApi>(ctx: &OpCtx<C>, op: Op, cwd: Option<PathBuf>, req: &Request) -> Result<Value, ErrorBody> {
+    let audit_line = |kind: &str, result: &str| Line::new(kind, result).client(req.op_id.as_deref(), &req.client.client_id, &req.client.label);
+    if matches!(op, Op::AgentsDetect) {
+        return Ok(typed(&AgentsDetected { installed: agents::detect() }));
+    }
+    let Some(core) = ctx.core.as_ref().filter(|c| c.alive()) else { return Err(err(ErrorCode::CoreUnavailable, "the local core is unavailable")) };
+    match op {
+        Op::WorkspaceGet => workspace::get(core).await.map(|d| typed(&d)),
+        Op::WorkspaceEdit(p) => {
+            let kinds: Vec<&str> = p.edits.iter().map(|e| e.kind()).collect();
+            let r = workspace::edit(core, &ctx.layout, &p).await;
+            let mut line = audit_line("workspace_op", if r.is_ok() { "ok" } else { "error" }).detail(kinds.join(","));
+            if let Err(e) = &r {
+                line.result = e.code.as_str().into();
+            }
+            ctx.audit.write(&line);
+            match r {
+                Ok(o) => {
+                    // base_version is advisory (PR-11): a stale base is re-applied to the fresh
+                    // document, and recorded here.
+                    if o.base_current == Some(false) {
+                        ctx.audit.write(&audit_line("workspace_base_stale", "reapplied").detail(o.result.version.to_string()));
+                    }
+                    if o.after_failed > 0 {
+                        ctx.audit.write(&audit_line("workspace_op_steps_failed", "error").detail(o.after_failed.to_string()));
+                    }
+                    Ok(typed(&o.result))
+                }
+                Err(e) => Err(e),
+            }
+        }
+        Op::TerminalStart(p) => {
+            let r = workspace::start(core, &ctx.layout, &p, cwd, req.op_id.as_deref().unwrap_or_default(), &req.client.client_id).await;
+            let mut line = audit_line("terminal_started", if r.is_ok() { "ok" } else { "error" }).detail(if p.agent_id.is_some() { "agent" } else { "shell" });
+            if let Ok(t) = &r {
+                line = line.address(&t.address);
+            }
+            if p.cwd.is_some() {
+                line = line.path_class("in_root");
+            }
+            ctx.audit.write(&line);
+            r.map(|t| typed(&t))
+        }
+        Op::TerminalFind(f) => workspace::find(core, &f.op_id).await.map(|t| typed(&t)),
+        Op::TerminalEnd(a) => {
+            let r = core.call(CoreMethod::TerminalKill, json!({"terminal": a.address})).await.map_err(core_err);
+            ctx.audit.write(&audit_line("terminal_ended", if r.is_ok() { "ok" } else { "error" }).address(&a.address));
+            r.map(|_| typed(&Empty {}))
+        }
+        Op::TerminalMark(m) => {
+            let rec = core.get(&m.address).await.map_err(core_err)?;
+            if rec.get("machine").is_some() {
+                return Err(err(ErrorCode::NotFound, "no such terminal"));
+            }
+            let current = labels::from_record(&rec);
+            let turn = rec.get("turn").and_then(Value::as_u64).unwrap_or(0);
+            let change = labels::mark(&current, turn, m.seen, m.pinned);
+            if !change.is_empty() {
+                core.label(&m.address, &change).await.map_err(core_err)?;
+            }
+            Ok(typed(&Empty {}))
+        }
+        Op::TerminalRead(r) => {
+            let v = core.call(CoreMethod::TerminalRead, json!({"terminal": r.address, "lines": r.lines})).await.map_err(core_err)?;
+            let text = v.get("text").and_then(Value::as_str).unwrap_or("");
+            Ok(typed(&TerminalText { text: sanitize::screen_text(text) }))
+        }
+        Op::RegistrySightings => {
+            let v = core.call(CoreMethod::MachineList, json!({})).await.map_err(core_err)?;
+            let machines = v.get("machines").and_then(Value::as_array).into_iter().flatten().filter_map(Sighting::from_core).take(rea_protocol::limits::REGISTRY_MAX_ENTRIES).collect();
+            Ok(typed(&SightingsResult { machines }))
+        }
+        other => Err(err(ErrorCode::Internal, format!("{} is not available in this connector build", other.name()))),
+    }
+}

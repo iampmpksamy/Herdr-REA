@@ -1,0 +1,239 @@
+//! `connector/audit.jsonl`: the endpoint's own record of what remote clients did on this machine.
+//! The Hub cannot erase it. Mode 0600, rotated at 5 MiB, 3 files (`audit.jsonl`, `.1`, `.2`).
+//!
+//! Each line is `{ts, kind, op_id, client_label, client_id, result, address?, path_class?}` plus,
+//! for a few kinds, `detail` (an error code or a count). Never recorded: input bytes, document
+//! bodies, file contents, task text, codes or keys. Only these typed fields can be written, and
+//! the ones a Hub supplies are checked: op_id and client_id must be well-formed ids (otherwise
+//! null, and a refusal's result becomes `invalid_client`), labels, details and addresses are
+//! sanitized and capped.
+//!
+//! The kinds a Hub can trigger at will (refusals, replays, protocol errors, layout edits): the
+//! first line of each kind in a minute is always written, then they share a budget of
+//! [`NOISY_PER_MIN`] lines per minute for the whole daemon; past it they are counted and written
+//! as one `{kind, result:"suppressed", detail:<count>}` line per kind and minute.
+//! So a flood cannot rotate earlier lines (revocations, kill switch, starts, ends) out of the
+//! three files (TM-11, TM-27).
+
+use crate::paths::{self, Home};
+use rea_protocol::{ids, limits, sanitize};
+use serde::{Deserialize, Serialize};
+use std::collections::{BTreeMap, BTreeSet};
+use std::io::Write;
+use std::path::PathBuf;
+use std::sync::Mutex;
+use std::time::{Duration, Instant};
+
+/// Lines per minute, all noisy kinds together.
+pub const NOISY_PER_MIN: u32 = 10;
+const NOISY_WINDOW: Duration = Duration::from_secs(60);
+/// Kinds a remote peer can produce as often as it likes.
+const NOISY: [&str; 7] = ["op_refused", "op_replayed", "hub_protocol_error", "workspace_op", "workspace_base_stale", "workspace_op_steps_failed", "input_refused"];
+
+#[derive(Clone, Debug, Default, PartialEq, Eq, Serialize, Deserialize)]
+pub struct Line {
+    pub ts: u64,
+    pub kind: String,
+    pub op_id: Option<String>,
+    pub client_label: Option<String>,
+    pub client_id: Option<String>,
+    pub result: String,
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub address: Option<String>,
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub path_class: Option<String>,
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub detail: Option<String>,
+}
+
+impl Line {
+    pub fn new(kind: &str, result: &str) -> Line {
+        Line { ts: paths::now_ms(), kind: kind.into(), result: result.into(), ..Default::default() }
+    }
+
+    /// The requesting client. Only well-formed ids are recorded: a malformed client id is
+    /// written as null with the result `invalid_client` (such a request is always refused).
+    pub fn client(mut self, op_id: Option<&str>, client_id: &str, label: &str) -> Line {
+        self.op_id = op_id.filter(|o| ids::is_op_id(o)).map(Into::into);
+        if ids::is_id(ids::IdKind::Client, client_id) {
+            self.client_id = Some(client_id.into());
+        } else {
+            self.client_id = None;
+            self.result = "invalid_client".into();
+        }
+        self.client_label = Some(sanitize::holder_label(label));
+        self
+    }
+
+    pub fn address(mut self, a: &str) -> Line {
+        self.address = Some(sanitize::display(a, 32));
+        self
+    }
+
+    pub fn detail(mut self, d: impl Into<String>) -> Line {
+        self.detail = Some(rea_protocol::sanitize::display(&d.into(), limits::SHORT_TEXT_MAX_CHARS));
+        self
+    }
+}
+
+/// The noisy-kind budget of one window.
+#[derive(Debug, Default)]
+struct Noisy {
+    window: Option<Instant>,
+    used: u32,
+    seen: BTreeSet<String>,
+    suppressed: BTreeMap<String, u64>,
+}
+
+/// The appender (one per daemon; the CLI writes through it too).
+#[derive(Debug)]
+pub struct Audit {
+    path: PathBuf,
+    lock: Mutex<Noisy>,
+}
+
+impl Audit {
+    pub fn new(home: &Home) -> Audit {
+        Audit { path: home.audit(), lock: Mutex::new(Noisy::default()) }
+    }
+
+    fn append(&self, line: &Line) {
+        let Ok(mut text) = serde_json::to_vec(line) else { return };
+        text.push(b'\n');
+        if std::fs::metadata(&self.path).is_ok_and(|m| m.len() + text.len() as u64 > limits::AUDIT_ROTATE_BYTES) {
+            rotate(&self.path, limits::AUDIT_FILES);
+        }
+        if let Ok(mut f) = paths::append_private(&self.path) {
+            let _ = f.write_all(&text);
+        }
+    }
+
+    /// Starts a new window when the last one ended, writing its suppressed counts first.
+    fn roll(&self, n: &mut Noisy, now: Instant) {
+        if n.window.is_some_and(|w| now.duration_since(w) < NOISY_WINDOW) {
+            return;
+        }
+        for (kind, count) in std::mem::take(&mut n.suppressed) {
+            self.append(&Line::new(&kind, "suppressed").detail(count.to_string()));
+        }
+        n.window = Some(now);
+        n.used = 0;
+        n.seen.clear();
+    }
+
+    pub fn write(&self, line: &Line) {
+        let mut n = self.lock.lock().unwrap_or_else(|e| e.into_inner());
+        if NOISY.contains(&line.kind.as_str()) {
+            self.roll(&mut n, Instant::now());
+            if !n.seen.insert(line.kind.clone()) {
+                if n.used >= NOISY_PER_MIN {
+                    *n.suppressed.entry(line.kind.clone()).or_insert(0) += 1;
+                    return;
+                }
+                n.used += 1;
+            }
+        }
+        self.append(line);
+    }
+
+    /// Writes the counts of a window that has ended (the session calls this on its tick, so
+    /// suppressed lines are accounted for within about a minute).
+    pub fn flush_suppressed(&self) {
+        let mut n = self.lock.lock().unwrap_or_else(|e| e.into_inner());
+        if !n.suppressed.is_empty() {
+            self.roll(&mut n, Instant::now());
+        }
+    }
+
+    /// The last `n` lines, oldest first, across the rotated files.
+    pub fn tail(&self, n: usize) -> Vec<serde_json::Value> {
+        let mut files = vec![self.path.clone()];
+        for i in 1..limits::AUDIT_FILES {
+            files.push(PathBuf::from(format!("{}.{i}", self.path.display())));
+        }
+        let mut out: Vec<serde_json::Value> = Vec::new();
+        for f in files {
+            if out.len() >= n {
+                break;
+            }
+            let Ok(text) = std::fs::read_to_string(&f) else { continue };
+            let lines: Vec<serde_json::Value> = text.lines().filter_map(|l| serde_json::from_str(l).ok()).collect();
+            let take = (n - out.len()).min(lines.len());
+            let mut chunk: Vec<_> = lines[lines.len() - take..].to_vec();
+            chunk.append(&mut out);
+            out = chunk;
+        }
+        out
+    }
+}
+
+/// `x` → `x.1` → `x.2` …, keeping `files` files in all.
+pub fn rotate(path: &std::path::Path, files: usize) {
+    for i in (1..files).rev() {
+        let from = if i == 1 { path.to_path_buf() } else { PathBuf::from(format!("{}.{}", path.display(), i - 1)) };
+        let to = PathBuf::from(format!("{}.{i}", path.display()));
+        let _ = std::fs::rename(from, to);
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[test]
+    fn lines_append_rotate_and_tail() {
+        let home = Home::resolve(Some(&std::env::temp_dir().join(format!("rea-conn-audit-{}", paths::random_hex(4)))));
+        home.ensure().unwrap();
+        let a = Audit::new(&home);
+        let op = ids::new_id(ids::IdKind::Op);
+        let cl = ids::new_id(ids::IdKind::Client);
+        for i in 0..5 {
+            a.write(&Line::new("op", "ok").client(Some(&op), &cl, "Firefox\u{202E} · phone").address(&format!("t{}", i + 1)));
+        }
+        let t = a.tail(3);
+        assert_eq!(t.len(), 3);
+        assert_eq!(t[2]["address"], "t5");
+        assert_eq!(t[0]["client_label"], "Firefox · phone");
+        assert_eq!((t[0]["op_id"].as_str(), t[0]["client_id"].as_str()), (Some(op.as_str()), Some(cl.as_str())));
+        rotate(&home.audit(), 3);
+        a.write(&Line::new("op", "ok"));
+        assert_eq!(a.tail(10).len(), 6, "the rotated file is read too");
+        #[cfg(unix)]
+        {
+            use std::os::unix::fs::PermissionsExt;
+            assert_eq!(std::fs::metadata(home.audit()).unwrap().permissions().mode() & 0o777, 0o600);
+        }
+        std::fs::remove_dir_all(&home.app_home).unwrap();
+    }
+
+    #[test]
+    fn hub_supplied_fields_are_checked_and_noisy_kinds_cannot_flood() {
+        let home = Home::resolve(Some(&std::env::temp_dir().join(format!("rea-conn-audit-{}", paths::random_hex(4)))));
+        home.ensure().unwrap();
+        let a = Audit::new(&home);
+        a.write(&Line::new("device_revoked", "ok"));
+        // A client id of a million characters with bidi controls: never written as such.
+        let huge = format!("cl_{}\u{202E}", "x".repeat(1_000_000));
+        for _ in 0..1000 {
+            a.write(&Line::new("op_refused", "invalid").client(Some(&huge), &huge, &huge).detail("workspace.get"));
+        }
+        let lines = a.tail(10_000);
+        let longest = std::fs::read_to_string(home.audit()).unwrap().lines().map(str::len).max().unwrap();
+        assert!(longest < 400, "longest line {longest} bytes");
+        let refused: Vec<_> = lines.iter().filter(|l| l["kind"] == "op_refused" && l["result"] == "invalid_client").collect();
+        assert_eq!(refused.len(), NOISY_PER_MIN as usize + 1, "the first line, then the budget of one minute");
+        assert!(refused.iter().all(|l| l["client_id"].is_null() && l["op_id"].is_null()));
+        assert!(lines.iter().any(|l| l["kind"] == "device_revoked"), "earlier security lines stay");
+        // The next window writes how many were suppressed.
+        a.lock.lock().unwrap().window = Some(Instant::now() - NOISY_WINDOW);
+        a.flush_suppressed();
+        let lines = a.tail(10_000);
+        let s = lines.iter().find(|l| l["result"] == "suppressed").expect("a suppressed count");
+        assert_eq!((s["kind"].as_str(), s["detail"].as_str()), (Some("op_refused"), Some("989")));
+        // Another noisy kind still gets its first line in the new window.
+        a.write(&Line::new("hub_protocol_error", "closed").detail("4429"));
+        assert!(a.tail(10).iter().any(|l| l["kind"] == "hub_protocol_error"));
+        assert!(std::fs::metadata(home.audit()).unwrap().len() < 10_000);
+        std::fs::remove_dir_all(&home.app_home).unwrap();
+    }
+}

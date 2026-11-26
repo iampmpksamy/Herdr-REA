@@ -1,0 +1,682 @@
+//! The daemon (`run`): one per app home (the `connector.lock` single-instance lock), started
+//! detached by `ensure-running` (setsid on Linux; on Windows DETACHED_PROCESS,
+//! CREATE_NEW_PROCESS_GROUP, CREATE_BREAKAWAY_FROM_JOB and CREATE_NO_WINDOW), or in the
+//! foreground by an autostart entry.
+//!
+//! It waits for pairing approval when a request is pending, then keeps one session with the Hub:
+//! reconnecting with backoff (1, 2, 4, 8, 16, 30, 60 s, ±20%, reset after 60 s online), acting on
+//! close codes, and keeping its own link to the local core (reconnected 0.5 s to 30 s). It polls
+//! policy.json and the inbox every 500 ms (the kill switch acts within 2 s), and on SIGTERM,
+//! SIGINT, SIGHUP (Windows: close, logoff, shutdown, Ctrl-C), `stop`, `disable` or remote access
+//! turned off it shuts down gracefully: bye, leases cleared, close 1000, lock released, within
+//! 3 s. It never kills a terminal.
+//!
+//! Exit status of `run`: 0 when it stopped normally (stop, signal, remote access off, revoked,
+//! nothing to do), [`EXIT_STOPPED`] when it stopped on purpose and needs the user (auth_required,
+//! server_identity_changed, identity_conflict, update_needed, an unconfirmed revocation, no core,
+//! no key; status.json says which), 1 for an unexpected failure. The systemd unit does not
+//! restart [`EXIT_STOPPED`] (`RestartPreventExitStatus`).
+
+use crate::audit::{Audit, Line};
+use crate::core_link::{CoreApi, CoreConnector, EventSource, HcConnector, LocalCore};
+use crate::http::HubUrl;
+use crate::keystore::{CfAccess, Keys, Slot};
+use crate::link::{self, Control, CoreMsg, CoreSlot, Ended, LinkSettings, SessionCtx};
+use crate::paths::{self, Home};
+use crate::state::DeviceFile;
+use crate::status::{DeviceView, HubView, State, Status, StatusWriter};
+use crate::{autostart, pairing, policy, tls};
+use anyhow::{Context, Result};
+use rea_protocol::hc::EventItem;
+use rea_protocol::limits;
+use rea_protocol::wire_connector::{OpDedupe, close, reason};
+use serde::Deserialize;
+use std::io::Write;
+use std::path::{Path, PathBuf};
+use std::sync::atomic::AtomicU32;
+use std::sync::{Arc, Mutex, RwLock};
+use std::time::{Duration, Instant};
+use tokio::sync::{mpsc, watch};
+
+/// `run` stopped on purpose and needs the user; autostart must not restart it.
+pub const EXIT_STOPPED: i32 = 3;
+
+// ---- the single-instance lock -----------------------------------------------------------------
+
+/// `connector.lock`, held for the daemon's lifetime (it holds the daemon's pid).
+pub struct Lock {
+    _file: std::fs::File,
+}
+
+impl Lock {
+    /// Ok(None): another daemon of this home holds it. A `status` or `stop` that probes the
+    /// lock ([`Lock::holder`]) holds it for an instant, so a busy lock is retried for 250 ms
+    /// before this daemon believes another one runs.
+    pub fn acquire(home: &Home) -> Result<Option<Lock>> {
+        let mut f = std::fs::OpenOptions::new().read(true).write(true).create(true).truncate(false).open(home.lock()).context("cannot open connector.lock")?;
+        let deadline = Instant::now() + Duration::from_millis(250);
+        loop {
+            match f.try_lock() {
+                Ok(()) => {
+                    let _ = f.set_len(0);
+                    let _ = write!(f, "{}", std::process::id());
+                    return Ok(Some(Lock { _file: f }));
+                }
+                Err(std::fs::TryLockError::WouldBlock) if Instant::now() < deadline => std::thread::sleep(Duration::from_millis(10)),
+                Err(std::fs::TryLockError::WouldBlock) => return Ok(None),
+                Err(std::fs::TryLockError::Error(e)) => return Err(e).context("cannot lock connector.lock"),
+            }
+        }
+    }
+
+    /// The running daemon's pid, if one holds the lock.
+    pub fn holder(home: &Home) -> Option<u32> {
+        let f = std::fs::OpenOptions::new().read(true).write(true).open(home.lock()).ok()?;
+        match f.try_lock() {
+            Ok(()) => {
+                let _ = f.unlock();
+                None
+            }
+            Err(_) => Some(std::fs::read_to_string(home.lock()).ok().and_then(|s| s.trim().parse().ok()).unwrap_or(0)),
+        }
+    }
+}
+
+/// Starts `<this exe> run --home <home> --session <session> [--hc <hc>]` detached, without
+/// waiting for it. stdin, stdout and stderr are null; HC_TERMINAL_ID and HC_SOCKET are removed.
+#[allow(unsafe_code)]
+pub fn spawn_detached(home: &Home, session: &str, hc: Option<&Path>) -> Result<u32> {
+    let exe = std::env::current_exe().context("cannot find this program")?;
+    let mut cmd = std::process::Command::new(exe);
+    cmd.arg("run").arg("--home").arg(&home.app_home).arg("--session").arg(session);
+    if let Some(h) = hc {
+        cmd.arg("--hc").arg(h);
+    }
+    cmd.stdin(std::process::Stdio::null()).stdout(std::process::Stdio::null()).stderr(std::process::Stdio::null());
+    cmd.env_remove("HC_TERMINAL_ID").env_remove("HC_SOCKET").current_dir(&home.dir);
+    #[cfg(unix)]
+    {
+        use std::os::unix::process::CommandExt;
+        // SAFETY: setsid is async-signal-safe and touches no memory of the parent.
+        unsafe {
+            cmd.pre_exec(|| if libc::setsid() == -1 { Err(std::io::Error::last_os_error()) } else { Ok(()) });
+        }
+        Ok(cmd.spawn().context("cannot start the connector daemon")?.id())
+    }
+    #[cfg(windows)]
+    {
+        use std::os::windows::process::CommandExt;
+        use windows_sys::Win32::System::Threading::{CREATE_BREAKAWAY_FROM_JOB, CREATE_NEW_PROCESS_GROUP, CREATE_NO_WINDOW, DETACHED_PROCESS};
+        cmd.creation_flags(DETACHED_PROCESS | CREATE_NEW_PROCESS_GROUP | CREATE_BREAKAWAY_FROM_JOB | CREATE_NO_WINDOW);
+        match cmd.spawn() {
+            Ok(c) => Ok(c.id()),
+            // A job that forbids breakaway: start without it (the job may then end us with it).
+            Err(_) => {
+                cmd.creation_flags(DETACHED_PROCESS | CREATE_NEW_PROCESS_GROUP | CREATE_NO_WINDOW);
+                Ok(cmd.spawn().context("cannot start the connector daemon")?.id())
+            }
+        }
+    }
+}
+
+// ---- backoff -----------------------------------------------------------------------------------
+
+/// A delay with ±`pct`% jitter; `unit` is uniform in [-1, 1].
+pub fn jittered(base_ms: u64, pct: u64, unit: f64) -> Duration {
+    let j = (base_ms as f64) * (pct as f64 / 100.0) * unit.clamp(-1.0, 1.0);
+    Duration::from_millis(((base_ms as f64) + j).max(0.0) as u64)
+}
+
+fn unit() -> f64 {
+    rand::random::<f64>() * 2.0 - 1.0
+}
+
+/// Hub reconnect backoff: 1, 2, 4, 8, 16, 30, 60 s with ±20% jitter.
+#[derive(Debug, Default)]
+pub struct Backoff {
+    attempt: usize,
+}
+
+impl Backoff {
+    pub fn next(&mut self, unit: f64) -> Duration {
+        let base = limits::BACKOFF_S[self.attempt.min(limits::BACKOFF_S.len() - 1)] * 1000;
+        self.attempt += 1;
+        jittered(base, limits::BACKOFF_JITTER_PCT, unit)
+    }
+
+    pub fn reset(&mut self) {
+        self.attempt = 0;
+    }
+
+    /// After a session: reset when it was online for 60 s or more.
+    pub fn after(&mut self, online_for: Option<Duration>) {
+        if online_for.is_some_and(|d| d >= Duration::from_millis(limits::BACKOFF_RESET_MS)) {
+            self.reset();
+        }
+    }
+}
+
+// ---- the policy and inbox watcher -----------------------------------------------------------
+
+#[derive(Deserialize)]
+#[serde(deny_unknown_fields)]
+struct InboxCmd {
+    cmd: String,
+    #[serde(default)]
+    dry_run: Option<bool>,
+}
+
+/// Writes a command to the daemon's inbox (CLI side): `inbox/<random>.json`, atomically.
+pub fn post_inbox(home: &Home, cmd: &str, dry_run: Option<bool>) -> Result<()> {
+    home.ensure()?;
+    let mut v = serde_json::json!({"cmd": cmd});
+    if let Some(d) = dry_run {
+        v["dry_run"] = d.into();
+    }
+    paths::write_json(&home.inbox_dir().join(format!("{}.json", paths::random_hex(16))), &v)
+}
+
+fn read_inbox(home: &Home) -> Vec<Control> {
+    let mut out = Vec::new();
+    let Ok(rd) = std::fs::read_dir(home.inbox_dir()) else { return out };
+    let mut files: Vec<PathBuf> = rd.filter_map(|e| e.ok().map(|e| e.path())).filter(|p| p.extension().is_some_and(|x| x == "json") && !p.file_name().is_some_and(|n| n.to_string_lossy().starts_with('.'))).collect();
+    files.sort();
+    for f in files.into_iter().take(64) {
+        let cmd = paths::read_json::<InboxCmd>(&f, 4096).ok().flatten();
+        let _ = std::fs::remove_file(&f);
+        let Some(cmd) = cmd else { continue };
+        out.push(match cmd.cmd.as_str() {
+            "sync-now" => Control::SyncNow,
+            "stop" => Control::Shutdown(reason::BYE_STOP),
+            "rotate" => Control::Rotate,
+            "repair" => Control::Repair { dry_run: cmd.dry_run.unwrap_or(false) },
+            _ => continue,
+        });
+    }
+    out
+}
+
+/// Polls policy.json and the inbox every 500 ms.
+pub async fn watch_files(home: Home, tx: mpsc::Sender<Control>) {
+    let mut last = serde_json::to_value(policy::effective(&home)).unwrap_or_default();
+    let mut tick = tokio::time::interval(Duration::from_millis(limits::POLICY_POLL_MS));
+    loop {
+        tick.tick().await;
+        let p = policy::effective(&home);
+        let v = serde_json::to_value(&p).unwrap_or_default();
+        if v != last {
+            last = v;
+            if tx.send(Control::Policy(Box::new(p))).await.is_err() {
+                return;
+            }
+        }
+        for c in read_inbox(&home) {
+            if tx.send(c).await.is_err() {
+                return;
+            }
+        }
+    }
+}
+
+/// SIGTERM, SIGINT, SIGHUP (Windows: close, logoff, shutdown, Ctrl-C) → graceful shutdown.
+async fn watch_signals(tx: mpsc::Sender<Control>) {
+    #[cfg(unix)]
+    {
+        use tokio::signal::unix::{SignalKind, signal};
+        let (Ok(mut term), Ok(mut int), Ok(mut hup)) = (signal(SignalKind::terminate()), signal(SignalKind::interrupt()), signal(SignalKind::hangup())) else { return };
+        tokio::select! {
+            _ = term.recv() => {}
+            _ = int.recv() => {}
+            _ = hup.recv() => {}
+        }
+    }
+    #[cfg(windows)]
+    {
+        use tokio::signal::windows::{ctrl_c, ctrl_close, ctrl_logoff, ctrl_shutdown};
+        let (Ok(mut a), Ok(mut b), Ok(mut c), Ok(mut d)) = (ctrl_c(), ctrl_close(), ctrl_logoff(), ctrl_shutdown()) else { return };
+        tokio::select! {
+            _ = a.recv() => {}
+            _ = b.recv() => {}
+            _ = c.recv() => {}
+            _ = d.recv() => {}
+        }
+    }
+    let _ = tx.send(Control::Shutdown(reason::BYE_SIGNAL)).await;
+}
+
+// ---- the core supervisor ------------------------------------------------------------------------
+
+/// Keeps the core link up: connect (backoff 0.5 s to 30 s), subscribe, forward lines, report
+/// Up/Down. Lines the session does not read in time are dropped and reported as Overflow.
+pub async fn supervise<K: CoreConnector>(connector: Arc<K>, slot: CoreSlot<K::Core>, tx: mpsc::Sender<CoreMsg<K::Core>>, mut stop: watch::Receiver<bool>) {
+    let mut delay = limits::CORE_BACKOFF_MIN_MS;
+    let mut was_up = false;
+    loop {
+        if *stop.borrow() {
+            return;
+        }
+        let up = match connector.connect().await {
+            Ok(c) => match c.subscribe().await {
+                Ok((events, _)) => Some((LocalCore::new(c), events)),
+                Err(e) => {
+                    crate::warn!("events.subscribe failed: {e:#}");
+                    None
+                }
+            },
+            Err(e) => {
+                crate::warn!("cannot reach the local core: {e:#}");
+                None
+            }
+        };
+        if let Some((core, mut events)) = up {
+            delay = limits::CORE_BACKOFF_MIN_MS;
+            *slot.write().unwrap_or_else(|e| e.into_inner()) = Some(core.clone());
+            crate::info!("core link up");
+            if was_up {
+                let _ = tx.try_send(CoreMsg::Up(core.clone()));
+            }
+            was_up = true;
+            let mut overflow = false;
+            loop {
+                tokio::select! {
+                    item = events.next() => match item {
+                        Some(EventItem::Line(l)) => {
+                            if overflow {
+                                if tx.try_send(CoreMsg::Overflow).is_ok() {
+                                    overflow = false;
+                                }
+                            } else if tx.try_send(CoreMsg::Line(l)).is_err() {
+                                overflow = true;
+                            }
+                        }
+                        _ => break,
+                    },
+                    _ = stop.changed() => return,
+                }
+            }
+            *slot.write().unwrap_or_else(|e| e.into_inner()) = None;
+            crate::warn!("core link down");
+            if tx.try_send(CoreMsg::Down).is_err() {
+                let _ = tokio::time::timeout(Duration::from_secs(1), tx.send(CoreMsg::Down)).await;
+            }
+        }
+        let wait = jittered(delay, limits::BACKOFF_JITTER_PCT, unit());
+        delay = (delay * 2).min(limits::CORE_BACKOFF_MAX_MS);
+        tokio::select! {
+            _ = tokio::time::sleep(wait) => {}
+            _ = stop.changed() => return,
+        }
+    }
+}
+
+// ---- the daemon -------------------------------------------------------------------------------
+
+pub struct DaemonArgs {
+    pub home: Home,
+    pub session: String,
+    pub hc: Option<PathBuf>,
+}
+
+/// How long to wait before the next session, or None to stop.
+enum Next {
+    After(Duration),
+    Stop,
+}
+
+/// `run`: the daemon's whole life. Returns the process exit code.
+pub async fn run(args: DaemonArgs) -> i32 {
+    let home = args.home.clone();
+    if let Err(e) = home.ensure() {
+        eprintln!("herdr-rea-connector: {e:#}");
+        return 1;
+    }
+    let _lock = match Lock::acquire(&home) {
+        Ok(Some(l)) => l,
+        Ok(None) => return 0,
+        Err(e) => {
+            eprintln!("herdr-rea-connector: {e:#}");
+            return 1;
+        }
+    };
+    crate::log::init(&home);
+    crate::info!("daemon {} started (pid {})", crate::VERSION, std::process::id());
+    let audit = Arc::new(Audit::new(&home));
+    let mut status = StatusWriter::new(&home, Status::load(&home).unwrap_or_else(|| Status::new(State::Local)));
+    let (ctl_tx, mut ctl_rx) = mpsc::channel::<Control>(64);
+    tokio::spawn(watch_signals(ctl_tx.clone()));
+    tokio::spawn(watch_files(home.clone(), ctl_tx.clone()));
+    let code = run_inner(&args, &home, &audit, &mut status, &mut ctl_rx).await;
+    crate::info!("daemon stopped");
+    code
+}
+
+async fn run_inner(args: &DaemonArgs, home: &Home, audit: &Arc<Audit>, status: &mut StatusWriter, ctl_rx: &mut mpsc::Receiver<Control>) -> i32 {
+    if DeviceFile::load(home).ok().flatten().is_none() {
+        if home.pairing_json().exists() {
+            match pairing::collect(home, status, ctl_rx, audit).await {
+                pairing::Collected::Approved => {}
+                _ => return 0,
+            }
+        } else {
+            status.set(State::Local, None);
+            return 0;
+        }
+    }
+    let connector = match crate::core_link::find_hc(args.hc.as_deref()) {
+        Ok(hc) => Arc::new(HcConnector { hc, session: args.session.clone() }),
+        Err(e) => {
+            status.set(State::Error, Some(("no_core", &format!("{e:#}"))));
+            return EXIT_STOPPED;
+        }
+    };
+    paired(connector, &args.session, home, audit, status, ctl_rx).await
+}
+
+/// The paired daemon: sessions with the Hub until stopped, revoked or refused.
+pub async fn paired<K: CoreConnector>(connector: Arc<K>, session: &str, home: &Home, audit: &Arc<Audit>, status: &mut StatusWriter, ctl_rx: &mut mpsc::Receiver<Control>) -> i32 {
+    let mut device = match DeviceFile::load(home) {
+        Ok(Some(d)) => d,
+        _ => {
+            status.set(State::Error, Some(("bad_device", "device.json is missing or malformed")));
+            return EXIT_STOPPED;
+        }
+    };
+    let mut pol = policy::effective(home);
+    if !pol.remote_access {
+        status.set(State::Disabled, None);
+        return 0;
+    }
+    let keys = Keys::new(device.key_store, &device.hub_id, home);
+    let (url, tls_cfg) = match (HubUrl::parse(&device.hub_url, device.insecure_loopback), tls::client_config(device.ca_file.as_deref().map(Path::new))) {
+        (Ok(u), Ok(t)) => (u, t),
+        (Err(e), _) | (_, Err(e)) => {
+            status.set(State::Error, Some(("bad_url", &format!("{e:#}"))));
+            return EXIT_STOPPED;
+        }
+    };
+    let settings = LinkSettings { url, tls: tls_cfg, cf_access: CfAccess::load(&keys).await, session: session.to_owned() };
+    status.status.hub = Some(HubView { url: device.hub_url.clone(), id: device.hub_id.clone(), name: device.hub_name.clone(), version: String::new(), fpr: device.hub_fpr() });
+    status.status.device = Some(DeviceView { id: device.device_id.clone(), name: device.display_name() });
+    status.status.machine_id = Some(device.machine_id.clone());
+    status.status.fingerprint = None;
+    status.status.expires_at = None;
+
+    let slot: CoreSlot<K::Core> = Arc::new(RwLock::new(None));
+    let (core_tx, mut core_rx) = mpsc::channel::<CoreMsg<K::Core>>(1024);
+    let (stop_tx, stop_rx) = watch::channel(false);
+    let sup = tokio::spawn(supervise(connector, slot.clone(), core_tx, stop_rx));
+    let dedupe = Arc::new(Mutex::new(OpDedupe::default()));
+    let inflight = Arc::new(AtomicU32::new(0));
+    let layout = Arc::new(tokio::sync::Mutex::new(()));
+    let mut backoff = Backoff::default();
+    let mut auth_failures = 0u32;
+    // The Hub refused 'next' on the last try: use 'current' (which offers 'next' again).
+    let mut next_refused = false;
+    let mut exit = 0;
+    // Leases are only ever written while a session is online.
+    let mut ever_online = false;
+    'sessions: loop {
+        // The core first: hello carries its identity.
+        if link::current(&slot).is_none() {
+            status.status.core = Some("down".into());
+            status.set(State::Offline, Some(("core_unavailable", "waiting for the local core")));
+            let deadline = Instant::now() + Duration::from_secs(3600);
+            while link::current(&slot).is_none() && Instant::now() < deadline {
+                tokio::select! {
+                    _ = tokio::time::sleep(Duration::from_millis(200)) => {}
+                    Some(c) = ctl_rx.recv() => match c {
+                        Control::Shutdown(_) => break 'sessions,
+                        Control::Policy(p) if !p.remote_access => { status.set(State::Disabled, None); break 'sessions; }
+                        Control::Policy(p) => pol = *p,
+                        _ => {}
+                    },
+                }
+            }
+            continue;
+        }
+        // Crash recovery of a rotation: 'next' first (unless the Hub refused it last time), then
+        // 'current'. A key in 'next' is never deleted for an unproven refusal: a session on
+        // 'current' offers it to the Hub again (device.rotate) and promotes it on rotate.ack.
+        let next = keys.key(Slot::Next).await.ok().flatten();
+        let using_next = next.is_some() && !next_refused;
+        let next_waiting = next.is_some() && !using_next;
+        let mut key = match next.filter(|_| using_next) {
+            Some(k) => k,
+            None => match current_key(home, &keys, audit).await {
+                Ok(Some(k)) => k,
+                Ok(None) => {
+                    status.set(State::AuthRequired, Some(("no_key", "the device key is missing from the key store; pair again")));
+                    exit = EXIT_STOPPED;
+                    break;
+                }
+                Err(e) => {
+                    status.set(State::Error, Some(("no_secure_store", &format!("{e:#}"))));
+                    match wait(Duration::from_secs(30), ctl_rx, &mut pol).await {
+                        true => continue,
+                        false => break,
+                    }
+                }
+            },
+        };
+        status.set(State::Connecting, None);
+        // `using_next` after the session: false once 'next' was promoted on a verified welcome.
+        let (ended, using_next) = {
+            let mut ctx = SessionCtx {
+                home,
+                settings: &settings,
+                keys: &keys,
+                key: &mut key,
+                using_next,
+                next_waiting,
+                device: &mut device,
+                policy: &mut pol,
+                core_slot: slot.clone(),
+                core_rx: &mut core_rx,
+                control: &mut *ctl_rx,
+                status: &mut *status,
+                audit: audit.clone(),
+                dedupe: dedupe.clone(),
+                inflight: inflight.clone(),
+                layout: layout.clone(),
+                online_since: None,
+            };
+            let ended = link::run(&mut ctx).await;
+            let online_for = ctx.online_since.map(|t| t.elapsed());
+            if online_for.is_some() {
+                auth_failures = 0;
+                ever_online = true;
+            }
+            backoff.after(online_for);
+            (ended, ctx.using_next)
+        };
+        crate::info!("session ended: {ended:?}");
+        let next = match ended {
+            Ended::Shutdown(why) => {
+                if why == reason::BYE_REMOTE_ACCESS_OFF {
+                    status.set(State::Disabled, None);
+                } else {
+                    status.set(State::Offline, Some(("stopped", why)));
+                }
+                Next::Stop
+            }
+            // Proven: a revocation after the welcome, or one signed over this handshake's nonce.
+            Ended::Revoked | Ended::Closed { code: close::REVOKED, .. } => {
+                revoke_local(home, &keys, audit).await;
+                status.set(State::Revoked, None);
+                Next::Stop
+            }
+            // Unproven (TM-02): any TLS-valid endpoint can send it. Nothing is deleted; the
+            // connector stops until the user runs `forget` or starts it again.
+            Ended::PreAuthClosed { code: close::REVOKED, reason: why } => {
+                audit.write(&Line::new("revocation_unconfirmed", "keys_kept").detail(why));
+                status.set(State::Revoked, Some(("revoked_unconfirmed", "the Hub refused this computer as revoked before proving its identity; the keys are kept (forget removes them, a restart tries again)")));
+                exit = EXIT_STOPPED;
+                Next::Stop
+            }
+            Ended::IdentityChanged(m) => {
+                audit.write(&Line::new("hub_identity_refused", "closed").detail(reason::SERVER_IDENTITY_CHANGED));
+                status.set(State::AuthRequired, Some((reason::SERVER_IDENTITY_CHANGED, &m)));
+                exit = EXIT_STOPPED;
+                Next::Stop
+            }
+            Ended::Closed { code: close::AUTH, reason: why } | Ended::PreAuthClosed { code: close::AUTH, reason: why } => {
+                if using_next {
+                    // 'next' was refused: 'current' at once. 'next' stays (a refusal before the
+                    // welcome proves nothing); the session on 'current' offers it again.
+                    next_refused = true;
+                    Next::After(Duration::ZERO)
+                } else {
+                    // The next round tries 'next' first again (the Hub may hold only it).
+                    next_refused = false;
+                    auth_failures += 1;
+                    // The first try plus AUTH_RETRIES retries.
+                    if why == reason::CREDENTIAL_EXPIRED || auth_failures > limits::AUTH_RETRIES {
+                        status.set(State::AuthRequired, Some((if why.is_empty() { "auth_failed" } else { &why }, "the Hub refused this computer's credential")));
+                        exit = EXIT_STOPPED;
+                        Next::Stop
+                    } else {
+                        status.set(State::Offline, Some(("auth_failed", &why)));
+                        Next::After(backoff.next(unit()))
+                    }
+                }
+            }
+            Ended::Http(404) | Ended::Closed { code: close::DISABLED, .. } | Ended::PreAuthClosed { code: close::DISABLED, .. } => {
+                status.set(State::ServerDisabled, None);
+                Next::After(Duration::from_millis(limits::DISABLED_RETRY_MS))
+            }
+            Ended::Closed { code: close::CONFLICT, reason: why } => {
+                status.set(State::IdentityConflict, Some((if why.is_empty() { reason::IDENTITY_CONFLICT } else { &why }, "another connection or machine claims this identity")));
+                exit = EXIT_STOPPED;
+                Next::Stop
+            }
+            Ended::Closed { code: close::UPGRADE_REQUIRED, .. } => {
+                status.set(State::UpdateNeeded, None);
+                exit = EXIT_STOPPED;
+                Next::Stop
+            }
+            // 4409, 4426 and the rest before the welcome are unproven: back off and try again.
+            other => {
+                let msg = format!("{other:?}");
+                status.set(State::Offline, Some(("offline", &msg)));
+                Next::After(backoff.next(unit()))
+            }
+        };
+        match next {
+            Next::Stop => break,
+            Next::After(d) => {
+                if !wait(d, ctl_rx, &mut pol).await {
+                    if !pol.remote_access {
+                        status.set(State::Disabled, None);
+                    }
+                    break;
+                }
+            }
+        }
+    }
+    // Leaving: no remote client keeps a lease on this machine's terminals.
+    if let Some(core) = link::current(&slot).filter(|_| ever_online) {
+        let _ = tokio::time::timeout(Duration::from_secs(2), link::clear_leases(&core)).await;
+    }
+    let _ = stop_tx.send(true);
+    let _ = tokio::time::timeout(Duration::from_secs(1), sup).await;
+    exit
+}
+
+/// Waits `d`, or less when told to stop. False: stop (shutdown, or remote access turned off).
+async fn wait(d: Duration, ctl_rx: &mut mpsc::Receiver<Control>, pol: &mut rea_protocol::wire_connector::LocalPolicy) -> bool {
+    let sleep = tokio::time::sleep(d);
+    tokio::pin!(sleep);
+    loop {
+        tokio::select! {
+            _ = &mut sleep => return true,
+            Some(c) = ctl_rx.recv() => match c {
+                Control::Shutdown(_) => return false,
+                Control::Policy(p) => {
+                    *pol = *p;
+                    if !pol.remote_access {
+                        return false;
+                    }
+                }
+                // Offline: a sync or repair request means "try now".
+                Control::SyncNow | Control::Repair { dry_run: false } => return true,
+                _ => {}
+            },
+        }
+    }
+}
+
+/// The 'current' key. When it is missing but 'pending' holds one, the approval was saved
+/// (device.json) and its key promote failed: finish it now.
+async fn current_key(home: &Home, keys: &Keys, audit: &Audit) -> Result<Option<rea_protocol::auth::KeyPair>> {
+    if let Some(k) = keys.key(Slot::Current).await? {
+        return Ok(Some(k));
+    }
+    if keys.get(Slot::Pending).await?.is_none() {
+        return Ok(None);
+    }
+    keys.promote(Slot::Pending, Slot::Current).await?;
+    let _ = paths::remove(&home.pairing_json());
+    audit.write(&Line::new("pairing_approved", "ok").detail("key promoted at start"));
+    keys.key(Slot::Current).await
+}
+
+/// After revocation: keys and device.json deleted, autostart removed (terminals keep running).
+pub async fn revoke_local(home: &Home, keys: &Keys, audit: &Audit) {
+    let _ = keys.delete_all().await;
+    let _ = paths::remove(&home.device_json());
+    let _ = paths::remove(&home.pairing_json());
+    let _ = autostart::disable(home);
+    audit.write(&Line::new("device_revoked", "ok"));
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[test]
+    fn backoff_steps_jitter_and_reset() {
+        let mut b = Backoff::default();
+        let plain: Vec<u64> = (0..9).map(|_| b.next(0.0).as_millis() as u64).collect();
+        assert_eq!(plain, vec![1000, 2000, 4000, 8000, 16000, 30000, 60000, 60000, 60000]);
+        b.after(Some(Duration::from_secs(59)));
+        assert_eq!(b.next(0.0), Duration::from_secs(60), "under 60 s online: no reset");
+        b.after(Some(Duration::from_secs(60)));
+        assert_eq!(b.next(0.0), Duration::from_secs(1));
+        let mut b = Backoff::default();
+        assert_eq!(b.next(1.0), Duration::from_millis(1200));
+        let mut b = Backoff::default();
+        assert_eq!(b.next(-1.0), Duration::from_millis(800));
+        for _ in 0..1000 {
+            let d = jittered(30_000, 20, unit());
+            assert!((24_000..=36_000).contains(&(d.as_millis() as u64)));
+        }
+    }
+
+    #[test]
+    fn the_inbox_takes_known_commands_only() {
+        let home = Home::resolve(Some(&std::env::temp_dir().join(format!("rea-conn-inbox-{}", paths::random_hex(4)))));
+        post_inbox(&home, "sync-now", None).unwrap();
+        post_inbox(&home, "repair", Some(true)).unwrap();
+        post_inbox(&home, "exec", None).unwrap();
+        std::fs::write(home.inbox_dir().join("x.json"), "{\"cmd\":\"stop\",\"extra\":1}").unwrap();
+        let got = read_inbox(&home);
+        assert_eq!(got.len(), 2, "{got:?}");
+        assert!(got.iter().any(|c| matches!(c, Control::SyncNow)));
+        assert!(got.iter().any(|c| matches!(c, Control::Repair { dry_run: true })));
+        assert!(std::fs::read_dir(home.inbox_dir()).unwrap().next().is_none(), "every file is consumed");
+        std::fs::remove_dir_all(&home.app_home).unwrap();
+    }
+
+    #[test]
+    fn the_lock_admits_one_daemon_per_home() {
+        let home = Home::resolve(Some(&std::env::temp_dir().join(format!("rea-conn-lock-{}", paths::random_hex(4)))));
+        home.ensure().unwrap();
+        assert!(Lock::holder(&home).is_none());
+        let l = Lock::acquire(&home).unwrap().unwrap();
+        assert!(Lock::acquire(&home).unwrap().is_none());
+        assert_eq!(Lock::holder(&home), Some(std::process::id()));
+        drop(l);
+        assert!(Lock::holder(&home).is_none());
+        std::fs::remove_dir_all(&home.app_home).unwrap();
+    }
+}

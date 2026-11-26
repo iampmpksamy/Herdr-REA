@@ -1,0 +1,44 @@
+//! # herdr-rea-connector
+//!
+//! Links one desktop's local herdr-core to the Herdr REA Hub (contract component
+//! "herdr-rea-connector", docs/DESKTOP-CONNECTOR.md). It dials out only, never listens, executes
+//! only the allow-listed ops of rea-connector.v1 under a local default-deny policy, and builds
+//! every core call itself. Wire types, limits, edits, leases and signed strings come from the
+//! shared `rea-protocol` crate.
+//!
+//! - [`cli`]: the commands (every one with `--json`, within 15 s);
+//! - [`daemon`]: lock, detach, signals, pairing wait, sessions with backoff, the core supervisor;
+//! - [`link`]: one authenticated session (mutual auth, hello, snapshot, events, ops, kill switch,
+//!   rotation, graceful shutdown);
+//! - [`ops`], [`workspace`], [`snapshot`], [`events`]: what a session does;
+//! - [`core_link`]: the local core and the gate on every core call;
+//! - [`pairing`], [`http`], [`tls`]: the REST calls over verified TLS;
+//! - [`keystore`], [`state`], [`policy`], [`status`], [`audit`], [`log`], [`paths`],
+//!   [`autostart`], [`agents`]: local state.
+
+#![deny(unsafe_code)]
+
+pub mod log;
+
+pub mod agents;
+pub mod audit;
+pub mod autostart;
+pub mod cli;
+pub mod core_link;
+pub mod daemon;
+pub mod events;
+pub mod http;
+pub mod keystore;
+pub mod link;
+pub mod ops;
+pub mod pairing;
+pub mod paths;
+pub mod policy;
+pub mod snapshot;
+pub mod state;
+pub mod status;
+pub mod tls;
+pub mod workspace;
+
+/// This connector's version (the app ships it beside the desktop of the same version).
+pub const VERSION: &str = env!("CARGO_PKG_VERSION");
