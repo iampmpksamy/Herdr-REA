@@ -1,0 +1,156 @@
+{
+  "schema": "rea-m08-s9-tests.v1",
+  "slice": "S9",
+  "label": "newly executed",
+  "command": "HEAVY_WAIT_LOCK=14400 scripts/heavy.sh 5400 scripts/m08-sandbox.sh exec s9 t <scratchpad>/s9-test.sh  (inside: source .tools/env.sh scripts/rea-env.sh; cargo test --locked --release --target x86_64-unknown-linux-gnu --no-fail-fast)",
+  "sandbox": {
+    "HC_SESSION": "rea-m08-s9-t",
+    "HERDR_APP_HOME": "<repo>/.tools/m08/s9/s9/t/home",
+    "XDG_RUNTIME_DIR": "<repo>/.tools/m08/s9/s9/t"
+  },
+  "log": "<repo>/.tools/m08/s9/linux-rust-tests.log (not committed; earlier run: linux-rust-tests-run2.log)",
+  "started": "2026-11-26T10:39:21+05:30",
+  "finished": "2026-11-26T10:39:42+05:30",
+  "binaries": [
+    {
+      "target": "unittests src/main.rs",
+      "result": "FAILED",
+      "passed": 580,
+      "failed": 6,
+      "ignored": 2
+    },
+    {
+      "target": "tests/colrv1.rs",
+      "result": "ok",
+      "passed": 26,
+      "failed": 0,
+      "ignored": 0
+    },
+    {
+      "target": "tests/commands.rs",
+      "result": "ok",
+      "passed": 1,
+      "failed": 0,
+      "ignored": 1
+    },
+    {
+      "target": "tests/notices.rs",
+      "result": "ok",
+      "passed": 2,
+      "failed": 0,
+      "ignored": 0
+    },
+    {
+      "target": "tests/shot_pixels.rs"
+    },
+    {
+      "target": "tests/skill.rs",
+      "result": "ok",
+      "passed": 1,
+      "failed": 0,
+      "ignored": 0
+    }
+  ],
+  "totals": {
+    "passed": 610,
+    "failed": 6,
+    "ignored": 3
+  },
+  "failed": [
+    "commands::tests::the_guide_names_every_command",
+    "terminal::tests::each_terminal_keeps_its_find_bar_inside_its_own_pane",
+    "terminal::tests::find_bar_chevrons_step_older_up_and_newer_down",
+    "terminal::tests::shipped_find_binding_opens_search_but_ctrl_f_reaches_the_program",
+    "window::tests::fitted_popups_use_their_rendered_size_at_the_window_edge",
+    "window::tests::popup_at_right_edge_snaps_inside"
+  ],
+  "known_upstream_headless_failures": [
+    "terminal::tests::each_terminal_keeps_its_find_bar_inside_its_own_pane",
+    "terminal::tests::find_bar_chevrons_step_older_up_and_newer_down",
+    "terminal::tests::shipped_find_binding_opens_search_but_ctrl_f_reaches_the_program",
+    "window::tests::fitted_popups_use_their_rendered_size_at_the_window_edge",
+    "window::tests::popup_at_right_edge_snaps_inside"
+  ],
+  "new_failures": [
+    "commands::tests::the_guide_names_every_command"
+  ],
+  "s9_tests": {
+    "hc::tests::standalone_attach_requests_are_byte_identical_to_0_6_0": "ok",
+    "hc::tests::lease_attaches_add_only_the_keys_they_need": "ok",
+    "hc::tests::doc_events_are_told_apart_by_name": "ok",
+    "hc::tests::the_event_stream_keeps_the_terminals_as_the_core_has_them": "ok",
+    "hc::tests::document_and_missed_events_survive_arbitrary_frame_boundaries": "ok",
+    "control_lease::tests::every_fixture_reads_as_its_holders": "ok",
+    "control_lease::tests::modes_follow_the_fixtures_on_each_machine": "ok",
+    "control_lease::tests::standalone_never_applies_the_lease": "ok",
+    "control_lease::tests::connected_mode_needs_a_pairing_and_remote_access_on": "ok",
+    "control_lease::tests::unreadable_documents_and_failed_reads": "ok",
+    "control_lease::tests::taking_removes_only_that_entry_with_cas": "ok",
+    "control_lease::tests::slots_are_machine_names": "ok",
+    "terminal::tests::watching_drops_input_and_never_replays_it": "ok",
+    "terminal::tests::a_new_view_attaches_in_the_lease_mode": "ok",
+    "mirror::tests::every_protocol_fixture_decodes_and_keeps_unknown_fields": "ok",
+    "rea::tests::the_connector_folder_follows_the_bundled_core_on_path": "ok",
+    "commands::tests::the_guide_names_every_command": "FAILED",
+    "commands::tests::unknown_arguments_are_rejected_for_every_command": "ok",
+    "commands::tests::names_are_unique_and_shorthand_fills_the_first_argument": "ok"
+  },
+  "new_failure_explained": {
+    "test": "commands::tests::the_guide_names_every_command",
+    "message": "defaults/AGENTS.md (## Commands) doesn't name: [\"terminal.take_control\"]",
+    "cause": "R7 registers terminal.take_control; the test requires every command to be named in defaults/AGENTS.md, which this slice may not edit",
+    "fix": "apply the one-hunk patch <scratchpad>/m08/s9/agents-md-take-control.patch to defaults/AGENTS.md (adds `terminal.take_control {terminal?}` to the Terminals list)",
+    "verified": "every command name in src/commands.rs appears as `<name> in the patched AGENTS.md (python check of the test's own rule); the current defaults/AGENTS.md lacks only terminal.take_control"
+  },
+  "baseline_for_comparison": {
+    "source": "docs/evidence/m06/linux-rust-tests.log (M06, same command)",
+    "main_binary": {
+      "passed": 567,
+      "failed": 5,
+      "ignored": 2
+    }
+  },
+  "build": {
+    "note": "the unit-test binary run here was compiled by the run of 2026-11-26T10:32:58+05:30..10:36:09 (same command; cargo reported it fresh at 10:39, i.e. no source changed after that compile started)",
+    "release_compile_of_herdr_app": "2m 51s at -j2"
+  },
+  "runs": [
+    {
+      "started": "2026-11-26T10:14:54+05:30",
+      "finished": "2026-11-26T10:16:12+05:30",
+      "result": "compile error in a new test (missing `use gpui::AppContext as _`); no tests ran"
+    },
+    {
+      "started": "2026-11-26T10:18:35+05:30",
+      "finished": "2026-11-26T10:21:52+05:30",
+      "main_binary": {
+        "passed": 580,
+        "failed": 6,
+        "ignored": 2
+      },
+      "failed_beyond_the_5_known": [
+        "commands::tests::the_guide_names_every_command"
+      ]
+    },
+    {
+      "started": "2026-11-26T10:32:58+05:30",
+      "finished": "2026-11-26T10:36:09+05:30",
+      "main_binary": {
+        "passed": 580,
+        "failed": 6,
+        "ignored": 2
+      },
+      "note": "after the clippy fixes and the late-lease-answer fix"
+    },
+    {
+      "started": "2026-11-26T10:39:21+05:30",
+      "finished": "2026-11-26T10:39:42+05:30",
+      "main_binary": {
+        "passed": 580,
+        "failed": 6,
+        "ignored": 2
+      },
+      "note": "final, reported above"
+    }
+  ]
+}

@@ -48,9 +48,16 @@ pub struct EventLines {
 /// What a push changed.
 #[derive(Default)]
 pub struct Pushed {
-    /// A layout document changed, or events were missed: read them again.
+    /// A layout document (`herdr-app`) changed, or events were missed: read them again.
     pub docs: bool,
     pub terminals: bool,
+    /// HERDR REA M08 (R3): a controller lease document (`rea.control`) changed, or events were
+    /// missed: read it again on `control_slots`, or on every slot when `control_all`.
+    pub control: bool,
+    /// Where `rea.control` changed: `""` is this core, any other key the machine's name.
+    pub control_slots: HashSet<String>,
+    /// Events were missed: every slot's `rea.control` may have changed.
+    pub control_all: bool,
 }
 
 impl EventLines {
@@ -130,11 +137,24 @@ impl EventLines {
                     self.resynced = true;
                     pushed.docs = true;
                     pushed.terminals = true;
+                    pushed.control = true;
+                    pushed.control_all = true;
                 }
                 Some("event") if p["seq"].as_u64().is_none_or(|s| s > self.seq) => {
                     self.seq = p["seq"].as_u64().unwrap_or(self.seq);
                     if p["type"] == "doc" {
-                        pushed.docs = true;
+                        // HERDR REA M08 (R3): only the layout document is the layout. A lease
+                        // write must not re-read every machine's herdr-app; other documents
+                        // are not the app's. An event without a name (no core seen so far
+                        // sends one) is read as the layout, as before.
+                        match p["data"]["name"].as_str() {
+                            Some("herdr-app") | None => pushed.docs = true,
+                            Some(crate::control_lease::DOC) => {
+                                pushed.control = true;
+                                pushed.control_slots.insert(p["machine"].as_str().unwrap_or_default().to_owned());
+                            }
+                            Some(_) => {}
+                        }
                     } else {
                         pushed.terminals |= self.apply(p);
                     }
@@ -279,6 +299,37 @@ pub struct Attached {
     pub channel: u32,
     pub stream: async_channel::Receiver<Stream>,
     pub terminal: Value,
+}
+
+/// HERDR REA M08 (R3): how a viewer attaches. The default is the 0.6.0 attach; `observe` and
+/// `resumed` go into the request only when true, so a standalone desktop's request stays
+/// byte-identical.
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+pub struct AttachOpts {
+    /// Watch only: the core drops this viewer's typing and never applies its size or focus.
+    pub observe: bool,
+    /// Back in place (a lease mode switch): the size applies once active again.
+    pub resumed: bool,
+    /// Scrollback lines to show first: 2000, or 0 for an in-place switch.
+    pub history: u32,
+}
+
+impl Default for AttachOpts {
+    fn default() -> Self {
+        AttachOpts { observe: false, resumed: false, history: 2000 }
+    }
+}
+
+/// The `terminal.attach` parameters.
+fn attach_params(terminal: &str, cols: u16, rows: u16, display: Value, opts: AttachOpts) -> Value {
+    let mut params = json!({"terminal": terminal, "cols": cols, "rows": rows, "history": opts.history, "display": display});
+    if opts.observe {
+        params["observe"] = json!(true);
+    }
+    if opts.resumed {
+        params["resumed"] = json!(true);
+    }
+    params
 }
 
 fn encode(channel: u32, kind: u8, payload: &[u8]) -> Vec<u8> {
@@ -491,11 +542,8 @@ impl Core {
         Ok((channel, rx, result))
     }
 
-    pub fn attach(&self, terminal: &str, cols: u16, rows: u16, display: Value) -> Result<Attached> {
-        let result = self.call(
-            "terminal.attach",
-            json!({"terminal": terminal, "cols": cols, "rows": rows, "history": 2000, "display": display}),
-        )?;
+    pub fn attach(&self, terminal: &str, cols: u16, rows: u16, display: Value, opts: AttachOpts) -> Result<Attached> {
+        let result = self.call("terminal.attach", attach_params(terminal, cols, rows, display, opts))?;
         let channel = result["channel"].as_u64().ok_or_else(|| anyhow!("attach returned no channel"))? as u32;
         let (tx, rx) = async_channel::unbounded();
         let mut r = self.routes.lock().unwrap();
@@ -565,19 +613,33 @@ impl Drop for Core {
 /// fails at once, and it never reports the loss (so nothing reconnects).
 #[cfg(test)]
 pub fn offline() -> Arc<Core> {
-    let (writer, frames) = mpsc::channel();
+    let (core, frames) = recording();
     std::mem::forget(frames);
+    core
+}
+
+/// `offline()`, plus every frame the app sends it (channel, kind, payload are `frame_parts`).
+#[cfg(test)]
+pub fn recording() -> (Arc<Core>, mpsc::Receiver<Vec<u8>>) {
+    let (writer, frames) = mpsc::channel();
     let (lost_tx, lost) = async_channel::bounded(1);
     std::mem::forget(lost_tx);
     let child = std::process::Command::new(std::env::current_exe().unwrap()).arg("--help").stdout(Stdio::null()).stderr(Stdio::null()).spawn().unwrap();
-    Arc::new(Core {
+    let core = Arc::new(Core {
         hello: Value::Null,
         writer,
         routes: Arc::new(Mutex::new(Routes { closed: true, ..Default::default() })),
         next_id: AtomicU64::new(1),
         child: Mutex::new(child),
         lost,
-    })
+    });
+    (core, frames)
+}
+
+/// A recorded frame: (channel, kind, payload).
+#[cfg(test)]
+pub fn frame_parts(frame: &[u8]) -> (u32, u8, Vec<u8>) {
+    (u32::from_le_bytes(frame[0..4].try_into().unwrap()), frame[4], frame[HEADER..].to_vec())
 }
 
 #[cfg(test)]
@@ -758,6 +820,95 @@ mod tests {
         ]);
     }
 
+    /// HERDR REA M08 (R3): a core double that answers one call with `reply` and hands back the
+    /// request frame's payload exactly as written.
+    fn answer_one(reply: Value) -> (Core, std::thread::JoinHandle<Vec<u8>>) {
+        let (writer, frames) = mpsc::channel::<Vec<u8>>();
+        let (_lost_tx, lost) = async_channel::bounded(1);
+        std::mem::forget(_lost_tx);
+        let child = std::process::Command::new(std::env::current_exe().unwrap()).arg("--help").stdout(Stdio::null()).stderr(Stdio::null()).spawn().unwrap();
+        let core = Core { hello: Value::Null, writer, routes: Arc::new(Mutex::new(Routes::default())), next_id: AtomicU64::new(1), child: Mutex::new(child), lost };
+        let routes = core.routes.clone();
+        let peer = std::thread::spawn(move || {
+            let frame = frames.recv().unwrap();
+            let request: Value = serde_json::from_slice(&frame[HEADER..]).unwrap();
+            let id = request["id"].as_u64().unwrap();
+            let tx = loop {
+                if let Some(tx) = routes.lock().unwrap().replies.remove(&id) { break tx; }
+                std::thread::sleep(Duration::from_millis(1));
+            };
+            tx.send(Ok(reply)).unwrap();
+            frame[HEADER..].to_vec()
+        });
+        (core, peer)
+    }
+
+    #[test]
+    fn standalone_attach_requests_are_byte_identical_to_0_6_0() {
+        let display = json!({"fg": "#25272c", "bg": "#ffffff", "cursor": "#25272c", "cell": [9, 18]});
+        // src/hc.rs of 0.6.0, verbatim: the request every standalone attach still sends.
+        let v060 = json!({"terminal": "t7", "cols": 100, "rows": 30, "history": 2000, "display": display});
+        assert_eq!(attach_params("t7", 100, 30, display.clone(), AttachOpts::default()).to_string(), v060.to_string());
+        let (core, peer) = answer_one(json!({"channel": 5, "terminal": {"address": "t7"}}));
+        let attached = core.attach("t7", 100, 30, display.clone(), AttachOpts::default()).unwrap();
+        assert_eq!(attached.channel, 5);
+        let wire = peer.join().unwrap();
+        let expected = json!({"jsonrpc": "2.0", "id": 1, "method": "terminal.attach", "params": v060}).to_string();
+        assert_eq!(String::from_utf8(wire).unwrap(), expected, "the bytes on the wire are 0.6.0's");
+        for key in ["observe", "resumed", "resize_notifications", "mode"] {
+            assert!(!expected.contains(key), "{key}");
+        }
+    }
+
+    #[test]
+    fn lease_attaches_add_only_the_keys_they_need() {
+        let watch = attach_params("t7", 80, 24, json!({}), AttachOpts { observe: true, ..Default::default() });
+        assert_eq!(watch, json!({"terminal": "t7", "cols": 80, "rows": 24, "history": 2000, "display": {}, "observe": true}));
+        let in_place = AttachOpts { observe: true, resumed: true, history: 0 };
+        assert_eq!(attach_params("mac/t7", 80, 24, json!({}), in_place), json!({"terminal": "mac/t7", "cols": 80, "rows": 24, "history": 0, "display": {}, "observe": true, "resumed": true}));
+        let promoted = AttachOpts { observe: false, resumed: true, history: 0 };
+        assert_eq!(attach_params("t7", 80, 24, json!({}), promoted), json!({"terminal": "t7", "cols": 80, "rows": 24, "history": 0, "display": {}, "resumed": true}));
+        let (core, peer) = answer_one(json!({"channel": 9, "terminal": {"address": "t7"}}));
+        core.attach("t7", 80, 24, json!({}), in_place).unwrap();
+        let wire: Value = serde_json::from_slice(&peer.join().unwrap()).unwrap();
+        assert_eq!((wire["params"]["observe"].clone(), wire["params"]["resumed"].clone(), wire["params"]["history"].clone()), (json!(true), json!(true), json!(0)));
+    }
+
+    #[test]
+    fn doc_events_are_told_apart_by_name() {
+        // As the 0.1.22 core sends them (docs/evidence/m08/spike.json, checks a and a-remote).
+        let doc = |seq: u64, name: Option<&str>, machine: Option<&str>| {
+            let mut p = json!({"seq": seq, "type": "doc"});
+            if let Some(name) = name { p["data"] = json!({"name": name, "version": seq}); }
+            if let Some(machine) = machine { p["machine"] = json!(machine); }
+            format!("{}\n", json!({"method": "event", "params": p}))
+        };
+        let slots = |p: &Pushed| { let mut s: Vec<String> = p.control_slots.iter().cloned().collect(); s.sort(); s };
+        let mut lines = EventLines::new(&json!({"seq": 0, "terminals": []}));
+        let got = lines.push(doc(1, Some("herdr-app"), None).as_bytes());
+        assert!(got.docs && !got.control && !got.terminals && !got.control_all);
+        let got = lines.push(doc(2, Some("herdr-app"), Some("mac")).as_bytes());
+        assert!(got.docs && !got.control, "a machine's layout: read again, as before");
+        let got = lines.push(doc(3, Some("rea.control"), None).as_bytes());
+        assert!(!got.docs && got.control && !got.control_all, "a lease write never re-reads the layout");
+        assert_eq!(slots(&got), [""]);
+        let got = lines.push(format!("{}{}{}", doc(4, Some("rea.control"), Some("mac")), doc(5, Some("rea.control"), None), doc(6, Some("rea.control"), Some("mac"))).as_bytes());
+        assert!(!got.docs && got.control);
+        assert_eq!(slots(&got), ["", "mac"]);
+        for (i, other) in ["other.doc", "rea.controls", "herdr-app2", ""].into_iter().enumerate() {
+            let got = lines.push(doc(7 + i as u64, Some(other), None).as_bytes());
+            assert!(!got.docs && !got.control && !got.terminals && got.control_slots.is_empty(), "{other:?} is not the app's");
+        }
+        let got = lines.push(doc(20, Some("rea.control"), None).as_bytes());
+        assert!(!lines.push(doc(20, Some("rea.control"), None).as_bytes()).control, "not newer than the last event");
+        assert!(got.control);
+        let got = lines.push(doc(21, None, None).as_bytes());
+        assert!(got.docs && !got.control, "no name: the layout, as before");
+        let missed = format!("{}\n", json!({"method": "missed", "params": {"seq": 30, "terminals": []}}));
+        let got = lines.push(missed.as_bytes());
+        assert!(got.docs && got.terminals && got.control && got.control_all, "missed: every document on every slot");
+    }
+
     #[test]
     #[ignore = "requires an isolated HC_SESSION=test-* and a running hc on PATH"]
     fn two_app_viewers_answer_queries_without_idle_size_theft() {
@@ -773,8 +924,8 @@ mod tests {
         );
         let result = core.call("terminal.run", json!({"argv": ["sh", "-c", program]})).unwrap();
         let t = result["address"].as_str().unwrap();
-        let idle = core.attach(t, 80, 24, json!({})).unwrap();
-        let leader = core.attach(t, 100, 30, json!({})).unwrap();
+        let idle = core.attach(t, 80, 24, json!({}), AttachOpts::default()).unwrap();
+        let leader = core.attach(t, 100, 30, json!({}), AttachOpts::default()).unwrap();
         let capable = core.routes.lock().unwrap().automatic_input.contains(&idle.channel);
         let mut idle_vt = crate::vt::Vt::new(80, 24);
         let mut leader_vt = crate::vt::Vt::new(100, 30);

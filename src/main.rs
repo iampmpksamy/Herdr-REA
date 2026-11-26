@@ -5,6 +5,7 @@ mod badge;
 mod bench;
 mod commands;
 mod control;
+mod control_lease;
 mod core_bin;
 mod files;
 mod hc;
@@ -185,6 +186,8 @@ fn main() {
             }
         }
     };
+    // HERDR REA M08 (R2): paired with remote access on: the connector starts with the app.
+    rea::start_connector();
     #[cfg(target_os = "macos")]
     core_bin::install_cli_link();
     if let Ok(core) = &core {

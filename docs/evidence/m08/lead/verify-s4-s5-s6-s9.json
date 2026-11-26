@@ -1,0 +1,154 @@
+{
+ "label": "newly executed",
+ "by": "lead verification on the combined S4+S5+S6+S9 tree, one heavy.sh job, sandbox root <repo>/.tools/m08/lv",
+ "steps": [
+  {
+   "step": "crate-test",
+   "start": "2026-11-26T15:15:26+05:30",
+   "rc": 0,
+   "end": "2026-11-26T15:15:28+05:30",
+   "passed": 138,
+   "failed": 0,
+   "ignored": 1
+  },
+  {
+   "step": "crate-clippy",
+   "start": "2026-11-26T15:15:28+05:30",
+   "rc": 0,
+   "end": "2026-11-26T15:15:32+05:30"
+  },
+  {
+   "step": "gw-clippy",
+   "start": "2026-11-26T15:15:32+05:30",
+   "rc": 0,
+   "end": "2026-11-26T15:15:32+05:30"
+  },
+  {
+   "step": "gw-test",
+   "start": "2026-11-26T15:15:32+05:30",
+   "rc": 0,
+   "end": "2026-11-26T15:15:41+05:30",
+   "passed": 107,
+   "failed": 0,
+   "ignored": 0
+  },
+  {
+   "step": "gw-build",
+   "start": "2026-11-26T15:15:41+05:30",
+   "rc": 0,
+   "end": "2026-11-26T15:15:42+05:30"
+  },
+  {
+   "step": "conn-clippy",
+   "start": "2026-11-26T15:15:42+05:30",
+   "rc": 0,
+   "end": "2026-11-26T15:15:45+05:30"
+  },
+  {
+   "step": "conn-test",
+   "start": "2026-11-26T15:15:45+05:30",
+   "rc": 0,
+   "end": "2026-11-26T15:16:28+05:30",
+   "passed": 62,
+   "failed": 0,
+   "ignored": 4
+  },
+  {
+   "step": "conn-sandbox-core",
+   "start": "2026-11-26T15:16:28+05:30",
+   "rc": 0,
+   "end": "2026-11-26T15:16:28+05:30",
+   "passed": 1,
+   "failed": 0,
+   "ignored": 0
+  },
+  {
+   "step": "conn-keystore",
+   "start": "2026-11-26T15:16:29+05:30",
+   "rc": 0,
+   "end": "2026-11-26T15:16:32+05:30",
+   "passed": 2,
+   "failed": 0,
+   "ignored": 0
+  },
+  {
+   "step": "conn-tls",
+   "start": "2026-11-26T15:16:32+05:30",
+   "rc": 0,
+   "end": "2026-11-26T15:16:32+05:30",
+   "passed": 1,
+   "failed": 0,
+   "ignored": 0
+  },
+  {
+   "step": "conn-gw-pairing",
+   "start": "2026-11-26T15:16:32+05:30",
+   "rc": 0,
+   "end": "2026-11-26T15:16:38+05:30",
+   "passed": 17,
+   "failed": 0,
+   "ignored": 0
+  },
+  {
+   "step": "sync-e2e",
+   "start": "2026-11-26T15:16:38+05:30",
+   "rc": 1,
+   "end": "2026-11-26T15:17:40+05:30",
+   "passed": 46,
+   "failed": 1,
+   "ignored": 0
+  },
+  {
+   "step": "m07-e2e",
+   "start": "2026-11-26T15:17:41+05:30",
+   "rc": 0,
+   "end": "2026-11-26T15:18:46+05:30",
+   "passed": 52,
+   "failed": 0,
+   "ignored": 0
+  },
+  {
+   "step": "pairing-e2e",
+   "start": "2026-11-26T15:18:46+05:30",
+   "rc": 0,
+   "end": "2026-11-26T15:19:18+05:30",
+   "passed": 72,
+   "failed": 0,
+   "ignored": 0
+  },
+  {
+   "step": "migrate",
+   "start": "2026-11-26T15:19:18+05:30",
+   "rc": 0,
+   "end": "2026-11-26T15:19:27+05:30",
+   "passed": 14,
+   "failed": 0,
+   "ignored": 0
+  },
+  {
+   "step": "desktop-test",
+   "start": "2026-11-26T15:19:27+05:30",
+   "rc": 101,
+   "end": "2026-11-26T15:22:23+05:30",
+   "passed": 617,
+   "failed": 5,
+   "ignored": 3
+  },
+  {
+   "step": "sync-e2e (re-run after making the socket-cap check order-independent)",
+   "rc": 0,
+   "passed": 47,
+   "failed": 0
+  }
+ ],
+ "desktop_failures": [
+  "terminal::tests::each_terminal_keeps_its_find_bar_inside_its_own_pane",
+  "terminal::tests::find_bar_chevrons_step_older_up_and_newer_down",
+  "terminal::tests::shipped_find_binding_opens_search_but_ctrl_f_reaches_the_program",
+  "window::tests::fitted_popups_use_their_rendered_size_at_the_window_edge",
+  "window::tests::popup_at_right_edge_snaps_inside"
+ ],
+ "desktop_failures_note": "exactly the 5 headless GPUI tests allow-listed in scripts/test-linux.sh and ci-windows",
+ "sync_e2e_first_run_note": "first run 46/47: the 9-socket cap check assumed the 9th created socket is the refused one; upgrades race, the Hub refused another one (8 stayed open, exactly one 4429). Test fixed to check exactly-one-of-nine.",
+ "host_snapshot_unchanged": true
+}

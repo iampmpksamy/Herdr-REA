@@ -1,0 +1,14 @@
+{
+  "schema": "rea-m08-s9-clippy.v1",
+  "slice": "S9",
+  "label": "newly executed",
+  "toolchain": "1.95.0 (clippy-driver of that toolchain)",
+  "method": "RUSTC_WORKSPACE_WRAPPER=<scratchpad>/clippy-wrap.sh cargo test --locked --release --target x86_64-unknown-linux-gnu --no-run, under heavy.sh inside sandbox device s9/t. The wrapper runs clippy-driver only for --crate-name herdr_app and plain rustc for every other workspace member, so the 626 already-built dependencies are reused (a plain `cargo clippy` would have type-checked all of them again).",
+  "runs": [
+    {"started": "2026-11-26T10:27:09+05:30", "finished": "2026-11-26T10:30:42+05:30", "linted": "bin herdr-app test target (all desktop code plus unit tests)", "warnings_in_desktop_crate": 38, "at_lines_this_slice_changed": 4, "those_4": "clippy::type_complexity in src/control_lease.rs (finish_read/read signatures, two test Vec<Box<dyn FnMut>>), fixed with type aliases Holders, Read and Racer", "other_34": "pre-existing code, not touched"},
+    {"started": "2026-11-26T10:38:04+05:30", "finished": "2026-11-26T10:39:21+05:30", "linted": "bin herdr-app (non-test code; the unit-test target was already fresh and was not re-linted)", "warnings_in_desktop_crate": 25, "at_lines_this_slice_changed": 0}
+  ],
+  "exit_code": 101,
+  "exit_reason": "an artifact of the wrapper method, not of the code: integration test tests/skill.rs fails to compile with `environment variable CARGO_BIN_EXE_herdr-app not defined at compile time` under RUSTC_WORKSPACE_WRAPPER; the same target compiles and passes in the normal test run",
+  "not_covered": "test-only code added after the first run (Racer alias, forget/late-answer assertions) was not re-linted"
+}

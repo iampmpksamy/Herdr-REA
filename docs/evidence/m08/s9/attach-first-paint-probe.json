@@ -1,0 +1,22 @@
+{
+  "schema": "rea-m08-s9-probe.v1",
+  "slice": "S9",
+  "label": "newly executed",
+  "purpose": "What terminal.attach sends first with history 0 (the in-place lease switch), to decide whether the desktop keeps its screen and scrollback across a mode switch",
+  "started": "2026-11-26T10:00:10+05:30",
+  "finished": "2026-11-26T10:04:30+05:30",
+  "sandbox": {"run": "s9", "device": "a", "HC_SESSION": "rea-m08-s9-a", "root": "<repo>/.tools/m08/s9", "core": "<repo>/.tools/vendor-core-linux/0.1.22/herdr-core"},
+  "commands": [
+    "M08_SANDBOX_ROOT=<repo>/.tools/m08/s9 scripts/m08-sandbox.sh core-start s9 a",
+    "scripts/m08-sandbox.sh exec s9 a python3 -I <scratchpad>/firstpaint.py  (hc connect, framed; terminal.run of a 40x10 program printing line1..line40 and READY; three attaches)",
+    "scripts/m08-sandbox.sh core-stop s9 a"
+  ],
+  "results": {
+    "history_0": {"first_paint_bytes": 283, "starts_with": "CAN, ESC[!p (DECSTR), mode resets, ESC[?1049l, ESC[H ESC[2J", "history_lines": 0, "screen_lines": "line33..line40, READY"},
+    "history_3": {"first_paint_bytes": 328, "history_lines": 3, "note": "line30..line32 painted and scrolled off, then the same ESC[H ESC[2J screen repaint"},
+    "observe_resumed_history_0_after_both_viewers_detached": {"first_paint_bytes_at_least": 682, "note": "the PTY had returned to the headless 200x120 size (spike obs-1), so the observer got a 200-column paint"},
+    "attach_result_keys": ["automatic_input", "channel", "resize_notifications", "terminal"]
+  },
+  "decision": "A history-0 first paint is a soft reset plus a full screen repaint with no scrollback. The desktop's in-place switch (set_control) therefore keeps its local screen and scrollback (no Vt::new) and lets the repaint replace the screen; every other attach (first attach, core reconnect, size mismatch) still resets the screen and asks for history 2000, as 0.6.0 does.",
+  "attempts": "The first two probe runs read no frames because of a buffered-pipe bug in the probe script itself (fixed with an unbuffered pipe); only the third run's results are reported."
+}

@@ -175,6 +175,14 @@ End a terminal and its sub-agents. Spare branches whose first sub-agent has a pa
 |---|---|
 | `terminal` | yes |
 
+## `terminal.take_control`
+
+Type here again: take a terminal (default: the focused one) back from the device that controls it remotely, which then only watches. Applies when this computer is paired with remote access on; otherwise this computer always controls its terminals and the reply says "control": "free". When paired, the reply is {"pending": true} at once and the take finishes in the background (a failure shows only as a notice): poll `herdr-app ls` until the terminal's "control" is "mine" ("switching" meanwhile, "theirs" while another device controls it, "unknown" while its lease cannot be read).
+
+| Argument | Required |
+|---|---|
+| `terminal` | no |
+
 ## `space.select`
 
 Show a space (by position or id).

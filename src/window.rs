@@ -16,7 +16,8 @@ use crate::model::{self, Tab, Model};
 use crate::mods::{self, Found, Instance, Request};
 use crate::settings;
 use crate::layout_sync;
-use crate::terminal::{TerminalEvent, TerminalView, scroll_target};
+use crate::control_lease::{Leases, Mode};
+use crate::terminal::{Control, TerminalEvent, TerminalView, scroll_target};
 use gpui::prelude::FluentBuilder as _;
 use gpui::*;
 use gpui_shell::action::ShellAction;
@@ -279,6 +280,16 @@ fn clone_layout(name: &str, to: &str) -> std::io::Result<()> {
     result
 }
 
+/// HERDR REA M08 (R6): a lease mode as a view applies it: where the lease does not apply
+/// (Free), this desktop types as in 0.6.0; a lease that cannot be read is watched (fail closed).
+fn control_of(mode: Mode) -> Control {
+    match mode {
+        Mode::Theirs { label } => Control::Theirs { label },
+        Mode::Unknown => Control::Checking,
+        Mode::Mine | Mode::Free => Control::Mine,
+    }
+}
+
 struct Term {
     view: Entity<TerminalView>,
     address: String,
@@ -470,6 +481,8 @@ pub struct AppWindow {
     pending_terminals: std::collections::BTreeMap<String, PendingTerminalChange>,
     /// Each machine owns a document; the empty key is this core.
     documents: std::collections::BTreeMap<String, crate::mirror_sync::Slot>,
+    /// HERDR REA M08 (R6): each machine's controller lease, in connected mode only.
+    leases: Leases,
     initial_view: Option<crate::mirror::View>,
     pointer: Point<Pixels>,
     /// Where a press on a `window_drag` node started, until it moves the window.
@@ -591,6 +604,7 @@ impl AppWindow {
                 local.connection(true, None, None);
                 [(String::new(), local)].into()
             },
+            leases: Leases::new(crate::control_lease::connected_mode()),
             initial_view: std::fs::read_to_string(file("view.json")).ok().and_then(|s| serde_json::from_str(&s).ok()),
             pointer: Point::default(),
             drag_from: None,
@@ -753,19 +767,24 @@ impl AppWindow {
                         this.documents.entry(String::new()).or_default().connection(true, None, None);
                         this.documents_updated(None, vec![result], window, cx);
                         this.sync(window, cx);
+                        // A new subscription may have missed lease writes: read them all again.
+                        this.leases_changed(None, true, HashSet::new(), window, cx);
                     }).is_err() { break; }
                 }
                 let ask_machines = tick.is_multiple_of(5);
+                // HERDR REA M08 (R4): connected mode is read again every 5 s.
+                let check_connected = tick.is_multiple_of(10);
                 tick += 1;
                 let relisting = std::mem::take(&mut relist);
-                let (sub, machines, refresh, listed, lines, machine_names) = cx.background_executor().spawn(async move {
+                let (sub, machines, refresh, listed, lines, machine_names, (connected, lease_all, lease_slots)) = cx.background_executor().spawn(async move {
                     // The local stream forwards remote doc events too.
                     let mut sub = subscription;
                     let (mut refresh, mut terminals) = (false, relisting);
+                    let (mut lease_all, mut lease_slots) = (false, HashSet::new());
                     if sub.is_none() && let Ok((channel, events, snapshot)) = core.subscribe() {
                         event_lines = crate::hc::EventLines::new(&snapshot);
                         sub = Some((channel, events));
-                        (refresh, terminals) = (true, true);
+                        (refresh, terminals, lease_all) = (true, true, true);
                     }
                     let mut closed = false;
                     if let Some((channel, events)) = &sub {
@@ -774,17 +793,20 @@ impl AppWindow {
                                 let pushed = event_lines.push(&bytes);
                                 refresh |= pushed.docs;
                                 terminals |= pushed.terminals;
+                                lease_all |= pushed.control_all;
+                                lease_slots.extend(pushed.control_slots);
                                 core.credit(*channel, bytes.len());
-                            } else { (refresh, closed) = (true, true); }
+                            } else { (refresh, closed, lease_all) = (true, true, true); }
                         }
                     }
+                    let connected = check_connected.then(crate::control_lease::connected_mode);
                     // A stream that ended is subscribed to again, with a fresh snapshot.
                     if closed { sub = None; }
                     let machines = if ask_machines || terminals { core.call("machine.list", json!({})).ok() } else { None };
                     let machines_changed = machines.as_ref().is_some_and(|m| m != &known_machines);
                     if let Some(m) = &machines { known_machines = m.clone(); }
                     let listed = (terminals || machines_changed).then(|| event_lines.live_for(&core.hello, &known_machines));
-                    (sub, machines, refresh, listed, event_lines, known_machines)
+                    (sub, machines, refresh, listed, event_lines, known_machines, (connected, lease_all, lease_slots))
                 }).await;
                 let watching = sub.is_some();
                 subscription = sub;
@@ -810,6 +832,7 @@ impl AppWindow {
                     if changed { this.sync(window, cx); }
                     this.fit_hidden_tabs(window, cx);
                     this.flush_documents(refresh, window, cx);
+                    this.leases_changed(connected, lease_all, lease_slots, window, cx);
                 }).is_err() { break; }
                 cx.background_executor().timer(Duration::from_millis(500)).await;
             }
@@ -915,6 +938,10 @@ impl AppWindow {
         tracing::info!("reconnected to the core");
         self.core_generation += 1;
         self.documents_watching = false;
+        // Views re-attach in the mode they have; the new subscription reads their leases again
+        // (whatever the new core's version), and slots no view shows are forgotten.
+        let open = self.lease_slots();
+        self.leases.reconnected(&open);
         for (machine, slot) in &mut self.documents {
             slot.available = false;
             slot.connected = machine.is_empty();
@@ -1591,6 +1618,7 @@ impl AppWindow {
             }
         }
         let want_terms: HashSet<String> = terms.iter().map(|(id, _)| id.clone()).collect();
+        let mut lease_reads = BTreeSet::new();
         for (id, address) in terms {
             if self.terms.get(&id).is_some_and(|t| t.address == address) {
                 continue;
@@ -1598,7 +1626,18 @@ impl AppWindow {
             let rec = self.live.get(&address);
             let dim = |k: &str, d: u64| rec.and_then(|r| r.get(k)).and_then(Value::as_u64).unwrap_or(d) as u16;
             let size_hint = (dim("cols", 120), dim("rows", 40));
-            let view = cx.new(|cx| TerminalView::attach(self.core.clone(), address.clone(), size_hint, cx));
+            // HERDR REA M08 (R6): in connected mode a view attaches in its lease's mode, and waits
+            // for the first read of its machine's rea.control. Standalone: as 0.6.0.
+            let view = if self.leases.connected() {
+                let slot = crate::control_lease::slot_of(&address).0;
+                if self.leases.needs_read(slot) {
+                    lease_reads.insert(slot.to_owned());
+                }
+                let control = self.leases.known_mode(&address).map(control_of);
+                cx.new(|cx| TerminalView::attach_with(self.core.clone(), address.clone(), size_hint, control, cx))
+            } else {
+                cx.new(|cx| TerminalView::attach(self.core.clone(), address.clone(), size_hint, cx))
+            };
             self.tell_term(&view, &address, cx);
             mods::track_pane_view(id.clone(), &view);
             let (block, addr) = (id.clone(), address.clone());
@@ -1616,6 +1655,7 @@ impl AppWindow {
                     this.open_menu("pane", json!({ "pane": block.trim_end_matches(SWAP), "terminal": addr }), Some(*at), window, cx)
                 }
                 TerminalEvent::Notice { title, body } => this.error_notice(title, body, window, cx),
+                TerminalEvent::TakeControl => this.run("terminal.take_control", json!({ "terminal": addr }), window, cx),
             });
             let focus = view.read(cx).focus_handle().clone();
             if let Some(previous) = self.terms.insert(id, Term { view, address, focus, _sub: sub }) {
@@ -1628,6 +1668,9 @@ impl AppWindow {
                 t.view.read(cx).detach();
                 self.publish_selection(&t.address, window, cx);
             }
+        }
+        if !lease_reads.is_empty() {
+            self.read_leases(lease_reads.into_iter().collect(), window, cx);
         }
 
         // A mod copy lives while its slot is in the layout, hidden or not (an
@@ -2303,6 +2346,104 @@ impl AppWindow {
             v.link_handlers = self.link_handlers.clone();
             v.right_click_to_program = to_program;
         });
+    }
+
+    // ---- HERDR REA M08 (R6): the controller lease (control_lease.rs) ----------------------
+
+    /// The machine slots open views show.
+    fn lease_slots(&self) -> BTreeSet<String> {
+        self.terms.values().map(|t| crate::control_lease::slot_of(&t.address).0.to_owned()).collect()
+    }
+
+    /// What the event drain saw (each tick): connected mode (read every 5 s), and lease
+    /// documents that changed (`all`: events were missed, or the subscription is new). Slots
+    /// with open views are read (all of them on `all`); what is known of the others is
+    /// forgotten; failed reads are tried again when due (backoff).
+    fn leases_changed(&mut self, connected: Option<bool>, mut all: bool, slots: HashSet<String>, window: &mut Window, cx: &mut Context<Self>) {
+        if let Some(on) = connected
+            && self.leases.set_connected(on)
+        {
+            tracing::info!("remote access {}: controller leases {}", if on { "on" } else { "off" }, if on { "apply" } else { "no longer apply" });
+            if !on {
+                return self.apply_leases(cx);
+            }
+            all = true;
+        }
+        if !self.leases.connected() {
+            return;
+        }
+        let open = self.lease_slots();
+        let read = self.leases.changed(all, &slots, &open, Instant::now());
+        self.read_leases(read, window, cx);
+    }
+
+    /// Reads `rea.control` on these machine slots off the UI thread, then applies the modes.
+    fn read_leases(&mut self, slots: Vec<String>, window: &mut Window, cx: &mut Context<Self>) {
+        for slot in slots {
+            if !self.leases.connected() || !self.leases.begin_read(&slot) {
+                continue;
+            }
+            let (core, generation, on) = (self.core.clone(), self.core_generation, slot.clone());
+            let job = cx.background_executor().spawn(async move { crate::control_lease::read(&core, &on) });
+            cx.spawn_in(window, async move |this, cx| {
+                let read = job.await;
+                let _ = this.update_in(cx, |this, window, cx| {
+                    if generation != this.core_generation {
+                        return;
+                    }
+                    if let Err(e) = &read {
+                        tracing::warn!("rea.control on {slot:?}: {e:#}");
+                    }
+                    let again = this.leases.finish_read(&slot, read);
+                    this.apply_leases(cx);
+                    if again {
+                        this.read_leases(vec![slot], window, cx);
+                    }
+                });
+            })
+            .detach();
+        }
+    }
+
+    /// Every open view takes its terminal's mode, once known (a lease that cannot be read:
+    /// watch): a change switches it in place.
+    fn apply_leases(&mut self, cx: &mut Context<Self>) {
+        let modes: Vec<_> = self.terms.values().filter_map(|t| Some((t.view.clone(), self.leases.known_mode(&t.address)?))).collect();
+        for (view, mode) in modes {
+            view.update(cx, |v, cx| v.set_control(control_of(mode), cx));
+        }
+    }
+
+    /// `terminal.take_control`: removes the terminal's lease entry (CAS) off the UI thread; the
+    /// views then attach without observe, and the connector demotes the remote holder. Works
+    /// with the Hub offline. Standalone, this desktop already controls every terminal.
+    fn take_control(&mut self, address: String, window: &mut Window, cx: &mut Context<Self>) -> Result<Value, String> {
+        if self.leases.mode_for(&address) == Mode::Free {
+            return Ok(json!({ "terminal": address, "control": "free" }));
+        }
+        let (slot, local) = crate::control_lease::slot_of(&address);
+        let (slot, local) = (slot.to_owned(), local.to_owned());
+        let (core, generation, on, at) = (self.core.clone(), self.core_generation, slot.clone(), local.clone());
+        let job = cx.background_executor().spawn(async move { crate::control_lease::take(&core, &on, &at) });
+        cx.spawn_in(window, async move |this, cx| {
+            let taken = job.await;
+            let _ = this.update_in(cx, |this, window, cx| {
+                if generation != this.core_generation {
+                    return;
+                }
+                match taken {
+                    Ok(t) => this.leases.taken(&slot, &local, t.version),
+                    Err(e) => {
+                        tracing::warn!("take control of {local} on {slot:?}: {e:#}");
+                        this.error_notice("Could not take control", &format!("{e:#}"), window, cx);
+                    }
+                }
+                this.apply_leases(cx);
+                this.read_leases(vec![slot], window, cx);
+            });
+        })
+        .detach();
+        Ok(json!({ "pending": true, "terminal": address }))
     }
 
     fn terminals_listed(&mut self, v: Value, window: &mut Window, cx: &mut Context<Self>) {
@@ -3530,6 +3671,23 @@ impl AppWindow {
                 return;
             }
             "terminal.copy" | "terminal.paste" | "terminal.paste_image" => {
+                // HERDR REA M08 (R7): no input unless this desktop controls the terminal: refused
+                // (never kept for later) while it watches (another device controls it, or its
+                // lease cannot be read), and in connected mode until its attach as the
+                // controller has landed.
+                let refused = self.focused_terminal(window, cx).filter(|_| name != "terminal.copy").and_then(|t| {
+                    let view = t.view.read(cx);
+                    match view.watch_text() {
+                        Some(text) => Some(format!("{text}: run terminal.take_control to type here")),
+                        None if self.leases.mode_for(&t.address) != Mode::Free && view.control_word() != "mine" => {
+                            Some(format!("{} is not attached for typing yet (its control is switching): try again in a moment", t.address))
+                        }
+                        None => None,
+                    }
+                });
+                if let Some(error) = refused {
+                    return self.fail(error);
+                }
                 if let Some(t) = self.focused_terminal(window, cx) {
                     t.view.update(cx, |v, cx| match name {
                         "terminal.paste" => v.paste(cx),
@@ -3539,6 +3697,12 @@ impl AppWindow {
                     });
                 }
                 return;
+            }
+            "terminal.take_control" => {
+                let t = Self::owned(a, "terminal").or_else(|| self.focused_terminal(window, cx).map(|t| t.address.clone()));
+                let Some(t) = t.filter(|t| self.live.contains_key(t)) else { return self.fail("no such running terminal") };
+                let r = self.take_control(t, window, cx);
+                self.answer(r);
             }
             "terminal.select_all" => {
                 let view = match Self::owned(a, "terminal") {
@@ -4259,7 +4423,7 @@ impl AppWindow {
             return json!({ "ok": true });
         }
         if cmd.get("ls").is_some() {
-            return self.world();
+            return self.world(cx);
         }
         if cmd.get("status").is_some() {
             let round = |v: f32| (v as f64 * 100.0).round() / 100.0;
@@ -4293,7 +4457,21 @@ impl AppWindow {
 
     /// Spaces, their tabs and terminals, for `herdr-app ls`. Sub-agents are listed
     /// under the terminal that started them.
-    fn world(&self) -> Value {
+    /// HERDR REA M08 (R6): who types into a terminal, as `herdr-app ls` reports it. "free": the
+    /// lease does not apply (standalone, or a core that keeps no documents). Otherwise what its
+    /// views do: "mine" only once one is attached as the controller (typing reaches the
+    /// program), "theirs" while they watch a holder, "unknown" while they watch because the
+    /// lease cannot be read, "switching" in between (waiting for the lease, attach in flight).
+    fn control_word(&self, address: &str, cx: &App) -> &'static str {
+        let lease = self.leases.mode_for(address);
+        if lease == Mode::Free {
+            return lease.word();
+        }
+        let rank = |w: &str| ["mine", "switching", "theirs", "unknown"].iter().position(|x| *x == w).unwrap_or(1);
+        self.terms.values().filter(|t| t.address == address).map(|t| t.view.read(cx).control_word()).max_by_key(|w| rank(w)).unwrap_or(lease.word())
+    }
+
+    fn world(&self, cx: &App) -> Value {
         let m = &self.model;
         let children = |addr: &str| -> Vec<String> {
             let mut out: Vec<String> = self
@@ -4312,6 +4490,8 @@ impl AppWindow {
                 "app": m.agents.get(addr).and_then(|a| a.app.clone()),
                 "name": rec.and_then(|r| r.get("name")).cloned(),
                 "sub_agents": children(addr),
+                // HERDR REA M08 (R6): who types here: mine, theirs, unknown, switching, or free.
+                "control": self.control_word(addr, cx),
             })
         };
         let spaces: Vec<Value> = m
