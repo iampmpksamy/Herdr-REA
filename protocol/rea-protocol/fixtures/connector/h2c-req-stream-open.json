@@ -1,0 +1,24 @@
+{
+  "t": "req",
+  "id": 15,
+  "op": "stream.open",
+  "op_id": null,
+  "issued_at": 1764000000500,
+  "client": {
+    "client_id": "cl_01hzx4mmq2k7d9f3b8c6v5n4r3",
+    "session": "5be1a0c2",
+    "device_id": "dv_01hzx4p0a8m3k6r9t2w5y7z1c4",
+    "label": "Pixel 9"
+  },
+  "params": {
+    "stream_id": 4,
+    "address": "t1",
+    "cols": 120,
+    "rows": 32,
+    "want": "control",
+    "fit": "keep",
+    "history": 2000,
+    "resumed": false,
+    "epoch": null
+  }
+}

@@ -1,0 +1,14 @@
+{
+  "type": "control",
+  "mode": "control",
+  "lease": {
+    "holder": {
+      "label": "Pixel 9",
+      "kind": "remote",
+      "you": true
+    },
+    "epoch": 1764000009999,
+    "enforced": true
+  },
+  "reason": "taken"
+}

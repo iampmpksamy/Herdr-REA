@@ -1,0 +1,198 @@
+{
+  "type": "snapshot",
+  "schema": 1,
+  "epoch": "e8b1c2d3",
+  "seq": 41,
+  "server_time_ms": 1764000000500,
+  "hub": {
+    "hub_id": "hb_01hzx4p0a8m3k6r9t2w5y7z1c5",
+    "name": "casa",
+    "version": "0.8.0",
+    "connectors_enabled": true
+  },
+  "machines": [
+    {
+      "machine_id": "mc_01hzx4p0a8m3k6r9t2w5y7z1c6",
+      "display_name": "Desk",
+      "role": "desktop",
+      "route": "connector",
+      "core_id": "0f1e2d3c4b5a69788796a5b4c3d2e1f0",
+      "core_name": "desk",
+      "core_version": "0.1.22",
+      "os": "linux",
+      "arch": "x86_64",
+      "hostname": "desk",
+      "owner_device": "dv_01hzx4p0a8m3k6r9t2w5y7z1c4",
+      "state": "online",
+      "state_since": 1764000000000,
+      "why": null,
+      "last_seen": 1764000000450,
+      "capabilities": {
+        "view": true,
+        "layout_edit": true,
+        "control": true,
+        "start": false,
+        "end": false,
+        "files": false,
+        "git": false,
+        "agent_answer": false
+      },
+      "roots": [
+        {
+          "id": "src",
+          "label": "Source"
+        }
+      ],
+      "reviewed": true,
+      "lease_enforced": true,
+      "app_version": "0.8.0",
+      "rev": 3
+    }
+  ],
+  "devices": [
+    {
+      "device_id": "dv_01hzx4p0a8m3k6r9t2w5y7z1c4",
+      "kind": "desktop",
+      "name": "Desk",
+      "os": "linux",
+      "arch": "x86_64",
+      "app_version": "0.8.0",
+      "connector_version": "0.8.0",
+      "key_store": "secret-service",
+      "pubkey_fpr": "1325-B850-C287-1916",
+      "scopes": [
+        "connector"
+      ],
+      "created": 1763000000000,
+      "approved": 1763000000500,
+      "last_seen": 1764000000450,
+      "last_ip": "192.168.1.20",
+      "online": true,
+      "expires": 1770776000500,
+      "key_rotated": null,
+      "revoked": null,
+      "revoked_reason": null,
+      "machine_id": "mc_01hzx4p0a8m3k6r9t2w5y7z1c6",
+      "rev": 2
+    }
+  ],
+  "workspaces": {
+    "mc_01hzx4p0a8m3k6r9t2w5y7z1c6": {
+      "core_id": "0f1e2d3c4b5a69788796a5b4c3d2e1f0",
+      "version": 7,
+      "stale": false,
+      "editable": true
+    }
+  },
+  "terminals": [
+    {
+      "ref": "0f1e2d3c4b5a69788796a5b4c3d2e1f0/t1",
+      "machine_id": "mc_01hzx4p0a8m3k6r9t2w5y7z1c6",
+      "core_id": "0f1e2d3c4b5a69788796a5b4c3d2e1f0",
+      "address": "t1",
+      "name": null,
+      "state": "live",
+      "pid": 4242,
+      "created_ms": 1764000000000,
+      "cwd": "/home/user/src/api",
+      "title": "claude",
+      "argv0": "claude",
+      "foreground": {
+        "pid": 4250,
+        "name": "node"
+      },
+      "status": {
+        "state": "blocked",
+        "kind": "permission",
+        "app": "claude",
+        "msg": "Run tests?",
+        "title": "api",
+        "progress": null
+      },
+      "status_ms": 1764000000400,
+      "turn": 3,
+      "reported": true,
+      "labels": {
+        "herdr.space": "sp1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a",
+        "herdr.tab": "tb3c3c3c3c3c3c3c3c3c3c3c3c3c3c3c3c",
+        "herdr.seen": "2"
+      },
+      "space_id": "sp1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a",
+      "tab_id": "tb3c3c3c3c3c3c3c3c3c3c3c3c3c3c3c3c",
+      "pane_id": "p6f6f6f6f6f6f6f6f6f6f6f6f6f6f6f6f",
+      "cols": 120,
+      "rows": 32,
+      "reason": null,
+      "exit_code": null,
+      "lease": {
+        "holder": {
+          "label": "Firefox · laptop",
+          "kind": "remote",
+          "you": true
+        },
+        "epoch": 1764000000123,
+        "enforced": true
+      }
+    }
+  ],
+  "leases": [
+    {
+      "ref": "0f1e2d3c4b5a69788796a5b4c3d2e1f0/t1",
+      "holder": {
+        "label": "Firefox · laptop",
+        "kind": "remote",
+        "you": true
+      },
+      "epoch": 1764000000123,
+      "enforced": true
+    }
+  ],
+  "inbox": [
+    {
+      "id": "ib00000000000000000000000000000000",
+      "ref": "0f1e2d3c4b5a69788796a5b4c3d2e1f0/t1",
+      "machine_id": "mc_01hzx4p0a8m3k6r9t2w5y7z1c6",
+      "space_id": "sp1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a",
+      "app": "claude",
+      "kind": "permission",
+      "msg": "Run tests?",
+      "title": "api",
+      "since": 1764000000400,
+      "turn": 3,
+      "actions": [
+        "open",
+        "mark_seen"
+      ]
+    }
+  ],
+  "prefs": {
+    "values": {
+      "theme": "ink",
+      "favorites": [
+        "mc_01hzx4p0a8m3k6r9t2w5y7z1c6:sp1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a"
+      ]
+    },
+    "revs": {
+      "theme": 4,
+      "favorites": 1
+    }
+  },
+  "pairing": {
+    "window": null,
+    "requests": []
+  },
+  "sync": {
+    "mc_01hzx4p0a8m3k6r9t2w5y7z1c6": {
+      "route": "connector",
+      "state": "online",
+      "last_snapshot_ms": 1764000000300,
+      "event_lag_ms": 12,
+      "rtt_ms": 30,
+      "doc_version": 7,
+      "conflicts_24h": 0,
+      "protocol": "rea-connector.v1",
+      "core_version": "0.1.22",
+      "connector_version": "0.8.0"
+    }
+  }
+}

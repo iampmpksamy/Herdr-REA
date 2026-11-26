@@ -1,0 +1,7 @@
+{
+  "type": "subscribe",
+  "since": null,
+  "topics": [
+    "audit_details"
+  ]
+}

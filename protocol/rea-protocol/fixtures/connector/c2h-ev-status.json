@@ -1,0 +1,18 @@
+{
+  "t": "ev",
+  "kind": "status",
+  "address": "t1",
+  "data": {
+    "status": {
+      "state": "blocked",
+      "kind": "permission",
+      "app": "claude",
+      "msg": "Run tests?",
+      "title": "api",
+      "progress": null
+    },
+    "reported": true,
+    "status_ms": 1764000000400,
+    "turn": 3
+  }
+}

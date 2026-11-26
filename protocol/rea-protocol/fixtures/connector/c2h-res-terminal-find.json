@@ -1,0 +1,15 @@
+{
+  "t": "res",
+  "id": 17,
+  "ok": true,
+  "result": {
+    "terminal": {
+      "address": "t1c",
+      "pid": 4300,
+      "created_ms": 1764000000600,
+      "placed": true,
+      "space_id": "sp1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a",
+      "tab_id": "tb3c3c3c3c3c3c3c3c3c3c3c3c3c3c3c3c"
+    }
+  }
+}

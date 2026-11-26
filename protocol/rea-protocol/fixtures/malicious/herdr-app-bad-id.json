@@ -1,0 +1,28 @@
+{
+  "spaces": [
+    {
+      "id": "sp1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a",
+      "name": "x",
+      "folder": "/",
+      "tabs": [
+        {
+          "id": "tb3c3c3c3c3c3c3c3c3c3c3c3c3c3c3c3c",
+          "name": "",
+          "root": {
+            "id": "tb3c3c3c3c3c3c3c3c3c3c3c3c3c3c3c3c",
+            "type": "row",
+            "children": [
+              {
+                "id": "<img src=x onerror=alert(1)>",
+                "type": "block",
+                "content": {
+                  "terminal": "t1"
+                }
+              }
+            ]
+          }
+        }
+      ]
+    }
+  ]
+}

@@ -1,0 +1,193 @@
+{
+  "spaces": [
+    {
+      "id": "sp1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a",
+      "tabs": [
+        {
+          "id": "tb3c3c3c3c3c3c3c3c3c3c3c3c3c3c3c3c",
+          "root": {
+            "id": "x29",
+            "type": "column",
+            "children": [
+              {
+                "id": "x28",
+                "type": "column",
+                "children": [
+                  {
+                    "id": "x27",
+                    "type": "column",
+                    "children": [
+                      {
+                        "id": "x26",
+                        "type": "column",
+                        "children": [
+                          {
+                            "id": "x25",
+                            "type": "column",
+                            "children": [
+                              {
+                                "id": "x24",
+                                "type": "column",
+                                "children": [
+                                  {
+                                    "id": "x23",
+                                    "type": "column",
+                                    "children": [
+                                      {
+                                        "id": "x22",
+                                        "type": "column",
+                                        "children": [
+                                          {
+                                            "id": "x21",
+                                            "type": "column",
+                                            "children": [
+                                              {
+                                                "id": "x20",
+                                                "type": "column",
+                                                "children": [
+                                                  {
+                                                    "id": "x19",
+                                                    "type": "column",
+                                                    "children": [
+                                                      {
+                                                        "id": "x18",
+                                                        "type": "column",
+                                                        "children": [
+                                                          {
+                                                            "id": "x17",
+                                                            "type": "column",
+                                                            "children": [
+                                                              {
+                                                                "id": "x16",
+                                                                "type": "column",
+                                                                "children": [
+                                                                  {
+                                                                    "id": "x15",
+                                                                    "type": "column",
+                                                                    "children": [
+                                                                      {
+                                                                        "id": "x14",
+                                                                        "type": "column",
+                                                                        "children": [
+                                                                          {
+                                                                            "id": "x13",
+                                                                            "type": "column",
+                                                                            "children": [
+                                                                              {
+                                                                                "id": "x12",
+                                                                                "type": "column",
+                                                                                "children": [
+                                                                                  {
+                                                                                    "id": "x11",
+                                                                                    "type": "column",
+                                                                                    "children": [
+                                                                                      {
+                                                                                        "id": "x10",
+                                                                                        "type": "column",
+                                                                                        "children": [
+                                                                                          {
+                                                                                            "id": "x9",
+                                                                                            "type": "column",
+                                                                                            "children": [
+                                                                                              {
+                                                                                                "id": "x8",
+                                                                                                "type": "column",
+                                                                                                "children": [
+                                                                                                  {
+                                                                                                    "id": "x7",
+                                                                                                    "type": "column",
+                                                                                                    "children": [
+                                                                                                      {
+                                                                                                        "id": "x6",
+                                                                                                        "type": "column",
+                                                                                                        "children": [
+                                                                                                          {
+                                                                                                            "id": "x5",
+                                                                                                            "type": "column",
+                                                                                                            "children": [
+                                                                                                              {
+                                                                                                                "id": "x4",
+                                                                                                                "type": "column",
+                                                                                                                "children": [
+                                                                                                                  {
+                                                                                                                    "id": "x3",
+                                                                                                                    "type": "column",
+                                                                                                                    "children": [
+                                                                                                                      {
+                                                                                                                        "id": "x2",
+                                                                                                                        "type": "column",
+                                                                                                                        "children": [
+                                                                                                                          {
+                                                                                                                            "id": "x1",
+                                                                                                                            "type": "column",
+                                                                                                                            "children": [
+                                                                                                                              {
+                                                                                                                                "id": "x0",
+                                                                                                                                "type": "block",
+                                                                                                                                "content": {
+                                                                                                                                  "terminal": "t1"
+                                                                                                                                }
+                                                                                                                              }
+                                                                                                                            ]
+                                                                                                                          }
+                                                                                                                        ]
+                                                                                                                      }
+                                                                                                                    ]
+                                                                                                                  }
+                                                                                                                ]
+                                                                                                              }
+                                                                                                            ]
+                                                                                                          }
+                                                                                                        ]
+                                                                                                      }
+                                                                                                    ]
+                                                                                                  }
+                                                                                                ]
+                                                                                              }
+                                                                                            ]
+                                                                                          }
+                                                                                        ]
+                                                                                      }
+                                                                                    ]
+                                                                                  }
+                                                                                ]
+                                                                              }
+                                                                            ]
+                                                                          }
+                                                                        ]
+                                                                      }
+                                                                    ]
+                                                                  }
+                                                                ]
+                                                              }
+                                                            ]
+                                                          }
+                                                        ]
+                                                      }
+                                                    ]
+                                                  }
+                                                ]
+                                              }
+                                            ]
+                                          }
+                                        ]
+                                      }
+                                    ]
+                                  }
+                                ]
+                              }
+                            ]
+                          }
+                        ]
+                      }
+                    ]
+                  }
+                ]
+              }
+            ]
+          }
+        }
+      ]
+    }
+  ]
+}

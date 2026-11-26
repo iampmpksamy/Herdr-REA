@@ -1,0 +1,25 @@
+{
+  "type": "hello",
+  "protocol": "rea-terminal.v2",
+  "terminal": {
+    "core_id": "0f1e2d3c4b5a69788796a5b4c3d2e1f0",
+    "address": "t1",
+    "machine_id": "mc_01hzx4p0a8m3k6r9t2w5y7z1c6",
+    "cols": 120,
+    "rows": 32,
+    "state": "live",
+    "pid": 4242,
+    "created_ms": 1764000000000
+  },
+  "mode": "observe",
+  "lease": {
+    "holder": {
+      "label": "Desk desktop",
+      "kind": "desktop",
+      "you": false
+    },
+    "epoch": null,
+    "enforced": true
+  },
+  "fit": "keep"
+}

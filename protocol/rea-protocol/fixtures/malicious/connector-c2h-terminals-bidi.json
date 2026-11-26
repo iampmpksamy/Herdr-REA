@@ -1,0 +1,30 @@
+{
+  "t": "terminals",
+  "snap": 1,
+  "terminals": [
+    {
+      "address": "t1",
+      "name": "n‮x",
+      "state": "live",
+      "pid": 4242,
+      "created_ms": 1764000000000,
+      "cwd": "/w",
+      "title": "a\u001b[31m‮b",
+      "argv0": "bash",
+      "foreground": null,
+      "status": null,
+      "status_ms": null,
+      "turn": 0,
+      "reported": false,
+      "keep": true,
+      "cols": 120,
+      "rows": 32,
+      "reason": null,
+      "exit_code": null,
+      "labels": {
+        "secret.token": "s3cret",
+        "herdr.space": "x\u001b"
+      }
+    }
+  ]
+}

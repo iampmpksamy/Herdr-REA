@@ -1,0 +1,17 @@
+{
+  "v": 1,
+  "epoch": 1764000000123,
+  "terminals": {
+    "t3": {
+      "holder": {
+        "kind": "remote",
+        "client": "cl_01hzx4mmq2k7d9f3b8c6v5n4r2",
+        "session": "5be1a0c2",
+        "device": null,
+        "label": "Firefox · laptop"
+      },
+      "epoch": 1764000000123,
+      "since_ms": 1764000000123
+    }
+  }
+}

@@ -1,0 +1,34 @@
+{
+  "t": "terminals",
+  "snap": 1,
+  "terminals": [
+    {
+      "address": "t1",
+      "name": null,
+      "state": "live",
+      "pid": 4242,
+      "created_ms": 1764000000000,
+      "cwd": "/home/user/src/api",
+      "title": "bash",
+      "argv0": "bash",
+      "foreground": {
+        "pid": 4242,
+        "name": "bash"
+      },
+      "status": null,
+      "status_ms": null,
+      "turn": 0,
+      "reported": false,
+      "keep": true,
+      "cols": 120,
+      "rows": 32,
+      "reason": null,
+      "exit_code": null,
+      "labels": {
+        "herdr.space": "sp1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a",
+        "herdr.tab": "tb3c3c3c3c3c3c3c3c3c3c3c3c3c3c3c3c",
+        "where": "api / 1"
+      }
+    }
+  ]
+}

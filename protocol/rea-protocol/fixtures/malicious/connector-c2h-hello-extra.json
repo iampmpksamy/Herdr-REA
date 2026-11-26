@@ -1,0 +1,44 @@
+{
+  "t": "hello",
+  "protocol": "rea-connector.v1",
+  "connector_version": "0.8.0",
+  "app_version": "0.8.0",
+  "os": "linux",
+  "arch": "x86_64",
+  "hostname": "desk",
+  "device_name": "Desk",
+  "desktop_lease_support": true,
+  "core": {
+    "id": "0f1e2d3c4b5a69788796a5b4c3d2e1f0",
+    "name": "desk",
+    "version": "0.1.22",
+    "generation": 1,
+    "session": "herdr-rea",
+    "features": [
+      "automatic_input"
+    ],
+    "keeps_running_after_logout": null
+  },
+  "policy": {
+    "remote_access": true,
+    "capabilities": {
+      "view": true,
+      "layout_edit": true,
+      "control": false,
+      "start": false,
+      "end": false,
+      "files": false,
+      "git": false,
+      "agent_answer": false
+    },
+    "roots": [],
+    "start_roots": []
+  },
+  "agents": {
+    "claude": true,
+    "codex": null
+  },
+  "adapters": [],
+  "key_store": "secret-service",
+  "admin": true
+}

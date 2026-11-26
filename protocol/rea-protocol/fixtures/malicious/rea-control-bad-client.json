@@ -1,0 +1,17 @@
+{
+  "v": 1,
+  "epoch": 5,
+  "terminals": {
+    "t3": {
+      "holder": {
+        "kind": "remote",
+        "client": "desktop",
+        "session": "5be1a0c2",
+        "device": null,
+        "label": "x"
+      },
+      "epoch": 5,
+      "since_ms": 1
+    }
+  }
+}

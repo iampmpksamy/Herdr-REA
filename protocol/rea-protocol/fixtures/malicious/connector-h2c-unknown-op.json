@@ -1,0 +1,17 @@
+{
+  "t": "req",
+  "id": 99,
+  "op": "machine.exec",
+  "op_id": "op_01hzx4p0a8m3k6r9t2w5y7z1c8",
+  "issued_at": 1764000000500,
+  "client": {
+    "client_id": "cl_01hzx4mmq2k7d9f3b8c6v5n4r2",
+    "session": "5be1a0c2",
+    "device_id": null,
+    "label": "x"
+  },
+  "params": {
+    "on": "nas",
+    "script": "id"
+  }
+}

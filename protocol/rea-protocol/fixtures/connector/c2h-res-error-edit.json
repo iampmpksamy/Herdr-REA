@@ -1,0 +1,11 @@
+{
+  "t": "res",
+  "id": 16,
+  "ok": false,
+  "error": {
+    "code": "name_changed",
+    "message": "the name changed since it was shown",
+    "failing_edit": 0,
+    "current_version": 8
+  }
+}

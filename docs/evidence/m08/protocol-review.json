@@ -1,0 +1,352 @@
+{
+ "crate": "protocol/rea-protocol",
+ "reviewed": "2026-11-26",
+ "reviewers": 3,
+ "total": 38,
+ "fixed": 12,
+ "open": 26,
+ "findings": [
+  {
+   "severity": "medium",
+   "file": "protocol/rea-protocol/src/wire_connector.rs",
+   "line": 694,
+   "issue": "The `ev` status projection forwards only {status, reported}, and I checked that the real core's status event has no status_ms either. I ran a private sandbox core (session rea-m08-rv, XDG dirs under .tools/m08/rv, stopped afterwards). An OSC 7501 status event from it carried exactly {records, reported, status}. The op allow-list has no terminal.get. So after hello/missed/reconnect the Hub never learns a new status_ms from events. Three things depend on it: inbox ids (wire_sync.rs:291 hashes status_ms; wire_sync.rs:315 falls back to 0), the inbox `since`, and the (turn, status_ms) binding of agent.answer. The connector re-checks status_ms against terminal.get, so a Hub-supplied status_ms is stale after any status change and the answer gets stale_prompt. The contract has the same gap, and the crate passes it straight through. Context: `heavy.sh 1800 cargo test --all-features --no-fail-fast` passed 99 tests (60 lib, 3 auth_vectors, 18 desktop_contract, 11 edits, 7 fixtures), with 1 ignored (hc_core). I left the gitignored probe folders .tools/m08/rv and .tools/m08/review-proto in place; a safety check blocked my rm of review-proto.",
+   "fix": "Have the connector stamp status_ms on status events. On each core status event it calls terminal.get (or keeps the record from its own snapshot plus a get) and forwards {status, reported, status_ms, turn}. Add status_ms to the EvKind::Status projection type and to a fixture, and record the change in the contract (connector_protocol 'ev').",
+   "id": "PR-01",
+   "status": "fixed (S3 fix pass, 2026-11-26)"
+  },
+  {
+   "severity": "medium",
+   "file": "protocol/rea-protocol/src/wire_connector.rs",
+   "line": 807,
+   "issue": "For POST /machines/{id}/workspace/ops, client_sync_api requires 409 {error:{code, current_version, failing_edit}}. The connector's reply error is ErrorBody {code, message} with deny_unknown_fields. EditFailure::code (edits.rs:647) also throws away EditError.failing_edit, and nothing anywhere carries current_version. For connector-routed machines the Hub therefore cannot learn which edit failed or which version the endpoint saw, so it cannot produce the contract's 409 body.",
+   "fix": "Add optional `failing_edit: Option<usize>` and `current_version: Option<u64>` to ErrorBody (skip_serializing_if = none). Fill them from EditError and from the version read in edit_with_retries; this means EditFailure has to keep that version. Add a c2h-res fixture with both fields.",
+   "id": "PR-02",
+   "status": "fixed (S3 fix pass, 2026-11-26)"
+  },
+  {
+   "severity": "medium",
+   "file": "protocol/rea-protocol/src/wire_connector.rs",
+   "line": 820,
+   "issue": "The contract makes this crate the single definition of every rea-connector.v1 message, but `res` results are untyped `Value`. None of the contract's result shapes exist: stream.open {mode, epoch|null, holder:{label}|null, enforced, terminal:{address, cols, rows, state, pid, created_ms}, resize_notifications}; terminal.start {address, pid, created_ms, placed, space_id, tab_id}; workspace.edit {version, results}; workspace.get {version, value}; lease.take {epoch}; sync.snapshot {snap}; terminal.find. The Hub and the connector will each build and parse these by hand and can drift. Only the REST twin WorkspaceOpsResult (applied_version) is typed.",
+   "fix": "Add result structs (deny_unknown_fields on the side that receives them), for example StreamOpened, TerminalStarted, WorkspaceEdited, WorkspaceDoc, LeaseTaken, SnapshotStarted and TerminalFound, plus `Op::result_type` or typed constructors. Add c2h-res fixtures for each.",
+   "id": "PR-03",
+   "status": "fixed (S3 fix pass, 2026-11-26)"
+  },
+  {
+   "severity": "low",
+   "file": "protocol/rea-protocol/src/limits.rs",
+   "line": 14,
+   "issue": "The contract says herdr-app validation allows 'depth 64 or less' next to '20,000 nodes'. The crate applies 64 to JSON container nesting (herdr_app.rs:97), which allows only about 29 layout-node levels. fixtures/malicious/herdr-app-node-depth-30.json (1.5 KB; node depth 30, JSON depth 65) is classed as malicious, so a desktop layout with 30-64 nested splits becomes read-only on the web, although the contract number reads as node depth. The crate's reason (the 127-level serde_json limit inside the envelopes) is sound, but it changes the contract's meaning.",
+   "fix": "Either check node depth <= 64 and lift the parse limit where documents are parsed inside envelopes (serde_stacker or disable_recursion_limit), or have the contract changed to 'JSON nesting <= 64 (about 29 node levels)' and rename the constant so it says which depth it means.",
+   "id": "PR-04",
+   "status": "open (low; re-check against fixes 10-12 before working on it)"
+  },
+  {
+   "severity": "low",
+   "file": "protocol/rea-protocol/src/lease.rs",
+   "line": 228,
+   "issue": "auto_decide returns Keep{epoch} for any mode=auto attach by the current holder, with no resumed=1 and no matching epoch. In the contract, the auto rule grants only when there is no entry, and keeping the lease without a write needs 'the same client_id re-attaches with resumed=1 and the current epoch' (the `resume()` function at line 239 does exactly that). Related: take() at lines 262-266 is a no-op for the current holder and keeps the old epoch, while the contract says take writes {holder, epoch:new}.",
+   "fix": "Make auto_decide fall through to Observe (holder = own label) unless the caller has already passed `resume(doc, addr, client, session, epoch)`, or pass `resumed`/`epoch` into AutoInput. Have take() write a fresh grant_epoch even when the holder takes again, or record this as a deliberate deviation.",
+   "id": "PR-05",
+   "status": "open (low; re-check against fixes 10-12 before working on it)"
+  },
+  {
+   "severity": "low",
+   "file": "protocol/rea-protocol/src/lease.rs",
+   "line": 292,
+   "issue": "release() (and expire() at line 303 through is_current) matches the holder on client_id and epoch only. The contract defines the holder as 'client_id plus Hub session', and Holder::same_client already encodes that. A release from another Hub session that knows the client_id and the epoch (epochs are sent to every client in lease views) passes.",
+   "fix": "Add a `session` parameter to release() and require e.holder.same_client(client, session) && e.epoch == epoch.",
+   "id": "PR-06",
+   "status": "open (low; re-check against fixes 10-12 before working on it)"
+  },
+  {
+   "severity": "low",
+   "file": "protocol/rea-protocol/src/lease.rs",
+   "line": 289,
+   "issue": "The contract says 'entries for terminals that are not live are pruned on the next write'. Only take() prunes (line 268). release, expire, desktop_take and clear_all write rea.control without pruning, so dead entries survive those writes, and a desktop core that only ever sees desktop takes and expiries never prunes.",
+   "fix": "Give release/expire/desktop_take an `is_live` callback, as take() has, and apply `retain(|a, _| is_live(a))` to every document they return.",
+   "id": "PR-07",
+   "status": "open (low; re-check against fixes 10-12 before working on it)"
+  },
+  {
+   "severity": "low",
+   "file": "protocol/rea-protocol/src/lease.rs",
+   "line": 196,
+   "issue": "HolderView has no deny_unknown_fields, although it sits inside the inbound connector message stream.mode (StreamModeMsg) and the stream.open result. The contract requires deny_unknown_fields on inbound types, so {holder:{label, kind, you, extra}} is accepted silently.",
+   "fix": "Add #[serde(deny_unknown_fields)] to HolderView and a malicious fixture connector-c2h-stream-mode-extra.json.",
+   "id": "PR-08",
+   "status": "open (low; re-check against fixes 10-12 before working on it)"
+  },
+  {
+   "severity": "low",
+   "file": "protocol/rea-protocol/src/edits.rs",
+   "line": 441,
+   "issue": "A tab.move to another space removes the source space when its last tab leaves (remove_space_at with Detach), but the batch does not count as a removal. is_interactive (line 132) and Op::interactive therefore need no op_id or issued_at, and edit_with_retries (line 685) runs no Park pre-steps for report.removed_spaces. A terminal still labelled herdr.space=<source> stays dangling (for example one started by an endpoint whose placement failed and which is waiting for adoption), and desktop adoption can bring the space back. That is the scenario the judges' must-fix was about.",
+   "fix": "Count a batch that removes any space or tab, report.removed_spaces/removed_tabs non-empty, as a removal: it needs op_id and freshness and runs removal_plan pre-steps. Alternatively, refuse a tab.move that would empty its source space.",
+   "id": "PR-09",
+   "status": "open (low; re-check against fixes 10-12 before working on it)"
+  },
+  {
+   "severity": "low",
+   "file": "protocol/rea-protocol/src/edits.rs",
+   "line": 685,
+   "issue": "Removal pre-steps (terminal.label park + keep=false, or terminal.kill) run again on every CAS attempt and are never undone. When the batch ends in conflict_exhausted, or the store fails, the layout is unchanged but terminals are already unlabelled with keep=false, or killed. The contract says 'A batch is all-or-nothing inside one CAS ... nothing is written'. The pre-step order comes from the contract, but the crate adds repeats and leaves the failure case unhandled.",
+   "fix": "Run pre-steps once per terminal across attempts and keep a record. On exhaustion, restore the labels and keep for detached terminals (from their pre-step values), and report the terminals that were already ended. Or get the contract to state the side effect explicitly.",
+   "id": "PR-10",
+   "status": "open (low; re-check against fixes 10-12 before working on it)"
+  },
+  {
+   "severity": "low",
+   "file": "protocol/rea-protocol/src/wire_connector.rs",
+   "line": 1078,
+   "issue": "The crate's error codes differ from the contract's. `base_version` is parsed here and at wire_sync.rs:497 but never used. The /workspace/ops 409 code 'conflict' in client_sync_api has no producer: EditErrorCode (edits.rs:257) has no Conflict, and exhaustion maps to 'conflict_exhausted', which the REST list does not have. ErrorCode also adds 'read_only' (line 1071), which is missing from the contract's connector error list.",
+   "fix": "Write down and test the mapping: give base_version a meaning, such as a 409 'conflict' when it is stale and the intent cannot be re-applied, or drop it. Map conflict_exhausted to the REST code. Get 'read_only' added to the contract's connector error list.",
+   "id": "PR-11",
+   "status": "open (low; re-check against fixes 10-12 before working on it)"
+  },
+  {
+   "severity": "low",
+   "file": "protocol/rea-protocol/src/wire_connector.rs",
+   "line": 104,
+   "issue": "The contract's fixed reason strings have no typed values: `Reason { reason: String }` is free text. Uncovered are close reasons 4401 bad_signature|unknown_device|credential_expired, 4409 superseded|identity_conflict, hold 'core_identity_changed', the status error 'server_identity_changed', and close 4426 'protocol upgrade required'. Hub and connector can disagree on spelling.",
+   "fix": "Add enums or consts for close and hold reasons (for example `close::reason::SUPERSEDED`) and use them in Reason, or make Reason an enum per message.",
+   "id": "PR-12",
+   "status": "open (low; re-check against fixes 10-12 before working on it)"
+  },
+  {
+   "severity": "low",
+   "file": "protocol/rea-protocol/src/wire_sync.rs",
+   "line": 317,
+   "issue": "inbox_item offers approve/deny only for Permission|Question, even when verified_adapter is true. The contract gates these actions only on a verified adapter matched on app, version range and 7501 kind. A verified adapter for kind 'auth' (also a blocked state) is never offered.",
+   "fix": "Pass the adapter's matched kinds in, or drop the kind filter and rely on verified_adapter plus status.state == 'blocked'.",
+   "id": "PR-13",
+   "status": "open (low; re-check against fixes 10-12 before working on it)"
+  },
+  {
+   "severity": "low",
+   "file": "protocol/rea-protocol/src/limits.rs",
+   "line": 1,
+   "issue": "limits.rs says it holds 'every limit of the M08 contract' but leaves several out: core-link reconnect backoff (0.5-30 s), browser sync backoff (0.5-30 s), agents.detect 5 s timeout and 60 s cache, workspace_cache writes at most once per 10 s, 30-day tombstones, audit rotation (5 MiB, 3 files), device_connected at most once per hour, and the machine.list poll every 5 s. Separately, wire_sync.rs:478 PREFS_DEVICE_LOCAL ('never synced') omits clipboard_write, which the contract lists, along with view.json, window.json, layouts and keys.json.",
+   "fix": "Add the missing constants, or narrow the module doc to 'wire and protocol limits'. Add clipboard_write, and the file-level items as a separate list, to PREFS_DEVICE_LOCAL.",
+   "id": "PR-14",
+   "status": "open (low; re-check against fixes 10-12 before working on it)"
+  },
+  {
+   "severity": "high",
+   "file": "protocol/rea-protocol/src/wire_connector.rs",
+   "line": 1142,
+   "issue": "check_path panics on untrusted input. `&p[1..3]` slices the string by byte index, and the path is checked only for an ASCII first letter. When byte 3 falls inside a multi-byte character, the slice panics. Real names trigger it: \"naïve.txt\", \"abé\", \"ab€\", \"a中文\". check_path is reached from Op::parse (and so from Request::parse_op) for files.* path/to, git.* path/paths and terminal.start cwd. That happens before the policy check (allowed_by) and before op_id dedupe. So any Hub client, or the Hub itself if it pre-validates with the same function, can crash the connector request task (or the process, if built with panic=abort) just by listing or naming such a file. It is also a functional bug: such files can never be listed. Evidence: I built a scratch probe crate at /home/pmpksamy/.tmp/codex/claude-1000/-DATA-Storage-Developer-FastSSD-Herdr-REA/5a6077cf-93a6-4ca3-a3e6-55c20cf9c39e/scratchpad/m08-review-sec-probe against this crate and ran it with heavy.sh 900 cargo run --offline -j 2 (rc=0). It hit `panicked at src/wire_connector.rs:1142:76: end byte index 3 is not a char boundary; it is inside 'ï' (bytes 2..4) of naïve.txt`, and the same for a中文, ab€ (terminal.start cwd), abé (git.diff path) and naïve (files.rename to). \"café\" did not panic. The crate's own suite still passes (heavy.sh 1200 cargo test --offline -j 2 --all-features: 60+3+18+11+7 passed, 0 failed, 1 ignored), so no test covers non-ASCII paths.",
+   "fix": "Compare bytes, not str slices: `let b = p.as_bytes(); let drive = b.len() >= 3 && b[0].is_ascii_alphabetic() && b[1] == b':' && b[2] == b'\\\\';`. `&p[2..]` is then safe because bytes 1 and 2 are ASCII. Add table tests with multi-byte names at byte offsets 1 and 2, and a proptest or fuzz case asserting that Op::parse never panics on arbitrary strings.",
+   "id": "PR-15",
+   "status": "fixed (S3 fix pass, 2026-11-26)"
+  },
+  {
+   "severity": "high",
+   "file": "protocol/rea-protocol/src/edits.rs",
+   "line": 155,
+   "issue": "Space folders written by remote clients are not checked as paths. check_folder only enforces 4096 bytes and no control characters. space.set_folder (edits.rs:107-109 check, 393-400 apply) and place.new_space.folder (edits.rs:212) accept UNC (\"\\\\\\\\attacker\\\\share\", \"//attacker/share\"), relative and \"../../etc\" folders. The probe showed edits::apply writing folder=\"\\\\\\\\attacker.example\\\\share\" into herdr-app. The desktop uses a space's folder as the cwd of new terminals in that space (src/model.rs:30, \"the folder its new terminals start in\"). space.set_folder needs only capability layout_edit, which is on by default, and it is not interactive (no op_id or issued_at). A Hub or owner session with default policy can therefore redirect where the desktop user's next local terminals start. On Windows a UNC path leaks NTLM credentials, cmd.exe searches the current directory for executables, and git or fsmonitor in a share repo can run code. This also bypasses the start_roots and check_path rules that terminal.start cwd must obey.",
+   "fix": "Validate the folder as an absolute local path with the same rules as cwd: check_path(folder, true) after the panic fix, plus refusing UNC, \\\\?\\ and device paths. Have the connector also require it under policy.start_roots, or treat set_folder as needing capability start. An empty folder can stay allowed if the desktop treats it as home.",
+   "id": "PR-16",
+   "status": "fixed (S3 fix pass, 2026-11-26)"
+  },
+  {
+   "severity": "medium",
+   "file": "protocol/rea-protocol/src/wire_connector.rs",
+   "line": 1129,
+   "issue": "check_path leaves Windows escape and device forms open. (1) A relative files path that starts with a single backslash passes as \"relative\", e.g. \"\\\\Users\\\\me\\\\.ssh\\\\id_ed25519\" (probe: ACCEPTED as files.read_chunk). On Windows, root.join(\"\\\\Users\\\\...\") discards the root's directories and keeps only the drive, which escapes the root. Only the connector's later canonical-prefix check would stop it, so the crate's own validator gives no protection. (2) The contract refuses device names, but reserved DOS names (CON, NUL, AUX, PRN, COM1-9, LPT1-9, with or without an extension, e.g. \"sub\\\\COM1.txt\") are accepted (probe: files.preview CON ACCEPTED). (3) Components with trailing dots or spaces, which Win32 normalizes away, are not refused.",
+   "fix": "For relative paths, also refuse a leading '\\\\' (and '/'). Refuse any component whose name, with trailing dots and spaces trimmed and the part before the first '.' taken, case-insensitively matches CON|PRN|AUX|NUL|COM[0-9¹²³]|LPT[0-9¹²³]|CONIN$|CONOUT$. Refuse components ending in '.' or ' ' (other than '.' itself). Add these cases to fixtures/malicious.",
+   "id": "PR-17",
+   "status": "fixed (S3 fix pass, 2026-11-26)"
+  },
+  {
+   "severity": "medium",
+   "file": "protocol/rea-protocol/src/wire_sync.rs",
+   "line": 231,
+   "issue": "There is no Hub-side re-sanitizing of data a connector sends, although the contract and sanitize.rs:1 say text is sanitized at the connector and again at the Hub. TerminalFacts (wire_connector.rs:389) is deserialized verbatim, and TerminalView::from_facts copies title, name, cwd, argv0, status.app/title, reason and labels unchanged. Labels are not allow-listed again either. Probe: an inbound terminals message with title \"a\\u001b[31m‮b\", name \"n‮x\" and labels {\"secret.token\":\"s3cret\",\"herdr.space\":\"x\\u001b\"} produced a TerminalView with exactly those values. Only inbox msg is sanitized again (wire_sync.rs:327). Hello.hostname, device_name, arch and core.name (wire_connector.rs:302-318) are never sanitized or length-capped on either side, and limits::DEVICE_NAME_MAX_CHARS is defined but used nowhere. Those names are stored by the Hub and pushed to every other desktop through registry (RegistryPush), which the connector also receives with no sanitizing helper. A compromised paired device or Hub can inject bidi or control text and multi-hundred-KiB strings into every client's UI.",
+   "fix": "Add inbound normalizers in the crate and call them from from_facts and the Hub link loop. TerminalFacts::sanitized() should re-run sanitize::name/msg/display on every string and labels::filter on the labels. Add Hello::check() to cap and sanitize device_name and hostname to DEVICE_NAME_MAX_CHARS and other strings to DISPLAY_NAME_MAX_CHARS, and refuse over-long ones. Add RegistryPush::sanitized() for the connector side. Add malicious fixtures for each.",
+   "id": "PR-18",
+   "status": "fixed (S3 fix pass, 2026-11-26)"
+  },
+  {
+   "severity": "medium",
+   "file": "protocol/rea-protocol/src/wire_connector.rs",
+   "line": 1481,
+   "issue": "Path-like identifiers are not validated. git.worktree_add name and base are only checked for a leading '-', whitespace and controls, so \"../../../home/u/.config/autostart\" and \"/tmp/evil\" are accepted (probe: ACCEPTED). If the connector derives the worktree directory from name, which is the usual design since the op carries no path, this is a path traversal outside the root. git's own ref check does not cover the directory. FilesParams.transfer (line 1282) is a free string, up to the 1 MiB frame, with no format check. The probe accepted \"../../../tmp/x\\u001b[2J\". If the connector keys a temp or partial-upload file by transfer, that is traversal too.",
+   "fix": "Restrict name and base to git ref-format rules (no '..', no leading or trailing '/', no '//', no '@{', no trailing '.lock', none of ~^:?*[\\\\) and refuse '/' entirely if name becomes a path component. Require transfer to be a server-issued id, e.g. ^[A-Za-z0-9_-]{1,64}$ or an op_id.",
+   "id": "PR-19",
+   "status": "fixed (S3 fix pass, 2026-11-26)"
+  },
+  {
+   "severity": "medium",
+   "file": "protocol/rea-protocol/src/lease.rs",
+   "line": 144,
+   "issue": "One malformed entry poisons the whole rea.control and the lease cannot be repaired. ControlDoc::parse/check refuses the entire document over a single bad entry: an entry epoch above doc.epoch, a label with a control character, a non-canonical address, or more than 512 entries. Probe: a doc with t2.epoch=8 > doc.epoch=7 gives Err(Invalid(\"t2: entry epoch above the document epoch\")). Every transition (take, grant, release, expire, desktop_take, clear_all) takes a parsed ControlDoc, so no arbiter can prune or fix the bad entry, and the next write never happens. That contradicts the contract's \"no lease can deadlock\" and \"entries for terminals that are not live are pruned on the next write\". Remote takes fail, expiry never fires, and graceful shutdown cannot clear its entries until someone rewrites the doc by hand. The doc can come from a same-user process, an older or buggy build, or a crash mid-design-change.",
+   "fix": "Keep refusing only Unsupported(v). Add ControlDoc::parse_repairing(), which drops invalid entries, sets epoch = max(doc.epoch, max entry epoch), and reports what it dropped (audit it). Arbiters use it for writes, so the next CAS write heals the document. Keep strict parse for tests and fixtures.",
+   "id": "PR-20",
+   "status": "fixed (S3 fix pass, 2026-11-26)"
+  },
+  {
+   "severity": "low",
+   "file": "protocol/rea-protocol/src/wire_connector.rs",
+   "line": 1168,
+   "issue": "Terminal escape sequences reach argv and commit messages. task only refuses a leading '-' and NUL, and git.commit message (line 1478) only refuses NUL. ESC/OSC/CSI pass. Probe: the task \"hi\\u001b]52;c;...\\u0007\\u001b[2J\" (OSC 52 clipboard write plus a screen clear) and a commit message with an OSC 8 hyperlink were both ACCEPTED. Agents commonly echo the prompt, and git log prints messages, into a terminal that interprets them. That enables clipboard writes, spoofed hyperlinks and screen rewriting on the desktop.",
+   "fix": "Refuse sanitize::is_stripped characters other than '\\n' and '\\t' in task and message (and '\\r' too, or normalize it), the same way branch names are already checked.",
+   "id": "PR-21",
+   "status": "open (low; re-check against fixes 10-12 before working on it)"
+  },
+  {
+   "severity": "low",
+   "file": "protocol/rea-protocol/src/sanitize.rs",
+   "line": 15,
+   "issue": "The display sanitizer keeps invisible, format and line-separator characters. The probe showed all of these survive sanitize::name: U+2028/U+2029 (line and paragraph separators), U+200B (zero-width space), U+2060, U+206F, U+FEFF, Hangul filler U+3164, and tag characters U+E0041/E0042. Inbox msg and title come from untrusted program output (OSC 7501) and are shown next to approve/deny. Tag characters allow hidden text, and U+2028 can fake a second line in renderers that break on it.",
+   "fix": "Also strip General_Category Cf (keeping only U+200D ZWJ, if emoji sequences matter), Zl, Zp, U+E0000..=U+E007F, U+FFF9..=U+FFFB and the Hangul fillers. Extend has_controls the same way so the Holder and ClientRef label checks stay consistent.",
+   "id": "PR-22",
+   "status": "open (low; re-check against fixes 10-12 before working on it)"
+  },
+  {
+   "severity": "low",
+   "file": "protocol/rea-protocol/src/lease.rs",
+   "line": 179,
+   "issue": "Epochs are unbounded and saturate. ControlDoc::check accepts any u64 epoch, and grant_epoch uses saturating_add. Probe: with doc.epoch = u64::MAX, three successive grants (A, then B, then A again) all got epoch 18446744073709551615. (client, epoch) then no longer identifies one grant, so a stale stream of A from the first grant passes is_current after A's re-grant. Epochs above 2^53-1 (the probe accepted 2^53+1) are also sent to browsers as JSON numbers (wire_sync.rs:192, LeaseInfo.epoch). JavaScript rounds them, so resume, release and agent.answer with the echoed epoch fail as not_holder or stale.",
+   "fix": "Refuse or repair doc and entry epochs above 2^53-1 (JS MAX_SAFE_INTEGER). In grant_epoch use checked_add and return an error at the cap instead of saturating.",
+   "id": "PR-23",
+   "status": "open (low; re-check against fixes 10-12 before working on it)"
+  },
+  {
+   "severity": "low",
+   "file": "protocol/rea-protocol/src/lease.rs",
+   "line": 372,
+   "issue": "ExpiryTracker leaks memory. closed_at gets one key per (address, client) when its last control stream closes and is never removed: not when the entry expires, is released or is taken, and not when the stream re-opens. Client ids are per browser tab, so a long-running Hub or connector grows without bound (tabs times terminals). The keys also ignore session and epoch, so a stream of the same client_id from another Hub session keeps a lease alive.",
+   "fix": "Remove the closed_at key in stream_opened, and prune closed_at and open keys whose (address, client) has no entry in the doc on each due() call or after expiry and release writes. Consider keying by (address, client, session).",
+   "id": "PR-24",
+   "status": "open (low; re-check against fixes 10-12 before working on it)"
+  },
+  {
+   "severity": "low",
+   "file": "protocol/rea-protocol/src/wire_connector.rs",
+   "line": 541,
+   "issue": "DocAssembler never drops incomplete transfers. After 4 abandoned xfers, every later large document is refused with \"too many doc transfers at once\" until the link reconnects (probe: Err(Bad(\"too many doc transfers at once\")) for a valid fifth transfer). The contract has the connector drop pending events on outbound-queue overflow and resend a 'missed' snapshot, so doc.part sequences can legitimately be cut off. The Hub may also close the link with 4400 on that error.",
+   "fix": "Evict a transfer when a newer version of the same doc name arrives, on snapshot.begin, or after an age or TTL. Keep at most one in-flight xfer per doc name.",
+   "id": "PR-25",
+   "status": "open (low; re-check against fixes 10-12 before working on it)"
+  },
+  {
+   "severity": "low",
+   "file": "protocol/rea-protocol/src/lease.rs",
+   "line": 197,
+   "issue": "HolderView, which is inbound in the c2h stream.mode message, lacks #[serde(deny_unknown_fields)], and its label is not checked or sanitized on receipt. The probe accepted {\"holder\":{\"label\":\"x‮y\",\"evil\":1}}. This contradicts wire_connector.rs:5, \"Every message type refuses unknown fields\".",
+   "fix": "Add #[serde(deny_unknown_fields)] to HolderView. Re-sanitize or validate the label on receipt (HOLDER_LABEL_MAX_CHARS, sanitize::has_controls). Add a malicious fixture.",
+   "id": "PR-26",
+   "status": "open (low; re-check against fixes 10-12 before working on it)"
+  },
+  {
+   "severity": "low",
+   "file": "protocol/rea-protocol/src/lease.rs",
+   "line": 226,
+   "issue": "A desktop take is silently undone by the auto rule. desktop_take (line 311) only removes the entry and records nothing. If the remote client that started the terminal (rea.by == client_id) re-attaches with mode=auto, auto_decide returns Grant without an explicit take, and the desktop is demoted again. This happens on a reload or network blip after the desktop take, because resume() fails once the entry is gone. auto_decide also compares rea.by to the client_id only, without the session, and rea.by is broadcast to every client through the label allow-list (labels.rs:25). This matches contract OPERATIONS 1.b, but it is an edge case in the lease transitions that defeats \"Take control\".",
+   "fix": "Have desktop_take leave a marker (e.g. terminals[tN] = {local_since}, or a per-terminal local-take epoch) that disables auto rule (c) until an explicit take. Or limit (c) to the first attach after terminal.start (rea.op / op_id window). Store the starter's session tag next to rea.by, or compare it as well.",
+   "id": "PR-27",
+   "status": "open (low; re-check against fixes 10-12 before working on it)"
+  },
+  {
+   "severity": "low",
+   "file": "protocol/rea-protocol/src/hc.rs",
+   "line": 344,
+   "issue": "An attach or subscribe call that times out leaks a core channel. On timeout the reply slot is dropped. When the core's AttachResult arrives later, its channel is never registered, CLOSEd or marked gone. The viewer stays attached on the core, and it may be non-observe, so it can size the PTY. Its frames pile up in `early` (up to 1024 frames each, up to 16 MiB per frame, for 256 channels).",
+   "fix": "Keep timed-out ids in an `abandoned` set. When a late reply carries a channel, put the channel in `gone` and send CLOSE on it right away.",
+   "id": "PR-28",
+   "status": "open (low; re-check against fixes 10-12 before working on it)"
+  },
+  {
+   "severity": "low",
+   "file": "protocol/rea-protocol/src/hc.rs",
+   "line": 51,
+   "issue": "check_session compares the reserved names case-sensitively and allows \".\" and \"..\". On Windows, where the core's pipe and path namespace is case-insensitive, \"Herdr-Rea\" or \"DEFAULT\" probably passes the guard and reaches the production or default session. The guard exists exactly to prevent that. \"..\" may also escape the runtime directory if hc builds a socket path from the session name.",
+   "fix": "Compare reserved names with eq_ignore_ascii_case (or normalize to lowercase first), require a leading ASCII alphanumeric, and refuse \".\" and \"..\".",
+   "id": "PR-29",
+   "status": "open (low; re-check against fixes 10-12 before working on it)"
+  },
+  {
+   "severity": "low",
+   "file": "protocol/rea-protocol/src/auth.rs",
+   "line": 24,
+   "issue": "The signed-string builders (challenge, proof, welcome, pair, pair_poll, rotate, self_revoke, lines 20-47) join raw parts with '\\n' and validate nothing. The probe built proof(..., device_nonce=\"a\\nb\", ...), an ambiguous string. Domain separation holds today because each string has a distinct first line and a fixed u64 ts. But sign() and verify() accept any field content, so callers that skip ids::is_id or auth::is_nonce, or sign welcome with an unchecked device_nonce, can produce field-splitting ambiguity.",
+   "fix": "Have the builders return Result and reject any part containing '\\n', or validate each part's format: hb_/dv_/cs_/mc_/pr_ ids, 32-byte b64u nonces and 32-byte b64u pubkeys. Provide typed verify_proof/verify_challenge helpers that also do the format and check_ts checks.",
+   "id": "PR-30",
+   "status": "open (low; re-check against fixes 10-12 before working on it)"
+  },
+  {
+   "severity": "low",
+   "file": "protocol/rea-protocol/src/herdr_app.rs",
+   "line": 100,
+   "issue": "The size limit is enforced after allocation. validate() (and hc doc_set at hc.rs:431) measures the document by serializing it fully into a Vec, so memory proportional to an oversized value is allocated before DOC_MAX_BYTES is checked. parse_text (wire_connector.rs:85) likewise relies on the WebSocket layer to cap frames before they reach it.",
+   "fix": "Measure with a counting io::Write that returns an error once DOC_MAX_BYTES is exceeded (serde_json::to_writer). Document that consumers must set the WebSocket max message and frame size to CONNECTOR_MAX_TEXT and CONNECTOR_PREAUTH_MAX_TEXT before auth.",
+   "id": "PR-31",
+   "status": "open (low; re-check against fixes 10-12 before working on it)"
+  },
+  {
+   "severity": "high",
+   "file": "protocol/rea-protocol/src/edits.rs",
+   "line": 440,
+   "issue": "`Applied.relabel` is not updated when a later edit in the same batch changes the moved terminals. `tab.move` adds an entry (address, dest_space, tab) for every terminal in the moved tab. If a later `pane.close`, `tab.remove` or `space.remove` in the same batch removes those panes, `apply()` (476-496) still keeps those entries. The field's documented rule is \"relabel them after the write\". So the endpoint will Park the terminals before the write, then put herdr.space/herdr.tab back on them after the write. Each terminal is then unplaced but labelled, and the desktop's reconcile()/adopt() (window.rs:2447-2535) puts it back in a pane or re-creates the removed space. That is the gate-12 resurrection the Park step exists to prevent. Confirmed with a scratch probe (/home/pmpksamy/.tmp/codex/claude-1000/-DATA-Storage-Developer-FastSSD-Herdr-REA/5a6077cf-93a6-4ca3-a3e6-55c20cf9c39e/scratchpad/m08/review-desktop-probe/tests/probe.rs, p1):\n- [tab.move T2->S1, pane.close p2 detach] gives relabel=[(t2,S1,T2),(t3,S1,T2)]. removal_plan parks t2, and t2 is no longer placed.\n- [tab.move T2->S1, space.remove S1] relabels t2 and t3 into the removed space S1.\n- A tab moved twice gets two entries for each address.\nTests run with heavy.sh: crate `cargo test --lib --test desktop_contract --test edits` gave lib 53 passed, desktop_contract 18 passed, edits 11 passed, 0 failed. Probe crate: 19 passed (7 probes plus 12 layout.rs tests).",
+   "fix": "At the end of apply(), rebuild `relabel` from the final document. Take each address once and keep it only if it is still placed (herdr_app::locate_terminal). Use the space and tab it ends up in, and drop any address listed in removed_terminals. Add tests for move+close, move+space.remove and move+move.",
+   "id": "PR-32",
+   "status": "fixed (S3 fix pass, 2026-11-26)"
+  },
+  {
+   "severity": "medium",
+   "file": "protocol/rea-protocol/src/edits.rs",
+   "line": 443,
+   "issue": "A `tab.move` that takes the last tab out of a space removes that space; report.removed_spaces records it with Detach. But tab.move is not a removal, so is_interactive() is false and edit_with_retries (line 685) never runs the Park pre-steps. `relabel` covers only terminals placed in the moved tab's root. A live terminal that is unplaced but still labelled herdr.space=<source> and herdr.tab=<moved tab> is therefore left as it is. Examples: one started with labels by a script or agent while the desktop was closed, or one in the middle of adoption. The desktop then adopts it: model.space(source) is None, so adopt() calls add_space(source, Tab::new(<moved tab id>, ...)). That re-creates the closed space with a second tab using the same id as the moved tab in its new space. The desktop then writes a document with duplicate tab ids. herdr_app::validate refuses it (duplicate_id), and the machine becomes read-only on the web. Probe p2 confirmed it: removed_spaces=[S1], the recording PreSteps never ran, and t9 (labelled S1/T1) was neither parked nor relabelled.",
+   "fix": "Decide whether to run pre-steps from the report, not the op kinds: run them whenever removed_spaces or removed_tabs is non-empty. Also relabel live unplaced terminals labelled herdr.tab=<moved tab> to the destination space, which needs the live label set like removal_plan has, or Park them.",
+   "id": "PR-33",
+   "status": "fixed (S3 fix pass, 2026-11-26)"
+  },
+  {
+   "severity": "medium",
+   "file": "protocol/rea-protocol/src/edits.rs",
+   "line": 686,
+   "issue": "The Park and kill pre-steps run inside every CAS attempt, before doc.set. Nothing undoes them if the batch then fails. That happens when, after a conflict, the re-applied batch fails (name_changed, target_missing or invalid on another edit), after 3 conflicts (conflict_exhausted), or when pre.run fails part-way. The layout is then unchanged, but the terminals have already lost herdr.space/herdr.tab and keep=false ('detach'), or been killed ('end'). Probe p3 confirmed it: batch [pane.close p2 detach, space.rename S1 expect_name 'one'] with a racing desktop rename ended in name_changed. The pre-steps had parked t2, and t2 was still in its pane. Effect on the desktop: the pane's terminal is no longer restarted after loss, and it has no placement labels. The API reports failure while 'end' has already killed terminals that are still shown in place. The contract's step order has the same gap, but the implementation adds no compensation.",
+   "fix": "Clear labels before the write, since that alone stops adoption, and move keep=false/kill to after a successful set. Or, on every exit after pre-steps ran without a successful set, restore labels::place(space, tab) for terminals still placed in the latest document (and keep=true for 'detach').",
+   "id": "PR-34",
+   "status": "fixed (S3 fix pass, 2026-11-26)"
+  },
+  {
+   "severity": "low",
+   "file": "protocol/rea-protocol/src/herdr_app.rs",
+   "line": 699,
+   "issue": "The crate counts a terminal as placed when it appears in a node-level floating block: terminals_in (571-587), locate_terminal (677-696) and placed_terminals all read floating[].content.terminal. The desktop does not: model.rs pane_of and addresses use Node::terminals(), which walks the tree only and never looks at floats. Because removal_plan (edits.rs:630) subtracts placed_terminals, a closed pane's terminal that is also shown in a float is not parked. The desktop then sees it with no pane and its old herdr.space/herdr.tab labels, and adopts it back. Probe p4: after pane.close p2, the desktop sees [t1,t3], yet the plan for t2 (labelled S2/T2) is empty. The desktop never creates floats in tabs itself, so this needs a hand-edited or newer-build document.",
+   "fix": "Use a tree-only walk that matches layout.rs Node::terminals (blocks under row, column and stack, no floats) for placed_terminals, is_placed and locate_terminal wherever they decide Park, placement or auto-control. Count float terminals only in the stats.",
+   "id": "PR-35",
+   "status": "open (low; re-check against fixes 10-12 before working on it)"
+  },
+  {
+   "severity": "low",
+   "file": "protocol/rea-protocol/src/edits.rs",
+   "line": 467,
+   "issue": "Unknown tab fields are preserved, but a terminal inside one is invisible to removals. fixtures/herdr-app/unknown-fields.json has the newer-build tab-level `floating:[{pane:{content:{terminal:\"t2\"}}}]`. A pane.close of the last root pane removes the whole tab, including that floating pane. removed_terminals omits t2 (probe p7 gave removed_terminals=[t1] with 'end'). So with 'end' the set the user confirms is incomplete. With 'detach', t2 is parked only if it still carries herdr.tab; otherwise it keeps running unplaced with keep=true. placed_terminals also misses it.",
+   "fix": "Either refuse removals that would drop a tab whose unknown fields contain `{\"terminal\":\"tN\"}`-shaped content (invalid or read_only), or scan unknown tab and space fields for terminal content and include it in removed_terminals and the placed set.",
+   "id": "PR-36",
+   "status": "open (low; re-check against fixes 10-12 before working on it)"
+  },
+  {
+   "severity": "low",
+   "file": "protocol/rea-protocol/src/edits.rs",
+   "line": 381,
+   "issue": "A space removed as a side effect keeps the mode of the edit that caused it. pane.close or tab.remove with terminals:'end' that empties a space calls remove_space_at(.., End). removal_plan (619-622) then kills every live terminal that only carries that space's label (unplaced terminals pending adoption), not just the terminal of the confirmed pane. When the desktop closes its own last pane, it does not kill those terminals. The confirmation the user sees for one pane does not cover them.",
+   "fix": "Record side-effect space removals (from remove_tab_at, and the TabMove path) with Detach, or apply End only to removed_terminals and Detach to terminals matched only by label.",
+   "id": "PR-37",
+   "status": "open (low; re-check against fixes 10-12 before working on it)"
+  },
+  {
+   "severity": "low",
+   "file": "protocol/rea-protocol/src/herdr_app.rs",
+   "line": 368,
+   "issue": "Tab roots disagree with the desktop and the contract in both directions.\n- Too loose: the validator does not enforce the contract's tab-root shape (\"a 'row' container whose id equals the tab id\"), and tab ids and node ids are checked in separate sets (377-387). A document validates even when one tab's root id is 'other' and a pane in another tab uses the first tab's id (probe p6). The desktop's tab(id) and tab_of(id)/space_of(id) then resolve that one id to different tabs.\n- Too strict: a tab with no `root` is refused here ('a tab has no root'), but the desktop accepts it (mirror.rs:33, `default = \"empty_root\"`) and writes it back as `\"root\":{\"id\":\"\",\"type\":\"row\",\"children\":[]}`. That document then fails with bad_id (probe p5), and the machine becomes read-only on the web.",
+   "fix": "Require root.type == \"row\" and root.id == tab.id, or add tab ids to the node-id set so they cannot collide. Decide explicitly how to treat the desktop's empty root (id \"\", no children): accept it as an empty tab, or document that the machine becomes read-only.",
+   "id": "PR-38",
+   "status": "open (low; re-check against fixes 10-12 before working on it)"
+  }
+ ]
+}

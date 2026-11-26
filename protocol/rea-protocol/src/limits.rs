@@ -1,0 +1,163 @@
+//! Every limit of the M08 contract in one place. Sizes are bytes unless the name says otherwise;
+//! times are milliseconds unless the name ends in `_S`.
+
+const KIB: usize = 1024;
+const MIB: usize = 1024 * KIB;
+
+// ---- herdr-core documents -------------------------------------------------------------------
+/// doc.set refuses larger values (core: "at most 1 MiB when serialized").
+pub const DOC_MAX_BYTES: usize = MIB;
+/// `herdr-app` validation: JSON container nesting of the whole document (the document object is
+/// level 1). Layout nodes take two levels each (node, children), so this allows about 29 levels of
+/// splits; it keeps every document far below serde_json's 127-container parse limit even inside
+/// the JSON-RPC and rea-connector.v1 envelopes that carry it.
+pub const HERDR_APP_MAX_DEPTH: usize = 64;
+/// `herdr-app` validation: nodes in the whole document (floating blocks included).
+pub const HERDR_APP_MAX_NODES: usize = 20_000;
+/// Space, tab and pane names written by edits, in characters after sanitizing.
+pub const WORKSPACE_NAME_MAX_CHARS: usize = 64;
+/// A space folder written by an edit, in bytes.
+pub const FOLDER_MAX_BYTES: usize = 4096;
+/// `rea.control` entries.
+pub const REA_CONTROL_MAX_ENTRIES: usize = 512;
+
+// ---- display text (sanitize) ----------------------------------------------------------------
+/// Names, titles, labels shown to people.
+pub const DISPLAY_NAME_MAX_CHARS: usize = 256;
+/// OSC 7501 status messages and inbox messages.
+pub const STATUS_MSG_MAX_CHARS: usize = 200;
+/// A lease holder label.
+pub const HOLDER_LABEL_MAX_CHARS: usize = 64;
+/// Device names in pairing requests, hello (`device_name`, `hostname`) and registry pushes.
+pub const DEVICE_NAME_MAX_CHARS: usize = 64;
+/// Short tokens shown to people: versions, arch, os, states, roles, reasons.
+pub const SHORT_TEXT_MAX_CHARS: usize = 64;
+/// Entries of each list in a hello or policy (roots, start_roots, features, agents, adapters).
+pub const HELLO_LIST_MAX: usize = 64;
+/// Machines, and devices, in one registry push.
+pub const REGISTRY_MAX_ENTRIES: usize = 1000;
+
+// ---- rea-connector.v1 -------------------------------------------------------------------------
+pub const CONNECTOR_MAX_TEXT: usize = MIB;
+pub const CONNECTOR_MAX_BINARY: usize = 64 * KIB;
+pub const CONNECTOR_PREAUTH_MAX_TEXT: usize = 4 * KIB;
+pub const CONNECTOR_PREAUTH_MS: u64 = 10_000;
+pub const CONNECTOR_MAX_STREAMS: u32 = 32;
+pub const CONNECTOR_MAX_INFLIGHT: u32 = 32;
+pub const HEARTBEAT_MS: u64 = 15_000;
+pub const LINK_DEAD_MS: u64 = 45_000;
+/// Upgrades per minute per trusted client IP.
+pub const CONNECTOR_UPGRADES_PER_MIN: u32 = 30;
+/// Hub → connector ops: 20 per second, burst 50.
+pub const OPS_PER_SEC: u32 = 20;
+pub const OPS_BURST: u32 = 50;
+/// Messages in either direction: 300 per second, burst 2000.
+pub const MSGS_PER_SEC: u32 = 300;
+pub const MSGS_BURST: u32 = 2000;
+/// Docs whose serialized value exceeds this are sent as `doc.part` slices.
+pub const DOC_PART_THRESHOLD: usize = 512 * KIB;
+pub const DOC_PART_SLICE: usize = 256 * KIB;
+/// Each `terminals` message stays under the text limit.
+pub const TERMINALS_MESSAGE_MAX: usize = MIB;
+/// Initial per-stream credit the Hub grants the connector.
+pub const STREAM_CREDIT_INITIAL: usize = 256 * KIB;
+/// The connector's writer interleaves streams in slices of this size.
+pub const WRITER_SLICE: usize = 16 * KIB;
+/// Outbound queue per link before events are dropped for a `missed` snapshot.
+pub const LINK_OUTBOUND_QUEUE: usize = 8 * MIB;
+/// title, size and foreground events: at most 4 per second per terminal.
+pub const COALESCE_PER_SEC: u32 = 4;
+/// Doc events are forwarded this long after the last core doc event.
+pub const DOC_FORWARD_DELAY_MS: u64 = 100;
+/// Interactive ops: |issued_at - hub time| at most this.
+pub const ISSUED_AT_SKEW_MS: u64 = 15_000;
+/// op_id deduplication.
+pub const OP_DEDUPE_ENTRIES: usize = 10_000;
+pub const OP_DEDUPE_MS: u64 = 24 * 3600 * 1000;
+pub const TIMEOUT_DOC_MS: u64 = 15_000;
+pub const TIMEOUT_START_MS: u64 = 30_000;
+pub const TIMEOUT_FILES_GIT_MS: u64 = 60_000;
+/// Reconnect backoff steps (seconds), ±20% jitter, reset after 60 s healthy.
+pub const BACKOFF_S: [u64; 7] = [1, 2, 4, 8, 16, 30, 60];
+pub const BACKOFF_JITTER_PCT: u64 = 20;
+pub const BACKOFF_RESET_MS: u64 = 60_000;
+/// 4401 is retried this many times before the state becomes auth_required.
+pub const AUTH_RETRIES: u32 = 3;
+/// 4404: retry every 5 minutes.
+pub const DISABLED_RETRY_MS: u64 = 300_000;
+/// Graceful shutdown completes within this.
+pub const SHUTDOWN_MS: u64 = 3_000;
+
+// ---- authentication and pairing -----------------------------------------------------------------
+/// |ts - now| for challenges, proofs, pairing requests and polls.
+pub const AUTH_SKEW_MS: u64 = 120_000;
+/// A hub_nonce is valid this long, once.
+pub const HUB_NONCE_TTL_MS: u64 = 60_000;
+pub const NONCE_BYTES: usize = 32;
+pub const PAIRING_WINDOW_MS: u64 = 600_000;
+pub const PAIRING_REQUEST_MS: u64 = 600_000;
+pub const PAIRING_MAX_FAILURES: u32 = 5;
+pub const PAIRING_BODY_MAX: usize = 4 * KIB;
+pub const PAIRING_PER_IP_PER_10MIN: u32 = 5;
+pub const PAIRING_GLOBAL_PER_HOUR: u32 = 10;
+pub const PAIRING_POLL_MS: u64 = 3_000;
+pub const CREDENTIAL_LIFETIME_MS: u64 = 90 * 24 * 3600 * 1000;
+pub const ROTATION_INTERVAL_MS: u64 = 30 * 24 * 3600 * 1000;
+pub const PREV_KEY_VALID_MS: u64 = 24 * 3600 * 1000;
+pub const REAUTH_MS: u64 = 10 * 60 * 1000;
+pub const SESSION_REVALIDATE_MS: u64 = 30_000;
+
+// ---- leases ---------------------------------------------------------------------------------
+/// A remote entry expires this long after its holder has no control stream.
+pub const LEASE_EXPIRY_MS: u64 = 30_000;
+/// CAS attempts for rea.control writes.
+pub const LEASE_CAS_ATTEMPTS: usize = 5;
+/// CAS attempts for herdr-app edits (then conflict_exhausted).
+pub const EDIT_CAS_ATTEMPTS: usize = 3;
+
+// ---- streams --------------------------------------------------------------------------------
+/// stream.resize and rea-terminal.v2 resize bounds.
+pub const COLS_MIN: u16 = 10;
+pub const COLS_MAX: u16 = 500;
+pub const ROWS_MIN: u16 = 4;
+pub const ROWS_MAX: u16 = 300;
+pub const HISTORY_MAX: u32 = 2000;
+pub const READ_LINES_MIN: u32 = 1;
+pub const READ_LINES_MAX: u32 = 200;
+/// Initial credit for an events.subscribe channel (the desktop uses the same).
+pub const CORE_EVENT_CREDIT: usize = MIB;
+/// One JSON line on an event channel; longer lines end the subscription.
+pub const CORE_EVENT_LINE_MAX: usize = 16 * MIB;
+/// Client input per rea-terminal.v2 binary message.
+pub const CLIENT_INPUT_MAX: usize = 64 * KIB;
+
+// ---- terminal.start, files, git ----------------------------------------------------------------
+pub const TASK_MAX_BYTES: usize = 4 * KIB;
+pub const PREVIEW_MAX: usize = MIB;
+pub const UPLOAD_MAX: usize = 25 * MIB;
+pub const DOWNLOAD_MAX: usize = 100 * MIB;
+pub const TRANSFER_CHUNK: usize = 256 * KIB;
+
+// ---- rea-sync.v1 and the Hub API -----------------------------------------------------------------
+pub const RING_EVENTS: usize = 4096;
+pub const RING_BYTES: usize = 8 * MIB;
+pub const CLIENT_SOCKET_CAP: usize = MIB;
+pub const SYNC_HEARTBEAT_MS: u64 = 15_000;
+pub const WORKSPACE_OPS_BODY_MAX: usize = 1_310_720; // 1.25 MiB
+pub const API_BODY_MAX: usize = 256 * KIB;
+pub const PREFS_SETTLE_MS: u64 = 2_000;
+/// Connector CLI commands always return within this.
+pub const CLI_TIMEOUT_MS: u64 = 15_000;
+/// Clients narrower than this need step-up to end a terminal (UI rule).
+pub const PHONE_MAX_WIDTH_PX: u32 = 760;
+
+// Related limits stay consistent (checked at compile time).
+const _: () = {
+    assert!(DOC_PART_THRESHOLD < CONNECTOR_MAX_TEXT && DOC_PART_SLICE <= DOC_PART_THRESHOLD);
+    assert!(DOC_MAX_BYTES <= WORKSPACE_OPS_BODY_MAX);
+    assert!(WRITER_SLICE <= CONNECTOR_MAX_BINARY && CLIENT_INPUT_MAX <= CONNECTOR_MAX_BINARY);
+    // Under Cloudflare's 100 s idle limit.
+    assert!(LINK_DEAD_MS >= 3 * HEARTBEAT_MS && LINK_DEAD_MS < 100_000);
+    assert!(WORKSPACE_OPS_BODY_MAX == 5 * MIB / 4);
+    assert!(HUB_NONCE_TTL_MS <= AUTH_SKEW_MS);
+};

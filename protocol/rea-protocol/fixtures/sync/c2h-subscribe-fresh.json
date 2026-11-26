@@ -1,0 +1,15 @@
+{
+  "type": "subscribe",
+  "since": null,
+  "topics": [
+    "machines",
+    "devices",
+    "workspaces",
+    "terminals",
+    "leases",
+    "inbox",
+    "prefs",
+    "pairing",
+    "sync"
+  ]
+}

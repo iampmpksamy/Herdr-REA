@@ -1,0 +1,22 @@
+{
+  "t": "res",
+  "id": 15,
+  "ok": true,
+  "result": {
+    "mode": "control",
+    "epoch": 1764000009999,
+    "holder": {
+      "label": "Pixel 9"
+    },
+    "enforced": true,
+    "terminal": {
+      "address": "t1",
+      "cols": 120,
+      "rows": 32,
+      "state": "live",
+      "pid": 4242,
+      "created_ms": 1764000000000
+    },
+    "resize_notifications": true
+  }
+}
