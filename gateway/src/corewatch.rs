@@ -28,6 +28,8 @@ use crate::{AppState, db};
 use rea_protocol::hc::{EventItem, error_kind};
 use rea_protocol::wire_connector::{CoreEvent, CoreLine, EvKind, TerminalFacts, project_event};
 use rea_protocol::wire_sync::{InboxItem, LeaseInfo, MachineState, TerminalView, Topic, WorkspaceSummary};
+use rea_protocol::lease::ControlDoc;
+use rea_protocol::wire_sync::{HolderKindView, LeaseHolder, LeaseView};
 use rea_protocol::{HERDR_APP_DOC, REA_CONTROL_DOC, herdr_app, ids, limits};
 use serde_json::{Value, json};
 use std::collections::{BTreeMap, BTreeSet, HashMap};
@@ -49,6 +51,13 @@ pub struct OwnedCore {
     /// Why the document is not editable (validation code), if it is not.
     pub read_only_reason: Option<String>,
     pub fetched_ms: u64,
+    /// A desktop's core reached through its connector link (S7): the connector is the lease
+    /// arbiter, the Hub only mirrors its `rea.control` ([`OwnedCore::control`]).
+    pub connector: bool,
+    /// The connector's `rea.control`, as last forwarded (connector cores only).
+    pub control: ControlDoc,
+    /// The desktop follows `rea.control` (connector cores; Hub-owned cores ignore it).
+    pub enforced: bool,
 }
 
 #[derive(Default)]
@@ -168,6 +177,75 @@ impl Watch {
         out
     }
 
+    // ---- connector cores (S7) ---------------------------------------------------------------
+
+    /// A connector link bound `core_id` to `machine_id` (the desktop's own core).
+    pub fn set_connector_core(&self, core_id: &str, machine_id: &str, enforced: bool) {
+        let mut s = self.lock();
+        let c = s.cores.entry(core_id.to_owned()).or_default();
+        c.machine_id = machine_id.to_owned();
+        c.on = None;
+        c.connector = true;
+        c.enforced = enforced;
+    }
+
+    /// Drops a connector core the Hub no longer routes (its machine was rebound to a new core).
+    pub fn forget_connector_core(&self, core_id: &str) -> bool {
+        let mut s = self.lock();
+        if s.cores.get(core_id).is_some_and(|c| c.connector) {
+            s.cores.remove(core_id);
+            return true;
+        }
+        false
+    }
+
+    /// Whether `core_id` is a desktop core reached through a connector.
+    pub fn is_connector(&self, core_id: &str) -> bool {
+        self.lock().cores.get(core_id).is_some_and(|c| c.connector)
+    }
+
+    /// The cores the Hub watches itself (its container core and its Hub-SSH machines).
+    pub fn hub_owned_core_ids(&self) -> Vec<String> {
+        self.lock().cores.iter().filter(|(_, c)| !c.connector).map(|(id, _)| id.clone()).collect()
+    }
+
+    /// Stores a connector core's `rea.control`; returns the addresses whose entry changed.
+    pub fn set_control(&self, core_id: &str, doc: ControlDoc) -> Vec<String> {
+        let mut s = self.lock();
+        let Some(c) = s.cores.get_mut(core_id).filter(|c| c.connector) else { return Vec::new() };
+        let addrs: BTreeSet<String> = c.control.terminals.keys().chain(doc.terminals.keys()).cloned().collect();
+        let changed = addrs.into_iter().filter(|a| c.control.entry(a) != doc.entry(a)).collect();
+        c.control = doc;
+        changed
+    }
+
+    /// The lease of a connector terminal as clients see it, with the holder's session tag.
+    pub fn connector_lease(&self, core_id: &str, address: &str) -> Option<(LeaseInfo, Option<String>)> {
+        let s = self.lock();
+        let c = s.cores.get(core_id).filter(|c| c.connector)?;
+        Some(match c.control.entry(address) {
+            Some(e) => (
+                LeaseInfo { holder: Some(LeaseHolder { label: e.holder.label.clone(), kind: HolderKindView::Remote, you: false }), epoch: Some(e.epoch), enforced: c.enforced },
+                Some(e.holder.session.clone()),
+            ),
+            None => (LeaseInfo { holder: None, epoch: None, enforced: c.enforced }, None),
+        })
+    }
+
+    /// Every held lease of every connector core (the snapshot's `leases`), with the holder's
+    /// session tag.
+    pub fn connector_leases(&self) -> Vec<(LeaseView, String)> {
+        let s = self.lock();
+        let mut out = Vec::new();
+        for (id, c) in s.cores.iter().filter(|(_, c)| c.connector) {
+            for (addr, e) in &c.control.terminals {
+                let holder = Some(LeaseHolder { label: e.holder.label.clone(), kind: HolderKindView::Remote, you: false });
+                out.push((LeaseView { terminal_ref: format!("{id}/{addr}"), holder, epoch: Some(e.epoch), enforced: c.enforced }, e.holder.session.clone()));
+            }
+        }
+        out
+    }
+
     // ---- changes (the watcher) ----------------------------------------------------------------
 
     pub fn set_core(&self, core_id: &str, machine_id: &str, on: Option<&str>, hub: bool) {
@@ -222,6 +300,21 @@ impl Watch {
         }
         c.terminals.insert(f.address.clone(), f);
         true
+    }
+
+    /// [`Self::upsert_terminal`] for a connector core, which holds at most `cap` terminals: a new
+    /// address beyond it is refused (None) and nothing changes.
+    pub fn upsert_terminal_capped(&self, core_id: &str, f: TerminalFacts, cap: usize) -> Option<bool> {
+        let mut s = self.lock();
+        let Some(c) = s.cores.get_mut(core_id) else { return Some(false) };
+        if c.terminals.get(&f.address) == Some(&f) {
+            return Some(false);
+        }
+        if !c.terminals.contains_key(&f.address) && c.terminals.len() >= cap {
+            return None;
+        }
+        c.terminals.insert(f.address.clone(), f);
+        Some(true)
     }
 
     /// Changes one known terminal; true when it changed.
@@ -410,8 +503,9 @@ pub fn spawn(st: AppState) {
 }
 
 fn mark_offline(st: &AppState) {
-    // Hub-SSH machines are reached through the Hub core: they go offline with it.
-    for core_id in st.watch.core_ids() {
+    // Hub-SSH machines are reached through the Hub core: they go offline with it (connector
+    // cores do not: their links are their own).
+    for core_id in st.watch.hub_owned_core_ids() {
         if st.watch.set_online(&core_id, false) {
             if let Some((machine_id, _)) = st.watch.route(&core_id) {
                 let why = Some("the Hub lost its core");
@@ -463,7 +557,7 @@ async fn session(st: &AppState) -> anyhow::Result<()> {
                 Some(EventItem::Line(CoreLine::Missed(p))) => {
                     tracing::info!("core watcher: missed events; applying a fresh snapshot");
                     apply_snapshot(st, &mut s, p.get("terminals").cloned().unwrap_or(Value::Null));
-                    for c in st.watch.core_ids() {
+                    for c in st.watch.hub_owned_core_ids() {
                         s.docs_due.insert(c.clone(), Instant::now());
                         refresh_leases(st, &c);
                     }
@@ -873,6 +967,20 @@ mod tests {
         apply_lines(&st, &[], 4);
         assert!(st.watch.terminal_refs().is_empty() && st.watch.alias_core("box").is_none() && !st.watch.online(&c4));
         let _ = std::fs::remove_dir_all(dir);
+    }
+
+    /// TM-21: a connector core holds at most its cap of terminals; known addresses still update.
+    #[test]
+    fn connector_terminals_are_capped() {
+        let w = Watch::default();
+        w.set_connector_core(CORE, "mc_x", true);
+        assert_eq!(w.upsert_terminal_capped(CORE, facts("t1", "a"), 2), Some(true));
+        assert_eq!(w.upsert_terminal_capped(CORE, facts("t2", "b"), 2), Some(true));
+        assert_eq!(w.upsert_terminal_capped(CORE, facts("t3", "c"), 2), None, "a new address over the cap");
+        assert_eq!(w.upsert_terminal_capped(CORE, facts("t2", "b2"), 2), Some(true), "a known one changes");
+        assert_eq!(w.upsert_terminal_capped(CORE, facts("t2", "b2"), 2), Some(false), "no change");
+        assert_eq!(w.terminal_refs().len(), 2);
+        assert_eq!(w.upsert_terminal_capped("ffffffffffffffffffffffffffffffff", facts("t1", "a"), 2), Some(false), "an unbound core keeps nothing");
     }
 
     #[test]

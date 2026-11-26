@@ -10,7 +10,7 @@
 //! - [`daemon`]: lock, detach, signals, pairing wait, sessions with backoff, the core supervisor;
 //! - [`link`]: one authenticated session (mutual auth, hello, snapshot, events, ops, kill switch,
 //!   rotation, graceful shutdown);
-//! - [`ops`], [`workspace`], [`snapshot`], [`events`]: what a session does;
+//! - [`ops`], [`workspace`], [`snapshot`], [`events`], [`streams`]: what a session does;
 //! - [`core_link`]: the local core and the gate on every core call;
 //! - [`pairing`], [`http`], [`tls`]: the REST calls over verified TLS;
 //! - [`keystore`], [`state`], [`policy`], [`status`], [`audit`], [`log`], [`paths`],
@@ -37,6 +37,7 @@ pub mod policy;
 pub mod snapshot;
 pub mod state;
 pub mod status;
+pub mod streams;
 pub mod tls;
 pub mod workspace;
 

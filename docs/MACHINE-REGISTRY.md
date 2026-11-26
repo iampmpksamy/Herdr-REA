@@ -212,6 +212,41 @@ is changed by the review.
 
 `POST /api/v2/machines/{id}/review {accept:true}` sets `reviewed = 1` (audited `machine_reviewed`).
 
+### As implemented (S7): connector machines on their link
+
+- A connector machine goes `online` while its device's link is up (`offline` when it ends; a
+  revoked device's machine stays `revoked`). `GET /api/v2/devices` shows `online` for the device.
+- Until the owner accepts it (`POST /api/v2/machines/{id}/review {accept:true}`, audited
+  `machine_reviewed`; a pending-review row becomes `offline`), a newly paired machine is not routed
+  (`409 pending_review` on every route) and nothing of its core enters the sync state: no
+  workspace, terminal or lease of it is shown. The review binds a live link at once and asks the
+  connector for a fresh snapshot. The preview (`GET /review-preview`) is still S13's.
+- `hello` with the machine's bound core id: `hello.ack`. With a core id another machine holds
+  (another device's, the Hub container's, a Hub-SSH line's, current or retired in
+  `machine_cores`): close 4409 `identity_conflict`, audited `identity_conflict`, nothing changes.
+  With a core id new to the Hub (a wiped or reinstalled core): `{t:'hold', reason:'core_identity_changed'}`,
+  the row becomes `identity_conflict` with `identity_note = 'core_id_changed:<id>'` (audited
+  `machine_identity_conflict`), and the link stays up for status only. The same happens when the
+  core behind a live link answers with a new id mid-session (`snapshot.begin` names it): the link
+  closes 1012 and the reconnect is held. The machine's own core coming back ends the hold.
+- `POST /api/v2/machines/{id}/rebind {core_id}` (step-up) accepts only the core id the row waits
+  for (`409 not_held` otherwise, `409 identity_conflict` if another machine holds it): the old core
+  id is retired in `machine_cores`, the new one bound, the row leaves `identity_conflict` (audited
+  `machine_rebound`), the retired core leaves the sync state, and the held link resumes
+  (`{t:'resume'}`, then a snapshot).
+- Tested end to end in `gateway/tests/m08-connector.mjs` (a device B claiming device A's core id
+  gets 4409 and A keeps its route; device B's core wiped, held, rebound) and in
+  `machines.rs` `a_held_connector_machine_is_rebound_only_to_the_core_it_waits_for`.
+- S7 review fixes (2026-11-26): a `revoked` row is never held (a hello with a new core id after
+  the revoke changes nothing), and a `pending_review` row that hears a new core id keeps its state
+  and only records the note; `POST /rebind` answers `409 revoked` when the row is revoked or its
+  owning device is; such a machine is never bound into the sync state or routed, whatever its
+  row's state (`machines::is_revoked`). Tests: `machines.rs`
+  `revoked_machines_are_never_held_or_rebound`, `link.rs`
+  `revoked_machines_are_not_bound_and_a_held_replacement_unbinds_the_old_core`, and
+  `m08-connector.mjs` (a socket authenticated before the revoke says hello with a new core id
+  after it: 4403, the machine stays `revoked`, the rebind is refused).
+
 ## Registry copy on desktops
 
 The Hub sends `{t:'registry', machines:[{machine_id, display_name, role, state, os, last_seen}], devices:[{device_id, name, os, online, last_seen}]}`
@@ -227,5 +262,5 @@ shows no remote terminals natively in M08 (ADR-20).
 | Same hostname with a different core is `possible` and never merged automatically | S13 |
 | A changed host key is refused; the machine goes `unreachable`, nothing reconnects silently | S13 |
 | A forgotten machine returns as `pending_review` | S13 |
-| A test-only connector build (feature `fake-core-id`) for device B reporting A's `core_id` gets 4409; A keeps its route | S7 |
-| A wiped sandbox core gives `identity_conflict` until `POST /rebind` | S7 |
+| A device B reporting A's `core_id` gets 4409; A keeps its route (done in S7 with the real connector of B run against A's core, no test-only build) | S7 |
+| A wiped sandbox core gives `identity_conflict` until `POST /rebind` (done in S7) | S7 |

@@ -1,0 +1,271 @@
+{
+ "slice": "S7",
+ "reviewed": "2026-11-26",
+ "findings": [
+  {
+   "n": 1,
+   "severity": "critical",
+   "file": "gateway/src/link.rs",
+   "line": 937,
+   "finding": "Revocation bypass: a socket authenticated before a revoke and sending hello after it became a live link that was never cut (also connectors off)",
+   "verified": "Confirmed by reading: revoked/expired were checked only in check_proof; Notice::Revoked/Hub reach only registered links. The reviewers' probe reproduced it.",
+   "outcome": "fixed",
+   "fix": "link.rs: Refusal + refusal() re-read the device row (revoked -> signed revoked over the proof's nonce + 4403; expired -> 4401 credential_expired; unknown -> 4401; connectors off -> 4404) (a) right after the hello is parsed, before anything about the machine is written, and (b) right after st.links.register(), before on_connected/hello.ack/bind: Devices::revoke commits before it notifies, so a revoke this read misses finds the link registered through its notice. A refused link never gets hello.ack, never goes online, its core is never bound. Plus recheck_links() on RecvError::Lagged and every 30 s (finding 4/10).",
+   "tests": [
+    "link.rs refusals_are_read_from_the_database",
+    "m08-connector.mjs: 'a socket authenticated before the revoke and saying hello after it gets the signed revoked and 4403 ... with A's core and with a new core id' and 'a socket authenticated before connectors were turned off and saying hello after it: closed 4404'",
+    "reviewer probe revoke-race.mjs (unchanged) on the fixed build: probes.json"
+   ]
+  },
+  {
+   "n": 2,
+   "severity": "high",
+   "file": "gateway/src/machines.rs",
+   "line": 486,
+   "finding": "Through the race a revoked machine could be held (revoked -> identity_conflict), rebound and routed again",
+   "verified": "Confirmed by reading: hold_identity had no state guard, rebind checked only identity_note, bind() ran set_connector_core for a revoked machine.",
+   "outcome": "fixed",
+   "fix": "machines.rs: hold_identity never touches a 'revoked' row (and a 'pending_review' row keeps its state, only the note is recorded); new machines::is_revoked (row revoked, or owner device revoked); rebind refuses with RebindError::Revoked -> REST 409 'revoked'; link::bind returns before anything (no clear_identity_hold, no set_state, no set_connector_core) for a revoked machine; endpoint::connector_link answers 409 pending_review for one.",
+   "tests": [
+    "machines.rs revoked_machines_are_never_held_or_rebound",
+    "link.rs revoked_machines_are_not_bound_and_a_held_replacement_unbinds_the_old_core",
+    "workspace_ops.rs a_start_on_a_connector_machine_without_a_route_answers_why (revoked device, row offline: 409 pending_review)",
+    "m08-connector.mjs: 'the revoked machine is not held for the new core id and cannot be rebound (409; still revoked, no pending core)'"
+   ]
+  },
+  {
+   "n": 3,
+   "severity": "medium",
+   "file": "gateway/src/link.rs",
+   "line": 1514,
+   "finding": "No cap on terminals a connector core can add through ev created (TM-21)",
+   "verified": "Confirmed by reading: Watch::upsert_terminal had no cap; only the snapshot path had 100,000.",
+   "outcome": "fixed",
+   "fix": "protocol limits::CONNECTOR_TERMINALS_MAX = 4096; Watch::upsert_terminal_capped refuses a new address beyond it; apply_ev and the snapshot accumulator both use it; over it the link closes 4413 and an audit row 'connector_limit' is written.",
+   "tests": [
+    "corewatch.rs connector_terminals_are_capped"
+   ]
+  },
+  {
+   "n": 4,
+   "severity": "low",
+   "file": "gateway/src/link.rs",
+   "line": 1628,
+   "finding": "A lagged notice channel could drop a Revoked/Hub notice and leave a link alive",
+   "verified": "Confirmed by reading.",
+   "outcome": "fixed",
+   "fix": "spawn(): on RecvError::Lagged every live link is re-checked against the database (recheck_links: revoked -> revoke(), expired/unknown -> 4401, connectors off -> 4404), and the same re-check runs every 30 s.",
+   "tests": [
+    "link.rs refusals_are_read_from_the_database (recheck_links on a registered link: Cmd::Revoke; connectors off: Close 4404)"
+   ]
+  },
+  {
+   "n": 5,
+   "severity": "low",
+   "file": "connector/src/link.rs",
+   "line": 1128,
+   "finding": "Connector: stream.open gate-to-insert gap; view off could miss a stream whose attach task had not run",
+   "verified": "Confirmed by reading: the id was inserted only inside the spawned task.",
+   "outcome": "fixed",
+   "fix": "connector streams.rs: Streams::reserve() inserts the Handle (stop sender, credit) synchronously in the session before tokio::spawn; streams::open takes the Reservation; after the attach, Streams::opened() fails if close_all/close removed it meanwhile, and the channel is detached.",
+   "tests": [
+    "connector streams.rs a_reserved_stream_is_closed_by_view_off_before_its_attach"
+   ]
+  },
+  {
+   "n": 6,
+   "severity": "low",
+   "file": "gateway/src/api_v2.rs",
+   "line": 782,
+   "finding": "Lease route answered 504 unknown / 503 machine_offline for an unknown outcome and stored it",
+   "verified": "Confirmed by reading.",
+   "outcome": "fixed",
+   "fix": "Err(LinkError::Timeout | LinkError::Lost) -> 202 {status:'unknown', op_id}, stored by op_finish like workspace_ops' unknown().",
+   "tests": [
+    "api_v2.rs a_lease_with_an_unknown_outcome_answers_202_unknown (the link drops after lease.take went out: 202, and a retry gets the stored 202)"
+   ]
+  },
+  {
+   "n": 7,
+   "severity": "low",
+   "file": "gateway/src/link.rs",
+   "line": 690,
+   "finding": "Pre-auth: tungstenite reserves an announced frame up to 1 MiB, 64 KiB read buffer, no global cap on pre-auth sockets, upgrades map unbounded",
+   "verified": "Confirmed by reading tungstenite 0.29 FrameCodec::read_frame (in_buffer.reserve(len) after the header) and the config.",
+   "outcome": "fixed",
+   "fix": "A Hub-wide semaphore of 64 pre-auth sockets (taken before the 101, released after the proof check; 503 busy when none); pre-auth WebSocketConfig with a 4 KiB read buffer and 4 KiB max frame/message (an over-size message is still 4401); after the proof the socket is reunited and rebuilt with the link's config (1 MiB); the upgrades map holds at most 10,000 addresses (a new one beyond that is 429 after a prune).",
+   "tests": [
+    "link.rs preauth_resources_are_bounded",
+    "m08-connector.mjs pre-auth limits (4401 for >4 KiB and binary), pre-auth timeout, and every later check (the rebuilt socket carries the whole link)"
+   ]
+  },
+  {
+   "n": 8,
+   "severity": "low",
+   "file": "gateway/tests/m08-connector.mjs",
+   "line": 520,
+   "finding": "TM-07/08/20 coverage gaps: marker after revoke, device_revoked audit row, handshake races, 4413 after auth",
+   "verified": "Confirmed: those assertions were missing.",
+   "outcome": "fixed (tests); doc reference deferred",
+   "fix": "m08-connector.mjs now checks: the marker keeps counting after the revoke (read through A's own HC_SESSION), a device_revoked audit row (GET /api/v1/admin/info audit tail), the identity_conflict audit row after the 4409 hijack, a socket authenticated before the revoke saying hello after it (4403, signed revoked over its nonce; with A's core and with a new core id), the same for connectors off (4404), and a 1.1 MiB text after hello.ack (4413). Deferred: ECOSYSTEM-SECURITY.md TM-07 names gateway/tests/m08-revoke.mjs, which does not exist; the TM-07 checks live in m08-connector.mjs. That doc is not this slice's to rewrite (only additive notes); S19 should change the reference. The marker loop is still started on the core directly, not from the web: starting it from the web needs the start capability plus input to a shell (control streams are S10).",
+   "tests": [
+    "m08-connector.mjs (final run)"
+   ]
+  },
+  {
+   "n": 9,
+   "severity": "critical",
+   "file": "gateway/src/relay.rs",
+   "line": 168,
+   "finding": "Watching one busy terminal dropped the whole link: one stream.credit per DATA frame and one DATA frame per core frame exceeded the connector's 300 msg/s (4429)",
+   "verified": "Confirmed by reading (relay credited per frame when its queue was empty; connector sent one DATA per core frame) and by the reviewer's probe.",
+   "outcome": "fixed",
+   "fix": "Hub: Link::credit coalesces per stream and sends one stream.credit once 128 KiB (half the initial window) were accepted by the browser; an outbound budget of 200/s (burst 1000) covers credit, resize and input; credit that does not fit stays pending (subtracted only once queued) and the actor retries every 50 ms. Connector: the pump drains what the core channel already queued into one DATA frame (64 KiB max), and the DATA frames of all the session's streams share one pace of 2000/s (burst 1000; half the Hub's 4000/s, now limits::DATA_FRAMES_PER_SEC/BURST), so a waiting stream gathers more output per frame.",
+   "tests": [
+    "link.rs credit_is_coalesced_and_kept_within_the_outbound_budget",
+    "connector streams.rs queued_output_is_coalesced_up_to_64_kib, data_frames_share_one_pace",
+    "m08-connector.mjs 'busy streams: two `yes` terminals watched for 30 s ... the link stays up'",
+    "reviewer probe busy-stream.mjs (unchanged, 30 s): probes.json"
+   ]
+  },
+  {
+   "n": 10,
+   "severity": "high",
+   "file": "gateway/src/link.rs",
+   "line": 937,
+   "finding": "Same revocation race as finding 1 (TM-07), plus no periodic or lagged re-check",
+   "verified": "Same root cause as 1.",
+   "outcome": "fixed",
+   "fix": "As 1; the periodic re-check runs in link::spawn's background loop every 30 s (one place for every link) rather than in each actor's on_tick.",
+   "tests": [
+    "as finding 1"
+   ]
+  },
+  {
+   "n": 11,
+   "severity": "medium",
+   "file": "gateway/src/workspace_ops.rs",
+   "line": 419,
+   "finding": "POST /machines/{id}/terminals fell through to the Hub-owned path for a connector machine without a route (422 unknown agent / 503 'not available yet' instead of 409 pending_review / identity_conflict)",
+   "verified": "Confirmed by reading.",
+   "outcome": "fixed",
+   "fix": "start_terminal resolves the route once: Connector -> connector_start; Local -> the Hub-owned path (the Hub registry agent check only there); Err -> op_begin then the route's own status/code/message, stored for the op_id.",
+   "tests": [
+    "workspace_ops.rs a_start_on_a_connector_machine_without_a_route_answers_why (unreviewed 409 pending_review for shell and for an agent only the desktop knows, stored; held 409 identity_conflict; no link 503 'not reachable now'; revoked device 409 pending_review)"
+   ]
+  },
+  {
+   "n": 12,
+   "severity": "low",
+   "file": "gateway/src/api_v2.rs",
+   "line": 782,
+   "finding": "Duplicate of finding 6",
+   "verified": "Same as 6.",
+   "outcome": "fixed",
+   "fix": "As 6.",
+   "tests": [
+    "as finding 6"
+   ]
+  },
+  {
+   "n": 13,
+   "severity": "low",
+   "file": "gateway/src/link.rs",
+   "line": 474,
+   "finding": "Link::request racing link shutdown could leave a waiter that waits its whole timeout",
+   "verified": "Confirmed by reading.",
+   "outcome": "fixed",
+   "fix": "end_all sets open=false under the streams lock and under the pending lock before draining each; request() and open_stream() check is_open() under the same locks before inserting (machine_offline at once). The cleanup also sets open=false before queuing the close.",
+   "tests": [
+    "link.rs nothing_waits_on_an_ended_link"
+   ]
+  },
+  {
+   "n": 14,
+   "severity": "low",
+   "file": "gateway/src/link.rs",
+   "line": 1108,
+   "finding": "A superseded link whose replacement is held left the old core bound and online",
+   "verified": "Confirmed by reading.",
+   "outcome": "fixed",
+   "fix": "on_disconnected keeps the core bound only when the live replacement has the same core and is not held (still_same); otherwise it flushes the cache and unbinds the old core; the machine goes offline only when no link remains.",
+   "tests": [
+    "link.rs revoked_machines_are_not_bound_and_a_held_replacement_unbinds_the_old_core"
+   ]
+  },
+  {
+   "n": 15,
+   "severity": "low",
+   "file": "connector/src/audit.rs",
+   "line": 31,
+   "finding": "Local audit: stream closes not recorded; stream_opened in the shared noisy budget lost client/address",
+   "verified": "Confirmed by reading.",
+   "outcome": "fixed",
+   "fix": "stream_opened/stream_closed have their own budget (STREAM_PER_MIN = 64 lines a minute, complete lines with client and address; counted as suppressed past it); every attached stream writes stream_opened (in streams.rs once attached) and one stream_closed with the reason hub_close, exit, removed, lost, policy or session_end; a failed open still writes stream_opened 'error'.",
+   "tests": [
+    "connector audit.rs stream_lines_have_their_own_budget",
+    "connector streams.rs stream_opens_and_ends_are_audited"
+   ]
+  },
+  {
+   "n": 16,
+   "severity": "low",
+   "file": "gateway/src/link.rs",
+   "line": 555,
+   "finding": "credit/close_stream ignored a failed try_send (lost credit, stream left attached)",
+   "verified": "Confirmed by reading.",
+   "outcome": "fixed",
+   "fix": "Credit is subtracted only once its message was queued (otherwise pending and retried); a stream.close that cannot be queued ends the link (4408 'not reading').",
+   "tests": [
+    "link.rs credit_is_coalesced_and_kept_within_the_outbound_budget",
+    "link.rs a_close_that_cannot_be_queued_ends_the_link"
+   ]
+  },
+  {
+   "n": 17,
+   "severity": "low",
+   "file": "connector/src/streams.rs",
+   "line": 196,
+   "finding": "StreamOpened.enforced hard-coded true; Hub mixed it with link.enforced",
+   "verified": "Confirmed by reading.",
+   "outcome": "fixed (Hub side)",
+   "fix": "relay.rs: the v2 hello's lease.enforced is link.enforced (desktop_lease_support and app >= 0.8.0), as in every later control frame. The connector still reports enforced:true in stream.open's result; the Hub no longer uses it. S10 (the connector's lease arbiter) may derive it there.",
+   "tests": [
+    "m08-connector.mjs v2 attach checks (hello mode/lease)"
+   ]
+  },
+  {
+   "n": 18,
+   "severity": "low",
+   "file": "gateway/tests/m08-connector.mjs",
+   "line": 273,
+   "finding": "'Approval to online' measured from the start of pairing",
+   "verified": "Confirmed: t0 was taken before pairDevice().",
+   "outcome": "fixed",
+   "fix": "pairDevice() returns approvedAt (after the approve call returned); the test records approval_to_online_ms and pairing_start_to_online_ms separately. The earlier '3488 ms approval to online' figure (S7 report, SYNC-PROTOCOL.md) was pairing start to online.",
+   "tests": [
+    "m08-connector.mjs metrics"
+   ]
+  },
+  {
+   "n": 19,
+   "severity": "low",
+   "file": "gateway/tests/m08-connector.mjs",
+   "line": 532,
+   "finding": "Duplicate of finding 8 (TM-07 / Gate 8 checks, identity_conflict audit row)",
+   "verified": "Same as 8.",
+   "outcome": "fixed (tests); doc reference deferred",
+   "fix": "As 8.",
+   "tests": [
+    "as finding 8"
+   ]
+  }
+ ],
+ "not_a_bug": [],
+ "deferred": [
+  "ECOSYSTEM-SECURITY.md TM-07 row names gateway/tests/m08-revoke.mjs (S19 to point it at m08-connector.mjs)",
+  "the TM-07 marker loop started from the web (needs control/input, S10)",
+  "connector-side StreamOpened.enforced (S10)"
+ ],
+ "results": "see review-fixes/unit-and-clippy.json, e2e.json, probes.json, sandbox-tests.json, host-safety.json"
+}

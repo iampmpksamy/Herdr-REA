@@ -1,6 +1,7 @@
 //! Herdr REA web gateway (M07), growing into the Herdr REA Hub (M08): authenticated browser
 //! access to herdr-core, plus the Hub identity, pairing and devices (`/api/v2`, S4), and the sync
-//! bus, the Hub-core watcher, the machine registry, leases and `rea-terminal.v2` (S5).
+//! bus, the Hub-core watcher, the machine registry, leases and `rea-terminal.v2` (S5), and the
+//! `rea-connector.v1` endpoint for desktop connectors with its terminal relay (S7).
 //!
 //! Browser → (HTTPS proxy) → this gateway → `hc connect` (private pipe) → herdr-core.
 //! The core's socket is never exposed; every operation is an explicit, validated API call.
@@ -18,10 +19,12 @@ mod devices;
 mod endpoint;
 mod hubkey;
 mod leases;
+mod link;
 mod machines;
 mod pairing;
 mod proxy;
 mod registry;
+mod relay;
 mod sync_ws;
 mod workspace;
 mod workspace_ops;
@@ -59,6 +62,9 @@ pub struct State {
     pub leases: Arc<leases::LeaseBook>,
     /// Set when the Hub stops: open sockets say so (`lost` hub_restart, close 1001).
     pub shutdown: tokio::sync::watch::Sender<bool>,
+    // M08 (S7)
+    /// The authenticated rea-connector.v1 links, by device.
+    pub links: link::Links,
 }
 
 impl State {
@@ -103,7 +109,7 @@ impl State {
         let devices = devices::Devices::new(opened.db.clone(), notices.clone());
         let pairing = pairing::Pairing::new(opened.db.clone(), notices.clone());
         let (bus, watch, leases, shutdown) = State::s5(&core, &opened.db);
-        Arc::new(State { cfg, auth, core, terminals: ws::Terminals::new(4), db: opened.db, hub, devices, pairing, notices, bus, watch, leases, shutdown })
+        Arc::new(State { cfg, auth, core, terminals: ws::Terminals::new(4), db: opened.db, hub, devices, pairing, notices, bus, watch, leases, shutdown, links: link::Links::default() })
     }
 }
 
@@ -234,11 +240,13 @@ async fn main() -> Result<()> {
     let devices = devices::Devices::new(opened.db.clone(), notices.clone());
     let pairing = pairing::Pairing::new(opened.db.clone(), notices.clone());
     let (bus, watch, leases, shutdown) = State::s5(&core, &opened.db);
-    let state = Arc::new(State { cfg, auth, core, terminals, db: opened.db, hub, devices, pairing, notices, bus, watch, leases, shutdown });
+    let state = Arc::new(State { cfg, auth, core, terminals, db: opened.db, hub, devices, pairing, notices, bus, watch, leases, shutdown, links: link::Links::default() });
     // S5: the Hub-core watcher, the notices → bus forwarder and the lease expiry ticker.
     corewatch::spawn(state.clone());
     sync_ws::spawn_notices(state.clone());
     state.leases.spawn_ticker();
+    // S7: revocations cut their link, registry pushes, pairing expiry marks.
+    link::spawn(state.clone());
     let stopping = state.shutdown.clone();
     let after = state.clone();
     let listener = tokio::net::TcpListener::bind(bind).await.with_context(|| format!("bind {bind}"))?;

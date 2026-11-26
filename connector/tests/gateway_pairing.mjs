@@ -3,11 +3,12 @@
 // through the step-up API, the daemon's signed polls until device.json, the Hub's device list,
 // then `forget` with a signed self-revoke the Hub accepts.
 //
-// The rea-connector.v1 link (/api/v2/connector) belongs to S7 and answers 501 in this build, so
-// online, restart, snapshot and rotation against the real Hub are blocked on S7; the daemon is
-// expected to back off (state offline) after the approval.
+// Since S7 the Hub serves the rea-connector.v1 link: the device core runs, and after the approval
+// the daemon goes online (mutual authentication, hello.ack); the poll answers carry the Hub's
+// signature (open item S6R-11). Restart, snapshot, rotation, streams and revocation against the
+// real Hub are gateway/tests/m08-connector.mjs.
 //
-//   M08_SANDBOX_ROOT=<repo>/.tools/m08/s6 node connector/tests/gateway_pairing.mjs <port> [out.json]
+//   M08_SANDBOX_ROOT=<repo>/.tools/m08/<slice> node connector/tests/gateway_pairing.mjs <port> [out.json]
 //
 // Needs gateway/target/debug/herdr-rea-gateway (S4's build, used as is) and
 // connector/target/debug/herdr-rea-connector. The Hub runs on sandbox device s6/hub, the
@@ -77,6 +78,7 @@ function owner(base) {
 let info, started = new Date().toISOString(), code;
 try {
   info = JSON.parse(sandbox(["hub-start", RUN, String(port)], { REA_HUB_CONNECTORS: "1", REA_HUB_NAME: "S6 Sandbox Hub" }).trim().split("\n").pop());
+  sandbox(["core-start", RUN, DEV]);
   const A = owner(info.hub);
   const token = readFileSync(info.setup_token_file, "utf8").trim();
   let r = await A.call("POST", "/api/v1/setup", { token, username: "owner", password: PW }, { cookie: "", csrf: "" });
@@ -127,12 +129,14 @@ try {
   const devs = (await A.call("GET", "/api/v2/devices")).json;
   const d = Array.isArray(devs) ? devs.find((x) => x.device_id === ap.device_id) : null;
   record("GET /api/v2/devices lists it with the connector's key fingerprint", !!d && d.pubkey_fpr === pair.fingerprint && d.revoked === null && d.key_store === "file", JSON.stringify(d));
-  // The link is S7's: the daemon dials, gets no rea-connector.v1 session, and backs off.
+  // S7: the daemon dials the link and goes online.
   let st = null;
   const t1 = Date.now();
-  while (Date.now() - t1 < 8000) { st = connector(["status"]).json; if (st?.state === "offline") break; await sleep(500); }
-  record("after approval the daemon dials the link (S7, 501 here) and backs off: offline, running, paired",
-    st?.state === "offline" && st.running === true && st.paired === true && st.machine_id === ap.machine_id, `${st?.state} ${JSON.stringify(st?.error)}`);
+  while (Date.now() - t1 < 15000) { st = connector(["status"]).json; if (st?.state === "online") break; await sleep(500); }
+  record("after approval the daemon dials the link (S7) and goes online: running, paired, its machine",
+    st?.state === "online" && st.running === true && st.paired === true && st.machine_id === ap.machine_id, `${st?.state} ${JSON.stringify(st?.error)}`);
+  const devOnline = ((await A.call("GET", "/api/v2/devices")).json || []).find((x) => x.device_id === ap.device_id);
+  record("the Hub lists the device online", devOnline?.online === true, JSON.stringify(devOnline?.online));
 
   // ---- forget: stop, files, a signed self-revoke the real Hub accepts, keys ----
   c = connector(["forget"]);
@@ -164,8 +168,7 @@ try {
 }
 const failed = results.filter((x) => x.result !== "PASS").length;
 const summary = { suite: "S6 connector against the real S4 Hub (gateway) in the M08 sandbox", label: "newly executed", started, ended: new Date().toISOString(),
-  passed: results.length - failed, failed, results, timings,
-  blocked_on_s7: ["online (rea-connector.v1 link)", "restart and snapshot again", "rotation against the real Hub"] };
+  passed: results.length - failed, failed, results, timings };
 if (out) writeFileSync(out, JSON.stringify(summary, null, 1) + "\n");
 console.log(`${results.length - failed} passed, ${failed} failed`);
 process.exit(failed ? 1 : 0);

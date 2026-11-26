@@ -14,6 +14,8 @@
 //! | [`rotate`] | old and new device key | `rea-rotate.v1`, hub_id, device_id, new_pubkey, ts |
 //! | [`self_revoke`] | device | `rea-self-revoke.v1`, hub_id, device_id, ts |
 //! | [`revoked`] | Hub | `rea-connector.v1/revoked`, hub_id, device_id, device_nonce |
+//! | [`pair_approved`] | Hub | `rea-pair-approved.v1`, hub_id, request_id, device pubkey, device_id, machine_id |
+//! | [`pair_final`] | Hub | `rea-pair-final.v1`, hub_id, request_id, device pubkey, state |
 
 use crate::{ids, limits};
 use ed25519_dalek::{Signature, Signer, SigningKey, VerifyingKey};
@@ -51,6 +53,19 @@ pub fn self_revoke(hub_id: &str, device_id: &str, ts: u64) -> String {
 /// a bare close 4403 before the welcome proves nothing, so the connector keeps its keys).
 pub fn revoked(hub_id: &str, device_id: &str, device_nonce: &str) -> String {
     ["rea-connector.v1/revoked", hub_id, device_id, device_nonce].join("\n")
+}
+
+/// The Hub's signature on a `200 approved` pairing poll answer (S7, open item S6R-11): binds the
+/// approval to this Hub, this request, the requesting key and the ids the connector stores.
+/// Ed25519 is deterministic, so a re-served approval carries the same signature.
+pub fn pair_approved(hub_id: &str, request_id: &str, device_pubkey: &str, device_id: &str, machine_id: &str) -> String {
+    ["rea-pair-approved.v1", hub_id, request_id, device_pubkey, device_id, machine_id].join("\n")
+}
+
+/// The Hub's signature on a final pairing poll answer (`denied`, `expired`, `claimed`), bound to
+/// the request and its key: only a verified one lets the connector delete its pending key.
+pub fn pair_final(hub_id: &str, request_id: &str, device_pubkey: &str, state: &str) -> String {
+    ["rea-pair-final.v1", hub_id, request_id, device_pubkey, state].join("\n")
 }
 
 #[derive(Clone, Debug, PartialEq, Eq, thiserror::Error)]
@@ -240,6 +255,8 @@ mod tests {
         assert_eq!(rotate("hb_x", "dv_y", "npk", 9), "rea-rotate.v1\nhb_x\ndv_y\nnpk\n9");
         assert_eq!(self_revoke("hb_x", "dv_y", 10), "rea-self-revoke.v1\nhb_x\ndv_y\n10");
         assert_eq!(revoked("hb_x", "dv_y", "dn"), "rea-connector.v1/revoked\nhb_x\ndv_y\ndn");
+        assert_eq!(pair_approved("hb_x", "pr_r", "pk", "dv_y", "mc_m"), "rea-pair-approved.v1\nhb_x\npr_r\npk\ndv_y\nmc_m");
+        assert_eq!(pair_final("hb_x", "pr_r", "pk", "denied"), "rea-pair-final.v1\nhb_x\npr_r\npk\ndenied");
     }
 
     #[test]

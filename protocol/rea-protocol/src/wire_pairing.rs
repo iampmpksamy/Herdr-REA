@@ -165,14 +165,35 @@ pub struct PairPoll {
 }
 
 /// What a poll answers (200 `pending` / `approved`, 410 the final states).
+///
+/// `hub_sig` (S7, open item S6R-11): the Hub signs `approved` over [`crate::auth::pair_approved`]
+/// and the final states over [`crate::auth::pair_final`] with its pinned key, so an impostor on
+/// the path can neither hand the connector foreign ids nor make it delete its pending key. The
+/// connector acts on an unsigned or badly signed answer only as far as stopping its polls.
 #[derive(Clone, Debug, PartialEq, Eq, Serialize, Deserialize)]
 #[serde(tag = "state", rename_all = "lowercase")]
 pub enum PollAnswer {
     Pending {},
-    Approved { device_id: String, machine_id: String, scopes: Vec<String>, expires_at: u64 },
-    Denied {},
-    Expired {},
-    Claimed {},
+    Approved {
+        device_id: String,
+        machine_id: String,
+        scopes: Vec<String>,
+        expires_at: u64,
+        #[serde(default, skip_serializing_if = "Option::is_none")]
+        hub_sig: Option<String>,
+    },
+    Denied {
+        #[serde(default, skip_serializing_if = "Option::is_none")]
+        hub_sig: Option<String>,
+    },
+    Expired {
+        #[serde(default, skip_serializing_if = "Option::is_none")]
+        hub_sig: Option<String>,
+    },
+    Claimed {
+        #[serde(default, skip_serializing_if = "Option::is_none")]
+        hub_sig: Option<String>,
+    },
 }
 
 impl PollAnswer {
@@ -184,6 +205,36 @@ impl PollAnswer {
             return Err("the approval carries a malformed device or machine id".into());
         }
         Ok(())
+    }
+
+    /// The `state` value.
+    pub fn state(&self) -> &'static str {
+        match self {
+            PollAnswer::Pending {} => "pending",
+            PollAnswer::Approved { .. } => "approved",
+            PollAnswer::Denied { .. } => "denied",
+            PollAnswer::Expired { .. } => "expired",
+            PollAnswer::Claimed { .. } => "claimed",
+        }
+    }
+
+    /// The Hub's signature, when the answer carries one.
+    pub fn hub_sig(&self) -> Option<&str> {
+        match self {
+            PollAnswer::Pending {} => None,
+            PollAnswer::Approved { hub_sig, .. } | PollAnswer::Denied { hub_sig } | PollAnswer::Expired { hub_sig } | PollAnswer::Claimed { hub_sig } => hub_sig.as_deref(),
+        }
+    }
+
+    /// The answer without its signature (tests and comparisons).
+    pub fn unsigned(&self) -> PollAnswer {
+        match self.clone() {
+            PollAnswer::Approved { device_id, machine_id, scopes, expires_at, .. } => PollAnswer::Approved { device_id, machine_id, scopes, expires_at, hub_sig: None },
+            PollAnswer::Denied { .. } => PollAnswer::Denied { hub_sig: None },
+            PollAnswer::Expired { .. } => PollAnswer::Expired { hub_sig: None },
+            PollAnswer::Claimed { .. } => PollAnswer::Claimed { hub_sig: None },
+            p => p,
+        }
     }
 }
 
@@ -271,6 +322,43 @@ mod signed {
         }
     }
 
+    impl PollAnswer {
+        /// The string the Hub signs for this answer (None for `pending`, which is never signed).
+        fn signed_string(&self, hub_id: &str, request_id: &str, device_pubkey: &str) -> Option<String> {
+            match self {
+                PollAnswer::Pending {} => None,
+                PollAnswer::Approved { device_id, machine_id, .. } => Some(auth::pair_approved(hub_id, request_id, device_pubkey, device_id, machine_id)),
+                other => Some(auth::pair_final(hub_id, request_id, device_pubkey, other.state())),
+            }
+        }
+
+        /// Hub side: the answer with `hub_sig` set (pending stays unsigned).
+        pub fn signed(self, hub_key: &KeyPair, hub_id: &str, request_id: &str, device_pubkey: &str) -> PollAnswer {
+            let Some(msg) = self.signed_string(hub_id, request_id, device_pubkey) else { return self };
+            let sig = Some(hub_key.sign(&msg));
+            match self {
+                PollAnswer::Approved { device_id, machine_id, scopes, expires_at, .. } => PollAnswer::Approved { device_id, machine_id, scopes, expires_at, hub_sig: sig },
+                PollAnswer::Denied { .. } => PollAnswer::Denied { hub_sig: sig },
+                PollAnswer::Expired { .. } => PollAnswer::Expired { hub_sig: sig },
+                PollAnswer::Claimed { .. } => PollAnswer::Claimed { hub_sig: sig },
+                p => p,
+            }
+        }
+
+        /// Connector side: the answer is signed by the pinned Hub key for this Hub, this request
+        /// and this device key. Every part is checked for its format first (no part can hold the
+        /// separator); `pending` never verifies (it needs no signature to be acted on).
+        pub fn verify(&self, pinned_hub_pubkey: &str, hub_id: &str, request_id: &str, device_pubkey: &str) -> Result<(), AuthError> {
+            let well_formed = ids::is_id(ids::IdKind::Hub, hub_id) && ids::is_id(ids::IdKind::PairingRequest, request_id) && ids::b64u_decode_len::<32>(device_pubkey).is_some() && self.check().is_ok();
+            if !well_formed {
+                return Err(AuthError::BadSignature);
+            }
+            let msg = self.signed_string(hub_id, request_id, device_pubkey).ok_or(AuthError::BadSignature)?;
+            let sig = self.hub_sig().ok_or(AuthError::BadSignature)?;
+            auth::verify(pinned_hub_pubkey, &msg, sig)
+        }
+    }
+
     impl SelfRevoke {
         pub fn signed(device: &KeyPair, hub_id: &str, device_id: &str, now_ms: u64) -> SelfRevoke {
             SelfRevoke { device_id: device_id.to_owned(), ts: now_ms, sig: device.sign(&auth::self_revoke(hub_id, device_id, now_ms)) }
@@ -326,6 +414,54 @@ mod tests {
         assert!(s.verify(&other.public_b64u(), &hub_id, now).is_err());
     }
 
+    /// S7 (open item S6R-11): poll answers carry the Hub's signature over the request, the
+    /// device key and (for an approval) the ids; anything else does not verify.
+    #[test]
+    fn poll_answers_are_signed_by_the_hub_and_bound_to_the_request_and_key() {
+        let (hub, _) = KeyPair::generate();
+        let hub_id = ids::encode_id(ids::IdKind::Hub, [1; 16]);
+        let req = ids::encode_id(ids::IdKind::PairingRequest, [2; 16]);
+        let (dev, _) = KeyPair::generate();
+        let pk = dev.public_b64u();
+        let approved = PollAnswer::Approved {
+            device_id: ids::encode_id(ids::IdKind::Device, [3; 16]),
+            machine_id: ids::encode_id(ids::IdKind::Machine, [4; 16]),
+            scopes: vec!["connector".into()],
+            expires_at: 9,
+            hub_sig: None,
+        };
+        assert!(approved.verify(&hub.public_b64u(), &hub_id, &req, &pk).is_err(), "unsigned");
+        let signed = approved.clone().signed(&hub, &hub_id, &req, &pk);
+        assert!(signed.verify(&hub.public_b64u(), &hub_id, &req, &pk).is_ok());
+        assert_eq!(signed.clone().signed(&hub, &hub_id, &req, &pk), signed, "deterministic: a re-served approval is identical");
+        let wire = serde_json::to_value(&signed).unwrap();
+        assert_eq!(wire["state"], "approved");
+        let back: PollAnswer = serde_json::from_value(wire).unwrap();
+        assert!(back.verify(&hub.public_b64u(), &hub_id, &req, &pk).is_ok());
+        let (impostor, _) = KeyPair::generate();
+        assert!(approved.clone().signed(&impostor, &hub_id, &req, &pk).verify(&hub.public_b64u(), &hub_id, &req, &pk).is_err(), "another Hub key");
+        assert!(signed.verify(&hub.public_b64u(), &hub_id, &ids::encode_id(ids::IdKind::PairingRequest, [5; 16]), &pk).is_err(), "another request");
+        assert!(signed.verify(&hub.public_b64u(), &hub_id, &req, &KeyPair::generate().0.public_b64u()).is_err(), "another device key");
+        if let PollAnswer::Approved { hub_sig, .. } = &signed {
+            let foreign = PollAnswer::Approved { device_id: ids::encode_id(ids::IdKind::Device, [6; 16]), machine_id: ids::encode_id(ids::IdKind::Machine, [4; 16]), scopes: vec![], expires_at: 9, hub_sig: hub_sig.clone() };
+            assert!(foreign.verify(&hub.public_b64u(), &hub_id, &req, &pk).is_err(), "foreign ids with a copied signature");
+        }
+        for final_state in [PollAnswer::Denied { hub_sig: None }, PollAnswer::Expired { hub_sig: None }, PollAnswer::Claimed { hub_sig: None }] {
+            let s = final_state.clone().signed(&hub, &hub_id, &req, &pk);
+            assert!(s.verify(&hub.public_b64u(), &hub_id, &req, &pk).is_ok(), "{}", s.state());
+            assert_eq!(s.unsigned(), final_state);
+            let other = match &s {
+                PollAnswer::Denied { hub_sig } => PollAnswer::Expired { hub_sig: hub_sig.clone() },
+                PollAnswer::Expired { hub_sig } | PollAnswer::Claimed { hub_sig } => PollAnswer::Denied { hub_sig: hub_sig.clone() },
+                _ => unreachable!(),
+            };
+            assert!(other.verify(&hub.public_b64u(), &hub_id, &req, &pk).is_err(), "a signature moved to another state");
+        }
+        let pending = PollAnswer::Pending {}.signed(&hub, &hub_id, &req, &pk);
+        assert_eq!(pending, PollAnswer::Pending {});
+        assert!(pending.verify(&hub.public_b64u(), &hub_id, &req, &pk).is_err());
+    }
+
     #[test]
     fn answers_are_checked_on_the_connector() {
         let (hub, _) = KeyPair::generate();
@@ -343,7 +479,7 @@ mod tests {
             "machine_id": ids::encode_id(ids::IdKind::Machine, [1; 16]), "scopes": ["connector"], "expires_at": 9})).unwrap();
         assert!(a.check().is_ok());
         assert_eq!(serde_json::from_value::<PollAnswer>(json!({"state": "pending"})).unwrap(), PollAnswer::Pending {});
-        assert_eq!(serde_json::from_value::<PollAnswer>(json!({"state": "claimed"})).unwrap(), PollAnswer::Claimed {});
+        assert_eq!(serde_json::from_value::<PollAnswer>(json!({"state": "claimed"})).unwrap(), PollAnswer::Claimed { hub_sig: None });
         let bad: PollAnswer = serde_json::from_value(json!({"state": "approved", "device_id": "dv_x", "machine_id": "mc_y", "scopes": [], "expires_at": 9})).unwrap();
         assert!(bad.check().is_err());
         let e: ApiError = serde_json::from_value(json!({"error": {"code": "nonce_seen", "message": "x"}})).unwrap();

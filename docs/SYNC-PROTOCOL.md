@@ -3,7 +3,8 @@
 **Status: `rea-sync.v1` and `rea-terminal.v2` implemented for Hub-owned cores (M08 slice S5,
 2026-11-26: `gateway/src/sync_ws.rs`, `attach_v2.rs`, `bus.rs`, `leases.rs`, `corewatch.rs`; see the
 "As implemented" notes below); `rea-terminal.v1` moved onto the same lease book; the connector
-side of `rea-connector.v1` is S6, its Hub side S7.** The single definition is the
+side of `rea-connector.v1` is S6, its Hub side S7 (2026-11-26: `gateway/src/link.rs`, `relay.rs`;
+see "As implemented (S7)" at the end of the rea-connector.v1 section).** The single definition is the
 `protocol/rea-protocol` crate (S3): serde types with `deny_unknown_fields` on inbound messages,
 plus JSON fixtures. This document is the reference the crate must match. REST routes:
 [HUB-ARCHITECTURE.md](HUB-ARCHITECTURE.md#client-api-apiv2). Pairing and the handshake's
@@ -424,6 +425,154 @@ dropped, counted, and audited once per minute as `input_refused`.
 
 The contract names no special reaction for 4400, 4408, 4413 and 4429. The normal backoff above is
 the expected behaviour; S6 confirms it.
+
+### As implemented (S7, the Hub side)
+
+`gateway/src/link.rs` (the endpoint, one actor per link, [`Link`] as the connector route),
+`gateway/src/relay.rs` (browser streams), routing in `endpoint.rs`, `workspace_ops.rs`,
+`attach_v2.rs`, `ws.rs`, `api_v2.rs`; the connector's terminal streams in
+`connector/src/streams.rs`.
+
+- **Upgrade**, in this order and before anything is read: `404` unless connectors are active
+  (environment and owner toggle); `403` with any `Cookie` or `Origin` header; `429` over 30
+  upgrades a minute from one client address (an IPv6 /64 counts as one; the address is the
+  trusted-proxy one); `400` without the `rea-connector.v1` subprotocol; `426` for a request that is
+  not a WebSocket upgrade. The socket is upgraded by hand so its reader has a byte budget (16 KiB
+  read off the wire until the proof verified; review PR-31): each pre-auth text 4 KiB or less, no
+  binary, the proof within 10 s; otherwise close 4401.
+- **Proof**: the challenge nonce is per socket, so a proof verifies only on the socket that issued
+  it (a replay on another socket is 4401 `bad_signature`). The signature is checked first (the
+  current key, else the previous key before `prev_valid_until`), so only the device itself learns
+  that it is revoked (`{t:'revoked', sig}` signed over its own device nonce, then 4403) or expired
+  (4401 `credential_expired`). Unknown device: 4401 `unknown_device`; another key or a `ts` more
+  than 120 s off: 4401 `bad_signature`. A device whose machine was forgotten: 4409
+  `machine_forgotten`. The welcome's `machine_id` is the device's machine.
+- **hello**: another protocol, core generation or a core below 0.1.22 closes 4426. Identity,
+  `hold`, review and rebind: [MACHINE-REGISTRY.md](MACHINE-REGISTRY.md) "As implemented (S7)". A
+  core that answers with a new id mid-session (`snapshot.begin`) holds the machine and closes the
+  link with **1012** (`close::RESTART`, a crate addition): the connector backs off as usual,
+  reconnects, and its next `hello` is held. A second live link of the same device closes the first
+  with 4409 `superseded`.
+- **Requests** (`Link::request`): the crate's `Op::parse` again on the Hub, `op_id` required for
+  interactive ops, 32 in flight and 20 ops a second (burst 50) per link (over either: REST `429
+  busy`, nothing sent), the op's timeout plus 2 s. The Hub-side `op_log` and `issued_at` checks run
+  first (`workspace_ops::op_begin`); `issued_at` is passed through for the connector's own check
+  with its clock offset. No reply in time, or the link dropped after the request went out, is an
+  unknown outcome: `workspace.edit` and `terminal.start` answer `202 {status:'unknown', op_id}`
+  (stored in `op_log`, never retried); a start first asks `terminal.find {op_id}` once. A
+  `duplicate` whose original succeeded answers with that original result. Connector error codes map
+  to REST: `invalid` 422, `capability_disabled` and `not_holder` 403, `not_found` 404,
+  `conflict_exhausted` 409 `conflict`, the other conflicts and `expired`/`duplicate` 409,
+  `core_unavailable` 503 `machine_offline`, `too_large` 413, `busy` 429, `held` 409
+  `identity_conflict`, `read_only` 423, `internal` 500 (with `failing_edit` and `current_version`
+  passed through).
+- **Routes of a connector machine**: `GET /machines/{id}/workspace` (live through `workspace.get`;
+  the `workspace_cache` copy, read-only and stale, when the link is down),
+  `POST /machines/{id}/workspace/ops` (`workspace.edit`), `POST /machines/{id}/terminals`
+  (`terminal.start`), `POST /terminals/{core_id}/{tN}/lease` (`lease.take` / `lease.release`),
+  `GET /api/v2/attach/{core_id}/{tN}` and `GET /api/v1/attach/{core_id}/{tN}` (relayed streams).
+  A machine without a live link answers `503 machine_offline` (nothing queued); a held link or one
+  bound to another core `409 identity_conflict`; an unreviewed machine `409 pending_review`.
+- **Streams**: the Hub numbers streams per link (from 1) and registers each before `stream.open`
+  goes out, so no output is lost. DATA from the connector beyond 4 × the initial credit (1 MiB)
+  outstanding for a stream is dropped and counted (`data_dropped`); the relay sends each DATA to the
+  browser and credits the connector only after the browser socket accepted it (in batches of
+  64 KiB, or when nothing more is queued). Browser input goes on only in control mode; otherwise it
+  is dropped and counted (`input_refused`, audited once a minute as on Hub-owned cores). The S7
+  connector opens **observe** streams only: it attaches with `observe:true` at the terminal's own
+  size (`resize_notifications:true`), shows the current `rea.control` holder, sends DATA in frames
+  of 64 KiB or less within the Hub's credit (256 KiB at open, capped at 1 MiB granted), credits the
+  core channel only after the Hub's socket took the frame, turns core RESIZE into `stream.size` and
+  the program's end into `stream.closed` (`exit`/`removed`/`lost`; `policy` when `view` is turned
+  off), detaches on `stream.close` and at the session's end, and drops every input frame. A
+  `want:'control'` request is answered `mode:'observe'`: control streams, the lease arbiter, input
+  and resize are S10's.
+- **Inbound limits**: text 1 MiB (socket), 300 messages a second with a burst of 2000, binary DATA
+  4000 frames a second with a burst of 8000; over a limit 4429. 45 s without traffic closes 4408.
+  A close is a handshake: what the peer still sends is read and dropped (1 s at most) so the close
+  frame is not turned into a connection reset by unread input.
+- **Revocation**: the device's live link gets `{t:'revoked', sig}` (signed over its handshake
+  nonce) and 4403 at once; its relayed browser streams get `{type:'lost',
+  reason:'machine_revoked'}` and close 4403; requests in flight end. No terminal is touched (the
+  connector clears its remote leases and detaches). Turning connectors off closes every link 4404.
+- **Registry and preferences**: `{t:'registry'}` after hello and on machine or device changes (at
+  most once a second; revoked devices left out; 1000 entries or fewer each); `{t:'prefs'}` with
+  the allow-listed shared preferences after hello (S12 fills and changes them).
+- **Rotation**: `device.rotate` is `Devices::rotate` (a re-offered key that already rotated is
+  acknowledged again without a second change), then `{t:'rotate.ack'}`; a refused rotation is
+  logged and not acknowledged (the connector keeps its key in `next` and offers it again).
+  `rotate.done` clears the previous key at once.
+- **`GET /api/v2/sync/status`** (owner): `{hub_id, server_time_ms, connectors_active, links,
+  machines:[{machine_id, display_name, route, state, online, held, pending_core_id, last_snapshot_ms,
+  last_event_ms, event_lag_ms, rtt_ms, doc_version, doc_stale, conflicts_24h, protocol,
+  core_version, connector_version, streams, requests, input_refused, data_dropped,
+  link_since_ms}]}`. The counters belong to the current link (they start again with each link).
+  `rtt_ms` comes from the Hub's 15 s pings; `event_lag_ms` stays null (no connector message
+  carries the time the core emitted it, and desktop clocks are not trusted; S19 decides). `Devices.online` (`GET /api/v2/devices`) is true while a
+  device's link is up.
+- Measured in the sandbox (`gateway/tests/m08-connector.mjs`, real connector, real cores): pairing
+  approval to `online` about 3.5 s (the daemon polls every 3 s); a terminal started on the desktop's
+  core reaches a `rea-sync.v1` client in 15 ms; a 3 MB burst arrives whole through one observe
+  stream; revocation closes the relayed browser stream in 3 ms; the pre-auth timeout fires at
+  10.0 s.
+
+#### S7 review fixes (2026-11-26)
+
+These refine the list above; where they differ, this wins.
+
+- **Credit is coalesced.** The Hub sends a stream's credit back once its browser accepted 128 KiB
+  (half the initial window), never one `stream.credit` per DATA frame, and everything the
+  browsers make the Hub send to one connector (`stream.credit`, `stream.resize`, input DATA) has a
+  budget of 200 messages a second (burst 1000). Credit that does not fit stays pending and is
+  retried every 50 ms; nothing is lost. The connector coalesces output: before each DATA frame it
+  drains what the core channel already queued, up to 64 KiB, and the DATA frames of all its
+  streams share one pace of 2000 a second (burst 1000; half the Hub's limit of 4000 binary frames
+  a second, `limits::DATA_FRAMES_PER_SEC`), so a stream that waits gathers more output into its
+  next frame and any number of busy streams stays under the Hub's limit. One stream credit per DATA frame
+  used to exceed the connector's 300 messages a second within about 2 s of a busy terminal
+  (`yes`) and closed the whole link 4429.
+- **The device is read again after its proof**: before the hello is answered, right after the
+  link is registered (`Devices::revoke` commits before it notifies, so nothing in between is
+  missed), when notices were lost, and every 30 s. A socket that authenticated before a revoke and
+  says hello after it gets the signed `revoked` and 4403; after an expiry 4401
+  `credential_expired`; after connectors were turned off 4404. Before this, such a socket became a
+  live link that was never cut.
+- **A revoked machine stays revoked**: a hello with a new core id never turns `revoked` into
+  `identity_conflict` (a `pending_review` row keeps its state and only records the note);
+  `POST /machines/{id}/rebind` answers `409 revoked` for a revoked machine or one whose device is
+  revoked; such a machine is never bound into the sync state or routed (`409 pending_review`),
+  whatever its row says.
+- **`POST /machines/{id}/terminals`** resolves the route first: a connector machine without a
+  usable route answers the route's error (`409 pending_review`, `409 identity_conflict`,
+  `503 machine_offline`), stored for the op_id; the Hub's own agent registry is used only for
+  Hub-owned machines.
+- **The lease route** answers an unknown outcome (no reply in time, or the link dropped after the
+  request went out) with `202 {status:'unknown', op_id}`, stored for the op_id, like the other
+  relayed interactive ops.
+- **Per-core terminal cap**: the Hub keeps at most 4096 terminals of one connector core
+  (`limits::CONNECTOR_TERMINALS_MAX`, snapshot and `ev created` alike); over it the link closes
+  4413 and an audit row `connector_limit` is written (TM-21).
+- **Before the proof**: at most 64 unauthenticated sockets Hub-wide (`503 busy` beyond), each read
+  with a 4 KiB buffer and a 4 KiB frame and message limit (an over-size message is 4401); once the
+  proof verified the socket is rebuilt with the link's limits (text 1 MiB). The upgrade limit
+  tracks at most 10,000 client addresses (a new one beyond that is `429`).
+- **Smaller fixes**: a request or stream added while the link ends is refused at once
+  (`machine_offline`), never left waiting for its timeout; a `stream.close` that cannot be queued
+  (4096 messages wait) ends the link (4408) rather than leave the stream attached; a link replaced
+  by a held one (a wiped core reconnecting) takes its old core out of the sync state; the relayed
+  stream's hello reports the link's `enforced`, as its later `control` frames do; `data_dropped`
+  counts only DATA beyond a stream's credit (DATA still in flight for a stream the Hub just
+  closed is ignored, not counted). On the
+  connector, a stream id is reserved in the session before its attach task runs (so `view` off
+  always finds it), and the local audit records each attached stream's open and end
+  (`stream_opened`, `stream_closed` with client, address and reason: `hub_close`, `exit`,
+  `removed`, `lost`, `policy` or `session_end`) with their own budget of 64 lines a minute.
+- Measured after the fixes (sandbox, real connector and cores, 2026-11-26 19:57-20:02 +05:30):
+  `online` 3.4 s after the owner's approval returned (the 3.5 s above was counted from the start
+  of pairing; the daemon polls every 3 s); two terminals running `yes`, each watched for 30 s: the
+  link stays up, about 9.9 MB/s per stream in about 1000 DATA frames a second each (the shared
+  pace), nothing dropped; one such terminal alone (the reviewers' probe): about 28 MB/s for 30 s
+  in about 1930 DATA frames a second, link up. Evidence: `docs/evidence/m08/s7/review-fixes/`.
 
 ## rea-sync.v1
 

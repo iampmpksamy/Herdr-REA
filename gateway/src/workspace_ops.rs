@@ -5,7 +5,10 @@
 //! The owning core is the authority: every edit is the crate's `edit_with_retries` (CAS on
 //! `herdr-app`, at most 3 attempts, the intent re-applied to the fresh value, removals parked or
 //! ended only after the write) and every placement is `place_with_retries`. Routes `hub-core` and
-//! `hub-ssh` (`on: <alias>`) run here through [`LocalEndpoint`]; connector machines are S7/S8.
+//! `hub-ssh` (`on: <alias>`) run here through [`LocalEndpoint`]; a connector machine's request is
+//! relayed over its link (S7: `workspace.get`, `workspace.edit`, `terminal.start`, then
+//! `terminal.find` when a start's reply is lost), after the same op log and freshness checks; the
+//! connector checks them again with its own clock offset and op_id log.
 //!
 //! Interactive requests carry an `op_id` (deduplicated in `op_log` for 24 h: a repeat gets the
 //! stored answer and nothing runs twice, however late it comes) and an `issued_at` within 15 s of
@@ -23,7 +26,8 @@
 
 use crate::api_v2::{change, fail, internal, owner, parse};
 use crate::db::{self, Audit};
-use crate::endpoint::{self, LocalEndpoint, RouteError};
+use crate::endpoint::{self, LocalEndpoint, Route, RouteError};
+use crate::link::{Link, LinkError};
 use crate::{AppState, proxy, registry};
 use axum::body::{Body, Bytes};
 use axum::extract::{ConnectInfo, Path, State};
@@ -186,11 +190,42 @@ fn folder_allowed(st: &AppState, ep: &LocalEndpoint, folder: &str) -> bool {
 /// `"<core_id>:<version>"`, `If-None-Match` gives 304), or its last cached copy (read-only,
 /// stale) when it is not reachable.
 pub async fn get_workspace(State(st): State<AppState>, headers: HeaderMap, Path(id): Path<String>) -> Response {
-    if let Err(r) = owner(&st, &headers) {
-        return r;
-    }
-    let resp = match endpoint::resolve(&st, &id).await {
-        Ok(ep) => match ep.core.doc_get(HERDR_APP_DOC, ep.on.as_deref()).await {
+    let s = match owner(&st, &headers) {
+        Ok(s) => s,
+        Err(r) => return r,
+    };
+    let resp = match endpoint::resolve_route(&st, &id).await {
+        Ok(Route::Connector(link)) => {
+            let client = crate::link::owner_client(&s.id, &crate::ws::client_label(&headers, false));
+            let got = link.request("workspace.get", None, db::now_ms(), &client, json!({})).await.and_then(|v| {
+                serde_json::from_value::<rea_protocol::wire_connector::WorkspaceDoc>(v).map_err(|e| LinkError::Remote(rea_protocol::wire_connector::ErrorBody::new(rea_protocol::wire_connector::ErrorCode::Internal, e.to_string())))
+            });
+            match got {
+                Ok(d) => {
+                    let reason = herdr_app::validate(&d.value).err().map(|e| e.code().to_owned());
+                    WorkspaceResponse {
+                        machine_id: link.machine_id.clone(),
+                        core_id: link.core_id.clone(),
+                        doc: HERDR_APP_DOC.into(),
+                        version: d.version,
+                        value: d.value,
+                        editable: reason.is_none(),
+                        read_only_reason: reason,
+                        source: WorkspaceSource::Live,
+                        stale: false,
+                        fetched_ms: db::now_ms(),
+                    }
+                }
+                Err(e) => match cached(&st, &id) {
+                    Some(c) => c,
+                    None => {
+                        let (status, body) = e.body();
+                        return (status, Json(body)).into_response();
+                    }
+                },
+            }
+        }
+        Ok(Route::Local(ep)) => match ep.core.doc_get(HERDR_APP_DOC, ep.on.as_deref()).await {
             Ok((value, version)) => {
                 let reason = herdr_app::validate(&value).err().map(|e| e.code().to_owned());
                 WorkspaceResponse {
@@ -315,8 +350,12 @@ pub async fn workspace_ops(State(st): State<AppState>, ConnectInfo(peer): Connec
         Ok(OpState::Done(code, v)) => return stored(code, v),
         Err(r) => return r,
     }
-    let ep = match endpoint::resolve(&st, &id).await {
-        Ok(ep) => ep,
+    let ep = match endpoint::resolve_route(&st, &id).await {
+        Ok(Route::Local(ep)) => ep,
+        Ok(Route::Connector(link)) => {
+            let client = crate::link::owner_client(&s.id, &crate::ws::client_label(&headers, false));
+            return connector_edit(&st, &link, &client, &req, &ip).await;
+        }
         Err(e) => {
             let body = json!({"error": {"code": e.code(), "message": e.message()}});
             return finish(&st, &req.op_id, e.status(), body);
@@ -353,9 +392,10 @@ pub async fn workspace_ops(State(st): State<AppState>, ConnectInfo(peer): Connec
 /// `rea.client=hub`, `rea.op`, `rea.by`, `herdr.seen=0`; never `herdr.space`/`herdr.tab`), then the
 /// CAS placement in `herdr-app`, then the placement labels.
 pub async fn start_terminal(State(st): State<AppState>, ConnectInfo(peer): ConnectInfo<SocketAddr>, headers: HeaderMap, Path(id): Path<String>, body: Body) -> Response {
-    if let Err(r) = change(&st, &headers) {
-        return r;
-    }
+    let s = match change(&st, &headers) {
+        Ok(s) => s,
+        Err(r) => return r,
+    };
     let body = match read_body(&headers, body, crate::api::MAX_BODY).await {
         Ok(b) => b,
         Err(r) => return r,
@@ -374,6 +414,32 @@ pub async fn start_terminal(State(st): State<AppState>, ConnectInfo(peer): Conne
     if let Err(m) = req.params().check() {
         return bad(&m);
     }
+    // The route is resolved once: a desktop's terminal goes through its connector (which checks
+    // the agent against its own registry and detection, the folder against its start roots,
+    // capability `start`); a machine with no usable route answers why (pending_review,
+    // identity_conflict, machine_offline), stored for the op_id like any answer.
+    let ip = proxy::of(&st.cfg, peer, &headers).to_string();
+    let ep = match endpoint::resolve_route(&st, &id).await {
+        Ok(Route::Connector(link)) => {
+            match op_begin(&st, &req.op_id, "owner", &id, "terminal.start", &body, req.issued_at) {
+                Ok(OpState::Run) => {}
+                Ok(OpState::Done(code, v)) => return stored(code, v),
+                Err(r) => return r,
+            }
+            let client = crate::link::client_ref(&req.client_id, &s.id, &crate::ws::client_label(&headers, false));
+            return connector_start(&st, &link, &client, &req, &ip).await;
+        }
+        Ok(Route::Local(ep)) => ep,
+        Err(e) => {
+            match op_begin(&st, &req.op_id, "owner", &id, "terminal.start", &body, req.issued_at) {
+                Ok(OpState::Run) => {}
+                Ok(OpState::Done(code, v)) => return stored(code, v),
+                Err(r) => return r,
+            }
+            return finish(&st, &req.op_id, e.status(), json!({"error": {"code": e.code(), "message": e.message()}}));
+        }
+    };
+    // A Hub-owned machine: the agent comes from the Hub's own registry.
     let argv = match (req.kind, req.agent_id.as_deref()) {
         (rea_protocol::wire_connector::StartKind::Shell, None) => None,
         (rea_protocol::wire_connector::StartKind::Agent, Some(a)) => match registry::agent(a) {
@@ -382,16 +448,11 @@ pub async fn start_terminal(State(st): State<AppState>, ConnectInfo(peer): Conne
         },
         _ => return bad("kind shell takes no agent_id; kind agent needs one"),
     };
-    let ip = proxy::of(&st.cfg, peer, &headers).to_string();
     match op_begin(&st, &req.op_id, "owner", &id, "terminal.start", &body, req.issued_at) {
         Ok(OpState::Run) => {}
         Ok(OpState::Done(code, v)) => return stored(code, v),
         Err(r) => return r,
     }
-    let ep = match endpoint::resolve(&st, &id).await {
-        Ok(ep) => ep,
-        Err(e) => return finish(&st, &req.op_id, e.status(), json!({"error": {"code": e.code(), "message": e.message()}})),
-    };
     let folder = match &req.place {
         Place::NewSpace { folder, .. } => folder.as_str(),
         _ => "",
@@ -467,6 +528,61 @@ pub async fn start_terminal(State(st): State<AppState>, ConnectInfo(peer): Conne
     let _ = db::audit(&st.db.lock(), &Audit { event: "terminal_started", detail: &format!("{} {}/{address}", req.op_id, ep.core_id), actor: "owner", machine_id: Some(&ep.machine_id), ip: &ip });
     let body = json!({"ref": format!("{}/{address}", ep.core_id), "pid": pid, "created_ms": created_ms, "placed": placed, "space_id": space_id, "tab_id": tab_id});
     finish(&st, &req.op_id, StatusCode::OK, body)
+}
+
+// ---- connector machines (S7) ------------------------------------------------------------------
+
+/// The answer of a relayed interactive op whose outcome is not known (no reply in time, or the
+/// link dropped after the request went out): `202 {status:'unknown', op_id}`, never retried.
+fn unknown(st: &AppState, op_id: &str) -> Response {
+    finish(st, op_id, StatusCode::ACCEPTED, json!({"status": "unknown", "op_id": op_id}))
+}
+
+/// `workspace.edit` on a desktop (its connector runs the CAS with the same crate code).
+async fn connector_edit(st: &AppState, link: &Link, client: &rea_protocol::wire_connector::ClientRef, req: &WorkspaceOpsRequest, ip: &str) -> Response {
+    let params = json!({"base_version": req.base_version, "edits": req.edits});
+    match link.request("workspace.edit", Some(&req.op_id), req.issued_at, client, params).await {
+        Ok(v) => match serde_json::from_value::<rea_protocol::wire_connector::WorkspaceEdited>(v) {
+            Ok(done) => {
+                let kinds: Vec<&str> = req.edits.iter().map(|e| e.kind()).collect();
+                let _ = db::audit(&st.db.lock(), &Audit { event: "workspace_op", detail: &format!("{} {}", req.op_id, kinds.join(",")), actor: "owner", machine_id: Some(&link.machine_id), ip });
+                let body = serde_json::to_value(WorkspaceOpsResult { applied_version: done.version, results: done.results }).expect("serializable");
+                finish(st, &req.op_id, StatusCode::OK, body)
+            }
+            Err(e) => finish(st, &req.op_id, StatusCode::INTERNAL_SERVER_ERROR, json!({"error": {"code": "internal", "message": format!("The desktop answered badly: {e}")}})),
+        },
+        Err(LinkError::Timeout | LinkError::Lost) => unknown(st, &req.op_id),
+        Err(e) => {
+            let (status, body) = e.body();
+            finish(st, &req.op_id, status, body)
+        }
+    }
+}
+
+/// `terminal.start` on a desktop. A lost reply is never retried: the Hub asks `terminal.find
+/// {op_id}` once (the connector's `rea.op` label), else answers `202 unknown`.
+async fn connector_start(st: &AppState, link: &Link, client: &rea_protocol::wire_connector::ClientRef, req: &TerminalStartRequest, ip: &str) -> Response {
+    let params = serde_json::to_value(req.params()).expect("serializable");
+    let started = match link.request("terminal.start", Some(&req.op_id), req.issued_at, client, params).await {
+        Ok(v) => serde_json::from_value::<rea_protocol::wire_connector::TerminalStarted>(v).ok(),
+        Err(LinkError::Timeout | LinkError::Lost) => {
+            let found = link.request("terminal.find", None, db::now_ms(), client, json!({"op_id": req.op_id})).await;
+            match found.ok().and_then(|v| serde_json::from_value::<rea_protocol::wire_connector::TerminalFound>(v).ok()).and_then(|f| f.terminal) {
+                Some(t) => Some(t),
+                None => return unknown(st, &req.op_id),
+            }
+        }
+        Err(e) => {
+            let (status, body) = e.body();
+            return finish(st, &req.op_id, status, body);
+        }
+    };
+    let Some(t) = started.filter(|t| ids::is_terminal_address(&t.address)) else {
+        return finish(st, &req.op_id, StatusCode::INTERNAL_SERVER_ERROR, json!({"error": {"code": "internal", "message": "The desktop answered without a terminal address"}}));
+    };
+    let _ = db::audit(&st.db.lock(), &Audit { event: "terminal_started", detail: &format!("{} {}/{}", req.op_id, link.core_id, t.address), actor: "owner", machine_id: Some(&link.machine_id), ip });
+    let body = json!({"ref": format!("{}/{}", link.core_id, t.address), "pid": t.pid, "created_ms": t.created_ms, "placed": t.placed, "space_id": t.space_id, "tab_id": t.tab_id});
+    finish(st, &req.op_id, StatusCode::OK, body)
 }
 
 #[cfg(test)]
@@ -545,6 +661,53 @@ mod tests {
         let status = res.status();
         let bytes = axum::body::to_bytes(res.into_body(), 1 << 20).await.unwrap();
         (status, serde_json::from_slice(&bytes).unwrap_or(Value::Null))
+    }
+
+    /// S7 review: a start on a connector machine without a usable route answers why (the
+    /// route's own error, stored for the op_id), never the Hub-owned path's "unknown agent" or
+    /// "not available on a connector machine".
+    #[tokio::test]
+    async fn a_start_on_a_connector_machine_without_a_route_answers_why() {
+        let dir = crate::db::tests::temp("ws-start-route");
+        let st = crate::State::for_tests(&dir, true);
+        let (cookie, csrf, _) = owner(&st);
+        let h = [("origin", "http://127.0.0.1:8787"), ("cookie", cookie.as_str()), ("x-csrf-token", csrf.as_str()), ("content-type", "application/json")];
+        let (key, _) = rea_protocol::auth::KeyPair::generate();
+        let dev = ids::encode_id(ids::IdKind::Device, [1; 16]);
+        crate::devices::tests::insert_device(&st.db.lock(), &dev, &key, db::now_ms());
+        let mid = crate::devices::machine_of(&st.db.lock(), &dev).unwrap().unwrap();
+        let path = format!("/api/v2/machines/{mid}/terminals");
+        let start = |op: &str, agent: Option<&str>| {
+            let mut b = json!({"op_id": op, "issued_at": db::now_ms(), "client_id": ids::new_id(ids::IdKind::Client), "kind": "shell", "cols": 80, "rows": 24, "place": {"none": {}}});
+            if let Some(a) = agent {
+                b["kind"] = json!("agent");
+                b["agent_id"] = json!(a);
+            }
+            Body::from(b.to_string())
+        };
+        // Unreviewed: 409 pending_review, for a shell and for an agent only the desktop knows.
+        let op = ids::new_id(ids::IdKind::Op);
+        let (status, v) = post(&st, &path, &h, start(&op, None)).await;
+        assert_eq!((status, v["error"]["code"].as_str()), (StatusCode::CONFLICT, Some("pending_review")), "{v}");
+        let (status, v) = post(&st, &path, &h, start(&ids::new_id(ids::IdKind::Op), Some("desktop-only-agent"))).await;
+        assert_eq!((status, v["error"]["code"].as_str()), (StatusCode::CONFLICT, Some("pending_review")), "{v}");
+        let stored: String = st.db.lock().query_row("SELECT status FROM op_log WHERE op_id = ?1", params![op], |r| r.get(0)).unwrap();
+        assert_eq!(stored, "409", "the answer is stored for the op_id");
+        // Held for a new core id: 409 identity_conflict.
+        st.db.lock().execute("UPDATE machines SET reviewed = 1, state = 'identity_conflict' WHERE id = ?1", params![mid]).unwrap();
+        let (status, v) = post(&st, &path, &h, start(&ids::new_id(ids::IdKind::Op), None)).await;
+        assert_eq!((status, v["error"]["code"].as_str()), (StatusCode::CONFLICT, Some("identity_conflict")), "{v}");
+        // Reviewed, no link: 503 machine_offline, "not reachable now" (not "not available yet").
+        st.db.lock().execute("UPDATE machines SET state = 'offline' WHERE id = ?1", params![mid]).unwrap();
+        let (status, v) = post(&st, &path, &h, start(&ids::new_id(ids::IdKind::Op), None)).await;
+        assert_eq!((status, v["error"]["code"].as_str()), (StatusCode::SERVICE_UNAVAILABLE, Some("machine_offline")), "{v}");
+        assert!(v["error"]["message"].as_str().unwrap_or("").contains("not reachable now"), "{v}");
+        // Its device revoked (whatever the row says): never routed.
+        st.devices.revoke(&dev, "owner", "owner", "127.0.0.1", db::now_ms()).unwrap();
+        st.db.lock().execute("UPDATE machines SET state = 'offline' WHERE id = ?1", params![mid]).unwrap();
+        let (status, v) = post(&st, &path, &h, start(&ids::new_id(ids::IdKind::Op), None)).await;
+        assert_eq!((status, v["error"]["code"].as_str()), (StatusCode::CONFLICT, Some("pending_review")), "{v}");
+        let _ = std::fs::remove_dir_all(dir);
     }
 
     /// The step-up rule for ending terminals from a phone (client_sync_api), over the router:

@@ -208,11 +208,16 @@ async fn cleanup(home: &Home, keys: &Keys, request_id: &str) {
 
 /// The daemon's signed polls every 3 s until approval, denial or expiry.
 ///
-/// Poll answers are not signed by the Hub (contract PollAnswer), so a refusal only stops the
-/// polling: the pending key and pairing.json stay until the request expires or the user acts
-/// (`pair` again, `forget`), and an impostor's 410 cannot destroy a request the owner may still
-/// approve. pairing.json is re-read on every poll; when a newer `pair` replaced it, this wait ends
-/// without touching anything.
+/// Every answer but `pending` carries the Hub's signature (`hub_sig`, open item S6R-11): over
+/// [`rea_protocol::auth::pair_approved`] for an approval (this Hub, this request, this pending key,
+/// the device and machine ids) and [`rea_protocol::auth::pair_final`] for denied, expired and
+/// claimed, verified against the Hub key pinned in pairing.json. An approval is acted on only when
+/// it verifies (an unverified one is ignored, audited once, and polling goes on), so nothing on the
+/// path can hand the connector foreign ids. A final answer that verifies removes the pending key
+/// and pairing.json at once; one that does not only stops the polling (the key and pairing.json
+/// stay until the request expires or the user acts: `pair` again, `forget`), so an impostor's 410
+/// cannot destroy a request the owner may still approve. pairing.json is re-read on every poll;
+/// when a newer `pair` replaced it, this wait ends without touching anything.
 pub async fn collect(home: &Home, status: &mut StatusWriter, control: &mut mpsc::Receiver<Control>, audit: &Audit) -> Collected {
     let p = match PairingFile::load(home) {
         Ok(Some(p)) => p,
@@ -242,6 +247,7 @@ pub async fn collect(home: &Home, status: &mut StatusWriter, control: &mut mpsc:
     status.status.fingerprint = Some(p.fingerprint.clone());
     status.status.expires_at = Some(p.expires_at);
     status.set(State::PairingPending, None);
+    let mut unverified_audited = false;
     loop {
         if !still_ours(home, &p.request_id) {
             crate::info!("pairing.json names another request now; this wait ends");
@@ -256,6 +262,7 @@ pub async fn collect(home: &Home, status: &mut StatusWriter, control: &mut mpsc:
         match http::post(&url, &cfg, &format!("/api/v2/pairing/requests/{}/poll", p.request_id), &poll, &cf).await {
             Ok(r) if r.status == 200 => match r.json::<PollAnswer>().ok().filter(|a| a.check().is_ok()) {
                 Some(PollAnswer::Pending {}) => {}
+                Some(a @ PollAnswer::Approved { .. }) if a.verify(&p.hub_pubkey, &p.hub_id, &p.request_id, &key.public_b64u()).is_err() => unverified(&mut unverified_audited, audit),
                 Some(PollAnswer::Approved { device_id, machine_id, .. }) => {
                     if !still_ours(home, &p.request_id) {
                         return Collected::Stopped;
@@ -304,10 +311,13 @@ pub async fn collect(home: &Home, status: &mut StatusWriter, control: &mut mpsc:
                     status.set(State::Connecting, None);
                     return Collected::Approved;
                 }
-                Some(other) => return refused(status, audit, other),
+                Some(other) => return final_answer(home, &keys, &p, &key, status, audit, other).await,
                 None => {}
             },
-            Ok(r) if r.status == 410 => return refused(status, audit, r.json::<PollAnswer>().unwrap_or(PollAnswer::Expired {})),
+            Ok(r) if r.status == 410 => {
+                let answer = r.json::<PollAnswer>().unwrap_or(PollAnswer::Expired { hub_sig: None });
+                return final_answer(home, &keys, &p, &key, status, audit, answer).await;
+            }
             Ok(r) if r.status == 401 => {
                 status.set(State::Error, Some(("bad_signature", "the Hub refused this computer's poll signature")));
                 return Collected::Final(State::Error);
@@ -328,16 +338,34 @@ pub async fn collect(home: &Home, status: &mut StatusWriter, control: &mut mpsc:
     }
 }
 
-/// A final, unsigned answer: polling stops; the key and pairing.json stay until the request
+/// An approval the pinned Hub did not sign: ignored (polling goes on), audited once per wait.
+fn unverified(audited: &mut bool, audit: &Audit) {
+    if !*audited {
+        *audited = true;
+        crate::warn!("ignored an approval the pinned Hub did not sign; still waiting");
+        audit.write(&Line::new("pairing_answer_unverified", "ignored"));
+    }
+}
+
+/// A final answer. Signed by the pinned Hub: the pending key and pairing.json are removed now.
+/// Unsigned (or badly signed): polling stops; the key and pairing.json stay until the request
 /// expires (the next start cleans up) or the user pairs again or forgets.
-fn refused(status: &mut StatusWriter, audit: &Audit, answer: PollAnswer) -> Collected {
+async fn final_answer(home: &Home, keys: &Keys, p: &PairingFile, key: &KeyPair, status: &mut StatusWriter, audit: &Audit, answer: PollAnswer) -> Collected {
+    let verified = answer.verify(&p.hub_pubkey, &p.hub_id, &p.request_id, &key.public_b64u()).is_ok();
+    if verified {
+        cleanup(home, keys, &p.request_id).await;
+    }
+    refused(status, audit, &answer, verified)
+}
+
+fn refused(status: &mut StatusWriter, audit: &Audit, answer: &PollAnswer, verified: bool) -> Collected {
     let (st, why) = match answer {
-        PollAnswer::Denied {} => (State::Denied, "denied"),
+        PollAnswer::Denied { .. } => (State::Denied, "denied"),
         // Approved once already, and that answer was lost: nothing local can use it.
-        PollAnswer::Claimed {} => (State::Error, "claimed"),
+        PollAnswer::Claimed { .. } => (State::Error, "claimed"),
         _ => (State::Expired, "expired"),
     };
-    audit.write(&Line::new("pairing_final", why));
+    audit.write(&Line::new("pairing_final", why).detail(if verified { "signed" } else { "unsigned" }));
     if why == "claimed" {
         status.set(st, Some(("claimed", "the Hub approved this computer but the approval did not arrive; remove it on the Hub and pair again")));
     } else {

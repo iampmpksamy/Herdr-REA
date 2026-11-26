@@ -272,6 +272,24 @@ expired, key not rotated) gets the same `200 approved` body again; only that key
 the request stays `claimed` in the database. Once the device is revoked, expired or rotated, the
 answer is `410 claimed`.
 
+As implemented (S7, open item S6R-11): every poll answer but `pending` carries `hub_sig`, the
+Hub's Ed25519 signature with its identity key (the key pinned in `pairing.json`):
+
+| Answer | Signed string (joined with `\n`) |
+|---|---|
+| `approved` | `rea-pair-approved.v1`, hub_id, request_id, device pubkey (b64u), device_id, machine_id |
+| `denied`, `expired`, `claimed` | `rea-pair-final.v1`, hub_id, request_id, device pubkey (b64u), state |
+
+(`rea_protocol::auth::pair_approved` / `pair_final`; `PollAnswer::signed` on the Hub,
+`PollAnswer::verify` on the connector.) Ed25519 is deterministic, so a re-served approval
+carries the same signature. The connector acts on an approval only when it verifies against the
+pinned key for this Hub, this request and its own pending key: an unverified approval (for example
+one naming another device) is ignored, audited once (`pairing_answer_unverified`), and polling
+goes on. A final answer that verifies deletes the pending key and `pairing.json` at once; an
+unsigned or badly signed one only stops the polling (the request stays until it expires or the user
+pairs again or forgets), so nothing on the path can destroy a request the owner may still approve.
+`connector/audit.jsonl` records `pairing_final` with `signed` or `unsigned`.
+
 `device.json`: `{v:1, hub_url, hub_id, hub_pubkey, hub_name, device_id, machine_id, ca_file?, key_store, paired_at}`.
 It holds no secret.
 

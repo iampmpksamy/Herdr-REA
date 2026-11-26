@@ -23,6 +23,7 @@ use crate::ops::{self, Decision, OpCtx};
 use crate::paths::{self, Home};
 use crate::state::DeviceFile;
 use crate::status::{State, StatusWriter, Sync as SyncState};
+use crate::streams::Streams;
 use crate::{agents, policy, snapshot};
 use futures_util::stream::SplitSink;
 use futures_util::{FutureExt, SinkExt, StreamExt};
@@ -442,8 +443,11 @@ async fn promote_next(keys: &Keys, authenticated: &str) -> anyhow::Result<()> {
 
 // ---- the writer -----------------------------------------------------------------------------------
 
-enum Out {
+/// What the writer sends. `Binary` is a DATA frame (terminal output); its acknowledgement fires
+/// once the socket took it, so the stream credits its core channel only then.
+pub enum Out {
     Text(String),
+    Binary(Vec<u8>, Option<tokio::sync::oneshot::Sender<()>>),
     Ping,
     Close(u16, String),
 }
@@ -463,10 +467,15 @@ async fn write_loop(mut sink: SplitSink<Ws, Message>, mut rx: mpsc::UnboundedRec
     // A single write that does not complete within the dead-link time: the Hub stopped reading.
     let stall = Duration::from_millis(limits::LINK_DEAD_MS);
     while let Some(o) = rx.recv().await {
+        let mut ack = None;
         let (m, n) = match o {
             Out::Text(t) => {
                 let n = t.len();
                 (Message::Text(t.into()), n)
+            }
+            Out::Binary(b, a) => {
+                ack = a;
+                (Message::Binary(b.into()), 0)
             }
             Out::Ping => (Message::Ping(Vec::new().into()), 0),
             Out::Close(code, why) => {
@@ -479,6 +488,9 @@ async fn write_loop(mut sink: SplitSink<Ws, Message>, mut rx: mpsc::UnboundedRec
         queued.fetch_sub(n, Ordering::Relaxed);
         if !ok {
             return;
+        }
+        if let Some(a) = ack {
+            let _ = a.send(());
         }
     }
     let _ = tokio::time::timeout(Duration::from_secs(1), sink.close()).await;
@@ -494,6 +506,12 @@ impl Writer {
 
     fn queued(&self) -> usize {
         self.queued.load(Ordering::Relaxed)
+    }
+
+    /// A sender for the stream pumps (DATA, stream.size, stream.closed), in order with the rest
+    /// and counted in the same outbound queue.
+    fn sender(&self) -> Option<OutTx> {
+        self.tx.clone().map(|tx| OutTx { tx, queued: self.queued.clone() })
     }
 
     fn dead(&self) -> bool {
@@ -523,6 +541,32 @@ impl Writer {
 impl Drop for Writer {
     fn drop(&mut self) {
         self.task.abort();
+    }
+}
+
+/// The writer's queue as the stream pumps use it: text is counted like [`Writer::push`] counts
+/// it (the writer subtracts what it sent), DATA is bounded by the Hub's credit instead.
+#[derive(Clone)]
+pub struct OutTx {
+    tx: mpsc::UnboundedSender<Out>,
+    queued: Arc<AtomicUsize>,
+}
+
+impl OutTx {
+    /// False when the writer is gone.
+    pub fn send(&self, o: Out) -> bool {
+        let n = if let Out::Text(t) = &o { t.len() } else { 0 };
+        self.queued.fetch_add(n, Ordering::Relaxed);
+        if self.tx.send(o).is_err() {
+            self.queued.fetch_sub(n, Ordering::Relaxed);
+            return false;
+        }
+        true
+    }
+
+    /// A pump's channel for tests (nothing counts the queue).
+    pub fn for_tests(tx: mpsc::UnboundedSender<Out>) -> OutTx {
+        OutTx { tx, queued: Arc::new(AtomicUsize::new(0)) }
     }
 }
 
@@ -685,6 +729,7 @@ pub async fn run<C: CoreApi>(ctx: &mut SessionCtx<'_, C>) -> Ended {
         registry_written: None,
         registry_pending: None,
         registry_at: None,
+        streams: Streams::new(ctx.audit.clone()),
     };
     ctx.online_since = Some(Instant::now());
     ctx.status.status.held = session.hold.clone();
@@ -747,6 +792,8 @@ struct Session {
     registry_written: Option<Value>,
     registry_pending: Option<Value>,
     registry_at: Option<Instant>,
+    /// Terminal streams of this session (observe only in this build: S10 adds control).
+    streams: Streams,
 }
 
 /// What a replay of an op_id gets.
@@ -867,8 +914,8 @@ impl Session {
     }
 
     fn input_refused<C: CoreApi>(&mut self, ctx: &SessionCtx<'_, C>) {
-        // No stream is open in this build: every DATA frame is dropped, counted, and audited at
-        // most once per minute.
+        // Only a control stream takes input, and this build opens observe streams only: every
+        // DATA frame is dropped, counted, and audited at most once per minute.
         self.refused_input += 1;
         if self.refused_audited.is_none_or(|t| t.elapsed() >= Duration::from_millis(limits::INPUT_REFUSED_AUDIT_MS)) {
             ctx.audit.write(&Line::new("input_refused", "dropped").detail(self.refused_input.to_string()));
@@ -963,7 +1010,9 @@ impl Session {
                 self.on_hub(ctx, msg, op_tx).await
             }
             Message::Binary(b) => match decode_data(&b) {
-                Ok(_) => {
+                Ok((stream_id, _)) => {
+                    // S10 forwards a control stream's input here; nothing else ever reaches the core.
+                    let _ = self.streams.accepts_input(stream_id);
                     self.input_refused(ctx);
                     Ok(())
                 }
@@ -1022,8 +1071,14 @@ impl Session {
                 return Err(Ended::Revoked);
             }
             HubMsg::RotateAck(_) => self.rotate_ack(ctx).await?,
-            // Streams, prefs: nothing is open or synced in this build (S10, S12).
-            HubMsg::StreamClose(_) | HubMsg::StreamResize(_) | HubMsg::StreamCredit(_) | HubMsg::Prefs(_) | HubMsg::PrefsResult(_) => {}
+            HubMsg::StreamCredit(c) => {
+                self.streams.credit(c.stream_id, c.bytes);
+            }
+            HubMsg::StreamClose(c) => {
+                self.streams.close(c.stream_id);
+            }
+            // Resize is for control streams with fit reflow (S10); prefs are S12.
+            HubMsg::StreamResize(_) | HubMsg::Prefs(_) | HubMsg::PrefsResult(_) => {}
             HubMsg::AuthChallenge(_) | HubMsg::Welcome(_) | HubMsg::HelloAck(_) => {
                 return Err(self.protocol_error(ctx, close::BAD_MESSAGE, "handshake message after authentication"));
             }
@@ -1069,6 +1124,48 @@ impl Session {
                     self.snapshot_requested = true;
                     Ok(())
                 }
+            }
+            Decision::Run { op: Op::StreamOpen(p), .. } => {
+                // Attached here (the stream belongs to this session), answered like any op.
+                let Some(out) = self.writer.sender() else {
+                    return Err(Ended::Dead("the link's writer stopped".into()));
+                };
+                let Some(core) = current(&ctx.core_slot) else {
+                    self.pacer.always(Instant::now(), 1);
+                    return self.send(&ConnectorMsg::Res(Response::err(req.id, ErrorCode::CoreUnavailable, "the local core is unavailable")));
+                };
+                // The id is reserved here, in the session, before the attach task runs: a policy
+                // change (view off) handled next by this session always finds it.
+                let reservation = match self.streams.reserve(&p, &req.client.client_id, &req.client.label) {
+                    Ok(r) => r,
+                    Err(e) => {
+                        self.pacer.always(Instant::now(), 1);
+                        return self.send(&ConnectorMsg::Res(Response::err_body(req.id, e)));
+                    }
+                };
+                ctx.inflight.fetch_add(1, Ordering::Relaxed);
+                let slot = InflightSlot(ctx.inflight.clone());
+                let streams = self.streams.clone();
+                let tx = op_tx.clone();
+                let audit = ctx.audit.clone();
+                let id = req.id;
+                let client = (req.client.client_id.clone(), req.client.label.clone());
+                tokio::spawn(async move {
+                    let _slot = slot;
+                    let r = match tokio::time::timeout(Duration::from_millis(limits::TIMEOUT_DOC_MS), crate::streams::open(&core, &streams, out, &p, reservation)).await {
+                        Ok(r) => r,
+                        Err(_) => {
+                            streams.close(p.stream_id);
+                            Err(ErrorBody::new(ErrorCode::Internal, "the terminal did not attach in time"))
+                        }
+                    };
+                    // An attached stream is audited by `streams` (opened, then how it ended).
+                    if r.is_err() {
+                        audit.write(&Line::new("stream_opened", "error").client(None, &client.0, &client.1).address(&p.address));
+                    }
+                    let _ = tx.send((id, r.map(|o| serde_json::to_value(o).expect("serializable")))).await;
+                });
+                Ok(())
             }
             Decision::Run { op, cwd } => {
                 ctx.inflight.fetch_add(1, Ordering::Relaxed);
@@ -1182,8 +1279,10 @@ impl Session {
                     self.send(&ConnectorMsg::PolicyChanged(PolicyChanged { policy: ctx.policy.wire() }))?;
                 }
                 match (was_view, ctx.policy.capabilities.view) {
-                    // view off: stop projecting at once.
+                    // view off: stop projecting at once, and every stream ends.
                     (true, false) => {
+                        let out = self.writer.sender();
+                        self.streams.close_all(Some(rea_protocol::wire_connector::ClosedReason::Policy), out.as_ref());
                         self.coalescer.clear();
                         self.docs.clear();
                         self.pacer.paid();
@@ -1260,7 +1359,7 @@ impl Session {
         Ok(())
     }
 
-    /// bye, detach streams (none are open in this build), clear the leases, close 1000: all
+    /// bye, detach streams (in [`Session::finish`]), clear the leases, close 1000: all
     /// within 3 s, whatever the Hub does with its socket.
     async fn graceful<C: CoreApi>(&mut self, ctx: &mut SessionCtx<'_, C>, why: &'static str) {
         let deadline = Instant::now() + Duration::from_millis(limits::SHUTDOWN_MS);
@@ -1284,6 +1383,8 @@ impl Session {
 
     /// How the socket goes when the session ends.
     async fn finish<C: CoreApi>(mut self, ctx: &mut SessionCtx<'_, C>, end: Ended) -> Ended {
+        // Every stream is detached (the programs keep running); the Hub ends its relays itself.
+        self.streams.close_all(None, None);
         match &end {
             Ended::Shutdown(why) => {
                 if *why == reason::BYE_REMOTE_ACCESS_OFF {

@@ -78,6 +78,12 @@ impl HubKey {
         self.key.public_bytes()
     }
 
+    /// The signing key, for the crate's typed handshake helpers (challenge, welcome, revoked,
+    /// pairing answers). The seed itself is never exposed.
+    pub fn pair(&self) -> &KeyPair {
+        &self.key
+    }
+
     /// b64u Ed25519 signature of a signed string (challenge, welcome).
     pub fn sign(&self, message: &str) -> String {
         self.key.sign(message)

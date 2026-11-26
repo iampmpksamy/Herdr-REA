@@ -1,0 +1,74 @@
+{
+  "results": [
+    {
+      "check": "0.7.0 created a v1 database with an owner, a session and audit rows",
+      "result": "PASS",
+      "detail": "user_version 1, 1 session, 3 audit"
+    },
+    {
+      "check": "the new Hub starts on it and writes a verified backup first (gateway-v1-<UTC>.db + .sha256)",
+      "result": "PASS",
+      "detail": "gateway-v1-20261126T131455Z.db,gateway-v1-20261126T131455Z.db.sha256"
+    },
+    {
+      "check": "backup and sidecar are 0600 in a 0700 folder; hub.key 0600",
+      "result": "PASS",
+      "detail": ""
+    },
+    {
+      "check": "the log names the migration and the backup's SHA-256",
+      "result": "PASS",
+      "detail": ""
+    },
+    {
+      "check": "after migration: the 0.7.0 session and the password still work; GET /api/v2/hub answers",
+      "result": "PASS",
+      "detail": "200 200 200"
+    },
+    {
+      "check": "the backup command writes the database and <file>.hub.key (the Hub's key, 0600) while the Hub runs",
+      "result": "PASS",
+      "detail": "backed up to <repo>/.tools/m08/s7/migrate/online.db, and the Hub identity key to <repo>/.tools/m08/s7/migrate/online.db.hub.key (sensitive; a restore needs both)"
+    },
+    {
+      "check": "restore drill: the database copy without its key is refused (hub.key is missing); with <file>.hub.key the Hub starts with the same identity and owner",
+      "result": "PASS",
+      "detail": "1 200 200"
+    },
+    {
+      "check": "schema 2 keeps the owner, every 0.7.0 session and every audit row",
+      "result": "PASS",
+      "detail": "v2, 2 sessions, 5 audit"
+    },
+    {
+      "check": "the backup is schema 1 with the same owner, a self-contained file (journal mode delete)",
+      "result": "PASS",
+      "detail": "1 delete"
+    },
+    {
+      "check": "0.7.0 refuses the migrated database (newer schema 2) and does not serve",
+      "result": "PASS",
+      "detail": "    gateway.db is from a newer gateway (schema 2); refusing to change it"
+    },
+    {
+      "check": "the restored file is the backup byte for byte (SHA-256 from the sidecar)",
+      "result": "PASS",
+      "detail": "cc43edf757fff236"
+    },
+    {
+      "check": "rollback: 0.7.0 runs on the restored backup; the old session and the password work",
+      "result": "PASS",
+      "detail": "200 200 (v2 route: 404)"
+    },
+    {
+      "check": "roll forward: the new Hub migrates the restored copy again (with its own backup)",
+      "result": "PASS",
+      "detail": "gateway-v1-20261126T131500Z.db"
+    },
+    {
+      "check": "the new Hub refuses a schema 3 database without changing a byte (no backup, no key)",
+      "result": "PASS",
+      "detail": "    gateway.db is from a newer gateway (schema 3); refusing to change it"
+    }
+  ]
+}

@@ -1,0 +1,33 @@
+{
+ "slice": "S7 review fixes",
+ "label": "newly executed",
+ "command": "M08_SANDBOX_ROOT=<repo>/.tools/m08/s7 scripts/m08-sandbox.sh snapshot",
+ "checks": [
+  {
+   "what": "snapshot before and after the final e2e batch",
+   "identical": true
+  },
+  {
+   "what": "snapshot after all review work vs the one taken before any S7 core work (2026-11-26T18:13+05:30)",
+   "identical": false,
+   "differences": "only the person's login keyring: ~/.local/share/keyrings and login.keyring mtime/ctime (same inode). Their mtimes read 18:00:11, then 18:55:11, then 19:50:11 +05:30 in successive snapshots: a write every 55 minutes to the second, by something on the host. Nothing in this work touches the login keyring: the connector e2e uses the file key store, and the only keyring test (connector keystore, through scripts/m08-sandbox.sh keyring) runs in a private dbus session with its own keyring directory, at 19:54:56 and 20:02:45, not at those times. The person's core runtime sockets and core state are unchanged in every snapshot."
+  },
+  {
+   "what": "after the last test",
+   "result": "every sandbox run destroyed; <repo>/.tools/m08/s7 empty (the m08-migrate work folder removed); no sandbox process and no listener on 47731-47739 left"
+  }
+ ],
+ "sessions_used": [
+  "rea-m08-s7-hub",
+  "rea-m08-s7-a",
+  "rea-m08-s7-b",
+  "rea-m08-r-hub",
+  "rea-m08-r-a",
+  "rea-m08-s6-*",
+  "rea-m08-p1-*",
+  "rea-m08-p2-*",
+  "rea-m08-sy-hub",
+  "rea-m08-e7-hub (all through scripts/m08-sandbox.sh)"
+ ],
+ "listeners": "127.0.0.1 only (Hub ports 47731-47739)"
+}

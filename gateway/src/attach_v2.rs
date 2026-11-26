@@ -142,6 +142,26 @@ fn current(t: &Target, who: &ClientIdent, live: &Live) -> bool {
 #[allow(clippy::too_many_arguments)]
 async fn run(st: AppState, mut socket: WebSocket, core_id: String, address: String, q: AttachQuery, session_id: String, headers: HeaderMap, ip: String, _permit: OwnedSemaphorePermit) {
     let _open = st.terminals.opened();
+    // A desktop's terminal: relayed over its connector link (S7).
+    if let Some(route) = endpoint::connector_for_core(&st, &core_id) {
+        match route {
+            Ok(link) if ids::is_terminal_address(&address) => {
+                crate::relay::run(st, socket, link, core_id, address, crate::relay::Proto::V2(q), session_id, headers, ip).await;
+            }
+            Ok(_) => {
+                let _ = socket.send(text(&ServerMsg::Error { code: "not_found".into(), message: "Only <core_id>/tN on a desktop".into() })).await;
+                close_with(&mut socket, close::NO_TERMINAL, "no such terminal").await;
+            }
+            Err(e) => {
+                let _ = socket.send(text(&ServerMsg::Error { code: e.code().into(), message: e.message() })).await;
+                if matches!(e, endpoint::RouteError::Offline(_)) {
+                    let _ = socket.send(text(&ServerMsg::Lost { reason: LostReason::MachineOffline })).await;
+                }
+                close_with(&mut socket, 1011, "machine unavailable").await;
+            }
+        }
+        return;
+    }
     let t = match resolve(&st, &core_id, &address).await {
         Ok(t) => t,
         Err((code, err, msg)) => {
@@ -476,6 +496,8 @@ mod tests {
             include_str!("pairing.rs"),
             include_str!("devices.rs"),
             include_str!("main.rs"),
+            include_str!("link.rs"),
+            include_str!("relay.rs"),
         ];
         for method in ["terminal.send", "terminal.keys", "terminal.interrupt", "terminal.put"] {
             let literal = format!("\"{method}");

@@ -1,8 +1,9 @@
 //! Pairing against an in-process fake Hub REST API (the real Hub pairing runs in S7): the signed
 //! request, pairing.json and status.json without secrets, the daemon's signed polls until approval
-//! (device.json, the default policy, the key promoted) or denial (polling stops; the unsigned
-//! answer cannot destroy the request), a newer `pair` taking over, and the signed self-revoke of
-//! `forget`.
+//! (device.json, the default policy, the key promoted) or denial (polling stops; an unsigned
+//! answer cannot destroy the request, one the pinned Hub signed removes it), an approval the Hub
+//! did not sign ignored (S7, open item S6R-11), a newer `pair` taking over, and the signed
+//! self-revoke of `forget`.
 
 mod common;
 
@@ -17,7 +18,7 @@ use herdr_rea_connector::status::{State, Status, StatusWriter};
 use rea_protocol::auth::KeyPair;
 use rea_protocol::ids::{self, IdKind};
 use rea_protocol::wire_connector::KeyStore;
-use rea_protocol::wire_pairing::{PairPoll, PairRequest, SelfRevoke};
+use rea_protocol::wire_pairing::{PairPoll, PairRequest, PollAnswer, SelfRevoke};
 use serde_json::{Value, json};
 use std::sync::atomic::{AtomicU32, Ordering};
 use std::sync::{Arc, Mutex};
@@ -32,7 +33,9 @@ struct RestHub {
     machine_id: String,
     device_pubkey: Mutex<Option<String>>,
     polls: AtomicU32,
-    /// Poll answer after the first pending one: "approved" or "denied".
+    /// Poll answer after the first pending one: "approved" or "denied" (signed by the Hub key),
+    /// "denied_unsigned", or "approved_unsigned_first" (an unsigned approval naming another
+    /// device first, then the signed one).
     verdict: &'static str,
     revoked: AtomicU32,
     bodies: Mutex<Vec<String>>,
@@ -77,12 +80,18 @@ async fn handle(mut s: tokio::net::TcpStream, hub: Arc<RestHub>) {
             let pk = hub.device_pubkey.lock().unwrap().clone().unwrap();
             if p.verify(&pk, &hub.hub_id, &hub.request_id, now()).is_err() {
                 (401, json!({"error": {"code": "bad_signature", "message": "x"}}))
-            } else if hub.polls.fetch_add(1, Ordering::SeqCst) == 0 {
-                (200, json!({"state": "pending"}))
-            } else if hub.verdict == "approved" {
-                (200, json!({"state": "approved", "device_id": hub.device_id, "machine_id": hub.machine_id, "scopes": ["connector"], "expires_at": now() + 1000}))
             } else {
-                (410, json!({"state": hub.verdict}))
+                let n = hub.polls.fetch_add(1, Ordering::SeqCst);
+                let approved = |device_id: &str| PollAnswer::Approved { device_id: device_id.into(), machine_id: hub.machine_id.clone(), scopes: vec!["connector".into()], expires_at: now() + 1000, hub_sig: None };
+                let sign = |a: PollAnswer| a.signed(&hub.key, &hub.hub_id, &hub.request_id, &pk);
+                match (n, hub.verdict) {
+                    (0, _) => (200, json!({"state": "pending"})),
+                    (_, "approved") => (200, serde_json::to_value(sign(approved(&hub.device_id))).unwrap()),
+                    (1, "approved_unsigned_first") => (200, serde_json::to_value(approved(&ids::new_id(IdKind::Device))).unwrap()),
+                    (_, "approved_unsigned_first") => (200, serde_json::to_value(sign(approved(&hub.device_id))).unwrap()),
+                    (_, "denied") => (410, serde_json::to_value(sign(PollAnswer::Denied { hub_sig: None })).unwrap()),
+                    (_, _) => (410, json!({"state": "denied"})),
+                }
             }
         }
         ["POST", "/api/v2/device/self/revoke"] => {
@@ -172,8 +181,8 @@ async fn pair_wait_for_approval_then_forget() {
 }
 
 #[tokio::test(flavor = "multi_thread", worker_threads = 2)]
-async fn a_denied_request_stops_polling_and_keeps_the_request_until_it_expires() {
-    let (hub, url) = rest_hub("denied").await;
+async fn an_unsigned_denial_stops_polling_and_keeps_the_request_until_it_expires() {
+    let (hub, url) = rest_hub("denied_unsigned").await;
     let home = tmp_home("deny");
     pairing::pair(PairArgs { home: &home, url: &url, code: "K7QP2-M9XRD", name: "PC", ca_file: None, file_store: true, allow_insecure_loopback: true, connector: FakeConnector(FakeCore::new()) }).await.unwrap();
     let (_tx, mut rx) = tokio::sync::mpsc::channel::<Control>(4);
@@ -195,6 +204,44 @@ async fn a_denied_request_stops_polling_and_keeps_the_request_until_it_expires()
     assert_eq!(r, Collected::Final(State::Expired));
     assert!(!home.pairing_json().exists());
     assert!(keys.get(Slot::Pending).await.unwrap().is_none());
+    let _ = std::fs::remove_dir_all(&home.app_home);
+}
+
+/// A denial the pinned Hub signed (over this request and this pending key) is final: the pending
+/// key and pairing.json go at once.
+#[tokio::test(flavor = "multi_thread", worker_threads = 2)]
+async fn a_signed_denial_removes_the_pending_key_and_pairing_json() {
+    let (hub, url) = rest_hub("denied").await;
+    let home = tmp_home("sdeny");
+    pairing::pair(PairArgs { home: &home, url: &url, code: "K7QP2-M9XRD", name: "PC", ca_file: None, file_store: true, allow_insecure_loopback: true, connector: FakeConnector(FakeCore::new()) }).await.unwrap();
+    let (_tx, mut rx) = tokio::sync::mpsc::channel::<Control>(4);
+    let mut status = StatusWriter::new(&home, Status::new(State::PairingPending));
+    let r = tokio::time::timeout(std::time::Duration::from_secs(12), pairing::collect(&home, &mut status, &mut rx, &Audit::new(&home))).await.unwrap();
+    assert_eq!(r, Collected::Final(State::Denied));
+    assert!(!home.pairing_json().exists());
+    let keys = Keys::new(KeyStore::File, &hub.hub_id, &home);
+    assert!(keys.get(Slot::Pending).await.unwrap().is_none());
+    let audit = std::fs::read_to_string(home.audit()).unwrap();
+    assert!(audit.contains("\"pairing_final\"") && audit.contains("\"signed\""), "{audit}");
+    let _ = std::fs::remove_dir_all(&home.app_home);
+}
+
+/// An approval the pinned Hub did not sign (here one naming another device) is ignored: polling
+/// goes on, and the signed approval that follows is the one collected.
+#[tokio::test(flavor = "multi_thread", worker_threads = 2)]
+async fn an_unsigned_approval_is_ignored_and_the_signed_one_is_collected() {
+    let (hub, url) = rest_hub("approved_unsigned_first").await;
+    let home = tmp_home("usapp");
+    pairing::pair(PairArgs { home: &home, url: &url, code: "K7QP2-M9XRD", name: "PC", ca_file: None, file_store: true, allow_insecure_loopback: true, connector: FakeConnector(FakeCore::new()) }).await.unwrap();
+    let (_tx, mut rx) = tokio::sync::mpsc::channel::<Control>(4);
+    let mut status = StatusWriter::new(&home, Status::new(State::PairingPending));
+    let r = tokio::time::timeout(std::time::Duration::from_secs(15), pairing::collect(&home, &mut status, &mut rx, &Audit::new(&home))).await.unwrap();
+    assert_eq!(r, Collected::Approved);
+    assert!(hub.polls.load(Ordering::SeqCst) >= 3, "pending, the unsigned approval, the signed one");
+    let d = DeviceFile::load(&home).unwrap().unwrap();
+    assert_eq!((d.device_id.as_str(), d.machine_id.as_str()), (hub.device_id.as_str(), hub.machine_id.as_str()), "the signed ids, not the forged ones");
+    let audit = std::fs::read_to_string(home.audit()).unwrap();
+    assert_eq!(audit.matches("pairing_answer_unverified").count(), 1, "{audit}");
     let _ = std::fs::remove_dir_all(&home.app_home);
 }
 

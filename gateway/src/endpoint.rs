@@ -3,16 +3,20 @@
 //! - `hub-core`: the Hub's own container core, through its one `hc connect`.
 //! - `hub-ssh`: the same connection with `on: <alias>` (one hop, the M06/M07 path); terminals
 //!   are `<alias>/tN` on the Hub core.
-//! - `connector`: the device's `rea-connector.v1` link (S7, `ConnectorEndpoint`); not routed here
-//!   yet, so those machines answer `machine_offline` from the Hub-owned routes.
+//! - `connector`: the device's `rea-connector.v1` link (S7, [`crate::link::Link`], the
+//!   `ConnectorEndpoint`): [`resolve_route`] and [`connector_for_core`] return it; requests are
+//!   the crate's allow-listed ops, never raw core calls. Routes that only exist for Hub-owned
+//!   machines use [`resolve`], which answers `machine_offline` for a connector machine.
 //!
 //! [`LocalEndpoint`] is the first two. Every call it makes is one of the explicit, validated
 //! operations of the client API; nothing is forwarded raw.
 //!
-//! A Hub-owned machine the owner has not accepted is not routed (MACHINE-REGISTRY.md): a row in
-//! `identity_conflict` answers `409 identity_conflict`, one in `pending_review`, `revoked` or
-//! not reviewed `409 pending_review` (routes `hub-core` and `hub-ssh`; connector machines are
-//! S7's).
+//! A machine the owner has not accepted is not routed (MACHINE-REGISTRY.md), on any route: a row
+//! in `identity_conflict` answers `409 identity_conflict`, one in `pending_review`, `revoked` or
+//! not reviewed `409 pending_review`. A connector machine is routed only through its live link
+//! bound to the machine's core (`503 machine_offline` without one; a held link, or one bound to
+//! another core, `409 identity_conflict`), and never while its owning device is revoked
+//! (`409 pending_review`), whatever state its row is in.
 
 use crate::AppState;
 use crate::core::Core;
@@ -107,7 +111,7 @@ impl RouteError {
             RouteError::NotFound => "No such machine".into(),
             RouteError::Gone => "This machine was forgotten".into(),
             RouteError::Offline(why) => format!("The machine is not reachable now ({why}); nothing was queued"),
-            RouteError::Connector => "This machine's desktop link is not part of this build yet; nothing was queued".into(),
+            RouteError::Connector => "This action is not available yet on a machine reached through its desktop connector; nothing was queued".into(),
             RouteError::IdentityChanged => "The machine's core changed; confirm the rebind first".into(),
             RouteError::Held => "This machine waits for you to review it in the machine list; nothing was run".into(),
         }
@@ -145,6 +149,52 @@ pub async fn resolve(st: &AppState, machine_id: &str) -> Result<LocalEndpoint, R
         "connector" => Err(RouteError::Connector),
         _ => Err(RouteError::Offline("no route from the Hub".into())),
     }
+}
+
+/// A machine's execution route: Hub-owned, or its desktop's connector link (S7).
+pub enum Route {
+    Local(LocalEndpoint),
+    Connector(Arc<crate::link::Link>),
+}
+
+/// The route of `machine_id`, whatever kind it is, when it is reachable now.
+pub async fn resolve_route(st: &AppState, machine_id: &str) -> Result<Route, RouteError> {
+    if !ids::is_id(ids::IdKind::Machine, machine_id) {
+        return Err(RouteError::NotFound);
+    }
+    let row = machines::get(&st.db.lock(), machine_id).map_err(|e| RouteError::Offline(format!("{e:#}")))?.ok_or(RouteError::NotFound)?;
+    if row.deleted.is_some() {
+        return Err(RouteError::Gone);
+    }
+    if row.route == "connector" {
+        return connector_link(st, &row).map(Route::Connector);
+    }
+    resolve(st, machine_id).await.map(Route::Local)
+}
+
+/// The live link of a connector machine: held rows are not routed (as Hub-owned ones), a link
+/// on hold or bound to another core answers `identity_conflict`, no link `machine_offline`.
+pub fn connector_link(st: &AppState, row: &machines::MachineRow) -> Result<Arc<crate::link::Link>, RouteError> {
+    let core_id = row.core_id.clone().ok_or_else(|| RouteError::Offline("no core yet".into()))?;
+    held(row)?;
+    // A machine whose device is revoked is never routed, whatever its row says.
+    if machines::is_revoked(&st.db.lock(), row).unwrap_or(true) {
+        return Err(RouteError::Held);
+    }
+    let link = st.links.machine(&row.id).filter(|l| l.is_open()).ok_or_else(|| RouteError::Offline("the desktop is not connected".into()))?;
+    if link.held().is_some() || link.core_id != core_id {
+        return Err(RouteError::IdentityChanged);
+    }
+    Ok(link)
+}
+
+/// `Some` when `core_id` is a connector machine's core: its live link, or why there is none.
+pub fn connector_for_core(st: &AppState, core_id: &str) -> Option<Result<Arc<crate::link::Link>, RouteError>> {
+    if !ids::is_core_id(core_id) {
+        return None;
+    }
+    let row = machines::by_core(&st.db.lock(), core_id).ok().flatten()?;
+    (row.route == "connector").then(|| connector_link(st, &row))
 }
 
 /// A row the owner has not accepted (or whose core changed) is never routed: a returning machine

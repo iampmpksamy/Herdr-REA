@@ -11,7 +11,7 @@ use herdr_rea_connector::paths::{self, Home};
 use herdr_rea_connector::state::DeviceFile;
 use herdr_rea_connector::status::{State, Status, StatusWriter};
 use rea_protocol::auth::{self, KeyPair};
-use rea_protocol::hc::{CoreError, EventItem};
+use rea_protocol::hc::{AttachOpts, Attached, CoreError, EventItem, Stream};
 use rea_protocol::ids::{self, IdKind};
 use rea_protocol::wire_connector::{AuthChallenge, ConnectorMsg, HubMsg, KeyStore, LinkLimits, LocalPolicy, Request, Response, Welcome, ClientRef, CoreLine};
 use serde_json::{Value, json};
@@ -47,6 +47,12 @@ pub struct FakeCore {
     pub race_next_set: AtomicU32,
     /// Every doc.set takes this long (ms) before it is applied.
     pub slow_set_ms: AtomicU64,
+    /// Attached viewers: channel → the core side of its stream.
+    pub streams: Mutex<BTreeMap<u32, mpsc::UnboundedSender<Stream>>>,
+    /// Credits the connector gave each channel, in order.
+    pub credits: Mutex<Vec<(u32, usize)>>,
+    /// Channels the connector detached.
+    pub detached: Mutex<Vec<u32>>,
 }
 
 fn core_error(kind: &str, msg: &str) -> anyhow::Error {
@@ -64,6 +70,9 @@ impl FakeCore {
             alive: AtomicBool::new(true),
             race_next_set: AtomicU32::new(0),
             slow_set_ms: AtomicU64::new(0),
+            streams: Mutex::new(BTreeMap::new()),
+            credits: Mutex::new(Vec::new()),
+            detached: Mutex::new(Vec::new()),
         })
     }
 
@@ -205,6 +214,39 @@ impl CoreApi for FakeCore {
         let (tx, rx) = mpsc::unbounded_channel();
         *self.events.lock().unwrap() = Some(tx);
         Ok((FakeEvents(rx), json!({"seq": 0, "terminals": []})))
+    }
+
+    async fn attach(&self, terminal: &str, cols: u16, rows: u16, opts: AttachOpts) -> anyhow::Result<Attached> {
+        let params = rea_protocol::hc::attach_params(terminal, cols, rows, opts);
+        self.calls.lock().unwrap().push(("terminal.attach".into(), params));
+        let rec = self.state.lock().unwrap().terminals.get(terminal).cloned().ok_or_else(|| core_error("not_found", "no such terminal"))?;
+        let (tx, rx) = mpsc::unbounded_channel();
+        let mut streams = self.streams.lock().unwrap();
+        let channel = 100 + streams.len() as u32;
+        streams.insert(channel, tx);
+        Ok(Attached { channel, stream: rx, result: json!({"channel": channel, "terminal": {"cols": rec["cols"], "rows": rec["rows"]}, "resize_notifications": true}) })
+    }
+
+    async fn credit(&self, channel: u32, n: usize) {
+        self.credits.lock().unwrap().push((channel, n));
+    }
+
+    async fn detach(&self, channel: u32) {
+        self.detached.lock().unwrap().push(channel);
+    }
+}
+
+impl FakeCore {
+    /// Output (or a RESIZE, or the end) on an attached channel, from the core's side.
+    pub fn stream(&self, channel: u32, item: Stream) {
+        if let Some(tx) = self.streams.lock().unwrap().get(&channel) {
+            let _ = tx.send(item);
+        }
+    }
+
+    /// Bytes credited to `channel` so far.
+    pub fn credited(&self, channel: u32) -> usize {
+        self.credits.lock().unwrap().iter().filter(|(c, _)| *c == channel).map(|(_, n)| n).sum()
     }
 }
 

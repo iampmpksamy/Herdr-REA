@@ -14,6 +14,10 @@
 //! as one `{kind, result:"suppressed", detail:<count>}` line per kind and minute.
 //! So a flood cannot rotate earlier lines (revocations, kill switch, starts, ends) out of the
 //! three files (TM-11, TM-27).
+//!
+//! Remote streams (`stream_opened`, `stream_closed`: "every remote stream open/close is
+//! recorded", with the client and the address) have their own budget of [`STREAM_PER_MIN`]
+//! lines a minute (32 streams opened and closed again fit), counted the same way past it.
 
 use crate::paths::{self, Home};
 use rea_protocol::{ids, limits, sanitize};
@@ -29,6 +33,9 @@ pub const NOISY_PER_MIN: u32 = 10;
 const NOISY_WINDOW: Duration = Duration::from_secs(60);
 /// Kinds a remote peer can produce as often as it likes.
 const NOISY: [&str; 7] = ["op_refused", "op_replayed", "hub_protocol_error", "workspace_op", "workspace_base_stale", "workspace_op_steps_failed", "input_refused"];
+/// Stream lines per minute (opens and closes together): their own budget, each line complete.
+pub const STREAM_PER_MIN: u32 = 64;
+const STREAM_KINDS: [&str; 2] = ["stream_opened", "stream_closed"];
 
 #[derive(Clone, Debug, Default, PartialEq, Eq, Serialize, Deserialize)]
 pub struct Line {
@@ -81,6 +88,8 @@ impl Line {
 struct Noisy {
     window: Option<Instant>,
     used: u32,
+    /// Stream lines written in this window.
+    streams: u32,
     seen: BTreeSet<String>,
     suppressed: BTreeMap<String, u64>,
 }
@@ -118,12 +127,20 @@ impl Audit {
         }
         n.window = Some(now);
         n.used = 0;
+        n.streams = 0;
         n.seen.clear();
     }
 
     pub fn write(&self, line: &Line) {
         let mut n = self.lock.lock().unwrap_or_else(|e| e.into_inner());
-        if NOISY.contains(&line.kind.as_str()) {
+        if STREAM_KINDS.contains(&line.kind.as_str()) {
+            self.roll(&mut n, Instant::now());
+            if n.streams >= STREAM_PER_MIN {
+                *n.suppressed.entry(line.kind.clone()).or_insert(0) += 1;
+                return;
+            }
+            n.streams += 1;
+        } else if NOISY.contains(&line.kind.as_str()) {
             self.roll(&mut n, Instant::now());
             if !n.seen.insert(line.kind.clone()) {
                 if n.used >= NOISY_PER_MIN {
@@ -234,6 +251,34 @@ mod tests {
         a.write(&Line::new("hub_protocol_error", "closed").detail("4429"));
         assert!(a.tail(10).iter().any(|l| l["kind"] == "hub_protocol_error"));
         assert!(std::fs::metadata(home.audit()).unwrap().len() < 10_000);
+        std::fs::remove_dir_all(&home.app_home).unwrap();
+    }
+
+    /// Review S7: stream lines keep their client and address (their own budget, not the shared
+    /// noisy one), and a flood of them is counted past STREAM_PER_MIN.
+    #[test]
+    fn stream_lines_have_their_own_budget() {
+        let home = Home::resolve(Some(&std::env::temp_dir().join(format!("rea-conn-audit-{}", paths::random_hex(4)))));
+        home.ensure().unwrap();
+        let a = Audit::new(&home);
+        let cl = ids::new_id(ids::IdKind::Client);
+        // The shared noisy budget is spent first: stream lines are not affected.
+        for _ in 0..50 {
+            a.write(&Line::new("op_refused", "invalid").detail("x"));
+        }
+        for i in 0..100 {
+            let kind = if i % 2 == 0 { "stream_opened" } else { "stream_closed" };
+            a.write(&Line::new(kind, "observe").client(None, &cl, "Firefox").address(&format!("t{}", i / 2 + 1)));
+        }
+        let lines = a.tail(10_000);
+        let streams: Vec<_> = lines.iter().filter(|l| l["kind"] == "stream_opened" || l["kind"] == "stream_closed").collect();
+        assert_eq!(streams.len(), STREAM_PER_MIN as usize);
+        assert!(streams.iter().all(|l| l["client_id"].as_str() == Some(cl.as_str()) && l["address"].as_str().is_some_and(|x| x.starts_with('t'))));
+        a.lock.lock().unwrap().window = Some(Instant::now() - NOISY_WINDOW);
+        a.flush_suppressed();
+        let lines = a.tail(10_000);
+        let counted: u64 = lines.iter().filter(|l| l["result"] == "suppressed" && (l["kind"] == "stream_opened" || l["kind"] == "stream_closed")).map(|l| l["detail"].as_str().unwrap().parse::<u64>().unwrap()).sum();
+        assert_eq!(counted, 100 - u64::from(STREAM_PER_MIN));
         std::fs::remove_dir_all(&home.app_home).unwrap();
     }
 }

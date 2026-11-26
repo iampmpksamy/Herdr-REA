@@ -16,6 +16,10 @@ axum = { version = "0.8.9", features = ["ws", "macros"] }
 base64 = "0.23.1"
 futures-util = "0.3.34"
 hex = "0.4.3"
+# S7: the connector socket is upgraded by hand (a capped reader until the device authenticated,
+# PR-31); these are the versions axum already uses, so nothing new enters the lockfile.
+hyper = "1.13.0"
+hyper-util = { version = "0.1.21", features = ["tokio"] }
 rand = "0.10.4"
 # The M08 shared contract: wire types, ids, limits, the signed strings (Ed25519, feature crypto)
 # and the framed `hc connect` client (feature hc). Its serde_json features (preserve_order,
@@ -26,6 +30,7 @@ serde = { version = "1.0.229", features = ["derive"] }
 serde_json = "1.0.154"
 sha2 = "0.11.1"
 tokio = { version = "1.54.1", features = ["full"] }
+tokio-tungstenite = "0.29.0"
 tower-http = { version = "0.7.1", features = ["fs", "set-header", "limit"] }
 tracing = "0.1.44"
 tracing-subscriber = { version = "0.3.23", features = ["env-filter"] }

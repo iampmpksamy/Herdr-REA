@@ -177,6 +177,22 @@ async fn resolve(st: &AppState, address: &str) -> Result<Target, Unresolved> {
 #[allow(clippy::too_many_arguments)]
 async fn run(st: AppState, mut socket: WebSocket, address: String, cols: u16, rows: u16, mode: String, resumed: bool, session_id: String, headers: HeaderMap, ip: String, _permit: OwnedSemaphorePermit) {
     let _open = st.terminals.opened();
+    // `<core_id>/tN` of a desktop: relayed over its connector link (S7).
+    if let Some((core_id, t)) = address.split_once('/').filter(|(c, t)| ids::is_core_id(c) && ids::is_terminal_address(t))
+        && let Some(route) = endpoint::connector_for_core(&st, core_id)
+    {
+        match route {
+            Ok(link) => {
+                let proto = crate::relay::Proto::V1 { cols, rows, mode, resumed };
+                crate::relay::run(st, socket, link, core_id.to_owned(), t.to_owned(), proto, session_id, headers, ip).await;
+            }
+            Err(e) => {
+                let _ = socket.send(ctl(json!({"type": "lost", "reason": e.message()}))).await;
+                let _ = socket.send(Message::Close(Some(CloseFrame { code: CLOSE_EXIT, reason: Utf8Bytes::from_static("machine unavailable") }))).await;
+            }
+        }
+        return;
+    }
     let t = match resolve(&st, &address).await {
         Ok(t) => t,
         Err(Unresolved::CoreDown) => {

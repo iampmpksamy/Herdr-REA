@@ -44,6 +44,9 @@ pub const CONNECTOR_PREAUTH_MAX_TEXT: usize = 4 * KIB;
 pub const CONNECTOR_PREAUTH_MS: u64 = 10_000;
 pub const CONNECTOR_MAX_STREAMS: u32 = 32;
 pub const CONNECTOR_MAX_INFLIGHT: u32 = 32;
+/// Terminals the Hub keeps for one connector core (snapshot and `ev created` alike): a hostile
+/// core cannot grow the Hub's sync state without bound (TM-21). Over it the link closes 4413.
+pub const CONNECTOR_TERMINALS_MAX: usize = 4096;
 pub const HEARTBEAT_MS: u64 = 15_000;
 pub const LINK_DEAD_MS: u64 = 45_000;
 /// Upgrades per minute per trusted client IP.
@@ -54,6 +57,11 @@ pub const OPS_BURST: u32 = 50;
 /// Messages in either direction: 300 per second, burst 2000.
 pub const MSGS_PER_SEC: u32 = 300;
 pub const MSGS_BURST: u32 = 2000;
+/// Binary DATA frames connector → Hub (flow-controlled by credit, counted apart from the
+/// messages above): over this the Hub closes 4429. The connector paces the DATA frames of all its
+/// streams together at half of it.
+pub const DATA_FRAMES_PER_SEC: u32 = 4000;
+pub const DATA_FRAMES_BURST: u32 = 8000;
 /// Docs whose serialized value exceeds this are sent as `doc.part` slices.
 pub const DOC_PART_THRESHOLD: usize = 512 * KIB;
 pub const DOC_PART_SLICE: usize = 256 * KIB;

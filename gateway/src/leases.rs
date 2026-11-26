@@ -522,6 +522,10 @@ impl LeaseBook {
             return Some(c.clone());
         }
         let handle = self.handle.clone()?;
+        // A desktop's core: its connector is the arbiter (the Hub only mirrors its document).
+        if self.watch.is_connector(core_id) {
+            return None;
+        }
         let (_, on) = self.watch.route(core_id)?;
         let kind = if on.is_some() { CoreKind::HubSsh } else { CoreKind::HubContainer };
         let c = Arc::new(CoreLeases::new(core_id, kind, on.clone(), Box::new(CoreStore { handle, on }), self.started_ms));
@@ -568,7 +572,10 @@ impl LeaseBook {
                 let m = c.mirror();
                 (info_of(&m.doc, address, None, c.enforced()), m.doc.entry(address).map(|e| e.holder.session.clone()))
             }
-            None => (LeaseInfo { holder: None, epoch: None, enforced: self.watch.route(core_id).is_some_and(|(_, on)| on.is_none()) }, None),
+            None => match self.watch.connector_lease(core_id, address) {
+                Some(x) => x,
+                None => (LeaseInfo { holder: None, epoch: None, enforced: self.watch.route(core_id).is_some_and(|(_, on)| on.is_none()) }, None),
+            },
         }
     }
 
@@ -586,6 +593,8 @@ impl LeaseBook {
                 out.push((LeaseView { terminal_ref: format!("{}/{addr}", c.core_id), holder: info.holder, epoch: info.epoch, enforced: c.enforced() }, e.holder.session.clone()));
             }
         }
+        // Desktop cores: the leases their connectors forward.
+        out.extend(self.watch.connector_leases());
         out
     }
 

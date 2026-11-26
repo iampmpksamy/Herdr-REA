@@ -58,12 +58,15 @@ pub fn routes() -> Router<AppState> {
         .route("/devices", get(devices))
         .route("/devices/{id}", axum::routing::patch(rename_device))
         .route("/devices/{id}/revoke", post(revoke_device))
-        .route("/connector", get(connector))
+        .route("/connector", get(crate::link::endpoint))
+        .route("/sync/status", get(sync_status))
         // S5: realtime, terminals, machines and workspaces of Hub-owned cores.
         .route("/events", get(crate::sync_ws::events))
         .route("/attach/{id}/{*address}", get(crate::attach_v2::attach))
         .route("/machines", get(list_machines))
         .route("/machines/{id}", get(get_machine).patch(patch_machine))
+        .route("/machines/{id}/review", post(review_machine))
+        .route("/machines/{id}/rebind", post(rebind_machine))
         .route("/machines/{id}/workspace", get(crate::workspace_ops::get_workspace))
         .route("/machines/{id}/workspace/ops", post(crate::workspace_ops::workspace_ops).layer(DefaultBodyLimit::max(limits::WORKSPACE_OPS_BODY_MAX)))
         .route("/machines/{id}/terminals", post(crate::workspace_ops::start_terminal))
@@ -133,7 +136,7 @@ pub fn connectors_active(st: &AppState) -> bool {
 
 /// Device routes: 404 unless connectors are active; a browser's cookie or Origin is refused;
 /// bodies are 4 KiB or less.
-fn device_route(st: &AppState, headers: &HeaderMap, body: Option<&[u8]>) -> R<()> {
+pub(crate) fn device_route(st: &AppState, headers: &HeaderMap, body: Option<&[u8]>) -> R<()> {
     if !connectors_active(st) {
         return Err(fail(StatusCode::NOT_FOUND, "not_found", "Not found", Value::Null));
     }
@@ -455,7 +458,7 @@ async fn poll(State(st): State<AppState>, ConnectInfo(peer): ConnectInfo<SocketA
     };
     let ip = client_ip(&st, peer, &headers).to_string();
     let st2 = st.clone();
-    match blocking(move || st2.pairing.poll(&st2.hub.id, &id, &b, &ip, db::now_ms())).await {
+    match blocking(move || st2.pairing.poll(st2.hub.key.pair(), &st2.hub.id, &id, &b, &ip, db::now_ms())).await {
         Ok(Ok((StatusCode::OK, a, _))) => Json(a).into_response(),
         Ok(Ok((status, a, reason))) => {
             // 410 {state, reason?}: the final states, also as the usual error shape.
@@ -540,14 +543,91 @@ async fn revoke_device(State(st): State<AppState>, ConnectInfo(peer): ConnectInf
     }
 }
 
-/// `GET /api/v2/connector`: the rea-connector.v1 socket arrives with slice S7. Until then the
-/// gating is already in place: 404 while connectors are off, 403 for anything carrying a browser
-/// cookie or Origin, then 501.
-async fn connector(State(st): State<AppState>, headers: HeaderMap) -> Response {
-    if let Err(r) = device_route(&st, &headers, None) {
+/// `GET /api/v2/sync/status`: sync health per machine (route, state, link figures).
+async fn sync_status(State(st): State<AppState>, headers: HeaderMap) -> Response {
+    if let Err(r) = owner(&st, &headers) {
         return r;
     }
-    fail(StatusCode::NOT_IMPLEMENTED, "not_implemented", "The connector endpoint is not part of this build yet", Value::Null)
+    Json(crate::link::sync_status(&st)).into_response()
+}
+
+#[derive(Deserialize)]
+#[serde(deny_unknown_fields)]
+struct ReviewBody {
+    accept: bool,
+}
+
+/// `POST /api/v2/machines/{id}/review {accept:true}`: the owner accepts a machine (a newly paired
+/// desktop is held until then: MACHINE-REGISTRY.md "Migration review"). The preview itself is S13.
+async fn review_machine(State(st): State<AppState>, ConnectInfo(peer): ConnectInfo<SocketAddr>, headers: HeaderMap, Path(id): Path<String>, body: Bytes) -> Response {
+    if let Err(r) = change(&st, &headers) {
+        return r;
+    }
+    let b: ReviewBody = match parse(&body) {
+        Ok(b) => b,
+        Err(r) => return r,
+    };
+    if !b.accept {
+        return fail(StatusCode::UNPROCESSABLE_ENTITY, "invalid", "Only {accept:true} is defined", Value::Null);
+    }
+    let ip = client_ip(&st, peer, &headers).to_string();
+    let r = crate::machines::review(&st.db.lock(), &id, &ip, db::now_ms());
+    match r {
+        Ok(Some(m)) => {
+            crate::corewatch::publish_machine(&st, &id);
+            // A connector machine whose link waited for the review is routed now.
+            if let Some(l) = st.links.machine(&id) {
+                crate::link::reviewed(&st, &l);
+            }
+            Json(m.view()).into_response()
+        }
+        Ok(None) => fail(StatusCode::NOT_FOUND, "not_found", "No such machine", Value::Null),
+        Err(e) => internal(e),
+    }
+}
+
+#[derive(Deserialize)]
+#[serde(deny_unknown_fields)]
+struct RebindBody {
+    core_id: String,
+}
+
+/// `POST /api/v2/machines/{id}/rebind {core_id}` (step-up): the held machine's new core is the
+/// same machine (a wiped or reinstalled core). Its link resumes with a fresh snapshot.
+async fn rebind_machine(State(st): State<AppState>, ConnectInfo(peer): ConnectInfo<SocketAddr>, headers: HeaderMap, Path(id): Path<String>, body: Bytes) -> Response {
+    if let Err(r) = stepped_up(&st, &headers) {
+        return r;
+    }
+    let b: RebindBody = match parse(&body) {
+        Ok(b) => b,
+        Err(r) => return r,
+    };
+    let ip = client_ip(&st, peer, &headers).to_string();
+    let before = crate::machines::get(&st.db.lock(), &id).ok().flatten().and_then(|m| m.core_id);
+    let r = crate::machines::rebind(&mut st.db.lock(), &id, &b.core_id, &ip, db::now_ms());
+    match r {
+        Ok(m) => {
+            // The retired core leaves the sync state (its terminals and leases were the old core's).
+            if let Some(old) = before.filter(|o| *o != b.core_id) {
+                let refs: Vec<(String, String)> = st.watch.terminal_refs().into_iter().filter(|(c, _)| *c == old).collect();
+                if st.watch.forget_connector_core(&old) {
+                    for (c, a) in refs {
+                        crate::corewatch::publish_removed(&st, &c, &a);
+                    }
+                }
+            }
+            crate::corewatch::publish_machine(&st, &id);
+            if let Some(l) = st.links.machine(&id).filter(|l| l.core_id == b.core_id) {
+                l.resume();
+            }
+            Json(m.view()).into_response()
+        }
+        Err(crate::machines::RebindError::NotFound) => fail(StatusCode::NOT_FOUND, "not_found", "No such machine", Value::Null),
+        Err(crate::machines::RebindError::NotHeld) => fail(StatusCode::CONFLICT, "not_held", "This machine does not wait for that core id", Value::Null),
+        Err(crate::machines::RebindError::Conflict(other)) => fail(StatusCode::CONFLICT, "identity_conflict", "Another machine holds that core id", json!({"machine_id": other})),
+        Err(crate::machines::RebindError::Revoked) => fail(StatusCode::CONFLICT, "revoked", "This machine's device was revoked; pair the desktop again", Value::Null),
+        Err(crate::machines::RebindError::Internal(e)) => internal(e),
+    }
 }
 
 // ---- S5: machines, terminals and leases of Hub-owned cores -------------------------------------
@@ -686,6 +766,31 @@ async fn lease(State(st): State<AppState>, ConnectInfo(peer): ConnectInfo<Socket
         Ok(crate::workspace_ops::OpState::Run) => {}
         Ok(crate::workspace_ops::OpState::Done(code, v)) => return (code, Json(v)).into_response(),
         Err(r) => return r,
+    }
+    if let Some(route) = crate::endpoint::connector_for_core(&st, &core_id) {
+        let (status, out) = match route {
+            Err(e) => (e.status(), json!({"error": {"code": e.code(), "message": e.message()}})),
+            Ok(_) if !rea_protocol::ids::is_terminal_address(&address) => (StatusCode::NOT_FOUND, json!({"error": {"code": "not_found", "message": "No such terminal"}})),
+            Ok(link) => {
+                let client = crate::link::client_ref(&req.client_id, &s.id, &crate::ws::client_label(&headers, false));
+                let r = match (req.action, req.epoch) {
+                    (LeaseAction::Take, _) => link.request("lease.take", Some(&req.op_id), req.issued_at, &client, json!({"address": address})).await,
+                    (LeaseAction::Release, None) => Err(crate::link::LinkError::Remote(rea_protocol::wire_connector::ErrorBody::new(rea_protocol::wire_connector::ErrorCode::Invalid, "A release names the holder's epoch"))),
+                    (LeaseAction::Release, Some(epoch)) => link.request("lease.release", Some(&req.op_id), req.issued_at, &client, json!({"address": address, "epoch": epoch})).await,
+                };
+                match r {
+                    Ok(v) => (StatusCode::OK, json!({"epoch": v.get("epoch").cloned().unwrap_or(Value::Null)})),
+                    // No reply in time, or the link dropped after the request went out: the
+                    // take or release may have run on the desktop. Like every relayed
+                    // interactive op: 202 unknown, stored for the op_id; the client reads the
+                    // lease before it acts again.
+                    Err(crate::link::LinkError::Timeout | crate::link::LinkError::Lost) => (StatusCode::ACCEPTED, json!({"status": "unknown", "op_id": req.op_id})),
+                    Err(e) => e.body(),
+                }
+            }
+        };
+        crate::workspace_ops::op_finish(&st, &req.op_id, status, &out);
+        return (status, Json(out)).into_response();
     }
     let (status, out) = match crate::attach_v2::resolve(&st, &core_id, &address).await {
         Err((code, err, msg)) => {
@@ -829,6 +934,43 @@ mod tests {
         assert_eq!(status, StatusCode::NOT_FOUND);
         let _ = std::fs::remove_dir_all(dir);
         let _ = std::fs::remove_dir_all(&off.cfg.data_dir);
+    }
+
+    /// Review S7: a lease take on a desktop whose link drops after the request went out answers
+    /// `202 {status:'unknown', op_id}` (it may have run there), stored for the op_id: a retry
+    /// gets the same answer, never `machine_offline` (which means nothing ran).
+    #[tokio::test]
+    async fn a_lease_with_an_unknown_outcome_answers_202_unknown() {
+        let dir = crate::db::tests::temp("v2-lease-unknown");
+        let st = crate::State::for_tests(&dir, true);
+        let t = std::fs::read_to_string(st.auth.ensure_setup_token().unwrap().unwrap()).unwrap();
+        st.auth.setup(t.trim(), "owner", "correct horse battery").unwrap();
+        let (token, s) = st.auth.login("owner", "correct horse battery", "127.0.0.1".parse().unwrap(), "test").unwrap().unwrap();
+        let cookie = format!("{}={token}", st.cfg.cookie_name());
+        let (key, _) = rea_protocol::auth::KeyPair::generate();
+        let dev = rea_protocol::ids::encode_id(rea_protocol::ids::IdKind::Device, [1; 16]);
+        crate::devices::tests::insert_device(&st.db.lock(), &dev, &key, crate::db::now_ms());
+        let mid = crate::devices::machine_of(&st.db.lock(), &dev).unwrap().unwrap();
+        let core = crate::machines::get(&st.db.lock(), &mid).unwrap().unwrap().core_id.unwrap();
+        st.db.lock().execute("UPDATE machines SET reviewed = 1, state = 'online' WHERE id = ?1", rusqlite::params![mid]).unwrap();
+        let (link, mut out, _cmd) = crate::link::tests::test_link(&dev, &mid, &core, 64, None);
+        st.links.register_for_tests(link.clone());
+        let op = rea_protocol::ids::new_id(rea_protocol::ids::IdKind::Op);
+        let body = serde_json::json!({"action": "take", "client_id": rea_protocol::ids::new_id(rea_protocol::ids::IdKind::Client), "op_id": op, "issued_at": crate::db::now_ms()}).to_string();
+        let path = format!("/api/v2/terminals/{core}/t1/lease");
+        let h = [("origin", ORIGIN), ("cookie", cookie.as_str()), ("x-csrf-token", s.csrf.as_str()), ("content-type", "application/json")];
+        let (st2, p2, b2, h2) = (st.clone(), path.clone(), body.clone(), h.map(|(k, v)| (k, v.to_owned())));
+        let call1 = tokio::spawn(async move {
+            let h: Vec<(&str, &str)> = h2.iter().map(|(k, v)| (*k, v.as_str())).collect();
+            call(&st2, Method::POST, &p2, &h, Body::from(b2)).await
+        });
+        assert!(tokio::time::timeout(std::time::Duration::from_secs(5), out.recv()).await.unwrap().is_some(), "lease.take went out");
+        link.end_for_tests();
+        let (status, v) = call1.await.unwrap();
+        assert_eq!((status, v["status"].as_str(), v["op_id"].as_str()), (StatusCode::ACCEPTED, Some("unknown"), Some(op.as_str())), "{v}");
+        let (status, v) = call(&st, Method::POST, &path, &h, Body::from(body)).await;
+        assert_eq!((status, v["status"].as_str()), (StatusCode::ACCEPTED, Some("unknown")), "the stored answer: {v}");
+        let _ = std::fs::remove_dir_all(dir);
     }
 
     /// `Bearer` is refused on `/api/v2` (reserved for mobile) but not on `/api/v1`, where 0.7.0

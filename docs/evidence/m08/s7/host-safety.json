@@ -1,0 +1,33 @@
+{
+ "slice": "S7",
+ "label": "newly executed",
+ "command": "M08_SANDBOX_ROOT=<repo>/.tools/m08/s7 scripts/m08-sandbox.sh snapshot (inode, mtime and ctime of the protected host paths: login keyring, the person's core runtime and state)",
+ "snapshots": [
+  {
+   "when": "2026-11-26T18:13+05:30, before any S7 core work",
+   "file": "<scratchpad>/s7-snap-before.json"
+  },
+  {
+   "when": "before and after each e2e batch",
+   "result": "identical (both batches)"
+  },
+  {
+   "when": "2026-11-26T18:46+05:30, after the last sandbox test",
+   "result": "identical to the snapshot taken before any S7 core work"
+  }
+ ],
+ "sessions_used": [
+  "rea-m08-s7-hub",
+  "rea-m08-s7-a",
+  "rea-m08-s7-b",
+  "rea-m08-s6-hub",
+  "rea-m08-s6-c1",
+  "rea-m08-p1-*",
+  "rea-m08-p2-*",
+  "rea-m08-sy-hub",
+  "rea-m08-e7-hub (all through scripts/m08-sandbox.sh)"
+ ],
+ "listeners": "127.0.0.1 only (Hub ports 47713-47719, cores on unix sockets inside the sandbox device folders)",
+ "cleanup": "every run destroyed by its suite or the batch; .tools/m08/s7 left empty; no process of the S7 sandbox left (pgrep)",
+ "never_touched": "the production container herdr-rea-gateway, /DATA/AppData/herdr-rea, the default core session, herdr-rea / herdr-rea-web sessions, ~/.config/herdr-rea, the login keyring, ~/.local/bin/herdr-core, /run/user/1000/herdr-core"
+}

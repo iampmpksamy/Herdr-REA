@@ -27,6 +27,10 @@ use std::collections::BTreeMap;
 pub mod close {
     pub const NORMAL: u16 = 1000;
     pub const GOING_AWAY: u16 = 1001;
+    /// The Hub asks the connector to reconnect now (S7): the core behind the link reported another
+    /// core id mid-session; the next `hello` is answered with `hold` until the owner rebinds (or
+    /// 4409 if that core is another machine's). The connector's normal backoff applies.
+    pub const RESTART: u16 = 1012;
     pub const BAD_MESSAGE: u16 = 4400;
     pub const AUTH: u16 = 4401;
     pub const REVOKED: u16 = 4403;

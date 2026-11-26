@@ -21,7 +21,7 @@ use crate::devices::Notice;
 use anyhow::Result;
 use axum::http::StatusCode;
 use rea_protocol::ids::{self, IdKind};
-use rea_protocol::auth::AuthError;
+use rea_protocol::auth::{AuthError, KeyPair};
 use rea_protocol::wire_connector::{KeyStore, Os};
 use rea_protocol::wire_pairing::{DeviceKind, PairCreated, PairPoll, PairRequest, PollAnswer};
 use rea_protocol::{limits, sanitize};
@@ -501,9 +501,12 @@ impl Pairing {
     /// (each lives 10 minutes from its own creation, and the device keeps waiting) stay listed
     /// with `window.open: false` and `window_expired: true` until they expire or are decided, so
     /// the owner never loses sight of a request the device is still waiting on.
+    ///
+    /// Read-only (open item #2): the sync snapshot calls it, so it never writes. A request past
+    /// its expiry is simply not listed; it is marked `expired` by the next approve, deny or poll
+    /// of it (and by [`Pairing::expire_due`]).
     pub fn pending(&self, now: u64) -> Result<Value> {
         let db = self.db.lock();
-        expire_requests(&db, now)?;
         let none = json!({"window": null, "window_expired": false, "requests": []});
         let (w, open) = match current_window(&db, now)? {
             Some(w) => (w, true),
@@ -512,7 +515,7 @@ impl Pairing {
                 None => return Ok(none),
             },
         };
-        let rows = request_rows(&db, "window_id = ?1 AND state = 'pending' ORDER BY created", params![w.id])?;
+        let rows = request_rows(&db, "window_id = ?1 AND state = 'pending' AND expires > ?2 ORDER BY created", params![w.id, now as i64])?;
         if !open && rows.is_empty() {
             return Ok(none);
         }
@@ -526,6 +529,13 @@ impl Pairing {
             })
             .collect();
         Ok(json!({"window": {"window_id": w.id, "expires_at": w.expires, "failures": w.failures, "open": open}, "window_expired": !open, "requests": requests}))
+    }
+
+    /// Marks pending requests past their expiry `expired` (the write [`Pairing::pending`] no
+    /// longer makes); true when any changed.
+    pub fn expire_due(&self, now: u64) -> Result<bool> {
+        let n = self.db.lock().execute("UPDATE pairing_requests SET state = 'expired' WHERE state = 'pending' AND expires <= ?1", params![now as i64])?;
+        Ok(n > 0)
     }
 
     /// `POST /api/v2/pairing/requests/{id}/approve` (owner, step-up, fingerprint confirmed):
@@ -685,7 +695,16 @@ impl Pairing {
     /// the request's key answers 200 approved again (the first answer may have been lost; only
     /// that key can sign the poll). Polls of one request less than 1 s apart answer 429 and are
     /// not audited; a replayed `ts` is audited once per request.
-    pub fn poll(&self, hub_id: &str, request_id: &str, body: &PairPoll, ip: &str, now: u64) -> Result<(StatusCode, PollAnswer, Option<String>), PairError> {
+    ///
+    /// Every answer but `pending` carries the Hub's signature (`hub_sig`, open item S6R-11) over
+    /// the request, its key and, for an approval, the device and machine ids, so the connector
+    /// acts only on answers its pinned Hub signed.
+    pub fn poll(&self, hub_key: &KeyPair, hub_id: &str, request_id: &str, body: &PairPoll, ip: &str, now: u64) -> Result<(StatusCode, PollAnswer, Option<String>), PairError> {
+        let (status, answer, reason, pubkey) = self.poll_unsigned(hub_id, request_id, body, ip, now)?;
+        Ok((status, answer.signed(hub_key, hub_id, request_id, &ids::b64u_encode(&pubkey)), reason))
+    }
+
+    fn poll_unsigned(&self, hub_id: &str, request_id: &str, body: &PairPoll, ip: &str, now: u64) -> Result<(StatusCode, PollAnswer, Option<String>, Vec<u8>), PairError> {
         if !ids::is_id(IdKind::PairingRequest, request_id) {
             return Err(PairError::NotFound);
         }
@@ -720,30 +739,30 @@ impl Pairing {
         expire_requests(&db, now)?;
         let r = request_row(&db, request_id)?.ok_or(PairError::NotFound)?;
         match r.state.as_str() {
-            "pending" => Ok((StatusCode::OK, PollAnswer::Pending {}, None)),
+            "pending" => Ok((StatusCode::OK, PollAnswer::Pending {}, None, r.pubkey)),
             "approved" => {
                 // approved → claimed exactly once.
                 let n = db.execute("UPDATE pairing_requests SET state = 'claimed' WHERE id = ?1 AND state = 'approved'", params![request_id])?;
                 if n != 1 {
-                    return Ok((StatusCode::GONE, PollAnswer::Claimed {}, None));
+                    return Ok((StatusCode::GONE, PollAnswer::Claimed { hub_sig: None }, None, r.pubkey));
                 }
                 let device_id = r.device_id.clone().unwrap_or_default();
                 let (scopes, expires): (String, i64) = db.query_row("SELECT scopes, expires FROM devices WHERE id = ?1", params![device_id], |x| Ok((x.get(0)?, x.get(1)?)))?;
-                let answer = PollAnswer::Approved { device_id, machine_id: r.machine_id.clone().unwrap_or_default(), scopes: serde_json::from_str(&scopes).unwrap_or_default(), expires_at: expires as u64 };
-                Ok((StatusCode::OK, answer, None))
+                let answer = PollAnswer::Approved { device_id, machine_id: r.machine_id.clone().unwrap_or_default(), scopes: serde_json::from_str(&scopes).unwrap_or_default(), expires_at: expires as u64, hub_sig: None };
+                Ok((StatusCode::OK, answer, None, r.pubkey))
             }
-            "denied" => Ok((StatusCode::GONE, PollAnswer::Denied {}, r.deny_reason.clone())),
-            "expired" => Ok((StatusCode::GONE, PollAnswer::Expired {}, None)),
+            "denied" => Ok((StatusCode::GONE, PollAnswer::Denied { hub_sig: None }, r.deny_reason.clone(), r.pubkey)),
+            "expired" => Ok((StatusCode::GONE, PollAnswer::Expired { hub_sig: None }, None, r.pubkey)),
             _ => {
                 // claimed: the same answer again while its device is live with this request's key
                 // (a lost answer is retried; the device has nothing else to collect it with).
                 let device = r.device_id.as_deref().map(|d| crate::devices::get(&db, d)).transpose()?.flatten();
                 match device {
                     Some(d) if crate::devices::check_live(&d, now).is_ok() && d.pubkey == r.pubkey => {
-                        let answer = PollAnswer::Approved { device_id: d.id.clone(), machine_id: r.machine_id.clone().unwrap_or_default(), scopes: serde_json::from_str(&d.scopes).unwrap_or_default(), expires_at: d.expires };
-                        Ok((StatusCode::OK, answer, None))
+                        let answer = PollAnswer::Approved { device_id: d.id.clone(), machine_id: r.machine_id.clone().unwrap_or_default(), scopes: serde_json::from_str(&d.scopes).unwrap_or_default(), expires_at: d.expires, hub_sig: None };
+                        Ok((StatusCode::OK, answer, None, r.pubkey))
                     }
-                    _ => Ok((StatusCode::GONE, PollAnswer::Claimed {}, None)),
+                    _ => Ok((StatusCode::GONE, PollAnswer::Claimed { hub_sig: None }, None, r.pubkey)),
                 }
             }
         }
@@ -764,13 +783,14 @@ mod tests {
         p: Pairing,
         hub_id: String,
         hub_pub: String,
+        key: crate::hubkey::HubKey,
     }
 
     fn env(name: &str) -> Env {
         let dir = crate::db::tests::temp(&format!("pair-{name}"));
         let o = crate::db::open(&dir, None).unwrap();
         let (tx, _) = broadcast::channel(64);
-        Env { p: Pairing::new(o.db.clone(), tx), hub_id: o.hub.hub_id.clone(), hub_pub: o.key.public_b64u.clone(), dir }
+        Env { p: Pairing::new(o.db.clone(), tx), hub_id: o.hub.hub_id.clone(), hub_pub: o.key.public_b64u.clone(), key: o.key, dir }
     }
 
     /// A request as the connector builds it (S6's `PairRequest::signed`), keeping the code as
@@ -783,13 +803,7 @@ mod tests {
     }
 
     fn state(a: &PollAnswer) -> &'static str {
-        match a {
-            PollAnswer::Pending {} => "pending",
-            PollAnswer::Approved { .. } => "approved",
-            PollAnswer::Denied {} => "denied",
-            PollAnswer::Expired {} => "expired",
-            PollAnswer::Claimed {} => "claimed",
-        }
+        a.state()
     }
 
     fn poll(e: &Env, id: &str, key: &KeyPair, ts: u64) -> Result<(StatusCode, PollAnswer, Option<String>), PairError> {
@@ -798,7 +812,14 @@ mod tests {
 
     /// A poll signed for `ts`, arriving when the Hub's clock says `now`.
     fn poll_at(e: &Env, id: &str, key: &KeyPair, ts: u64, now: u64) -> Result<(StatusCode, PollAnswer, Option<String>), PairError> {
-        e.p.poll(&e.hub_id, id, &PairPoll { ts, sig: key.sign(&auth::pair_poll(&e.hub_id, id, ts)) }, "198.51.100.1", now)
+        let r = e.p.poll(e.key.pair(), &e.hub_id, id, &PairPoll { ts, sig: key.sign(&auth::pair_poll(&e.hub_id, id, ts)) }, "198.51.100.1", now)?;
+        // Every answer but pending carries the Hub's signature over the request and its key.
+        if !matches!(r.1, PollAnswer::Pending {}) {
+            assert!(r.1.verify(&e.hub_pub, &e.hub_id, id, &key.public_b64u()).is_ok(), "{} is signed", r.1.state());
+        } else {
+            assert!(r.1.hub_sig().is_none());
+        }
+        Ok(r)
     }
 
     fn ip(n: u8) -> IpAddr {
@@ -836,8 +857,8 @@ mod tests {
         let (st, ans, _) = poll(&e, &created.request_id, &key, T0 + 1_002).unwrap();
         assert_eq!(st, StatusCode::OK);
         assert_eq!(
-            ans,
-            PollAnswer::Approved { device_id: a.device_id.clone(), machine_id: a.machine_id.clone(), scopes: vec!["connector".to_owned()], expires_at: T0 + 4 + limits::CREDENTIAL_LIFETIME_MS }
+            ans.unsigned(),
+            PollAnswer::Approved { device_id: a.device_id.clone(), machine_id: a.machine_id.clone(), scopes: vec!["connector".to_owned()], expires_at: T0 + 4 + limits::CREDENTIAL_LIFETIME_MS, hub_sig: None }
         );
         assert!(ans.check().is_ok(), "the connector's own check accepts it");
         // The approval is collected once (claimed is final in the database), but a lost answer can
@@ -915,7 +936,7 @@ mod tests {
         let replays: i64 = e.p.db.lock().query_row("SELECT COUNT(*) FROM audit WHERE event = 'pairing_replay' AND detail LIKE '% poll'", [], |r| r.get(0)).unwrap();
         assert_eq!(replays, 1, "replayed polls are audited once per request");
         assert_eq!(state(&poll_at(&e, &created.request_id, &key, T0 + 4_002, T0 + 4_002).unwrap().1), "pending", "a fresh ts a second later is fine");
-        assert!(matches!(e.p.poll(&e.hub_id, &created.request_id, &PairPoll { ts: T0, sig: key.sign(&auth::pair_poll(&e.hub_id, &created.request_id, T0)) }, "x", T0 + 200_000), Err(PairError::Stale)));
+        assert!(matches!(e.p.poll(e.key.pair(), &e.hub_id, &created.request_id, &PairPoll { ts: T0, sig: key.sign(&auth::pair_poll(&e.hub_id, &created.request_id, T0)) }, "x", T0 + 200_000), Err(PairError::Stale)));
         assert!(matches!(poll(&e, "pr_00000000000000000000000000", &key, T0 + 3), Err(PairError::NotFound)));
         let _ = std::fs::remove_dir_all(&e.dir);
     }
@@ -1055,7 +1076,7 @@ mod tests {
         let created = submit(&good, 20).unwrap();
         // Polls: the request's key over the poll string only; another request id or Hub fails.
         let id = created.request_id;
-        let poll_with = |sig: String, ts: u64| e.p.poll(&e.hub_id, &id, &PairPoll { ts, sig }, "198.51.100.9", ts);
+        let poll_with = |sig: String, ts: u64| e.p.poll(e.key.pair(), &e.hub_id, &id, &PairPoll { ts, sig }, "198.51.100.9", ts);
         assert!(matches!(poll_with(key.sign(&auth::pair(&e.hub_id, &code_hash, &good.nonce, T0 + 1, &good.pubkey)), T0 + 1), Err(PairError::BadSignature)), "pair string as a poll");
         assert!(matches!(poll_with(key.sign(&auth::pair_poll(&e.hub_id, "pr_00000000000000000000000000", T0 + 2)), T0 + 2), Err(PairError::BadSignature)), "another request id");
         assert!(matches!(poll_with(key.sign(&auth::pair_poll("hb_00000000000000000000000009", &id, T0 + 3)), T0 + 3), Err(PairError::BadSignature)), "another Hub");
@@ -1148,8 +1169,12 @@ mod tests {
         let gone = after + 20 + limits::PAIRING_REQUEST_MS;
         let list = e.p.pending(gone).unwrap();
         assert!(list["window"].is_null() && list["requests"].as_array().unwrap().is_empty(), "{list}");
-        let st: String = e.p.db.lock().query_row("SELECT state FROM pairing_requests WHERE id = ?1", params![r2.request_id], |x| x.get(0)).unwrap();
-        assert_eq!(st, "expired");
+        // Open item #2: listing (the sync snapshot calls it) writes nothing.
+        let st = |e: &Env| -> String { e.p.db.lock().query_row("SELECT state FROM pairing_requests WHERE id = ?1", params![r2.request_id], |x| x.get(0)).unwrap() };
+        assert_eq!(st(&e), "pending", "pending() is read-only");
+        assert!(e.p.expire_due(gone).unwrap());
+        assert_eq!(st(&e), "expired");
+        assert!(!e.p.expire_due(gone).unwrap(), "nothing more to mark");
         let _ = std::fs::remove_dir_all(&e.dir);
     }
 }

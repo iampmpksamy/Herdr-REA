@@ -118,6 +118,23 @@ pub trait CoreApi: Send + Sync + 'static {
     fn call_raw(&self, method: CoreMethod, params: Value, timeout: Duration) -> impl Future<Output = Result<Value>> + Send;
     /// One unfiltered events.subscribe: the event source and the snapshot (`seq`, `terminals`).
     fn subscribe(&self) -> impl Future<Output = Result<(Self::Events, Value)>> + Send;
+    /// `terminal.attach` with the crate's fixed params ([`hc::attach_params`]: never `display`);
+    /// callers go through [`LocalCore::attach`], which checks the address first. A core without
+    /// streams (test fakes) refuses.
+    fn attach(&self, terminal: &str, cols: u16, rows: u16, opts: hc::AttachOpts) -> impl Future<Output = Result<hc::Attached>> + Send {
+        let _ = (terminal, cols, rows, opts);
+        async { Err(anyhow!("this core has no terminal streams")) }
+    }
+    /// Credits an attached channel for output the Hub's socket took.
+    fn credit(&self, channel: u32, n: usize) -> impl Future<Output = ()> + Send {
+        let _ = (channel, n);
+        async {}
+    }
+    /// Detaches a viewer; the program keeps running.
+    fn detach(&self, channel: u32) -> impl Future<Output = ()> + Send {
+        let _ = channel;
+        async {}
+    }
 }
 
 pub trait EventSource: Send + 'static {
@@ -215,6 +232,25 @@ impl<C: CoreApi> LocalCore<C> {
         r.get("version").and_then(Value::as_u64).context("doc.set returned no version")
     }
 
+    /// Attaches to `address` (canonical `tN` only) with the crate's fixed attach params.
+    pub async fn attach(&self, address: &str, cols: u16, rows: u16, opts: hc::AttachOpts) -> Result<hc::Attached> {
+        if !ids::is_terminal_address(address) {
+            REFUSED_CALLS.fetch_add(1, Ordering::Relaxed);
+            bail!("refused core call: terminal.attach needs a canonical local address");
+        }
+        self.inner.attach(address, cols, rows, opts).await
+    }
+
+    pub async fn credit(&self, channel: u32, n: usize) {
+        if n > 0 {
+            self.inner.credit(channel, n).await;
+        }
+    }
+
+    pub async fn detach(&self, channel: u32) {
+        self.inner.detach(channel).await;
+    }
+
     pub fn doc(&self, name: &'static str) -> CoreDocStore<C> {
         CoreDocStore { core: self.clone(), name }
     }
@@ -298,6 +334,18 @@ impl CoreApi for RealCore {
     async fn subscribe(&self) -> Result<(hc::EventStream, Value)> {
         let (_, events, snapshot) = self.core.subscribe(json!({})).await?;
         Ok((events, snapshot))
+    }
+
+    async fn attach(&self, terminal: &str, cols: u16, rows: u16, opts: hc::AttachOpts) -> Result<hc::Attached> {
+        self.core.attach(terminal, cols, rows, opts).await
+    }
+
+    async fn credit(&self, channel: u32, n: usize) {
+        self.core.credit(channel, n).await;
+    }
+
+    async fn detach(&self, channel: u32) {
+        self.core.detach(channel).await;
     }
 }
 

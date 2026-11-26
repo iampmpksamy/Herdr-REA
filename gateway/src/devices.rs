@@ -382,7 +382,7 @@ impl Devices {
 }
 
 #[cfg(test)]
-mod tests {
+pub(crate) mod tests {
     use super::*;
     use rea_protocol::auth::KeyPair;
 
