@@ -17,6 +17,8 @@ pub mod close {
     pub const AUTH: u16 = 4401;
     pub const FORBIDDEN: u16 = 4403;
     pub const NO_TERMINAL: u16 = 4404;
+    /// A frame or message over `CLIENT_INPUT_MAX + 1024` (TM-20; as rea-sync.v1's 4413).
+    pub const TOO_LARGE: u16 = 4413;
     pub const RATE: u16 = 4429;
 }
 
@@ -37,13 +39,17 @@ pub struct AttachQuery {
     pub fit: Fit,
     pub resumed: bool,
     pub client_id: String,
+    /// With `resumed=1`: the lease epoch this client held before the socket dropped. Resuming with
+    /// the current epoch keeps the lease with no write (contract controller_lease OPERATIONS 5).
+    pub epoch: Option<u64>,
 }
 
 impl AttachQuery {
-    /// Parses `cols=..&rows=..&mode=..&fit=..&resumed=0|1&client_id=cl_...`. Every key is required
-    /// except mode (auto), fit (keep) and resumed (0); unknown or repeated keys are refused.
+    /// Parses `cols=..&rows=..&mode=..&fit=..&resumed=0|1&client_id=cl_...[&epoch=N]`. Every key
+    /// is required except mode (auto), fit (keep), resumed (0) and epoch (none; at most 2^53-1);
+    /// unknown or repeated keys are refused.
     pub fn parse(query: &str) -> Result<AttachQuery, String> {
-        let (mut cols, mut rows, mut mode, mut fit, mut resumed, mut client) = (None, None, None, None, None, None);
+        let (mut cols, mut rows, mut mode, mut fit, mut resumed, mut client, mut epoch) = (None, None, None, None, None, None, None);
         for pair in query.split('&').filter(|p| !p.is_empty()) {
             let (k, v) = pair.split_once('=').ok_or_else(|| format!("{pair:?} has no value"))?;
             let dup = |set: bool| if set { Err(format!("{k} given twice")) } else { Ok(()) };
@@ -88,6 +94,14 @@ impl AttachQuery {
                     }
                     client = Some(v.to_owned());
                 }
+                "epoch" => {
+                    dup(epoch.is_some())?;
+                    let e = v.parse::<u64>().map_err(|_| "epoch is not a number")?;
+                    if e > crate::lease::MAX_EPOCH || !v.bytes().all(|b| b.is_ascii_digit()) {
+                        return Err("epoch is out of range".into());
+                    }
+                    epoch = Some(e);
+                }
                 _ => return Err(format!("unknown parameter {k:?}")),
             }
         }
@@ -98,6 +112,7 @@ impl AttachQuery {
             fit: fit.unwrap_or(Fit::Keep),
             resumed: resumed.unwrap_or(false),
             client_id: client.ok_or("client_id is required")?,
+            epoch,
         };
         if !(limits::COLS_MIN..=limits::COLS_MAX).contains(&q.cols) || !(limits::ROWS_MIN..=limits::ROWS_MAX).contains(&q.rows) {
             return Err("size out of range".into());
@@ -197,7 +212,9 @@ mod tests {
         let q = AttachQuery::parse(&format!("cols=80&rows=24&mode=take&fit=reflow&resumed=1&client_id={CL}")).unwrap();
         assert_eq!((q.cols, q.rows, q.mode, q.fit, q.resumed), (80, 24, AttachMode::Take, Fit::Reflow, true));
         let d = AttachQuery::parse(&format!("cols=80&rows=24&client_id={CL}")).unwrap();
-        assert_eq!((d.mode, d.fit, d.resumed), (AttachMode::Auto, Fit::Keep, false));
+        assert_eq!((d.mode, d.fit, d.resumed, d.epoch), (AttachMode::Auto, Fit::Keep, false, None));
+        let r = AttachQuery::parse(&format!("cols=80&rows=24&resumed=1&epoch=1764000000123&client_id={CL}")).unwrap();
+        assert_eq!((r.resumed, r.epoch), (true, Some(1_764_000_000_123)));
         for bad in [
             "cols=80&rows=24".to_owned(),
             "cols=80&rows=24&client_id=me".to_owned(),
@@ -206,6 +223,10 @@ mod tests {
             format!("cols=9&rows=24&client_id={CL}"),
             format!("cols=80&rows=24&mode=admin&client_id={CL}"),
             format!("cols=80&rows=24&resumed=true&client_id={CL}"),
+            format!("cols=80&rows=24&epoch=-1&client_id={CL}"),
+            format!("cols=80&rows=24&epoch=+5&client_id={CL}"),
+            format!("cols=80&rows=24&epoch=9007199254740992&client_id={CL}"),
+            format!("cols=80&rows=24&epoch=1&epoch=2&client_id={CL}"),
         ] {
             assert!(AttachQuery::parse(&bad).is_err(), "{bad}");
         }

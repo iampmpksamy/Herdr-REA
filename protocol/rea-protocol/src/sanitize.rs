@@ -11,10 +11,27 @@ pub fn is_bidi_control(c: char) -> bool {
     matches!(c, '\u{061C}' | '\u{200E}' | '\u{200F}' | '\u{202A}'..='\u{202E}' | '\u{2066}'..='\u{2069}')
 }
 
-/// C0 (U+0000..=U+001F), DEL, C1 (U+0080..=U+009F) and bidi controls.
+/// Invisible characters that can hide or fake text next to approve/deny buttons: the Unicode
+/// format characters (General_Category Cf, Unicode 15.1) except U+200D ZERO WIDTH JOINER (emoji
+/// sequences) and U+200C ZERO WIDTH NON-JOINER (required spelling in Persian, Kurdish and several
+/// Indic scripts, so names and folders that hold it stay valid), the line and paragraph
+/// separators (Zl, Zp), the tag block U+E0000..=U+E007F and the Hangul fillers.
+pub fn is_invisible(c: char) -> bool {
+    matches!(c,
+        '\u{00AD}' | '\u{0600}'..='\u{0605}' | '\u{061C}' | '\u{06DD}' | '\u{070F}' | '\u{0890}'..='\u{0891}' | '\u{08E2}'
+        | '\u{180E}' | '\u{200B}' | '\u{200E}' | '\u{200F}' | '\u{2028}' | '\u{2029}' | '\u{202A}'..='\u{202E}'
+        | '\u{2060}'..='\u{2064}' | '\u{2066}'..='\u{206F}' | '\u{FEFF}' | '\u{FFF9}'..='\u{FFFB}'
+        | '\u{110BD}' | '\u{110CD}' | '\u{13430}'..='\u{1343F}' | '\u{1BCA0}'..='\u{1BCA3}' | '\u{1D173}'..='\u{1D17A}'
+        | '\u{E0000}'..='\u{E007F}'
+        // Hangul fillers render as blanks.
+        | '\u{115F}' | '\u{1160}' | '\u{3164}' | '\u{FFA0}')
+}
+
+/// C0 (U+0000..=U+001F), DEL, C1 (U+0080..=U+009F), bidi controls and the invisible characters
+/// of [`is_invisible`].
 pub fn is_stripped(c: char) -> bool {
     let u = c as u32;
-    u < 0x20 || u == 0x7f || (0x80..=0x9f).contains(&u) || is_bidi_control(c)
+    u < 0x20 || u == 0x7f || (0x80..=0x9f).contains(&u) || is_bidi_control(c) || is_invisible(c)
 }
 
 /// Whether the text holds anything [`display`] would strip.
@@ -76,6 +93,33 @@ mod tests {
         assert_eq!(display("line\nbreak\ttab\r", 100), "linebreaktab");
         assert_eq!(display("ünïcødé 😀 ok", 100), "ünïcødé 😀 ok");
         assert!(has_controls("a\u{202D}") && !has_controls("plain"));
+    }
+
+    #[test]
+    fn strips_invisible_format_separator_tag_and_filler_characters() {
+        // PR-22: everything the review probe saw survive sanitize::name.
+        for c in ['\u{2028}', '\u{2029}', '\u{200B}', '\u{2060}', '\u{206F}', '\u{FEFF}', '\u{3164}', '\u{E0041}', '\u{E0042}', '\u{00AD}', '\u{FFF9}', '\u{115F}'] {
+            let s = format!("ok{c}go");
+            assert_eq!(name(&s), "okgo", "U+{:04X}", c as u32);
+            assert!(has_controls(&s), "U+{:04X}", c as u32);
+        }
+        // The zero width joiner stays (emoji sequences), and so do ordinary letters and marks.
+        let family = "\u{1F468}\u{200D}\u{1F469}\u{200D}\u{1F467}";
+        assert_eq!(name(family), family);
+        assert_eq!(name("é\u{301} ü 中文 ありがとう"), "é\u{301} ü 中文 ありがとう");
+        assert!(!has_controls(family));
+    }
+
+    #[test]
+    fn the_zero_width_non_joiner_of_persian_and_indic_text_stays() {
+        // "mi-khaham" (Persian) and a folder named with it: ZWNJ is part of the spelling.
+        let word = "\u{0645}\u{06CC}\u{200C}\u{062E}\u{0648}\u{0627}\u{0647}\u{0645}";
+        assert_eq!(name(word), word);
+        assert!(!has_controls(word));
+        let folder = format!("/home/u/{word}");
+        assert!(crate::paths::check_path(&folder, true).is_ok(), "a folder holding ZWNJ is a valid path");
+        // Its neighbours stay stripped.
+        assert_eq!(name("a\u{200B}b\u{200E}c"), "abc");
     }
 
     #[test]

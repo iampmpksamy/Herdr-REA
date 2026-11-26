@@ -1,0 +1,296 @@
+{
+ "schema": "rea-m08-s4-review.v1",
+ "slice": "S4",
+ "entries": [
+  {
+   "label": "newly executed",
+   "review": "S4 review findings (18, 4 duplicates)",
+   "started": "2026-11-26T13:25:30+05:30",
+   "finished": "2026-11-26T13:45:59+05:30",
+   "findings": [
+    {
+     "n": 1,
+     "severity": "medium",
+     "file": "gateway/src/proxy.rs",
+     "line": 99,
+     "finding": "CF-Connecting-IP believed from any trusted peer; Caddy passes a client's own value through",
+     "verified": true,
+     "outcome": "fixed",
+     "detail": "New REA_GW_CLIENT_IP_HEADER (config.rs, proxy.rs): x-forwarded-for (default) ignores CF-Connecting-IP; cf-connecting-ip (Cloudflare Tunnel) keeps the contract's order. Anything else stops the Hub. Rate-limit keys also group an IPv6 address by its /64. Deviation: the default no longer reads CF-Connecting-IP first (contract client_sync_api 'Client IP').",
+     "tests": [
+      "proxy::tests::a_client_supplied_cf_connecting_ip_through_a_non_cloudflare_proxy_is_ignored",
+      "proxy::tests::the_header_choice_is_strict_and_defaults_to_x_forwarded_for",
+      "proxy::tests::behind_cloudflare_a_trusted_peer_sets_the_client_address",
+      "m08-pairing.mjs: default mode ignores a client-supplied CF-Connecting-IP; cf-connecting-ip mode after a restart"
+     ],
+     "adopt": "Lead/S18: production behind cloudflared sets REA_GW_TRUSTED_PROXIES to the docker peer AND REA_GW_CLIENT_IP_HEADER=cf-connecting-ip; add `header_up -Cf-Connecting-Ip` and `header_up -True-Client-Ip` to deployment/self-host/Caddyfile (defence in depth); list the variable in compose files and .env.example."
+    },
+    {
+     "n": 2,
+     "severity": "medium",
+     "file": "gateway/src/auth.rs",
+     "line": 170,
+     "finding": "rate_limited() inserts an entry for every address asked about; never removed",
+     "verified": true,
+     "outcome": "fixed",
+     "detail": "rate_limited uses get_mut (no insert) and removes an address whose failures aged out; failed() trims and, past 10,000 addresses, drops those with no failure inside the 10-minute window; IPv6 keyed by /64.",
+     "tests": [
+      "auth::tests::asking_about_addresses_never_grows_the_failure_table (20,000 addresses -> empty)",
+      "auth::tests::an_ipv6_client_cannot_dodge_the_limit_inside_its_64"
+     ]
+    },
+    {
+     "n": 3,
+     "severity": "medium",
+     "file": "gateway/src/api.rs",
+     "line": 231,
+     "finding": "POST /api/v1/auth/password: unlimited current-password guesses with a session",
+     "verified": true,
+     "outcome": "fixed",
+     "detail": "The handler takes the client address, answers 429 when rate_limited, refuses an over-long current password; Auth::change_password counts a wrong one with failed(ip) and audits password_change_failed (and password_changed) with the address. Step-up is not additionally required: the M07 web admin page has no step-up flow, so requiring it would break /api/v1 for 0.7.0 clients; the route now has the same limits as reauth.",
+     "tests": [
+      "auth::tests::wrong_current_passwords_count_like_failed_logins",
+      "m08-pairing.mjs: the sixth wrong current password gives 429, 5 audit rows with the address"
+     ]
+    },
+    {
+     "n": 4,
+     "severity": "low",
+     "file": "gateway/src/api_v2.rs",
+     "line": 115,
+     "finding": "4 KiB device-route limit checked only after the global 256 KiB buffering",
+     "verified": true,
+     "outcome": "fixed",
+     "detail": "DefaultBodyLimit::max(PAIRING_BODY_MAX) route layer on POST /pairing/requests, /pairing/requests/{id}/poll, /device/self/revoke; handlers take Result<Bytes, BytesRejection> and answer 404/403 first, then 413 too_large (JSON shape kept); device_route's length check stays as a second check.",
+     "tests": [
+      "api_v2::tests::device_routes_read_at_most_4_kib (announced and streamed bodies)",
+      "m08-pairing.mjs: 200 KiB poll body -> 413 too_large"
+     ]
+    },
+    {
+     "n": 5,
+     "severity": "low",
+     "file": "gateway/src/pairing.rs",
+     "line": 638,
+     "finding": "polls unlimited; every replayed poll writes an audit row",
+     "verified": true,
+     "outcome": "fixed",
+     "detail": "Polls of one request less than 1 s apart (after the signature check) answer 429 rate_limited and write nothing; a replayed ts is audited pairing_replay at most once per request. Not done (optional part): refusing polls long after a final state, because claimed requests now re-serve a lost answer (finding 15) and growth is already bounded (one audit row per request; requests bounded by the pairing limits).",
+     "tests": [
+      "pairing::tests::replays_bad_signatures_and_stale_clocks_are_refused",
+      "m08-pairing.mjs: flood of replays -> 429, audited once"
+     ]
+    },
+    {
+     "n": 6,
+     "severity": "low",
+     "file": "gateway/src/pairing.rs",
+     "line": 523,
+     "finding": "identity check ignores expires: re-pairing after expiry gives 409 identity_conflict",
+     "verified": true,
+     "outcome": "fixed",
+     "detail": "See finding 10 (same defect).",
+     "duplicate_of": 10
+    },
+    {
+     "n": 7,
+     "severity": "low",
+     "file": "deployment/self-host/Dockerfile.dockerignore",
+     "line": 2,
+     "finding": "the earlier report's Docker advice was incomplete: protocol/ is not in the build context",
+     "verified": true,
+     "outcome": "deferred (not my path)",
+     "detail": "Verified: the ignore file excludes '*' and whitelists only web, gateway, defaults, distribution, LICENSE and NOTICE-REA.md, so `COPY protocol/rea-protocol/ ...` would fail. Not edited (deployment/ is the lead's/S18's).",
+     "adopt": "Lead/S18: add `!protocol/rea-protocol` and `protocol/rea-protocol/target` to deployment/self-host/Dockerfile.dockerignore AND `COPY protocol/rea-protocol/ protocol/rea-protocol/` before `RUN cd gateway && cargo build --release --locked` in deployment/self-host/Dockerfile."
+    },
+    {
+     "n": 8,
+     "severity": "low",
+     "file": "deployment/self-host/backup.sh",
+     "line": 10,
+     "finding": "backup.sh copies gateway.db only; a schema-2 restore needs hub.key",
+     "verified": true,
+     "outcome": "fixed in S4 paths; scripts deferred to S18",
+     "detail": "See finding 11 (same defect).",
+     "duplicate_of": 11
+    },
+    {
+     "n": 9,
+     "severity": "low",
+     "file": "gateway/src/api_v2.rs",
+     "line": 503,
+     "finding": "TM-14 test searched source text over a hard-coded handler list",
+     "verified": true,
+     "outcome": "fixed",
+     "detail": "Replaced by a router test: it reads every (method, path) from routes()' source, drives the real app (crate::app, all layers) with tower::ServiceExt::oneshot for every non-GET route with the owner's valid cookie and the allowed Origin but no x-csrf-token, and asserts 403 bad_csrf (owner) or 403 cookie_refused (device); it also asserts that audit, pairing_windows, devices and the toggle are unchanged. New test-only State::for_tests (main.rs) and dev-dependency tower 0.5.3 (already in the lockfile through axum; only the edge was added).",
+     "tests": [
+      "api_v2::tests::every_declared_mutation_refuses_a_cookie_without_csrf"
+     ],
+     "adopt": "Slices adding State fields (S5, S7) extend State::for_tests in main.rs."
+    },
+    {
+     "n": 10,
+     "severity": "medium",
+     "file": "gateway/src/pairing.rs",
+     "line": 522,
+     "finding": "pairing the same computer again after its credential expires is always refused",
+     "verified": true,
+     "outcome": "fixed",
+     "detail": "Approve treats the owner device as live only per devices::check_live (not revoked, not expired). An expired, unrevoked owner device is revoked in the same transaction (revoked_reason 'replaced', audit device_revoked naming the request), the machine is re-linked to the new device (machine id kept, reviewed 0), and Notice::Revoked(old) plus Notice::Machine are sent. A live device still gives 409 identity_conflict.",
+     "tests": [
+      "pairing::tests::a_computer_whose_credential_expired_can_pair_again_and_keeps_its_machine",
+      "m08-pairing.mjs: expired device -> re-pair 200, same machine, old revoked 'replaced'"
+     ]
+    },
+    {
+     "n": 11,
+     "severity": "medium",
+     "file": "gateway/src/db.rs",
+     "line": 380,
+     "finding": "the documented backup/restore leaves an M08 Hub unable to start (hub.key)",
+     "verified": true,
+     "outcome": "fixed in S4 paths; scripts deferred to S18",
+     "detail": "`herdr-rea-gateway backup <file>` now also writes <file>.hub.key (0600, create_new, checked before anything is written; the database copy is removed if the key copy fails); a 0.7.0 data folder without a key gets the database only; a v2 database without hub.key is refused. The command prints both paths.",
+     "tests": [
+      "db::tests::the_online_backup_never_overwrites_and_restores",
+      "db::tests::a_backup_restores_after_the_data_folder_is_lost (fresh start after loss, database alone refused, with the key copy same identity)",
+      "m08-migrate.mjs: backup command and restore drill"
+     ],
+     "adopt": "S18: backup.sh copies /data/backup-<stamp>.db.hub.key to <out>/hub.key (chmod 600, in SHA256SUMS) and removes it from /data (until then each backup.sh run leaves that 0600 file in the private data volume); restore.sh puts hub.key back with gateway.db (0600, owned by the data owner), replacing any newer key; update SELF-HOST-DEPLOYMENT.md and re-run its restore drill; document that the backup folder holds the Hub identity key."
+    },
+    {
+     "n": 12,
+     "severity": "medium",
+     "file": "gateway/src/pairing.rs",
+     "line": 476,
+     "finding": "a request outliving its window vanishes from the owner's list while the device waits",
+     "verified": true,
+     "outcome": "fixed (option a, no contract change)",
+     "detail": "pending() lists the pending, unexpired requests of the newest unclosed window after it expired, with window.open false and window_expired true; approve/deny of such a request keep working (per-request expiry, as the contract says). window is null when nothing is left.",
+     "tests": [
+      "pairing::tests::pending_requests_stay_listed_after_their_window_expires",
+      "m08-pairing.mjs: window expired -> request still listed and pending; request expired -> list empty"
+     ],
+     "adopt": "S5: build the pairing snapshot from Pairing::pending(). S15/S16: GET /api/v2/pairing/requests now has window.open and window_expired."
+    },
+    {
+     "n": 13,
+     "severity": "medium",
+     "file": "gateway/src/auth.rs",
+     "line": 170,
+     "finding": "failed-login table grows without bound",
+     "verified": true,
+     "outcome": "fixed",
+     "detail": "See finding 2 (same defect).",
+     "duplicate_of": 2
+    },
+    {
+     "n": 14,
+     "severity": "low",
+     "file": "gateway/src/api.rs",
+     "line": 237,
+     "finding": "password change has no rate limit",
+     "verified": true,
+     "outcome": "fixed",
+     "detail": "See finding 3 (same defect).",
+     "duplicate_of": 3
+    },
+    {
+     "n": 15,
+     "severity": "low",
+     "file": "gateway/src/pairing.rs",
+     "line": 655,
+     "finding": "approved -> claimed cannot be retried; a lost answer strands the device",
+     "verified": true,
+     "outcome": "fixed at the Hub; contract amendment proposed",
+     "detail": "A poll correctly signed by the request's own key for a claimed request whose device is live (not revoked, not expired, key not rotated) gets the same 200 approved body again; the database state stays claimed. Otherwise 410 claimed.",
+     "tests": [
+      "pairing::tests::the_happy_path_creates_one_device_and_machine_and_claims_once",
+      "m08-pairing.mjs: lost answer re-fetched; 410 claimed after revocation"
+     ],
+     "adopt": "Lead: amend pairing_flow step 5 ('410 claimed' only when the device is gone). S6: treat 410 claimed as final; note the Hub keeps an approved request collectable after its expires_at, so a last poll after the local countdown ends would rescue a late approval."
+    },
+    {
+     "n": 16,
+     "severity": "low",
+     "file": "gateway/src/devices.rs",
+     "line": 23,
+     "finding": "Notice has no machine variant",
+     "verified": true,
+     "outcome": "fixed",
+     "detail": "Notice::Machine(machine_id), sent by approve (new or re-linked machine) and by Devices::revoke (machine state revoked).",
+     "tests": [
+      "pairing::tests::the_happy_path_creates_one_device_and_machine_and_claims_once",
+      "devices::tests::self_revoke_needs_a_fresh_device_signature_and_is_idempotent"
+     ],
+     "adopt": "S5: map Notice::Machine to the machines topic."
+    },
+    {
+     "n": 17,
+     "severity": "low",
+     "file": "gateway/src/api.rs",
+     "line": 98,
+     "finding": "Bearer refused on every /api/v1 cookie route (0.7.0 regression)",
+     "verified": true,
+     "outcome": "fixed",
+     "detail": "device_credential() covers x-rea-device* and the Rea-Device, Signature and Ed25519 schemes (refused on v1 and v2); bearer_credential() (Bearer or a non-text Authorization) is refused on /api/v2 cookie routes only.",
+     "tests": [
+      "api::tests::device_credentials_are_recognised_and_proxy_basic_auth_is_not",
+      "api_v2::tests::bearer_is_refused_on_v2_only",
+      "m08-pairing.mjs: Bearer + cookie: v1 200, v2 401"
+     ]
+    },
+    {
+     "n": 18,
+     "severity": "low",
+     "file": "protocol/rea-protocol/src/wire_pairing.rs",
+     "line": 7,
+     "finding": "the module's answer table does not match the Hub",
+     "verified": true,
+     "outcome": "fixed (doc comment only)",
+     "detail": "The table now lists every Hub answer, including 429 for polls under 1 s, the re-served approval, 409 replayed (sign every poll and retry with a fresh increasing ts) and self-revoke {revoked:true, already} / 422 invalid. wire_pairing.rs is in S4's assigned paths; only the module doc changed.",
+     "tests": [
+      "protocol crate suite re-run"
+     ],
+     "adopt": "S6: update DESKTOP-CONNECTOR.md to the same answers; treat 409 replayed and 429 as retryable."
+    }
+   ],
+   "test_runs": {
+    "clippy": {
+     "command": "cargo clippy --offline -j 2 --all-targets -- -D warnings (gateway)",
+     "exit_code": 0,
+     "warnings": 0,
+     "note": "a first run failed to compile one new test (unwrap_err on a non-Debug type); fixed and re-run"
+    },
+    "unit_tests": {
+     "command": "cargo test --offline -j 2 --no-fail-fast (gateway)",
+     "passed": 65,
+     "failed": 0,
+     "previous": 53
+    },
+    "m08_pairing_e2e": {
+     "pass": 72,
+     "fail": 0,
+     "previous": 64
+    },
+    "m07_e2e": {
+     "pass": 52,
+     "fail": 0
+    },
+    "m08_migrate": {
+     "pass": 14,
+     "fail": 0,
+     "previous": 12
+    },
+    "protocol_crate": {
+     "command": "cargo test --offline -j 2 --all-features (protocol/rea-protocol)",
+     "passed": 134,
+     "failed": 0,
+     "ignored": 1
+    },
+    "host_safety": "sandbox snapshots before and after identical; runs p1, p2, e7 destroyed; no listeners left on 18471-18474",
+    "runner": "every command through HEAVY_WAIT_LOCK=14400 <repo>/scripts/heavy.sh; details in unit-and-clippy.json, m08-pairing.json, m07-e2e.json, m08-migrate.json, protocol-crate.json, host-safety.json"
+   }
+  }
+ ]
+}

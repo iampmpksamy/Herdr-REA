@@ -92,12 +92,32 @@ pub fn json_depth_exceeds(v: &Value, limit: usize) -> bool {
     false
 }
 
+/// The compact serialized size of a value, counted without building the text (no allocation
+/// proportional to the value, so an oversized document costs no extra memory to measure).
+pub fn serialized_len(v: &Value) -> usize {
+    struct Count(usize);
+    impl std::io::Write for Count {
+        fn write(&mut self, buf: &[u8]) -> std::io::Result<usize> {
+            self.0 = self.0.saturating_add(buf.len());
+            Ok(buf.len())
+        }
+        fn flush(&mut self) -> std::io::Result<()> {
+            Ok(())
+        }
+    }
+    let mut c = Count(0);
+    match serde_json::to_writer(&mut c, v) {
+        Ok(()) => c.0,
+        Err(_) => usize::MAX,
+    }
+}
+
 /// Validates a document as read from the core (`doc.get` value; null means never written).
 pub fn validate(doc: &Value) -> Result<DocStats, DocError> {
     if json_depth_exceeds(doc, limits::HERDR_APP_MAX_DEPTH) {
         return Err(DocError::TooDeep);
     }
-    let bytes = serde_json::to_vec(doc).map(|b| b.len()).unwrap_or(usize::MAX);
+    let bytes = serialized_len(doc);
     if bytes > limits::DOC_MAX_BYTES {
         return Err(DocError::TooLarge(bytes));
     }
@@ -855,6 +875,16 @@ mod tests {
         assert_eq!(validate(&Value::Null).unwrap().spaces, 0);
         assert!(validate(&json!({})).is_ok());
         assert!(validate(&json!({"spaces":[], "newer_top_level": 1})).is_ok());
+    }
+
+    #[test]
+    fn serialized_len_counts_without_building_the_text() {
+        // PR-31: the count equals the compact text length, multi-byte characters included.
+        for v in [doc(), Value::Null, json!({"a": "é😀\n\"", "n": [1.5, -2, true]}), json!({"big": "x".repeat(2 * limits::DOC_MAX_BYTES)})] {
+            assert_eq!(serialized_len(&v), serde_json::to_vec(&v).unwrap().len());
+        }
+        let big = json!({"spaces": [], "pad": "x".repeat(limits::DOC_MAX_BYTES)});
+        assert_eq!(validate(&big).unwrap_err().code(), "too_large");
     }
 
     #[test]

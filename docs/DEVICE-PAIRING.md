@@ -1,6 +1,10 @@
 # Device pairing, rotation and revocation (M08)
 
-**Status: design (M08, not yet implemented).** Decisions: ADR-13 and ADR-14 in
+**Status: the Hub side is implemented (M08 slice S4, 2026-11-26)**: steps 0, 1, 3d, 4, 5 and 10
+(Hub routes), plus the rotation storage of step 8 (`gateway/src/{hubkey,pairing,devices,api_v2}.rs`;
+tests `gateway/tests/m08-pairing.mjs` and the `pairing.rs`/`devices.rs` unit tests). The
+connector side (CLI, keystore, daemon polling, the handshake on the link) is S6/S7 and still
+design. Request and answer bodies are `rea_protocol::wire_pairing`. Decisions: ADR-13 and ADR-14 in
 [ARCHITECTURE-DECISIONS.md](ARCHITECTURE-DECISIONS.md). Connector side:
 [DESKTOP-CONNECTOR.md](DESKTOP-CONNECTOR.md). Handshake frames:
 [SYNC-PROTOCOL.md](SYNC-PROTOCOL.md#rea-connectorv1). Threats: [ECOSYSTEM-SECURITY.md](ECOSYSTEM-SECURITY.md).
@@ -103,6 +107,19 @@ Created once by migration v2.
 - The page subscribes to the `pairing` topic on `rea-sync.v1`.
 - `DELETE /api/v2/pairing/windows/current` closes it early.
 
+As implemented: opening a window needs connectors to be active (`409 connectors_disabled`
+otherwise). A window closes when the owner closes it, when a newer one opens, when a request in
+it is approved, after 5 wrong codes, or when the owner turns desktop connections off (so turning
+them on again never revives an old code); its other pending requests then become `denied` with
+reason `window_closed`. Only an open, unexpired window admits requests. `GET /api/v2/hub` shows
+`pairing_open`.
+
+A request lives 10 minutes from its own creation, so one sent near the end of a window outlives
+it. `GET /api/v2/pairing/requests` keeps listing such requests after the window's 10 minutes
+(`window.open: false`, `window_expired: true`) until they expire or are decided; the owner can
+still approve or deny them (S4 review fix: they used to vanish from the page while the device kept
+waiting).
+
 ## 2. Probe (desktop)
 
 - Settings > Ecosystem > Server connection: the user enters the Hub URL and presses "Test
@@ -164,6 +181,23 @@ optionally with `--ca-file` and `--key-store file`. The CLI:
    A wrong code counts as a failure; 5 failures close the window. The Hub stores
    `pairing_requests` (state `pending`, expires now + 600000) and answers
    `201 {request_id:'pr_'+26, fingerprint:fpr(pubkey), expires_at, hub_id, hub_pubkey}`.
+
+   As implemented, in this order (each a `{error:{code, message}}` answer):
+
+   | Check | Answer |
+   |---|---|
+   | connectors active (environment and toggle) | `404 not_found` |
+   | no `Cookie`, no `Origin` header | `403 cookie_refused` / `403 origin_refused` |
+   | body 4 KiB or less (read under a 4 KiB route limit: no more is ever buffered) | `413 too_large` |
+   | a window open and unexpired | `404 not_found` |
+   | JSON with exactly the fields above | `400 invalid` |
+   | 5 per 10 min per client address (an IPv6 address counts as its /64), 10 per hour overall (every attempt that got this far counts, bad signatures included; in memory, so a restart resets it) | `429 rate_limited` |
+   | field formats (`PairRequest::check`: code, 32-byte key and nonce, names and versions bounded without control characters, a core id, kind `desktop` or `server`) | `400 invalid` |
+   | the signature by `pubkey` over the exact string for this Hub | `401 bad_signature` |
+   | `\|ts - now\|` ≤ 120 s | `401 stale_timestamp` |
+   | the code's hash equals the window's (constant-time); a mismatch is a failure, the fifth closes the window | `403 bad_code` |
+   | the nonce never seen (audited `pairing_replay`) | `409 nonce_seen` |
+   | `pubkey` is no device's current or previous key | `409 key_in_use` |
 5. The CLI writes `connector/pairing.json`
    `{v:1, hub_url, hub_id, hub_pubkey, hub_name, request_id, fingerprint, expires_at, ca_file?, key_store}`
    (no secrets) and `status.json {state:'pairing_pending', fingerprint, expires_at}`, runs
@@ -191,6 +225,22 @@ countdown, then watches `status.json`.
 - Deny: `POST /api/v2/pairing/requests/{id}/deny` moves it to `denied` (audited).
 - Approving consumes the window. Each window allows exactly one approved device.
 
+As implemented: `fingerprint_confirmed` other than `true` gives `422 fingerprint_not_confirmed`;
+no step-up gives `403 reauth_required`. A request that is not pending gives
+`409 not_pending` with its `state` (a second approval in a consumed window sees `denied`); an
+expired one `410 expired`. The core id is checked against the machine that holds it now and
+against `machine_cores` history: a machine whose owner device is live, or whose route is not
+`connector` (the Hub core, a Hub-SSH machine), makes the request `denied` with reason
+`identity_conflict` (`409`), with nothing created. A device counts as live as in the connector
+link's check: not revoked and not expired. A machine whose device was revoked, or whose device's
+90-day credential expired (step 9, "Pair again"), is linked to the new device (machine id kept,
+`reviewed` reset to 0); an expired device that was never revoked is revoked in the same
+transaction (`revoked_reason` `replaced`, audit `device_revoked`, a `Revoked` notice), so its key
+can never come back (S4 review fix: re-pairing after expiry used to give `409 identity_conflict`
+until the owner revoked the dead device by hand). The approval also sends a `Machine` notice. The new device's `last_ip` is the
+request's source address; `approved_by_session` is the approving session's id (a SHA-256, never
+the cookie).
+
 ## 5. Collect (connector daemon)
 
 The daemon in state `pairing_pending` sends `POST /api/v2/pairing/requests/{id}/poll` every 3 s
@@ -202,6 +252,25 @@ with `{ts, sig}`, sig = Ed25519(device key, `rea-pair-poll.v1` \n hub_id \n requ
 | `200 {state:'approved', device_id, machine_id, scopes, expires_at}` | the request moves to `claimed` (final); move the keystore item from `pending` to `current`; write `device.json`; delete `pairing.json` |
 | `410 {state:'denied'\|'expired'\|'claimed'}` | delete the pending key and `pairing.json`; `status.json` state `denied` or `expired` |
 | `401` | bad signature |
+
+As implemented: `ts` must increase from poll to poll of one request (a replayed or older poll
+gives `409 replayed`; the newest accepted `ts` is kept in memory): the connector signs every poll,
+retries included, with a fresh `ts`. `|ts - now|` ≤ 120 s (`401 stale_timestamp`); an unknown
+request id gives 404. Polls of one request less than 1 s apart give `429 rate_limited` and write
+nothing; a replayed `ts` is audited `pairing_replay` once per request (S4 review fix: polls were
+unlimited and every replay wrote an audit row). The 410 body is
+`{state, reason?, error:{code: state, message}}`; `reason` names why a request was denied
+(`owner`, `window_closed`, `identity_conflict`, `key_in_use`). Approved becomes `claimed` exactly
+once, in the same statement that reads it.
+
+A lost `200 approved` answer (a proxy timeout or reset after the Hub committed `claimed`) would
+otherwise strand the device: its retry would get `410 claimed`, the connector would delete its
+pending key, and the Hub would keep a live device that can never connect and that owns the
+computer's core id. So, as a proposed contract amendment (S4 review), a poll correctly signed by
+the request's own key for a `claimed` request whose device is still live (not revoked, not
+expired, key not rotated) gets the same `200 approved` body again; only that key can sign it, and
+the request stays `claimed` in the database. Once the device is revoked, expired or rotated, the
+answer is `410 claimed`.
 
 `device.json`: `{v:1, hub_url, hub_id, hub_pubkey, hub_name, device_id, machine_id, ca_file?, key_store, paired_at}`.
 It holds no secret.
@@ -259,11 +328,20 @@ Two-phase. Automatic every 30 days, or "Rotate key".
 After a crash between steps, the connector tries `next` first, then `current`. The Hub accepts
 either until `prev_valid_until`.
 
+Hub storage (S4, `devices.rs`; the link messages are S7): `rotate` refuses a missing or wrong
+`sig_old` or `sig_new` (`bad_signature`), a stale `ts`, a revoked or expired device, and a key
+another device holds (`key_in_use`). Repeating the same rotation after a lost `rotate.ack`
+succeeds without a second change. `rotate_done` clears `prev_pubkey` at once.
+
 ## 9. Expiry
 
 A credential that is not rotated expires after 90 days. The link closes with 4401
 `{reason:'credential_expired'}`, `status.json` moves to `auth_required`, and the desktop shows
 "Pair again".
+
+As implemented (S4 review): pairing again from the same computer (the same core id) is approved
+without the owner revoking the expired device first; the expired device is revoked as `replaced`
+and the machine moves to the new device (step 4).
 
 ## 10. Revocation
 
@@ -287,6 +365,16 @@ A credential that is not rotated expires after 90 days. The link closes with 440
 ```
 
 Self-revoke signature: Ed25519(device key, `rea-self-revoke.v1` \n hub_id \n device_id \n ts).
+
+As implemented (S4): `POST /api/v2/device/self/revoke` is gated like the other device routes,
+checks `|ts - now|` ≤ 120 s and accepts the current key or, during a rotation, the previous one
+until `prev_valid_until`; an expired device may still revoke itself. It answers
+`{revoked:true, already}` (repeating it changes nothing). Both revocations set `revoked`,
+`revoked_reason` (`owner` or `self`; `replaced` when an expired device's computer pairs again),
+the machine's state `revoked`, an audit row (`actor` `owner` or `device:<dv_>`, the client
+address), a `Revoked` notice for the link (S7) and a `Machine` notice for the machines topic.
+Owner revoke and rename need step-up; rename is compare-and-set on `rev`
+(`409 rev_mismatch` with the current record).
 
 ## 11. Future mobile (reserved, not built in M08)
 

@@ -39,6 +39,34 @@ pub mod close {
     pub const RATE: u16 = 4429;
 }
 
+/// The fixed reason strings of the link (close frames, `hold`, `bye`, status errors), so the Hub
+/// and the connector spell them the same way (review finding PR-12). `Reason.reason` stays free
+/// text on the wire; these are the values both ends write and compare.
+pub mod reason {
+    // 4401 close reasons.
+    pub const BAD_SIGNATURE: &str = "bad_signature";
+    pub const UNKNOWN_DEVICE: &str = "unknown_device";
+    pub const CREDENTIAL_EXPIRED: &str = "credential_expired";
+    /// The connector's own 4401 when the Hub's challenge or welcome does not verify against the
+    /// pinned Hub key; also status.json `error.code`.
+    pub const SERVER_IDENTITY_CHANGED: &str = "server_identity_changed";
+    // 4403.
+    pub const REVOKED: &str = "revoked";
+    // 4409 close reasons.
+    pub const SUPERSEDED: &str = "superseded";
+    pub const IDENTITY_CONFLICT: &str = "identity_conflict";
+    // 4426.
+    pub const UPGRADE_REQUIRED: &str = "protocol upgrade required";
+    // `hold` reasons.
+    pub const CORE_IDENTITY_CHANGED: &str = "core_identity_changed";
+    // `bye` reasons (connector → Hub).
+    pub const BYE_REMOTE_ACCESS_OFF: &str = "remote_access_off";
+    pub const BYE_STOP: &str = "stop";
+    pub const BYE_SIGNAL: &str = "signal";
+    pub const BYE_REVOKED: &str = "revoked";
+    pub const BYE_RESTART: &str = "restart";
+}
+
 /// The only binary kind of v1.
 pub const KIND_DATA: u8 = 0;
 const BIN_HEADER: usize = 5;
@@ -89,6 +117,11 @@ pub fn decode_data(frame: &[u8]) -> Result<(u32, &[u8]), WireError> {
 }
 
 /// Parses one text frame under the link's current size limit.
+///
+/// The size check here runs on text the WebSocket layer already buffered, so every consumer must
+/// also cap the socket itself (review finding PR-31): `max_message_size` and `max_frame_size` set
+/// to [`limits::CONNECTOR_MAX_TEXT`] (the connector does), and the Hub to
+/// [`limits::CONNECTOR_PREAUTH_MAX_TEXT`] until the link is authenticated.
 pub fn parse_text<T: for<'de> Deserialize<'de>>(text: &str, max: usize) -> Result<T, WireError> {
     if text.len() > max {
         return Err(WireError::TooLarge);
@@ -689,13 +722,26 @@ pub fn doc_messages(snap: Option<u32>, xfer: u32, name: &str, version: u64, valu
         .collect()
 }
 
-/// Reassembles `doc.part` transfers (Hub side).
+/// Reassembles `doc.part` transfers (Hub side). At most one transfer per document name is kept:
+/// a transfer of the same name with another `xfer` replaces an unfinished one (a connector that
+/// dropped its queue starts over with a new snapshot), so abandoned transfers never pile up.
+/// Call [`DocAssembler::clear`] on `snapshot.begin` and when the link closes.
 #[derive(Debug, Default)]
 pub struct DocAssembler {
     xfers: BTreeMap<u32, (DocPart, Vec<Option<String>>, usize)>,
 }
 
 impl DocAssembler {
+    /// Drops every unfinished transfer.
+    pub fn clear(&mut self) {
+        self.xfers.clear();
+    }
+
+    /// Unfinished transfers.
+    pub fn pending(&self) -> usize {
+        self.xfers.len()
+    }
+
     /// Adds a part; returns the whole document when the last part arrived and the hash matches.
     pub fn add(&mut self, part: DocPart) -> Result<Option<DocMsg>, WireError> {
         let bad = |m: &str| Err(WireError::Bad(m.into()));
@@ -703,6 +749,8 @@ impl DocAssembler {
         if part.n == 0 || part.n > max_parts || part.i >= part.n || part.data.len() > limits::DOC_PART_SLICE || !is_forwarded_doc(&part.name) {
             return bad("bad doc.part");
         }
+        // A newer transfer of the same document replaces an unfinished older one (PR-25).
+        self.xfers.retain(|x, (head, _, _)| *x == part.xfer || head.name != part.name);
         if self.xfers.len() >= 4 && !self.xfers.contains_key(&part.xfer) {
             return bad("too many doc transfers at once");
         }
@@ -1073,11 +1121,21 @@ pub struct ErrorBody {
     /// workspace.edit: the `herdr-app` version the endpoint last read (REST 409 `current_version`).
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub current_version: Option<u64>,
+    /// `duplicate` for an op_id that already ran: the first run's reply as
+    /// `{ok:true, result}` or `{ok:false, error}` ("a replay returns 'duplicate' with the original
+    /// result"). Absent while the first run is still going.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub original: Option<Value>,
 }
 
 impl ErrorBody {
     pub fn new(code: ErrorCode, message: impl Into<String>) -> Self {
-        ErrorBody { code, message: message.into(), failing_edit: None, current_version: None }
+        ErrorBody { code, message: message.into(), failing_edit: None, current_version: None, original: None }
+    }
+
+    /// The `duplicate` answer to a replayed op_id; `original` is what [`OpDedupe`] recorded.
+    pub fn duplicate(original: Option<Value>) -> Self {
+        ErrorBody { original, ..ErrorBody::new(ErrorCode::Duplicate, "this op_id already ran; it is never run twice") }
     }
 }
 
@@ -1087,7 +1145,7 @@ impl From<&EditFailure> for ErrorBody {
             EditFailure::Edit { error, .. } => error.message.clone(),
             other => other.to_string(),
         };
-        ErrorBody { code: f.wire_code(), message, failing_edit: f.failing_edit(), current_version: f.current_version() }
+        ErrorBody { failing_edit: f.failing_edit(), current_version: f.current_version(), ..ErrorBody::new(f.wire_code(), message) }
     }
 }
 
@@ -1580,6 +1638,17 @@ pub struct Request {
     pub params: Value,
 }
 
+/// `{t:'revoked', sig?}`. After the welcome it needs no signature (the session is
+/// authenticated). Before the welcome, as the answer to the auth.proof of a revoked device, it
+/// counts only with `sig`: [`crate::auth::sign_revoked`] over this handshake's device_nonce
+/// (S6 review amendment; a bare close 4403 there proves nothing and the connector keeps its keys).
+#[derive(Clone, Debug, Default, PartialEq, Eq, Serialize, Deserialize)]
+#[serde(deny_unknown_fields)]
+pub struct RevokedMsg {
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub sig: Option<String>,
+}
+
 /// Every message a Hub sends.
 #[derive(Clone, Debug, PartialEq, Serialize, Deserialize)]
 #[serde(tag = "t")]
@@ -1595,7 +1664,7 @@ pub enum HubMsg {
     #[serde(rename = "resume")]
     Resume(Empty),
     #[serde(rename = "revoked")]
-    Revoked(Empty),
+    Revoked(RevokedMsg),
     #[serde(rename = "stream.close")]
     StreamClose(StreamRef),
     #[serde(rename = "stream.resize")]
@@ -1659,6 +1728,15 @@ pub enum ErrorCode {
     ReadOnly,
 }
 
+/// workspace.edit params.
+///
+/// `base_version` is advisory (review finding PR-11): the endpoint always re-applies the intent to
+/// the freshest `doc.get` value (contract conflict_and_offline), so a stale base is not an error
+/// by itself. An intent that no longer applies fails on its own terms (`name_changed`,
+/// `target_missing`, `id_exists_different`), and three conflicting writes give
+/// `conflict_exhausted`, which the Hub's REST layer answers as 409 `conflict`. The endpoint audits
+/// whether the base was current; the client compares it with the result's version to say
+/// "Changed on <machine>: view updated".
 #[derive(Clone, Debug, PartialEq, Eq, Serialize, Deserialize)]
 #[serde(deny_unknown_fields)]
 pub struct WorkspaceEditParams {
@@ -1689,6 +1767,14 @@ pub struct TerminalStartParams {
     pub cols: u16,
     pub rows: u16,
     pub place: Place,
+}
+
+/// Text that reaches a terminal as an argv element or through `git log` (an agent task, a commit
+/// message) may hold newlines and tabs, but no other character [`sanitize::is_stripped`] strips:
+/// no ESC, so no OSC 52 clipboard writes, OSC 8 links or CSI screen rewrites (review finding
+/// PR-21), no CR, no NUL, and no bidi or invisible characters.
+pub fn has_terminal_controls(s: &str) -> bool {
+    s.chars().any(|c| c != '\n' && c != '\t' && sanitize::is_stripped(c))
 }
 
 /// A registry agent id (defaults/programs.json `run` keys).
@@ -1726,8 +1812,8 @@ impl TerminalStartParams {
             if self.kind != StartKind::Agent {
                 return Err("only an agent takes a task".into());
             }
-            if task.len() > limits::TASK_MAX_BYTES || task.starts_with('-') || task.contains('\0') {
-                return Err("the task must be 4 KiB or less, not start with '-', and hold no NUL".into());
+            if task.len() > limits::TASK_MAX_BYTES || task.starts_with('-') || has_terminal_controls(task) {
+                return Err("the task must be 4 KiB or less, not start with '-', and hold no control characters other than newline and tab".into());
             }
         }
         if let Some(cwd) = &self.cwd {
@@ -2039,8 +2125,8 @@ impl Op {
                 for path in g.paths.iter().flatten().chain(g.path.iter()) {
                     check_path(path, false).map_err(invalid)?;
                 }
-                if g.message.as_ref().is_some_and(|m| m.len() > limits::TASK_MAX_BYTES || m.contains('\0')) {
-                    return Err(invalid("the commit message is 4 KiB or less, without NUL"));
+                if g.message.as_ref().is_some_and(|m| m.len() > limits::TASK_MAX_BYTES || has_terminal_controls(m)) {
+                    return Err(invalid("the commit message is 4 KiB or less, without control characters other than newline and tab"));
                 }
                 // A worktree name becomes a directory name: no '/' and no device name. A base is
                 // any ref (origin/main).
@@ -2757,5 +2843,56 @@ mod tests {
         assert_eq!(r.machines.len(), 1);
         assert_eq!((r.machines[0].display_name.as_str(), r.machines[0].os.as_deref()), ("NAS[2J", Some("linux")));
         assert_eq!(r.devices[0].name.chars().count(), limits::DEVICE_NAME_MAX_CHARS);
+    }
+
+    /// PR-21: escape sequences never reach an agent's argv or a commit message.
+    #[test]
+    fn tasks_and_commit_messages_refuse_terminal_controls() {
+        let now = 5_000_000;
+        let place = json!({"none": {}});
+        let start = |task: &str| req("terminal.start", json!({"kind": "agent", "agent_id": "claude", "task": task, "cols": 80, "rows": 24, "place": place}), Some("op_00000000000000000000000001"), now).parse_op(now);
+        assert!(start("fix the bug\nthen run the tests\tplease").is_ok(), "newlines and tabs stay");
+        for bad in ["hi\u{1b}]52;c;aGk=\u{7}\u{1b}[2J", "a\rb", "a\u{0}b", "x\u{202E}y", "x\u{200B}y", "x\u{9b}31m"] {
+            assert!(start(bad).is_err(), "{bad:?}");
+        }
+        let commit = |m: &str| Op::parse("git.commit", &json!({"root": "r", "message": m}));
+        assert!(commit("fix: a\n\nbody").is_ok());
+        assert!(commit("see \u{1b}]8;;https://evil.example\u{7}docs\u{1b}]8;;\u{7}").is_err());
+    }
+
+    /// PR-25: an abandoned transfer is replaced by the next one of the same document.
+    #[test]
+    fn abandoned_doc_transfers_do_not_block_later_ones() {
+        let big = |c: &str| json!({"spaces": [{"id": "s", "name": c.repeat(600_000)}]});
+        let mut asm = DocAssembler::default();
+        for x in 1..=6u32 {
+            // Only the first part of each transfer arrives (the connector dropped the rest).
+            let ConnectorMsg::DocPart(p) = doc_messages(None, x, "herdr-app", u64::from(x), &big("a")).remove(0) else { panic!() };
+            assert_eq!(asm.add(p).unwrap(), None);
+            assert_eq!(asm.pending(), 1, "one transfer per document name");
+        }
+        let whole = big("b");
+        let mut out = None;
+        for m in doc_messages(Some(9), 7, "herdr-app", 7, &whole) {
+            let ConnectorMsg::DocPart(p) = m else { panic!() };
+            out = asm.add(p).unwrap();
+        }
+        assert_eq!(out.unwrap().value, whole);
+        asm.clear();
+        assert_eq!(asm.pending(), 0);
+    }
+
+    /// A replay gets `duplicate` with the first run's reply.
+    #[test]
+    fn duplicate_errors_carry_the_original_reply() {
+        let first = json!({"ok": true, "result": {}});
+        let r = Response::err_body(3, ErrorBody::duplicate(Some(first.clone())));
+        let v = serde_json::to_value(ConnectorMsg::Res(r)).unwrap();
+        assert_eq!(v["error"]["code"], "duplicate");
+        assert_eq!(v["error"]["original"], first);
+        let back: ConnectorMsg = serde_json::from_value(v).unwrap();
+        assert!(matches!(back, ConnectorMsg::Res(ref r) if r.check().is_ok()));
+        assert!(serde_json::to_value(ErrorBody::duplicate(None)).unwrap().get("original").is_none());
+        assert_eq!(reason::SERVER_IDENTITY_CHANGED, "server_identity_changed");
     }
 }

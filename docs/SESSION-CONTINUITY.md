@@ -1,6 +1,8 @@
 # Session continuity and controller leases (M08)
 
-**Status: design (M08, not yet implemented).** Decision: ADR-16 in
+**Status: the Hub's arbitration of Hub-owned cores is implemented (M08 slice S5, 2026-11-26:
+`gateway/src/leases.rs`, `attach_v2.rs`, `ws.rs`; see "As implemented on the Hub" below). The
+connector's arbitration of desktop cores is S10; the desktop's part is S9.** Decision: ADR-16 in
 [ARCHITECTURE-DECISIONS.md](ARCHITECTURE-DECISIONS.md). Messages:
 [SYNC-PROTOCOL.md](SYNC-PROTOCOL.md). Core behaviours marked "spike" must be confirmed by the S1
 core-fact spike before they are relied on ([MILESTONE-08-PLAN.md](MILESTONE-08-PLAN.md)).
@@ -216,6 +218,60 @@ machine's desktop does not enforce control".
 - "Shared input: this machine's desktop does not enforce control"
 - the mobile resize warning
 - "Local programs on <machine> can still type"
+
+### As implemented on the Hub (S5)
+
+The `LeaseBook` (`gateway/src/leases.rs`) arbitrates `rea.control` of the Hub container core and
+of the Hub-SSH machines (`doc.get`/`doc.set` with `on: <alias>`), for `rea-terminal.v1` and `v2`
+alike.
+
+- Keyed by the canonical `(core_id, tN)` from `terminal.get`: `/api/v1/attach/<name>` and
+  `/api/v1/attach/tN` are one terminal (the M07 bypass is closed; `gateway/tests/m08-sync.mjs`).
+- Reads use `ControlDoc::parse_repairing`; a repaired document is written back with the next CAS
+  write (or by a refresh); every write prunes entries of terminals that are not live (once the
+  core's terminals were read). CAS: up to 5 attempts, the transition re-decided on the fresh
+  value each time; this book's own writes are serialized per core.
+- The book keeps the current document (what input and resize are gated on, at once) and a
+  published copy that streams watch for demotion. A grant or take is marked pending for its
+  address before it is written and is published, for that address and epoch only, after the new
+  holder's core channel is attached; other addresses of the core are published as usual, and the
+  1 s ticker publishes a grant no stream announced within 2 s. So a take by a client with a stream
+  never leaves the PTY without a controller (spike obs-1). A REST take by a client with no stream
+  is published after 2 s and the PTY may then reflow to the headless size (S5 review). A stale
+  controller keeps its core channel until the take is published, but its input and resizes are
+  refused meanwhile.
+- A `rea.control` doc event re-reads the document at most once at a time per core (one more read
+  when events arrived meanwhile): a flood of doc events never queues reads or delays grants
+  (TM-21). Pruning keeps an entry granted in the last 10 s even when the watcher has not listed
+  its terminal yet.
+- An observing stream never needs the document: if it cannot be read, the stream observes with the
+  holder unknown. On a Hub-SSH machine whose core cannot serve `doc.*`, leases fall back to a copy
+  kept by the Hub only (they are `enforced:false` there anyway).
+- Expiry: a 1 s ticker removes entries whose holder (client and Hub session) has had no control
+  stream for 30 s; entries found at Hub start get the same 30 s. A `rea-terminal.v1` connection
+  has no client id to come back with: its entry is released when its socket closes; a graceful
+  stop waits up to 3 s for that, and an entry a crashed Hub left (its client id ends in `v1v1v1`)
+  is removed on the next process's first read (TM-22).
+- Transitions follow the crate after the S5 review fixes: `take` always writes a new epoch (also
+  for the same client: its older stream is demoted); `auto` keeps an entry with no write only on
+  `resumed=1` with the current `epoch` (and the same Hub session), else observes; release needs
+  the client, the Hub session and the epoch (`release_by`); the starter clause of the auto rule
+  holds for 60 s after the terminal was created, so a later reload of the starter does not undo a
+  desktop take (`STARTER_AUTO_MS`); epochs stay at or below 2^53-1.
+- Hub container terminals report `lease.enforced=true`; Hub-SSH terminals `false` (desktops may
+  reach those machines through their own `machine.add`; cooperative only).
+- Audit: `lease_taken`, `lease_released`, `lease_expired` (ids and epochs only), `input_refused`
+  (a count, at most once a minute); taken, released and refused carry the client's address.
+- Tested: unit tests (grant, observe, take, 50 concurrent take races in the book, CAS conflicts
+  with another writer, release by another session refused, expiry and start grace, v1 release on
+  close and v1 orphans of an earlier process, repair of a malformed document, per-address
+  announcement ordering, coalesced re-reads, observers without the document, Hub-SSH fallback,
+  pruning grace) and the e2e above: 50 rounds in which both clients observe and then take at once
+  (both takes write; exactly one holder each round, epochs strictly increasing, the core's
+  `rea.control` naming that holder); a stale controller whose input and resize are dropped by the
+  Hub before its demotion is announced; v1 control across a graceful restart and a SIGKILL;
+  in-place demotion and promotion. (Before the S5 review the race had the holder's take return
+  early, so only one take per round wrote.)
 
 ## Reconnect
 

@@ -36,6 +36,18 @@ pub struct Config {
     pub session_idle: u64,
     /// Concurrent terminal WebSockets, all sessions together.
     pub max_terminals: usize,
+    /// M08 `REA_HUB_CONNECTORS=1`: the connector and public pairing routes may exist (the owner
+    /// toggle must also be on). Default off: those routes answer 404.
+    pub hub_connectors: bool,
+    /// M08 `REA_HUB_NAME`: the Hub's display name; when set it is the name (settings cannot
+    /// change it). Unset: the name stored in the database (first run: the host name).
+    pub hub_name: Option<String>,
+    /// M08 `REA_GW_TRUSTED_PROXIES`: TCP peers allowed to set `CF-Connecting-IP` /
+    /// `X-Forwarded-For`. Empty trusts no one (the peer address is the client).
+    pub trusted_proxies: Vec<crate::proxy::Cidr>,
+    /// M08 `REA_GW_CLIENT_IP_HEADER`: the header a trusted proxy controls, `x-forwarded-for`
+    /// (default) or `cf-connecting-ip` (Cloudflare Tunnel in front). See proxy.rs.
+    pub client_ip_header: crate::proxy::ClientIpHeader,
 }
 
 fn env(key: &str) -> Option<String> {
@@ -62,6 +74,24 @@ pub fn parse_roots(spec: &str) -> Result<Vec<Root>> {
         roots.push(Root { machine, path });
     }
     Ok(roots)
+}
+
+/// `REA_HUB_CONNECTORS`: `1`/`true` on, `0`/`false`/unset off; anything else stops the Hub.
+pub fn parse_flag(key: &str, v: Option<&str>) -> Result<bool> {
+    match v {
+        None | Some("0") | Some("false") => Ok(false),
+        Some("1") | Some("true") => Ok(true),
+        Some(other) => bail!("{key} must be 0 or 1, not {other:?}"),
+    }
+}
+
+/// `REA_HUB_NAME`: 1-64 characters, no control or bidi characters.
+pub fn parse_hub_name(v: &str) -> Result<String> {
+    let n = v.trim();
+    if n.is_empty() || n.chars().count() > rea_protocol::limits::DEVICE_NAME_MAX_CHARS || rea_protocol::sanitize::has_controls(n) {
+        bail!("REA_HUB_NAME must be 1-64 printable characters");
+    }
+    Ok(n.to_owned())
 }
 
 /// Machine names as herdr-core prints them; never options or paths.
@@ -99,6 +129,10 @@ impl Config {
             session_max: num("REA_GW_SESSION_HOURS", 12)? * 3600,
             session_idle: num("REA_GW_IDLE_MINUTES", 120)? * 60,
             max_terminals: num("REA_GW_MAX_TERMINALS", 32)? as usize,
+            hub_connectors: parse_flag("REA_HUB_CONNECTORS", env("REA_HUB_CONNECTORS").as_deref())?,
+            hub_name: env("REA_HUB_NAME").map(|n| parse_hub_name(&n)).transpose()?,
+            trusted_proxies: crate::proxy::parse_list(&env("REA_GW_TRUSTED_PROXIES").unwrap_or_default()).context("REA_GW_TRUSTED_PROXIES")?,
+            client_ip_header: crate::proxy::parse_header(env("REA_GW_CLIENT_IP_HEADER").as_deref())?,
         })
     }
 
@@ -118,6 +152,15 @@ mod tests {
         for bad in ["relative/path", "/srv/../etc", "-o:/x", "box:relative"] {
             assert!(parse_roots(bad).is_err(), "{bad}");
         }
+    }
+
+    #[test]
+    fn hub_settings_from_the_environment_are_strict() {
+        assert!(!parse_flag("K", None).unwrap(), "connectors are off by default");
+        assert!(!parse_flag("K", Some("0")).unwrap() && parse_flag("K", Some("1")).unwrap() && parse_flag("K", Some("true")).unwrap());
+        assert!(parse_flag("K", Some("yes")).is_err() && parse_flag("K", Some("2")).is_err());
+        assert_eq!(parse_hub_name("  Home Hub ").unwrap(), "Home Hub");
+        assert!(parse_hub_name("").is_err() && parse_hub_name(&"x".repeat(65)).is_err() && parse_hub_name("a\u{202e}b").is_err() && parse_hub_name("a\nb").is_err());
     }
 
     #[test]

@@ -47,3 +47,72 @@ are reconciled with this list in S19.
 - 26 low review findings in `protocol-review.json` (status `open`).
 - Close codes 4400/4408/4413/4429 reconnect behaviour; rea-sync.v1 `ping` reply; `name_changed` vs
   `target_missing` for a missing rename target.
+
+## From S4 (Hub DB v2, pairing, device auth) and its review fixes
+- Client IP: by default only X-Forwarded-For from a peer in `REA_GW_TRUSTED_PROXIES`; CF-Connecting-IP only with
+  `REA_GW_CLIENT_IP_HEADER=cf-connecting-ip` (otherwise a client could choose its own address through Caddy).
+  Rate limits count IPv6 by /64. Production behind cloudflared needs both variables set (S18).
+- Pairing: signature and timestamp are checked before the code hash; a wrong code still counts toward the
+  5-failure limit (`403 bad_code`). Polls of one request need a fresh, strictly increasing signed `ts`
+  (`409 replayed`), at least 1 s apart (`429 rate_limited`). Approve/deny of an expired request: `410 expired`.
+  A claimed request whose device is still live gets the same `200 approved` again (re-served approval;
+  amends pairing_flow step 5); `410 claimed` means the device is gone.
+- Identity conflict also covers a core_id that belongs to a hub-core or hub-ssh machine.
+- No step-up to close a window or deny a request (both reduce exposure). Password change is rate-limited and
+  audited but needs no step-up (keeps /api/v1). Turning connectors off closes open windows and denies pending requests.
+- `REA_HUB_NAME`, when set, wins at every start; `PUT settings {hub_name}` then answers `409 set_by_environment`.
+- Device credentials: `x-rea-device*` headers and the Rea-Device, Signature, Ed25519 schemes; refused on browser
+  routes. v2 owner routes refuse Bearer; /api/v1 still accepts it.
+- `db backup` also writes `<file>.hub.key` (0600); a schema-2 DB without hub.key is refused. backup.sh/restore.sh
+  must carry hub.key (S18). The Hub resets SIGINT/SIGQUIT at start so terminals get Ctrl+C under `nohup`.
+- Notices for the sync bus: `devices::Notice::{Pairing, Device(id), Revoked(id), Machine(id), Hub}`.
+
+## From S5 (bus, sync, leases, terminal v2) and its review fixes
+- `workspace_ops::op_begin(st, op_id, actor, machine_id, kind, body, issued_at)` checks freshness itself; the op log
+  is consulted first, so a replayed op_id gets the stored answer for as long as it is kept; a `running` row from an
+  earlier process or older than 2 min answers `202 {status:'unknown'}`.
+- New POST routes read bodies with `workspace_ops::read_body(headers, body, max)` after the session check (401 before
+  the body is read; JSON 413 `too_large`). Global body limit 1.25 MiB + 64 KiB.
+- Sync socket limits: 10 msg/s (burst 20), `subscribe` 5 then 1 per 2 s, 8 sockets per session, 64 total; over the
+  cap the socket is accepted then closed 4429. Oversized sync (65 KiB) or v2 frames close 4413.
+- Leases: `LeaseBook::announce(c, address, Some(epoch))`, `nudge(c)`, `CoreLeases::holds()`, `refused(ip)`;
+  streams demote on the announced document while input and resize are gated on the current one. A REST take by a
+  client with no stream is announced after 2 s and the PTY may reflow (measured 2420 ms). v1 client ids end in
+  `v1v1v1` and are cleared by the next Hub process. Entries granted in the last 10 s survive pruning.
+- Resize and fit are gated like input. Phones send `x-rea-client-class: phone`; an edit with `terminals:'end'` from
+  a phone needs step-up (`403 reauth_required`).
+- Routing: `identity_conflict` rows answer 409 `identity_conflict`; `pending_review`, `revoked` and unreviewed
+  hub rows answer 409 `pending_review` (`RouteError::Held`). Held Hub-SSH lines are never bound (`SshUpsert::Held`).
+- `ws::still_valid(st, headers, session_id, active)`: terminal input refreshes idle; the sync socket never does.
+  Revocation closes sockets with 4401 on the 30 s re-check.
+- Hub-SSH with an unreadable `rea.control` falls back to a Hub-only lease; the Hub container core refuses to decide.
+
+## From S6 (connector) and its review fixes
+- Before the welcome verifies, a close never deletes keys: pre-welcome 4403 stops as `revoked`/`revoked_unconfirmed`;
+  4409/4426 before hello back off and retry. Keys are deleted only after a verified welcome, or on
+  `{t:'revoked', sig}` signed over this handshake's device nonce (`auth::sign_revoked`/`verify_revoked`; new
+  signed string). After the welcome `revoked` may be unsigned.
+- Rotation: a 'next' key that authenticates is promoted right after the welcome, then rotate.done; the Hub must ack a
+  re-offered key idempotently.
+- `welcome.machine_id` must equal device.json's; otherwise 4401 `server_identity_changed`. No Hub requests before
+  `hello.ack` (else 4400). Replays answer `ErrorBody::duplicate(original)`. `DocAssembler::clear` on
+  `snapshot.begin` and link close. Pre-auth text capped at `CONNECTOR_PREAUTH_MAX_TEXT`.
+- Close handling: 4401 three tries then `auth_required` (`credential_expired` stops at once); 4403 local revoke
+  (after welcome); 404/4404 `server_disabled`, retry after 5 min; 4409 `identity_conflict` stops; 4426
+  `update_needed` stops; others back off 1-60 s +-20%. Heartbeat: 45 s of silence = dead link.
+- Ops past their deadline answer "outcome unknown" while they finish; an op_id replay gets the final result.
+  `capabilities.view=false` sends no snapshot. Over-limit ops/messages close 4429; replies over 1 MiB `too_large`.
+- CLI: JSON `{ok,...}` / `{ok:false,error:{code,message}}`; exit 0, 1, 2 (usage), `run` exits 3 when stopped for
+  the user (systemd `RestartPreventExitStatus=3`). Access secret only via `--client-secret-stdin`.
+- `sanitize`: ZWNJ (U+200C) is kept (Persian/Kurdish/Indic spelling); invisible characters otherwise stripped.
+  `check_session` refuses reserved names in any case. The desktop keeps a verbatim copy (test-enforced).
+- Not yet supported: pairing through Cloudflare Access (no Access headers on probe/pair).
+
+## From S9 (desktop) and its review fixes
+- `herdr-app ls` `control` per terminal: mine | theirs | unknown | switching | free. unknown/theirs watch.
+  Free only in standalone mode or on a core that keeps no documents (`needs_update`); any unreadable lease watches
+  (fail closed) after at most `LEASE_WAIT` 6 s.
+- `terminal.take_control` is asynchronous in connected mode (`{pending:true}`): poll `ls` until `mine`. A paste
+  while watching or switching returns an error and is never replayed.
+- Connected mode needs policy.json `v` == 1 (integer) and `remote_access` true, file at most 256 KiB.
+- The desktop only removes its own `rea.control` entry and never prunes. One RESIZE after an in-place promotion.

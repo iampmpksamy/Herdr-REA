@@ -7,6 +7,8 @@ web/test-results
 web/.angular
 !gateway
 gateway/target
+!protocol/rea-protocol
+protocol/rea-protocol/target
 !defaults/programs.json
 !defaults/mods/files/ops.js
 !distribution/core-version

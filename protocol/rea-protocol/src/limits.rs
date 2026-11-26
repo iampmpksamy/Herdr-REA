@@ -87,6 +87,26 @@ pub const AUTH_RETRIES: u32 = 3;
 pub const DISABLED_RETRY_MS: u64 = 300_000;
 /// Graceful shutdown completes within this.
 pub const SHUTDOWN_MS: u64 = 3_000;
+/// The connector's hc link to its local core: reconnect backoff from 0.5 s up to 30 s.
+pub const CORE_BACKOFF_MIN_MS: u64 = 500;
+pub const CORE_BACKOFF_MAX_MS: u64 = 30_000;
+/// A browser's rea-sync.v1 socket: reconnect backoff from 0.5 s up to 30 s.
+pub const SYNC_BACKOFF_MIN_MS: u64 = 500;
+pub const SYNC_BACKOFF_MAX_MS: u64 = 30_000;
+/// The connector's policy.json and inbox are polled this often (the kill switch acts within 2 s).
+pub const POLICY_POLL_MS: u64 = 500;
+/// remote_access=false shuts the link down within this.
+pub const KILL_SWITCH_MS: u64 = 2_000;
+/// agents.detect: one lookup's timeout, and how long its answer is cached.
+pub const AGENTS_DETECT_TIMEOUT_MS: u64 = 5_000;
+pub const AGENTS_DETECT_CACHE_MS: u64 = 60_000;
+/// The connector's own files: audit.jsonl and connector.log rotate at this size, keeping
+/// `AUDIT_FILES` files of audit (the live one included).
+pub const AUDIT_ROTATE_BYTES: u64 = 5 * 1024 * 1024;
+pub const AUDIT_FILES: usize = 3;
+pub const LOG_ROTATE_BYTES: u64 = 5 * 1024 * 1024;
+/// input_refused is audited at most once per minute per link.
+pub const INPUT_REFUSED_AUDIT_MS: u64 = 60_000;
 
 // ---- authentication and pairing -----------------------------------------------------------------
 /// |ts - now| for challenges, proofs, pairing requests and polls.
@@ -151,6 +171,16 @@ pub const CLI_TIMEOUT_MS: u64 = 15_000;
 /// Clients narrower than this need step-up to end a terminal (UI rule).
 pub const PHONE_MAX_WIDTH_PX: u32 = 760;
 
+// ---- Hub bookkeeping ---------------------------------------------------------------------------
+/// workspace_cache rows are written at most this often per machine (and on link close).
+pub const WORKSPACE_CACHE_WRITE_MS: u64 = 10_000;
+/// Forgotten machines keep a tombstone this long.
+pub const TOMBSTONE_MS: u64 = 30 * 24 * 3600 * 1000;
+/// device_connected is audited at most this often per device.
+pub const DEVICE_CONNECTED_AUDIT_MS: u64 = 3600 * 1000;
+/// The Hub polls its own core's machine.list this often.
+pub const MACHINE_LIST_POLL_MS: u64 = 5_000;
+
 // Related limits stay consistent (checked at compile time).
 const _: () = {
     assert!(DOC_PART_THRESHOLD < CONNECTOR_MAX_TEXT && DOC_PART_SLICE <= DOC_PART_THRESHOLD);
@@ -160,4 +190,6 @@ const _: () = {
     assert!(LINK_DEAD_MS >= 3 * HEARTBEAT_MS && LINK_DEAD_MS < 100_000);
     assert!(WORKSPACE_OPS_BODY_MAX == 5 * MIB / 4);
     assert!(HUB_NONCE_TTL_MS <= AUTH_SKEW_MS);
+    // The kill switch: two polls fit in its budget.
+    assert!(2 * POLICY_POLL_MS <= KILL_SWITCH_MS && CORE_BACKOFF_MIN_MS < CORE_BACKOFF_MAX_MS);
 };

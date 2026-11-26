@@ -1,0 +1,631 @@
+//! Workspaces and new terminals on Hub-owned machines (M08 slice S5; contract client_sync_api
+//! WORKSPACES and `POST /machines/{id}/terminals`, docs/SESSION-CONTINUITY.md "Starting a terminal
+//! from the web").
+//!
+//! The owning core is the authority: every edit is the crate's `edit_with_retries` (CAS on
+//! `herdr-app`, at most 3 attempts, the intent re-applied to the fresh value, removals parked or
+//! ended only after the write) and every placement is `place_with_retries`. Routes `hub-core` and
+//! `hub-ssh` (`on: <alias>`) run here through [`LocalEndpoint`]; connector machines are S7/S8.
+//!
+//! Interactive requests carry an `op_id` (deduplicated in `op_log` for 24 h: a repeat gets the
+//! stored answer and nothing runs twice, however late it comes) and an `issued_at` within 15 s of
+//! Hub time (`409 expired`; checked only for an `op_id` the Hub has not seen). A start whose reply
+//! is lost answers `202 {status:'unknown', op_id}` and is never retried by the Hub; an op left
+//! running by an earlier Hub process (or for over 2 minutes) answers the same.
+//!
+//! The session, Origin and CSRF token are checked before the body is read (TM-20: no
+//! unauthenticated request makes the Hub buffer a body). On a phone (`x-rea-client-class: phone`)
+//! ending terminals (`terminals:'end'`) needs a step-up of 10 minutes or less (`403
+//! reauth_required`). Audit rows carry the client's address (trusted-proxy aware).
+
+// Guards return the finished error Response for an early return (as in api_v2.rs).
+#![allow(clippy::result_large_err)]
+
+use crate::api_v2::{change, fail, internal, owner, parse};
+use crate::db::{self, Audit};
+use crate::endpoint::{self, LocalEndpoint, RouteError};
+use crate::{AppState, proxy, registry};
+use axum::body::{Body, Bytes};
+use axum::extract::{ConnectInfo, Path, State};
+use axum::http::{HeaderMap, HeaderValue, StatusCode, header};
+use axum::response::{IntoResponse, Response};
+use axum::Json;
+use rea_protocol::edits::{self, EditErrorCode, EditFailure, Outcome, Place};
+use rea_protocol::wire_sync::{TerminalStartRequest, WorkspaceOpsRequest, WorkspaceOpsResult, WorkspaceResponse, WorkspaceSource, workspace_etag};
+use rea_protocol::{HERDR_APP_DOC, StoreError, herdr_app, ids, labels, limits};
+use rusqlite::{OptionalExtension, params};
+use serde_json::{Value, json};
+use std::net::SocketAddr;
+use std::sync::LazyLock;
+use std::time::Duration;
+
+type R<T> = Result<T, Response>;
+
+/// When this Hub process ran its first op: a `running` op older than that was cut short by a
+/// restart.
+static PROCESS_START: LazyLock<u64> = LazyLock::new(db::now_ms);
+/// A `running` op older than this lost its request (dropped future): its outcome is unknown.
+const OP_RUNNING_STALE_MS: u64 = 120_000;
+
+// ---- bodies ---------------------------------------------------------------------------------------
+
+fn too_large(max: usize) -> Response {
+    let what = if max >= 1024 * 1024 { format!("{:.2} MiB", max as f64 / (1024.0 * 1024.0)) } else { format!("{} KiB", max / 1024) };
+    fail(StatusCode::PAYLOAD_TOO_LARGE, "too_large", format!("The body is over {what}"), Value::Null)
+}
+
+/// Reads a request body of at most `max` bytes. Callers check the session, Origin and CSRF token
+/// first, so an unauthenticated request never makes the Hub buffer anything (TM-20).
+pub(crate) async fn read_body(headers: &HeaderMap, body: Body, max: usize) -> R<Bytes> {
+    let announced = headers.get(header::CONTENT_LENGTH).and_then(|v| v.to_str().ok()).and_then(|v| v.parse::<u64>().ok());
+    if announced.is_some_and(|n| n > max as u64) {
+        return Err(too_large(max));
+    }
+    axum::body::to_bytes(body, max).await.map_err(|e| {
+        let mut cur: Option<&dyn std::error::Error> = Some(&e);
+        while let Some(x) = cur {
+            if x.to_string().contains("length limit exceeded") {
+                return too_large(max);
+            }
+            cur = x.source();
+        }
+        fail(StatusCode::BAD_REQUEST, "invalid", "The body could not be read", Value::Null)
+    })
+}
+
+/// The client says it is a phone (`x-rea-client-class: phone`, contract client_sync_api).
+fn phone(headers: &HeaderMap) -> bool {
+    headers.get("x-rea-client-class").and_then(|v| v.to_str().ok()).is_some_and(|v| v.trim().eq_ignore_ascii_case("phone"))
+}
+
+pub(crate) fn route_err(e: RouteError) -> Response {
+    fail(e.status(), e.code(), e.message(), Value::Null)
+}
+
+// ---- op_log ---------------------------------------------------------------------------------------
+
+/// What the op log says about an `op_id`.
+pub enum OpState {
+    /// New: run it (a row is now held for it).
+    Run,
+    /// Done before: this is its stored answer.
+    Done(StatusCode, Value),
+}
+
+/// Starts an interactive op. The op log is asked first: a repeat of a finished op gets its stored
+/// answer (however long after `issued_at`), a repeat of one still running `409 busy`, one cut
+/// short by a restart (or running for over 2 minutes) `202 {status:'unknown', op_id}`, the same
+/// id with another body `422 invalid`. Only an op_id the Hub has not seen is checked for
+/// freshness (`issued_at` within 15 s: `409 expired`) and then run.
+pub fn op_begin(st: &AppState, op_id: &str, actor: &str, machine_id: &str, kind: &str, body: &[u8], issued_at: u64) -> R<OpState> {
+    if !ids::is_op_id(op_id) {
+        return Err(fail(StatusCode::UNPROCESSABLE_ENTITY, "invalid", "op_id is op_ + 26 or a UUID", Value::Null));
+    }
+    let started = *PROCESS_START;
+    let sha = ids::sha256_hex(body);
+    let now = db::now_ms();
+    let db = st.db.lock();
+    let _ = db.execute("DELETE FROM op_log WHERE created < ?1", params![now.saturating_sub(limits::OP_DEDUPE_MS) as i64]);
+    let row: Option<(String, Option<String>, String, i64)> = db
+        .query_row("SELECT status, result, payload_sha256, created FROM op_log WHERE op_id = ?1", params![op_id], |r| Ok((r.get(0)?, r.get(1)?, r.get(2)?, r.get(3)?)))
+        .optional()
+        .map_err(internal)?;
+    match row {
+        None => {
+            fresh(issued_at)?;
+            db.execute(
+                "INSERT INTO op_log (op_id, actor, machine_id, kind, created, status, result, payload_sha256) VALUES (?1, ?2, ?3, ?4, ?5, 'running', NULL, ?6)",
+                params![op_id, actor, machine_id, kind, now as i64, sha],
+            )
+            .map_err(internal)?;
+            Ok(OpState::Run)
+        }
+        Some((_, _, s, _)) if s != sha => Err(fail(StatusCode::UNPROCESSABLE_ENTITY, "invalid", "This op_id was used for another request", Value::Null)),
+        Some((status, _, _, created)) if status == "running" => {
+            let created = created.max(0) as u64;
+            if created < started || now.saturating_sub(created) > OP_RUNNING_STALE_MS {
+                // Its request ended without an answer (a Hub restart, a dropped request): the
+                // outcome is unknown and nothing is retried; the client looks before it acts again.
+                let body = json!({"status": "unknown", "op_id": op_id});
+                db.execute("UPDATE op_log SET status = '202', result = ?1 WHERE op_id = ?2", params![body.to_string(), op_id]).map_err(internal)?;
+                return Ok(OpState::Done(StatusCode::ACCEPTED, body));
+            }
+            Err(fail(StatusCode::CONFLICT, "busy", "This op is still running", Value::Null))
+        }
+        Some((status, result, _, _)) => {
+            let code = status.parse::<u16>().ok().and_then(|c| StatusCode::from_u16(c).ok()).unwrap_or(StatusCode::OK);
+            Ok(OpState::Done(code, result.and_then(|r| serde_json::from_str(&r).ok()).unwrap_or(Value::Null)))
+        }
+    }
+}
+
+/// Stores an op's answer (`op_log` never stores request payloads, only answers of ids and
+/// versions).
+pub fn op_finish(st: &AppState, op_id: &str, status: StatusCode, result: &Value) {
+    let r = st.db.lock().execute("UPDATE op_log SET status = ?1, result = ?2 WHERE op_id = ?3", params![status.as_u16().to_string(), result.to_string(), op_id]);
+    if let Err(e) = r {
+        tracing::warn!("op_log: {e}");
+    }
+}
+
+/// `issued_at` within 15 s of Hub time.
+pub fn fresh(issued_at: u64) -> R<()> {
+    if db::now_ms().abs_diff(issued_at) > limits::ISSUED_AT_SKEW_MS {
+        return Err(fail(StatusCode::CONFLICT, "expired", "The request was issued more than 15 s from Hub time; nothing ran", Value::Null));
+    }
+    Ok(())
+}
+
+fn finish(st: &AppState, op_id: &str, status: StatusCode, body: Value) -> Response {
+    op_finish(st, op_id, status, &body);
+    (status, Json(body)).into_response()
+}
+
+fn stored(code: StatusCode, body: Value) -> Response {
+    (code, Json(body)).into_response()
+}
+
+// ---- folders --------------------------------------------------------------------------------------
+
+/// A folder a client may name on a Hub-owned machine: absolute, no `.`/`..`, no NUL, and under
+/// one of that machine's configured roots (`REA_GW_ROOTS`; the Hub's `start_roots`). Empty means
+/// "none" (the desktop names the space after its number).
+fn folder_allowed(st: &AppState, ep: &LocalEndpoint, folder: &str) -> bool {
+    if folder.is_empty() {
+        return true;
+    }
+    if !folder.starts_with('/') || folder.contains('\0') || folder.len() > limits::FOLDER_MAX_BYTES || folder.split('/').any(|c| c == "." || c == "..") {
+        return false;
+    }
+    st.cfg.roots.iter().filter(|r| r.machine.as_deref() == ep.on.as_deref()).any(|r| r.path == "/" || folder == r.path || folder.starts_with(&format!("{}/", r.path)))
+}
+
+// ---- GET workspace ------------------------------------------------------------------------------
+
+/// `GET /api/v2/machines/{id}/workspace`: the live document of a Hub-owned machine (ETag
+/// `"<core_id>:<version>"`, `If-None-Match` gives 304), or its last cached copy (read-only,
+/// stale) when it is not reachable.
+pub async fn get_workspace(State(st): State<AppState>, headers: HeaderMap, Path(id): Path<String>) -> Response {
+    if let Err(r) = owner(&st, &headers) {
+        return r;
+    }
+    let resp = match endpoint::resolve(&st, &id).await {
+        Ok(ep) => match ep.core.doc_get(HERDR_APP_DOC, ep.on.as_deref()).await {
+            Ok((value, version)) => {
+                let reason = herdr_app::validate(&value).err().map(|e| e.code().to_owned());
+                WorkspaceResponse {
+                    machine_id: ep.machine_id.clone(),
+                    core_id: ep.core_id.clone(),
+                    doc: HERDR_APP_DOC.into(),
+                    version,
+                    value,
+                    editable: reason.is_none(),
+                    read_only_reason: reason,
+                    source: WorkspaceSource::Live,
+                    stale: false,
+                    fetched_ms: db::now_ms(),
+                }
+            }
+            Err(e) => match cached(&st, &id) {
+                Some(c) => c,
+                None => return fail(StatusCode::SERVICE_UNAVAILABLE, "machine_offline", format!("The layout could not be read: {e}"), Value::Null),
+            },
+        },
+        Err(e @ (RouteError::NotFound | RouteError::Gone)) => return route_err(e),
+        Err(e) => match cached(&st, &id) {
+            Some(c) => c,
+            None => return route_err(e),
+        },
+    };
+    let etag = workspace_etag(&resp.core_id, resp.version);
+    let matches = headers.get(header::IF_NONE_MATCH).and_then(|v| v.to_str().ok()).is_some_and(|v| v.split(',').any(|t| t.trim() == etag || t.trim() == "*"));
+    let mut r = if matches { StatusCode::NOT_MODIFIED.into_response() } else { Json(&resp).into_response() };
+    if let Ok(v) = HeaderValue::from_str(&etag) {
+        r.headers_mut().insert(header::ETAG, v);
+    }
+    r
+}
+
+fn cached(st: &AppState, machine_id: &str) -> Option<WorkspaceResponse> {
+    let row: Option<(String, i64, String, i64)> = st
+        .db
+        .lock()
+        .query_row("SELECT core_id, version, value, fetched FROM workspace_cache WHERE machine_id = ?1", params![machine_id], |r| Ok((r.get(0)?, r.get(1)?, r.get(2)?, r.get(3)?)))
+        .optional()
+        .ok()
+        .flatten();
+    let (core_id, version, value, fetched) = row?;
+    Some(WorkspaceResponse {
+        machine_id: machine_id.to_owned(),
+        core_id,
+        doc: HERDR_APP_DOC.into(),
+        version: version.max(0) as u64,
+        value: serde_json::from_str(&value).ok()?,
+        editable: false,
+        read_only_reason: Some("machine_offline".into()),
+        source: WorkspaceSource::Cache,
+        stale: true,
+        fetched_ms: fetched.max(0) as u64,
+    })
+}
+
+// ---- POST workspace/ops ---------------------------------------------------------------------------
+
+fn edit_failure(e: &EditFailure) -> (StatusCode, Value) {
+    let mut err = json!({"code": e.code(), "message": e.to_string()});
+    if let Some(v) = e.current_version() {
+        err["current_version"] = json!(v);
+    }
+    if let Some(i) = e.failing_edit() {
+        err["failing_edit"] = json!(i);
+    }
+    let status = match e {
+        EditFailure::Edit { error, .. } => match error.code {
+            EditErrorCode::ReadOnly => StatusCode::LOCKED,
+            EditErrorCode::Invalid => StatusCode::UNPROCESSABLE_ENTITY,
+            _ => StatusCode::CONFLICT,
+        },
+        EditFailure::ConflictExhausted { .. } => {
+            // REST names three conflicting writes 'conflict' (contract-amendment PR-11).
+            err["code"] = json!("conflict");
+            StatusCode::CONFLICT
+        }
+        EditFailure::Store(StoreError::Unavailable(_)) => {
+            err = json!({"code": "machine_offline", "message": "The machine is not reachable now; nothing was queued"});
+            StatusCode::SERVICE_UNAVAILABLE
+        }
+        EditFailure::Store(_) => {
+            err = json!({"code": "internal", "message": "The core refused the write"});
+            StatusCode::INTERNAL_SERVER_ERROR
+        }
+    };
+    (status, json!({"error": err}))
+}
+
+/// `POST /api/v2/machines/{id}/workspace/ops {op_id, issued_at, base_version|null, edits}` on a
+/// Hub-owned machine (body 1.25 MiB or less on this route, read after the session checks).
+pub async fn workspace_ops(State(st): State<AppState>, ConnectInfo(peer): ConnectInfo<SocketAddr>, headers: HeaderMap, Path(id): Path<String>, body: Body) -> Response {
+    let s = match change(&st, &headers) {
+        Ok(s) => s,
+        Err(r) => return r,
+    };
+    let body = match read_body(&headers, body, limits::WORKSPACE_OPS_BODY_MAX).await {
+        Ok(b) => b,
+        Err(r) => return r,
+    };
+    let req: WorkspaceOpsRequest = match parse(&body) {
+        Ok(r) => r,
+        Err(r) => return r,
+    };
+    if req.edits.is_empty() || req.edits.len() > edits::MAX_EDITS {
+        return fail(StatusCode::UNPROCESSABLE_ENTITY, "invalid", format!("1 to {} edits per batch", edits::MAX_EDITS), Value::Null);
+    }
+    for (i, e) in req.edits.iter().enumerate() {
+        if let Err(m) = e.check() {
+            return fail(StatusCode::UNPROCESSABLE_ENTITY, "invalid", m, json!({"failing_edit": i}));
+        }
+    }
+    // Ending terminals from a phone needs a step-up (contract client_sync_api, HUB-ARCHITECTURE).
+    if phone(&headers) && req.edits.iter().any(|e| e.terminals() == Some(edits::Terminals::End)) && !s.stepped_up(db::now_ms()) {
+        return fail(StatusCode::FORBIDDEN, "reauth_required", "Ending terminals from a phone needs your password first (step-up, valid 10 minutes)", Value::Null);
+    }
+    let ip = proxy::of(&st.cfg, peer, &headers).to_string();
+    match op_begin(&st, &req.op_id, "owner", &id, "workspace.edit", &body, req.issued_at) {
+        Ok(OpState::Run) => {}
+        Ok(OpState::Done(code, v)) => return stored(code, v),
+        Err(r) => return r,
+    }
+    let ep = match endpoint::resolve(&st, &id).await {
+        Ok(ep) => ep,
+        Err(e) => {
+            let body = json!({"error": {"code": e.code(), "message": e.message()}});
+            return finish(&st, &req.op_id, e.status(), body);
+        }
+    };
+    for (i, f) in edits::folders(&req.edits).enumerate() {
+        if !folder_allowed(&st, &ep, f) {
+            let body = json!({"error": {"code": "capability_disabled", "message": "A space folder must be under one of this machine's workspace roots", "failing_edit": i}});
+            return finish(&st, &req.op_id, StatusCode::FORBIDDEN, body);
+        }
+    }
+    let mut store = ep.doc(HERDR_APP_DOC);
+    let mut ops = ep.terminals();
+    let kinds: Vec<&str> = req.edits.iter().map(|e| e.kind()).collect();
+    match edits::edit_with_retries(&mut store, &mut ops, &req.edits).await {
+        Ok(done) => {
+            for (step, err) in &done.after_failed {
+                tracing::warn!("workspace op {}: {} on {} failed after the write: {err}", req.op_id, step.core_call().0, step.address());
+            }
+            let _ = db::audit(&st.db.lock(), &Audit { event: "workspace_op", detail: &format!("{} {}", req.op_id, kinds.join(",")), actor: "owner", machine_id: Some(&ep.machine_id), ip: &ip });
+            let body = serde_json::to_value(WorkspaceOpsResult { applied_version: done.version, results: done.applied.results }).expect("serializable");
+            finish(&st, &req.op_id, StatusCode::OK, body)
+        }
+        Err(e) => {
+            let (status, body) = edit_failure(&e);
+            finish(&st, &req.op_id, status, body)
+        }
+    }
+}
+
+// ---- POST terminals -------------------------------------------------------------------------------
+
+/// `POST /api/v2/machines/{id}/terminals` on a Hub-owned machine: `terminal.run` (labels
+/// `rea.client=hub`, `rea.op`, `rea.by`, `herdr.seen=0`; never `herdr.space`/`herdr.tab`), then the
+/// CAS placement in `herdr-app`, then the placement labels.
+pub async fn start_terminal(State(st): State<AppState>, ConnectInfo(peer): ConnectInfo<SocketAddr>, headers: HeaderMap, Path(id): Path<String>, body: Body) -> Response {
+    if let Err(r) = change(&st, &headers) {
+        return r;
+    }
+    let body = match read_body(&headers, body, crate::api::MAX_BODY).await {
+        Ok(b) => b,
+        Err(r) => return r,
+    };
+    let req: TerminalStartRequest = match parse(&body) {
+        Ok(r) => r,
+        Err(r) => return r,
+    };
+    let bad = |m: &str| fail(StatusCode::UNPROCESSABLE_ENTITY, "invalid", m, Value::Null);
+    if !ids::is_id(ids::IdKind::Client, &req.client_id) {
+        return bad("client_id is cl_ + 26");
+    }
+    // The same checks the connector path makes (TM-25): size, placement, kind/agent/task (no
+    // control characters but newline and tab), cwd (absolute, no ':' or controls), name (a
+    // terminal name, never address-shaped).
+    if let Err(m) = req.params().check() {
+        return bad(&m);
+    }
+    let argv = match (req.kind, req.agent_id.as_deref()) {
+        (rea_protocol::wire_connector::StartKind::Shell, None) => None,
+        (rea_protocol::wire_connector::StartKind::Agent, Some(a)) => match registry::agent(a) {
+            Some(agent) => Some(registry::launch(registry::argv(agent, req.task.as_deref()))),
+            None => return bad("Unknown agent"),
+        },
+        _ => return bad("kind shell takes no agent_id; kind agent needs one"),
+    };
+    let ip = proxy::of(&st.cfg, peer, &headers).to_string();
+    match op_begin(&st, &req.op_id, "owner", &id, "terminal.start", &body, req.issued_at) {
+        Ok(OpState::Run) => {}
+        Ok(OpState::Done(code, v)) => return stored(code, v),
+        Err(r) => return r,
+    }
+    let ep = match endpoint::resolve(&st, &id).await {
+        Ok(ep) => ep,
+        Err(e) => return finish(&st, &req.op_id, e.status(), json!({"error": {"code": e.code(), "message": e.message()}})),
+    };
+    let folder = match &req.place {
+        Place::NewSpace { folder, .. } => folder.as_str(),
+        _ => "",
+    };
+    if !folder_allowed(&st, &ep, folder) || req.cwd.as_deref().is_some_and(|c| c.is_empty() || !folder_allowed(&st, &ep, c)) {
+        let body = json!({"error": {"code": "capability_disabled", "message": "The folder must be under one of this machine's workspace roots"}});
+        return finish(&st, &req.op_id, StatusCode::FORBIDDEN, body);
+    }
+    let mut params = json!({
+        "keep": true,
+        "env": {"TERM": "xterm-256color", "COLORTERM": "truecolor", "TERM_PROGRAM": "herdr-rea-web"},
+        "labels": labels::start(&req.op_id, &req.client_id),
+        "size": {"cols": req.cols, "rows": req.rows},
+    });
+    if let Some(c) = &req.cwd {
+        params["cwd"] = json!(c);
+    }
+    if let Some(n) = req.name.as_deref().filter(|n| !n.trim().is_empty()) {
+        params["name"] = json!(n);
+    }
+    if let Some(a) = &ep.on {
+        params["on"] = json!(a);
+    }
+    if let Some(argv) = argv {
+        params["argv"] = json!(argv);
+    }
+    let run = ep.core.call("terminal.run", params, Duration::from_millis(limits::TIMEOUT_START_MS)).await;
+    let r = match run {
+        Ok(r) => r,
+        Err(e) if e.downcast_ref::<rea_protocol::hc::Unavailable>().is_some() => {
+            // Unknown outcome: never retried here; the client asks again with the same op_id,
+            // or finds the terminal by its rea.op label.
+            tracing::warn!("terminal.start {}: {e:#}", req.op_id);
+            return finish(&st, &req.op_id, StatusCode::ACCEPTED, json!({"status": "unknown", "op_id": req.op_id}));
+        }
+        // The machine answered that it is not reachable: nothing ran.
+        Err(e) if matches!(rea_protocol::hc::error_kind(&e), Some("unavailable" | "machine_unknown" | "needs_update")) => {
+            return finish(&st, &req.op_id, StatusCode::SERVICE_UNAVAILABLE, json!({"error": {"code": "machine_offline", "message": "The machine is not reachable now; nothing was queued"}}));
+        }
+        Err(e) => return finish(&st, &req.op_id, StatusCode::UNPROCESSABLE_ENTITY, json!({"error": {"code": "refused", "message": format!("{e}")}})),
+    };
+    let address = r.get("address").and_then(Value::as_str).and_then(|a| match &ep.on {
+        Some(alias) => a.strip_prefix(alias.as_str()).and_then(|x| x.strip_prefix('/')).or(Some(a)),
+        None => Some(a),
+    });
+    let Some(address) = address.filter(|a| ids::is_terminal_address(a)).map(str::to_owned) else {
+        return finish(&st, &req.op_id, StatusCode::INTERNAL_SERVER_ERROR, json!({"error": {"code": "internal", "message": "The core answered without a terminal address"}}));
+    };
+    let pid = r.get("pid").cloned().unwrap_or(Value::Null);
+    let created_ms = match r.get("created_ms").and_then(Value::as_u64) {
+        Some(c) => json!(c),
+        None => ep.get(&address).await.ok().and_then(|t| t.get("created_ms").cloned()).unwrap_or(Value::Null),
+    };
+    let (mut placed, mut space_id, mut tab_id) = (false, Value::Null, Value::Null);
+    if !matches!(req.place, Place::Unplaced {}) {
+        let mut store = ep.doc(HERDR_APP_DOC);
+        match edits::place_with_retries(&mut store, &req.place, &address).await {
+            Ok((_, outcome)) => placed = outcome == Outcome::Applied || outcome == Outcome::Noop,
+            Err(e) => tracing::warn!("terminal.start {}: placement failed: {e}", req.op_id),
+        }
+        let target = match ep.core.doc_get(HERDR_APP_DOC, ep.on.as_deref()).await {
+            Ok((doc, _)) => herdr_app::locate_terminal(&doc, &address).map(|l| (l.space_id, l.tab_id)).or_else(|| req.place.target(&doc)),
+            Err(_) => None,
+        };
+        if let Some((s, t)) = target {
+            if let Err(e) = ep.core.label(&ep.target(&address), &labels::place(&s, &t)).await {
+                tracing::warn!("terminal.start {}: placement labels: {e:#}", req.op_id);
+            }
+            space_id = json!(s);
+            tab_id = json!(t);
+        }
+    }
+    let _ = db::audit(&st.db.lock(), &Audit { event: "terminal_started", detail: &format!("{} {}/{address}", req.op_id, ep.core_id), actor: "owner", machine_id: Some(&ep.machine_id), ip: &ip });
+    let body = json!({"ref": format!("{}/{address}", ep.core_id), "pid": pid, "created_ms": created_ms, "placed": placed, "space_id": space_id, "tab_id": tab_id});
+    finish(&st, &req.op_id, StatusCode::OK, body)
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[test]
+    fn edit_failures_map_to_the_rest_answers() {
+        let at = |code| EditFailure::Edit { error: edits::EditError { code, failing_edit: Some(1), message: "x".into() }, current_version: 9 };
+        let (s, b) = edit_failure(&at(EditErrorCode::NameChanged));
+        assert_eq!((s, b["error"]["code"].as_str(), b["error"]["current_version"].as_u64(), b["error"]["failing_edit"].as_u64()), (StatusCode::CONFLICT, Some("name_changed"), Some(9), Some(1)));
+        assert_eq!(edit_failure(&at(EditErrorCode::TargetMissing)).0, StatusCode::CONFLICT);
+        assert_eq!(edit_failure(&at(EditErrorCode::IdExistsDifferent)).0, StatusCode::CONFLICT);
+        assert_eq!(edit_failure(&at(EditErrorCode::Invalid)).0, StatusCode::UNPROCESSABLE_ENTITY);
+        assert_eq!(edit_failure(&at(EditErrorCode::ReadOnly)).0, StatusCode::LOCKED);
+        let (s, b) = edit_failure(&EditFailure::ConflictExhausted { current_version: 4 });
+        assert_eq!((s, b["error"]["code"].as_str(), b["error"]["current_version"].as_u64()), (StatusCode::CONFLICT, Some("conflict"), Some(4)));
+        let (s, b) = edit_failure(&EditFailure::Store(StoreError::Unavailable("x".into())));
+        assert_eq!((s, b["error"]["code"].as_str()), (StatusCode::SERVICE_UNAVAILABLE, Some("machine_offline")));
+    }
+
+    #[tokio::test]
+    async fn op_ids_are_deduplicated_with_their_answer() {
+        let dir = crate::db::tests::temp("ws-oplog");
+        let st = crate::State::for_tests(&dir, false);
+        let op = "op_00000000000000000000000001";
+        let now = db::now_ms();
+        assert!(matches!(op_begin(&st, op, "owner", "mc_x", "workspace.edit", b"{a}", now), Ok(OpState::Run)));
+        assert_eq!(op_begin(&st, op, "owner", "mc_x", "workspace.edit", b"{a}", now).err().map(|r| r.status()), Some(StatusCode::CONFLICT), "still running");
+        op_finish(&st, op, StatusCode::OK, &json!({"applied_version": 3}));
+        match op_begin(&st, op, "owner", "mc_x", "workspace.edit", b"{a}", now) {
+            Ok(OpState::Done(code, v)) => assert_eq!((code, v["applied_version"].as_u64()), (StatusCode::OK, Some(3))),
+            _ => panic!("the stored answer"),
+        }
+        // A retry of a lost reply long after issued_at still gets the stored answer (the body,
+        // issued_at included, is the same).
+        match op_begin(&st, op, "owner", "mc_x", "workspace.edit", b"{a}", now - 3_600_000) {
+            Ok(OpState::Done(code, _)) => assert_eq!(code, StatusCode::OK),
+            _ => panic!("the stored answer, not expired"),
+        }
+        assert_eq!(op_begin(&st, op, "owner", "mc_x", "workspace.edit", b"{b}", now).err().map(|r| r.status()), Some(StatusCode::UNPROCESSABLE_ENTITY), "same id, other body");
+        assert!(op_begin(&st, "nope", "owner", "mc_x", "workspace.edit", b"", now).is_err());
+        // A new op_id is checked for freshness and nothing is stored for it.
+        let late = "op_00000000000000000000000002";
+        assert_eq!(op_begin(&st, late, "owner", "mc_x", "workspace.edit", b"{c}", now - 16_000).err().map(|r| r.status()), Some(StatusCode::CONFLICT));
+        assert!(matches!(op_begin(&st, late, "owner", "mc_x", "workspace.edit", b"{c}", db::now_ms()), Ok(OpState::Run)), "nothing was stored for the expired one");
+        assert!(fresh(db::now_ms()).is_ok() && fresh(db::now_ms() - 16_000).is_err() && fresh(db::now_ms() + 16_000).is_err());
+        // An op left running by an earlier process (or for over 2 minutes) is 202 unknown.
+        let cut = "op_00000000000000000000000003";
+        assert!(matches!(op_begin(&st, cut, "owner", "mc_x", "terminal.start", b"{d}", db::now_ms()), Ok(OpState::Run)));
+        st.db.lock().execute("UPDATE op_log SET created = ?1 WHERE op_id = ?2", params![(*PROCESS_START - 1) as i64, cut]).unwrap();
+        match op_begin(&st, cut, "owner", "mc_x", "terminal.start", b"{d}", now - 600_000) {
+            Ok(OpState::Done(code, v)) => assert_eq!((code, v["status"].as_str(), v["op_id"].as_str()), (StatusCode::ACCEPTED, Some("unknown"), Some(cut))),
+            _ => panic!("202 unknown"),
+        }
+        assert!(matches!(op_begin(&st, cut, "owner", "mc_x", "terminal.start", b"{d}", now), Ok(OpState::Done(StatusCode::ACCEPTED, _))), "and stays so");
+        let _ = std::fs::remove_dir_all(dir);
+    }
+
+    fn owner(st: &AppState) -> (String, String, String) {
+        let t = std::fs::read_to_string(st.auth.ensure_setup_token().unwrap().unwrap()).unwrap();
+        st.auth.setup(t.trim(), "owner", "correct horse battery").unwrap();
+        let (token, s) = st.auth.login("owner", "correct horse battery", "127.0.0.1".parse().unwrap(), "test").unwrap().unwrap();
+        (format!("{}={token}", st.cfg.cookie_name()), s.csrf, s.id)
+    }
+
+    async fn post(st: &AppState, path: &str, headers: &[(&str, &str)], body: Body) -> (StatusCode, Value) {
+        use tower::ServiceExt;
+        let mut req = axum::http::Request::builder().method("POST").uri(path);
+        for (k, v) in headers {
+            req = req.header(*k, *v);
+        }
+        let mut req = req.body(body).unwrap();
+        req.extensions_mut().insert(ConnectInfo(SocketAddr::from(([127, 0, 0, 1], 40000))));
+        let res = crate::app(st.clone()).oneshot(req).await.unwrap();
+        let status = res.status();
+        let bytes = axum::body::to_bytes(res.into_body(), 1 << 20).await.unwrap();
+        (status, serde_json::from_slice(&bytes).unwrap_or(Value::Null))
+    }
+
+    /// The step-up rule for ending terminals from a phone (client_sync_api), over the router:
+    /// refused before anything is logged or resolved; detach and non-phones are not affected.
+    #[tokio::test]
+    async fn ending_terminals_from_a_phone_needs_a_step_up() {
+        let dir = crate::db::tests::temp("ws-phone");
+        let st = crate::State::for_tests(&dir, false);
+        let (cookie, csrf, sid) = owner(&st);
+        let base = [("origin", "http://127.0.0.1:8787"), ("cookie", cookie.as_str()), ("x-csrf-token", csrf.as_str()), ("content-type", "application/json")];
+        let body = |terminals: &str| Body::from(json!({"op_id": ids::new_id(ids::IdKind::Op), "issued_at": db::now_ms(), "base_version": null, "edits": [{"op": "space.remove", "space_id": format!("sp{}", "a".repeat(32)), "terminals": terminals}]}).to_string());
+        let path = "/api/v2/machines/mc_0000000000000000000000000a/workspace/ops";
+        let phone: Vec<(&str, &str)> = base.iter().copied().chain([("x-rea-client-class", "Phone")]).collect();
+        let (status, v) = post(&st, path, &phone, body("end")).await;
+        assert_eq!((status, v["error"]["code"].as_str()), (StatusCode::FORBIDDEN, Some("reauth_required")));
+        let logged: i64 = st.db.lock().query_row("SELECT COUNT(*) FROM op_log", [], |r| r.get(0)).unwrap();
+        assert_eq!(logged, 0, "nothing logged or run");
+        // Detach from a phone, and end from a desktop, pass this rule (and fail later: no such machine).
+        for (h, t) in [(&phone, "detach"), (&base.to_vec(), "end")] {
+            let (status, v) = post(&st, path, h, body(t)).await;
+            assert_ne!(v["error"]["code"].as_str(), Some("reauth_required"), "{t}: {status} {v}");
+        }
+        // After a step-up, the phone may end terminals.
+        st.db.lock().execute("UPDATE sessions SET reauth_until = ?1 WHERE id = ?2", params![(db::now_ms() + 60_000) as i64, sid]).unwrap();
+        let (_, v) = post(&st, path, &phone, body("end")).await;
+        assert_ne!(v["error"]["code"].as_str(), Some("reauth_required"));
+        let _ = std::fs::remove_dir_all(dir);
+    }
+
+    /// TM-20: the S5 POST routes check the session before they read a body, and refuse an
+    /// over-limit body with `413 too_large`.
+    #[tokio::test]
+    async fn bodies_are_read_after_the_session_check_and_capped() {
+        let dir = crate::db::tests::temp("ws-body");
+        let st = crate::State::for_tests(&dir, false);
+        let (cookie, csrf, _) = owner(&st);
+        let ok = [("origin", "http://127.0.0.1:8787"), ("cookie", cookie.as_str()), ("x-csrf-token", csrf.as_str()), ("content-type", "application/json")];
+        for (path, max) in [("/api/v2/machines/mc_0000000000000000000000000a/workspace/ops", limits::WORKSPACE_OPS_BODY_MAX), ("/api/v2/machines/mc_0000000000000000000000000a/terminals", crate::api::MAX_BODY)] {
+            // No session: refused whatever the body (a streamed one is never read).
+            let chunks = futures_util::stream::iter((0..64).map(|_| Ok::<_, std::io::Error>(vec![b'y'; 64 * 1024])));
+            let (status, _) = post(&st, path, &[("origin", "http://127.0.0.1:8787")], Body::from_stream(chunks)).await;
+            assert_eq!(status, StatusCode::UNAUTHORIZED, "{path}");
+            // The owner: over the limit is 413 too_large, announced or streamed.
+            let (status, v) = post(&st, path, &ok, Body::from(vec![b'x'; max + 1])).await;
+            assert_eq!((status, v["error"]["code"].as_str()), (StatusCode::PAYLOAD_TOO_LARGE, Some("too_large")), "{path}");
+            let chunks = futures_util::stream::iter((0..(max / 1024 + 2)).map(|_| Ok::<_, std::io::Error>(vec![b'y'; 1024])));
+            let (status, v) = post(&st, path, &ok, Body::from_stream(chunks)).await;
+            assert_eq!((status, v["error"]["code"].as_str()), (StatusCode::PAYLOAD_TOO_LARGE, Some("too_large")), "{path} streamed");
+        }
+        let _ = std::fs::remove_dir_all(dir);
+    }
+
+    /// TM-25 parity with the connector path: the crate's TerminalStartParams::check.
+    #[tokio::test]
+    async fn terminal_start_input_is_checked_like_the_connector_path() {
+        let dir = crate::db::tests::temp("ws-start");
+        let st = crate::State::for_tests(&dir, false);
+        let (cookie, csrf, _) = owner(&st);
+        let ok = [("origin", "http://127.0.0.1:8787"), ("cookie", cookie.as_str()), ("x-csrf-token", csrf.as_str()), ("content-type", "application/json")];
+        let path = "/api/v2/machines/mc_0000000000000000000000000a/terminals";
+        let start = |extra: Value| {
+            let mut b = json!({"op_id": ids::new_id(ids::IdKind::Op), "issued_at": db::now_ms(), "client_id": ids::new_id(ids::IdKind::Client), "kind": "shell", "cols": 80, "rows": 24, "place": {"none": {}}});
+            for (k, v) in extra.as_object().unwrap() {
+                b[k] = v.clone();
+            }
+            Body::from(b.to_string())
+        };
+        for (extra, why) in [
+            (json!({"kind": "agent", "agent_id": "claude", "task": "hi\u{1b}[2J"}), "an escape in the task"),
+            (json!({"kind": "agent", "agent_id": "claude", "task": "a\u{202E}b"}), "a bidi control in the task"),
+            (json!({"task": "hello"}), "a task on a shell"),
+            (json!({"name": "t5"}), "an address-shaped name"),
+            (json!({"name": "nas/t3"}), "a name with a slash"),
+            (json!({"cwd": "/tmp/a:b"}), "':' in cwd"),
+            (json!({"cwd": "relative"}), "a relative cwd"),
+        ] {
+            let (status, v) = post(&st, path, &ok, start(extra)).await;
+            assert_eq!((status, v["error"]["code"].as_str()), (StatusCode::UNPROCESSABLE_ENTITY, Some("invalid")), "{why}: {v}");
+        }
+        let logged: i64 = st.db.lock().query_row("SELECT COUNT(*) FROM op_log", [], |r| r.get(0)).unwrap();
+        assert_eq!(logged, 0);
+        let _ = std::fs::remove_dir_all(dir);
+    }
+}

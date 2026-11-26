@@ -1,8 +1,15 @@
 # Hub architecture (`gateway/`, M08)
 
-**Status: design (M08, not yet implemented).** The M07 gateway described in
-[GATEWAY-ARCHITECTURE.md](GATEWAY-ARCHITECTURE.md) exists and is unchanged today. This document
-describes how it grows into the Hub (ADR-11). Overview:
+**Status: partly implemented (M08 slice S4, 2026-11-26).** Implemented and tested: database v2
+with its verified pre-migration backup, the Hub identity (`hub.key`), `GET /api/v2/hub`, step-up,
+ecosystem settings, pairing (windows, requests, approve, deny, signed polls), devices (list,
+rename, revoke, self-revoke, rotation storage), the trusted-proxy client address, and `core.rs` on
+`rea_protocol::hc`. Implemented and tested in slice S5 (2026-11-26): the event bus and
+`rea-sync.v1`, the Hub-core watcher, the registry rows of the Hub container and Hub-SSH machines,
+workspace GET/ops and terminal start on Hub-owned machines, the `LeaseBook` (v1 and v2) and
+`rea-terminal.v2`. Everything else here is design (later slices); rows say which. The M07
+gateway in [GATEWAY-ARCHITECTURE.md](GATEWAY-ARCHITECTURE.md) and its `/api/v1` keep working.
+This document describes how it grows into the Hub (ADR-11). Overview:
 [ECOSYSTEM-ARCHITECTURE.md](ECOSYSTEM-ARCHITECTURE.md). Wire protocols:
 [SYNC-PROTOCOL.md](SYNC-PROTOCOL.md).
 
@@ -32,31 +39,31 @@ the control plane. It runs no terminal runtime for desktops and never forwards r
 
 | Module | Responsibility | State |
 |---|---|---|
-| `main.rs` | startup, routing, headers, shutdown; `healthcheck`, `backup` | existing (0.7.0); new routes added |
-| `api.rs` | `/api/v1` handlers; changes: trusted client IP; refuses a task that starts with `-` | existing; changes design (M08, not yet implemented) |
-| `auth.rs` | owner, sessions, CSRF, rate limits; `migrate()` moves to `db.rs` | existing |
-| `config.rs` | environment configuration; new variables below | existing; additions design |
-| `core.rs` | becomes a re-export of `rea_protocol::hc`; drops the non-schema attach `display {client}` | existing; change design |
+| `main.rs` | startup, routing, headers, shutdown; `healthcheck`, `backup` | existing (0.7.0); `/api/v2` and the S4 state added (S4). At start it restores the default SIGINT and SIGQUIT dispositions: a Hub launched with `nohup … &` from a script inherits them ignored, and the core it autostarts (and every terminal) would then ignore Ctrl+C and Ctrl+\ (found by the M07 e2e on the M08 sandbox Hub) |
+| `api.rs` | `/api/v1` handlers; changes: trusted client IP (done, S4); device credentials refused on every cookie route (done, S4); refuses a task that starts with `-` (design) | existing; S4 changes implemented |
+| `auth.rs` | owner, sessions, CSRF, rate limits, step-up (`reauth`); `migrate()` moved to `db.rs` | implemented (S4) |
+| `config.rs` | environment configuration; new variables below | implemented (S4) |
+| `core.rs` | a re-export of `rea_protocol::hc` with the Hub's `USES`, minimum core 0.1.22 and `allow_sessions: ["herdr-rea-web"]`; no attach `display` | implemented (S4) |
 | `registry.rs` | agent registry from `defaults/programs.json` | existing |
 | `workspace.rs` | Files/Git via `machine.exec`; adds `GIT_CEILING_DIRECTORIES`, `--no-textconv`, porcelain `u ` unmerged records | existing; hardening design |
-| `ws.rs` | `rea-terminal.v1`; v1 attach goes through `leases.rs` and canonical addresses | existing; change design |
-| `db.rs` | migration v2, pre-migration backup | design (M08, not yet implemented) |
-| `hubkey.rs` | Ed25519 identity, `data/hub.key` | design |
-| `proxy.rs` | trusted client IP | design |
-| `devices.rs` | devices, step-up, device-signed requests, rotation, revocation | design |
-| `pairing.rs` | pairing windows and requests | design |
-| `machines.rs` | registry, `machine_cores`, sightings, import preview and commit, merge, rebind, migration review | design |
-| `bus.rs` | event ring, epoch, snapshots, topic fan-out | design |
-| `corewatch.rs` | unfiltered subscription on the Hub's own core; doc and terminal tracking; `machine.list` every 5 s | design |
-| `endpoint.rs` | `Endpoint` trait; `LocalEndpoint{on: None \| alias}` for `hub-core` and `hub-ssh` | design |
+| `ws.rs` | `rea-terminal.v1`; v1 attach goes through `leases.rs` and canonical addresses; the 30 s re-check repeats the upgrade guard (Origin, device credential, session) | implemented (S5) |
+| `db.rs` | schema v2, the verified pre-migration backup, the `hub` row, `backup` | implemented (S4) |
+| `hubkey.rs` | Ed25519 identity, `data/hub.key`; the in-memory `Hub` (name, owner toggle) | implemented (S4) |
+| `proxy.rs` | trusted client IP | implemented (S4) |
+| `devices.rs` | devices, device-signed checks (current or previous key), rename, revoke, self-revoke, rotation storage; `Notice` broadcast for the bus and links | implemented (S4); the link-side use is S7 |
+| `pairing.rs` | pairing windows, requests, approve, deny, polls, rate limits | implemented (S4) |
+| `machines.rs` | registry, `machine_cores`, sightings, import preview and commit, merge, rebind, migration review | rows of the Hub container and Hub-SSH machines, `Machine` view, PATCH implemented (S5); the rest S13 |
+| `bus.rs` | event ring, epoch, snapshots, topic fan-out | implemented (S5) |
+| `corewatch.rs` | unfiltered subscription on the Hub's own core; doc and terminal tracking; `machine.list` every 5 s | implemented (S5) |
+| `endpoint.rs` | `Endpoint` trait; `LocalEndpoint{on: None \| alias}` for `hub-core` and `hub-ssh` | `LocalEndpoint` and route resolution implemented (S5); the trait comes with `ConnectorEndpoint` (S7) |
 | `link.rs` | `ConnectorEndpoint`: the `/api/v2/connector` WebSocket, one actor per link, op dispatch, stream multiplexing, credits | design |
-| `leases.rs` | `LeaseBook` for Hub-arbitrated cores using `rea_protocol::lease`; replaces the `ws.rs` controller map for v1 too | design |
-| `workspace_ops.rs` | `WorkspaceEdit` for Hub-owned cores | design |
+| `leases.rs` | `LeaseBook` for Hub-arbitrated cores using `rea_protocol::lease`; replaces the `ws.rs` controller map for v1 too | implemented (S5) |
+| `workspace_ops.rs` | `WorkspaceEdit` for Hub-owned cores | implemented (S5): workspace GET (ETag, cache fallback), ops (CAS, op_log, issued_at), `POST /machines/{id}/terminals` with placement |
 | `agents.rs` | agents and inbox | design |
 | `prefs.rs` | shared preferences | design |
-| `api_v2.rs` | `/api/v2` REST | design |
-| `sync_ws.rs` | `rea-sync.v1` | design |
-| `attach_v2.rs` | `rea-terminal.v2` | design |
+| `api_v2.rs` | `/api/v2` REST | S4 routes implemented (hub, reauth, settings, pairing, devices, the gated `/connector` placeholder); S5 adds `/events`, `/attach/{core_id}/{address}`, `GET /machines[/{id}]`, `PATCH /machines/{id}`, `/machines/{id}/workspace[/ops]`, `POST /machines/{id}/terminals`, `GET /terminals[/{core_id}/{address}]`, `POST /terminals/{core_id}/{address}/lease` (Hub-owned machines; connector machines answer `503 machine_offline` until S7); the rest design |
+| `sync_ws.rs` | `rea-sync.v1`; S4 notices → `pairing`/`devices`/`machines`/`sync` events | implemented (S5) |
+| `attach_v2.rs` | `rea-terminal.v2` | implemented for Hub-owned cores (S5); the connector relay is S7 |
 | `files_v2.rs` | routes Files/Git to the owning endpoint | design |
 
 Dependencies: Rust 2024, axum 0.8.9 (ws), tokio 1.54.1, rusqlite 0.43 (bundled, backup), argon2
@@ -75,12 +82,17 @@ Existing variables are listed in [GATEWAY-ARCHITECTURE.md](GATEWAY-ARCHITECTURE.
 
 | Variable | Default | Meaning |
 |---|---|---|
-| `REA_HUB_CONNECTORS` | `0` | `1` allows the connector and public pairing routes to exist. The owner toggle must also be on. The compose file must opt in. |
-| `REA_HUB_NAME` | hostname | the Hub's display name (stored in the `hub` row) |
-| `REA_GW_TRUSTED_PROXIES` | empty (trust none) | exact CIDR list of TCP peers allowed to set `CF-Connecting-IP` or `X-Forwarded-For` |
+| `REA_HUB_CONNECTORS` | `0` | `1` allows the connector and public pairing routes to exist. The owner toggle must also be on. The compose file must opt in. Accepts `0`, `1`, `false`, `true`; anything else stops the Hub at start. |
+| `REA_HUB_NAME` | hostname | the Hub's display name (stored in the `hub` row). 1-64 printable characters. When set it is the name: it renames the row at every start, and `PUT /api/v2/settings/ecosystem {hub_name}` answers `409 set_by_environment`. Unset: the stored name (first run: the kernel host name). |
+| `REA_GW_TRUSTED_PROXIES` | empty (trust none) | exact comma-separated CIDR list of TCP peers allowed to set the client address header (`172.18.0.1/32`, `10.0.0.0/8`, `::1`; a bare address is one host). Host bits must be zero (`10.0.0.5/24` stops the Hub). IPv4-mapped IPv6 peers match their IPv4 network. |
+| `REA_GW_CLIENT_IP_HEADER` | `x-forwarded-for` | which header a trusted proxy controls: `x-forwarded-for` (Caddy, nginx, Traefik; `CF-Connecting-IP` is then ignored, because those proxies pass a client's own `CF-Connecting-IP` through unchanged) or `cf-connecting-ip` (Cloudflare Tunnel in front: `CF-Connecting-IP`, then `X-Forwarded-For`). Anything else stops the Hub. Added by the S4 review; see Client IP. |
 
 Any change to the live tile needs the person's authorization, including setting
 `REA_GW_LOG_SETUP_TOKEN=0`.
+
+`REA_GW_CORE_SESSION` now passes the shared session guard: empty, `default` and `herdr-rea` (in any
+ASCII case) stop the Hub at start; of the reserved names only `herdr-rea-web` (production) is
+allowed. Sandboxes use `rea-m08-<run>-hub`.
 
 ## Authentication and request guards
 
@@ -96,28 +108,81 @@ Any change to the live tile needs the person's authorization, including setting
 - Device credentials (connector scope) are valid only on `/api/v2/connector` and on the
   device-signed pairing and self-revoke routes. Every client API rejects them. Bearer auth for
   future mobile clients is reserved under `/api/v2` and not built in M08.
+  Implemented (S4) in `api::session`, so every cookie route of `/api/v1` and `/api/v2`
+  (WebSockets included) answers `401 {error:{code:'device_credential_refused'}}` to a request
+  carrying any `x-rea-device*` header or an `Authorization` header with a `Rea-Device`,
+  `Signature` or `Ed25519` scheme, even next to a valid cookie. On `/api/v2` cookie routes a
+  `Bearer` scheme (or an `Authorization` value that is not text) is refused the same way. On
+  `/api/v1` a `Bearer` header is left alone, as in 0.7.0: a forward-auth proxy (oauth2-proxy
+  `--pass-authorization-header`) may pass one upstream next to the cookie (S4 review fix; the
+  first S4 build refused it on `/api/v1` too). A `Basic` header is left alone everywhere.
+- Device routes (`POST /api/v2/pairing/requests`, `.../poll`, `POST /api/v2/device/self/revoke`,
+  `GET /api/v2/connector`) answer, in this order: `404 not_found` unless `REA_HUB_CONNECTORS=1`
+  and the owner toggle are both on; `403 cookie_refused` with any `Cookie` header;
+  `403 origin_refused` with any `Origin` header; `413 too_large` for a body over 4 KiB. The three
+  POST routes read their body under a 4 KiB route limit (`DefaultBodyLimit`), so no more than
+  4 KiB is buffered before these checks, announced length or not (TM-20; before the S4 review the
+  global 256 KiB limit applied while reading).
+- `POST /api/v1/auth/password` (M07) now counts a wrong current password as a failed sign-in for
+  the client address (audit `password_change_failed` with the address) and answers
+  `429 rate_limited` once the address (or everyone together) is over the login limits, so a stolen
+  or unattended session cannot guess the password without limit (S4 review fix).
 
 ### Step-up
 
-`POST /api/v2/auth/reauth {password}` sets `sessions.reauth_until = now + 10 min`. It is
-rate-limited like login. Without it, step-up routes answer
-`403 {error:{code:'reauth_required'}}`.
+`POST /api/v2/auth/reauth {password}` sets `sessions.reauth_until = now + 10 min` (Unix ms) and
+answers `{reauth_until}`. It is rate-limited like login and a wrong password counts as a failed
+login for the client address (`401 bad_credentials`, then `429 rate_limited`). It passes
+`change_guard`. Without it, step-up routes answer `403 {error:{code:'reauth_required'}}` (checked
+after `change_guard`, so a missing CSRF token is still `403 bad_csrf`).
 
 Routes that need step-up:
 
-- pairing windows and approve;
+- opening a pairing window and approving a request (closing the window early and denying a
+  request need no step-up: they only reduce exposure);
 - device revoke and rename;
 - `PUT /api/v2/settings/ecosystem`;
 - machine add, forget, merge, rebind and import commit;
 - export;
 - ending a terminal from a client narrower than 761 px (a UI rule; the server also requires
-  step-up when the request header `x-rea-client-class` is `phone`).
+  step-up when the request header `x-rea-client-class` is `phone`: implemented for
+  `workspace/ops` edits with `terminals:'end'` in the S5 review, `403 reauth_required` before
+  anything is logged or run; the v2 terminal DELETE route, when built, applies the same rule).
 
 ### Client IP
 
-`CF-Connecting-IP`, then the rightmost `X-Forwarded-For` entry, but only when the TCP peer is
-inside `REA_GW_TRUSTED_PROXIES`. Otherwise the peer address. Used for login and pairing rate
-limits, `sessions.address` and `audit.ip`.
+Contract: `CF-Connecting-IP`, then the rightmost `X-Forwarded-For` entry, but only when the TCP
+peer is inside `REA_GW_TRUSTED_PROXIES`. Otherwise the peer address. Used for login and pairing
+rate limits, `sessions.address` and `audit.ip`.
+
+As implemented (`proxy.rs`, S4 and its review): a peer outside the list is the client whatever the
+headers say. From a trusted peer, `REA_GW_CLIENT_IP_HEADER` decides:
+
+- `x-forwarded-for` (the default): `X-Forwarded-For` only. `CF-Connecting-IP` is ignored. The
+  shipped self-host HTTPS profile is Caddy, whose `reverse_proxy` passes a client's own
+  `CF-Connecting-IP` through unchanged: trusting it there would let any LAN client choose its
+  address, defeating the per-address limits, `sessions.address`, `audit.ip` and the request's
+  `source_ip` the owner compares before approving (TM-05, TM-28). This is a deliberate deviation
+  from the contract's order.
+- `cf-connecting-ip` (Cloudflare Tunnel in front, which always sets it): the contract's rule. One
+  `CF-Connecting-IP` value that parses as one address wins (two headers, a list or garbage are
+  ignored), else `X-Forwarded-For`.
+
+`X-Forwarded-For` (all such headers in order) is read from the right: trusted hops are skipped,
+the first untrusted address is the client, a malformed entry stops the walk (the last trusted hop,
+else the peer), and a chain of only trusted hops gives its leftmost. `host:port` entries are not
+accepted. Login, setup, step-up and password-change limits use it, so five failures from one
+address behind the tunnel no longer lock out everyone (TM-28).
+
+Limit keys: an IPv4 address, or an IPv6 address's /64 (one subscriber holds a whole /64). The
+login failure table only gains an entry when a password check fails (asking whether an address is
+limited never adds one), forgets an address once its failures are older than 10 minutes, and past
+10,000 addresses drops those with no recent failure (S4 review fix: it grew without bound).
+
+Production behind cloudflared: set `REA_GW_TRUSTED_PROXIES` to the docker-proxy/bridge peer and
+`REA_GW_CLIENT_IP_HEADER=cf-connecting-ip`. A proxy other than Cloudflare should also strip
+`CF-Connecting-IP` and `True-Client-IP` from client requests (Caddy: `header_up -Cf-Connecting-Ip`
+and `header_up -True-Client-Ip`).
 
 ## Client API (`/api/v2`)
 
@@ -127,26 +192,26 @@ All routes need the owner's cookie session unless marked public.
 
 | Method and path | Body or query | Answer | Notes |
 |---|---|---|---|
-| `GET /api/v2/hub` | — | `{hub_id, name, version, hub_pubkey, hub_fpr, protocols, connectors_enabled, pairing_open, server_time_ms}` | public, always available |
-| `POST /api/v2/auth/reauth` | `{password}` | — | step-up for 10 min |
-| `GET /api/v2/settings/ecosystem` | — | `{connectors_env, connectors_enabled, hub_name, hub_id, hub_fpr, version}` | |
-| `PUT /api/v2/settings/ecosystem` | `{connectors_enabled?, hub_name?}` | — | step-up; audited `connectors_enabled` |
+| `GET /api/v2/hub` | — | `{hub_id, name, version, hub_pubkey, hub_fpr, protocols, connectors_enabled, pairing_open, server_time_ms}` | public, always available; `connectors_enabled` is the effective value (environment and toggle) |
+| `POST /api/v2/auth/reauth` | `{password}` | `{reauth_until}` | step-up for 10 min |
+| `GET /api/v2/settings/ecosystem` | — | `{connectors_env, connectors_enabled, connectors_active, hub_name, hub_name_from_env, hub_id, hub_fpr, version}` | `connectors_enabled` is the owner toggle; `connectors_active` both |
+| `PUT /api/v2/settings/ecosystem` | `{connectors_enabled?, hub_name?}` | the same view | step-up; audited `connectors_enabled` (`on`/`off`) and `hub_renamed`; the toggle is stored even while `REA_HUB_CONNECTORS=0` (it then has no effect); turning it off also closes an open pairing window (audited `pairing_window_closed` `connectors_off`) |
 
 ### Pairing and devices
 
 | Method and path | Notes |
 |---|---|
-| `POST /api/v2/pairing/windows` | step-up; answers `{window_id, code, expires_at}` |
-| `DELETE /api/v2/pairing/windows/current` | closes the window early |
-| `GET /api/v2/pairing/requests` | pending requests of the open window |
-| `POST /api/v2/pairing/requests/{id}/approve` | `{fingerprint_confirmed:true, name?}`; step-up |
+| `POST /api/v2/pairing/windows` | step-up; answers `201 {window_id, code, expires_at, hub_fpr}`; `409 connectors_disabled` unless connectors are active |
+| `DELETE /api/v2/pairing/windows/current` | closes the window early; `{closed}` |
+| `GET /api/v2/pairing/requests` | `{window:{window_id, expires_at, failures, open}\|null, window_expired, requests:[{request_id, name, kind, os, arch, app_version, connector_version, key_store, core_id, core_id_short, core_name, core_version, source_ip, created, age_ms, expires_at, fingerprint, state}], hub_fpr}`: the pending requests of the open window (`open: true`), or, once its 10 minutes are over, of the newest window not closed while any of its requests is still pending (`open: false`, `window_expired: true`; each request lives 10 minutes from its own creation and can still be approved or denied); `window: null` otherwise |
+| `POST /api/v2/pairing/requests/{id}/approve` | `{fingerprint_confirmed:true, name?}`; step-up; `{request_id, state:'approved', device_id, machine_id}` |
 | `POST /api/v2/pairing/requests/{id}/deny` | audited |
 | `POST /api/v2/pairing/requests` | public, gated; device-signed |
 | `POST /api/v2/pairing/requests/{id}/poll` | public, gated; device-signed |
-| `POST /api/v2/device/self/revoke` | public, gated; device-signed |
+| `POST /api/v2/device/self/revoke` | public, gated; device-signed; `{revoked:true, already}` |
 | `GET /api/v2/devices` | `[{device_id, kind, name, os, arch, app_version, connector_version, key_store, pubkey_fpr, scopes, created, approved, last_seen, last_ip, online, expires, key_rotated, revoked, revoked_reason, machine_id, rev}]` |
-| `PATCH /api/v2/devices/{id}` | `{name, base_rev}`; step-up |
-| `POST /api/v2/devices/{id}/revoke` | step-up |
+| `PATCH /api/v2/devices/{id}` | `{name, base_rev}`; step-up; `409 rev_mismatch` with `current` |
+| `POST /api/v2/devices/{id}/revoke` | step-up; `{device_id, revoked:true, already}`; the machine becomes `revoked` |
 
 Browser sessions stay on `/api/v1/sessions`. Pairing details: [DEVICE-PAIRING.md](DEVICE-PAIRING.md).
 
@@ -191,7 +256,14 @@ outside `^[A-Za-z0-9_.:-]{1,80}$`), when the machine is offline, or when `layout
 | `503 {error:{code:'machine_offline'}}` | no live route; never queued |
 | `409 {error:{code:'expired'}}` | `issued_at` more than 15 s from Hub time |
 
-A repeated `op_id` returns the stored result (`op_log`, 24 h). `WorkspaceEdit`:
+A repeated `op_id` returns the stored result (`op_log`, 24 h). As implemented (S5 review): the op
+log is asked before `issued_at` is checked, so a retry of a lost reply with the identical body
+gets the stored answer however late it comes; only an unknown `op_id` gets `409 expired`. An op
+still running answers `409 busy`; one left `running` by an earlier Hub process (or for over
+2 minutes) answers `202 {status:'unknown', op_id}`; the same `op_id` with another body `422`.
+The same applies to `POST .../terminals` and `POST .../lease`. On a phone
+(`x-rea-client-class: phone`) an edit with `terminals:'end'` needs a step-up (`403
+reauth_required`). `WorkspaceEdit`:
 [SYNC-PROTOCOL.md](SYNC-PROTOCOL.md#workspaceedit). Conflict rules:
 [SYNC-CONFLICT-RESOLUTION.md](SYNC-CONFLICT-RESOLUTION.md).
 
@@ -265,7 +337,7 @@ Routed to the owning endpoint. The Hub core and `hub-ssh` machines keep the M07 
 | `GET /api/v2/events` | `rea-sync.v1` | browsers (cookie, exact Origin) |
 | `GET /api/v2/attach/{core_id}/{address}` | `rea-terminal.v2` | browsers (cookie, exact Origin) |
 | `GET /api/v1/attach/{*address}` | `rea-terminal.v1` | M07 clients; resolved to the canonical `(core_id, address)` and the same `LeaseBook` |
-| `GET /api/v2/connector` | `rea-connector.v1` | connectors only; any `Origin` or `Cookie` header gives 403 |
+| `GET /api/v2/connector` | `rea-connector.v1` | connectors only; any `Origin` or `Cookie` header gives 403. S4 ships the gating (404 while connectors are off, 403 for a cookie or Origin) and answers `501 not_implemented` until S7 adds the socket |
 
 ## Database v2
 
@@ -279,6 +351,27 @@ The migration lives in `gateway/src/db.rs`, which takes over `migrate()` from `a
 - A newer schema is refused, as today.
 - Rollback means restoring the backup and starting the `-prev` image (0.7.0), because 0.7.0
   refuses `user_version` 2.
+
+As implemented (S4):
+
+- A newer schema is refused before anything is written: no journal-mode switch, no backup, no
+  `hub.key`.
+- The backup is made self-contained (rollback journal, so the copy is one file), re-opened
+  read-only and checked (`integrity_check`, `user_version` 1, the same owner rows) before the
+  migration starts. Its SHA-256 goes beside it as `<name>.sha256` (`<hex>  <name>`, 0600), into
+  the start log, and into the `db_migrated` audit row (actor `system`). `backups/` is 0700. An
+  unverified copy is deleted and the migration aborts with the database unchanged.
+- The same transaction creates the `hub` row (`hub_id`, the name, the public key of `hub.key`).
+  A new database is created at version 2 directly (no backup: nothing to keep).
+- On every start the `hub` row's public key must match `hub.key`. A missing `hub.key` beside a
+  version 2 database stops the Hub (it never re-keys itself: paired devices pin the key); so does
+  a different key.
+- Times in the new tables are Unix ms. `sessions` and `audit` keep their 0.7.0 seconds;
+  `sessions.reauth_until` is Unix ms.
+- Tested: a v1 database written by the real 0.7.0 binary migrates with owner, sessions and audit
+  intact; 0.7.0 refuses the migrated file; 0.7.0 runs on the restored backup (old session and
+  password work); the new Hub migrates the restored copy again; a version 3 database is refused
+  untouched (`gateway/tests/m08-migrate.mjs`, `db.rs` unit tests).
 
 ```sql
 CREATE TABLE hub (
@@ -391,7 +484,10 @@ The `owner` table (`CHECK id = 1`) is unchanged. Multi-user stays disabled.
 
 New: `pairing_window_opened`, `pairing_requested`, `pairing_approved`, `pairing_denied`,
 `pairing_replay`; `device_connected` (at most 1 per device per hour), `device_rotated`,
-`device_revoked`; `connectors_enabled`; `machine_added`, `machine_imported`, `machine_merged`,
+`device_revoked`; `connectors_enabled`; also written by S4: `pairing_bad_code` (window id and
+failure count), `pairing_window_closed`, `device_renamed`, `hub_renamed`, `reauth`,
+`reauth_failed`, `db_migrated`. Rows carry `actor` (`owner`, `device:<dv_>`, `system`) and the
+client address in `ip`; `machine_added`, `machine_imported`, `machine_merged`,
 `machine_rebound`, `machine_forgotten`, `machine_reviewed`; `lease_taken`, `lease_released`
 (ids only); `workspace_op` (op kind and ids only); `terminal_started`, `terminal_ended`;
 `answer_sent`; `prefs_changed` (keys only); `input_refused` (counts).
@@ -406,7 +502,25 @@ lease mirrors, link state and RTT, the event ring, the inbox, presence.
 
 ### Data folder additions
 
-`hub.key` (0600; sensitive, included in backups) and `backups/`.
+`hub.key` (0600; sensitive, included in backups) and `backups/` (0700; each migration backup
+0600 with its `.sha256`). `herdr-rea-gateway backup <file>` writes the database copy and, beside
+it, `<file>.hub.key` (a copy of `hub.key`, 0600, never over an existing file; S4 review fix). A
+schema-2 database opens only next to the key it was made with: a restore must put both back
+(`<file>` as `gateway.db`, `<file>.hub.key` as `hub.key`, mode 0600, owned by the Hub's user),
+replacing any newer `hub.key` a fresh start created. A 0.7.0 data folder has no key yet: the
+command then copies the database only. `deployment/self-host/backup.sh` and `restore.sh` (S18)
+still copy `gateway.db` only and must adopt the key copy.
+
+### Notices for later slices
+
+`State.notices` (a `tokio::sync::broadcast` of `devices::Notice`) carries `Pairing` (a window or
+request changed), `Device(id)`, `Revoked(id)`, `Machine(id)` (a machine created or re-linked by an
+approval, or set `revoked` with its device; added by the S4 review) and `Hub` (name or toggle). The
+sync bus (S5) turns them into `pairing`/`devices`/`machines` events; the connector link (S7)
+closes a revoked device's link with 4403. Its pairing snapshot should come from
+`Pairing::pending()`, so it shows requests that outlive their window too. `Devices::verify` (current key, or the previous one until `prev_valid_until`; revoked →
+4403, expired → 4401 `credential_expired`), `Devices::rotate` (both signatures, idempotent on a
+lost ack) and `Devices::rotate_done` are the storage side of the handshake and of rotation.
 
 ## Core watcher, bus and leases
 
@@ -421,7 +535,7 @@ lease mirrors, link state and RTT, the event ring, the inbox, presence.
 
 | Limit | Value |
 |---|---|
-| Request body | 256 KiB; workspace ops route 1.25 MiB |
+| Request body | 256 KiB; workspace ops route 1.25 MiB (S5: every API router sets 256 KiB through `DefaultBodyLimit`, the device routes 4 KiB; after the S5 review the S5 POST routes (ops, terminal start, lease) check the session, Origin and CSRF token first and only then read the body with their own limit, answering `413 too_large`; the global layer cuts anything over 1.25 MiB + 64 KiB) |
 | Connector link | see [SYNC-PROTOCOL.md](SYNC-PROTOCOL.md#limits) |
 | Sync socket outbound | 1 MiB per client, then resync |
 | Event ring | 4096 events or 8 MiB |

@@ -1,6 +1,9 @@
 # Sync protocols: `rea-connector.v1`, `rea-sync.v1`, `rea-terminal.v2` (M08)
 
-**Status: design (M08, not yet implemented).** The single definition will be the
+**Status: `rea-sync.v1` and `rea-terminal.v2` implemented for Hub-owned cores (M08 slice S5,
+2026-11-26: `gateway/src/sync_ws.rs`, `attach_v2.rs`, `bus.rs`, `leases.rs`, `corewatch.rs`; see the
+"As implemented" notes below); `rea-terminal.v1` moved onto the same lease book; the connector
+side of `rea-connector.v1` is S6, its Hub side S7.** The single definition is the
 `protocol/rea-protocol` crate (S3): serde types with `deny_unknown_fields` on inbound messages,
 plus JSON fixtures. This document is the reference the crate must match. REST routes:
 [HUB-ARCHITECTURE.md](HUB-ARCHITECTURE.md#client-api-apiv2). Pairing and the handshake's
@@ -40,7 +43,7 @@ document.
 
  B. Web edit reaches the desktop
  browser ── POST /api/v2/machines/{id}/workspace/ops {op_id, issued_at, base_version, edits} ──► Hub
- Hub: op_log dedupe, issued_at check ── {t:'req', op:'workspace.edit'} ──► connector
+ Hub: op_log dedupe (first: a repeat gets the stored answer, however late), issued_at check (new op_ids only) ── {t:'req', op:'workspace.edit'} ──► connector
  connector: doc.get → pre-steps (Park) → apply → validate → doc.set{version}   (≤ 3 attempts)
           ── {t:'res', ok:true, result:{version, results}} ──► Hub ──► 200 {applied_version, results}
  core: doc event ──► desktop drain tick (500 ms) re-reads and redraws
@@ -463,6 +466,47 @@ WebSocket `GET /api/v2/events`, subprotocol `rea-sync.v1`, exact Origin and cook
 
 Close codes: 4401, 4403, 4413, 4429, 1001.
 
+### As implemented (S5)
+
+- `subscribe` may be sent again at any time (a fresh snapshot, or a resume). An empty `topics`
+  list means every topic. Events of topics not asked for are not sent, so such a client sees
+  gaps in `seq`; it applies the crate's `cursor_step_filtered` (another epoch resyncs, a seq at or
+  below the last is dropped, any higher seq applies). A client of every topic uses `cursor_step`.
+- `resync` reasons: `epoch` (another Hub process), `gap` (the cursor fell out of the ring, or names
+  a seq this Hub never sent), `overflow` (a replay over 1 MiB, a socket more than 1 MiB behind the
+  ring head, or a receiver the broadcast had to skip). A snapshot always follows; its `seq` is
+  where live events continue, with no event lost or sent twice in between.
+- `{type:'ping'}` is answered with `{type:'heartbeat', epoch, seq}` (seq: the last sent).
+- Close codes used: 4401 (the 30 s re-check failed: session ended, revoked or idle, or the
+  request's Origin is no longer allowed), 4400 (a message other than `subscribe`/`ping`, or a
+  binary frame), 4413 (a message over 64 KiB), 4429 (over a rate limit, below), 1001 (the Hub is
+  stopping).
+- Rate limits (S5 review): any client message 10 per second with a burst of 20; `subscribe`
+  (which may build a snapshot under the database lock) 5 in a row, then one every 2 s; at most 8
+  open sync sockets per Hub session and 64 in all (a socket over the cap is accepted and closed at
+  once with 4429, since a refused handshake carries no code). The server's own `overflow`
+  resyncs do not count.
+- The 30 s re-check does not refresh the session's idle clock: a page left open does not keep a
+  session alive past `REA_GW_IDLE_MINUTES` (TM-12). Requests do; on terminal sockets, input typed
+  since the last re-check does.
+- `holder.you` in `leases` and `terminals` values is true on the sockets of the holder's own Hub
+  session (the session tag in the lease), false elsewhere.
+- Event keys: `machines` machine_id (rev = row rev); `devices` device_id; `workspaces` machine_id
+  (rev = document version); `terminals` the terminal ref; `leases` the terminal ref (`delete` when
+  the entry is removed); `inbox` the inbox id (`delete` when the terminal no longer needs the
+  person); `pairing` the key `pairing` with `{window, requests}`; `sync` the key `hub` with
+  `{hub_id, name, version, connectors_enabled}`. Pairing, device and Hub changes come from S4's
+  notices.
+- Terminal events: lifecycle (`created`, `lost`, `restarted`, `finished`, `removed`), `status`
+  (stamped from `terminal.get`), `turn`, `labels` and `keep` publish at once; `title`, `size` and
+  `foreground` at most 4 per second per terminal.
+- Measured on the sandbox Hub core (`gateway/tests/m08-sync.mjs`): terminal created/ended events
+  reach a client in 4-265 ms over three runs (ending waits for the program to exit); a workspace
+  event follows a web edit in 124-160 ms (doc event, 100 ms quiet, `doc.get`). Take race: before
+  the S5 review each round had the holder's take return early (one writer per round, 19-54 ms);
+  since then both clients observe before every round and both takes write, so the Hub's lease
+  book serializes two real writers (50/50 rounds with one holder, about 51-53 ms p50-p95).
+
 ## rea-terminal.v2
 
 WebSocket `GET /api/v2/attach/{core_id}/{address}?cols&rows&mode=auto|observe|take&fit=keep|reflow&resumed=0|1&client_id=cl_...`,
@@ -493,10 +537,50 @@ subprotocol `rea-terminal.v2`. Only canonical `tN` addresses are accepted (or `a
 | text `fit` | `mode` | |
 | text `ping` | — | |
 
-Close codes: 4000 ended, 4401 auth, 4403 forbidden or revoked, 4404 no such terminal, 4429 rate.
+Close codes: 4000 ended, 4401 auth, 4403 forbidden or revoked, 4404 no such terminal, 4413 too
+large (S5 review), 4429 rate.
+
+### As implemented (S5, Hub-owned cores)
+
+- Query: an optional `epoch=<n>` (at most 2^53-1) goes with `resumed=1`: the same client and Hub
+  session resuming with the current epoch keeps the lease with no write. Without it, an attach
+  of the current holder's client observes like anyone else's and may `take` (a new epoch, which
+  demotes its older stream); review PR-05.
+- `auto` grants when the terminal has no entry (Hub-owned cores have no desktop); `take` always
+  writes a new epoch; `observe` never writes. A grant or take is marked pending for its address
+  before it is written; it is announced (and the old holder's stream demoted) only after the new
+  controller's core channel is attached, for that address and epoch alone, and an in-place switch
+  attaches the new core channel before closing the old one. So a take by a client that has a
+  stream never leaves the PTY without a controller (spike obs-1). A take through the REST lease
+  route by a client with no stream (allowed) is announced by the ticker after 2 s; the old holder
+  then demotes and the PTY may reflow to the core's headless size until someone controls. With
+  `fit=keep` a controller attaches at the PTY's current size.
+- Observers also get `{type:'control', mode:'observe', lease, reason}` when the holder changes
+  (`taken`, or `released` when it became free).
+- A `take` through `POST /api/v2/terminals/{core_id}/{address}/lease` promotes one observing
+  stream of that client in place, which then announces the take; a release there demotes it.
+- Binary input, `resize` and `fit:'reflow'` from a stream that is not the current `(client, Hub
+  session, epoch)` are dropped and counted (audited `input_refused`, with the client address, at
+  most once a minute); no error frame is sent (v1 still sends its `watching only` error). This
+  covers the window in which a taken controller keeps its core channel until the take is
+  announced (controller_lease ENFORCEMENT 2).
+- A frame or message over 65 KiB closes the socket with 4413 (as rea-sync.v1).
+- A release (or expiry) with no other controller returns the PTY to the core's headless size
+  (obs-1): only a controller sizes it.
+- `lost` closes with 1011 (`core_lost`) or 1001 (`hub_restart`, the Hub stopping).
+- Hub-SSH machines: `{core_id}` is the remote core's id and `{address}` is `tN` or `<alias>/tN`;
+  their leases have `enforced:false` (desktops may reach them through their own `machine.add`).
 
 ### rea-terminal.v1 compatibility
 
 `/api/v1/attach/{*address}` stays. It resolves through `terminal.get` to the canonical
 `(core_id, address)` and uses the same `LeaseBook`, so v1 and v2 clients can never both control a
-terminal. v1 demotion still closes the socket with 4001.
+terminal. v1 demotion still closes the socket with 4001. A v1 controller's lease ends when its
+socket closes; at a graceful stop the Hub waits up to 3 s for its terminal sockets to finish, and
+a v1 lease left by a crash (its made-up client id ends in `v1v1v1`) is removed on the next Hub
+process's first read of `rea.control`, so the reconnecting M07 client controls again at once.
+
+As implemented (S5): each v1 connection gets a made-up client id, so it can never resume a
+lease; its entry is released as soon as the socket closes (the next viewer controls, as in M07).
+The v1 `hello` gains `terminal.ref` (`<core_id>/<tN>`). The M07 alias bypass (`/attach/t3` and
+`/attach/<name of t3>` both controlling) is closed: the second one watches.

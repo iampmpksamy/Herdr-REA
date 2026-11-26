@@ -17,6 +17,10 @@ base64 = "0.23.1"
 futures-util = "0.3.34"
 hex = "0.4.3"
 rand = "0.10.4"
+# The M08 shared contract: wire types, ids, limits, the signed strings (Ed25519, feature crypto)
+# and the framed `hc connect` client (feature hc). Its serde_json features (preserve_order,
+# float_roundtrip) unify into this build.
+rea-protocol = { path = "../protocol/rea-protocol", features = ["hc", "crypto"] }
 rusqlite = { version = "0.43.0", features = ["bundled", "backup"] }
 serde = { version = "1.0.229", features = ["derive"] }
 serde_json = "1.0.154"
@@ -25,6 +29,10 @@ tokio = { version = "1.54.1", features = ["full"] }
 tower-http = { version = "0.7.1", features = ["fs", "set-header", "limit"] }
 tracing = "0.1.44"
 tracing-subscriber = { version = "0.3.23", features = ["env-filter"] }
+
+[dev-dependencies]
+# Router tests drive the real app with `ServiceExt::oneshot` (already in the build through axum).
+tower = { version = "0.5.3", default-features = false, features = ["util"] }
 
 [profile.release]
 strip = "debuginfo"

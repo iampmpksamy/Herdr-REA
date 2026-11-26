@@ -49,14 +49,21 @@ pub const GENERATION: u64 = 1;
 pub const RESERVED_SESSIONS: [&str; 3] = ["default", "herdr-rea", "herdr-rea-web"];
 
 /// Refuses an unset/empty session always, and a reserved one unless `allow` names it.
+///
+/// A session name starts with an ASCII letter or digit (so `.` and `..` are refused), and
+/// reserved names are compared without regard to ASCII case: on Windows the core's pipe and path
+/// namespace is case-insensitive, so `DEFAULT` or `Herdr-Rea` would reach the reserved session.
+/// Only the exact lowercase spelling of an allowed reserved name passes.
 pub fn check_session(session: &str, allow: &[&str]) -> Result<()> {
     if session.is_empty() {
         bail!("HC_SESSION is unset or empty: refusing to reach a default core");
     }
-    if session.len() > 64 || !session.bytes().all(|c| c.is_ascii_alphanumeric() || matches!(c, b'-' | b'_' | b'.')) {
+    if session.len() > 64 || !session.as_bytes()[0].is_ascii_alphanumeric() || !session.bytes().all(|c| c.is_ascii_alphanumeric() || matches!(c, b'-' | b'_' | b'.')) {
         bail!("{session:?} is not a session name");
     }
-    if RESERVED_SESSIONS.contains(&session) && !allow.contains(&session) {
+    if let Some(reserved) = RESERVED_SESSIONS.iter().find(|r| session.eq_ignore_ascii_case(r))
+        && !(session == *reserved && allow.contains(reserved))
+    {
         bail!("refusing the reserved core session {session:?} (the caller did not allow it)");
     }
     Ok(())
@@ -116,6 +123,35 @@ struct Routes {
     early: HashMap<u32, Vec<Stream>>,
     /// Detached by us: frames still in flight are dropped until the core's CLOSE.
     gone: HashSet<u32>,
+    /// Calls that timed out: a late reply that opened a channel (attach, subscribe) has that
+    /// channel closed at once, so no viewer stays attached on the core (and none sizes the PTY).
+    abandoned: HashSet<u64>,
+}
+
+/// Timed-out call ids remembered for their late replies.
+const ABANDONED_MAX: usize = 4096;
+
+impl Routes {
+    /// Delivers one channel-0 reply to its caller. A late reply to a call that timed out and that
+    /// opened a channel returns that channel: the caller must CLOSE it (it is already marked gone).
+    fn route_reply(&mut self, msg: &Value) -> Option<u32> {
+        let id = msg.get("id").and_then(Value::as_u64)?;
+        if let Some(tx) = self.replies.remove(&id) {
+            let _ = tx.send(match msg.get("error") {
+                Some(e) => Err(e.clone()),
+                None => Ok(msg.get("result").cloned().unwrap_or(Value::Null)),
+            });
+            return None;
+        }
+        if !self.abandoned.remove(&id) {
+            return None;
+        }
+        let ch = msg.pointer("/result/channel").and_then(Value::as_u64).and_then(|c| u32::try_from(c).ok()).filter(|c| *c != 0)?;
+        self.early.remove(&ch);
+        self.streams.remove(&ch);
+        self.gone.insert(ch);
+        Some(ch)
+    }
 }
 
 /// A JSON-RPC error from the core (`{code, message, data:{kind, hint}}`).
@@ -243,7 +279,7 @@ impl Core {
         });
         let routes = Arc::new(std::sync::Mutex::new(Routes::default()));
         let alive = Arc::new(AtomicBool::new(true));
-        let (r2, a2) = (routes.clone(), alive.clone());
+        let (r2, a2, w2) = (routes.clone(), alive.clone(), writer.clone());
         tokio::spawn(async move {
             let mut h = [0u8; HEADER];
             loop {
@@ -262,12 +298,10 @@ impl Core {
                 let mut r = r2.lock().expect("routes");
                 if channel == 0 {
                     let Ok(msg) = serde_json::from_slice::<Value>(&payload) else { continue };
-                    if let Some(id) = msg.get("id").and_then(Value::as_u64)
-                        && let Some(tx) = r.replies.remove(&id)
-                    {
-                        let _ = tx.send(match msg.get("error") {
-                            Some(e) => Err(e.clone()),
-                            None => Ok(msg.get("result").cloned().unwrap_or(Value::Null)),
+                    if let Some(ch) = r.route_reply(&msg) {
+                        let w = w2.clone();
+                        tokio::spawn(async move {
+                            let _ = w.send(encode(ch, CLOSE, &[])).await;
                         });
                     }
                     continue;
@@ -343,7 +377,12 @@ impl Core {
             Ok(Ok(Err(e))) => Err(CoreError(e).into()),
             Ok(Err(_)) => Err(Unavailable(format!("{method}: lost the core")).into()),
             Err(_) => {
-                self.routes.lock().expect("routes").replies.remove(&id);
+                let mut r = self.routes.lock().expect("routes");
+                r.replies.remove(&id);
+                if r.abandoned.len() >= ABANDONED_MAX {
+                    r.abandoned.clear();
+                }
+                r.abandoned.insert(id);
                 Err(Unavailable(format!("{method}: no reply from the core")).into())
             }
         }
@@ -429,7 +468,7 @@ impl Core {
     /// (see [`error_kind`]). Returns the new version.
     pub async fn doc_set(&self, name: &str, on: Option<&str>, version: u64, value: &Value) -> Result<u64> {
         Self::check_on(on)?;
-        let size = serde_json::to_vec(value).map(|v| v.len()).unwrap_or(usize::MAX);
+        let size = crate::herdr_app::serialized_len(value);
         if size > limits::DOC_MAX_BYTES {
             bail!("document {name} is {size} bytes; the core takes at most {}", limits::DOC_MAX_BYTES);
         }
@@ -659,6 +698,32 @@ mod tests {
         assert!(check_session("a/b", &[]).is_err());
         assert!(check_session("x y", &[]).is_err());
         assert!(CoreHandle::new("hc".into(), "default".into(), ConnectOptions::CONNECTOR).is_err());
+        // PR-29: reserved names in any ASCII case, and dot names, are refused.
+        for s in ["DEFAULT", "Default", "Herdr-Rea", "HERDR-REA-WEB", ".", "..", ".hidden", "-x", "_x"] {
+            assert!(check_session(s, &["herdr-rea", "herdr-rea-web", "default"]).is_err(), "{s}");
+        }
+        assert!(check_session("Herdr-Rea", &["Herdr-Rea"]).is_err(), "only the exact lowercase spelling");
+        assert!(check_session("rea-m08-s6-c1", &[]).is_ok() && check_session("0abc", &[]).is_ok());
+    }
+
+    /// PR-28: a call that timed out leaves no attached viewer behind: the late reply's channel is
+    /// returned for a CLOSE, marked gone, and its early frames are dropped. Other replies are
+    /// delivered as before, and a late reply without a channel closes nothing.
+    #[test]
+    fn a_late_attach_reply_closes_its_channel() {
+        let mut r = Routes::default();
+        r.abandoned.extend([7, 8]);
+        r.early.insert(5, vec![Stream::Data(b"x".to_vec())]);
+        let late = json!({"jsonrpc": "2.0", "id": 7, "result": {"channel": 5, "terminal_address": "t1"}});
+        assert_eq!(r.route_reply(&late), Some(5));
+        assert!(r.gone.contains(&5) && !r.early.contains_key(&5) && !r.abandoned.contains(&7));
+        assert_eq!(r.route_reply(&late), None, "only once");
+        assert_eq!(r.route_reply(&json!({"id": 8, "result": {"version": 3}})), None);
+        let (tx, mut rx) = oneshot::channel();
+        r.replies.insert(9, tx);
+        assert_eq!(r.route_reply(&json!({"id": 9, "result": {"channel": 6}})), None);
+        assert_eq!(rx.try_recv().unwrap().unwrap(), json!({"channel": 6}));
+        assert!(!r.gone.contains(&6));
     }
 
     #[test]

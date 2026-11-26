@@ -91,13 +91,56 @@ pub fn origin_ok(st: &AppState, headers: &HeaderMap) -> bool {
     headers.get(header::ORIGIN).and_then(|o| o.to_str().ok()).is_some_and(|o| st.cfg.origins.iter().any(|a| a == o))
 }
 
+fn auth_scheme(v: &HeaderValue) -> Option<String> {
+    v.to_str().ok().map(|v| v.split_whitespace().next().unwrap_or("").to_ascii_lowercase())
+}
+
+/// A device credential on a client API (M08, TM-10): an `x-rea-device*` header, or an
+/// `Authorization` header with a device scheme (`Rea-Device`, `Signature`, `Ed25519`). Client APIs
+/// take the owner's cookie session only. Refused on every cookie route of `/api/v1` and
+/// `/api/v2`. (`Basic` and, on `/api/v1`, `Bearer` headers that a reverse proxy or forward-auth
+/// layer passes upstream are left alone, as in 0.7.0.)
+pub fn device_credential(headers: &HeaderMap) -> bool {
+    headers.keys().any(|k| k.as_str().starts_with("x-rea-device"))
+        || headers.get_all(header::AUTHORIZATION).iter().any(|v| auth_scheme(v).is_some_and(|s| matches!(s.as_str(), "rea-device" | "signature" | "ed25519")))
+}
+
+/// `/api/v2` only: a `Bearer` scheme (reserved there for future mobile clients) or an
+/// `Authorization` header that is not text. `/api/v1` keeps 0.7.0's behaviour for these (a
+/// forward-auth proxy such as oauth2-proxy may pass a bearer token upstream).
+pub fn bearer_credential(headers: &HeaderMap) -> bool {
+    headers.get_all(header::AUTHORIZATION).iter().any(|v| auth_scheme(v).is_none_or(|s| s == "bearer"))
+}
+
+/// The answer to a refused device (or, on `/api/v2`, bearer) credential.
+pub fn device_credential_refused() -> ApiError {
+    err(StatusCode::UNAUTHORIZED, "device_credential_refused", "Device credentials are not accepted here; sign in as the owner")
+}
+
 pub fn session(st: &AppState, headers: &HeaderMap) -> R<Session> {
+    if device_credential(headers) {
+        return Err(device_credential_refused());
+    }
     let token = cookie(headers, st.cfg.cookie_name()).ok_or_else(|| err(StatusCode::UNAUTHORIZED, "unauthenticated", "Sign in first"))?;
     st.auth.session(token).map_err(internal)?.ok_or_else(|| err(StatusCode::UNAUTHORIZED, "unauthenticated", "Your session ended; sign in again"))
 }
 
+/// [`session`] without refreshing the session's idle clock (M08 S5, TM-12): the 30 s re-check of
+/// open sockets, so an open page by itself never keeps a session alive.
+pub fn session_peek(st: &AppState, headers: &HeaderMap) -> R<Session> {
+    if device_credential(headers) {
+        return Err(device_credential_refused());
+    }
+    let token = cookie(headers, st.cfg.cookie_name()).ok_or_else(|| err(StatusCode::UNAUTHORIZED, "unauthenticated", "Sign in first"))?;
+    st.auth.session_peek(token).map_err(internal)?.ok_or_else(|| err(StatusCode::UNAUTHORIZED, "unauthenticated", "Your session ended; sign in again"))
+}
+
 /// For changes: a session, an allowed Origin, and that session's CSRF token.
-fn change_guard(st: &AppState, headers: &HeaderMap) -> R<Session> {
+pub fn change_guard(st: &AppState, headers: &HeaderMap) -> R<Session> {
+    // M08: a device credential is refused as such (401) before the Origin check.
+    if device_credential(headers) {
+        return Err(device_credential_refused());
+    }
     if !origin_ok(st, headers) {
         return Err(err(StatusCode::FORBIDDEN, "bad_origin", "Request from an origin this gateway does not serve"));
     }
@@ -141,7 +184,8 @@ async fn setup(State(st): State<AppState>, ConnectInfo(peer): ConnectInfo<Socket
     if !origin_ok(&st, &headers) {
         return Err(err(StatusCode::FORBIDDEN, "bad_origin", "Request from an origin this gateway does not serve"));
     }
-    if st.auth.rate_limited(peer.ip()) {
+    // M08: the real client behind a trusted proxy (REA_GW_TRUSTED_PROXIES), else the peer.
+    if st.auth.rate_limited(crate::proxy::of(&st.cfg, peer, &headers)) {
         return Err(err(StatusCode::TOO_MANY_REQUESTS, "rate_limited", "Too many attempts; wait ten minutes"));
     }
     if !valid_name(&b.username) {
@@ -169,7 +213,9 @@ async fn login(State(st): State<AppState>, ConnectInfo(peer): ConnectInfo<Socket
     if !origin_ok(&st, &headers) {
         return Err(err(StatusCode::FORBIDDEN, "bad_origin", "Request from an origin this gateway does not serve"));
     }
-    let ip = peer.ip();
+    // M08: the real client behind a trusted proxy, so one address's failures never lock out
+    // everyone behind the same tunnel (TM-28).
+    let ip = crate::proxy::of(&st.cfg, peer, &headers);
     if st.auth.rate_limited(ip) {
         return Err(err(StatusCode::TOO_MANY_REQUESTS, "rate_limited", "Too many failed sign-ins; wait ten minutes"));
     }
@@ -206,13 +252,22 @@ struct PasswordBody {
     new: String,
 }
 
-async fn password(State(st): State<AppState>, headers: HeaderMap, Json(b): Json<PasswordBody>) -> R<Json<Value>> {
+async fn password(State(st): State<AppState>, ConnectInfo(peer): ConnectInfo<SocketAddr>, headers: HeaderMap, Json(b): Json<PasswordBody>) -> R<Json<Value>> {
     let s = change_guard(&st, &headers)?;
+    // M08 (review finding): a wrong current password counts like a failed sign-in for this
+    // address, so a stolen or unattended session cannot guess the password without limit.
+    let ip = crate::proxy::of(&st.cfg, peer, &headers);
+    if st.auth.rate_limited(ip) {
+        return Err(err(StatusCode::TOO_MANY_REQUESTS, "rate_limited", "Too many wrong passwords; wait ten minutes"));
+    }
+    if b.current.len() > auth::MAX_PASSWORD {
+        return Err(bad("Too long"));
+    }
     if let Some(p) = auth::password_problem(&b.new) {
         return Err(bad(p));
     }
     let st2 = st.clone();
-    let ok = tokio::task::spawn_blocking(move || st2.auth.change_password(&s.id, &b.current, &b.new)).await.map_err(|e| internal(e.into()))?.map_err(internal)?;
+    let ok = tokio::task::spawn_blocking(move || st2.auth.change_password(&s.id, &b.current, &b.new, ip)).await.map_err(|e| internal(e.into()))?.map_err(internal)?;
     if !ok {
         return Err(err(StatusCode::FORBIDDEN, "bad_credentials", "The current password is wrong"));
     }
@@ -585,6 +640,28 @@ mod tests {
         for bad in ["-oProxyCommand=sh", "a b", "a;b", "$(x)", "a|b", "/path", ""] {
             assert!(!valid_target(bad), "{bad}");
         }
+    }
+
+    #[test]
+    fn device_credentials_are_recognised_and_proxy_basic_auth_is_not() {
+        let mut h = HeaderMap::new();
+        assert!(!device_credential(&h) && !bearer_credential(&h));
+        h.insert(header::AUTHORIZATION, HeaderValue::from_static("Basic dXNlcjpwYXNz"));
+        assert!(!device_credential(&h) && !bearer_credential(&h), "a reverse proxy's basic auth passes through");
+        for v in ["Rea-Device dv_x sig", "Signature keyId=x", "ed25519 x"] {
+            h.insert(header::AUTHORIZATION, HeaderValue::from_static(v));
+            assert!(device_credential(&h), "{v}");
+        }
+        // Bearer: refused on /api/v2 only; /api/v1 keeps 0.7.0's behaviour (forward-auth proxies).
+        for v in ["Bearer abc", "bearer abc"] {
+            h.insert(header::AUTHORIZATION, HeaderValue::from_static(v));
+            assert!(!device_credential(&h) && bearer_credential(&h), "{v}");
+        }
+        h.insert(header::AUTHORIZATION, HeaderValue::from_bytes(b"\xffbinary").unwrap());
+        assert!(!device_credential(&h) && bearer_credential(&h), "not text: refused on /api/v2 only");
+        let mut h = HeaderMap::new();
+        h.insert("x-rea-device-id", HeaderValue::from_static("dv_x"));
+        assert!(device_credential(&h));
     }
 
     #[test]

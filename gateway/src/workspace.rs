@@ -106,7 +106,7 @@ pub async fn list(core: &Core, root: &Root, path: &str) -> Result<Vec<Entry>> {
             Some(Entry { kind, size, name: it.next()?.to_owned() })
         })
         .collect();
-    entries.sort_by(|a, b| (a.kind != "folder", a.name.to_lowercase()).cmp(&(b.kind != "folder", b.name.to_lowercase())));
+    entries.sort_by_key(|a| (a.kind != "folder", a.name.to_lowercase()));
     Ok(entries)
 }
 
@@ -250,7 +250,7 @@ mod tests {
 
     #[test]
     fn status_lists_conflicts_as_unmerged() {
-        let out = "# branch.head main\0u UU N... 100644 100644 100644 100644 aaaa bbbb cccc src/conflict.rs\01 .M N... 100644 100644 100644 dddd eeee notes.md\0? new.txt\0";
+        let out = "# branch.head main\0u UU N... 100644 100644 100644 100644 aaaa bbbb cccc src/conflict.rs\x001 .M N... 100644 100644 100644 dddd eeee notes.md\0? new.txt\0";
         let v = parse_status(out);
         assert_eq!(v["branch"], "main");
         let files = v["files"].as_array().unwrap();

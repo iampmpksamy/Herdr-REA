@@ -1,6 +1,10 @@
 # Machine registry (M08)
 
-**Status: design (M08, not yet implemented).** Decision: ADR-19 in
+**Status: the rows of the Hub container core and of the Hub core's SSH machines, their states,
+`GET /api/v2/machines[/{id}]` and `PATCH /api/v2/machines/{id}` are implemented (M08 slice S5,
+2026-11-26: `gateway/src/machines.rs`, `corewatch.rs`; see "As implemented" below). Connector
+machines are created by pairing (S4) and kept current by the link (S7); sightings, import, merge,
+forget, rebind and review are S13.** Decision: ADR-19 in
 [ARCHITECTURE-DECISIONS.md](ARCHITECTURE-DECISIONS.md). Routes: [HUB-ARCHITECTURE.md](HUB-ARCHITECTURE.md#machines).
 Tables: [HUB-ARCHITECTURE.md](HUB-ARCHITECTURE.md#database-v2).
 
@@ -110,6 +114,41 @@ explain why.
 
 The Hub container's `/etc/machine-id` comes from the image and is not verified. An image upgrade
 could reset the Hub core's id; the S18 migration drill checks this.
+
+## As implemented (S5)
+
+- At every (re)subscription to its core the Hub creates or updates the `hub-container` row
+  (`route hub-core`, `reviewed=1`, state `online`; `offline` while the core is lost). If the
+  container's core id changes (an image upgrade can reset it), the same row follows the new id
+  and the old one is retired in `machine_cores`. A Hub core id already held by another route's
+  machine gets no row (logged).
+- Every 5 s the Hub reads its core's `machine.list`. Each line with an alias and a core id
+  (`MachineView.id`; a machine that never connected has none yet and is skipped) becomes or
+  updates a `hub-ssh` row (`role ssh-server`, `display_name` = alias, `reviewed=1`: only the owner
+  can add machines to the Hub core) keyed by that core id through `machine_cores`:
+  - the line state maps to `online` (connected), `connecting`, `needs_login`, `unreachable`;
+  - an alias renamed on the Hub core keeps its row (same core id);
+  - an alias answering with another core id is never re-bound: the row becomes
+    `identity_conflict` with `identity_note = 'core_id_changed:<id>'` (audited
+    `machine_identity_conflict`) until a rebind (S13);
+  - a core id of a forgotten row comes back as a new row in `pending_review`;
+  - a core id held by a machine of another route (a paired desktop, the Hub core) is left alone;
+  - a row whose alias the Hub core no longer lists becomes `no_route` ("not on the Hub core").
+  Changes are published as `machines` events; held states (`identity_conflict`,
+  `pending_review`, `revoked`) are not overwritten by line states.
+- Held rows are never bound or routed (S5 review, TM-08): the watcher binds a line's core to its
+  row only when the row has that core id and is not held, so a new core answering on a known
+  alias (or a returning forgotten core) never reaches the sync state, the workspace cache or
+  `rea.control`; the core the alias led to before goes offline and its terminals leave the sync
+  state. The Hub-owned routes (`hub-core`, `hub-ssh`) answer `409 identity_conflict` for a row in
+  `identity_conflict` and `409 pending_review` for one in `pending_review`, `revoked` or not
+  reviewed.
+- An alias that leaves `machine.list` takes its terminals and inbox items out of the sync state
+  (they come back, read again with `terminal.list`, when the line is online again).
+- `PATCH /api/v2/machines/{id} {display_name?, role?, base_rev}` (owner, CSRF, no step-up): CAS on
+  `rev` (`409 rev_mismatch` with `current`); a name is 1-64 printable characters; only the Hub's own
+  core is the `hub-container`, and it stays one (`422`). Audited `machine_updated`.
+- `lease_enforced`: `hub-core` true, `hub-ssh` false, `connector` from desktop 0.8.0.
 
 ## Sightings and import
 

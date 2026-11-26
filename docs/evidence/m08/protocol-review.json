@@ -3,8 +3,8 @@
  "reviewed": "2026-11-26",
  "reviewers": 3,
  "total": 38,
- "fixed": 12,
- "open": 26,
+ "fixed": 31,
+ "open": 6,
  "findings": [
   {
    "severity": "medium",
@@ -40,7 +40,7 @@
    "issue": "The contract says herdr-app validation allows 'depth 64 or less' next to '20,000 nodes'. The crate applies 64 to JSON container nesting (herdr_app.rs:97), which allows only about 29 layout-node levels. fixtures/malicious/herdr-app-node-depth-30.json (1.5 KB; node depth 30, JSON depth 65) is classed as malicious, so a desktop layout with 30-64 nested splits becomes read-only on the web, although the contract number reads as node depth. The crate's reason (the 127-level serde_json limit inside the envelopes) is sound, but it changes the contract's meaning.",
    "fix": "Either check node depth <= 64 and lift the parse limit where documents are parsed inside envelopes (serde_stacker or disable_recursion_limit), or have the contract changed to 'JSON nesting <= 64 (about 29 node levels)' and rename the constant so it says which depth it means.",
    "id": "PR-04",
-   "status": "open (low; re-check against fixes 10-12 before working on it)"
+   "status": "not a bug: binding amendment (contract-amendments.md: 'herdr-app depth limit 64 applies to JSON container nesting (~29 split levels)'). serde_json's 128-level recursion limit inside the doc/doc.part envelopes leaves no room for 64 node levels, and 29 nested splits already exceed any usable layout (each split halves a pane); the malicious fixture stays malicious. Checked by S6, 2026-11-26."
   },
   {
    "severity": "low",
@@ -49,7 +49,7 @@
    "issue": "auto_decide returns Keep{epoch} for any mode=auto attach by the current holder, with no resumed=1 and no matching epoch. In the contract, the auto rule grants only when there is no entry, and keeping the lease without a write needs 'the same client_id re-attaches with resumed=1 and the current epoch' (the `resume()` function at line 239 does exactly that). Related: take() at lines 262-266 is a no-op for the current holder and keeps the old epoch, while the contract says take writes {holder, epoch:new}.",
    "fix": "Make auto_decide fall through to Observe (holder = own label) unless the caller has already passed `resume(doc, addr, client, session, epoch)`, or pass `resumed`/`epoch` into AutoInput. Have take() write a fresh grant_epoch even when the holder takes again, or record this as a deliberate deviation.",
    "id": "PR-05",
-   "status": "open (low; re-check against fixes 10-12 before working on it)"
+   "status": "fixed (S5): auto_decide keeps an entry of the same client and Hub session with no write only when AutoInput.resume_epoch equals its epoch (resumed=1 with the current epoch; rea-terminal.v2 gained an optional `epoch` query parameter); otherwise that client observes like anyone else. take() always writes a new epoch (also for the current holder, whose older stream is then stale); callers whose stream holds the current epoch skip the call. Tests: lease.rs auto_rule, take_demotes_the_previous_holder_and_a_repeat_writes_a_new_epoch; gateway leases.rs resume_with_the_current_epoch_keeps_the_lease_without_a_write."
   },
   {
    "severity": "low",
@@ -58,7 +58,7 @@
    "issue": "release() (and expire() at line 303 through is_current) matches the holder on client_id and epoch only. The contract defines the holder as 'client_id plus Hub session', and Holder::same_client already encodes that. A release from another Hub session that knows the client_id and the epoch (epochs are sent to every client in lease views) passes.",
    "fix": "Add a `session` parameter to release() and require e.holder.same_client(client, session) && e.epoch == epoch.",
    "id": "PR-06",
-   "status": "open (low; re-check against fixes 10-12 before working on it)"
+   "status": "fixed (S5): new lease::release_by(doc, address, client, session, epoch) matches the holder on client, Hub session and epoch; the Hub uses it (gateway/src/leases.rs). release() is kept unchanged for existing callers (tests/hc_core.rs) and documented as session-blind. Tests: lease.rs release_by_needs_the_same_session_and_every_write_can_prune; gateway leases.rs release_needs_the_holder_and_expiry_waits_30_s_after_the_last_control_stream."
   },
   {
    "severity": "low",
@@ -67,7 +67,7 @@
    "issue": "The contract says 'entries for terminals that are not live are pruned on the next write'. Only take() prunes (line 268). release, expire, desktop_take and clear_all write rea.control without pruning, so dead entries survive those writes, and a desktop core that only ever sees desktop takes and expiries never prunes.",
    "fix": "Give release/expire/desktop_take an `is_live` callback, as take() has, and apply `retain(|a, _| is_live(a))` to every document they return.",
    "id": "PR-07",
-   "status": "open (low; re-check against fixes 10-12 before working on it)"
+   "status": "fixed (S5): ControlDoc::pruned(is_live) drops entries of terminals that are not live; arbiters apply it to every document they write, whatever the transition (the Hub's LeaseBook::cas does, once the core's terminals were read). Test: lease.rs release_by_needs_the_same_session_and_every_write_can_prune."
   },
   {
    "severity": "low",
@@ -76,7 +76,7 @@
    "issue": "HolderView has no deny_unknown_fields, although it sits inside the inbound connector message stream.mode (StreamModeMsg) and the stream.open result. The contract requires deny_unknown_fields on inbound types, so {holder:{label, kind, you, extra}} is accepted silently.",
    "fix": "Add #[serde(deny_unknown_fields)] to HolderView and a malicious fixture connector-c2h-stream-mode-extra.json.",
    "id": "PR-08",
-   "status": "open (low; re-check against fixes 10-12 before working on it)"
+   "status": "fixed: HolderView has #[serde(deny_unknown_fields)] (S3 fix pass) and the label is sanitized on receipt in ConnectorMsg::normalize_inbound and OpResult::parse (S6). S5 added HolderView::sanitized() and the test lease.rs holder_views_refuse_unknown_fields_and_are_sanitized_on_receipt."
   },
   {
    "severity": "low",
@@ -103,7 +103,7 @@
    "issue": "The crate's error codes differ from the contract's. `base_version` is parsed here and at wire_sync.rs:497 but never used. The /workspace/ops 409 code 'conflict' in client_sync_api has no producer: EditErrorCode (edits.rs:257) has no Conflict, and exhaustion maps to 'conflict_exhausted', which the REST list does not have. ErrorCode also adds 'read_only' (line 1071), which is missing from the contract's connector error list.",
    "fix": "Write down and test the mapping: give base_version a meaning, such as a 409 'conflict' when it is stale and the intent cannot be re-applied, or drop it. Map conflict_exhausted to the REST code. Get 'read_only' added to the contract's connector error list.",
    "id": "PR-11",
-   "status": "open (low; re-check against fixes 10-12 before working on it)"
+   "status": "fixed (S6): WorkspaceEditParams documents base_version as advisory (the endpoint re-applies the intent to the freshest doc.get value; a stale base is not an error by itself, an intent that no longer applies fails as name_changed/target_missing/id_exists_different, three conflicting writes give conflict_exhausted, which the Hub answers as REST 409 'conflict'; read_only is the amendment's REST 423). The connector audits a stale base as workspace_base_stale (connector/src/ops.rs). The REST mapping itself is the Hub's (S7/S8)."
   },
   {
    "severity": "low",
@@ -112,7 +112,7 @@
    "issue": "The contract's fixed reason strings have no typed values: `Reason { reason: String }` is free text. Uncovered are close reasons 4401 bad_signature|unknown_device|credential_expired, 4409 superseded|identity_conflict, hold 'core_identity_changed', the status error 'server_identity_changed', and close 4426 'protocol upgrade required'. Hub and connector can disagree on spelling.",
    "fix": "Add enums or consts for close and hold reasons (for example `close::reason::SUPERSEDED`) and use them in Reason, or make Reason an enum per message.",
    "id": "PR-12",
-   "status": "open (low; re-check against fixes 10-12 before working on it)"
+   "status": "fixed (S6): wire_connector::reason holds the fixed close/hold/bye/status reason strings (bad_signature, unknown_device, credential_expired, server_identity_changed, revoked, superseded, identity_conflict, 'protocol upgrade required', core_identity_changed, bye reasons); the connector writes and compares only these. Reason stays free text on the wire."
   },
   {
    "severity": "low",
@@ -121,7 +121,7 @@
    "issue": "inbox_item offers approve/deny only for Permission|Question, even when verified_adapter is true. The contract gates these actions only on a verified adapter matched on app, version range and 7501 kind. A verified adapter for kind 'auth' (also a blocked state) is never offered.",
    "fix": "Pass the adapter's matched kinds in, or drop the kind filter and rely on verified_adapter plus status.state == 'blocked'.",
    "id": "PR-13",
-   "status": "open (low; re-check against fixes 10-12 before working on it)"
+   "status": "fixed (S5): inbox_item offers approve/deny for every blocked kind (permission, question, auth) when the caller's verified adapter matched; done and error never get them. Test: wire_sync.rs inbox_derivation."
   },
   {
    "severity": "low",
@@ -130,13 +130,13 @@
    "issue": "limits.rs says it holds 'every limit of the M08 contract' but leaves several out: core-link reconnect backoff (0.5-30 s), browser sync backoff (0.5-30 s), agents.detect 5 s timeout and 60 s cache, workspace_cache writes at most once per 10 s, 30-day tombstones, audit rotation (5 MiB, 3 files), device_connected at most once per hour, and the machine.list poll every 5 s. Separately, wire_sync.rs:478 PREFS_DEVICE_LOCAL ('never synced') omits clipboard_write, which the contract lists, along with view.json, window.json, layouts and keys.json.",
    "fix": "Add the missing constants, or narrow the module doc to 'wire and protocol limits'. Add clipboard_write, and the file-level items as a separate list, to PREFS_DEVICE_LOCAL.",
    "id": "PR-14",
-   "status": "open (low; re-check against fixes 10-12 before working on it)"
+   "status": "fixed (S6) for limits.rs: added CORE_BACKOFF_MIN/MAX_MS, SYNC_BACKOFF_MIN/MAX_MS, POLICY_POLL_MS, KILL_SWITCH_MS, AGENTS_DETECT_TIMEOUT_MS/CACHE_MS, AUDIT_ROTATE_BYTES/AUDIT_FILES, LOG_ROTATE_BYTES, INPUT_REFUSED_AUDIT_MS, WORKSPACE_CACHE_WRITE_MS, TOMBSTONE_MS, DEVICE_CONNECTED_AUDIT_MS, MACHINE_LIST_POLL_MS, with compile-time consistency checks. Fixed (S5) for the Hub-owned wire_sync.rs: clipboard_write added to PREFS_DEVICE_LOCAL, and PREFS_DEVICE_LOCAL_FILES (view.json, window.json, layouts, keys.json) added, with a unit test that none of them is a synced pref (status corrected in the S5 review round)."
   },
   {
    "severity": "high",
    "file": "protocol/rea-protocol/src/wire_connector.rs",
    "line": 1142,
-   "issue": "check_path panics on untrusted input. `&p[1..3]` slices the string by byte index, and the path is checked only for an ASCII first letter. When byte 3 falls inside a multi-byte character, the slice panics. Real names trigger it: \"naïve.txt\", \"abé\", \"ab€\", \"a中文\". check_path is reached from Op::parse (and so from Request::parse_op) for files.* path/to, git.* path/paths and terminal.start cwd. That happens before the policy check (allowed_by) and before op_id dedupe. So any Hub client, or the Hub itself if it pre-validates with the same function, can crash the connector request task (or the process, if built with panic=abort) just by listing or naming such a file. It is also a functional bug: such files can never be listed. Evidence: I built a scratch probe crate at /home/pmpksamy/.tmp/codex/claude-1000/-DATA-Storage-Developer-FastSSD-Herdr-REA/5a6077cf-93a6-4ca3-a3e6-55c20cf9c39e/scratchpad/m08-review-sec-probe against this crate and ran it with heavy.sh 900 cargo run --offline -j 2 (rc=0). It hit `panicked at src/wire_connector.rs:1142:76: end byte index 3 is not a char boundary; it is inside 'ï' (bytes 2..4) of naïve.txt`, and the same for a中文, ab€ (terminal.start cwd), abé (git.diff path) and naïve (files.rename to). \"café\" did not panic. The crate's own suite still passes (heavy.sh 1200 cargo test --offline -j 2 --all-features: 60+3+18+11+7 passed, 0 failed, 1 ignored), so no test covers non-ASCII paths.",
+   "issue": "check_path panics on untrusted input. `&p[1..3]` slices the string by byte index, and the path is checked only for an ASCII first letter. When byte 3 falls inside a multi-byte character, the slice panics. Real names trigger it: \"naïve.txt\", \"abé\", \"ab€\", \"a中文\". check_path is reached from Op::parse (and so from Request::parse_op) for files.* path/to, git.* path/paths and terminal.start cwd. That happens before the policy check (allowed_by) and before op_id dedupe. So any Hub client, or the Hub itself if it pre-validates with the same function, can crash the connector request task (or the process, if built with panic=abort) just by listing or naming such a file. It is also a functional bug: such files can never be listed. Evidence: I built a scratch probe crate at <scratch>/m08-review-sec-probe against this crate and ran it with heavy.sh 900 cargo run --offline -j 2 (rc=0). It hit `panicked at src/wire_connector.rs:1142:76: end byte index 3 is not a char boundary; it is inside 'ï' (bytes 2..4) of naïve.txt`, and the same for a中文, ab€ (terminal.start cwd), abé (git.diff path) and naïve (files.rename to). \"café\" did not panic. The crate's own suite still passes (heavy.sh 1200 cargo test --offline -j 2 --all-features: 60+3+18+11+7 passed, 0 failed, 1 ignored), so no test covers non-ASCII paths.",
    "fix": "Compare bytes, not str slices: `let b = p.as_bytes(); let drive = b.len() >= 3 && b[0].is_ascii_alphabetic() && b[1] == b':' && b[2] == b'\\\\';`. `&p[2..]` is then safe because bytes 1 and 2 are ASCII. Add table tests with multi-byte names at byte offsets 1 and 2, and a proptest or fuzz case asserting that Op::parse never panics on arbitrary strings.",
    "id": "PR-15",
    "status": "fixed (S3 fix pass, 2026-11-26)"
@@ -193,7 +193,7 @@
    "issue": "Terminal escape sequences reach argv and commit messages. task only refuses a leading '-' and NUL, and git.commit message (line 1478) only refuses NUL. ESC/OSC/CSI pass. Probe: the task \"hi\\u001b]52;c;...\\u0007\\u001b[2J\" (OSC 52 clipboard write plus a screen clear) and a commit message with an OSC 8 hyperlink were both ACCEPTED. Agents commonly echo the prompt, and git log prints messages, into a terminal that interprets them. That enables clipboard writes, spoofed hyperlinks and screen rewriting on the desktop.",
    "fix": "Refuse sanitize::is_stripped characters other than '\\n' and '\\t' in task and message (and '\\r' too, or normalize it), the same way branch names are already checked.",
    "id": "PR-21",
-   "status": "open (low; re-check against fixes 10-12 before working on it)"
+   "status": "fixed (S6): wire_connector::has_terminal_controls refuses every sanitize::is_stripped character except newline and tab (ESC, CR, NUL, C1, bidi, invisible) in terminal.start task and git.commit message; test tasks_and_commit_messages_refuse_terminal_controls."
   },
   {
    "severity": "low",
@@ -202,7 +202,7 @@
    "issue": "The display sanitizer keeps invisible, format and line-separator characters. The probe showed all of these survive sanitize::name: U+2028/U+2029 (line and paragraph separators), U+200B (zero-width space), U+2060, U+206F, U+FEFF, Hangul filler U+3164, and tag characters U+E0041/E0042. Inbox msg and title come from untrusted program output (OSC 7501) and are shown next to approve/deny. Tag characters allow hidden text, and U+2028 can fake a second line in renderers that break on it.",
    "fix": "Also strip General_Category Cf (keeping only U+200D ZWJ, if emoji sequences matter), Zl, Zp, U+E0000..=U+E007F, U+FFF9..=U+FFFB and the Hangul fillers. Extend has_controls the same way so the Holder and ClientRef label checks stay consistent.",
    "id": "PR-22",
-   "status": "open (low; re-check against fixes 10-12 before working on it)"
+   "status": "fixed (S6): sanitize::is_invisible (Cf except U+200D ZWJ, Zl, Zp, U+E0000..=U+E007F tags, Hangul fillers) is part of is_stripped, so display/name/msg/has_controls drop them; test strips_invisible_format_separator_tag_and_filler_characters."
   },
   {
    "severity": "low",
@@ -211,7 +211,7 @@
    "issue": "Epochs are unbounded and saturate. ControlDoc::check accepts any u64 epoch, and grant_epoch uses saturating_add. Probe: with doc.epoch = u64::MAX, three successive grants (A, then B, then A again) all got epoch 18446744073709551615. (client, epoch) then no longer identifies one grant, so a stale stream of A from the first grant passes is_current after A's re-grant. Epochs above 2^53-1 (the probe accepted 2^53+1) are also sent to browsers as JSON numbers (wire_sync.rs:192, LeaseInfo.epoch). JavaScript rounds them, so resume, release and agent.answer with the echoed epoch fail as not_holder or stale.",
    "fix": "Refuse or repair doc and entry epochs above 2^53-1 (JS MAX_SAFE_INTEGER). In grant_epoch use checked_add and return an error at the cap instead of saturating.",
    "id": "PR-23",
-   "status": "open (low; re-check against fixes 10-12 before working on it)"
+   "status": "fixed (S5): MAX_EPOCH = 2^53-1; ControlDoc::check refuses larger epochs; parse_repairing drops entries above it and resets a larger document epoch to the newest valid entry epoch (noted as a repair, written back); next_epoch() returns None past the cap or when it would not increase, and take() then fails instead of repeating an epoch; AttachQuery's epoch is capped the same way. Test: lease.rs epochs_stay_below_2_pow_53."
   },
   {
    "severity": "low",
@@ -220,7 +220,7 @@
    "issue": "ExpiryTracker leaks memory. closed_at gets one key per (address, client) when its last control stream closes and is never removed: not when the entry expires, is released or is taken, and not when the stream re-opens. Client ids are per browser tab, so a long-running Hub or connector grows without bound (tabs times terminals). The keys also ignore session and epoch, so a stream of the same client_id from another Hub session keeps a lease alive.",
    "fix": "Remove the closed_at key in stream_opened, and prune closed_at and open keys whose (address, client) has no entry in the doc on each due() call or after expiry and release writes. Consider keying by (address, client, session).",
    "id": "PR-24",
-   "status": "open (low; re-check against fixes 10-12 before working on it)"
+   "status": "fixed (S5): ExpiryTracker keys streams by (address, client, Hub session) (stream_opened_by/stream_closed_by; the session-less methods remain and match any session), a re-opened stream forgets its close time, and prune(doc) drops close times of pairs that hold no entry (the Hub prunes after every expiry pass). Test: lease.rs expiry_is_per_hub_session_and_the_tracker_forgets_what_is_gone."
   },
   {
    "severity": "low",
@@ -229,7 +229,7 @@
    "issue": "DocAssembler never drops incomplete transfers. After 4 abandoned xfers, every later large document is refused with \"too many doc transfers at once\" until the link reconnects (probe: Err(Bad(\"too many doc transfers at once\")) for a valid fifth transfer). The contract has the connector drop pending events on outbound-queue overflow and resend a 'missed' snapshot, so doc.part sequences can legitimately be cut off. The Hub may also close the link with 4400 on that error.",
    "fix": "Evict a transfer when a newer version of the same doc name arrives, on snapshot.begin, or after an age or TTL. Keep at most one in-flight xfer per doc name.",
    "id": "PR-25",
-   "status": "open (low; re-check against fixes 10-12 before working on it)"
+   "status": "fixed (S6): DocAssembler keeps at most one unfinished transfer per document name (a new xfer of the same name replaces an abandoned one) and gains clear() for snapshot.begin and link close; test abandoned_doc_transfers_do_not_block_later_ones."
   },
   {
    "severity": "low",
@@ -238,7 +238,7 @@
    "issue": "HolderView, which is inbound in the c2h stream.mode message, lacks #[serde(deny_unknown_fields)], and its label is not checked or sanitized on receipt. The probe accepted {\"holder\":{\"label\":\"x‮y\",\"evil\":1}}. This contradicts wire_connector.rs:5, \"Every message type refuses unknown fields\".",
    "fix": "Add #[serde(deny_unknown_fields)] to HolderView. Re-sanitize or validate the label on receipt (HOLDER_LABEL_MAX_CHARS, sanitize::has_controls). Add a malicious fixture.",
    "id": "PR-26",
-   "status": "open (low; re-check against fixes 10-12 before working on it)"
+   "status": "fixed: same as PR-08 (deny_unknown_fields on HolderView; the label sanitized on receipt by S6's normalizers; HolderView::sanitized and a test added by S5)."
   },
   {
    "severity": "low",
@@ -247,7 +247,7 @@
    "issue": "A desktop take is silently undone by the auto rule. desktop_take (line 311) only removes the entry and records nothing. If the remote client that started the terminal (rea.by == client_id) re-attaches with mode=auto, auto_decide returns Grant without an explicit take, and the desktop is demoted again. This happens on a reload or network blip after the desktop take, because resume() fails once the entry is gone. auto_decide also compares rea.by to the client_id only, without the session, and rea.by is broadcast to every client through the label allow-list (labels.rs:25). This matches contract OPERATIONS 1.b, but it is an edge case in the lease transitions that defeats \"Take control\".",
    "fix": "Have desktop_take leave a marker (e.g. terminals[tN] = {local_since}, or a per-terminal local-take epoch) that disables auto rule (c) until an explicit take. Or limit (c) to the first attach after terminal.start (rea.op / op_id window). Store the starter's session tag next to rea.by, or compare it as well.",
    "id": "PR-27",
-   "status": "open (low; re-check against fixes 10-12 before working on it)"
+   "status": "fixed (S5): the auto rule's starter clause (rea.by == client_id) holds only for STARTER_AUTO_MS = 60 s after the terminal's created_ms (AutoInput.created_ms, now_ms), so a later reload of the starter without resumed=1 and its epoch observes instead of undoing a desktop take; an explicit take still works. rea.by stays client-only (no schema change; the Hub is single-owner). Test: lease.rs auto_rule."
   },
   {
    "severity": "low",
@@ -256,7 +256,7 @@
    "issue": "An attach or subscribe call that times out leaks a core channel. On timeout the reply slot is dropped. When the core's AttachResult arrives later, its channel is never registered, CLOSEd or marked gone. The viewer stays attached on the core, and it may be non-observe, so it can size the PTY. Its frames pile up in `early` (up to 1024 frames each, up to 16 MiB per frame, for 256 channels).",
    "fix": "Keep timed-out ids in an `abandoned` set. When a late reply carries a channel, put the channel in `gone` and send CLOSE on it right away.",
    "id": "PR-28",
-   "status": "open (low; re-check against fixes 10-12 before working on it)"
+   "status": "fixed (S6): hc::Routes remembers timed-out call ids (abandoned, capped at 4096); a late reply that opened a channel gets that channel marked gone, its early frames dropped and a CLOSE sent; test a_late_attach_reply_closes_its_channel."
   },
   {
    "severity": "low",
@@ -265,7 +265,7 @@
    "issue": "check_session compares the reserved names case-sensitively and allows \".\" and \"..\". On Windows, where the core's pipe and path namespace is case-insensitive, \"Herdr-Rea\" or \"DEFAULT\" probably passes the guard and reaches the production or default session. The guard exists exactly to prevent that. \"..\" may also escape the runtime directory if hc builds a socket path from the session name.",
    "fix": "Compare reserved names with eq_ignore_ascii_case (or normalize to lowercase first), require a leading ASCII alphanumeric, and refuse \".\" and \"..\".",
    "id": "PR-29",
-   "status": "open (low; re-check against fixes 10-12 before working on it)"
+   "status": "fixed (S6): check_session requires a leading ASCII letter or digit ('.', '..', '-x' refused) and compares reserved names ignoring ASCII case; only the exact lowercase spelling of an allowed reserved name passes."
   },
   {
    "severity": "low",
@@ -274,7 +274,7 @@
    "issue": "The signed-string builders (challenge, proof, welcome, pair, pair_poll, rotate, self_revoke, lines 20-47) join raw parts with '\\n' and validate nothing. The probe built proof(..., device_nonce=\"a\\nb\", ...), an ambiguous string. Domain separation holds today because each string has a distinct first line and a fixed u64 ts. But sign() and verify() accept any field content, so callers that skip ids::is_id or auth::is_nonce, or sign welcome with an unchecked device_nonce, can produce field-splitting ambiguity.",
    "fix": "Have the builders return Result and reject any part containing '\\n', or validate each part's format: hb_/dv_/cs_/mc_/pr_ ids, 32-byte b64u nonces and 32-byte b64u pubkeys. Provide typed verify_proof/verify_challenge helpers that also do the format and check_ts checks.",
    "id": "PR-30",
-   "status": "open (low; re-check against fixes 10-12 before working on it)"
+   "status": "fixed (S6): auth::sign_challenge/verify_challenge/sign_proof/verify_proof/sign_welcome/verify_welcome check every part's format (ids by kind, 32-byte nonces, the timestamp window) before signing or verifying, so no field can carry the '\\n' separator; the connector uses only these. The raw builders remain for fixtures and S4's pairing bodies (which validate ids first); the Hub link (S7) should use the typed helpers too."
   },
   {
    "severity": "low",
@@ -283,13 +283,13 @@
    "issue": "The size limit is enforced after allocation. validate() (and hc doc_set at hc.rs:431) measures the document by serializing it fully into a Vec, so memory proportional to an oversized value is allocated before DOC_MAX_BYTES is checked. parse_text (wire_connector.rs:85) likewise relies on the WebSocket layer to cap frames before they reach it.",
    "fix": "Measure with a counting io::Write that returns an error once DOC_MAX_BYTES is exceeded (serde_json::to_writer). Document that consumers must set the WebSocket max message and frame size to CONNECTOR_MAX_TEXT and CONNECTOR_PREAUTH_MAX_TEXT before auth.",
    "id": "PR-31",
-   "status": "open (low; re-check against fixes 10-12 before working on it)"
+   "status": "fixed (S6): herdr_app::serialized_len counts the compact size through a counting writer (no allocation proportional to the value), used by validate() and hc doc_set; parse_text documents that consumers must cap the WebSocket max message/frame size (the connector sets CONNECTOR_MAX_TEXT; the Hub must use CONNECTOR_PREAUTH_MAX_TEXT before auth)."
   },
   {
    "severity": "high",
    "file": "protocol/rea-protocol/src/edits.rs",
    "line": 440,
-   "issue": "`Applied.relabel` is not updated when a later edit in the same batch changes the moved terminals. `tab.move` adds an entry (address, dest_space, tab) for every terminal in the moved tab. If a later `pane.close`, `tab.remove` or `space.remove` in the same batch removes those panes, `apply()` (476-496) still keeps those entries. The field's documented rule is \"relabel them after the write\". So the endpoint will Park the terminals before the write, then put herdr.space/herdr.tab back on them after the write. Each terminal is then unplaced but labelled, and the desktop's reconcile()/adopt() (window.rs:2447-2535) puts it back in a pane or re-creates the removed space. That is the gate-12 resurrection the Park step exists to prevent. Confirmed with a scratch probe (/home/pmpksamy/.tmp/codex/claude-1000/-DATA-Storage-Developer-FastSSD-Herdr-REA/5a6077cf-93a6-4ca3-a3e6-55c20cf9c39e/scratchpad/m08/review-desktop-probe/tests/probe.rs, p1):\n- [tab.move T2->S1, pane.close p2 detach] gives relabel=[(t2,S1,T2),(t3,S1,T2)]. removal_plan parks t2, and t2 is no longer placed.\n- [tab.move T2->S1, space.remove S1] relabels t2 and t3 into the removed space S1.\n- A tab moved twice gets two entries for each address.\nTests run with heavy.sh: crate `cargo test --lib --test desktop_contract --test edits` gave lib 53 passed, desktop_contract 18 passed, edits 11 passed, 0 failed. Probe crate: 19 passed (7 probes plus 12 layout.rs tests).",
+   "issue": "`Applied.relabel` is not updated when a later edit in the same batch changes the moved terminals. `tab.move` adds an entry (address, dest_space, tab) for every terminal in the moved tab. If a later `pane.close`, `tab.remove` or `space.remove` in the same batch removes those panes, `apply()` (476-496) still keeps those entries. The field's documented rule is \"relabel them after the write\". So the endpoint will Park the terminals before the write, then put herdr.space/herdr.tab back on them after the write. Each terminal is then unplaced but labelled, and the desktop's reconcile()/adopt() (window.rs:2447-2535) puts it back in a pane or re-creates the removed space. That is the gate-12 resurrection the Park step exists to prevent. Confirmed with a scratch probe (<scratch>/m08/review-desktop-probe/tests/probe.rs, p1):\n- [tab.move T2->S1, pane.close p2 detach] gives relabel=[(t2,S1,T2),(t3,S1,T2)]. removal_plan parks t2, and t2 is no longer placed.\n- [tab.move T2->S1, space.remove S1] relabels t2 and t3 into the removed space S1.\n- A tab moved twice gets two entries for each address.\nTests run with heavy.sh: crate `cargo test --lib --test desktop_contract --test edits` gave lib 53 passed, desktop_contract 18 passed, edits 11 passed, 0 failed. Probe crate: 19 passed (7 probes plus 12 layout.rs tests).",
    "fix": "At the end of apply(), rebuild `relabel` from the final document. Take each address once and keep it only if it is still placed (herdr_app::locate_terminal). Use the space and tab it ends up in, and drop any address listed in removed_terminals. Add tests for move+close, move+space.remove and move+move.",
    "id": "PR-32",
    "status": "fixed (S3 fix pass, 2026-11-26)"
@@ -348,5 +348,6 @@
    "id": "PR-38",
    "status": "open (low; re-check against fixes 10-12 before working on it)"
   }
- ]
+ ],
+ "not_a_bug": 1
 }

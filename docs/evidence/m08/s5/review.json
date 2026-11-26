@@ -1,0 +1,377 @@
+{
+ "schema": "rea-m08-s5-review.v1",
+ "slice": "S5",
+ "label": "newly executed",
+ "review_round": 1,
+ "counts": {
+  "findings": 22,
+  "fixed": 22,
+  "not_a_bug": 0,
+  "deferred_parts": [
+   "S5R-05"
+  ]
+ },
+ "findings": [
+  {
+   "id": "S5R-01",
+   "severity": "medium",
+   "file": "gateway/src/attach_v2.rs",
+   "line": 373,
+   "finding": "rea-terminal.v2 resize and fit:reflow were not gated on the lease epoch (controller_lease ENFORCEMENT 2)",
+   "outcome": "fixed",
+   "what_changed": "on_client Resize and Fit forward to the core only when `current()` holds (control mode and is_current(address, client, epoch)), the same predicate as binary input; a stale controller's resize/fit is dropped and counted through LeaseBook::refused (input_refused). Observers' resizes are only remembered, not counted.",
+   "tests": [
+    "e2e m08-sync: 'a stale controller (REST take by another client, not announced yet) still holds its core channel, but its input and resize are dropped by the Hub' (PTY stays 100x30 after resize 77x19 and fit:reflow in the window; the typed command never runs)"
+   ]
+  },
+  {
+   "id": "S5R-02",
+   "severity": "medium",
+   "file": "gateway/src/corewatch.rs",
+   "line": 695,
+   "finding": "A Hub-SSH alias answering with a new core_id was bound in Watch to the held machine (TM-08)",
+   "outcome": "fixed",
+   "what_changed": "machines::upsert_hub_ssh returns SshUpsert::Held(id, changed) for the identity-conflict branch and for any row that is not bound to the line's core id or is identity_conflict/pending_review/revoked/not reviewed. corewatch::apply_lines (split out of poll_machines) never calls set_core/set_online/docs_due/refresh_leases for a held line: it forgets the alias, takes the core the alias led to before offline and removes its terminals (and inbox items) from the sync state. So nothing of the new core reaches the snapshot, the workspace cache or rea.control.",
+   "tests": [
+    "unit corewatch::tests::a_held_line_is_never_bound_and_a_gone_alias_takes_its_terminals_along",
+    "unit machines::tests::hub_ssh_rows_are_keyed_by_core_id_never_by_alias (Held)",
+    "unit machines::tests::a_forgotten_core_comes_back_pending_review (Held)"
+   ]
+  },
+  {
+   "id": "S5R-03",
+   "severity": "medium",
+   "file": "gateway/src/ws.rs",
+   "line": 84,
+   "finding": "The 30 s socket re-check refreshed the session's idle clock, so an open page kept a session alive forever (TM-12)",
+   "outcome": "fixed",
+   "what_changed": "Additive Auth::session_peek (auth.rs) and api::session_peek (api.rs) check revoked/expired/idle without writing last_seen. ws::still_valid(st, headers, session_id, active) uses the peek unless input was typed since the last re-check (v1 and v2 terminal sockets); the sync socket always peeks. Only HTTP requests and typed terminal input count as activity.",
+   "tests": [
+    "unit ws::tests::the_re_check_does_not_refresh_the_idle_clock (20 re-checks leave last_seen alone; idle past session_idle is refused; input refreshes)",
+    "unit ws::tests::the_re_check_needs_the_origin_and_the_same_session"
+   ]
+  },
+  {
+   "id": "S5R-04",
+   "severity": "medium",
+   "file": "gateway/src/corewatch.rs",
+   "line": 571,
+   "finding": "Every rea.control doc event spawned an uncoalesced refresh task queued on the core's write mutex (TM-21)",
+   "outcome": "fixed",
+   "what_changed": "LeaseBook::refresh_soon coalesces per core (CoreLeases.refresh_busy / refresh_again): at most one re-read runs per core and events that arrive meanwhile cause exactly one more. corewatch's refresh_leases calls it for doc events, Missed, session start and lines coming online.",
+   "tests": [
+    "unit leases::tests::a_flood_of_doc_events_reads_the_document_at_most_twice (200 events -> 1..2 doc_get; a later event is not lost)"
+   ]
+  },
+  {
+   "id": "S5R-05",
+   "severity": "medium",
+   "file": "gateway/src/sync_ws.rs",
+   "line": 198,
+   "finding": "/api/v2/events had no 4429 rate limit and no socket caps; each subscribe built a snapshot under the DB lock",
+   "outcome": "fixed (one part deferred)",
+   "what_changed": "Per-socket token buckets: any client message 10/s burst 20, subscribe 5 in a row then one per 2 s; over either -> close 4429. Bus.sockets caps sync sockets at 8 per Hub session and 64 in all (the socket is accepted and closed at once with 4429, because a refused handshake carries no close code). DEFERRED: pairing.rs (S4's file) still runs expire_requests (an UPDATE) inside Pairing::pending(), which the snapshot calls; it is now bounded by the subscribe limit. S4 should move it to the pairing ticker or add a read-only pending query.",
+   "tests": [
+    "unit sync_ws::tests::a_socket_over_its_rate_is_refused",
+    "unit bus::tests::sockets_are_capped_per_session_and_in_all",
+    "e2e m08-sync: 'a ninth socket of one session closes with 4429; eight stay open'",
+    "e2e m08-sync: '40 messages at once close the socket with 4429 (rate)'"
+   ]
+  },
+  {
+   "id": "S5R-06",
+   "severity": "medium",
+   "file": "gateway/src/workspace_ops.rs",
+   "line": 226,
+   "finding": "The server-side step-up for ending terminals from phones (x-rea-client-class: phone) was missing",
+   "outcome": "fixed",
+   "what_changed": "workspace_ops: when the header x-rea-client-class is 'phone' (case-insensitive) and any edit has terminals:'end', the session must be stepped up (10 min) or the answer is 403 reauth_required, before op_log or any route resolution. The v2 terminal DELETE route does not exist yet; HUB-ARCHITECTURE.md records that it must apply the same rule.",
+   "tests": [
+    "unit workspace_ops::tests::ending_terminals_from_a_phone_needs_a_step_up (router test)"
+   ]
+  },
+  {
+   "id": "S5R-07",
+   "severity": "medium",
+   "file": "gateway/tests/m08-sync.mjs",
+   "line": 199,
+   "finding": "TM-12 and TM-20 rows were not tested on the new sockets and routes",
+   "outcome": "fixed",
+   "what_changed": "m08-sync.mjs now revokes session B and expects its sync socket and its v2 attach socket to close with 4401 within 31 s; POSTs 1.25 MiB+1 to workspace/ops and 256 KiB+1 to the lease and terminal routes (413 too_large) and to PATCH machines (413); a request without a session is 401 before its body is read; a 65 KiB sync message closes with 4413 and a 70 KiB v2 frame closes with 4413. Router unit test for the bodies too.",
+   "tests": [
+    "e2e m08-sync: 'TM-12: revoking a session closes its rea-sync.v1 and rea-terminal.v2 sockets with 4401 within 30 s'",
+    "e2e m08-sync: 'TM-20: a 65 KiB sync message closes with 4413; a 70 KiB rea-terminal.v2 frame closes with 4413'",
+    "e2e m08-sync: 'TM-20: 1.25 MiB + 1 to workspace/ops ... 413 too_large ...'",
+    "unit workspace_ops::tests::bodies_are_read_after_the_session_check_and_capped"
+   ]
+  },
+  {
+   "id": "S5R-08",
+   "severity": "low",
+   "file": "gateway/src/attach_v2.rs",
+   "line": 259,
+   "finding": "An over-limit rea-terminal.v2 frame broke the loop without a close frame",
+   "outcome": "fixed",
+   "what_changed": "Some(Err(_)) now sends close 4413 ('too large') before breaking; wire_terminal::close::TOO_LARGE = 4413 added to the crate (Hub-owned file). Close/None stay a plain break.",
+   "tests": [
+    "e2e m08-sync: 70 KiB v2 frame -> 4413"
+   ]
+  },
+  {
+   "id": "S5R-09",
+   "severity": "low",
+   "file": "gateway/src/workspace_ops.rs",
+   "line": 310,
+   "finding": "POST /machines/{id}/terminals checked its input more weakly than TerminalStartParams::check (TM-25 parity)",
+   "outcome": "fixed",
+   "what_changed": "start_terminal calls req.params().check() (size, place, kind/agent/task with has_terminal_controls, cwd through check_path, name through is_terminal_name) before op_begin and answers 422 invalid; folder_allowed keeps the root confinement.",
+   "tests": [
+    "unit workspace_ops::tests::terminal_start_input_is_checked_like_the_connector_path (ESC and bidi in task, task on a shell, t5 and nas/t3 names, ':' in cwd, relative cwd)"
+   ]
+  },
+  {
+   "id": "S5R-10",
+   "severity": "low",
+   "file": "gateway/src/endpoint.rs",
+   "line": 125,
+   "finding": "pending_review, revoked and unreviewed hub-ssh rows were routable",
+   "outcome": "fixed",
+   "what_changed": "endpoint::held() refuses, in the hub-core and hub-ssh arms, identity_conflict (409 identity_conflict) and pending_review / revoked / not reviewed (new RouteError::Held, 409 pending_review). Connector rows are untouched (S4 creates paired desktops with reviewed=0; their route is S7's).",
+   "tests": [
+    "unit endpoint::tests::held_machines_are_not_routed (also through resolve_core)"
+   ]
+  },
+  {
+   "id": "S5R-11",
+   "severity": "low",
+   "file": "gateway/src/workspace_ops.rs",
+   "line": 276,
+   "finding": "S5 audit rows recorded no client address",
+   "outcome": "fixed",
+   "what_changed": "workspace_ops, start_terminal, the lease route and both attach handlers take ConnectInfo and compute proxy::of(cfg, peer, headers); workspace_op and terminal_started rows carry it; ClientIdent gained `ip`, so lease_taken, lease_released and input_refused carry the client's address (lease_expired is the Hub's own: empty).",
+   "tests": [
+    "compile + existing router tests (ConnectInfo inserted)"
+   ]
+  },
+  {
+   "id": "S5R-12",
+   "severity": "low",
+   "file": "gateway/src/workspace_ops.rs",
+   "line": 226,
+   "finding": "The ops route buffered up to 1.25 MiB before the session/Origin/CSRF checks",
+   "outcome": "fixed",
+   "what_changed": "workspace_ops, start_terminal and the lease route take the raw Body, run change() first, then workspace_ops::read_body (announced Content-Length over the limit -> 413 at once; otherwise to_bytes with the route limit -> 413 too_large). The global RequestBodyLimitLayer is now 1.25 MiB + 64 KiB so these routes answer an over-limit body with their own JSON 413; anything larger is cut by the layer.",
+   "tests": [
+    "unit workspace_ops::tests::bodies_are_read_after_the_session_check_and_capped (no session: 401 with a 4 MiB streamed body)",
+    "e2e m08-sync TM-20 body check (anon 401)"
+   ]
+  },
+  {
+   "id": "S5R-13",
+   "severity": "low",
+   "file": "docs/evidence/m08/protocol-review.json",
+   "line": 1,
+   "finding": "PR-14's status still said the wire_sync half was open",
+   "outcome": "fixed",
+   "what_changed": "PR-14 status now records that S5 added clipboard_write to PREFS_DEVICE_LOCAL and PREFS_DEVICE_LOCAL_FILES in wire_sync.rs. Counts unchanged (31 fixed, 6 open, 1 not a bug).",
+   "tests": []
+  },
+  {
+   "id": "S5R-14",
+   "severity": "medium",
+   "file": "gateway/src/ws.rs",
+   "line": 183,
+   "finding": "A v1 controller's lease survived a graceful Hub restart; the reconnecting M07 client was stuck as an observer (TM-22)",
+   "outcome": "fixed",
+   "what_changed": "(a) main.rs waits up to 3 s after axum::serve returns until every terminal socket finished (terminals.in_use() == 0), so finish()/release lands before exit. (b) v1 connections get a Hub-made client id ending in 'v1v1v1' (leases::v1_client_id); on its first read of each core's rea.control a Hub process removes v1 entries granted before it started (CoreLeases::cas, orphans_checked), so a crash leaves nothing for the 30 s start grace either. v2 entries keep their 30 s grace.",
+   "tests": [
+    "unit leases::tests::v1_entries_an_earlier_hub_left_are_removed_on_the_first_read",
+    "e2e m08-sync: 'v1 across a graceful Hub restart ... controls again' (no orphan removal logged)",
+    "e2e m08-sync: 'v1 across a Hub crash (SIGKILL) ... controls' (one removal logged)"
+   ]
+  },
+  {
+   "id": "S5R-15",
+   "severity": "medium",
+   "file": "gateway/src/workspace_ops.rs",
+   "line": 247,
+   "finding": "op_id dedupe only worked for 15 s because fresh() ran before op_begin",
+   "outcome": "fixed",
+   "what_changed": "op_begin(st, op_id, actor, machine_id, kind, body, issued_at) asks op_log first: Done -> stored answer however late; running -> 409 busy; another body -> 422; only a new op_id is checked with fresh() before its 'running' row is inserted. A 'running' row from an earlier process (created before this process's first op) or older than 2 minutes answers 202 {status:'unknown', op_id} and is stored as such. Same for terminal start and the lease route.",
+   "tests": [
+    "unit workspace_ops::tests::op_ids_are_deduplicated_with_their_answer (late retry, expired new op, 202 unknown)",
+    "e2e m08-sync: 'op_log: the identical body sent again more than 15 s after issued_at gets the stored answer (one terminal); a new op_id that late is 409 expired'"
+   ]
+  },
+  {
+   "id": "S5R-16",
+   "severity": "low",
+   "file": "gateway/src/attach_v2.rs",
+   "line": 373,
+   "finding": "rea-terminal.v2 resize not checked against the lease epoch (same as S5R-01)",
+   "outcome": "fixed",
+   "what_changed": "Fixed with S5R-01 (same predicate as binary input; refused resizes counted).",
+   "tests": [
+    "see S5R-01"
+   ]
+  },
+  {
+   "id": "S5R-17",
+   "severity": "low",
+   "file": "gateway/src/api_v2.rs",
+   "line": 695,
+   "finding": "'A takeover never leaves the PTY without a controller' was false for the REST take, for other terminals of the same core, and because pending was set after the CAS",
+   "outcome": "fixed",
+   "what_changed": "Pending announcements are per address and epoch (CoreLeases.pending), marked before the CAS write (begin/wrote/abandon). LeaseBook::announce(c, address, Some(epoch)) clears only that address's mark; publish() announces the truth except pending addresses, which keep their announced entry; the ticker drops marks older than 2 s. Streams demote on the announced document (CoreLeases::holds) while input/resize are gated on the truth. The REST take no longer announces: it nudges the core's streams, the taker's observing stream claims the grant, controls, then announces; with no stream of the taker the ticker announces after 2 s and the PTY may reflow (documented). Docs corrected: leases.rs header, SYNC-PROTOCOL.md, SESSION-CONTINUITY.md.",
+   "tests": [
+    "unit leases::tests::a_take_is_announced_after_its_stream_or_2_s_and_only_for_its_address",
+    "unit leases::tests::the_first_viewer_controls_the_next_observes_and_take_moves_control (holds until announced)",
+    "e2e m08-sync: REST take promotes the observing stream in place; stale controller window; 2 s announcement"
+   ]
+  },
+  {
+   "id": "S5R-18",
+   "severity": "low",
+   "file": "gateway/src/leases.rs",
+   "line": 484,
+   "finding": "Attaches failed closed when rea.control could not be read, also for observers and Hub-SSH machines",
+   "outcome": "fixed",
+   "what_changed": "decide(Observe) on a store error attaches as observer with the holder unknown. On a Hub-SSH core (enforced:false) a store error on get or set falls back to the Hub's own copy (CoreLeases::local; logged once), so v1/v2 attaches to a Hub-SSH machine whose core cannot serve doc.* still work. The Hub container core's leases are never decided blind (Auto/Take still fail there).",
+   "tests": [
+    "unit leases::tests::an_observer_attaches_without_the_document_and_hub_ssh_leases_fall_back_to_the_hub"
+   ]
+  },
+  {
+   "id": "S5R-19",
+   "severity": "low",
+   "file": "gateway/src/endpoint.rs",
+   "line": 150,
+   "finding": "endpoint::store_error mapped only hc::Unavailable to Unavailable",
+   "outcome": "fixed",
+   "what_changed": "endpoint.rs uses leases::store_error (now pub(crate)): unavailable, machine_unknown and needs_update core errors map to Unavailable -> 503 machine_offline. start_terminal also answers 503 machine_offline (stored) for those kinds from terminal.run instead of 422 refused.",
+   "tests": [
+    "unit endpoint::tests::held_machines_are_not_routed (store_error kinds)"
+   ]
+  },
+  {
+   "id": "S5R-20",
+   "severity": "low",
+   "file": "gateway/src/corewatch.rs",
+   "line": 710,
+   "finding": "Terminals of a Hub-SSH machine that left machine.list stayed in the sync state",
+   "outcome": "fixed",
+   "what_changed": "corewatch::unroute() takes the core offline, empties its terminals in Watch and publishes the terminal and inbox deletes, when its alias leaves machine.list or its row is held. When a line comes online its terminals are read again (terminal.list filtered by alias) besides its documents and leases; Watch::set_core keeps one alias per core (a renamed alias drops the old mapping).",
+   "tests": [
+    "unit corewatch::tests::a_held_line_is_never_bound_and_a_gone_alias_takes_its_terminals_along"
+   ]
+  },
+  {
+   "id": "S5R-21",
+   "severity": "low",
+   "file": "gateway/src/leases.rs",
+   "line": 385,
+   "finding": "Pruning on every write removed the entry of a terminal the watcher had not seen yet",
+   "outcome": "fixed",
+   "what_changed": "Pruning keeps any entry granted in the last 10 s (PRUNE_GRACE_MS) besides the watcher's live set, both in the take/grant transitions (alive()) and in the final prune of every CAS write.",
+   "tests": [
+    "unit leases::tests::a_new_grant_survives_pruning_until_the_watcher_lists_its_terminal"
+   ]
+  },
+  {
+   "id": "S5R-22",
+   "severity": "low",
+   "file": "gateway/tests/m08-sync.mjs",
+   "line": 331,
+   "finding": "Two e2e checks did not test what they claimed (observer input; the 'take race')",
+   "outcome": "fixed",
+   "what_changed": "The race now has both clients observing before every round (the holder releases), so both takes write; the check also counts rounds in which both sockets were granted (both_wrote). The observer-input check is reworded (the core also drops observe-only input) and a real Hub-gating check was added (stale controller in the REST-take window). SYNC-PROTOCOL.md and SESSION-CONTINUITY.md reworded.",
+   "tests": [
+    "e2e m08-sync: 'two observing Node clients take at once, 50 rounds: both takes write, exactly one holds after every round'",
+    "e2e m08-sync: stale-controller gating check"
+   ]
+  }
+ ],
+ "reruns": {
+  "gateway_clippy": {
+   "exit_code": 0,
+   "warnings": 0,
+   "started": "2026-11-26T15:13:11+05:30"
+  },
+  "gateway_unit_tests": {
+   "passed": 107,
+   "failed": 0,
+   "before_review": 95,
+   "exit_code": 0,
+   "started": "2026-11-26T15:13:11+05:30"
+  },
+  "protocol_crate": {
+   "passed": 138,
+   "failed": 0,
+   "ignored": 1,
+   "exit_code": 0,
+   "started": "2026-11-26T15:13:21+05:30"
+  },
+  "m08_sync_e2e": [
+   {
+    "checks": 47,
+    "pass": 47,
+    "fail": 0,
+    "exit_code": 0,
+    "started": "2026-11-26T15:07:17+05:30",
+    "finished": "2026-11-26T15:08:19+05:30"
+   },
+   {
+    "checks": 47,
+    "pass": 47,
+    "fail": 0,
+    "exit_code": 0,
+    "started": "2026-11-26T15:10:15+05:30",
+    "finished": "2026-11-26T15:11:18+05:30"
+   }
+  ],
+  "m07_e2e": {
+   "checks": 52,
+   "pass": 52,
+   "fail": 0,
+   "exit_code": 0,
+   "started": "2026-11-26T15:11:18+05:30",
+   "finished": "2026-11-26T15:12:24+05:30"
+  },
+  "m08_pairing_e2e": {
+   "checks": 72,
+   "pass": 72,
+   "fail": 0,
+   "exit_code": 0,
+   "started": "2026-11-26T15:12:25+05:30",
+   "finished": "2026-11-26T15:12:53+05:30"
+  },
+  "m08_migrate_e2e": {
+   "checks": 14,
+   "pass": 14,
+   "fail": 0,
+   "exit_code": 0,
+   "started": "2026-11-26T15:12:53+05:30",
+   "finished": "2026-11-26T15:13:01+05:30"
+  },
+  "host_safety": {
+   "snapshot_identical_run1": true,
+   "snapshot_identical_all": true
+  },
+  "evidence_files": [
+   "review-unit-and-clippy.json",
+   "review-protocol-crate.json",
+   "review-m08-sync.json",
+   "review-m07-e2e.json",
+   "review-m08-pairing.json",
+   "review-m08-migrate.json",
+   "review-host-safety.json"
+  ]
+ },
+ "files_outside_s5_paths": [
+  "gateway/src/auth.rs (additive Auth::session_peek)",
+  "gateway/src/api.rs (additive api::session_peek)",
+  "gateway/src/main.rs (global body limit + 64 KiB; 3 s wait for terminal sockets at shutdown)",
+  "gateway/src/api_v2.rs (S5 lease handler only)",
+  "docs/evidence/m08/protocol-review.json (PR-14 status text)"
+ ]
+}

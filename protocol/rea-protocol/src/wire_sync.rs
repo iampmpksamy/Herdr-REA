@@ -37,6 +37,24 @@ pub enum Topic {
     Sync,
 }
 
+impl Topic {
+    pub const ALL: [Topic; 9] = [Topic::Machines, Topic::Devices, Topic::Workspaces, Topic::Terminals, Topic::Leases, Topic::Inbox, Topic::Prefs, Topic::Pairing, Topic::Sync];
+
+    pub fn as_str(self) -> &'static str {
+        match self {
+            Topic::Machines => "machines",
+            Topic::Devices => "devices",
+            Topic::Workspaces => "workspaces",
+            Topic::Terminals => "terminals",
+            Topic::Leases => "leases",
+            Topic::Inbox => "inbox",
+            Topic::Prefs => "prefs",
+            Topic::Pairing => "pairing",
+            Topic::Sync => "sync",
+        }
+    }
+}
+
 #[derive(Clone, Debug, PartialEq, Eq, Hash, Serialize, Deserialize)]
 #[serde(deny_unknown_fields)]
 pub struct Cursor {
@@ -317,7 +335,9 @@ pub fn inbox_item(f: &TerminalFacts, machine_id: &str, core_id: &str, space_id: 
     let s = f.status.as_ref()?;
     let since = f.status_ms.unwrap_or(0);
     let mut actions = vec!["open".to_owned(), "mark_seen".to_owned()];
-    if verified_adapter && matches!(kind, InboxKind::Permission | InboxKind::Question) {
+    // Every blocked kind (permission, question, auth) when a verified adapter matched it; the
+    // adapter match (app, version range, 7501 kind) is the caller's `verified_adapter` (PR-13).
+    if verified_adapter && matches!(kind, InboxKind::Permission | InboxKind::Question | InboxKind::Auth) {
         actions.extend(["approve".to_owned(), "deny".to_owned()]);
     }
     Some(InboxItem {
@@ -457,6 +477,21 @@ pub fn cursor_step(last: &Cursor, epoch: &str, seq: u64) -> CursorStep {
     }
 }
 
+/// The cursor rule for a subscription to only some topics: `seq` is the Hub's global sequence,
+/// so the events of the other topics leave gaps that are not losses (one socket delivers in
+/// order; the Hub itself sends `resync` whenever it drops anything). Another epoch still resyncs
+/// and a seq at or below the last one is still dropped. A client that subscribes to every topic
+/// uses [`cursor_step`].
+pub fn cursor_step_filtered(last: &Cursor, epoch: &str, seq: u64) -> CursorStep {
+    if epoch != last.epoch {
+        CursorStep::Resync
+    } else if seq <= last.seq {
+        CursorStep::Drop
+    } else {
+        CursorStep::Apply
+    }
+}
+
 // ---- preferences ------------------------------------------------------------------------------
 
 /// The only keys accepted from settings.json.
@@ -477,8 +512,10 @@ pub const PREFS_FROM_SETTINGS: [&str; 13] = [
 ];
 /// Hub-only: a JSON array of `<machine_id>:<space_id>`.
 pub const PREF_FAVORITES: &str = "favorites";
-/// Never synced.
-pub const PREFS_DEVICE_LOCAL: [&str; 7] = ["zoom", "core", "font_size", "sounds", "option_as_alt", "terminal_scroll_speed", "telemetry"];
+/// Never synced (settings.json keys).
+pub const PREFS_DEVICE_LOCAL: [&str; 8] = ["zoom", "core", "font_size", "sounds", "option_as_alt", "terminal_scroll_speed", "telemetry", "clipboard_write"];
+/// Never synced (whole files of the app home).
+pub const PREFS_DEVICE_LOCAL_FILES: [&str; 4] = ["view.json", "window.json", "layouts", "keys.json"];
 
 pub fn is_synced_pref(key: &str) -> bool {
     PREFS_FROM_SETTINGS.contains(&key) || key == PREF_FAVORITES
@@ -647,6 +684,14 @@ mod tests {
         assert_eq!(cursor_step(&c, "e", 3), CursorStep::Drop);
         assert_eq!(cursor_step(&c, "e", 12), CursorStep::Resync);
         assert_eq!(cursor_step(&c, "f", 11), CursorStep::Resync);
+        // A topic-filtered stream: gaps are other topics' events, not losses.
+        assert_eq!(cursor_step_filtered(&c, "e", 15), CursorStep::Apply);
+        assert_eq!(cursor_step_filtered(&c, "e", 10), CursorStep::Drop);
+        assert_eq!(cursor_step_filtered(&c, "f", 11), CursorStep::Resync);
+        assert_eq!(Topic::ALL.len(), 9);
+        for t in Topic::ALL {
+            assert_eq!(serde_json::to_value(t).unwrap(), json!(t.as_str()));
+        }
     }
 
     fn facts(state: &str, kind: Option<&str>, turn: u64, seen: Option<&str>) -> TerminalFacts {
@@ -691,12 +736,18 @@ mod tests {
         assert_eq!(item.id, inbox_id(core, "t4", 77));
         assert_eq!(item.id.len(), 34);
         assert!(inbox_item(&facts("blocked", Some("permission"), 1, None), "mc_x", core, None, true).unwrap().actions.contains(&"approve".to_owned()));
+        // PR-13: an auth prompt with a verified adapter is answerable too; done and error never are.
+        assert!(inbox_item(&facts("blocked", Some("auth"), 1, None), "mc_x", core, None, true).unwrap().actions.contains(&"deny".to_owned()));
+        assert!(!inbox_item(&facts("error", None, 1, None), "mc_x", core, None, true).unwrap().actions.contains(&"approve".to_owned()));
     }
 
     #[test]
     fn prefs_allow_list() {
         assert!(is_synced_pref("theme") && is_synced_pref("favorites"));
         assert!(!is_synced_pref("zoom") && !is_synced_pref("font_size") && !is_synced_pref("keys.json"));
+        // PR-14: every never-synced key of the contract is listed, and none is synced.
+        assert!(PREFS_DEVICE_LOCAL.contains(&"clipboard_write"));
+        assert!(PREFS_DEVICE_LOCAL.iter().chain(PREFS_DEVICE_LOCAL_FILES.iter()).all(|k| !is_synced_pref(k)));
         let m = ids::encode_id(ids::IdKind::Machine, [3; 16]);
         assert!(check_favorites(&json!([format!("{m}:sp1")])));
         assert!(!check_favorites(&json!(["sp1"])));

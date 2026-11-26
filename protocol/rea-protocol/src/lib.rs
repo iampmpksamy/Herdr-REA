@@ -10,6 +10,8 @@
 //! - [`labels`]: the terminal label allow-list and the label sets endpoints write.
 //! - [`wire_connector`], [`wire_sync`], [`wire_terminal`]: rea-connector.v1, rea-sync.v1 and
 //!   rea-terminal.v2 messages (inbound types use `deny_unknown_fields`).
+//! - [`wire_pairing`]: the REST bodies of `GET /api/v2/hub`, pairing requests and polls, and
+//!   device self-revoke.
 //! - [`edits`]: the WorkspaceEdit grammar and its application to a raw `herdr-app` value.
 //! - [`herdr_app`]: validation of the `herdr-app` document and the node templates the desktop writes.
 //! - [`lease`]: the `rea.control` schema and its pure transitions.
@@ -29,6 +31,7 @@ pub mod limits;
 pub mod paths;
 pub mod sanitize;
 pub mod wire_connector;
+pub mod wire_pairing;
 pub mod wire_sync;
 pub mod wire_terminal;
 

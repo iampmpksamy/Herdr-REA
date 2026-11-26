@@ -1,0 +1,379 @@
+{
+ "schema": "rea-m08-s5-evidence.v1",
+ "slice": "S5",
+ "round": "review fixes",
+ "label": "newly executed",
+ "command": "M08_SANDBOX_ROOT=<repo>/.tools/m08/s5 node gateway/tests/m08-pairing.mjs 18483 18484 <out>  (S4's suite, unchanged, on the S5 review build; runs p1 and p2 destroyed at the end)",
+ "started": "2026-11-26T15:12:25+05:30",
+ "finished": "2026-11-26T15:12:53+05:30",
+ "exit_code": 0,
+ "checks": 72,
+ "pass": 72,
+ "fail": 0,
+ "results": [
+  {
+   "check": "node device signer matches the crate's Ed25519 vectors (pair, pair_poll, self_revoke)",
+   "result": "PASS",
+   "detail": "pub oJql9Hpn…"
+  },
+  {
+   "check": "GET /api/v2/hub is public: id, Ed25519 key, fingerprint, protocols, name",
+   "result": "PASS",
+   "detail": "{\"hub_id\":\"hb_3m8wjrtseq80qctjwgdcj07bmt\",\"name\":\"M08 Sandbox Hub\",\"version\":\"0.7.0\",\"hub_pubkey\":\"ZW7tvJiRlakse2S_R3itKuaf8kX0hWm4_DlqhJDMdV8\",\"hub_fpr\":\"1545-E54F-7AED-DB15\",\"protocols\":[\"rea-connector.v1\",\"rea-sync.v1\",\"rea-terminal.v2\"],\"connectors_enabled\":false,\"pairing_open\":false,\"server_tim"
+  },
+  {
+   "check": "hub.key is a 32-byte seed, mode 0600, in a 0700 data folder",
+   "result": "PASS",
+   "detail": "600 700"
+  },
+  {
+   "check": "owner set up and two sessions signed in (M07 /api/v1 unchanged)",
+   "result": "PASS",
+   "detail": ""
+  },
+  {
+   "check": "owner toggle off: pairing requests, polls, self-revoke and the connector route are 404 (TM-29)",
+   "result": "PASS",
+   "detail": "404,404,404,404"
+  },
+  {
+   "check": "every v2 owner mutation without x-csrf-token gives 403 bad_csrf (TM-14)",
+   "result": "PASS",
+   "detail": "POST auth/reauth=403/bad_csrf; PUT settings/ecosystem=403/bad_csrf; POST pairing/windows=403/bad_csrf; DELETE pairing/windows/current=403/bad_csrf; POST pairing/requests/pr_0000000000000000000000000a/approve=403/bad_csrf; POST pairing/requests/pr_0000000000000000000000000a/deny=403/bad_csrf; PATCH d"
+  },
+  {
+   "check": "every v2 owner mutation from another Origin gives 403 bad_origin",
+   "result": "PASS",
+   "detail": ""
+  },
+  {
+   "check": "settings change without step-up gives 403 reauth_required",
+   "result": "PASS",
+   "detail": "reauth_required"
+  },
+  {
+   "check": "step-up with a wrong password gives 401",
+   "result": "PASS",
+   "detail": "401"
+  },
+  {
+   "check": "step-up body refuses unknown fields",
+   "result": "PASS",
+   "detail": "400"
+  },
+  {
+   "check": "step-up with the password lasts 10 minutes",
+   "result": "PASS",
+   "detail": "600409"
+  },
+  {
+   "check": "owner turns desktop connections on (step-up)",
+   "result": "PASS",
+   "detail": "{\"connectors_env\":true,\"connectors_enabled\":true,\"connectors_active\":true,\"hub_name\":\"M08 Sandbox Hub\",\"hub_name_from_env\":true,\"hub_id\":\"hb_3m8wjrtseq80qctjwgdcj07bmt\",\"hub_fpr\":\"1545-E54F-7AED-DB15\",\"version\":\"0.7.0\"}"
+  },
+  {
+   "check": "REA_HUB_NAME owns the Hub name (409 set_by_environment)",
+   "result": "PASS",
+   "detail": "409"
+  },
+  {
+   "check": "connectors on but no window open: pairing requests are 404",
+   "result": "PASS",
+   "detail": "404"
+  },
+  {
+   "check": "opening a pairing window without step-up gives 403 reauth_required (TM-05)",
+   "result": "PASS",
+   "detail": "reauth_required"
+  },
+  {
+   "check": "owner opens a 10-minute window: single-use 10-character code shown once",
+   "result": "PASS",
+   "detail": "pw_36fnpqnr1y79xqcp3esarep01f"
+  },
+  {
+   "check": "GET /api/v2/hub shows pairing_open",
+   "result": "PASS",
+   "detail": ""
+  },
+  {
+   "check": "desktop request (typed lowercase, look-alikes) → 201 with the key's fingerprint and the Hub's key",
+   "result": "PASS",
+   "detail": "{\"request_id\":\"pr_0p2a1xtdedbcd0x8xc8wdpg4tp\",\"fingerprint\":\"7344-9521-7F14-D0F8\",\"expires_at\":1795686748365,\"hub_id\":\"hb_3m8wjrtseq80qctjwgdcj07bmt\",\"hub_pubkey\":\"ZW7tvJiRlakse2S_R3itKuaf8kX0hWm4_DlqhJDMdV8\"}"
+  },
+  {
+   "check": "the owner's page lists the request: name, versions, core id, key store, source IP (trusted proxy), age, fingerprint",
+   "result": "PASS",
+   "detail": "{\"request_id\":\"pr_0p2a1xtdedbcd0x8xc8wdpg4tp\",\"name\":\"Studio PC\",\"kind\":\"desktop\",\"os\":\"linux\",\"arch\":\"x86_64\",\"app_version\":\"0.8.0\",\"connector_version\":\"0.8.0\",\"key_store\":\"secret-service\",\"core_id\":\"f7cbce03958efe3f26badc9a2cbee858\",\"core_id_short\":\"f7cbce03\",\"core_name\":\"sandbox\",\"core_version\":\""
+  },
+  {
+   "check": "signed poll before approval: 200 pending",
+   "result": "PASS",
+   "detail": "{\"state\":\"pending\"}"
+  },
+  {
+   "check": "approve without the fingerprint tick gives 422 (TM-05)",
+   "result": "PASS",
+   "detail": "fingerprint_not_confirmed"
+  },
+  {
+   "check": "approve without step-up gives 403 reauth_required (TM-05)",
+   "result": "PASS",
+   "detail": "reauth_required"
+  },
+  {
+   "check": "approve (fingerprint confirmed, step-up) creates the device and its machine",
+   "result": "PASS",
+   "detail": "{\"request_id\":\"pr_0p2a1xtdedbcd0x8xc8wdpg4tp\",\"state\":\"approved\",\"device_id\":\"dv_73jcwzx5xv4xzdjh9xh6s53w4d\",\"machine_id\":\"mc_59p1tjf3v55v9cjdmdh2r9r8s5\"}"
+  },
+  {
+   "check": "signed poll after approval: 200 approved with device, machine, scopes and a 90-day expiry",
+   "result": "PASS",
+   "detail": "{\"state\":\"approved\",\"device_id\":\"dv_73jcwzx5xv4xzdjh9xh6s53w4d\",\"machine_id\":\"mc_59p1tjf3v55v9cjdmdh2r9r8s5\",\"scopes\":[\"connector\"],\"expires_at\":1803462148386}"
+  },
+  {
+   "check": "a poll less than a second after the last one gives 429 rate_limited (review fix: polls were unlimited)",
+   "result": "PASS",
+   "detail": "429 rate_limited"
+  },
+  {
+   "check": "a lost approval answer can be fetched again: the request's key gets the same 200 approved, the request stays claimed (review fix)",
+   "result": "PASS",
+   "detail": "200 {\"state\":\"approved\",\"device_id\":\"dv_73jcwzx5xv4xzdjh9xh6s53w4d\",\"machine_id\":\"mc_59p1tjf3v55v9cjdmdh2r9r8s5\",\"scopes\":[\"connector\"],\"expires_at\":1803462148386} rowcount=1"
+  },
+  {
+   "check": "GET /api/v2/devices lists it (fingerprint, machine, key store, last IP; no key material)",
+   "result": "PASS",
+   "detail": "{\"device_id\":\"dv_73jcwzx5xv4xzdjh9xh6s53w4d\",\"kind\":\"desktop\",\"name\":\"Studio PC\",\"os\":\"linux\",\"arch\":\"x86_64\",\"app_version\":\"0.8.0\",\"connector_version\":\"0.8.0\",\"key_store\":\"secret-service\",\"pubkey_fpr\":\"7344-9521-7F14-D0F8\",\"scopes\":[\"connector\"],\"created\":1795686148386,\"approved\":1795686148386,\"las"
+  },
+  {
+   "check": "the approved window is consumed (pairing_open false)",
+   "result": "PASS",
+   "detail": ""
+  },
+  {
+   "check": "a reused code gives 404 (TM-04)",
+   "result": "PASS",
+   "detail": "404"
+  },
+  {
+   "check": "a second approval in the same window is refused (TM-05)",
+   "result": "PASS",
+   "detail": "{\"error\":{\"code\":\"not_pending\",\"message\":\"The request is denied, not pending\"},\"state\":\"denied\"}"
+  },
+  {
+   "check": "the other request of that window is told: 410 denied (window_closed)",
+   "result": "PASS",
+   "detail": "{\"state\":\"denied\",\"reason\":\"window_closed\",\"error\":{\"code\":\"denied\",\"message\":\"The pairing request is denied\"}}"
+  },
+  {
+   "check": "after a Hub restart: same hub_id and key, devices and sessions kept",
+   "result": "PASS",
+   "detail": "true 2"
+  },
+  {
+   "check": "an identical replayed request gives 409 nonce_seen (TM-04)",
+   "result": "PASS",
+   "detail": "201 409 nonce_seen"
+  },
+  {
+   "check": "a request signed by another key gives 401 bad_signature",
+   "result": "PASS",
+   "detail": "bad_signature"
+  },
+  {
+   "check": "a request 121 s old gives 401 stale_timestamp",
+   "result": "PASS",
+   "detail": "stale_timestamp"
+  },
+  {
+   "check": "unknown fields in a pairing request give 400",
+   "result": "PASS",
+   "detail": "400"
+  },
+  {
+   "check": "a device body over 4 KiB gives 413 too_large, read with the route's 4 KiB limit (TM-20)",
+   "result": "PASS",
+   "detail": "413/too_large 413/too_large"
+  },
+  {
+   "check": "a browser cookie on a device route gives 403 cookie_refused",
+   "result": "PASS",
+   "detail": "cookie_refused"
+  },
+  {
+   "check": "a browser Origin on a device route gives 403 origin_refused",
+   "result": "PASS",
+   "detail": "origin_refused"
+  },
+  {
+   "check": "the connector route with a cookie gives 403 (TM-13)",
+   "result": "PASS",
+   "detail": "403"
+  },
+  {
+   "check": "a poll signed by another key gives 401 (TM-04)",
+   "result": "PASS",
+   "detail": "bad_signature"
+  },
+  {
+   "check": "a replayed poll gives 409 replayed; a flood of replays gives 429 and is audited once (review fix)",
+   "result": "PASS",
+   "detail": "200 409 flood=429 audited=1"
+  },
+  {
+   "check": "a poll 121 s old gives 401 stale_timestamp",
+   "result": "PASS",
+   "detail": "stale_timestamp"
+  },
+  {
+   "check": "owner deny → the device's poll gives 410 denied (owner)",
+   "result": "PASS",
+   "detail": "{\"state\":\"denied\",\"reason\":\"owner\",\"error\":{\"code\":\"denied\",\"message\":\"The pairing request is denied\"}}"
+  },
+  {
+   "check": "owner closes the window early",
+   "result": "PASS",
+   "detail": ""
+  },
+  {
+   "check": "device credentials are refused on client APIs, even next to a valid cookie (401 device_credential_refused)",
+   "result": "PASS",
+   "detail": "401/device_credential_refused,401/device_credential_refused,401/device_credential_refused,401/device_credential_refused,401/device_credential_refused,401/device_credential_refused,401/device_credential_refused body-only=403/bad_origin"
+  },
+  {
+   "check": "the device-credential attempts changed nothing (connections still on, the device not revoked)",
+   "result": "PASS",
+   "detail": ""
+  },
+  {
+   "check": "a Bearer header next to the cookie: /api/v1 works as in 0.7.0, /api/v2 refuses it (reserved for mobile; review fix)",
+   "result": "PASS",
+   "detail": "200 401"
+  },
+  {
+   "check": "device rename with a stale base_rev gives 409 with the current record",
+   "result": "PASS",
+   "detail": "409"
+  },
+  {
+   "check": "device rename needs step-up and compares rev",
+   "result": "PASS",
+   "detail": "403 200"
+  },
+  {
+   "check": "owner revoke needs step-up; the device shows revoked (owner)",
+   "result": "PASS",
+   "detail": "403 200 owner"
+  },
+  {
+   "check": "self-revoke signed by another key gives 401",
+   "result": "PASS",
+   "detail": "bad_signature"
+  },
+  {
+   "check": "self-revoke (device-signed) revokes; repeating it changes nothing",
+   "result": "PASS",
+   "detail": "200 200 self"
+  },
+  {
+   "check": "once its device is revoked, the claimed request answers 410 claimed",
+   "result": "PASS",
+   "detail": "410 claimed"
+  },
+  {
+   "check": "five wrong codes close the window: the sixth request, even with the right code, gives 404 (TM-04)",
+   "result": "PASS",
+   "detail": "bad_code,bad_code,bad_code,bad_code,bad_code then 404"
+  },
+  {
+   "check": "an expired window: the right code gives 404 and pairing_open is false (TM-04)",
+   "result": "PASS",
+   "detail": "201 200 404"
+  },
+  {
+   "check": "a request that outlives its window stays on the owner's list (window.open false, window_expired true) while the device still waits (review fix)",
+   "result": "PASS",
+   "detail": "{\"window_id\":\"pw_37h7ggewad3p2cxn1mgk35r4qn\",\"expires_at\":1795686154909,\"failures\":0,\"open\":false} 1 poll=200"
+  },
+  {
+   "check": "an expired request: the device's poll gives 410 expired and approve gives 410 expired (TM-04); it leaves the owner's list",
+   "result": "PASS",
+   "detail": "410/expired 410/expired"
+  },
+  {
+   "check": "a device whose credential expired (never revoked): its computer pairs again, keeps its machine, and the old device is revoked as replaced (review fix)",
+   "result": "PASS",
+   "detail": "200  old=replaced"
+  },
+  {
+   "check": "a burst from one address: the sixth request in 10 minutes gives 429 (TM-04)",
+   "result": "PASS",
+   "detail": "401,401,401,401,401,429"
+  },
+  {
+   "check": "overall, the eleventh request in an hour gives 429 whatever the address",
+   "result": "PASS",
+   "detail": "401,401,401,401,401,429"
+  },
+  {
+   "check": "the owner turning connections off makes the routes 404 at once, even with a window open (TM-29)",
+   "result": "PASS",
+   "detail": "200 404"
+  },
+  {
+   "check": "turning connections off ended the window: back on, the old code gives 404 and no window is open",
+   "result": "PASS",
+   "detail": "200 404"
+  },
+  {
+   "check": "wrong current passwords on POST /api/v1/auth/password count like failed sign-ins: the sixth gives 429, each is audited with the address",
+   "result": "PASS",
+   "detail": "403,403,403,403,403,429 audit=5"
+  },
+  {
+   "check": "behind the trusted proxy, 5 failures from address A lock out A but not address B (TM-28)",
+   "result": "PASS",
+   "detail": "401,401,401,401,401,429 B=200"
+  },
+  {
+   "check": "default REA_GW_CLIENT_IP_HEADER (x-forwarded-for): a client-supplied CF-Connecting-IP through the trusted proxy is ignored (rotating it does not dodge the lockout; the session records the XFF address)",
+   "result": "PASS",
+   "detail": "401,401,401,401,401,429 C=200"
+  },
+  {
+   "check": "REA_GW_CLIENT_IP_HEADER=cf-connecting-ip: CF-Connecting-IP from the trusted peer is the client address (lockout per address; the session records it)",
+   "result": "PASS",
+   "detail": "401,401,401,401,401,429 cf=200"
+  },
+  {
+   "check": "audit and logs: pairing and device events recorded; no codes, seeds, session tokens or passwords in gateway.db or the log (TM-26/27)",
+   "result": "PASS",
+   "detail": "login,login_failed,password_change_failed"
+  },
+  {
+   "check": "audit rows for every pairing and device event, with the client address",
+   "result": "PASS",
+   "detail": "reauth,connectors_enabled,pairing_window_opened,pairing_requested,pairing_approved,pairing_replay,pairing_denied,pairing_window_closed,device_renamed,device_revoked,pairing_bad_code"
+  },
+  {
+   "check": "default deployment (REA_HUB_CONNECTORS unset/0): toggle on is stored but every device route stays 404 and no window opens (TM-29)",
+   "result": "PASS",
+   "detail": "404,404,404,404 window=409"
+  },
+  {
+   "check": "REA_HUB_NAME unset: the Hub is named after the host",
+   "result": "PASS",
+   "detail": "<host>"
+  },
+  {
+   "check": "without trusted proxies a client's CF-Connecting-IP and X-Forwarded-For are ignored (the peer address is the key)",
+   "result": "PASS",
+   "detail": "401,401,401,401,401,429 spoof=429"
+  }
+ ],
+ "sessions": [
+  "rea-m08-p1-hub",
+  "rea-m08-p2-hub"
+ ]
+}
