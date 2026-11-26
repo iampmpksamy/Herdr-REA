@@ -254,6 +254,8 @@ What follows from it:
 
 ## 6. herdr-core 0.1.22: capabilities and hard limits for M08
 
+**Measured (S1 spike, 2026-11-26).** Every row below that M08 depends on was re-checked against a real sandboxed 0.1.22 core: 12 of 12 facts confirmed, none refuted, no contract fallback triggered. Evidence: [`evidence/m08/spike.json`](evidence/m08/spike.json) and [`evidence/m08/spike.md`](evidence/m08/spike.md); the follow-up contract changes are in [`evidence/m08/contract-amendments.md`](evidence/m08/contract-amendments.md).
+
 The 0.1.22 API has 36 methods: `hello`, `server.status/stop/restart`,
 `terminal.run/list/get/kill/rm/keep/label/read/attach/send/wait/keys/interrupt/put`,
 `terminal.put_begin/put_chunk/put_finish/put_abort`, `templates.list`,
