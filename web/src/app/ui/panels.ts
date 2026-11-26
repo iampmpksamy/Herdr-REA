@@ -190,6 +190,8 @@ interface GitFile {
   path: string;
   index: string;
   worktree: string;
+  /** A merge or rebase conflict: shown as C, its working-tree diff; + marks it resolved. */
+  unmerged?: boolean;
 }
 
 /** Git changes of a workspace root: status, diff, stage/unstage, commit on explicit action. */
@@ -213,7 +215,7 @@ interface GitFile {
     <ul class="list">
       @for (f of files(); track f.path) {
         <li [class.sel]="file() === f.path" (click)="diff(f)">
-          <span class="badge" [class]="badge(f)">{{ letter(f) }}</span>
+          <span class="badge" [class]="badge(f)" [attr.title]="f.unmerged ? 'Conflict: resolve it, then + marks it resolved' : null">{{ letter(f) }}</span>
           <span class="name">{{ f.path }}</span>
           <button class="ghost" type="button" (click)="$event.stopPropagation(); stage(f)">{{ staged(f) ? '−' : '+' }}</button>
         </li>
@@ -250,9 +252,10 @@ export class ChangesPanel {
     });
   }
 
-  protected staged = (f: GitFile) => f.index !== '.' && f.index !== '?';
-  protected letter = (f: GitFile) => (f.index === '?' ? 'U' : this.staged(f) ? f.index : f.worktree);
-  protected badge = (f: GitFile) => 'badge ' + (f.index === '?' || this.letter(f) === 'A' ? 'add' : this.letter(f) === 'D' ? 'del' : 'mod');
+  protected staged = (f: GitFile) => !f.unmerged && f.index !== '.' && f.index !== '?';
+  protected letter = (f: GitFile) => (f.unmerged ? 'C' : f.index === '?' ? 'U' : this.staged(f) ? f.index : f.worktree);
+  protected badge = (f: GitFile) =>
+    'badge ' + (f.unmerged || this.letter(f) === 'D' ? 'del' : f.index === '?' || this.letter(f) === 'A' ? 'add' : 'mod');
 
   async load() {
     const r = this.root();

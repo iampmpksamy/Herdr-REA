@@ -171,6 +171,12 @@ async fn run_git(core: &Core, root: &Root, args: &[&str]) -> Result<String> {
 
 pub async fn git_status(core: &Core, root: &Root) -> Result<Value> {
     let out = run_git(core, root, &["status", "--porcelain=v2", "--branch", "-z", "--untracked-files=all"]).await?;
+    Ok(parse_status(&out))
+}
+
+/// `git status --porcelain=v2 -z` records: ordinary (1), renamed or copied (2, followed by the
+/// original path), unmerged (u: a merge or rebase conflict) and untracked (?).
+fn parse_status(out: &str) -> Value {
     let mut branch = Value::Null;
     let mut files = Vec::new();
     let mut recs = out.split('\0').peekable();
@@ -188,11 +194,17 @@ pub async fn git_status(core: &Core, root: &Root) -> Result<Value> {
             if f.len() == 9 {
                 files.push(json!({"path": f[8], "from": from, "index": &f[0][0..1], "worktree": &f[0][1..2]}));
             }
+        } else if let Some(rest) = r.strip_prefix("u ") {
+            // u <XY> <sub> <m1> <m2> <m3> <mW> <h1> <h2> <h3> <path>
+            let f: Vec<&str> = rest.splitn(10, ' ').collect();
+            if f.len() == 10 {
+                files.push(json!({"path": f[9], "index": &f[0][0..1], "worktree": &f[0][1..2], "unmerged": true}));
+            }
         } else if let Some(p) = r.strip_prefix("? ") {
             files.push(json!({"path": p, "index": "?", "worktree": "?"}));
         }
     }
-    Ok(json!({"branch": branch, "files": files}))
+    json!({"branch": branch, "files": files})
 }
 
 pub async fn git_diff(core: &Core, root: &Root, path: &str, staged: bool) -> Result<String> {
@@ -235,6 +247,21 @@ pub async fn worktrees(core: &Core, root: &Root) -> Result<Vec<Value>> {
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    #[test]
+    fn status_lists_conflicts_as_unmerged() {
+        let out = "# branch.head main\0u UU N... 100644 100644 100644 100644 aaaa bbbb cccc src/conflict.rs\01 .M N... 100644 100644 100644 dddd eeee notes.md\0? new.txt\0";
+        let v = parse_status(out);
+        assert_eq!(v["branch"], "main");
+        let files = v["files"].as_array().unwrap();
+        assert_eq!(files.len(), 3);
+        assert_eq!(files[0]["path"], "src/conflict.rs");
+        assert_eq!(files[0]["unmerged"], true);
+        assert_eq!(files[0]["index"], "U");
+        assert_eq!(files[1]["path"], "notes.md");
+        assert!(files[1].get("unmerged").is_none());
+        assert_eq!(files[2]["index"], "?");
+    }
 
     #[test]
     fn the_remote_script_is_the_desktops_with_the_m06_symlink_fix() {
