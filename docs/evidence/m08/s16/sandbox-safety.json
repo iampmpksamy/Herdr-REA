@@ -1,0 +1,75 @@
+{
+ "schema": "rea-m08-s16-evidence.v1",
+ "slice": "S16",
+ "label": "newly executed",
+ "sandbox_root": "<repo>/.tools/m08/s16",
+ "devices": [
+  {
+   "run": "w1",
+   "dev": "hub",
+   "session": "rea-m08-w1-hub",
+   "what": "sandbox Hub (prebuilt <repo>/.tools/m08/s16/bin/herdr-rea-gateway, REA_GW_WEB=<repo>/web/dist/web/browser, REA_HUB_CONNECTORS=1) on 127.0.0.1:18916 with its own vendored herdr-core 0.1.22"
+  },
+  {
+   "run": "w1",
+   "dev": "dv",
+   "session": "rea-m08-w1-dv",
+   "what": "device core for a copy of the connector (debug build) that ran `pair --key-store file --allow-insecure-loopback` for m08-pair"
+  }
+ ],
+ "snapshots": {
+  "before": "2026-11-26T17:59 (scripts/m08-sandbox.sh snapshot)",
+  "after": "2026-11-26T18:57:22+05:30 after hub-stop w1, core-stop w1 dv, destroy w1",
+  "person_core_runtime": "unchanged (default.holder.*.sock, default.sock)",
+  "person_core_state": "unchanged",
+  "strict_paths": "unchanged (inode, mode, mtime)",
+  "login_keyring": "mtime changed 18:55:11 IST; earlier snapshots show the same file rewritten at 15:15:11 and 17:05:11 IST (every 110 min, at :11 s): a periodic rewrite by the session, not by S16. No S16 command used the Secret Service: Chrome ran with --password-store=basic, the connector with --key-store file, unit tests in jsdom."
+ },
+ "teardown": {
+  "hub_stop": "stopped",
+  "core_stop_dv": "stopped",
+  "destroy_w1": "destroyed w1 (leftover terminal processes of the hub device ended by the script)",
+  "processes_left": "none matching rea-m08-w1"
+ },
+ "never_touched": [
+  "production container herdr-rea-gateway",
+  "/DATA/AppData/herdr-rea",
+  "~/.config/herdr-rea",
+  "the default core session",
+  "herdr-rea / herdr-rea-web sessions",
+  "~/.ssh",
+  "login keyring"
+ ],
+ "review_fix_runs": {
+  "label": "newly executed",
+  "window": "2026-11-26T19:26:19+05:30 (snapshot before) to 2026-11-26T19:56:47+05:30 (snapshot after)",
+  "devices": [
+   {
+    "run": "w1",
+    "dev": "hub",
+    "session": "rea-m08-w1-hub",
+    "what": "sandbox Hub on 127.0.0.1:18916, prebuilt gateway, SHELL=<repo>/.tools/m08/s16/bin/neutral-shell (PS1='$ ', --norc --noprofile), REA_HUB_NAME='Sandbox Hub'; started fresh 6 times (one per Playwright run) and stopped after each"
+   },
+   {
+    "run": "w1",
+    "dev": "dv",
+    "session": "rea-m08-w1-dv",
+    "what": "device core for a copy of the connector that ran `pair --key-store file --allow-insecure-loopback`; connector stopped, core stopped, run destroyed after each run"
+   }
+  ],
+  "snapshots": {
+   "person_core_runtime": "unchanged (default.holder.*.sock, default.sock)",
+   "person_core_state": "unchanged",
+   "strict_paths": "unchanged",
+   "login_keyring": "mtime changed to 19:50:11 IST, when no S16 command was running (the iteration run before ended 19:49:49, the final run started 19:55:00); the same :11 s rewrite as 15:15:11, 17:05:11 and 18:55:11. Chrome runs with Playwright's --password-store=basic, the connector with --key-store file, unit tests in jsdom."
+  },
+  "teardown": "each run: connector stop, hub-stop w1 (rc 0), core-stop w1 dv (rc 0), destroy w1 (rc 0); no rea-m08-w1 process left after the final run",
+  "left_in_place": [
+   "<repo>/.tools/m08/s16/bin/herdr-rea-gateway (lead's prebuilt)",
+   "<repo>/.tools/m08/s16/bin/herdr-rea-connector (copy of the debug build)",
+   "<repo>/.tools/m08/s16/bin/neutral-shell",
+   "<repo>/.tools/m08/s16/bin/pair-cmd.sh",
+   "<repo>/.tools/m08/s16/playwright-chrome-fix.json (raw reporter output)"
+  ]
+ }
+}

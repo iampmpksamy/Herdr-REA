@@ -1,0 +1,8 @@
+360x800 {"top":false,"side":false,"tabs":false,"keys":true,"sideScroll":[]}
+390x844 {"top":false,"side":false,"tabs":false,"keys":true,"sideScroll":[]}
+768x1024 {"top":false,"side":true,"tabs":false,"keys":false,"sideScroll":[]}
+1024x768 {"top":false,"side":true,"tabs":false,"keys":false,"sideScroll":[]}
+1366x768 {"top":true,"side":false,"tabs":false,"keys":false,"sideScroll":[]}
+1440x900 {"top":true,"side":false,"tabs":false,"keys":false,"sideScroll":[]}
+1920x1080 {"top":true,"side":false,"tabs":false,"keys":false,"sideScroll":[]}
+2560x1440 {"top":true,"side":false,"tabs":false,"keys":false,"sideScroll":[]}

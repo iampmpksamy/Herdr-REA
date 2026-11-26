@@ -1,0 +1,333 @@
+{
+ "schema": "rea-m08-s16-evidence.v1",
+ "slice": "S16",
+ "label": "newly executed",
+ "kind": "playwright",
+ "project": "chrome",
+ "context": "after the S16 review fixes (review.json); every screenshot re-taken",
+ "command": "HEAVY_WAIT_LOCK=14400 scripts/heavy.sh 2400 bash <scratchpad>/s16fix/final.sh: M08_SANDBOX_ROOT=<repo>/.tools/m08/s16 scripts/m08-sandbox.sh hub-start w1 18916 (fresh; REA_GW_BIN=<repo>/.tools/m08/s16/bin/herdr-rea-gateway (prebuilt 15:07), REA_GW_WEB=<repo>/web/dist/web/browser, REA_HUB_CONNECTORS=1, REA_HUB_NAME='Sandbox Hub', SHELL=<repo>/.tools/m08/s16/bin/neutral-shell); core-start w1 dv; REA_PAIR_CMD=<repo>/.tools/m08/s16/bin/pair-cmd.sh (a copy of connector/target/debug/herdr-rea-connector run in device w1/dv with --key-store file --allow-insecure-loopback) bash web/e2e/run-m08.sh w1 18916 chrome; then connector stop, hub-stop w1, core-stop w1 dv, destroy w1",
+ "started": "2026-11-26T19:55:12+05:30",
+ "finished": "2026-11-26T19:56:27+05:30",
+ "counts": {
+  "passed": 14,
+  "failed": 0,
+  "skipped": 0
+ },
+ "total": 14,
+ "tests": [
+  {
+   "file": "m08-inbox.spec.ts",
+   "title": "a blocked agent shows as Needs you everywhere; answered in its terminal",
+   "project": "chrome",
+   "status": "passed",
+   "duration_ms": 7236,
+   "error": null
+  },
+  {
+   "file": "m08-lease.spec.ts",
+   "title": "observe, take control in place, demotion, release; nothing typed while watching is sent",
+   "project": "chrome",
+   "status": "passed",
+   "duration_ms": 5941,
+   "error": null
+  },
+  {
+   "file": "m08-lease.spec.ts",
+   "title": "a phone observer: the banner, take control, fit=keep by default with \"Fit to this screen\"",
+   "project": "chrome",
+   "status": "passed",
+   "duration_ms": 3867,
+   "error": null
+  },
+  {
+   "file": "m08-mobile.spec.ts",
+   "title": "390x844 touch phone: bottom tabs, Spaces first, 44 px targets on every screen",
+   "project": "chrome",
+   "status": "passed",
+   "duration_ms": 6841,
+   "error": null
+  },
+  {
+   "file": "m08-mobile.spec.ts",
+   "title": "768x1024 touch tablet: the docked 300 px sidebar, no top nav, no drawer, 44 px targets",
+   "project": "chrome",
+   "status": "passed",
+   "duration_ms": 2925,
+   "error": null
+  },
+  {
+   "file": "m08-mobile.spec.ts",
+   "title": "1180x820 touch tablet: the docked 300 px sidebar, no top nav, no drawer, 44 px targets",
+   "project": "chrome",
+   "status": "passed",
+   "duration_ms": 2933,
+   "error": null
+  },
+  {
+   "file": "m08-mobile.spec.ts",
+   "title": "1440x900 web: the top nav, home, workspace, machines, settings",
+   "project": "chrome",
+   "status": "passed",
+   "duration_ms": 3533,
+   "error": null
+  },
+  {
+   "file": "m08-pair.spec.ts",
+   "title": "pair a computer: window, code, fingerprint, step-up, approve, revoke",
+   "project": "chrome",
+   "status": "passed",
+   "duration_ms": 6359,
+   "error": null
+  },
+  {
+   "file": "m08-sync.spec.ts",
+   "title": "setup, a real terminal by keyboard, reload keeps the program, nothing replayed",
+   "project": "chrome",
+   "status": "passed",
+   "duration_ms": 3609,
+   "error": null
+  },
+  {
+   "file": "m08-sync.spec.ts",
+   "title": "a second browser sees a new space, a rename, a split and an unplaced terminal live",
+   "project": "chrome",
+   "status": "passed",
+   "duration_ms": 4930,
+   "error": null
+  },
+  {
+   "file": "m08-sync.spec.ts",
+   "title": "the palette opens spaces and commands with the keyboard",
+   "project": "chrome",
+   "status": "passed",
+   "duration_ms": 1773,
+   "error": null
+  },
+  {
+   "file": "workspace.spec.ts",
+   "title": "files, changes with an explicit commit, palette",
+   "project": "chrome",
+   "status": "passed",
+   "duration_ms": 2629,
+   "error": null
+  },
+  {
+   "file": "workspace.spec.ts",
+   "title": "settings, sessions, sign out leaves nothing cached",
+   "project": "chrome",
+   "status": "passed",
+   "duration_ms": 2053,
+   "error": null
+  },
+  {
+   "file": "workspace.spec.ts",
+   "title": "responsive layouts at the M07 sizes",
+   "project": "chrome",
+   "status": "passed",
+   "duration_ms": 16482,
+   "error": null
+  }
+ ],
+ "observed": {
+  "inbox_actions_from_sync": "the fake agent's inbox item listed actions [open, mark_seen] and this session held the lease: the card showed exactly Open terminal + Mark seen (the oracle now comes from the data the page renders, data-actions). The Hub listed no approve/deny for this item, so the Approve/Deny positive case stays covered by unit tests only (terms.spec)",
+  "pointer_coarse": "phone and tablet contexts have hasTouch+isMobile; matchMedia('(pointer: coarse)') was true in each touch-target check",
+  "touch_targets": "390x844 (login, spaces, agents, machines, settings menu, synchronization, server connection, shared preferences, pair, launcher dialog, space with lease banner and key bar), 768x1024 and 1180x820 (home, space with two panes): no control on screen under 44 px; inline links in running text exempt",
+  "side_scroll": "document and every overflow-x:auto/scroll container (except tables, key row, tab/pane chips, terminals, pre) checked on every phone/tablet screen and at the 8 M07 sizes: none scrolls sideways (shots/responsive/report-chromium.txt)",
+  "screenshots_scrubbed": "neutral shell prompt ('$ '), Hub name 'Sandbox Hub', commands typed with paths relative to the space folder, and right before each screenshot the host name, the user name and the home folder are replaced with 'sandbox-host', 'user', '~' in the page text (e2e/m08-helpers.ts scrub)"
+ },
+ "iteration_runs": [
+  {
+   "started": "2026-11-26T19:39:36+05:30",
+   "specs": "all",
+   "passed": 10,
+   "failed": 1,
+   "did_not_run": 3,
+   "failure": "m08-mobile 390x844: the login page's 'First run? Create the owner account...' link was 36 px (fixed)"
+  },
+  {
+   "started": "2026-11-26T19:41:58+05:30",
+   "specs": "m08-mobile",
+   "passed": 0,
+   "failed": 1,
+   "did_not_run": 3,
+   "failure": "/pair 'Manage' link 22 px (fixed)"
+  },
+  {
+   "started": "2026-11-26T19:42:39+05:30",
+   "specs": "m08-mobile",
+   "passed": 1,
+   "failed": 1,
+   "did_not_run": 2,
+   "failure": "768x1024 home: 'Manage machines', 'All spaces', 'Details', 'Manage devices' links 18 px; an inline 'Pair a device' link in an empty-state sentence (links fixed; inline links in .empty text exempt)"
+  },
+  {
+   "started": "2026-11-26T19:47:24+05:30",
+   "specs": "m08-mobile",
+   "passed": 2,
+   "failed": 1,
+   "did_not_run": 1,
+   "failure": "1180x820 home: recent-spaces table 'Open' links 17 px (fixed)"
+  },
+  {
+   "started": "2026-11-26T19:49:28+05:30",
+   "specs": "m08-mobile",
+   "passed": 4,
+   "failed": 0
+  }
+ ],
+ "screenshots": [
+  {
+   "file": "docs/evidence/m08/shots/Admin-Audit-chromium.png",
+   "frame": "Admin-Audit.dc.html"
+  },
+  {
+   "file": "docs/evidence/m08/shots/Admin-Devices-chromium.png",
+   "frame": "Admin-Devices.dc.html"
+  },
+  {
+   "file": "docs/evidence/m08/shots/Admin-Overview-machines-chromium.png",
+   "frame": "Admin-Overview.dc.html / Mobile-Machines.dc.html at 1440"
+  },
+  {
+   "file": "docs/evidence/m08/shots/Admin-Security-chromium.png",
+   "frame": "Admin-Security.dc.html"
+  },
+  {
+   "file": "docs/evidence/m08/shots/Desktop-Palette-web-chromium.png",
+   "frame": "Desktop-Palette.dc.html (web palette)"
+  },
+  {
+   "file": "docs/evidence/m08/shots/Mobile-Agents-chromium.png",
+   "frame": "Mobile-Agents.dc.html"
+  },
+  {
+   "file": "docs/evidence/m08/shots/Mobile-Login-chromium.png",
+   "frame": "Mobile-Login.dc.html"
+  },
+  {
+   "file": "docs/evidence/m08/shots/Mobile-Machines-chromium.png",
+   "frame": "Mobile-Machines.dc.html"
+  },
+  {
+   "file": "docs/evidence/m08/shots/Mobile-Pair-chromium.png",
+   "frame": "Mobile-Pair.dc.html (approve side at phone width)"
+  },
+  {
+   "file": "docs/evidence/m08/shots/Mobile-Settings-chromium.png",
+   "frame": "Mobile-Settings.dc.html"
+  },
+  {
+   "file": "docs/evidence/m08/shots/Mobile-Spaces-chromium.png",
+   "frame": "Mobile-Spaces.dc.html"
+  },
+  {
+   "file": "docs/evidence/m08/shots/Mobile-Spaces-needs-chromium.png",
+   "frame": "Mobile-Spaces.dc.html (Needs you)"
+  },
+  {
+   "file": "docs/evidence/m08/shots/Mobile-Terminal-chromium.png",
+   "frame": "Mobile-Terminal.dc.html (in control, fit=keep)"
+  },
+  {
+   "file": "docs/evidence/m08/shots/Mobile-Terminal-own-chromium.png",
+   "frame": "Mobile-Terminal.dc.html (own terminal)"
+  },
+  {
+   "file": "docs/evidence/m08/shots/Mobile-Terminal-watching-chromium.png",
+   "frame": "Mobile-Terminal.dc.html (watching)"
+  },
+  {
+   "file": "docs/evidence/m08/shots/Tablet-Home-chromium.png",
+   "frame": "Tablet-Home.dc.html (768x1024)"
+  },
+  {
+   "file": "docs/evidence/m08/shots/Tablet-Home-space-chromium.png",
+   "frame": "Tablet-Home.dc.html (768x1024 space)"
+  },
+  {
+   "file": "docs/evidence/m08/shots/Tablet-Split-chromium.png",
+   "frame": "Tablet-Split.dc.html"
+  },
+  {
+   "file": "docs/evidence/m08/shots/Tablet-chromium.png",
+   "frame": "Tablet.dc.html (1180x820 docked sidebar)"
+  },
+  {
+   "file": "docs/evidence/m08/shots/Web-Agents-chromium.png",
+   "frame": "Mobile-Agents.dc.html at 1440"
+  },
+  {
+   "file": "docs/evidence/m08/shots/Web-Approve-chromium.png",
+   "frame": "Web-Approve.dc.html"
+  },
+  {
+   "file": "docs/evidence/m08/shots/Web-Login-chromium.png",
+   "frame": "Web-Login.dc.html"
+  },
+  {
+   "file": "docs/evidence/m08/shots/Web-Settings-account-chromium.png",
+   "frame": "Admin-Overview.dc.html (single owner: Account)"
+  },
+  {
+   "file": "docs/evidence/m08/shots/Web-Settings-sessions-chromium.png",
+   "frame": "Admin-Overview.dc.html (browser sessions)"
+  },
+  {
+   "file": "docs/evidence/m08/shots/Web-Settings-sync-chromium.png",
+   "frame": "Mobile-Settings.dc.html (Synchronization)"
+  },
+  {
+   "file": "docs/evidence/m08/shots/Web-Spaces-unplaced-chromium.png",
+   "frame": "Mobile-Spaces.dc.html at 1440 (Unplaced)"
+  },
+  {
+   "file": "docs/evidence/m08/shots/Web-Workspace-changes-chromium.png",
+   "frame": "Web-Workspace.dc.html (Changes panel)"
+  },
+  {
+   "file": "docs/evidence/m08/shots/Web-Workspace-chromium.png",
+   "frame": "Web-Workspace.dc.html"
+  },
+  {
+   "file": "docs/evidence/m08/shots/Web-Workspace-files-chromium.png",
+   "frame": "Web-Workspace.dc.html (Files panel)"
+  },
+  {
+   "file": "docs/evidence/m08/shots/Web-Workspace-observing-chromium.png",
+   "frame": "Web-Workspace.dc.html (Observing · X controls)"
+  },
+  {
+   "file": "docs/evidence/m08/shots/Web-Workspace-split-chromium.png",
+   "frame": "Web-Workspace.dc.html (second browser, observing)"
+  },
+  {
+   "file": "docs/evidence/m08/shots/Web-chromium.png",
+   "frame": "Web.dc.html (home with Needs-you banner)"
+  },
+  {
+   "file": "docs/evidence/m08/shots/Web-home-chromium.png",
+   "frame": "Web.dc.html"
+  },
+  {
+   "file": "docs/evidence/m08/shots/Web-stepup-chromium.png",
+   "frame": "Web-Approve.dc.html (Confirm with your password)"
+  },
+  {
+   "file": "docs/evidence/m08/shots/Win-Lease-web-free-chromium.png",
+   "frame": "Win-Lease.dc.html (web side: Control is free)"
+  }
+ ],
+ "responsive_report": "docs/evidence/m08/shots/responsive/report-chromium.txt",
+ "not_run": {
+  "firefox": "Playwright Firefox is not installed on this host (only chromium builds in the browser cache); not downloaded",
+  "webkit": "Playwright WebKit is not installed; not downloaded"
+ },
+ "previous_run": {
+  "started": "2026-11-26T18:55:30+05:30",
+  "finished": "2026-11-26T18:56:48+05:30",
+  "counts": {
+   "passed": 14
+  },
+  "note": "before the review fixes"
+ }
+}

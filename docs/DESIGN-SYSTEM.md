@@ -113,3 +113,23 @@ compact tabs, terminal-first panes with a focus outline, 368 px Files/Changes pa
 command palette. Tablets: drawer sidebar and overlay panels. Phones: one full-screen terminal and a
 touch key row. Linux desktop: static Geist Medium/SemiBold/Bold now give semibold headings
 (welcome layout SSIM vs Windows 0.973).
+## Web (M08)
+
+The M08 web (UI/UX v1 "ecosystem" frames) keeps the graphite base and the native typography and
+adds the ecosystem tokens (`web/src/styles.css`): app `#0f1012`, main `#141518`, pane `#121316`,
+card `#17181b`, control `#1e2024`, active tab `#24262b`; lines `#24262b` / `#2a2c31` / `#34363c`;
+text `#e7e7ea` / `#c4c6cc` / `#9a9ca3` / `#858890`; accent `#2dd4bf` on `#04201c`, logo tile
+`#157a74`; attention `#f5a55b` (text `#f8c08a`, bg `#2a1f14`, line `#5a3d1c`); working/info
+`#7cb2ff`; done/ok `#9fd17a`; danger `#e5484d`; space tiles `#4f7ee8`, `#8b5cf6`, `#e07a3f`,
+`#13a89e`. One status chip vocabulary (Connected, Online, Synchronizing, Up to date, Offline,
+Conflict, Revoked device, Authentication required); "Local mode" is desktop-only.
+
+Layout: 1181 px and wider a top nav (Home, Spaces, Agents, Machines, Ctrl+K, sync chip, avatar
+menu) and, in a space, the 268 px Spaces/Agents sidebar; 761-1180 px a docked 300 px sidebar (the
+FigCraft tablet frame is 1180x820), no drawer; 760 px and narrower bottom tabs (Spaces, Agents,
+Machines, Settings) with safe-area padding, a space or terminal fills the screen and shows the
+key bar (Esc, Tab, Ctrl, Alt, arrows, Paste, Split, Find, Aa). Touch targets are 44 px or more.
+
+For review: the FigCraft frames use Inter and Liberation Mono; the web keeps Geist and
+JetBrains Mono, the same faces as the native app, so desktop and web read the same. Switching is a
+two-line change in `styles.css` if the frames' fonts are preferred.

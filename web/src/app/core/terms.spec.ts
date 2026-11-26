@@ -1,0 +1,139 @@
+import { describe, expect, it } from 'vitest';
+import snapshotFx from '../../../../protocol/rea-protocol/fixtures/sync/h2c-snapshot.json';
+import { ApiError } from './api';
+import { ago, basename, displayText, elapsed, mmss } from './display';
+import { errorText } from './notices';
+import { agentState, inboxButtons, roleLabel, routeText, worstState } from './terms';
+import { CHIP } from '../ui/status-chip';
+import { leaseLook } from '../ui/lease-banner';
+import { codeText, fprCells } from '../pages/pair';
+import { InboxItem, Machine, TerminalView } from './wire';
+
+const item = (actions: string[]): InboxItem => ({ ...(structuredClone(snapshotFx.inbox[0]) as unknown as InboxItem), actions });
+const term = (over: Partial<TerminalView> = {}): TerminalView => ({ ...(structuredClone(snapshotFx.terminals[0]) as unknown as TerminalView), ...over });
+const machine = (over: Partial<Machine> = {}): Machine => ({ ...(structuredClone(snapshotFx.machines[0]) as unknown as Machine), ...over });
+
+describe('Inbox buttons (TM-24)', () => {
+  it('Open terminal and Mark seen; never an Always button', () => {
+    const b = inboxButtons(item(['open', 'mark_seen']), true, false);
+    expect(b.map((x) => x.label)).toEqual(['Open terminal', 'Mark seen']);
+    expect(b[0].primary).toBe(true);
+    for (const listed of [['open'], ['open', 'approve', 'deny', 'always'], ['always', 'approve_always', 'allow_always']]) {
+      expect(inboxButtons(item(listed), true, false).some((x) => /always/i.test(x.label))).toBe(false);
+    }
+  });
+
+  it('Approve and Deny only when the item lists them', () => {
+    expect(inboxButtons(item(['open', 'mark_seen']), true, false).some((x) => x.action === 'approve' || x.action === 'deny')).toBe(false);
+    expect(inboxButtons(item(['open', 'approve']), true, false).map((x) => x.action)).toEqual(['open', 'approve']);
+    expect(inboxButtons(item(['open', 'approve', 'deny', 'mark_seen']), true, false).map((x) => x.label)).toEqual(['Open terminal', 'Approve', 'Deny', 'Mark seen']);
+  });
+
+  it('a client that does not hold the lease gets "Take control & answer"; phones confirm', () => {
+    const b = inboxButtons(item(['open', 'approve', 'deny']), false, true);
+    expect(b.map((x) => x.label)).toEqual(['Open terminal', 'Take control & answer']);
+    expect(b[1].confirm).toBe(true);
+    expect(inboxButtons(item(['open', 'approve', 'deny']), true, false).every((x) => !x.confirm)).toBe(true);
+  });
+});
+
+describe('Agent state from OSC 7501 reports (never from the screen)', () => {
+  it('blocked needs you; done until seen; unreported for a known agent that never reported', () => {
+    expect(agentState(term())).toBe('needs');
+    expect(agentState(term({ status: { state: 'done' }, turn: 3, labels: { 'herdr.seen': '2' } }))).toBe('done');
+    expect(agentState(term({ status: { state: 'done' }, turn: 3, labels: { 'herdr.seen': '3' } }))).toBe('idle');
+    expect(agentState(term({ status: null, argv0: '/usr/bin/codex', foreground: null }))).toBe('unreported');
+    expect(agentState(term({ status: null, argv0: '/bin/bash', foreground: { pid: 1, name: 'bash' } }))).toBeNull();
+    expect(worstState(['idle', 'working', 'needs', null])).toBe('needs');
+  });
+});
+
+describe('Machines: honest route texts', () => {
+  it('role labels and route texts', () => {
+    expect(roleLabel(machine())).toBe('Desktop · Linux');
+    expect(roleLabel(machine({ role: 'hub-container' }))).toBe('Hub container');
+    expect(routeText(machine())).toBe('');
+    expect(routeText(machine({ state: 'pending_review' }))).toBe('Pending review');
+    expect(routeText(machine({ state: 'revoked' }))).toBe('Revoked');
+    expect(routeText(machine({ route: 'none', state: 'offline' }))).toBe('No route from the Hub');
+    expect(routeText(machine({ lease_enforced: false }))).toBe('Shared input');
+  });
+});
+
+describe('displayText (TM-15)', () => {
+  it('strips controls, bidi overrides and invisible characters; keeps ZWNJ; cuts by code points', () => {
+    expect(displayText('a\u001b[31mb\u0007c')).toBe('a [31mb c');
+    expect(displayText('evil\u202Etxt.exe')).toBe('eviltxt.exe');
+    expect(displayText('\u2066x\u2069\u200Fy\u200B\uFEFF')).toBe('xy');
+    expect(displayText('می\u200Cخواهم')).toBe('می\u200Cخواهم');
+    expect(displayText('line1\nline2\r\n  line3')).toBe('line1 line2 line3');
+    expect(displayText('😀'.repeat(10), 4)).toBe('😀😀😀…');
+    expect(displayText(null)).toBe('');
+    expect(displayText('<img src=x onerror=alert(1)>')).toBe('<img src=x onerror=alert(1)>');
+  });
+
+  it('times and names', () => {
+    expect(ago(null)).toBe('never');
+    expect(ago(1000, 1000)).toBe('now');
+    expect(ago(0 + 1, 1 + 45_000)).toBe('45 s ago');
+    expect(ago(1, 1 + 4 * 60_000)).toBe('4 min ago');
+    expect(elapsed(1, 1 + 4 * 60_000)).toBe('4m');
+    expect(mmss(521_000)).toBe('08:41');
+    expect(basename('/home/u/src/api/')).toBe('api');
+    expect(basename('C:\\Users\\me\\work')).toBe('work');
+  });
+});
+
+describe('status chip, lease banner, pairing display', () => {
+  it('one chip vocabulary for the whole app', () => {
+    expect(Object.fromEntries(Object.entries(CHIP).map(([k, v]) => [k, v.label]))).toEqual({
+      connected: 'Connected',
+      online: 'Online',
+      connecting: 'Connecting…',
+      synchronizing: 'Synchronizing…',
+      up_to_date: 'Up to date',
+      offline: 'Offline',
+      conflict: 'Conflict',
+      revoked: 'Revoked device',
+      auth_required: 'Authentication required',
+    });
+  });
+
+  it('lease looks', () => {
+    expect(leaseLook(null, null)).toBe('unknown');
+    expect(leaseLook({ holder: null, epoch: null, enforced: true }, 'observe')).toBe('free');
+    expect(leaseLook({ holder: { label: 'Desk', kind: 'desktop', you: false }, epoch: 1, enforced: true }, 'observe')).toBe('watching');
+    expect(leaseLook({ holder: { label: 'Chrome', kind: 'remote', you: true }, epoch: 1, enforced: true }, 'control')).toBe('mine');
+    expect(leaseLook({ holder: { label: 'Chrome', kind: 'remote', you: true }, epoch: 1, enforced: true }, 'observe')).toBe('my-other-tab');
+  });
+
+  it('fingerprint grid and code', () => {
+    expect(fprCells('3F2A-91C0-7B4E-D815').join('')).toBe('3F2A91C07B4ED815');
+    expect(fprCells('nope')).toEqual([]);
+    expect(codeText('K7Q2M9XA4T')).toBe('K7Q2-M9XA-4T');
+    expect(codeText('K7Q2-M9XA-4T')).toBe('K7Q2-M9XA-4T');
+  });
+});
+
+describe('Ops conflict texts (never claim something ran)', () => {
+  it.each([
+    ['conflict', /changed on another device first/],
+    ['name_changed', /Your text is kept/],
+    ['target_missing', /closed on another device/],
+    ['read_only', /read-only/],
+    ['capability_disabled', /does not allow that/],
+    ['machine_offline', /Nothing was queued/],
+    ['not_holder', /Take control first/],
+    ['stale_prompt', /Nothing was sent/],
+    ['offline', /Nothing was sent/],
+    ['not_available', /does not offer this yet/],
+  ])('%s', (code, re) => {
+    expect(errorText(new ApiError(409, code, ''))).toMatch(re);
+  });
+
+  it('a 404 HTML fallback or 501 counts as a route the Hub does not have', () => {
+    expect(new ApiError(404, 'not_available', '').unavailable).toBe(true);
+    expect(new ApiError(501, 'error', '').unavailable).toBe(true);
+    expect(new ApiError(409, 'conflict', '').unavailable).toBe(false);
+  });
+});

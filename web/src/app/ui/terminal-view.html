@@ -1,37 +1,60 @@
-@if (mode() === 'observe') {
-  <div class="banner">
-    <span>{{ notice() || 'Watching: another window is typing here.' }}</span>
-    <button type="button" (click)="take()">Take control</button>
-  </div>
-} @else if (notice()) {
-  <div class="banner warn" (click)="notice.set('')">{{ notice() }}</div>
+@if (notice()) {
+  <div class="notice" role="status" (click)="notice.set('')">{{ notice() }}</div>
 }
 @if (searching()) {
   <div class="find">
     <input #q type="search" placeholder="Find in terminal" aria-label="Find in terminal"
            (keydown.enter)="find(q.value, $any($event).shiftKey)" (keydown.escape)="toggleSearch(); focus()" />
-    <button type="button" (click)="find(q.value, true)" aria-label="Previous match">↑</button>
-    <button type="button" (click)="find(q.value)" aria-label="Next match">↓</button>
-    <button type="button" (click)="toggleSearch(); focus()" aria-label="Close search">✕</button>
+    <button type="button" class="icon-btn" (click)="find(q.value, true)" aria-label="Previous match">↑</button>
+    <button type="button" class="icon-btn" (click)="find(q.value)" aria-label="Next match">↓</button>
+    <button type="button" class="icon-btn" (click)="toggleSearch(); focus()" aria-label="Close search">✕</button>
   </div>
 }
-<div class="host" #host></div>
-@if (state() !== 'open') {
-  <div class="overlay" role="status">
-    @switch (state()) {
-      @case ('connecting') { <span>Connecting…</span> }
-      @case ('reconnecting') { <span>Reconnecting… {{ detail() }}</span><small>Your program keeps running. Nothing you type is sent until it is back.</small> }
-      @case ('ended') { <span>The program ended ({{ detail() }}).</span><button type="button" (click)="closed.emit()">Close tab</button> }
-      @case ('signed-out') { <span>{{ detail() }}.</span><a href="/login">Sign in again</a> }
-    }
-  </div>
-}
-<div class="toolbar" aria-label="Terminal keys">
-  <button type="button" [class.on]="ctrl()" (click)="ctrl.set(!ctrl())">Ctrl</button>
-  <button type="button" [class.on]="alt()" (click)="alt.set(!alt())">Alt</button>
-  @for (k of keys; track k) {
-    <button type="button" (click)="key(k)">{{ k }}</button>
+<div class="box" #box (mousedown)="focusRequest.emit()">
+  <div class="host" #host [class.scaled]="scale() < 1 || mode() !== 'control' || fit() === 'keep'" [style.--s]="scale()"></div>
+  @if (state() !== 'open') {
+    <div class="overlay" role="status">
+      @switch (state()) {
+        @case ('connecting') { <span>Connecting…</span> }
+        @case ('reconnecting') { <span>Reconnecting… {{ detail() }}</span><small>The program keeps running. Nothing you type is sent until it is back.</small> }
+        @case ('ended') { <span>The program ended ({{ detail() }}).</span><button type="button" class="btn sm" (click)="closed.emit()">Close</button> }
+        @case ('gone') { <span>{{ detail() }}.</span><button type="button" class="btn sm" (click)="closed.emit()">Close</button> }
+        @case ('signed-out') { <span>{{ detail() }}.</span><a class="btn sm" href="/login">Sign in again</a> }
+      }
+    </div>
   }
-  <button type="button" (click)="paste()">Paste</button>
-  <button type="button" (click)="toggleSearch()" aria-label="Find">Find</button>
 </div>
+@if (mode() === 'observe' && state() === 'open') {
+  <div class="observing" role="note">Typing is off while you watch. Nothing you type is queued.</div>
+}
+<div class="keybar" role="group" aria-label="Terminal keys" [class.show]="touch() || phone()">
+  <!-- The keys scroll sideways on a narrow screen; Split and Aa (show keyboard) stay in view. -->
+  <div class="keys">
+    @for (k of keys.slice(0, 2); track k) {
+      <button type="button" (click)="key(k)">{{ k }}</button>
+    }
+    <button type="button" [class.on]="ctrl()" [attr.aria-pressed]="ctrl()" (click)="ctrl.set(!ctrl())">Ctrl</button>
+    <button type="button" [class.on]="alt()" [attr.aria-pressed]="alt()" (click)="alt.set(!alt())">Alt</button>
+    @for (k of keys.slice(2); track k) {
+      <button type="button" class="arrow" [attr.aria-label]="keyLabels[k]" (click)="key(k)">{{ k }}</button>
+    }
+    <span class="grow"></span>
+    <button type="button" (click)="paste()">Paste</button>
+    <button type="button" (click)="toggleSearch()">Find</button>
+  </div>
+  <button type="button" class="fixed" (click)="splitRequest.emit()">Split</button>
+  <button type="button" class="fixed aa" aria-label="Show keyboard" (click)="focus()">Aa</button>
+</div>
+@if (pendingLink(); as link) {
+  <div class="dialog-backdrop" (click)="pendingLink.set(null)">
+    <div class="dialog" role="dialog" aria-label="Open link" (click)="$event.stopPropagation()">
+      <h3>Open this link?</h3>
+      <p class="hint">A program in the terminal printed it. Check the whole address before opening it.</p>
+      <div class="mono link">{{ link | displayText: 2000 }}</div>
+      <div class="actions">
+        <button type="button" class="btn" (click)="pendingLink.set(null)">Cancel</button>
+        <button type="button" class="btn primary" (click)="openLink(link)">Open in a new tab</button>
+      </div>
+    </div>
+  </div>
+}
