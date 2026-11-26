@@ -80,3 +80,221 @@ SELF-HOST-DEPLOYMENT.md).
 Android/iOS reuse `/api/v1` and `rea-terminal.v1` unchanged (cookie auth works in native HTTP
 clients; a token mode can be added under `/api/v2` without breaking browsers). The protocol is
 versioned by path and WebSocket subprotocol.
+
+## M08 records — unified ecosystem Hub
+
+Date: 2026-11-26. **Status of ADR-11 to ADR-20: design (M08, not yet implemented).** They are
+the decisions of the M08 implementation contract. The details live in
+[ECOSYSTEM-ARCHITECTURE.md](ECOSYSTEM-ARCHITECTURE.md) and the documents it links. Facts about
+herdr-core 0.1.22 come from its OpenRPC schema (36 methods) and source; facts about this
+repository come from [ECOSYSTEM-GAP-AUDIT.md](ECOSYSTEM-GAP-AUDIT.md). Behaviours that the S1
+core-fact spike must still confirm are marked "spike" in
+[MILESTONE-08-PLAN.md](MILESTONE-08-PLAN.md).
+
+## ADR-11 The M07 gateway becomes the Herdr REA Hub
+
+**Decision.** The M07 gateway grows in place into the Hub: the same binary
+(`herdr-rea-gateway`), container, `gateway.db` and CasaOS tile (127.0.0.1:8792, read-only rootfs,
+dropped capabilities, 2 CPU / 2 GB). `/api/v1` keeps working. New routes go under `/api/v2`. The
+Hub is the control plane: owner auth plus step-up, the Hub identity key, pairing, devices, the
+machine registry, a workspace cache and index, the event bus, lease arbitration for its own core
+and Hub-SSH machines, agents and inbox, shared preferences, audit and export. It runs no terminal
+runtime for desktops and never forwards raw core RPC.
+**Replaces** the principle "no Herdr REA server, no relay; state only in the cores"
+(`docs/MOBILE-INTEGRATION-PLAN.md`, `docs/android/FUTURE-ANDROID-ARCHITECTURE.md`, the
+architecture document in `design/`). State the cores own stays in the cores (ADR-15, ADR-16).
+The Hub adds identity, routing, fan-out and policy, which the core does not have.
+**Why.** The brief forbids a competing backend. The gateway already has owner auth, CSRF and Origin
+guards, the `hc connect` transport and Files/Git confinement. No new services, ports or sidecars.
+The Hub gains one crypto dependency (`ed25519-dalek`, stable release).
+**Rejected:** a second service next to the gateway; a thin index with browsers talking to desktops
+directly; a Hub-owned canonical model projected into the cores.
+
+## ADR-12 Desktops connect out through `herdr-rea-connector`
+
+**Decision.** Every paired desktop runs `herdr-rea-connector`, a separate Rust binary installed next
+to the app executable (Windows `<install>\herdr-rea-connector.exe`, Linux
+`/opt/herdr-rea/herdr-rea-connector`, the root of the portable tar.gz). It runs at user level,
+opens no listening socket, dials `wss://<hub>/api/v2/connector` (`rea-connector.v1`), serves only
+its local core, and executes only a typed op allow-list. It builds every core call itself. SSH
+stays only for servers the owner adds to the Hub's own core (the M06/M07 path). Neither side ever
+runs `machine.add` on the other.
+Start: a hook of 20 lines or fewer in `src/main.rs` runs `herdr-rea-connector ensure-running`
+detached with null stdio when `<app home>/connector/device.json` exists and `policy.json` has
+`remote_access: true`. Autostart at sign-in is opt-in (systemd user unit, XDG autostart or HKCU
+Run). `src/rea.rs` puts the executable's folder on `PATH`, after the bundled core folder, only
+when the connector exists there, so mods can `exec` it by name.
+Code layout: one shared crate `protocol/rea-protocol` with its own `[workspace]` and lockfile
+(features `crypto` and `hc`); `connector/` with its own workspace and lockfile; `gateway/` uses
+the protocol crate by path. The root desktop workspace is not touched.
+**Why.** No inbound ports, firewall changes or OpenSSH changes. Authorization is checked at the
+endpoint that executes. The Hub holds no shell credential for desktops. The connector survives
+closing the window and can run headless.
+**Rejected:** the Hub core running `machine.add` over SSH (needs inbound sshd and, on Windows,
+OpenSSH Server; fails with `hc_missing` for REA's bundled core; gives the dialer a full shell;
+puts keys in the container); a private network plus SSH; `machine.add --via` over a byte tunnel
+(raw RPC forwarding); code inside the GPUI process (dies with the window); a JS mod (plaintext
+storage, no core streams; mods run only for shown slots, `src/window.rs:1631-1652`).
+
+## ADR-13 Ed25519 device keys, a pinned Hub key, and a trusted TLS terminator
+
+**Decision.** Each device has an Ed25519 key. The 32-byte seed lives only in the OS store: on
+Linux the Secret Service through `oo7` 0.6 (the crate GPUI already ships), on Windows Credential
+Manager through `windows-sys` 0.61 `CredWriteW` (`CRED_TYPE_GENERIC`,
+`CRED_PERSIST_LOCAL_MACHINE`). Without a store, pairing is refused (`no_secure_store`) unless the
+user passes `--key-store file`, which stores `device.key` at 0600 and shows a "weaker storage"
+badge. The Hub has its own Ed25519 identity key (`data/hub.key`, 0600), pinned by the connector
+at pairing. The Hub signs the challenge and the welcome; the welcome is bound to the connector's
+nonce; the device signs the proof. Keys rotate in two phases every 30 days and expire after 90.
+The Hub database stores public keys only. Device credentials are valid only on
+`/api/v2/connector` and on the device-signed pairing and self-revoke routes.
+**Trust boundary.** The TLS terminator (Cloudflare edge or Caddy) is inside the trust boundary in
+M08. An active relay there could inject frames after a genuine handshake. This is an accepted
+risk that the owner signs off (ECOSYSTEM-SECURITY.md, AR-1). AEAD channel binding is deferred
+(ADR-20).
+**Why.** No reusable secret crosses the wire or sits in the Hub database. The pinned key stops a
+non-relaying impostor Hub (DNS hijack, mis-issued certificate). An active relay at the
+terminator already sees the owner's password at browser login, so AEAD adds little in M08.
+**Rejected:** a bearer refresh token (crosses Cloudflare's TLS termination on every connect); mTLS
+(cannot pass the tunnel); the `keyring` crate with libdbus (new crate family); a plaintext file
+by default.
+**Amends ADR-10.** Native clients do not reuse cookie auth. Bearer auth for future mobile clients
+is reserved under `/api/v2` and not built in M08.
+
+## ADR-14 Pairing needs an owner-opened window, a typed code and a fingerprint match
+
+**Decision.** The owner opens a 10-minute pairing window on the Hub (step-up required). The Hub
+shows a single-use 10-character Crockford base32 code (50 bits) and stores only its SHA-256. The
+user types the code on the desktop. The connector sends a request signed with its new key. The
+owner compares the fingerprint shown on both screens, ticks "matches" and approves within a
+step-up of 10 minutes or less. One approved device per window. The `pair` CLI returns at once;
+the daemon polls with signed requests and writes `status.json`, which the Settings mod watches.
+The connector, never the Hub, writes the first `policy.json`, which is default-deny (view and
+layout edit only). Browsers never pair.
+Exposure: `/api/v2/connector` and the public pairing routes answer 404 unless
+`REA_HUB_CONNECTORS=1` (default 0), the owner toggle `connectors_enabled` is on (step-up,
+audited) and, for pairing requests, a window is open.
+**Why.** An unauthenticated route exists only while the owner has a window open, and using it
+needs a 50-bit secret. Brief N: never expose a new public endpoint automatically.
+`herdr.exec` returns only when the process exits, so pairing cannot block inside it.
+**Rejected:** a device code typed on the Hub (the request route would be open whenever pairing is
+allowed); a QR or URL token carrying a credential; routes that are always on, or on by env only.
+
+## ADR-15 Each core's `herdr-app` document stays the authority; edits are semantic
+
+**Decision.** Spaces, tabs and pane layout belong to the owning core's `herdr-app` document. The
+Hub keeps a cache (offline display) and an index only. Clients send `WorkspaceEdit` intents. The
+endpoint that owns the core (the connector for a desktop; the Hub for its own core and Hub-SSH
+machines) runs `doc.get`, applies the edit to the raw JSON (unknown space and tab fields kept
+byte-for-byte), validates the result against the shape the desktop decodes, and writes with
+`doc.set{version}`. On `conflict` it re-applies the intent, at most 3 attempts, then answers 409
+or 422. The Hub never ships a whole document.
+Removal with `terminals: 'detach'` first runs the desktop's Park step on every affected terminal
+(`terminal.label` `herdr.space=''`, `herdr.tab=''`, then `terminal.keep false`), then the CAS
+edit; `'end'` needs explicit confirmation and runs `terminal.kill`. New terminals: `terminal.run`
+without space labels, then the CAS placement edit, then `terminal.label`. A document the
+endpoint cannot fully validate makes that machine's workspace read-only on the web.
+Hub-owned records (devices, registry rows, per-key preferences, favorites) live in Hub SQLite with
+`rev` compare-and-set. The connector applies allow-listed preferences to `settings.json` with
+compare-before-write. View state (`view.json`, `window.json`, focus, zoom) stays per device.
+**Why.** No competing writer. Every write is compare-and-set against a fresh read. The endpoint can
+check intent and its `layout_edit` capability. Park-first removal stops desktop adoption
+(`src/window.rs:2447-2500`) from re-creating a removed space; place-then-label avoids the
+adoption race and its "Layout changed elsewhere" toast.
+**Rejected:** a Hub canonical model projected into the cores; whole-document `doc.set` from the Hub
+or the browser; layout-only removal; run-with-labels-then-place.
+**Corrects** `CROSS-PLATFORM-PROTOCOL.md`: the layout document is compare-and-set, not "last writer
+wins".
+
+## ADR-16 Controller leases live in a CAS document `rea.control` on the owning core
+
+**Decision.** Each core that owns terminals keeps one document, `rea.control`. No entry for a
+terminal means implicit local control (on a desktop core the native windows type and size the
+terminal as in 0.6.0; on the Hub container core and Hub-SSH machines the terminal is free). An
+entry means exactly that remote client controls it; every other REA viewer attaches with
+`observe: true`. The document is written only on grant, release, expiry, a desktop take and
+graceful shutdown, never for renewal. Grant epoch = `max(doc.epoch + 1, now_ms)`. Writers: the
+connector for its local core; the Hub for its own core and Hub-SSH machines; the native desktop
+only to remove an entry ("Take control"). Remote entries expire 30 s after the holder has no
+control stream. Leases are keyed by the canonical `(core_id, tN)` from the attach or run result;
+this closes the M07 alias bypass and replaces the `ws.rs` controller map for v1 too.
+The desktop takes part only when `device.json` exists and `remote_access` is true. Otherwise it
+never reads or writes `rea.control` and attaches byte-for-byte as 0.6.0 does.
+`rea-terminal.v2` demotes and promotes in place (the endpoint re-attaches the same stream with
+`observe`, `resumed: true`, `history: 0`); v1 keeps close code 4001.
+**Supersedes ADR-5** (first browser controls; desktop windows uncoordinated).
+**Limits, stated in the UI.** Same-user local processes (the `hc` CLI, mods with `exec`, agents
+running `hc send`), desktops older than 0.8 and official Herdr on the same session can type past
+the lease. On such machines `lease.enforced` is false and the UI says "Shared input".
+**Why.** Takeover is atomic with no fallback timer. A desktop can take back control while the Hub
+is offline. Leases survive Hub restarts. Writes are rare, so whole-file `docs.json` rewrites cost
+little. The desktop filters doc events by name, so lease writes do not re-read `herdr-app`.
+**Rejected:** Hub memory only (M07: the desktop bypasses it; lost on restart); a label mirror with
+the arbiter in Hub memory (two writers of one label, lost on Hub restart); a document renewed
+every 30 s (constant `docs.json` rewrites; changes standalone behaviour); closing the socket on
+demotion in v2.
+
+## ADR-17 Real-time sync is `rea-sync.v1` over WebSocket with an in-memory ring cursor
+
+**Decision.** Clients open `GET /api/v2/events` (subprotocol `rea-sync.v1`): a snapshot first, then
+ordered events with an `(epoch, seq)` cursor. Reads use REST `GET` with ETag. The Hub keeps an
+in-memory ring of 4096 events or 8 MiB per process with a random boot epoch; a gap means resync
+and a fresh snapshot. Durable Hub records carry `rev` and tombstones. Live facts (status, title,
+size, leases) are never written to SQLite. Each endpoint opens one unfiltered `events.subscribe`
+per core and dispatches doc events by `data.name`. Core `seq` values are never exposed.
+**Why.** 4 s polling cannot meet a 1 s p95. The socket uses the same cookie, Origin and 30 s
+re-validation path as the terminal socket, passes the tunnel, and is not intercepted by the
+Angular service worker. The core has no replay, so a gap needs a re-snapshot anyway. No SQLite
+write amplification on the homelab host. A `docs` filter would narrow the stream to documents
+only, and 0.1.18 ignores it.
+**Rejected:** keeping 4 s polling; SSE; a durable SQLite change log; filtered subscriptions.
+
+## ADR-18 Needs You answers only through verified adapters
+
+**Decision.** Every Needs You item offers "Open terminal" and "Mark seen". Approve and Deny appear
+only for an adapter in the endpoint's verified registry, matched on provider app, version range
+and OSC 7501 kind. Release builds ship the registry empty; the fake agent's adapter exists only
+under cargo feature `test-adapters`. An answer is bound to `(turn, status_ms)` and the caller's
+lease epoch, sent once on the holder's own control stream, and never queued. "Always" is never
+offered.
+**Why.** Brief H. Status comes only from OSC 7501, never from screen text. The keystrokes that
+answer a prompt are provider-specific and must be verified per version.
+**Rejected:** Approve/Deny keystrokes inferred from screen text; Open-only forever.
+**Needs acknowledgement:** FigCraft's Approve and Always buttons are not built as drawn for real
+providers.
+
+## ADR-19 Machine identity, and the scope of a desktop's own SSH machines
+
+**Decision.** A machine is `machine_id = 'mc_' + 26 Crockford base32`, bound to its current
+`core_id` with the history in `machine_cores`. If a known device reports a new local `core_id`,
+the machine is held as `identity_conflict` until the owner confirms the rebind (step-up, audited);
+old terminal refs are then reported gone. A `core_id` already bound to another device's machine
+gets close code 4409. Hostname or IP matches are only "possible duplicate" hints, never merge
+keys. The connector serves only its local core: it drops every event that carries `machine`,
+refuses addresses containing `/`, and never passes `on`. A desktop's own SSH machines reach the
+Hub only as `machine.list` metadata sightings, for import review.
+**Why.** Brief E. `core_id` resets on a state wipe or an OS machine-id change. Relaying into a
+desktop's SSH machines would widen the blast radius and use the core's unvalidated one-hop
+forwarding (`D/x/t3`).
+**Rejected:** hostname or IP as keys; `core_id` alone; relaying into the desktop's SSH machines.
+
+## ADR-20 Deferred out of M08
+
+Not built in M08, by decision:
+
+| Item | Instead in M08 |
+|---|---|
+| AEAD channel binding (X25519 plus AEAD framing bound to the handshake) | trusted TLS terminator, accepted risk AR-1 |
+| Native remote views of other machines' terminals in GPUI | desktop Ecosystem page lists Hub machines and devices read-only, with "Open in browser" deep links `/t/<core_id>/<address>` |
+| Desktop 3-way layout merge | the desktop keeps the core's copy on conflict and shows "Layout changed elsewhere"; conflict rate measured in S8 |
+| Browser device rows and bearer tokens for mobile clients | API shape reserved under `/api/v2`, not built |
+| IndexedDB pending queue in the web | the web keeps nothing across reloads |
+| Durable event log | in-memory ring plus snapshot resync |
+| Letterboxing observers in GPUI | the desktop as observer keeps its own view size |
+| One-tap answers for real providers | Open and Mark seen until an adapter is verified |
+| Relaying into a desktop's SSH machines | sightings and import review only |
+| Push notifications, multi-user accounts | none |
+| Android and iOS clients | M09 and later ([MASTER-ROADMAP.md](MASTER-ROADMAP.md)) |
+
+**Why.** The judges' must-fix lists and the homelab's one-heavy-job constraint. The 30 gates are
+met by desktop-and-web scenarios.
