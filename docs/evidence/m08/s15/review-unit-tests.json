@@ -1,0 +1,268 @@
+{
+ "suite": "scripts/ecosystem.test.ts after the S15 review fixes",
+ "label": "newly executed",
+ "slice": "S15",
+ "command": "TMPDIR=<repo>/.tools/m08/s15/tmp HEAVY_WAIT_LOCK=14400 scripts/heavy.sh 600 .tools/bun/bin/bun test scripts/ecosystem.test.ts --reporter=junit --reporter-outfile=<repo>/.tools/m08/s15/rv-final-unit.xml",
+ "runner": "bun 1.2.23 (<repo>/.tools/bun/bin/bun)",
+ "started": "2026-11-26T18:52:58+05:30",
+ "ended": "2026-11-26T18:52:59+05:30",
+ "passed": 29,
+ "failed": 0,
+ "skipped": 0,
+ "expect_calls": 1991,
+ "earlier_runs_this_review": [
+  {
+   "started": "2026-11-26T18:31:28+05:30",
+   "result": "28 pass, 0 fail (before the remote-off test and the TLS refinement)"
+  },
+  {
+   "at": "2026-11-26T13:11:16Z",
+   "result": "29 pass, 0 fail (before the TLS refinement)"
+  }
+ ],
+ "tests": [
+  {
+   "test": "Ecosystem sits after Machines; Machines and the other sections stay",
+   "result": "PASS"
+  },
+  {
+   "test": "status.json maps to the contract's chips for every state",
+   "result": "PASS"
+  },
+  {
+   "test": "every status value renders on the page with its chip and explanation",
+   "result": "PASS"
+  },
+  {
+   "test": "without the connector the page stays in Local mode and says why",
+   "result": "PASS"
+  },
+  {
+   "test": "herdr-app check: opening the section starts nothing",
+   "result": "PASS"
+  },
+  {
+   "test": "pairing: code entry is checked before anything is sent",
+   "result": "PASS"
+  },
+  {
+   "test": "pairing: the Hub's refusals are explained (wrong code, window closed)",
+   "result": "PASS"
+  },
+  {
+   "test": "pairing: Test connection shows the Hub, its certificate and fingerprint",
+   "result": "PASS"
+  },
+  {
+   "test": "pairing: code, fingerprint and countdown, waiting, then approved and Online",
+   "result": "PASS"
+  },
+  {
+   "test": "pairing: denied ends the wait and offers Pair again",
+   "result": "PASS"
+  },
+  {
+   "test": "pairing: expired ends the wait and offers Pair again",
+   "result": "PASS"
+  },
+  {
+   "test": "pairing: error ends the wait and offers Pair again",
+   "result": "PASS"
+  },
+  {
+   "test": "pairing: revoked ends the wait and offers Pair again",
+   "result": "PASS"
+  },
+  {
+   "test": "pairing: Cancel forgets the pending request; a missing key store offers a key file",
+   "result": "PASS"
+  },
+  {
+   "test": "pairing to a test Hub on this computer needs the plain-http switch",
+   "result": "PASS"
+  },
+  {
+   "test": "conflicts: Use server / Use this computer stay disabled with the reason until the connector has prefs",
+   "result": "PASS"
+  },
+  {
+   "test": "synchronization: topic toggles, Sync now and Repair (dry run first)",
+   "result": "PASS"
+  },
+  {
+   "test": "security: remote access, capabilities, roots, sign-in, and the local-typing caveat",
+   "result": "PASS"
+  },
+  {
+   "test": "forget asks first; Esc closes the question; confirming returns to Local mode",
+   "result": "PASS"
+  },
+  {
+   "test": "a crashed daemon stays Offline when files change; a new daemon's pid counts as running",
+   "result": "PASS"
+  },
+  {
+   "test": "Stop connector says stopped; Disconnect with no daemon shows Remote access off",
+   "result": "PASS"
+  },
+  {
+   "test": "remote access off in policy.json: Connect again in every paired state, and the chip says so",
+   "result": "PASS"
+  },
+  {
+   "test": "a refused credential offers Pair again: it asks, forgets, then shows the form for the same Hub",
+   "result": "PASS"
+  },
+  {
+   "test": "Test connection on the paired Server page: a certificate failure says the pairing CA file isn't used",
+   "result": "PASS"
+  },
+  {
+   "test": "Diagnostics shows the end of a connector.log over 1 MiB (readTextFile's limit) through tail",
+   "result": "PASS"
+  },
+  {
+   "test": "devices, machines, audit and diagnostics read the connector's files and CLI only",
+   "result": "PASS"
+  },
+  {
+   "test": "the mod never reads secrets: no key file, no key store, no Access token",
+   "result": "PASS"
+  },
+  {
+   "test": "Every connector command carries --home, --json and the 15 s limit (asserted in the fake)",
+   "result": "PASS"
+  },
+  {
+   "test": "the real connector's status, version, policy, repair and audit output parse",
+   "result": "PASS"
+  }
+ ],
+ "mutation_check": {
+  "label": "newly executed",
+  "what": "each review fix reverted on its own in a scratch copy of defaults/frame/settings + scripts/ecosystem.test.ts (the real-connector test is skipped there: no binary next to the copy), then the suite run; a mutant is killed when a test fails",
+  "command": "HEAVY_WAIT_LOCK=14400 scripts/heavy.sh 900 python3 -I <scratchpad>/s15mut/mutate.py <scratchpad>/s15mut",
+  "started": "2026-11-26T18:54:55+05:30",
+  "ended": "2026-11-26T18:55:10+05:30",
+  "killed": 11,
+  "survived": 0,
+  "results": [
+   {
+    "mutation": "M1-esc-action-removed",
+    "exit": 1,
+    "pass": 25,
+    "fail": 3,
+    "failed_tests": [
+     "synchronization: topic toggles, Sync now and Repair (dry run first)",
+     "forget asks first; Esc closes the question; confirming returns to Local mode",
+     "a refused credential offers Pair again: it asks, forgets, then shows the form for the same Hub"
+    ],
+    "killed": true
+   },
+   {
+    "mutation": "M2-offline-running-ignored",
+    "exit": 1,
+    "pass": 26,
+    "fail": 2,
+    "failed_tests": [
+     "status.json maps to the contract's chips for every state",
+     "Stop connector says stopped; Disconnect with no daemon shows Remote access off"
+    ],
+    "killed": true
+   },
+   {
+    "mutation": "M3-readfiles-old-merge",
+    "exit": 1,
+    "pass": 27,
+    "fail": 1,
+    "failed_tests": [
+     "a crashed daemon stays Offline when files change; a new daemon's pid counts as running"
+    ],
+    "killed": true
+   },
+   {
+    "mutation": "M4-tls-unreachable-not-mapped",
+    "exit": 1,
+    "pass": 26,
+    "fail": 2,
+    "failed_tests": [
+     "pairing: Test connection shows the Hub, its certificate and fingerprint",
+     "Test connection on the paired Server page: a certificate failure says the pairing CA file isn't used"
+    ],
+    "killed": true
+   },
+   {
+    "mutation": "M5-bad-code-old-text",
+    "exit": 1,
+    "pass": 27,
+    "fail": 1,
+    "failed_tests": [
+     "pairing: the Hub's refusals are explained (wrong code, window closed)"
+    ],
+    "killed": true
+   },
+   {
+    "mutation": "M6-no-tail-fallback",
+    "exit": 1,
+    "pass": 27,
+    "fail": 1,
+    "failed_tests": [
+     "Diagnostics shows the end of a connector.log over 1 MiB (readTextFile's limit) through tail"
+    ],
+    "killed": true
+   },
+   {
+    "mutation": "M7-disabled-from-status-only",
+    "exit": 1,
+    "pass": 27,
+    "fail": 1,
+    "failed_tests": [
+     "remote access off in policy.json: Connect again in every paired state, and the chip says so"
+    ],
+    "killed": true
+   },
+   {
+    "mutation": "M7b-no-shown-status",
+    "exit": 1,
+    "pass": 26,
+    "fail": 2,
+    "failed_tests": [
+     "Stop connector says stopped; Disconnect with no daemon shows Remote access off",
+     "remote access off in policy.json: Connect again in every paired state, and the chip says so"
+    ],
+    "killed": true
+   },
+   {
+    "mutation": "M8-no-paired-ca-note",
+    "exit": 1,
+    "pass": 27,
+    "fail": 1,
+    "failed_tests": [
+     "Test connection on the paired Server page: a certificate failure says the pairing CA file isn't used"
+    ],
+    "killed": true
+   },
+   {
+    "mutation": "M10-tls-other-as-certificate",
+    "exit": 1,
+    "pass": 27,
+    "fail": 1,
+    "failed_tests": [
+     "pairing: Test connection shows the Hub, its certificate and fingerprint"
+    ],
+    "killed": true
+   },
+   {
+    "mutation": "M9-no-pair-again",
+    "exit": 1,
+    "pass": 26,
+    "fail": 2,
+    "failed_tests": [
+     "every status value renders on the page with its chip and explanation",
+     "a refused credential offers Pair again: it asks, forgets, then shows the form for the same Hub"
+    ],
+    "killed": true
+   }
+  ]
+ }
+}

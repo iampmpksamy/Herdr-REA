@@ -1,0 +1,110 @@
+{
+ "suite": "scripts/ecosystem.test.ts: Settings > Ecosystem with a mocked exec (the connector CLI) and a fake <app home>/connector/ folder, plus the real connector binary's read-only commands",
+ "label": "newly executed",
+ "slice": "S15",
+ "command": "TMPDIR=<repo>/.tools/m08/s15/tmp HEAVY_WAIT_LOCK=14400 scripts/heavy.sh 600 .tools/bun/bin/bun test scripts/ecosystem.test.ts --reporter=junit --reporter-outfile=<repo>/.tools/m08/s15/final-unit.xml",
+ "runner": "bun 1.2.23 (user-level, <repo>/.tools/bun/bin/bun, SHA-256 of bun-linux-x64.zip checked against the release's SHASUMS256.txt)",
+ "started": "2026-11-26T18:13:09+05:30",
+ "ended": "2026-11-26T18:13:12+05:30",
+ "passed": 22,
+ "failed": 0,
+ "expect_calls": 1434,
+ "covers": [
+  "every status.json state and the held link mapped to the contract's chips (Local mode, Connected, Online, Synchronizing, Up to date, Offline, Conflict, Revoked device, Authentication required, Server disabled) and rendered on the page",
+  "pairing: code/URL/name checks before anything is sent; Test connection (probe facts, TLS refusal, Cloudflare-Access-like 302/403); pair args; fingerprint, countdown, waiting; approved -> connecting -> Online; denied, expired, claimed, revoked -> Pair again; Cancel; no secure key store -> key file; plain http only to 127.0.0.1 behind a switch",
+  "conflict buttons disabled with the reason until version lists features:[prefs]; then prefs resolve --key <k> --use server|local",
+  "sync toggles, Sync now, Repair dry run first; security toggles, roots, start roots, autostart, remote access off/on; forget with confirm and Esc; devices/machines/audit/diagnostics/prefs/privacy",
+  "the mod never reads secrets: only status.json, registry.json, prefs-applied.json, connector.log in connector/; never device.key, a key store tool or the access command; every connector call has --home, --json, timeout 15000",
+  "the real connector (connector/target/debug/herdr-rea-connector) status/version/policy/repair/audit/prefs(usage)/sync-now(not_running) output parses"
+ ],
+ "tests": [
+  {
+   "test": "Ecosystem sits after Machines; Machines and the other sections stay",
+   "result": "PASS"
+  },
+  {
+   "test": "status.json maps to the contract's chips for every state",
+   "result": "PASS"
+  },
+  {
+   "test": "every status value renders on the page with its chip and explanation",
+   "result": "PASS"
+  },
+  {
+   "test": "without the connector the page stays in Local mode and says why",
+   "result": "PASS"
+  },
+  {
+   "test": "herdr-app check: opening the section starts nothing",
+   "result": "PASS"
+  },
+  {
+   "test": "pairing: code entry is checked before anything is sent",
+   "result": "PASS"
+  },
+  {
+   "test": "pairing: Test connection shows the Hub, its certificate and fingerprint",
+   "result": "PASS"
+  },
+  {
+   "test": "pairing: code, fingerprint and countdown, waiting, then approved and Online",
+   "result": "PASS"
+  },
+  {
+   "test": "pairing: denied ends the wait and offers Pair again",
+   "result": "PASS"
+  },
+  {
+   "test": "pairing: expired ends the wait and offers Pair again",
+   "result": "PASS"
+  },
+  {
+   "test": "pairing: error ends the wait and offers Pair again",
+   "result": "PASS"
+  },
+  {
+   "test": "pairing: revoked ends the wait and offers Pair again",
+   "result": "PASS"
+  },
+  {
+   "test": "pairing: Cancel forgets the pending request; a missing key store offers a key file",
+   "result": "PASS"
+  },
+  {
+   "test": "pairing to a test Hub on this computer needs the plain-http switch",
+   "result": "PASS"
+  },
+  {
+   "test": "conflicts: Use server / Use this computer stay disabled with the reason until the connector has prefs",
+   "result": "PASS"
+  },
+  {
+   "test": "synchronization: topic toggles, Sync now and Repair (dry run first)",
+   "result": "PASS"
+  },
+  {
+   "test": "security: remote access, capabilities, roots, sign-in, and the local-typing caveat",
+   "result": "PASS"
+  },
+  {
+   "test": "forget asks first; Esc closes the question; confirming returns to Local mode",
+   "result": "PASS"
+  },
+  {
+   "test": "devices, machines, audit and diagnostics read the connector's files and CLI only",
+   "result": "PASS"
+  },
+  {
+   "test": "the mod never reads secrets: no key file, no key store, no Access token",
+   "result": "PASS"
+  },
+  {
+   "test": "Every connector command carries --home, --json and the 15 s limit (asserted in the fake)",
+   "result": "PASS"
+  },
+  {
+   "test": "the real connector's status, version, policy, repair and audit output parse",
+   "result": "PASS"
+  }
+ ]
+}

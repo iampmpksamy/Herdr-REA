@@ -1,0 +1,85 @@
+{
+ "suite": "every scripts/*.test.ts mod test file, one by one (regression for the Settings mod change)",
+ "label": "newly executed",
+ "slice": "S15",
+ "command": "TMPDIR=<repo>/.tools/m08/s15/tmp HEAVY_WAIT_LOCK=14400 scripts/heavy.sh 900 bash -c 'for f in agents changes docs ecosystem files machine-add mod-storage notes-media palette picker settings spaces tabs worktree; do .tools/bun/bin/bun test scripts/$f.test.ts; done'",
+ "started": "2026-11-26T18:10:18+05:30",
+ "ended": "2026-11-26T18:10:21+05:30",
+ "results": [
+  {
+   "file": "scripts/agents.test.ts",
+   "passed": 25,
+   "failed": 0
+  },
+  {
+   "file": "scripts/changes.test.ts",
+   "passed": 1,
+   "failed": 11
+  },
+  {
+   "file": "scripts/docs.test.ts",
+   "passed": 4,
+   "failed": 0
+  },
+  {
+   "file": "scripts/ecosystem.test.ts",
+   "passed": 22,
+   "failed": 0
+  },
+  {
+   "file": "scripts/files.test.ts",
+   "passed": 6,
+   "failed": 0
+  },
+  {
+   "file": "scripts/machine-add.test.ts",
+   "passed": 17,
+   "failed": 0
+  },
+  {
+   "file": "scripts/mod-storage.test.ts",
+   "passed": 28,
+   "failed": 0
+  },
+  {
+   "file": "scripts/notes-media.test.ts",
+   "passed": 6,
+   "failed": 0
+  },
+  {
+   "file": "scripts/palette.test.ts",
+   "passed": 11,
+   "failed": 0
+  },
+  {
+   "file": "scripts/picker.test.ts",
+   "passed": 7,
+   "failed": 0
+  },
+  {
+   "file": "scripts/settings.test.ts",
+   "passed": 5,
+   "failed": 0
+  },
+  {
+   "file": "scripts/spaces.test.ts",
+   "passed": 26,
+   "failed": 1
+  },
+  {
+   "file": "scripts/tabs.test.ts",
+   "passed": 12,
+   "failed": 0
+  },
+  {
+   "file": "scripts/worktree.test.ts",
+   "passed": 31,
+   "failed": 0
+  }
+ ],
+ "notes": [
+  "changes.test.ts: 1 pass, 11 fail with 'ReferenceError: checking is not defined' in its own mock (scripts/changes.test.ts:105): pre-existing, neither scripts/changes.test.ts nor defaults/mods/changes is changed in the working tree; not S15's files. Same result with the default temp folder (rerun 2026-11-26T18:10+05:30).",
+  "spaces.test.ts: 26 pass, 1 fail only with TMPDIR inside this git checkout (its git-grouping test expects a temp root outside any repo); rerun with the default temp folder: 27 pass, 0 fail (newly executed).",
+  "settings.test.ts (the Settings mod's own tests): 5 pass, 0 fail."
+ ]
+}

@@ -1,0 +1,84 @@
+{
+ "suite": "every scripts/*.test.ts, one file at a time (regression for main.js/ecosystem.js)",
+ "label": "newly executed",
+ "slice": "S15",
+ "command": "TMPDIR=<repo>/.tools/m08/s15/tmp HEAVY_WAIT_LOCK=14400 scripts/heavy.sh 900 bash -c 'for f in scripts/*.test.ts; do .tools/bun/bin/bun test $f; done'",
+ "started": "2026-11-26T18:53:06+05:30",
+ "ended": "2026-11-26T18:54:16+05:30",
+ "results": [
+  {
+   "file": "scripts/agents.test.ts",
+   "passed": 25,
+   "failed": 0
+  },
+  {
+   "file": "scripts/changes.test.ts",
+   "passed": 1,
+   "failed": 11
+  },
+  {
+   "file": "scripts/docs.test.ts",
+   "passed": 4,
+   "failed": 0
+  },
+  {
+   "file": "scripts/ecosystem.test.ts",
+   "passed": 29,
+   "failed": 0
+  },
+  {
+   "file": "scripts/files.test.ts",
+   "passed": 6,
+   "failed": 0
+  },
+  {
+   "file": "scripts/machine-add.test.ts",
+   "passed": 17,
+   "failed": 0
+  },
+  {
+   "file": "scripts/mod-storage.test.ts",
+   "passed": 28,
+   "failed": 0
+  },
+  {
+   "file": "scripts/notes-media.test.ts",
+   "passed": 6,
+   "failed": 0
+  },
+  {
+   "file": "scripts/palette.test.ts",
+   "passed": 11,
+   "failed": 0
+  },
+  {
+   "file": "scripts/picker.test.ts",
+   "passed": 7,
+   "failed": 0
+  },
+  {
+   "file": "scripts/settings.test.ts",
+   "passed": 5,
+   "failed": 0
+  },
+  {
+   "file": "scripts/spaces.test.ts",
+   "passed": 26,
+   "failed": 1
+  },
+  {
+   "file": "scripts/tabs.test.ts",
+   "passed": 12,
+   "failed": 0
+  },
+  {
+   "file": "scripts/worktree.test.ts",
+   "passed": 31,
+   "failed": 0
+  }
+ ],
+ "notes": [
+  "scripts/changes.test.ts: 1 pass, 11 fail, all 'ReferenceError: checking is not defined' in that test's own mock; neither it nor defaults/mods/changes is modified in the working tree (git status), the same result as before S15's change (mod-tests-regression.json)",
+  "scripts/spaces.test.ts: 1 fail only with TMPDIR inside the checkout; rerun with the default temp folder (heavy.sh, 2026-11-26T13:24:20Z): 27 pass, 0 fail"
+ ]
+}

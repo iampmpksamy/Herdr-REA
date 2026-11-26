@@ -1,0 +1,164 @@
+{
+ "suite": "herdr-app check: Settings with the Ecosystem section in each state and page",
+ "label": "newly executed",
+ "slice": "S15",
+ "command": "HEAVY_WAIT_LOCK=14400 scripts/heavy.sh 900 env M08_SANDBOX_ROOT=<repo>/.tools/m08/s15 scripts/m08-sandbox.sh exec s15 d1 node scripts/ecosystem-check.mjs <repo>/target/linux/x86_64-unknown-linux-gnu/release/herdr-app <repo>/.tools/m08/s15/checkwork <this file>",
+ "how": "each scenario copies defaults/frame/settings, wraps main.js so init() sets the Ecosystem page's state (no connector, core or Hub is run: checking() keeps the page from executing anything), and runs `herdr-app check` (the real QuickJS host of the S9 release build) on it",
+ "started": "2026-11-26T12:43:12.566Z",
+ "ended": "2026-11-26T12:43:14.739Z",
+ "passed": 24,
+ "failed": 0,
+ "negative_control": {
+  "label": "newly executed",
+  "what": "the eco-held scenario with Ecosystem.machines() replaced by a call to an undefined name",
+  "command": "herdr-app check <repo>/.tools/m08/s15/negcheck (in device s15/d1, through heavy.sh)",
+  "observed": "exit 1, 'check failed: <repo>/.tools/m08/s15/negcheck' (a ReferenceError in render), so a broken page state does fail the check",
+  "at": "2026-11-26T18:11:27+05:30"
+ },
+ "results": [
+  {
+   "scenario": "look",
+   "result": "PASS",
+   "exit": 0,
+   "output": "check passed: <work>/look"
+  },
+  {
+   "scenario": "eco-local",
+   "result": "PASS",
+   "exit": 0,
+   "output": "check passed: <work>/eco-local"
+  },
+  {
+   "scenario": "eco-not-installed",
+   "result": "PASS",
+   "exit": 0,
+   "output": "check passed: <work>/eco-not-installed"
+  },
+  {
+   "scenario": "eco-local-http",
+   "result": "PASS",
+   "exit": 0,
+   "output": "check passed: <work>/eco-local-http"
+  },
+  {
+   "scenario": "eco-probed",
+   "result": "PASS",
+   "exit": 0,
+   "output": "check passed: <work>/eco-probed"
+  },
+  {
+   "scenario": "eco-pending",
+   "result": "PASS",
+   "exit": 0,
+   "output": "check passed: <work>/eco-pending"
+  },
+  {
+   "scenario": "eco-denied",
+   "result": "PASS",
+   "exit": 0,
+   "output": "check passed: <work>/eco-denied"
+  },
+  {
+   "scenario": "eco-claimed",
+   "result": "PASS",
+   "exit": 0,
+   "output": "check passed: <work>/eco-claimed"
+  },
+  {
+   "scenario": "eco-account",
+   "result": "PASS",
+   "exit": 0,
+   "output": "check passed: <work>/eco-account"
+  },
+  {
+   "scenario": "eco-server",
+   "result": "PASS",
+   "exit": 0,
+   "output": "check passed: <work>/eco-server"
+  },
+  {
+   "scenario": "eco-devices",
+   "result": "PASS",
+   "exit": 0,
+   "output": "check passed: <work>/eco-devices"
+  },
+  {
+   "scenario": "eco-machines",
+   "result": "PASS",
+   "exit": 0,
+   "output": "check passed: <work>/eco-machines"
+  },
+  {
+   "scenario": "eco-sync",
+   "result": "PASS",
+   "exit": 0,
+   "output": "check passed: <work>/eco-sync"
+  },
+  {
+   "scenario": "eco-sync-prefs",
+   "result": "PASS",
+   "exit": 0,
+   "output": "check passed: <work>/eco-sync-prefs"
+  },
+  {
+   "scenario": "eco-prefs",
+   "result": "PASS",
+   "exit": 0,
+   "output": "check passed: <work>/eco-prefs"
+  },
+  {
+   "scenario": "eco-security",
+   "result": "PASS",
+   "exit": 0,
+   "output": "check passed: <work>/eco-security"
+  },
+  {
+   "scenario": "eco-security-off",
+   "result": "PASS",
+   "exit": 0,
+   "output": "check passed: <work>/eco-security-off"
+  },
+  {
+   "scenario": "eco-audit",
+   "result": "PASS",
+   "exit": 0,
+   "output": "check passed: <work>/eco-audit"
+  },
+  {
+   "scenario": "eco-diagnostics",
+   "result": "PASS",
+   "exit": 0,
+   "output": "check passed: <work>/eco-diagnostics"
+  },
+  {
+   "scenario": "eco-privacy",
+   "result": "PASS",
+   "exit": 0,
+   "output": "check passed: <work>/eco-privacy"
+  },
+  {
+   "scenario": "eco-revoked",
+   "result": "PASS",
+   "exit": 0,
+   "output": "check passed: <work>/eco-revoked"
+  },
+  {
+   "scenario": "eco-revoked-final",
+   "result": "PASS",
+   "exit": 0,
+   "output": "check passed: <work>/eco-revoked-final"
+  },
+  {
+   "scenario": "eco-held",
+   "result": "PASS",
+   "exit": 0,
+   "output": "check passed: <work>/eco-held"
+  },
+  {
+   "scenario": "eco-access",
+   "result": "PASS",
+   "exit": 0,
+   "output": "check passed: <work>/eco-access"
+  }
+ ]
+}

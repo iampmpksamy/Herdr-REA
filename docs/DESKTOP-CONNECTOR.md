@@ -260,6 +260,45 @@ mod ever reads key material.
 Status chips map `status.json` to: Local mode, Connected, Online, Synchronizing, Up to date,
 Offline, Conflict, Revoked device, Authentication required, Server disabled.
 
+### As implemented (S15)
+
+- Chips: `online` with `held` set (the Hub sent `hold`) is **Connected · Held for review**; `online`
+  otherwise is **Online** plus **Up to date**, **Synchronizing** or **Conflict(s)**. The other states
+  have their own chip (Waiting for approval, Connecting…, Offline, Remote access off, Revoked device,
+  Authentication required, Server disabled, Identity conflict, Update needed, Request denied,
+  Request expired, Error). `error.code` refines the sentence under the chips (`revoked_unconfirmed`,
+  `server_identity_changed`, `credential_expired`, `no_key`, `claimed`, `core_unavailable`,
+  `no_secure_store`); an `Http(<status>)` link error is said in words.
+- Paired means the CLI's `paired` (device.json exists). Denied, expired, claimed and a proven
+  revocation (device.json deleted) end in a card with **Pair again**.
+- The mod runs `herdr-rea-connector --home <appHome()> <command> --json` with `timeout: 15000`; it
+  reads only `status.json`, `registry.json`, `prefs-applied.json` and `connector.log` in
+  `<app home>/connector/`, and only `hostname`, the platform's URL opener and (for a log over
+  1 MiB) `tail` besides the connector.
+- **Use server / Use this computer** run `prefs resolve --key <key> --use server|local`, and are
+  shown disabled with the reason until `version` lists `features: ["prefs"]` (S12 adds both).
+- Cloudflare Access (open item 8): the desktop does not pair through Access. A probe or pair that
+  gets 3xx/401/403 from `GET /api/v2/hub` says so and suggests pairing over the network or an
+  address without Access. The service token is stored only from a terminal
+  (`access set --client-id <id> --client-secret-stdin`), after pairing; the window never handles it.
+- A release build embeds `defaults/frame/` at build time (`build.rs`), so the section appears in the
+  first desktop build after this change.
+- After review (S15): Esc reaches the page as the host's `overlay.close` action (the `escape`
+  binding in the Overlay context runs before any key listener), so the Settings root takes that
+  action while a question is open (Forget, Pair again, the repair plan) and closes the question,
+  not Settings. `offline` with no daemon (`running: false`, or `stale`) says the connector is
+  stopped or not running, never "keeps trying"; `auth_failed` says the Hub refused the credential.
+  Between `status` calls, status.json is merged with the CLI's verdict: online/connecting from a
+  daemon the last `status` saw as not running stays offline, and a pid that call didn't see counts
+  as a running daemon. `policy.json` with `remote_access: false` shows **Remote access off** and
+  **Connect again** even when no daemon rewrote status.json. `auth_required` and an unproven
+  revocation offer **Pair again…** (asks first, runs `forget`, then shows the form with the Hub's
+  address). A failed TLS handshake (`unreachable` with "TLS with … failed") is explained as a
+  certificate problem. A wrong code (the Hub's 403 `bad_code`) says that 5 wrong codes close
+  pairing; the form checks the code as the connector does (Crockford base32). Diagnostics reads a
+  connector.log over 1 MiB (the host's `readTextFile` limit; rotation is at 5 MiB) with
+  `tail -n 60` (no shell; not on Windows, where it says where the file is).
+
 ## Packaging
 
 - `packaging/windows/HerdrREA.wxs` and `build-msi.ps1`: add `herdr-rea-connector.exe` beside
