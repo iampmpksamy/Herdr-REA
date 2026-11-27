@@ -88,10 +88,21 @@ describe('SyncModel (rea-sync.v1)', () => {
     expect(m.inbox.size).toBe(0);
     m.step({ type: 'event', epoch: 'e8b1c2d3', seq: 44, ts: 1, topic: 'pairing', op: 'upsert', key: 'pairing', value: { window: { window_id: 'pw_x', expires_at: 5 }, requests: [] } });
     expect(m.pairing.window?.window_id).toBe('pw_x');
-    m.step({ type: 'event', epoch: 'e8b1c2d3', seq: 45, ts: 1, topic: 'prefs', op: 'upsert', key: 'theme', rev: 4, value: { value: 'graphite', rev: 4 } });
+    // S12: the value is the preference itself (an object such as colors stays an object), rev is the event's.
+    m.step({ type: 'event', epoch: 'e8b1c2d3', seq: 45, ts: 1, topic: 'prefs', op: 'upsert', key: 'theme', rev: 4, value: 'graphite' });
     expect(m.prefs.values['theme']).toBe('graphite');
     expect(m.prefs.revs['theme']).toBe(4);
-    m.step({ type: 'event', epoch: 'e8b1c2d3', seq: 46, ts: 1, topic: 'terminals', op: 'delete', key: REF });
+    m.step({ type: 'event', epoch: 'e8b1c2d3', seq: 46, ts: 1, topic: 'prefs', op: 'upsert', key: 'colors', rev: 2, value: { value: '#000000', accent: '#ff8800' } });
+    expect(m.prefs.values['colors']).toEqual({ value: '#000000', accent: '#ff8800' });
+    m.step({ type: 'event', epoch: 'e8b1c2d3', seq: 47, ts: 1, topic: 'prefs', op: 'upsert', key: 'theme', rev: 5, value: null });
+    expect(m.prefs.values['theme']).toBeNull();
+    expect(m.prefs.revs['theme']).toBe(5);
+    // An older rev arriving later is never shown over a newer one (S12 review).
+    m.step({ type: 'event', epoch: 'e8b1c2d3', seq: 48, ts: 1, topic: 'prefs', op: 'upsert', key: 'theme', rev: 4, value: 'graphite' });
+    expect([m.prefs.values['theme'], m.prefs.revs['theme']]).toEqual([null, 5]);
+    m.step({ type: 'event', epoch: 'e8b1c2d3', seq: 49, ts: 1, topic: 'prefs', op: 'upsert', key: 'theme', rev: 6, value: 'ink' });
+    expect([m.prefs.values['theme'], m.prefs.revs['theme']]).toEqual(['ink', 6]);
+    m.step({ type: 'event', epoch: 'e8b1c2d3', seq: 50, ts: 1, topic: 'terminals', op: 'delete', key: REF });
     expect(m.terminals.size).toBe(0);
     expect(m.changed.has('terminals')).toBe(true);
   });

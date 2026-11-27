@@ -1,0 +1,41 @@
+{
+ "slice": "S12",
+ "label": "newly executed",
+ "round": "review-fix-3 (2026-11-27): the full regression after the round-3 fixes; replaces the round-2 regression of 13:40-14:07 (its counts are in review.json)",
+ "host_snapshots": {
+  "regress.sh": {
+   "identical": true,
+   "fields_unchanged": {
+    "info": true,
+    "person_core_runtime": true,
+    "person_core_state": true,
+    "strict": true
+   }
+  },
+  "gui.sh": {
+   "identical": true,
+   "fields_unchanged": {
+    "info": true,
+    "person_core_runtime": true,
+    "person_core_state": true,
+    "strict": true
+   }
+  },
+  "final.sh": {
+   "identical": false,
+   "fields_unchanged": {
+    "info": false,
+    "person_core_runtime": true,
+    "person_core_state": true,
+    "strict": true
+   },
+   "note": "final.sh: the snapshot's strict part (the person's core runtime and state) is unchanged; only its info part differs: ~/.local/share/keyrings/login.keyring (and its folder) changed at 15:05:11, during s11-e2e. The person's own gnome-keyring-daemon (one pid throughout) logged re-registering the same item, collection/login/5, at 13:15:11, 14:10:11 and 15:05:11: every 55 minutes, starting before this round (13:15, before round 2 too), so a periodic write by an application of the person's, not by these suites. The suites use the file key store or a private dbus-run-session keyring (its own daemon pid; its journal line at 14:54:14 names that pid). Nothing of the keyring was read or written by the S12 suites."
+  }
+ },
+ "leftover_processes": {
+  "leftovers": 0,
+  "gui-leftovers": 0,
+  "final-leftovers": 0
+ },
+ "rules": "every heavy command through scripts/heavy.sh (one lock, nice, -j 2, watchdog); sandbox roots under <repo>/.tools/m08 (s12, and s8/s10/s11 for their own suites); HC_SESSION rea-m08-* only; vendored core 0.1.22; listeners on 127.0.0.1 only; nothing of the person's core, sessions, app home or keyring used"
+}

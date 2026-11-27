@@ -164,6 +164,14 @@ struct InboxCmd {
     cmd: String,
     #[serde(default)]
     dry_run: Option<bool>,
+    /// `prefs-resolve`: the key and the side kept (`server` or `local`).
+    #[serde(default)]
+    key: Option<String>,
+    #[serde(default, rename = "use")]
+    use_: Option<String>,
+    /// `prefs-resolve`: the CLI's request id (hex), under which the outcome is noted.
+    #[serde(default)]
+    id: Option<String>,
 }
 
 /// Writes a command to the daemon's inbox (CLI side): `inbox/<random>.json`, atomically.
@@ -174,6 +182,22 @@ pub fn post_inbox(home: &Home, cmd: &str, dry_run: Option<bool>) -> Result<()> {
         v["dry_run"] = d.into();
     }
     paths::write_json(&home.inbox_dir().join(format!("{}.json", paths::random_hex(16))), &v)
+}
+
+/// `prefs resolve` while the daemon runs: `{cmd:'prefs-resolve', key, use, id}` in the inbox.
+/// Returns the request id: the daemon notes the outcome under it in status.json
+/// (`prefs_resolved`).
+pub fn post_prefs_resolve(home: &Home, key: &str, use_: crate::prefs::Use) -> Result<String> {
+    home.ensure()?;
+    let id = paths::random_hex(8);
+    let v = serde_json::json!({"cmd": "prefs-resolve", "key": key, "use": use_.as_str(), "id": id});
+    paths::write_json(&home.inbox_dir().join(format!("{}.json", paths::random_hex(16))), &v)?;
+    Ok(id)
+}
+
+/// A request id as the CLI writes it (hex, 32 characters at most).
+fn request_id(id: Option<String>) -> Option<String> {
+    id.filter(|i| !i.is_empty() && i.len() <= 32 && i.bytes().all(|b| b.is_ascii_hexdigit()))
 }
 
 fn read_inbox(home: &Home) -> Vec<Control> {
@@ -190,15 +214,21 @@ fn read_inbox(home: &Home) -> Vec<Control> {
             "stop" => Control::Shutdown(reason::BYE_STOP),
             "rotate" => Control::Rotate,
             "repair" => Control::Repair { dry_run: cmd.dry_run.unwrap_or(false) },
+            "prefs-resolve" => match (cmd.key.filter(|k| rea_protocol::prefs::is_settings_key(k)), cmd.use_.as_deref().and_then(crate::prefs::Use::parse)) {
+                (Some(key), Some(use_)) => Control::PrefsResolve { key, use_, id: request_id(cmd.id) },
+                _ => continue,
+            },
             _ => continue,
         });
     }
     out
 }
 
-/// Polls policy.json and the inbox every 500 ms.
+/// Polls policy.json, the desktop's settings.json (shared preferences edited here) and the inbox
+/// every 500 ms.
 pub async fn watch_files(home: Home, tx: mpsc::Sender<Control>) {
     let mut last = serde_json::to_value(policy::effective(&home)).unwrap_or_default();
+    let mut settings = crate::prefs::signature(&home);
     let mut tick = tokio::time::interval(Duration::from_millis(limits::POLICY_POLL_MS));
     loop {
         tick.tick().await;
@@ -207,6 +237,13 @@ pub async fn watch_files(home: Home, tx: mpsc::Sender<Control>) {
         if v != last {
             last = v;
             if tx.send(Control::Policy(Box::new(p))).await.is_err() {
+                return;
+            }
+        }
+        let s = crate::prefs::signature(&home);
+        if s != settings {
+            settings = s;
+            if tx.send(Control::Settings).await.is_err() {
                 return;
             }
         }
@@ -419,6 +456,11 @@ pub async fn paired<K: CoreConnector>(connector: Arc<K>, session: &str, home: &H
     let inflight = Arc::new(AtomicU32::new(0));
     let layout = Arc::new(tokio::sync::Mutex::new(()));
     let answered = Arc::new(crate::answers::Answered::open(home));
+    // Shared preferences: edits made while the daemon was not running are found now, and what
+    // waited for a topic turned off meanwhile (`policy set` while stopped) is dropped (review S12).
+    let mut prefs = crate::prefs::Prefs::open(home);
+    prefs.policy_changed(&pol);
+    prefs_status(status, &mut prefs, audit);
     let mut backoff = Backoff::default();
     let mut auth_failures = 0u32;
     // The Hub refused 'next' on the last try: use 'current' (which offers 'next' again).
@@ -441,8 +483,10 @@ pub async fn paired<K: CoreConnector>(connector: Arc<K>, session: &str, home: &H
                         Control::Policy(p) => {
                             pol = *p;
                             leases.set_control(pol.capabilities.control);
+                            prefs.policy_changed(&pol);
+                            prefs_status(status, &mut prefs, audit);
                         }
-                        _ => {}
+                        c => offline_prefs(c, &pol, &mut prefs, status, audit),
                     },
                 }
             }
@@ -465,7 +509,7 @@ pub async fn paired<K: CoreConnector>(connector: Arc<K>, session: &str, home: &H
                 }
                 Err(e) => {
                     status.set(State::Error, Some(("no_secure_store", &format!("{e:#}"))));
-                    match wait(Duration::from_secs(30), ctl_rx, &mut pol).await {
+                    match wait(Duration::from_secs(30), ctl_rx, &mut pol, &mut prefs, status, audit, Vec::new()).await {
                         true => continue,
                         false => break,
                     }
@@ -474,7 +518,7 @@ pub async fn paired<K: CoreConnector>(connector: Arc<K>, session: &str, home: &H
         };
         status.set(State::Connecting, None);
         // `using_next` after the session: false once 'next' was promoted on a verified welcome.
-        let (ended, using_next) = {
+        let (ended, using_next, leftover) = {
             let mut ctx = SessionCtx {
                 home,
                 settings: &settings,
@@ -494,7 +538,9 @@ pub async fn paired<K: CoreConnector>(connector: Arc<K>, session: &str, home: &H
                 layout: layout.clone(),
                 leases: leases.clone(),
                 answered: answered.clone(),
+                prefs: &mut prefs,
                 online_since: None,
+                leftover: Vec::new(),
             };
             let ended = link::run(&mut ctx).await;
             let online_for = ctx.online_since.map(|t| t.elapsed());
@@ -503,7 +549,7 @@ pub async fn paired<K: CoreConnector>(connector: Arc<K>, session: &str, home: &H
                 ever_online = true;
             }
             backoff.after(online_for);
-            (ended, ctx.using_next)
+            (ended, ctx.using_next, std::mem::take(&mut ctx.leftover))
         };
         crate::info!("session ended: {ended:?}");
         let next = match ended {
@@ -518,6 +564,10 @@ pub async fn paired<K: CoreConnector>(connector: Arc<K>, session: &str, home: &H
             // Proven: a revocation after the welcome, or one signed over this handshake's nonce.
             Ended::Revoked | Ended::Closed { code: close::REVOKED, .. } => {
                 revoke_local(home, &keys, audit).await;
+                // That Hub's preferences went with their files: status.json shows none of them
+                // (review S12 round 2: its pending count and conflicts stayed until a new pairing).
+                // The daemon stops here, so the preferences in memory are never used again.
+                status.status.clear_prefs();
                 status.set(State::Revoked, None);
                 Next::Stop
             }
@@ -586,7 +636,7 @@ pub async fn paired<K: CoreConnector>(connector: Arc<K>, session: &str, home: &H
         match next {
             Next::Stop => break,
             Next::After(d) => {
-                if !wait(d, ctl_rx, &mut pol).await {
+                if !wait(d, ctl_rx, &mut pol, &mut prefs, status, audit, leftover).await {
                     if !pol.remote_access {
                         status.set(State::Disabled, None);
                     }
@@ -607,26 +657,68 @@ pub async fn paired<K: CoreConnector>(connector: Arc<K>, session: &str, home: &H
 }
 
 /// Waits `d`, or less when told to stop. False: stop (shutdown, or remote access turned off).
-async fn wait(d: Duration, ctl_rx: &mut mpsc::Receiver<Control>, pol: &mut rea_protocol::wire_connector::LocalPolicy) -> bool {
+/// Shared preferences edited meanwhile are recorded (they wait in `prefs-pending.json`). The
+/// commands the last session took and did not handle (`leftover`) come first, in order.
+#[allow(clippy::too_many_arguments)]
+async fn wait(d: Duration, ctl_rx: &mut mpsc::Receiver<Control>, pol: &mut rea_protocol::wire_connector::LocalPolicy, prefs: &mut crate::prefs::Prefs, status: &mut StatusWriter, audit: &Audit, leftover: Vec<Control>) -> bool {
+    // An edit noticed while a session was dialling (its command waited for the session and went
+    // with it) is recorded now.
+    if prefs.scan(pol) {
+        prefs_status(status, prefs, audit);
+    }
     let sleep = tokio::time::sleep(d);
     tokio::pin!(sleep);
+    let mut leftover = leftover.into_iter();
     loop {
-        tokio::select! {
-            _ = &mut sleep => return true,
-            Some(c) = ctl_rx.recv() => match c {
-                Control::Shutdown(_) => return false,
-                Control::Policy(p) => {
-                    *pol = *p;
-                    if !pol.remote_access {
-                        return false;
-                    }
-                }
-                // Offline: a sync or repair request means "try now".
-                Control::SyncNow | Control::Repair { dry_run: false } => return true,
-                _ => {}
+        let c = match leftover.next() {
+            Some(c) => c,
+            None => tokio::select! {
+                _ = &mut sleep => return true,
+                Some(c) = ctl_rx.recv() => c,
             },
+        };
+        match c {
+            Control::Shutdown(_) => return false,
+            Control::Policy(p) => {
+                *pol = *p;
+                if !pol.remote_access {
+                    return false;
+                }
+                prefs.policy_changed(pol);
+                prefs_status(status, prefs, audit);
+            }
+            // Offline: a sync or repair request means "try now".
+            Control::SyncNow | Control::Repair { dry_run: false } => return true,
+            c => offline_prefs(c, pol, prefs, status, audit),
         }
     }
+}
+
+/// status.json's preference fields; what the preferences noted for the audit is written.
+fn prefs_status(status: &mut StatusWriter, prefs: &mut crate::prefs::Prefs, audit: &Audit) {
+    prefs.audit_events(audit);
+    prefs.to_status(&mut status.status);
+    status.flush();
+}
+
+/// Preference commands while no session runs: edits are recorded, conflicts resolved locally
+/// (a `local` choice is published when the link is back).
+fn offline_prefs(c: Control, pol: &rea_protocol::wire_connector::LocalPolicy, prefs: &mut crate::prefs::Prefs, status: &mut StatusWriter, audit: &Audit) {
+    match c {
+        Control::Settings => {
+            prefs.scan(pol);
+        }
+        Control::PrefsResolve { key, use_, id } => {
+            let r = prefs.resolve(&key, use_);
+            match &r {
+                Ok(()) => audit.write(&Line::new("prefs_resolved", use_.as_str()).detail(&key)),
+                Err(e) => crate::warn!("prefs resolve: {e}"),
+            }
+            status.status.note_resolve(id.as_deref(), &key, use_.as_str(), &r);
+        }
+        _ => return,
+    }
+    prefs_status(status, prefs, audit);
 }
 
 /// The 'current' key. When it is missing but 'pending' holds one, the approval was saved
@@ -649,6 +741,9 @@ pub async fn revoke_local(home: &Home, keys: &Keys, audit: &Audit) {
     let _ = keys.delete_all().await;
     let _ = paths::remove(&home.device_json());
     let _ = paths::remove(&home.pairing_json());
+    // Revs of that Hub mean nothing to the next one: a new pairing starts its preferences afresh.
+    let _ = paths::remove(&home.prefs_applied_json());
+    let _ = paths::remove(&home.prefs_pending_json());
     let _ = autostart::disable(home);
     audit.write(&Line::new("device_revoked", "ok"));
 }

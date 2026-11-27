@@ -225,6 +225,12 @@ const ERRORS = {
   not_running: "The connector isn't running.",
   timeout: "The connector didn't finish within 15 seconds.",
   invalid_policy: "policy.json can't be read. Turn remote access off or on to replace it.",
+  // `prefs resolve` (S12).
+  no_conflict: "That preference has no conflict any more: it was settled meanwhile.",
+  not_done: "The connector hasn't applied that choice yet. Look again in a moment.",
+  not_applied: "settings.json couldn't be changed (it's missing, isn't valid JSON, names that setting twice, or can't be written). Fix the file, then choose again.",
+  // S12 review round 3: the file was edited after the conflict was listed; nothing was written.
+  changed: "settings.json changed after that conflict was listed, so nothing was written. Look at the conflict again, then choose.",
 };
 
 // Open item 8: the connector sends no Cloudflare Access headers while probing or pairing, so a
@@ -613,7 +619,8 @@ export class Ecosystem {
     });
   }
 
-  /** Shared preferences arrive with S12: until the connector lists "prefs", conflicts can't be resolved here. */
+  /** Shared preferences (S12): a connector that lists "prefs" in `version` resolves conflicts
+   *  (`prefs resolve --key <k> --use server|local`); an older one gets the buttons disabled. */
   prefsSupported() {
     const f = this.version?.features;
     return Array.isArray(f) && f.includes("prefs");
@@ -1064,6 +1071,10 @@ export class Ecosystem {
         ["Connector", s.connector_version ?? this.version?.connector_version],
         ["Protocol", s.protocol ?? this.version?.protocol],
       ]));
+    // S12 review: why preferences wait, and keys whose value here the Hub would refuse.
+    if (s.prefs_error) el.child(this.note(t, `Shared preferences wait: ${String(s.prefs_error)}`));
+    const unsupported = Array.isArray(s.prefs_unsupported) ? s.prefs_unsupported.map(String) : [];
+    if (unsupported.length) el.child(this.note(t, `Not shared from this computer (its value is not one the Hub accepts): ${unsupported.join(", ")}.`));
     if (conflicts.length) {
       el.child(div().pt(12).text_size(13).text_color(t.foreground).child("Changed elsewhere: use the server's or this computer's?"));
       conflicts.forEach((c, i) => {

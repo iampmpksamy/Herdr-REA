@@ -179,17 +179,7 @@ fn hub_info(st: &AppState) -> HubInfo {
 }
 
 fn prefs(st: &AppState) -> PrefsState {
-    let mut out = PrefsState::default();
-    let db = st.db.lock();
-    let Ok(mut q) = db.prepare("SELECT key, value, rev FROM prefs ORDER BY key") else { return out };
-    let rows = q.query_map([], |r| Ok((r.get::<_, String>(0)?, r.get::<_, String>(1)?, r.get::<_, i64>(2)?)));
-    for (k, v, rev) in rows.into_iter().flatten().flatten() {
-        if rea_protocol::wire_sync::is_synced_pref(&k) {
-            out.values.insert(k.clone(), serde_json::from_str(&v).unwrap_or(Value::Null));
-            out.revs.insert(k, rev.max(0) as u64);
-        }
-    }
-    out
+    crate::prefs::state(&st.db.lock())
 }
 
 fn pairing(st: &AppState) -> PairingState {

@@ -174,6 +174,16 @@ pub const SYNC_HEARTBEAT_MS: u64 = 15_000;
 pub const WORKSPACE_OPS_BODY_MAX: usize = 1_310_720; // 1.25 MiB
 pub const API_BODY_MAX: usize = 256 * KIB;
 pub const PREFS_SETTLE_MS: u64 = 2_000;
+/// Shared preferences (S12): changes in one PATCH or one `prefs.local` (the allow-list's size).
+pub const PREFS_CHANGES_MAX: usize = 14;
+/// One preference value, serialized (favorites: 500 space refs).
+pub const PREF_VALUE_MAX_BYTES: usize = 64 * KIB;
+/// `prefs.local` messages a connector may send: per second and burst (a desktop writes its
+/// settings file at most a few times a second; the connector polls it every 500 ms).
+pub const PREFS_LOCAL_PER_SEC: u32 = 5;
+pub const PREFS_LOCAL_BURST: u32 = 20;
+/// The largest `settings.json` the connector reads or edits.
+pub const SETTINGS_FILE_MAX: u64 = 256 * KIB as u64;
 /// Connector CLI commands always return within this.
 pub const CLI_TIMEOUT_MS: u64 = 15_000;
 /// Clients narrower than this need step-up to end a terminal (UI rule).

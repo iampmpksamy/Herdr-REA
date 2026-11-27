@@ -11,7 +11,7 @@ use common::*;
 use herdr_rea_connector::daemon::EXIT_STOPPED;
 use herdr_rea_connector::keystore::{Keys, Slot};
 use rea_protocol::auth::{self, KeyPair};
-use rea_protocol::wire_connector::{ConnectorMsg, KeyStore, LocalPolicy};
+use rea_protocol::wire_connector::{ConnectorMsg, HubMsg, KeyStore, LocalPolicy, PrefResult, PrefsPush, PrefsResult};
 use std::time::Duration;
 use tokio_tungstenite::tungstenite::Message;
 use tokio_tungstenite::tungstenite::protocol::CloseFrame;
@@ -106,15 +106,40 @@ async fn an_expired_credential_stops_at_once() {
 
 #[tokio::test(flavor = "multi_thread", worker_threads = 2)]
 async fn revocation_detaches_clears_leases_and_deletes_the_keys() {
-    let mut env = start(LocalPolicy::default(), "revoke").await;
+    // This computer shares its theme and fonts: a conflict, a value the Hub would refuse and an
+    // unreadable settings.json are in status.json when the revocation comes (S12 review round 2).
+    let mut policy = LocalPolicy::default();
+    (policy.sync.prefs, policy.sync.theme, policy.sync.fonts) = (true, true, true);
+    let mut env = start_with(FakeHub::new().await, policy, "revoke", Some("{\n  \"theme\": \"moss\",\n  \"font_weight\": 5000\n}\n")).await;
     env.core.add_terminal("t1", serde_json::json!({}));
     env.core.set_doc("rea.control", serde_json::json!({"v": 1, "epoch": 9, "terminals": {"t1": {"holder": {"kind": "remote", "client": "cl_01hzx4mmq2k7d9f3b8c6v5n4r2", "session": "0011aabb", "device": null, "label": "x"}, "epoch": 9, "since_ms": 1}}}));
     let (mut conn, _, _) = env.online().await;
+    conn.send(&HubMsg::Prefs(PrefsPush { values: [("theme".to_owned(), serde_json::json!("graphite"))].into_iter().collect(), revs: [("theme".to_owned(), 1)].into_iter().collect() })).await;
+    let sent = conn.until(5, |m| matches!(m, ConnectorMsg::PrefsLocal(_))).await;
+    assert!(matches!(sent.last(), Some(ConnectorMsg::PrefsLocal(p)) if p.changes.len() == 1 && p.changes[0].key == "theme"), "{sent:?}");
+    conn.send(&HubMsg::PrefsResult(PrefsResult { results: vec![PrefResult { key: "theme".into(), ok: false, rev: 2, current: Some(serde_json::json!("ink")) }] })).await;
+    let listed = |st: &serde_json::Value| st["conflicts"].as_array().is_some_and(|c| c.len() == 1) && st["prefs_unsupported"] == serde_json::json!(["font_weight"]);
+    let deadline = std::time::Instant::now() + Duration::from_secs(3);
+    while !listed(&env.status()) && std::time::Instant::now() < deadline {
+        tokio::time::sleep(Duration::from_millis(20)).await;
+    }
+    std::fs::write(env.home.app_home.join("settings.json"), "{\n  \"theme\": \"moss\",").unwrap();
+    let deadline = std::time::Instant::now() + Duration::from_secs(3);
+    while env.status()["prefs_error"].is_null() && std::time::Instant::now() < deadline {
+        tokio::time::sleep(Duration::from_millis(20)).await;
+    }
+    let st = env.status();
+    assert!(listed(&st) && st["prefs_error"].is_string(), "{st}");
+    // S12 review: the preference revs of this Hub go with a proven revocation.
     conn.send_text(r#"{"t":"revoked"}"#.into()).await;
     hub_close(&mut conn, 4403, "revoked").await;
     assert_eq!(env.ended(10).await, 0);
-    assert_eq!(env.status()["state"], "revoked");
+    let st = env.status();
+    assert_eq!(st["state"], "revoked");
+    // S12 review round 2: status.json no longer shows that Hub's preferences.
+    assert_eq!((st["pending_prefs"].clone(), st["conflicts"].clone(), st.get("prefs_error"), st.get("prefs_unsupported")), (serde_json::json!(0), serde_json::json!([]), None, None), "{st}");
     assert!(!env.home.device_json().exists(), "device.json deleted");
+    assert!(!env.home.prefs_applied_json().exists() && !env.home.prefs_pending_json().exists(), "the prefs files deleted");
     let keys = Keys::new(KeyStore::File, &env.hub.hub_id, &env.home);
     assert!(keys.get(Slot::Current).await.unwrap().is_none(), "keys deleted");
     assert_eq!(env.core.doc("rea.control").0["terminals"], serde_json::json!({}));
@@ -163,6 +188,7 @@ async fn disabled_connectors_wait_and_other_drops_back_off() {
 async fn a_4403_before_the_welcome_keeps_the_keys_and_device_json() {
     for after_proof in [false, true] {
         let mut env = start(LocalPolicy::default(), "pre4403").await;
+        std::fs::write(env.home.prefs_pending_json(), r#"[{"key":"theme","value":"moss","base_rev":2}]"#).unwrap();
         let mut conn = env.hub.accept().await;
         if after_proof {
             conn.challenge(&env.hub.key, &env.hub.hub_id, now()).await;
@@ -173,6 +199,7 @@ async fn a_4403_before_the_welcome_keeps_the_keys_and_device_json() {
         let st = env.status();
         assert_eq!((st["state"].as_str(), st["error"]["code"].as_str()), (Some("revoked"), Some("revoked_unconfirmed")));
         assert!(env.home.device_json().exists(), "device.json kept");
+        assert!(env.home.prefs_pending_json().exists(), "an unproven revocation deletes no prefs file either");
         let keys = Keys::new(KeyStore::File, &env.hub.hub_id, &env.home);
         assert_eq!(keys.key(Slot::Current).await.unwrap().unwrap().public_b64u(), env.device_pubkey, "the key kept");
         assert_eq!(env.core.call_count(), 0);

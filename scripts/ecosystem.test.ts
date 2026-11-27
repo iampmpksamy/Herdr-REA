@@ -718,6 +718,23 @@ test("conflicts: Use server / Use this computer stay disabled with the reason un
   expect(t.text()).toContain("theme: the server's value is used.");
   await t.click("eco-resolve-local-0");
   expect(t.fake.calls.filter((c) => c.args[2] === "prefs").at(-1)!.args.slice(2)).toEqual(["prefs", "resolve", "--key", "theme", "--use", "local", "--json"]);
+  // S12 review round 3: settings.json changed after the listing; the connector wrote nothing.
+  t.fake.answers["prefs resolve"] = { ok: false, error: { code: "changed", message: 'settings.json changed since the conflict of "theme" was listed; look at it again, then choose' } };
+  await t.click("eco-resolve-server-0");
+  expect(t.text()).toContain("settings.json changed after that conflict was listed, so nothing was written. Look at the conflict again, then choose.");
+  expect(t.text()).not.toContain("theme: the server's value is used.");
+});
+
+// S12 review: why shared preferences wait, and keys this computer cannot share, are shown.
+test("synchronization: a waiting reason and unshareable keys are shown", async () => {
+  const s = await pairedSetup({ prefs_error: "settings.json cannot be read as one JSON object; shared preferences wait until it can", prefs_unsupported: ["theme", "font_weight"] });
+  await s.click("eco-p-sync");
+  expect(s.text()).toContain("Shared preferences wait: settings.json cannot be read as one JSON object");
+  expect(s.text()).toContain("Not shared from this computer (its value is not one the Hub accepts): theme, font_weight.");
+  const t = await pairedSetup();
+  await t.click("eco-p-sync");
+  expect(t.text()).not.toContain("Shared preferences wait");
+  expect(t.text()).not.toContain("Not shared from this computer");
 });
 
 test("synchronization: topic toggles, Sync now and Repair (dry run first)", async () => {
@@ -1036,18 +1053,21 @@ test.skipIf(!existsSync(CONNECTOR_BIN))("the real connector's status, version, p
   expect(statusChips(status.json).map((c: any) => c.label)).toEqual(["Local mode"]);
   const version = parseResult(run("version"));
   expect(version.ok && typeof version.json.connector_version === "string" && version.json.protocol === "rea-connector.v1").toBe(true);
+  // S12: the connector lists "prefs", so Use server / Use this computer are offered.
+  expect(version.json.features).toContain("prefs");
   const policy = parseResult(run("policy", "get"));
   expect(policy.ok && policy.json.policy.remote_access === false && policy.json.exists === false).toBe(true);
   const repair = parseResult(run("repair", "--dry-run"));
   expect(repair.ok && Array.isArray(repair.json.would)).toBe(true);
   const audit = parseResult(run("audit", "tail", "--n", "5"));
   expect(audit.ok && Array.isArray(audit.json.lines)).toBe(true);
-  const usage = parseResult(run("prefs", "resolve", "--key", "theme", "--use", "server"));
-  expect(usage.ok).toBe(false);
-  expect(usage.code).toBe("usage"); // the buttons stay disabled until `version` lists "prefs"
-  // The cause today is the argument parser (cli.rs VALUE_FLAGS), not a missing command: S12 must
-  // register --key and --use as value flags as well as add `prefs resolve`.
-  expect(usage.message).toContain("unknown option --key");
+  // S12: `prefs resolve` exists; with nothing listed it says so (the page only offers it for a
+  // listed conflict), and a side other than server/local is a usage error.
+  const none = parseResult(run("prefs", "resolve", "--key", "theme", "--use", "server"));
+  expect(none).toMatchObject({ ok: false, code: "no_conflict" });
+  expect(parseResult(run("prefs", "resolve", "--key", "theme", "--use", "both"))).toMatchObject({ ok: false, code: "usage" });
+  const prefsStatus = parseResult(run("prefs", "status"));
+  expect(prefsStatus.ok && Array.isArray(prefsStatus.json.conflicts) && prefsStatus.json.pending === 0).toBe(true);
   const notRunning = parseResult(run("sync-now"));
   expect(notRunning).toMatchObject({ ok: false, code: "not_running" });
   // A pending pairing as the connector writes it (status.rs field names) reads back the same.

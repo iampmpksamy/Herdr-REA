@@ -1533,6 +1533,11 @@ impl ConnectorMsg {
                 }
             }
             ConnectorMsg::Bye(r) => r.reason = sanitize::display(&r.reason, limits::SHORT_TEXT_MAX_CHARS),
+            // Each change is checked by the Hub (a refused one is answered, never stored); only
+            // the size of the batch is a protocol error.
+            ConnectorMsg::PrefsLocal(p) if p.changes.len() > limits::PREFS_CHANGES_MAX => {
+                return Err(bad(format!("prefs.local: at most {} changes", limits::PREFS_CHANGES_MAX)));
+            }
             ConnectorMsg::Res(r) => {
                 r.check()?;
                 if let Some(e) = &mut r.error {

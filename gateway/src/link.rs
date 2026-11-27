@@ -323,6 +323,9 @@ pub(crate) enum Cmd {
     /// The owner confirmed the rebind: `{t:'resume'}`, then a snapshot.
     Resume,
     Registry,
+    /// The shared preferences changed (or the machine was reviewed): push them, as they are when
+    /// the push goes out.
+    Prefs,
 }
 
 /// What a relayed stream hears from the connector.
@@ -477,6 +480,13 @@ pub struct Link {
     /// False once the link ends; set under the `pending` and `streams` locks by [`Link::end_all`],
     /// and checked under them before a request or stream is added, so none is left waiting.
     open: AtomicBool,
+    /// Its first message (hello.ack or hold) is queued: anything else may follow it now.
+    acked: AtomicBool,
+    /// The owner reviewed its machine (newly paired machines wait for that): only then does it
+    /// get the shared preferences and change them (review S12 round 1).
+    reviewed: AtomicBool,
+    /// A `{t:'prefs'}` push is asked of the link's actor and not sent yet (pushes coalesce).
+    prefs_due: AtomicBool,
     pub stats: Mutex<Stats>,
 }
 
@@ -493,6 +503,20 @@ fn lock<T>(m: &Mutex<T>) -> std::sync::MutexGuard<'_, T> {
 impl Link {
     pub fn is_open(&self) -> bool {
         self.open.load(Ordering::Relaxed)
+    }
+
+    /// Whether the link takes part in the shared preferences: its first message is out and its
+    /// machine is reviewed.
+    pub fn prefs_on(&self) -> bool {
+        self.acked.load(Ordering::SeqCst) && self.reviewed.load(Ordering::SeqCst)
+    }
+
+    /// Asks the link's actor for a preferences push (one at a time: a push asked while one is
+    /// due is the same push, which reads the preferences when it goes out).
+    fn queue_prefs(&self) {
+        if self.is_open() && self.prefs_on() && !self.prefs_due.swap(true, Ordering::SeqCst) {
+            let _ = self.cmd.send(Cmd::Prefs);
+        }
     }
 
     /// The hold reason, while the link is held.
@@ -783,6 +807,9 @@ pub fn reviewed(st: &AppState, link: &Arc<Link>) {
         bind(st, link);
         request_snapshot(link);
     }
+    // Its preferences now count (S12 review): a push, through its actor (after its hello.ack).
+    link.reviewed.store(true, Ordering::SeqCst);
+    link.queue_prefs();
 }
 
 /// Asks the connector for a fresh snapshot sequence (`sync.snapshot`), in the background.
@@ -1194,6 +1221,9 @@ async fn run(st: AppState, ws: Ws, budget: Arc<AtomicUsize>, permit: OwnedSemaph
         out_budget: Mutex::new(Bucket::new(OUT_BUDGET_PER_SEC, OUT_BUDGET_BURST)),
         credit_due: AtomicBool::new(false),
         open: AtomicBool::new(true),
+        acked: AtomicBool::new(false),
+        reviewed: AtomicBool::new(false),
+        prefs_due: AtomicBool::new(false),
         stats: Mutex::new(Stats::default()),
     });
     if let Some(old) = st.links.register(link.clone()) {
@@ -1210,6 +1240,8 @@ async fn run(st: AppState, ws: Ws, budget: Arc<AtomicUsize>, permit: OwnedSemaph
         assembler: DocAssembler::default(),
         msgs_in: Bucket::new(limits::MSGS_PER_SEC, limits::MSGS_BURST),
         bin_in: Bucket::new(BINARY_PER_SEC, BINARY_BURST),
+        prefs_in: Bucket::new(limits::PREFS_LOCAL_PER_SEC, limits::PREFS_LOCAL_BURST),
+        prefs_log: PrefsLog::default(),
         last_rx: Instant::now(),
         last_ping: Instant::now(),
         cache_dirty: false,
@@ -1234,11 +1266,7 @@ async fn run(st: AppState, ws: Ws, budget: Arc<AtomicUsize>, permit: OwnedSemaph
                 None => HubMsg::HelloAck(Empty {}),
             };
             link.send(&first);
-            if hold.is_none() {
-                bind(&st, &link);
-                push_registry(&st, &link);
-                push_prefs(&st, &link);
-            }
+            after_first(&st, &link);
             tracing::info!("connector link {} online (device {device_id}, machine {}, held: {})", &session_id[..11], machine.id, hold.is_some());
             actor.run(&mut source, cmd_rx, &writer).await
         }
@@ -1461,23 +1489,53 @@ fn push_registry(st: &AppState, link: &Link) {
     link.send(&HubMsg::Registry(RegistryPush { machines, devices }));
 }
 
-/// The shared preferences (allow-listed keys) as the Hub holds them.
-pub fn push_prefs(st: &AppState, link: &Link) {
-    let mut values = serde_json::Map::new();
-    let mut revs = std::collections::BTreeMap::new();
-    {
-        let db = st.db.lock();
-        if let Ok(mut q) = db.prepare("SELECT key, value, rev FROM prefs ORDER BY key") {
-            let rows = q.query_map([], |r| Ok((r.get::<_, String>(0)?, r.get::<_, String>(1)?, r.get::<_, i64>(2)?)));
-            for (k, v, rev) in rows.into_iter().flatten().flatten() {
-                if rea_protocol::wire_sync::is_synced_pref(&k) {
-                    values.insert(k.clone(), serde_json::from_str(&v).unwrap_or(Value::Null));
-                    revs.insert(k, rev.max(0) as u64);
-                }
-            }
-        }
+/// What follows a link's first message (hello.ack or hold), which is queued: other messages may
+/// follow it now. The machine's review is read now (after the link was registered): a review
+/// committed later reaches the link through [`reviewed`], which sees it acked. A held link is not
+/// bound and gets no registry (its machine's state is not used while held), but it takes part in
+/// the shared preferences like any other once its machine is reviewed (they are the owner's): its
+/// first push goes out here too (review S12 round 2: it used to wait for the next change
+/// anywhere).
+fn after_first(st: &AppState, link: &Arc<Link>) {
+    link.acked.store(true, Ordering::SeqCst);
+    if machines::get(&st.db.lock(), &link.machine_id).ok().flatten().is_some_and(|m| m.reviewed) {
+        link.reviewed.store(true, Ordering::SeqCst);
     }
-    link.send(&HubMsg::Prefs(PrefsPush { values, revs }));
+    if link.held().is_none() {
+        bind(st, link);
+        push_registry(st, link);
+    }
+    if link.prefs_on() && !push_prefs(st, link) {
+        link.close_with(close::HEARTBEAT, NOT_READING);
+    }
+}
+
+/// The close reason when a message the connector must get cannot be queued (4096 wait: it is not
+/// reading), as for `stream.close`.
+const NOT_READING: &str = "not reading";
+
+/// The shared preferences (allow-listed keys) as the Hub holds them (S12: `crate::prefs`). False:
+/// the push could not be queued (the connector is not reading); the caller ends the link, so the
+/// desktop never stays on older values without anyone knowing (review S12 round 3: the push was
+/// dropped silently, and its `prefs_due` was already cleared). The next session's hello push
+/// brings them.
+pub fn push_prefs(st: &AppState, link: &Link) -> bool {
+    let s = crate::prefs::state(&st.db.lock());
+    let queued = link.send(&HubMsg::Prefs(PrefsPush { values: s.values, revs: s.revs }));
+    if !queued {
+        tracing::info!("connector link {}: prefs push not queued; closing the link", &link.session_id[..11]);
+    }
+    queued
+}
+
+/// Every link that takes part in the shared preferences ([`Link::prefs_on`]: its hello.ack or hold
+/// is out, its machine reviewed) gets them after a change, through its own actor, which reads
+/// them when the push goes out: nothing reaches a link before its first message, and no link gets
+/// an older state after a newer one (review S12 round 1).
+pub fn push_prefs_all(st: &AppState) {
+    for l in st.links.all() {
+        l.queue_prefs();
+    }
 }
 
 /// Publishes the lease (and terminal view) of one connector terminal after its `rea.control`
@@ -1503,6 +1561,45 @@ struct SnapAccum {
     terminals: Vec<TerminalFacts>,
 }
 
+/// The Hub's log lines about a link's `prefs.local`: refusals are answered, not a protocol error,
+/// so a paired connector could repeat them within its 5 a second for as long as it likes. One
+/// summary for the first message with refused changes and one line for the first message before
+/// the owner's review, per link session (review S12 round 3: it was one warning per refused
+/// change, about 70 lines a second). The answers and the audit are unchanged.
+#[derive(Debug, Default)]
+struct PrefsLog {
+    refused: bool,
+    unreviewed: bool,
+    /// Tests: lines written.
+    #[cfg(test)]
+    lines: usize,
+}
+
+impl PrefsLog {
+    fn refused(&mut self, device_id: &str, count: usize) {
+        if !std::mem::replace(&mut self.refused, true) {
+            tracing::warn!(
+                "connector {device_id}: prefs.local refused {count} change(s) (not a shared settings key, a value the desktop refuses, or a key named twice); answered with the Hub's values. Further refusals on this link are not logged"
+            );
+            self.wrote();
+        }
+    }
+
+    fn unreviewed(&mut self, device_id: &str) {
+        if !std::mem::replace(&mut self.unreviewed, true) {
+            tracing::info!("connector {device_id}: prefs.local before the owner reviewed its machine; nothing stored (not logged again on this link)");
+            self.wrote();
+        }
+    }
+
+    fn wrote(&mut self) {
+        #[cfg(test)]
+        {
+            self.lines += 1;
+        }
+    }
+}
+
 struct Actor {
     st: AppState,
     link: Arc<Link>,
@@ -1510,6 +1607,10 @@ struct Actor {
     assembler: DocAssembler,
     msgs_in: Bucket,
     bin_in: Bucket,
+    /// `prefs.local` messages (S12): a few a second; over the burst closes 4429.
+    prefs_in: Bucket,
+    /// What this link logged about `prefs.local` (once each per link).
+    prefs_log: PrefsLog,
     last_rx: Instant,
     last_ping: Instant,
     cache_dirty: bool,
@@ -1558,13 +1659,22 @@ impl Actor {
                 self.link.send(&HubMsg::Resume(Empty {}));
                 bind(&self.st, &self.link);
                 push_registry(&self.st, &self.link);
-                push_prefs(&self.st, &self.link);
+                if self.link.prefs_on() && !push_prefs(&self.st, &self.link) {
+                    return Some(End::Close(close::HEARTBEAT, NOT_READING.into()));
+                }
                 // The Hub learns the core again: a snapshot.
                 request_snapshot(&self.link);
                 None
             }
             Cmd::Registry => {
                 push_registry(&self.st, &self.link);
+                None
+            }
+            Cmd::Prefs => {
+                self.link.prefs_due.store(false, Ordering::SeqCst);
+                if self.link.prefs_on() && !push_prefs(&self.st, &self.link) {
+                    return Some(End::Close(close::HEARTBEAT, NOT_READING.into()));
+                }
                 None
             }
         }
@@ -1687,7 +1797,47 @@ impl Actor {
                     tracing::warn!("connector {}: rotate.done: {}", self.link.device_id, e.code());
                 }
             }
-            ConnectorMsg::PrefsLocal(_) => tracing::debug!("connector {}: prefs.local (shared preferences are S12)", self.link.device_id),
+            // Shared preferences are the owner's, not this machine's: answered while held too. A
+            // machine not reviewed yet changes nothing: every change is answered with the Hub's
+            // value (a connector sends none before the Hub's first push, which waits for the
+            // review: this is a defence). A database error is never answered (it would read as
+            // conflicts that did not happen): the link closes and the connector sends its edits
+            // again next session (review S12 round 2).
+            ConnectorMsg::PrefsLocal(p) => {
+                if !self.prefs_in.take() {
+                    return self.protocol(close::RATE, "over 5 prefs.local per second");
+                }
+                let r = if self.link.prefs_on() {
+                    match crate::prefs::from_device(&self.st, &self.link.device_id, &self.link.machine_id, &self.link.ip, &p) {
+                        Ok((r, refused)) => {
+                            if refused > 0 {
+                                self.prefs_log.refused(&self.link.device_id, refused);
+                            }
+                            Ok(r)
+                        }
+                        Err(e) => Err(e),
+                    }
+                } else {
+                    self.prefs_log.unreviewed(&self.link.device_id);
+                    crate::prefs::refuse_all(&self.st, &p)
+                };
+                match r {
+                    Ok(r) => {
+                        // An answer that cannot be queued (the connector is not reading) ends the
+                        // link: the connector's send of each key would otherwise wait for it for
+                        // the rest of the session, in both directions (review S12 round 3). The
+                        // connector sends its edits again next session; the CAS answers them.
+                        if !self.link.send(&HubMsg::PrefsResult(r)) {
+                            tracing::info!("connector link {}: prefs.result not queued; closing the link", &self.link.session_id[..11]);
+                            return Some(End::Close(close::HEARTBEAT, NOT_READING.into()));
+                        }
+                    }
+                    Err(e) => {
+                        tracing::warn!("connector {}: prefs.local not applied: {e:#}", self.link.device_id);
+                        return Some(End::Close(close::GOING_AWAY, "internal".into()));
+                    }
+                }
+            }
             // Everything below is this machine's state: never used while the link is held.
             _ if self.held() => {}
             ConnectorMsg::SnapshotBegin(b) => {
@@ -2086,6 +2236,9 @@ pub(crate) mod tests {
             out_budget: Mutex::new(Bucket::new(OUT_BUDGET_PER_SEC, OUT_BUDGET_BURST)),
             credit_due: AtomicBool::new(false),
             open: AtomicBool::new(true),
+            acked: AtomicBool::new(true),
+            reviewed: AtomicBool::new(true),
+            prefs_due: AtomicBool::new(false),
             stats: Mutex::new(Stats::default()),
         });
         (link, out_rx, cmd_rx)
@@ -2292,6 +2445,8 @@ pub(crate) mod tests {
             assembler: DocAssembler::default(),
             msgs_in: Bucket::new(1, 1),
             bin_in: Bucket::new(1, 1),
+            prefs_in: Bucket::new(1, 1),
+            prefs_log: PrefsLog::default(),
             last_rx: Instant::now(),
             last_ping: Instant::now(),
             cache_dirty: false,
@@ -2510,6 +2665,309 @@ pub(crate) mod tests {
         let r = call(&off, ws.clone()).await.unwrap();
         assert_eq!(r.status(), StatusCode::NOT_FOUND, "connectors off");
         let _ = std::fs::remove_dir_all(&off.cfg.data_dir);
+        let _ = std::fs::remove_dir_all(dir);
+    }
+
+    // ---- shared preferences (S12 review round 1) ----------------------------------------------
+
+    /// An actor with the link's real inbound limits (TM-21 is tested through `on_frame`).
+    fn real_actor(st: &AppState, link: &Arc<Link>) -> Actor {
+        Actor {
+            st: st.clone(),
+            link: link.clone(),
+            snap: None,
+            assembler: DocAssembler::default(),
+            msgs_in: Bucket::new(limits::MSGS_PER_SEC, limits::MSGS_BURST),
+            bin_in: Bucket::new(BINARY_PER_SEC, BINARY_BURST),
+            prefs_in: Bucket::new(limits::PREFS_LOCAL_PER_SEC, limits::PREFS_LOCAL_BURST),
+            prefs_log: PrefsLog::default(),
+            last_rx: Instant::now(),
+            last_ping: Instant::now(),
+            cache_dirty: false,
+            cache_written: None,
+            bye: None,
+        }
+    }
+
+    /// Runs what the link's actor was asked to do (preference pushes go through it). Returns how
+    /// many commands it ran.
+    pub(crate) fn deliver_for_tests(st: &AppState, link: &Arc<Link>, cmd: &mut mpsc::UnboundedReceiver<Cmd>) -> usize {
+        let mut a = real_actor(st, link);
+        let mut n = 0;
+        while let Ok(c) = cmd.try_recv() {
+            assert!(a.on_cmd(c).is_none());
+            n += 1;
+        }
+        n
+    }
+
+    fn texts(rx: &mut mpsc::Receiver<Out>) -> Vec<Value> {
+        let mut v = Vec::new();
+        while let Ok(o) = rx.try_recv() {
+            if let Out::Text(t) = o {
+                v.push(serde_json::from_str(&t).unwrap());
+            }
+        }
+        v
+    }
+
+    fn pch(key: &str, value: Value, base_rev: u64) -> rea_protocol::wire_connector::PrefChange {
+        rea_protocol::wire_connector::PrefChange { key: key.into(), value, base_rev }
+    }
+
+    fn prefs_frame(changes: Vec<rea_protocol::wire_connector::PrefChange>) -> Option<Result<Message, WsError>> {
+        Some(Ok(Message::Text(serde_json::to_string(&ConnectorMsg::PrefsLocal(rea_protocol::wire_connector::PrefsLocal { changes })).unwrap().into())))
+    }
+
+    const OWNER: crate::prefs::Actor<'static> = crate::prefs::Actor::Owner { session_tag: "0123abcd", ip: "127.0.0.1" };
+
+    /// Finding 4: a preference change while a link is registered but its hello.ack (or hold) is
+    /// not queued yet sends it nothing; afterwards changes reach it through its actor, which reads
+    /// the preferences when the push goes out (two changes, one push of the latest).
+    #[test]
+    fn a_preference_change_never_precedes_a_links_first_message() {
+        let dir = crate::db::tests::temp("link-prefs-first");
+        let st = crate::State::for_tests(&dir, true);
+        let (link, mut out, mut cmd) = test_link("dv_f", "mc_f", &"f".repeat(32), 64, None);
+        link.acked.store(false, Ordering::SeqCst);
+        st.links.register(link.clone());
+        crate::prefs::commit(&st, &[pch("theme", json!("ink"), 0)], OWNER, 1).unwrap();
+        assert!(out.try_recv().is_err() && cmd.try_recv().is_err(), "nothing before the link's first message");
+        // The hello path: hello.ack first, then the link takes part.
+        link.send(&HubMsg::HelloAck(Empty {}));
+        link.acked.store(true, Ordering::SeqCst);
+        crate::prefs::commit(&st, &[pch("theme", json!("moss"), 1)], OWNER, 2).unwrap();
+        crate::prefs::commit(&st, &[pch("font", json!("Mono"), 0)], OWNER, 3).unwrap();
+        let first = texts(&mut out);
+        assert_eq!(first.iter().map(|m| m["t"].as_str().unwrap_or("")).collect::<Vec<_>>(), vec!["hello.ack"], "the pushes wait for the actor");
+        assert_eq!(deliver_for_tests(&st, &link, &mut cmd), 1, "two changes, one push due");
+        let got = texts(&mut out);
+        assert_eq!(got.len(), 1);
+        assert_eq!((got[0]["t"].as_str(), got[0]["values"]["theme"].as_str(), got[0]["revs"]["theme"].as_u64(), got[0]["values"]["font"].as_str()), (Some("prefs"), Some("moss"), Some(2), Some("Mono")));
+        let _ = std::fs::remove_dir_all(dir);
+    }
+
+    /// Finding 5: a machine the owner has not reviewed neither gets the preferences nor changes
+    /// them (its prefs.local is answered with the Hub's values, nothing stored); the review pushes
+    /// them, and its edits count from then on.
+    #[tokio::test]
+    async fn an_unreviewed_machine_neither_gets_nor_changes_the_preferences() {
+        let dir = crate::db::tests::temp("link-prefs-review");
+        let st = crate::State::for_tests(&dir, true);
+        crate::prefs::commit(&st, &[pch("theme", json!("paper"), 0), pch("font", json!("Mono"), 0)], OWNER, 1).unwrap();
+        let (link, mut out, mut cmd) = test_link("dv_r", "mc_r", &"r".repeat(32), 64, None);
+        link.reviewed.store(false, Ordering::SeqCst);
+        st.links.register(link.clone());
+        crate::prefs::commit(&st, &[pch("theme", json!("ink"), 1)], OWNER, 2).unwrap();
+        assert!(out.try_recv().is_err() && cmd.try_recv().is_err(), "no push before the review");
+        let mut a = real_actor(&st, &link);
+        assert!(a.on_msg(ConnectorMsg::PrefsLocal(rea_protocol::wire_connector::PrefsLocal { changes: vec![pch("theme", json!("graphite"), 2), pch("font", json!("Other"), 1), pch("zoom", json!(2), 0)] })).is_none());
+        let r = texts(&mut out);
+        assert_eq!(r.len(), 1);
+        assert_eq!(r[0]["t"], "prefs.result");
+        let got: Vec<(String, bool, u64, Value)> = r[0]["results"].as_array().unwrap().iter().map(|x| (x["key"].as_str().unwrap().to_owned(), x["ok"].as_bool().unwrap(), x["rev"].as_u64().unwrap(), x["current"].clone())).collect();
+        assert_eq!(got, vec![("theme".into(), false, 2, json!("ink")), ("font".into(), false, 1, json!("Mono")), ("zoom".into(), false, 0, Value::Null)]);
+        let s = crate::prefs::state(&st.db.lock());
+        assert_eq!((s.values["theme"].clone(), s.revs["theme"], s.values["font"].clone()), (json!("ink"), 2, json!("Mono")), "nothing stored");
+        // The owner reviews the machine: its actor pushes the preferences, and its edits count.
+        reviewed(&st, &link);
+        assert_eq!(deliver_for_tests(&st, &link, &mut cmd), 1);
+        let pushed: Vec<Value> = texts(&mut out).into_iter().filter(|m| m["t"] == "prefs").collect();
+        assert_eq!((pushed.len(), pushed[0]["values"]["theme"].as_str()), (1, Some("ink")));
+        assert!(a.on_msg(ConnectorMsg::PrefsLocal(rea_protocol::wire_connector::PrefsLocal { changes: vec![pch("theme", json!("graphite"), 2)] })).is_none());
+        assert_eq!(crate::prefs::state(&st.db.lock()).values["theme"], json!("graphite"));
+        let _ = std::fs::remove_dir_all(dir);
+    }
+
+    /// Finding 13 (TM-21): the link's own limits on prefs.local, through on_frame: over 5 a second
+    /// beyond a burst of 20 closes 4429; more than 14 changes closes 4400 with nothing stored; a
+    /// held link is answered.
+    #[test]
+    fn prefs_local_is_limited_per_link_and_answered_while_held() {
+        let dir = crate::db::tests::temp("link-prefs-limits");
+        let st = crate::State::for_tests(&dir, true);
+        let (link, mut out, _cmd) = test_link("dv_l", "mc_l", &"l".repeat(32), 256, None);
+        st.links.register(link.clone());
+        let mut a = real_actor(&st, &link);
+        for i in 0..limits::PREFS_LOCAL_BURST {
+            assert!(a.on_frame(prefs_frame(vec![pch("theme", json!("ink"), 0)])).is_none(), "message {i} is within the burst");
+        }
+        let end = (0..5).find_map(|_| a.on_frame(prefs_frame(vec![pch("theme", json!("ink"), 0)])));
+        assert!(matches!(end, Some(End::Close(c, _)) if c == close::RATE), "{end:?}");
+        assert!(texts(&mut out).iter().filter(|m| m["t"] == "prefs.result").count() >= limits::PREFS_LOCAL_BURST as usize, "each one within the limit was answered");
+        // 15 changes in one message: a protocol error, nothing stored.
+        let before = crate::prefs::state(&st.db.lock());
+        let mut a = real_actor(&st, &link);
+        let many: Vec<_> = (0..=limits::PREFS_CHANGES_MAX).map(|i| pch("theme", json!(format!("t{i}")), 1)).collect();
+        let end = a.on_frame(prefs_frame(many));
+        assert!(matches!(end, Some(End::Close(c, _)) if c == close::BAD_MESSAGE), "{end:?}");
+        assert_eq!(crate::prefs::state(&st.db.lock()), before);
+        assert!(texts(&mut out).is_empty());
+        // A held link (its core changed) is answered: preferences are the owner's.
+        let (held, mut hout, _hc) = test_link("dv_h", "mc_h", &"h".repeat(32), 64, Some(reason::CORE_IDENTITY_CHANGED));
+        st.links.register(held.clone());
+        let mut a = real_actor(&st, &held);
+        assert!(a.on_frame(prefs_frame(vec![pch("font", json!("Mono"), 0)])).is_none());
+        let r = texts(&mut hout);
+        assert_eq!((r[0]["t"].as_str(), r[0]["results"][0]["ok"].as_bool(), r[0]["results"][0]["rev"].as_u64()), (Some("prefs.result"), Some(true), Some(1)));
+        let _ = std::fs::remove_dir_all(dir);
+    }
+
+    // ---- shared preferences (S12 review round 2) ----------------------------------------------
+
+    /// Finding 4: one rule for held links. A held link whose machine is reviewed gets the
+    /// preferences right after its hold (they are the owner's), as any other link after its
+    /// hello.ack, not only at the next change anywhere; an unreviewed one gets none. Neither is
+    /// bound or gets the registry while held.
+    #[test]
+    fn a_held_reviewed_link_gets_the_preferences_after_its_hold() {
+        let dir = crate::db::tests::temp("link-prefs-held");
+        let st = crate::State::for_tests(&dir, true);
+        crate::prefs::commit(&st, &[pch("theme", json!("ink"), 0)], OWNER, 1).unwrap();
+        for (i, reviewed) in [true, false].into_iter().enumerate() {
+            let (link, mut out, _cmd) = test_link(&format!("dv_held{i}"), &format!("mc_held{i}"), &format!("{i}").repeat(32), 64, Some(reason::CORE_IDENTITY_CHANGED));
+            link.acked.store(false, Ordering::SeqCst);
+            link.reviewed.store(reviewed, Ordering::SeqCst);
+            st.links.register(link.clone());
+            link.send(&HubMsg::Hold(rea_protocol::wire_connector::Reason { reason: reason::CORE_IDENTITY_CHANGED.into() }));
+            after_first(&st, &link);
+            let got = texts(&mut out);
+            let kinds: Vec<&str> = got.iter().map(|m| m["t"].as_str().unwrap_or("")).collect();
+            if reviewed {
+                assert_eq!(kinds, vec!["hold", "prefs"], "reviewed: the push follows the hold");
+                assert_eq!((got[1]["values"]["theme"].as_str(), got[1]["revs"]["theme"].as_u64()), (Some("ink"), Some(1)));
+            } else {
+                assert_eq!(kinds, vec!["hold"], "not reviewed: nothing until the review");
+            }
+            assert!(link.prefs_on() == reviewed && link.acked.load(Ordering::SeqCst));
+        }
+        let _ = std::fs::remove_dir_all(dir);
+    }
+
+    /// Finding 5: a database error while a prefs.local is applied (or, for an unreviewed machine,
+    /// while the Hub's values are read) is never answered: `ok:false` with the Hub's value would
+    /// list conflicts that never happened on the desktop, and "Use server" would drop the edit.
+    /// The link closes 1001 `internal`, nothing is stored, and the connector's resend next session
+    /// is answered once the database works.
+    #[test]
+    fn a_database_error_closes_the_link_instead_of_answering_conflicts() {
+        let dir = crate::db::tests::temp("link-prefs-dberr");
+        let st = crate::State::for_tests(&dir, true);
+        crate::prefs::commit(&st, &[pch("theme", json!("ink"), 0)], OWNER, 1).unwrap();
+        let (link, mut out, _cmd) = test_link("dv_e", "mc_e", &"e".repeat(32), 64, None);
+        st.links.register(link.clone());
+        let internal = |end: Option<End>| matches!(end, Some(End::Close(c, ref why)) if c == close::GOING_AWAY && why == "internal");
+        st.db
+            .lock()
+            .execute_batch(
+                "CREATE TRIGGER rea_test_prefs_insert BEFORE INSERT ON prefs BEGIN SELECT RAISE(ABORT, 'disk I/O error (test)'); END;
+                 CREATE TRIGGER rea_test_prefs_update BEFORE UPDATE ON prefs BEGIN SELECT RAISE(ABORT, 'disk I/O error (test)'); END;",
+            )
+            .unwrap();
+        let mut a = real_actor(&st, &link);
+        let end = a.on_frame(prefs_frame(vec![pch("theme", json!("moss"), 1), pch("zoom", json!(2), 0)]));
+        assert!(internal(end), "closed, not answered");
+        assert!(texts(&mut out).iter().all(|m| m["t"] != "prefs.result"), "no answer: nothing reads as a conflict");
+        assert_eq!(crate::prefs::state(&st.db.lock()).values["theme"], json!("ink"), "nothing stored");
+        // The database works again: the same edit (the connector's resend) is answered.
+        st.db.lock().execute_batch("DROP TRIGGER rea_test_prefs_insert; DROP TRIGGER rea_test_prefs_update;").unwrap();
+        let mut a = real_actor(&st, &link);
+        assert!(a.on_frame(prefs_frame(vec![pch("theme", json!("moss"), 1)])).is_none());
+        let r = texts(&mut out);
+        assert_eq!((r[0]["t"].as_str(), r[0]["results"][0]["ok"].as_bool(), r[0]["results"][0]["rev"].as_u64()), (Some("prefs.result"), Some(true), Some(2)));
+        // An unreviewed machine's refusal reads the Hub's values: a read error closes the same way.
+        link.reviewed.store(false, Ordering::SeqCst);
+        st.db.lock().execute_batch("ALTER TABLE prefs RENAME TO prefs_away;").unwrap();
+        let mut a = real_actor(&st, &link);
+        assert!(internal(a.on_frame(prefs_frame(vec![pch("theme", json!("paper"), 2)]))));
+        assert!(texts(&mut out).is_empty());
+        st.db.lock().execute_batch("ALTER TABLE prefs_away RENAME TO prefs;").unwrap();
+        let _ = std::fs::remove_dir_all(dir);
+    }
+
+    // ---- shared preferences (S12 review round 3) ----------------------------------------------
+
+    fn not_reading(end: &Option<End>) -> bool {
+        matches!(end, Some(End::Close(c, why)) if *c == close::HEARTBEAT && why == NOT_READING)
+    }
+
+    /// Finding 2: an answer or a push that cannot be queued (the connector is not reading; the
+    /// out queue is full) ends the link instead of being dropped: a lost `prefs.result` kept the
+    /// connector's send of that key in flight for the rest of the session (nothing applied or
+    /// published for it), and a lost push left the desktop on older values with `prefs_due`
+    /// already cleared. The change itself is stored; the connector's resend next session is
+    /// answered by the CAS.
+    #[test]
+    fn a_prefs_answer_or_push_that_cannot_be_queued_closes_the_link() {
+        let dir = crate::db::tests::temp("link-prefs-full");
+        let st = crate::State::for_tests(&dir, true);
+        // A queue of one, taken: the connector reads nothing.
+        let (link, mut out, mut cmd) = test_link("dv_q", "mc_q", &"q".repeat(32), 1, None);
+        st.links.register(link.clone());
+        assert!(link.send(&HubMsg::HelloAck(Empty {})));
+        let mut a = real_actor(&st, &link);
+        let end = a.on_frame(prefs_frame(vec![pch("theme", json!("moss"), 0)]));
+        assert!(not_reading(&end), "{end:?}");
+        assert_eq!(crate::prefs::state(&st.db.lock()).revs.get("theme"), Some(&1), "stored once; a resend is answered ok");
+        // The push the change asked for: not queued either, so the link ends.
+        assert!(matches!(cmd.try_recv(), Ok(Cmd::Prefs)));
+        let mut a = real_actor(&st, &link);
+        let end = a.on_cmd(Cmd::Prefs);
+        assert!(not_reading(&end), "{end:?}");
+        // With room, both go out (the same paths).
+        assert_eq!(texts(&mut out).len(), 1, "only the hello.ack");
+        let mut a = real_actor(&st, &link);
+        assert!(a.on_cmd(Cmd::Prefs).is_none());
+        assert_eq!(texts(&mut out)[0]["t"], "prefs");
+        // The hello-time push of a held, reviewed link (sent before its actor runs) asks the actor
+        // to close the same way.
+        let (held, _hout, mut hcmd) = test_link("dv_qh", "mc_qh", &"w".repeat(32), 1, Some(reason::CORE_IDENTITY_CHANGED));
+        held.acked.store(false, Ordering::SeqCst);
+        st.links.register(held.clone());
+        assert!(held.send(&HubMsg::Hold(rea_protocol::wire_connector::Reason { reason: reason::CORE_IDENTITY_CHANGED.into() })));
+        after_first(&st, &held);
+        assert!(matches!(hcmd.try_recv(), Ok(Cmd::Close(c, why)) if c == close::HEARTBEAT && why == NOT_READING));
+        let _ = std::fs::remove_dir_all(dir);
+    }
+
+    /// Finding 4: refused changes are answered, not logged one by one. 20 messages of 14 refused
+    /// changes (within the link's burst) write one log line on the link; a machine not reviewed
+    /// yet writes one line for all its messages. Every message is still answered in full.
+    #[test]
+    fn refused_prefs_changes_are_logged_once_per_link() {
+        let dir = crate::db::tests::temp("link-prefs-log");
+        let st = crate::State::for_tests(&dir, true);
+        let (link, mut out, _cmd) = test_link("dv_g", "mc_g", &"g".repeat(32), 4096, None);
+        st.links.register(link.clone());
+        let mut a = real_actor(&st, &link);
+        let junk = || {
+            let mut v = vec![pch("zoom", json!(2), 0), pch("favorites", json!([]), 0), pch("font_weight", json!(5000), 0)];
+            v.extend((0..limits::PREFS_CHANGES_MAX - 3).map(|i| pch(&format!("nonsense{i}"), json!(i), 0)));
+            v
+        };
+        assert_eq!(junk().len(), limits::PREFS_CHANGES_MAX);
+        for i in 0..limits::PREFS_LOCAL_BURST {
+            assert!(a.on_frame(prefs_frame(junk())).is_none(), "message {i}");
+        }
+        assert_eq!(a.prefs_log.lines, 1, "one line on this link");
+        let answers = texts(&mut out);
+        assert_eq!(answers.len(), limits::PREFS_LOCAL_BURST as usize);
+        assert!(answers.iter().all(|m| m["t"] == "prefs.result" && m["results"].as_array().is_some_and(|r| r.len() == limits::PREFS_CHANGES_MAX && r.iter().all(|x| x["ok"] == false))));
+        assert!(crate::prefs::state(&st.db.lock()).values.is_empty(), "nothing stored");
+        // A new link session logs again (once).
+        let mut b = real_actor(&st, &link);
+        assert!(b.on_frame(prefs_frame(junk())).is_none());
+        assert_eq!(b.prefs_log.lines, 1);
+        // Before the review: one line however many messages.
+        let (u, mut uout, _uc) = test_link("dv_u", "mc_u", &"u".repeat(32), 4096, None);
+        u.reviewed.store(false, Ordering::SeqCst);
+        st.links.register(u.clone());
+        let mut c = real_actor(&st, &u);
+        for _ in 0..10 {
+            assert!(c.on_frame(prefs_frame(vec![pch("theme", json!("ink"), 0), pch("zoom", json!(2), 0)])).is_none());
+        }
+        assert_eq!(c.prefs_log.lines, 1);
+        assert_eq!(texts(&mut uout).len(), 10, "each answered");
         let _ = std::fs::remove_dir_all(dir);
     }
 }

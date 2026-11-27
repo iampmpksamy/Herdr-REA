@@ -23,6 +23,7 @@ mod leases;
 mod link;
 mod machines;
 mod pairing;
+mod prefs;
 mod proxy;
 mod registry;
 mod relay;

@@ -186,20 +186,48 @@
           }
 
           @case ('prefs') {
-            <p class="hint">These settings follow you to every paired desktop. Everything else (zoom, sounds, keys, window layout) stays on each device.</p>
-            @if (prefsNote()) { <div class="notice-box attn">{{ prefsNote() }}</div> }
-            <div class="list-box card">
-              @for (k of prefKeys(); track k) {
-                <div class="lrow">
-                  <span class="grow"><b>{{ prefLabel(k) }}</b><br /><span class="mono small muted">{{ prefValue(k) }}</span></span>
-                  <input class="pv" [(ngModel)]="prefEdits[k]" [placeholder]="prefValue(k)" [attr.aria-label]="'New value for ' + prefLabel(k)" />
-                  <button type="button" class="btn sm" [disabled]="prefEdits[k] === undefined" (click)="savePref(k)">Save</button>
+            <p class="hint">These settings follow you to every paired desktop that shares them; each desktop chooses which under Settings › Ecosystem › Synchronization. Everything else (zoom, font size, sounds, keys, window layout) stays on each device. Each setting keeps its own revision: a change made elsewhere first is shown, never overwritten.</p>
+            @if (prefsNote()) { <div class="notice-box attn" role="alert">{{ prefsNote() }}</div> }
+            @for (g of prefRows(); track g.id) {
+              <div class="card box" [attr.data-pref-group]="g.id">
+                <h2>{{ g.title }}</h2>
+                <p class="hint">{{ g.about }}</p>
+                <div class="list-box">
+                  @for (r of g.rows; track r.info.key) {
+                    <div class="lrow prow" [attr.data-pref]="r.info.key">
+                      <span class="grow"><b>{{ r.info.label }}</b><br /><span class="mono small muted pval">{{ prefText(r.info.key, r.value) }}@if (r.rev) { · rev {{ r.rev }} }</span></span>
+                      @switch (r.info.kind) {
+                        @case ('bool') {
+                          <select class="pv" [ngModel]="prefDraft(r.info, r.value)" (ngModelChange)="prefEdit(r.info.key, $event)" [attr.aria-label]="'New value for ' + r.info.label">
+                            <option value="">Not set</option><option value="true">On</option><option value="false">Off</option>
+                          </select>
+                        }
+                        @case ('appearance') {
+                          <select class="pv" [ngModel]="prefDraft(r.info, r.value)" (ngModelChange)="prefEdit(r.info.key, $event)" [attr.aria-label]="'New value for ' + r.info.label">
+                            <option value="">Not set</option><option value="system">System</option><option value="light">Light</option><option value="dark">Dark</option>
+                          </select>
+                        }
+                        @default {
+                          <input class="pv" [class.wide]="r.info.kind === 'json'" [attr.list]="r.info.kind === 'theme' ? 'pref-themes' : null" [attr.inputmode]="r.info.kind === 'number' || r.info.kind === 'weight' ? 'decimal' : null"
+                            [ngModel]="prefDraft(r.info, r.value)" (ngModelChange)="prefEdit(r.info.key, $event)" [placeholder]="r.info.hint" [title]="r.info.hint" [attr.aria-label]="'New value for ' + r.info.label" />
+                        }
+                      }
+                      <button type="button" class="btn sm" [disabled]="prefEdits[r.info.key] === undefined || prefSaving() === r.info.key" (click)="savePref(r.info.key)" [attr.aria-label]="'Save ' + r.info.label">Save</button>
+                    </div>
+                    @if (prefConflicts()[r.info.key]; as c) {
+                      <div class="notice-box attn pconf" role="alert" [attr.data-conflict]="r.info.key">
+                        Changed elsewhere: the Hub now has {{ prefText(r.info.key, c.current) }} (rev {{ c.rev }}); yours is {{ prefText(r.info.key, c.mine) }}.
+                        <div class="row wrap">
+                          <button type="button" class="btn sm primary" (click)="useMine(r.info.key)">Use mine</button>
+                          <button type="button" class="btn sm" (click)="keepServer(r.info.key)">Keep server</button>
+                        </div>
+                      </div>
+                    }
+                  }
                 </div>
-                @if (prefConflicts()[k] !== undefined) {
-                  <div class="notice-box attn">Changed elsewhere meanwhile: now {{ json(prefConflicts()[k]) }}. Save again to use yours.</div>
-                }
-              } @empty { <div class="empty">No shared preferences yet. A paired desktop publishes its own when it connects.</div> }
-            </div>
+              </div>
+            }
+            <datalist id="pref-themes">@for (t of presetThemes; track t) { <option [value]="t"></option> }</datalist>
           }
 
           @case ('security') {

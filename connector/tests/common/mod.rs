@@ -19,7 +19,7 @@ use std::collections::BTreeMap;
 use std::path::PathBuf;
 use std::sync::atomic::{AtomicBool, AtomicU32, AtomicU64, Ordering};
 use std::sync::{Arc, Mutex};
-use std::time::Duration;
+use std::time::{Duration, Instant};
 use tokio::net::{TcpListener, TcpStream};
 use tokio::sync::mpsc;
 use tokio_tungstenite::WebSocketStream;
@@ -136,8 +136,15 @@ impl FakeCore {
         self.calls.lock().unwrap().len()
     }
 
+    /// The core methods called since call `n`, every one of them. A test that takes `n` right
+    /// after going online waits for [`Env::arbiter_settled`] first (S12 review round 2).
     pub fn methods_since(&self, n: usize) -> Vec<String> {
         self.calls.lock().unwrap()[n..].iter().map(|(m, _)| m.clone()).collect()
+    }
+
+    /// How many times `rea.control` was read (doc.get).
+    pub fn control_reads(&self) -> usize {
+        self.calls.lock().unwrap().iter().filter(|(m, p)| m == "doc.get" && p["name"] == "rea.control").count()
     }
 
     /// Pushes one core event line to the subscriber.
@@ -568,8 +575,16 @@ pub async fn start(policy: LocalPolicy, tag: &str) -> Env {
 
 /// [`start`] with a given Hub.
 pub async fn start_on(hub: FakeHub, policy: LocalPolicy, tag: &str) -> Env {
+    start_with(hub, policy, tag, None).await
+}
+
+/// [`start_on`] with the desktop's settings.json written before the daemon starts (S12).
+pub async fn start_with(hub: FakeHub, policy: LocalPolicy, tag: &str, settings: Option<&str>) -> Env {
     let core = FakeCore::new();
     let (home, device_pubkey, seed) = paired_home(&hub, &policy, tag).await;
+    if let Some(text) = settings {
+        std::fs::write(home.app_home.join("settings.json"), text).unwrap();
+    }
     let (ctl, mut rx) = mpsc::channel(64);
     tokio::spawn(herdr_rea_connector::daemon::watch_files(home.clone(), ctl.clone()));
     let (h, c) = (home.clone(), core.clone());
@@ -588,6 +603,32 @@ impl Env {
         let hello = conn.handshake(&self.hub, &self.device_pubkey).await;
         let snap = conn.snapshot().await;
         (conn, hello, snap)
+    }
+
+    /// Waits until the lease arbiter's own reads of `rea.control` after the first [`Env::online`]
+    /// are done: the read it starts with the session, the hello snapshot's, and (capability
+    /// `control` off) its first clear's at its next tick; then two quiet ticks. Its ticker makes
+    /// them at a time no test controls, so a test that counts the core's calls from right after
+    /// going online ("the core saw only this") takes its `before` after this (S12 review round 2:
+    /// they landed in such windows in 2 of 22 runs of malicious_hub; filtering every
+    /// `rea.control` read out of [`FakeCore::methods_since`] instead hid them from all callers).
+    pub async fn arbiter_settled(&self) {
+        let control = herdr_rea_connector::policy::effective(&self.home).capabilities.control;
+        let want = if control { 2 } else { 3 };
+        let quiet = Duration::from_millis(2 * herdr_rea_connector::leases::TICK_MS);
+        let deadline = Instant::now() + Duration::from_secs(10);
+        let mut last = (self.core.control_reads(), Instant::now());
+        while Instant::now() < deadline {
+            tokio::time::sleep(Duration::from_millis(25)).await;
+            let n = self.core.control_reads();
+            if n != last.0 {
+                last = (n, Instant::now());
+            }
+            if n >= want && last.1.elapsed() >= quiet {
+                return;
+            }
+        }
+        panic!("the arbiter's reads of rea.control did not settle: {} of {want}", self.core.control_reads());
     }
 
     pub fn status(&self) -> Value {

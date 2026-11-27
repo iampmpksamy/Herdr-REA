@@ -1,0 +1,18 @@
+{
+  "t": "prefs",
+  "values": {
+    "favorites": [
+      "mc_01hzx4p0a8m3k6r9t2w5y7z1c6:sp1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a"
+    ],
+    "font_ligatures": true,
+    "theme": {
+      "light": "paper",
+      "dark": "graphite"
+    }
+  },
+  "revs": {
+    "favorites": 1,
+    "font_ligatures": 2,
+    "theme": 4
+  }
+}

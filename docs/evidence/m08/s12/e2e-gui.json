@@ -1,0 +1,381 @@
+{
+ "slice": "S12",
+ "label": "newly executed",
+ "round": "review-fix-3 (2026-11-27): the full regression after the round-3 fixes; replaces the round-2 regression of 13:40-14:07 (its counts are in review.json)",
+ "run": {
+  "name": "s12-e2e",
+  "label": "newly executed",
+  "command": "RUSTUP_TOOLCHAIN=1.95.0 CARGO_INCREMENTAL=0 HEAVY_WAIT_LOCK=14400 scripts/heavy.sh 5400 <scratchpad>/s12/r3/gui.sh: M08_SANDBOX_ROOT=<repo>/.tools/m08/s12 GUI_CONNECTOR=<repo>/.tools/m08/s12/build/herdr-rea-connector-default node scripts/m08/s12-prefs-e2e.mjs 47951 214 <out> <repo>/.tools/m08/s12/shots",
+  "runner_script": "<scratchpad>/s12/r3/gui.sh",
+  "runner_step": "env M08_SANDBOX_ROOT=$R/.tools/m08/s12 GUI_CONNECTOR=$D node scripts/m08/s12-prefs-e2e.mjs 47951 214 $OUT/s12-e2e.json $R/.tools/m08/s12/shots",
+  "start": "2026-11-27T15:01:47+05:30",
+  "end": "2026-11-27T15:02:35+05:30",
+  "exit_code": 0,
+  "passed": 25,
+  "failed": 0,
+  "failed_checks": [],
+  "host_snapshot_identical": true,
+  "person_core_sockets_and_state_unchanged": true,
+  "leftover_processes": 0,
+  "connector": "<GUI_CONNECTOR> (copied into the sandbox)",
+  "connector_build": {
+   "sha256": "a50aa69dcf6960b262361382b06f64547fe382ef5b592169baf81f3064b1f84a",
+   "test_adapter_strings": 0,
+   "feature_set": "default"
+  }
+ },
+ "result": {
+  "slice": "S12",
+  "suite": "scripts/m08/s12-prefs-e2e.mjs",
+  "label": "newly executed",
+  "started": "2026-11-27T09:31:47.895Z",
+  "finished": "2026-11-27T09:32:35.982Z",
+  "command": "M08_SANDBOX_ROOT=<repo>/.tools/m08/s12 node scripts/m08/s12-prefs-e2e.mjs 47951 214 <out> [shots]",
+  "desktop": "<repo>/target/linux/x86_64-unknown-linux-gnu/release/herdr-app (copied into the sandbox)",
+  "connector": "<GUI_CONNECTOR> (copied into the sandbox)",
+  "connector_build": {
+   "sha256": "a50aa69dcf6960b262361382b06f64547fe382ef5b592169baf81f3064b1f84a",
+   "test_adapter_strings": 0,
+   "feature_set": "default"
+  },
+  "gateway": "<repo>/gateway/target/debug/herdr-rea-gateway",
+  "passed": 25,
+  "failed": 0,
+  "results": [
+   {
+    "check": "sandbox Hub up: owner, step-up, desktop connections on",
+    "result": "PASS",
+    "detail": "200 200 200 200"
+   },
+   {
+    "check": "desktop d: the real connector pairs (file key store), goes online, the owner reviews it",
+    "result": "PASS",
+    "detail": "0 200 online 200"
+   },
+   {
+    "check": "desktop b: the real connector pairs (file key store), goes online, the owner reviews it",
+    "result": "PASS",
+    "detail": "0 200 online 200"
+   },
+   {
+    "check": "the connector lists the prefs feature (the desktop's Use server / Use this computer are offered)",
+    "result": "PASS",
+    "detail": "[\"prefs\"]"
+   },
+   {
+    "check": "the release desktop runs in its device with its settings.json (plus a hand-written unknown key) and no settings error",
+    "result": "PASS",
+    "detail": "keys: zoom,sounds,font_ligatures,terminal_line_height,terminal_cell_width,terminal_scroll_speed,minimum_contrast,x-s12-mod.pref"
+   },
+   {
+    "check": "opted in: the desktop's own defaults publish nothing (no prefs_published, the Hub holds no key, no conflicts, nothing pending)",
+    "result": "PASS",
+    "detail": "published: nothing; hub keys: none"
+   },
+   {
+    "check": "1a. a theme set on the web reaches d's settings.json within 2 s, 20 of 20 (p50/p95/max)",
+    "result": "PASS",
+    "detail": "{\"samples\":[13,15,13,11,12,11,12,12,11,12,13,13,11,11,11,11,11,12,12,11],\"p50\":12,\"p95\":13,\"max\":15}"
+   },
+   {
+    "check": "1b. the running desktop loads it: no settings error, and its window turns light (paper) and dark (graphite)",
+    "result": "PASS",
+    "detail": "errors 0; luminance {\"paper\":0.966461714029346,\"graphite\":0.08010541220904713}"
+   },
+   {
+    "check": "1c. b does not share its theme: its settings.json never changed",
+    "result": "PASS",
+    "detail": "b theme undefined"
+   },
+   {
+    "check": "1d. each change reaches clients on the sync bus (topic prefs, the value and its rev)",
+    "result": "PASS",
+    "detail": "20 events, last \"graphite\" rev 20"
+   },
+   {
+    "check": "2. a font weight reaches d and b (both share fonts) within 2 s",
+    "result": "PASS",
+    "detail": "11 ms"
+   },
+   {
+    "check": "3a. every device-local key (and any other name) gives 422 on the Hub; a batch with one is refused whole (the Hub's theme value and rev unchanged, d keeps graphite)",
+    "result": "PASS",
+    "detail": "zoom:422:zoom core:422:core font_size:422:font_size sounds:422:sounds option_as_alt:422:option_as_alt terminal_scroll_speed:422:terminal_scroll_speed telemetry:422:telemetry clipboard_write:422:clipboard_write view.json:422:view.json window.json:422:window.json layouts:422:layouts keys.json:422:keys.json nonsense:422:nonsense; theme on the Hub before/after the mixed batch [\"graphite\",20] [\"graphite\",20]"
+   },
+   {
+    "check": "3b. d's zoom and font size, edited by hand in settings.json, never leave d (the Hub holds no such key; b unchanged; nothing pending, no conflict, never published; the desktop's own zoom keys are check 8)",
+    "result": "PASS",
+    "detail": "hub keys font_weight,theme; conflicts []; published lines naming them 0"
+   },
+   {
+    "check": "4. an edit on d reaches the Hub (published with its base rev); b gets it once it shares the terminal look, not before",
+    "result": "PASS",
+    "detail": "265 ms to the Hub; b before: not d's (1)"
+   },
+   {
+    "check": "5a. offline edit on d vs a Hub change: listed as a conflict (never chosen silently), resolved with \"Use server\"",
+    "result": "PASS",
+    "detail": "{\"use\":\"server\",\"stop\":0,\"offline\":true,\"server_change\":200,\"still_mine_offline\":true,\"ensure_running\":true,\"listed\":{\"key\":\"theme\",\"local\":\"moss\",\"server\":\"ink\",\"server_rev\":21},\"hub_kept_its_value\":true,\"resolve\":true,\"by\":\"daemon\",\"settled\":true}"
+   },
+   {
+    "check": "5b. offline edit on d vs a Hub change: listed as a conflict (never chosen silently), resolved with \"Use this computer\"",
+    "result": "PASS",
+    "detail": "{\"use\":\"local\",\"stop\":0,\"offline\":true,\"server_change\":200,\"still_mine_offline\":true,\"ensure_running\":true,\"listed\":{\"key\":\"theme\",\"local\":\"moss\",\"server\":\"paper\",\"server_rev\":22},\"hub_kept_its_value\":true,\"resolve\":true,\"by\":\"daemon\",\"settled\":true}"
+   },
+   {
+    "check": "5c. the desktop loads every applied value without a settings error",
+    "result": "PASS",
+    "detail": ""
+   },
+   {
+    "check": "6. settings.json: the unknown key keeps its exact bytes, every other key the sync does not own is unchanged",
+    "result": "PASS",
+    "detail": "changed: none"
+   },
+   {
+    "check": "7. d's audit has prefs_applied, prefs_published, prefs_conflict and prefs_resolved lines with keys only",
+    "result": "PASS",
+    "detail": "prefs_applied/ok prefs_published/ok prefs_conflict/listed prefs_resolved/server prefs_resolved/local"
+   },
+   {
+    "check": "8a. the desktop's own zoom key in steady state (it rewrites settings.json from memory): zoom changes on d only; the theme stays (the Hub's value and rev unchanged), nothing published (no key), no conflict",
+    "result": "PASS",
+    "detail": "{\"round\":\"steady\",\"zoom_answer_ok\":true,\"zoom_before\":1.25,\"zoom_after\":1.399999976158142,\"theme\":\"moss\",\"hub_theme\":[\"moss\",23],\"published\":[]}"
+   },
+   {
+    "check": "8b1. the zoom key 0 ms after a web theme change: the Hub keeps the web's theme and rev, nothing published (no key), a stale theme only ever listed (applied)",
+    "result": "PASS",
+    "detail": "{\"round\":\"web change, zoom +0 ms\",\"patch\":200,\"rev\":24,\"zoom_answer_ok\":true,\"outcome\":\"applied\",\"hub_theme\":[\"paper\",24],\"published\":[],\"final\":{\"file\":\"paper\",\"conflict\":null}}"
+   },
+   {
+    "check": "8b2. the zoom key 30 ms after a web theme change (and again right after Use server): the Hub keeps the web's theme and rev, nothing published (no key), a stale theme only ever listed (stale_listed, then applied)",
+    "result": "PASS",
+    "detail": "{\"round\":\"web change, zoom +30 ms\",\"patch\":200,\"rev\":25,\"zoom_answer_ok\":true,\"outcome\":\"stale_listed\",\"after_use_server\":{\"resolve\":true,\"zoom_answer_ok\":true,\"outcome\":\"applied\"},\"hub_theme\":[\"ink\",25],\"published\":[],\"final\":{\"file\":\"ink\",\"conflict\":null}}"
+   },
+   {
+    "check": "8b3. the zoom key 80 ms after a web theme change (and again right after Use server): the Hub keeps the web's theme and rev, nothing published (no key), a stale theme only ever listed (stale_listed, then stale_listed)",
+    "result": "PASS",
+    "detail": "{\"round\":\"web change, zoom +80 ms\",\"patch\":200,\"rev\":26,\"zoom_answer_ok\":true,\"outcome\":\"stale_listed\",\"after_use_server\":{\"resolve\":true,\"zoom_answer_ok\":true,\"outcome\":\"stale_listed\"},\"hub_theme\":[\"graphite\",26],\"published\":[],\"final\":{\"file\":\"graphite\",\"conflict\":null}}"
+   },
+   {
+    "check": "8b4. the zoom key 150 ms after a web theme change: the Hub keeps the web's theme and rev, nothing published (no key), a stale theme only ever listed (applied)",
+    "result": "PASS",
+    "detail": "{\"round\":\"web change, zoom +150 ms\",\"patch\":200,\"rev\":27,\"zoom_answer_ok\":true,\"outcome\":\"applied\",\"hub_theme\":[\"paper\",27],\"published\":[],\"final\":{\"file\":\"paper\",\"conflict\":null}}"
+   },
+   {
+    "check": "8c. the desktop loads the final theme without a settings error",
+    "result": "PASS",
+    "detail": "stale rewrites listed in step 8: 3"
+   }
+  ],
+  "metrics": {
+   "network": {
+    "release_note_media_placeholders": 2,
+    "update_check": "off (HERDR_RELEASES_URL unset)",
+    "telemetry": "off"
+   },
+   "theme_web_to_settings_ms": {
+    "samples": [
+     13,
+     15,
+     13,
+     11,
+     12,
+     11,
+     12,
+     12,
+     11,
+     12,
+     13,
+     13,
+     11,
+     11,
+     11,
+     11,
+     11,
+     12,
+     12,
+     11
+    ],
+    "p50": 12,
+    "p95": 13,
+    "max": 15
+   },
+   "window_luminance": {
+    "paper": 0.966461714029346,
+    "graphite": 0.08010541220904713
+   },
+   "font_weight_to_both_ms": 11,
+   "desktop_edit_to_hub_ms": 265,
+   "conflict_rounds": [
+    {
+     "use": "server",
+     "stop": 0,
+     "offline": true,
+     "server_change": 200,
+     "still_mine_offline": true,
+     "ensure_running": true,
+     "listed": {
+      "key": "theme",
+      "local": "moss",
+      "server": "ink",
+      "server_rev": 21
+     },
+     "hub_kept_its_value": true,
+     "resolve": true,
+     "by": "daemon",
+     "settled": true
+    },
+    {
+     "use": "local",
+     "stop": 0,
+     "offline": true,
+     "server_change": 200,
+     "still_mine_offline": true,
+     "ensure_running": true,
+     "listed": {
+      "key": "theme",
+      "local": "moss",
+      "server": "paper",
+      "server_rev": 22
+     },
+     "hub_kept_its_value": true,
+     "resolve": true,
+     "by": "daemon",
+     "settled": true
+    }
+   ],
+   "desktop_zoom_rounds": [
+    {
+     "round": "steady",
+     "zoom_answer_ok": true,
+     "zoom_before": 1.25,
+     "zoom_after": 1.399999976158142,
+     "theme": "moss",
+     "hub_theme": [
+      "moss",
+      23
+     ],
+     "published": []
+    },
+    {
+     "round": "web change, zoom +0 ms",
+     "patch": 200,
+     "rev": 24,
+     "zoom_answer_ok": true,
+     "outcome": "applied",
+     "hub_theme": [
+      "paper",
+      24
+     ],
+     "published": [],
+     "final": {
+      "file": "paper",
+      "conflict": null
+     }
+    },
+    {
+     "round": "web change, zoom +30 ms",
+     "patch": 200,
+     "rev": 25,
+     "zoom_answer_ok": true,
+     "outcome": "stale_listed",
+     "after_use_server": {
+      "resolve": true,
+      "zoom_answer_ok": true,
+      "outcome": "applied"
+     },
+     "hub_theme": [
+      "ink",
+      25
+     ],
+     "published": [],
+     "final": {
+      "file": "ink",
+      "conflict": null
+     }
+    },
+    {
+     "round": "web change, zoom +80 ms",
+     "patch": 200,
+     "rev": 26,
+     "zoom_answer_ok": true,
+     "outcome": "stale_listed",
+     "after_use_server": {
+      "resolve": true,
+      "zoom_answer_ok": true,
+      "outcome": "stale_listed"
+     },
+     "hub_theme": [
+      "graphite",
+      26
+     ],
+     "published": [],
+     "final": {
+      "file": "graphite",
+      "conflict": null
+     }
+    },
+    {
+     "round": "web change, zoom +150 ms",
+     "patch": 200,
+     "rev": 27,
+     "zoom_answer_ok": true,
+     "outcome": "applied",
+     "hub_theme": [
+      "paper",
+      27
+     ],
+     "published": [],
+     "final": {
+      "file": "paper",
+      "conflict": null
+     }
+    }
+   ],
+   "desktop_zoom_stale_listed": 3
+  },
+  "teardown": [
+   {
+    "step": "connector stop d",
+    "exit": 0
+   },
+   {
+    "step": "connector stop b",
+    "exit": 0
+   },
+   {
+    "step": "desktop stop",
+    "exit": 0
+   },
+   {
+    "step": "hub stop",
+    "exit": 0
+   },
+   {
+    "step": "core stop d",
+    "exit": 0
+   },
+   {
+    "step": "core stop b",
+    "exit": 0
+   },
+   {
+    "step": "destroy",
+    "exit": 0
+   },
+   {
+    "step": "gui folder removed",
+    "exit": 0
+   },
+   {
+    "step": "program copies removed",
+    "exit": 0
+   }
+  ],
+  "host_snapshot_identical": true,
+  "person_core_sockets_and_state_unchanged": true,
+  "host_snapshot_diff": null,
+  "leftover_processes": 0
+ }
+}

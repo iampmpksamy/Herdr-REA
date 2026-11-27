@@ -11,6 +11,7 @@ import { Notices, errorText } from '../core/notices';
 import { SyncService } from '../core/sync';
 import { machineDot, roleLabel, routeName } from '../core/terms';
 import { Device, MachineSync } from '../core/wire';
+import { PREF_GROUPS, PREF_INFO, PRESET_THEMES, PrefInfo, parsePref, prefInput, prefText } from '../core/prefs';
 import { Icon, IconName } from '../ui/icon';
 import { CHIP, ChipStatus, StatusChip } from '../ui/status-chip';
 
@@ -29,22 +30,15 @@ export const SECTIONS: { id: string; label: string; icon: IconName }[] = [
 
 /** The shared preferences the Hub syncs (contract data_model PREFS allow-list); every other
  *  setting stays on its device. */
-export const PREF_LABELS: Record<string, string> = {
-  theme: 'Theme',
-  appearance: 'Appearance',
-  colors: 'Colours',
-  font: 'Terminal font',
-  font_weight: 'Font weight',
-  font_weight_bold: 'Bold font weight',
-  font_ligatures: 'Font ligatures',
-  terminal_line_height: 'Line height',
-  terminal_cell_width: 'Cell width',
-  ui_font: 'Interface font',
-  copy_on_select: 'Copy on select',
-  pane_scrollbars: 'Pane scrollbars',
-  minimum_contrast: 'Minimum contrast',
-  favorites: 'Favourite spaces',
-};
+export const PREF_LABELS: Record<string, string> = Object.fromEntries(PREF_INFO.map((p) => [p.key, p.label]));
+
+/** A preference the Hub kept because it changed elsewhere first: what it holds now, and the value
+ *  this page tried to save ("Use mine" saves it against the Hub's rev, "Keep server" drops it). */
+export interface PrefConflict {
+  mine: unknown;
+  current: unknown;
+  rev: number;
+}
 
 /**
  * Settings (contract PAGES Settings; FigCraft "Mobile · Settings", "Admin · Devices",
@@ -97,7 +91,9 @@ export class SettingsPage implements OnDestroy {
   // prefs
   protected prefsNote = signal('');
   protected prefEdits: Record<string, string> = {};
-  protected prefConflicts = signal<Record<string, unknown>>({});
+  protected prefConflicts = signal<Record<string, PrefConflict>>({});
+  protected prefSaving = signal('');
+  protected presetThemes = PRESET_THEMES;
   // audit, diagnostics
   protected audit = signal<{ rows: AuditRow[]; legacy: boolean } | null>(null);
   protected auditFilter = '';
@@ -107,7 +103,11 @@ export class SettingsPage implements OnDestroy {
 
   protected paired = computed(() => this.sync.devices().filter((d) => !d.revoked));
   protected revoked = computed(() => this.sync.devices().filter((d) => !!d.revoked));
-  protected prefKeys = computed(() => Object.keys(this.sync.prefs().values).sort());
+  /** Every shared key, grouped as a desktop opts in to them; values and revs as the Hub holds them. */
+  protected prefRows = computed(() => {
+    const p = this.sync.prefs();
+    return PREF_GROUPS.map((g) => ({ ...g, rows: PREF_INFO.filter((i) => i.group === g.id).map((i) => ({ info: i, value: p.values[i.key] ?? null, rev: p.revs[i.key] ?? 0 })) }));
+  });
   protected auditRows = computed(() => {
     const f = this.auditFilter.trim().toLowerCase();
     return (this.audit()?.rows ?? []).filter((r) => !f || `${r.event} ${r.detail} ${r.actor ?? ''}`.toLowerCase().includes(f));
@@ -305,34 +305,66 @@ export class SettingsPage implements OnDestroy {
 
   // ---- prefs ---------------------------------------------------------------------------------------
 
-  protected prefLabel(k: string) {
-    return PREF_LABELS[k] ?? k;
+  protected prefText(k: string, v: unknown) {
+    return displayText(prefText(k, v), 120);
   }
 
-  protected prefValue(k: string): string {
-    return displayText(JSON.stringify(this.sync.prefs().values[k]), 80);
+  /** What the editor of `info` shows: the edit in progress, else the Hub's value. */
+  protected prefDraft(info: PrefInfo, value: unknown): string {
+    return this.prefEdits[info.key] ?? prefInput(info.key, value);
   }
 
-  protected async savePref(k: string) {
-    const raw = this.prefEdits[k];
-    if (raw === undefined) return;
-    let value: unknown;
-    try {
-      value = JSON.parse(raw);
-    } catch {
-      value = raw;
+  protected prefEdit(k: string, raw: unknown) {
+    this.prefEdits[k] = raw === null || raw === undefined ? '' : String(raw);
+  }
+
+  /** Saves one key against the rev this page shows (compare-and-set on the Hub). */
+  protected async savePref(k: string, value?: unknown, baseRev?: number) {
+    this.prefsNote.set('');
+    let v = value;
+    if (v === undefined) {
+      const raw = this.prefEdits[k];
+      if (raw === undefined) return;
+      const parsed = parsePref(k, raw);
+      if (!parsed.ok) {
+        this.prefsNote.set(parsed.error);
+        return;
+      }
+      v = parsed.value;
     }
+    this.prefSaving.set(k);
     try {
-      const r = await this.hub.patchPrefs([{ key: k, value, base_rev: this.sync.prefs().revs[k] ?? 0 }]);
+      const r = await this.hub.patchPrefs([{ key: k, value: v, base_rev: baseRev ?? this.sync.prefs().revs[k] ?? 0 }]);
       const res = r?.results?.find((x) => x.key === k);
-      if (res && !res.ok) this.prefConflicts.update((c) => ({ ...c, [k]: res.current }));
-      else {
+      if (res && !res.ok) {
+        this.prefConflicts.update((c) => ({ ...c, [k]: { mine: v, current: res.current ?? null, rev: res.rev } }));
+      } else {
         delete this.prefEdits[k];
-        this.prefConflicts.update((c) => Object.fromEntries(Object.entries(c).filter(([x]) => x !== k)));
+        this.dropConflict(k);
+        this.notices.show(`${PREF_LABELS[k] ?? k} saved: every desktop that shares it follows.`, 'ok');
       }
     } catch (e) {
       this.prefsNote.set((e as ApiError).unavailable ? 'Shared preferences cannot be changed through this Hub yet.' : errorText(e));
+    } finally {
+      this.prefSaving.set('');
     }
+  }
+
+  /** "Use mine": the value this page tried, against the rev the Hub reported (it may conflict
+   *  again if it changed once more meanwhile; never silently). */
+  protected useMine(k: string) {
+    const c = this.prefConflicts()[k];
+    if (c) void this.savePref(k, c.mine, c.rev);
+  }
+
+  /** "Keep server": drops this page's edit. */
+  protected keepServer(k: string) {
+    delete this.prefEdits[k];
+    this.dropConflict(k);
+  }
+
+  private dropConflict(k: string) {
+    this.prefConflicts.update((c) => Object.fromEntries(Object.entries(c).filter(([x]) => x !== k)));
   }
 
   // ---- privacy -------------------------------------------------------------------------------------

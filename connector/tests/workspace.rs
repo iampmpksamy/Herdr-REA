@@ -49,6 +49,8 @@ async fn terminal_start_runs_then_places_then_labels_and_find_resolves_it_by_op_
     let mut env = start(policy(true, false), "s8start").await;
     env.core.set_doc("herdr-app", doc());
     let (mut conn, _, _) = env.online().await;
+    // The arbiter's own reads after going online come first (S12 review round 2).
+    env.arbiter_settled().await;
     let before = env.core.call_count();
     let oid = op_id();
     let (tb, p) = (id("tb", "a1"), id("p", "a2"));
@@ -118,6 +120,8 @@ async fn a_detach_removal_parks_first_and_unkeeps_only_after_the_write() {
     env.core.add_terminal("t7", json!({"herdr.space": SP2}));
     env.core.add_terminal("t1", json!({"herdr.space": SP1, "herdr.tab": TB1}));
     let (mut conn, _, _) = env.online().await;
+    // The arbiter's own reads after going online come first (S12 review round 2).
+    env.arbiter_settled().await;
     // A removal is interactive: no op_id, nothing runs.
     let before = env.core.call_count();
     conn.request(1, "workspace.edit", json!({"base_version": null, "edits": [{"op": "space.remove", "space_id": SP2, "terminals": "detach"}]}), None, now()).await;

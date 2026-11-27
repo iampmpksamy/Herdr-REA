@@ -86,6 +86,15 @@ impl Home {
     pub fn inbox_dir(&self) -> PathBuf {
         self.dir.join("inbox")
     }
+    /// Shared preferences (S12): the rev and value of each key as last applied here.
+    pub fn prefs_applied_json(&self) -> PathBuf {
+        self.dir.join("prefs-applied.json")
+    }
+    /// Shared preferences (S12): this computer's edits not yet accepted by the Hub (the only
+    /// offline queue), with the conflicts the person has to resolve.
+    pub fn prefs_pending_json(&self) -> PathBuf {
+        self.dir.join("prefs-pending.json")
+    }
     /// The opt-in file key store (0600).
     pub fn device_key(&self) -> PathBuf {
         self.dir.join("device.key")

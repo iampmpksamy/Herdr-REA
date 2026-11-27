@@ -120,8 +120,11 @@ export class SyncModel {
           const { [e.key]: _v, ...values } = this.prefs.values;
           const { [e.key]: _r, ...revs } = this.prefs.revs;
           this.prefs = { values, revs };
-        } else {
-          this.prefs = { values: { ...this.prefs.values, [e.key]: v?.value ?? v }, revs: { ...this.prefs.revs, [e.key]: e.rev ?? v?.rev ?? 0 } };
+        } else if ((e.rev ?? 0) >= (this.prefs.revs[e.key] ?? 0)) {
+          // S12: the event's value is the preference itself (null: not set) and `rev` its rev. An
+          // older rev than the one shown is never taken (S12 review: defence in depth; the Hub
+          // publishes in commit order).
+          this.prefs = { values: { ...this.prefs.values, [e.key]: v ?? null }, revs: { ...this.prefs.revs, [e.key]: e.rev ?? 0 } };
         }
         break;
       case 'pairing':

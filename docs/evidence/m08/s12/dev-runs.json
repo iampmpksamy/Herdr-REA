@@ -1,0 +1,278 @@
+{
+ "slice": "S12",
+ "label": "newly executed",
+ "what": "development runs before the final regression (the m08-prefs spec alone, the S12 GUI e2e once); the first two spec runs and the first e2e run failed on the test's own mistakes, fixed before the final runs",
+ "runs": [
+  {
+   "name": "dev-snap-before",
+   "start": "2026-11-27T10:42:13+05:30",
+   "end": "2026-11-27T10:42:13+05:30",
+   "exit_code": 0,
+   "label": "newly executed (development)",
+   "command": "dev-snap-before"
+  },
+  {
+   "name": "dev-gateway-build",
+   "start": "2026-11-27T10:42:13+05:30",
+   "end": "2026-11-27T10:42:27+05:30",
+   "exit_code": 0,
+   "label": "newly executed (development)",
+   "command": "dev-gateway-build"
+  },
+  {
+   "name": "dev-connector-build",
+   "start": "2026-11-27T10:42:27+05:30",
+   "end": "2026-11-27T10:42:27+05:30",
+   "exit_code": 0,
+   "label": "newly executed (development)",
+   "command": "dev-connector-build"
+  },
+  {
+   "name": "dev-web-build",
+   "start": "2026-11-27T10:42:27+05:30",
+   "end": "2026-11-27T10:42:35+05:30",
+   "exit_code": 0,
+   "label": "newly executed (development)",
+   "command": "dev-web-build"
+  },
+  {
+   "name": "dev-pw-prefs",
+   "start": "2026-11-27T10:42:35+05:30",
+   "end": "2026-11-27T10:42:52+05:30",
+   "exit_code": 1,
+   "label": "newly executed (development)",
+   "command": "RUSTUP_TOOLCHAIN=1.95.0 CARGO_INCREMENTAL=0 HEAVY_WAIT_LOCK=14400 scripts/heavy.sh 2400 <scratchpad>/s12/pwdev.sh m08-prefs: M08_SANDBOX_ROOT=<repo>/.tools/m08/s12 hub-start w1 18951 (REA_GW_WEB, REA_HUB_CONNECTORS=1, neutral SHELL); REA_PREFS_CONNECTOR=<default copy> bash web/e2e/run-m08.sh w1 18951 chrome m08-prefs; prefs-cmd.sh stop; hub-stop; destroy",
+   "theme_ms": 81,
+   "outcome": "1 failed",
+   "first_error": "expect(received).toEqual(expected) // deep equality"
+  },
+  {
+   "name": "dev-snap-after",
+   "start": "2026-11-27T10:42:52+05:30",
+   "end": "2026-11-27T10:42:52+05:30",
+   "exit_code": 0,
+   "label": "newly executed (development)",
+   "command": "dev-snap-after"
+  },
+  {
+   "name": "dev-leftovers",
+   "start": "2026-11-27T10:42:52+05:30",
+   "end": "2026-11-27T10:42:52+05:30",
+   "exit_code": 0,
+   "label": "newly executed (development)",
+   "command": "dev-leftovers"
+  },
+  {
+   "name": "dev-snap-before",
+   "start": "2026-11-27T10:43:20+05:30",
+   "end": "2026-11-27T10:43:20+05:30",
+   "exit_code": 0,
+   "label": "newly executed (development)",
+   "command": "dev-snap-before"
+  },
+  {
+   "name": "dev-gateway-build",
+   "start": "2026-11-27T10:43:20+05:30",
+   "end": "2026-11-27T10:43:20+05:30",
+   "exit_code": 0,
+   "label": "newly executed (development)",
+   "command": "dev-gateway-build"
+  },
+  {
+   "name": "dev-connector-build",
+   "start": "2026-11-27T10:43:20+05:30",
+   "end": "2026-11-27T10:43:20+05:30",
+   "exit_code": 0,
+   "label": "newly executed (development)",
+   "command": "dev-connector-build"
+  },
+  {
+   "name": "dev-web-build",
+   "start": "2026-11-27T10:43:20+05:30",
+   "end": "2026-11-27T10:43:27+05:30",
+   "exit_code": 0,
+   "label": "newly executed (development)",
+   "command": "dev-web-build"
+  },
+  {
+   "name": "dev-pw-prefs",
+   "start": "2026-11-27T10:43:27+05:30",
+   "end": "2026-11-27T10:43:50+05:30",
+   "exit_code": 1,
+   "label": "newly executed (development)",
+   "command": "RUSTUP_TOOLCHAIN=1.95.0 CARGO_INCREMENTAL=0 HEAVY_WAIT_LOCK=14400 scripts/heavy.sh 2400 <scratchpad>/s12/pwdev.sh m08-prefs: M08_SANDBOX_ROOT=<repo>/.tools/m08/s12 hub-start w1 18951 (REA_GW_WEB, REA_HUB_CONNECTORS=1, neutral SHELL); REA_PREFS_CONNECTOR=<default copy> bash web/e2e/run-m08.sh w1 18951 chrome m08-prefs; prefs-cmd.sh stop; hub-stop; destroy",
+   "theme_ms": 94,
+   "outcome": "1 failed",
+   "first_error": "expect(locator).toContainText(expected) failed"
+  },
+  {
+   "name": "dev-snap-after",
+   "start": "2026-11-27T10:43:50+05:30",
+   "end": "2026-11-27T10:43:50+05:30",
+   "exit_code": 0,
+   "label": "newly executed (development)",
+   "command": "dev-snap-after"
+  },
+  {
+   "name": "dev-leftovers",
+   "start": "2026-11-27T10:43:50+05:30",
+   "end": "2026-11-27T10:43:50+05:30",
+   "exit_code": 0,
+   "label": "newly executed (development)",
+   "command": "dev-leftovers"
+  },
+  {
+   "name": "dev-snap-before",
+   "start": "2026-11-27T10:44:14+05:30",
+   "end": "2026-11-27T10:44:14+05:30",
+   "exit_code": 0,
+   "label": "newly executed (development)",
+   "command": "dev-snap-before"
+  },
+  {
+   "name": "dev-gateway-build",
+   "start": "2026-11-27T10:44:14+05:30",
+   "end": "2026-11-27T10:44:14+05:30",
+   "exit_code": 0,
+   "label": "newly executed (development)",
+   "command": "dev-gateway-build"
+  },
+  {
+   "name": "dev-connector-build",
+   "start": "2026-11-27T10:44:14+05:30",
+   "end": "2026-11-27T10:44:14+05:30",
+   "exit_code": 0,
+   "label": "newly executed (development)",
+   "command": "dev-connector-build"
+  },
+  {
+   "name": "dev-web-build",
+   "start": "2026-11-27T10:44:14+05:30",
+   "end": "2026-11-27T10:44:22+05:30",
+   "exit_code": 0,
+   "label": "newly executed (development)",
+   "command": "dev-web-build"
+  },
+  {
+   "name": "dev-pw-prefs",
+   "start": "2026-11-27T10:44:22+05:30",
+   "end": "2026-11-27T10:44:41+05:30",
+   "exit_code": 0,
+   "label": "newly executed (development)",
+   "command": "RUSTUP_TOOLCHAIN=1.95.0 CARGO_INCREMENTAL=0 HEAVY_WAIT_LOCK=14400 scripts/heavy.sh 2400 <scratchpad>/s12/pwdev.sh m08-prefs: M08_SANDBOX_ROOT=<repo>/.tools/m08/s12 hub-start w1 18951 (REA_GW_WEB, REA_HUB_CONNECTORS=1, neutral SHELL); REA_PREFS_CONNECTOR=<default copy> bash web/e2e/run-m08.sh w1 18951 chrome m08-prefs; prefs-cmd.sh stop; hub-stop; destroy",
+   "theme_ms": 68,
+   "outcome": "1 passed (16.7s)",
+   "first_error": null
+  },
+  {
+   "name": "dev-snap-after",
+   "start": "2026-11-27T10:44:41+05:30",
+   "end": "2026-11-27T10:44:41+05:30",
+   "exit_code": 0,
+   "label": "newly executed (development)",
+   "command": "dev-snap-after"
+  },
+  {
+   "name": "dev-leftovers",
+   "start": "2026-11-27T10:44:41+05:30",
+   "end": "2026-11-27T10:44:41+05:30",
+   "exit_code": 0,
+   "label": "newly executed (development)",
+   "command": "dev-leftovers"
+  },
+  {
+   "name": "dev-s12-e2e",
+   "start": "2026-11-27T10:47:33+05:30",
+   "end": "2026-11-27T10:47:35+05:30",
+   "exit_code": 1,
+   "label": "newly executed (development)",
+   "command": "RUSTUP_TOOLCHAIN=1.95.0 CARGO_INCREMENTAL=0 HEAVY_WAIT_LOCK=14400 scripts/heavy.sh 2400 <scratchpad>/s12/e2edev.sh: M08_SANDBOX_ROOT=<repo>/.tools/m08/s12 GUI_CONNECTOR=<default copy> node scripts/m08/s12-prefs-e2e.mjs 47951 214 <out> <shots>",
+   "outcome": "0 passed, 1 failed",
+   "first_error": "socket path would be 108 bytes (limit 107): shorten <run>/<dev> (now 3+3 characters) or M08_SANDBOX_ROOT"
+  },
+  {
+   "name": "dev-e2e-leftovers",
+   "start": "2026-11-27T10:47:35+05:30",
+   "end": "2026-11-27T10:47:35+05:30",
+   "exit_code": 0,
+   "label": "newly executed (development)",
+   "command": "dev-e2e-leftovers"
+  },
+  {
+   "name": "dev-s12-e2e",
+   "start": "2026-11-27T10:48:33+05:30",
+   "end": "2026-11-27T10:49:01+05:30",
+   "exit_code": 0,
+   "label": "newly executed (development)",
+   "command": "RUSTUP_TOOLCHAIN=1.95.0 CARGO_INCREMENTAL=0 HEAVY_WAIT_LOCK=14400 scripts/heavy.sh 2400 <scratchpad>/s12/e2edev.sh: M08_SANDBOX_ROOT=<repo>/.tools/m08/s12 GUI_CONNECTOR=<default copy> node scripts/m08/s12-prefs-e2e.mjs 47951 214 <out> <shots>",
+   "outcome": "19 passed, 0 failed",
+   "first_error": null
+  },
+  {
+   "name": "dev-e2e-leftovers",
+   "start": "2026-11-27T10:49:01+05:30",
+   "end": "2026-11-27T10:49:01+05:30",
+   "exit_code": 0,
+   "label": "newly executed (development)",
+   "command": "dev-e2e-leftovers"
+  }
+ ],
+ "manual_runs": {
+  "note": "targeted development runs started by hand through heavy.sh while building the slice (their output was read in the session, not logged to files); every result here was superseded by the final regression (unit-and-clippy.json and the other files)",
+  "label": "newly executed (development)",
+  "runs": [
+   {
+    "command": "RUSTUP_TOOLCHAIN=1.95.0 CARGO_INCREMENTAL=0 HEAVY_WAIT_LOCK=14400 scripts/heavy.sh <secs> bash -c 'cd protocol/rea-protocol && cargo test --all-features -j 2 --lib prefs'",
+    "result": "5 passed, 0 failed"
+   },
+   {
+    "command": "RUSTUP_TOOLCHAIN=1.95.0 CARGO_INCREMENTAL=0 HEAVY_WAIT_LOCK=14400 scripts/heavy.sh <secs> bash -c 'cd gateway && cargo test -j 2 prefs'",
+    "result": "first: did not compile (a test Actor initializer lacked prefs_in); then 4 passed, 1 failed (the test's own SQL: ORDER BY id on the audit table); then 5 passed, 0 failed"
+   },
+   {
+    "command": "RUSTUP_TOOLCHAIN=1.95.0 CARGO_INCREMENTAL=0 HEAVY_WAIT_LOCK=14400 scripts/heavy.sh <secs> bash -c 'cd connector && cargo build -j 2'",
+    "result": "first: E0106 missing lifetime in settings_file.rs lead(); then rc 0"
+   },
+   {
+    "command": "RUSTUP_TOOLCHAIN=1.95.0 CARGO_INCREMENTAL=0 HEAVY_WAIT_LOCK=14400 scripts/heavy.sh <secs> bash -c 'cd connector && cargo test -j 2 --lib'",
+    "result": "58 passed, 0 failed"
+   },
+   {
+    "command": "RUSTUP_TOOLCHAIN=1.95.0 CARGO_INCREMENTAL=0 HEAVY_WAIT_LOCK=14400 scripts/heavy.sh <secs> bash -c 'cd connector && cargo test -j 2 --test prefs'",
+    "result": "first: 2 passed, 1 failed (the test's premise: a theme set locally and never synced is published, not overwritten; the test now syncs first); then 3 passed, 0 failed (theme applied 20 ms after the push)"
+   },
+   {
+    "command": "RUSTUP_TOOLCHAIN=1.95.0 CARGO_INCREMENTAL=0 HEAVY_WAIT_LOCK=14400 scripts/heavy.sh <secs> bash -c 'cd connector && cargo test -j 2 --test cli prefs'",
+    "result": "1 passed, 0 failed"
+   },
+   {
+    "command": "RUSTUP_TOOLCHAIN=1.95.0 CARGO_INCREMENTAL=0 HEAVY_WAIT_LOCK=14400 scripts/heavy.sh <secs> bash -c 'cargo clippy ... -- -D warnings' (protocol --all-features --all-targets, connector --all-targets, gateway --all-targets)",
+    "result": "0 warnings, 0 errors each"
+   },
+   {
+    "command": "RUSTUP_TOOLCHAIN=1.95.0 CARGO_INCREMENTAL=0 HEAVY_WAIT_LOCK=14400 scripts/heavy.sh <secs> bash -c 'cd web && npx ng test --watch=false' and 'npx ng build --configuration production'",
+    "result": "15 files, 97 tests passed; build rc 0"
+   },
+   {
+    "command": "RUSTUP_TOOLCHAIN=1.95.0 CARGO_INCREMENTAL=0 HEAVY_WAIT_LOCK=14400 scripts/heavy.sh <secs> bash -c '.tools/bun/bin/bun test scripts/ecosystem.test.ts'",
+    "result": "29 pass, 0 fail"
+   },
+   {
+    "command": "RUSTUP_TOOLCHAIN=1.95.0 CARGO_INCREMENTAL=0 HEAVY_WAIT_LOCK=14400 scripts/heavy.sh <secs> bash -c 'cd protocol/rea-protocol && cargo test --all-features -j 2'",
+    "result": "after adding the prefs fixtures: connector_fixtures_parse_and_round_trip failed (\"current\": null does not round-trip: PrefResult.current is an Option); the fixture now omits it and the amendment says a missing current is null; then every test passed (101 lib + 49 integration, 1 ignored)"
+   },
+   {
+    "command": "RUSTUP_TOOLCHAIN=1.95.0 CARGO_INCREMENTAL=0 HEAVY_WAIT_LOCK=14400 scripts/heavy.sh <secs> bash -c 'cd connector && cargo test -j 2 --lib prefs; cargo test -j 2 --test prefs; cargo clippy --all-targets -j 2 -- -D warnings'",
+    "result": "after hardening compare-before-write (a key edited between the look and the write is left alone) and conflict settling by editing: 6 passed; 3 passed; 0 warnings"
+   },
+   {
+    "command": "RUSTUP_TOOLCHAIN=1.95.0 CARGO_INCREMENTAL=0 HEAVY_WAIT_LOCK=14400 scripts/heavy.sh <secs> bash -c 'cd connector && cargo test -j 2 --test prefs --test cli; cargo clippy --all-targets -j 2 -- -D warnings'",
+    "result": "after the offline wait rescans settings.json: 3 + 2 passed; 0 warnings"
+   },
+   {
+    "command": "<scratchpad>/s12/chain.sh regress gui final xwin (first start)",
+    "result": "aborted by hand during connector-test-adapters to make the two connector changes above; its logs are kept apart (<scratchpad>/s12/logs/aborted) and none of its results is used; the final chain ran from the start afterwards"
+   }
+  ]
+ }
+}

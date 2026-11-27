@@ -15,6 +15,7 @@
 //! - [`edits`]: the WorkspaceEdit grammar and its application to a raw `herdr-app` value.
 //! - [`herdr_app`]: validation of the `herdr-app` document and the node templates the desktop writes.
 //! - [`lease`]: the `rea.control` schema and its pure transitions.
+//! - [`prefs`]: the shared-preference allow-list, value checks, opt-in topics and equality.
 //! - `auth` (feature `crypto`): the exact signed strings, Ed25519 sign and verify.
 //! - `hc` (feature `hc`): the tokio framed `hc connect` client.
 //!
@@ -29,6 +30,7 @@ pub mod labels;
 pub mod lease;
 pub mod limits;
 pub mod paths;
+pub mod prefs;
 pub mod sanitize;
 pub mod wire_connector;
 pub mod wire_pairing;

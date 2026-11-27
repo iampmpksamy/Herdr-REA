@@ -232,11 +232,15 @@ async fn every_command_answers_json_within_15s_and_the_daemon_lives_as_a_process
     let (_, v) = cli.json(&["enable"]);
     assert_eq!((v["remote_access"].clone(), v["running"].clone()), (json!(true), json!(true)), "{v}");
 
-    // `forget`: stops the daemon, tries the Hub (gone: best effort), deletes keys and device.json.
+    // `forget`: stops the daemon, tries the Hub (gone: best effort), deletes keys and device.json,
+    // and the preference revs of that Hub (S12 review: prefs-applied.json, prefs-pending.json).
+    std::fs::write(home.prefs_applied_json(), r#"{"revs":{"theme":2},"values":{"theme":"ink"}}"#).unwrap();
+    std::fs::write(home.prefs_pending_json(), r#"[{"key":"theme","value":"moss","base_rev":2}]"#).unwrap();
     let (_, v) = cli.json(&["forget"]);
     assert_eq!((v["ok"].clone(), v["daemon_stopped"].clone(), v["hub"]["revoked"].clone()), (json!(true), json!(true), json!(false)), "{v}");
     assert_eq!(v["keys_deleted"], true);
     assert!(!home.device_json().exists() && !home.device_key().exists());
+    assert!(!home.prefs_applied_json().exists() && !home.prefs_pending_json().exists(), "the prefs files went with forget");
     let (_, v) = cli.json(&["status"]);
     assert_eq!((v["state"].as_str(), v["paired"].clone(), v["running"].clone()), (Some("local"), json!(false), json!(false)));
     let (_, v) = cli.json(&["audit", "tail", "--n", "50"]);
@@ -250,5 +254,98 @@ async fn every_command_answers_json_within_15s_and_the_daemon_lives_as_a_process
                "setsid_session_leader": true, "single_instance": true, "started_ms": started,
                "timings": cli.timings.iter().map(|(c, ms)| json!({"cmd": c, "ms": ms})).collect::<Vec<_>>()})
     );
+    let _ = std::fs::remove_dir_all(&home.app_home);
+}
+
+/// S12: `version` lists the `prefs` feature (the desktop's Use server / Use this computer
+/// buttons wait for it), and `prefs resolve` works on the files when no daemon runs: `server`
+/// writes the Hub's value into settings.json (only that key's bytes change), `local` makes the
+/// edit pending again against the Hub's rev; a key without a conflict, a device-local key or a
+/// bad side are refused.
+#[test]
+fn prefs_resolve_and_the_prefs_feature() {
+    let home = tmp_home("cli-prefs");
+    let mut cli = Cli::new(&home.app_home);
+    let (_, v) = cli.json(&["version"]);
+    assert_eq!(v["features"], json!(["prefs"]));
+    let (rc, v) = cli.json(&["prefs", "resolve", "--key", "theme", "--use", "server"]);
+    assert_eq!((rc, v["error"]["code"].as_str()), (1, Some("no_conflict")));
+    let (rc, v) = cli.json(&["prefs", "resolve", "--key", "zoom", "--use", "server"]);
+    assert_eq!((rc, v["error"]["code"].as_str()), (1, Some("invalid")), "device-local keys are never shared");
+    let (rc, v) = cli.json(&["prefs", "resolve", "--key", "theme", "--use", "both"]);
+    assert_eq!((rc, v["error"]["code"].as_str()), (2, Some("usage")));
+    let settings = "{\n  \"zoom\": 1.5,\n  \"x\": [1, 2.50],\n  \"theme\": \"moss\",\n  \"font\": \"Mono\"\n}\n";
+    // This computer shares its theme and fonts (prefs status and resolve follow the policy).
+    let mut pol = LocalPolicy::default();
+    (pol.sync.prefs, pol.sync.theme, pol.sync.fonts) = (true, true, true);
+    herdr_rea_connector::policy::save(&home, &pol).unwrap();
+    // settings.json is kept as a link (as in a dotfiles repository): it stays one (S12 review).
+    std::fs::create_dir_all(home.app_home.join("dot")).unwrap();
+    std::fs::write(home.app_home.join("dot/settings.json"), settings).unwrap();
+    std::os::unix::fs::symlink("dot/settings.json", home.app_home.join("settings.json")).unwrap();
+    std::fs::write(home.prefs_applied_json(), r#"{"revs":{"theme":2,"font":1},"values":{"theme":"graphite","font":"Old"}}"#).unwrap();
+    std::fs::write(
+        home.prefs_pending_json(),
+        r#"[{"key":"theme","value":"moss","base_rev":2,"conflict":{"server":"ink","server_rev":3}},{"key":"font","value":"Mono","base_rev":1,"conflict":{"server":"Other","server_rev":4}}]"#,
+    )
+    .unwrap();
+    let (_, v) = cli.json(&["prefs", "status"]);
+    assert_eq!((v["pending"].as_u64(), v["conflicts"].as_array().map(Vec::len)), (Some(0), Some(2)));
+    let (rc, v) = cli.json(&["prefs", "resolve", "--key", "theme", "--use", "server"]);
+    assert_eq!((rc, v["resolved"].clone(), v["by"].as_str()), (0, json!(true), Some("cli")), "{v}");
+    assert_eq!(std::fs::read_to_string(home.app_home.join("settings.json")).unwrap(), settings.replace("\"moss\"", "\"ink\""));
+    assert!(std::fs::symlink_metadata(home.app_home.join("settings.json")).unwrap().file_type().is_symlink(), "still a link");
+    let (rc, _) = cli.json(&["prefs", "resolve", "--key", "font", "--use", "local"]);
+    assert_eq!(rc, 0);
+    let pending: Value = serde_json::from_str(&std::fs::read_to_string(home.prefs_pending_json()).unwrap()).unwrap();
+    assert_eq!(pending, json!([{"key": "font", "value": "Mono", "base_rev": 4}]), "sent against the Hub's rev at the next connection");
+    let applied: Value = serde_json::from_str(&std::fs::read_to_string(home.prefs_applied_json()).unwrap()).unwrap();
+    assert_eq!((applied["revs"]["theme"].as_u64(), applied["values"]["theme"].as_str()), (Some(3), Some("ink")));
+    let (_, v) = cli.json(&["prefs", "status"]);
+    assert_eq!((v["pending"].as_u64(), v["conflicts"].as_array().map(Vec::len)), (Some(1), Some(0)));
+    let audit = herdr_rea_connector::audit::Audit::new(&home).tail(10);
+    assert!(audit.iter().any(|l| l["kind"] == "prefs_resolved" && l["result"] == "server" && l["detail"] == "theme"));
+    // A topic turned off (the daemon stopped): its edits and conflicts are not shown or resolved.
+    std::fs::write(home.prefs_pending_json(), r#"[{"key":"font","value":"Mono","base_rev":4,"conflict":{"server":"Other","server_rev":5}}]"#).unwrap();
+    pol.sync.fonts = false;
+    herdr_rea_connector::policy::save(&home, &pol).unwrap();
+    let (_, v) = cli.json(&["prefs", "status"]);
+    assert_eq!((v["pending"].as_u64(), v["conflicts"].as_array().map(Vec::len)), (Some(0), Some(0)), "{v}");
+    let (rc, v) = cli.json(&["prefs", "resolve", "--key", "font", "--use", "server"]);
+    assert_eq!((rc, v["error"]["code"].as_str()), (1, Some("no_conflict")));
+    let _ = std::fs::remove_dir_all(&home.app_home);
+}
+
+/// S12 review round 3 (finding 6): with no daemon running, the conflict list (`prefs status`,
+/// status.json) is the last one written and can be older than settings.json. "Use server" then
+/// writes nothing over the newer edit the person never saw: `changed`, and status.json and
+/// `prefs status` list the file's value; chosen again on that listing, it applies.
+#[test]
+fn prefs_resolve_server_on_an_old_listing_answers_changed() {
+    let home = tmp_home("cli-prefs-changed");
+    let mut cli = Cli::new(&home.app_home);
+    let mut pol = LocalPolicy::default();
+    (pol.sync.prefs, pol.sync.theme) = (true, true);
+    herdr_rea_connector::policy::save(&home, &pol).unwrap();
+    std::fs::write(home.prefs_applied_json(), r#"{"revs":{"theme":2},"values":{"theme":"graphite"}}"#).unwrap();
+    std::fs::write(home.prefs_pending_json(), r#"[{"key":"theme","value":"moss","base_rev":2,"conflict":{"server":"ink","server_rev":3}}]"#).unwrap();
+    let mut st = herdr_rea_connector::status::Status::new(herdr_rea_connector::status::State::Offline);
+    st.conflicts = herdr_rea_connector::prefs::Prefs::open(&home).conflicts();
+    st.save(&home).unwrap();
+    // Edited after the listing (the daemon was stopped: nothing scanned it).
+    let newer = "{\n  \"zoom\": 1.5,\n  \"theme\": \"paper\"\n}\n";
+    std::fs::write(home.app_home.join("settings.json"), newer).unwrap();
+    let (rc, v) = cli.json(&["prefs", "resolve", "--key", "theme", "--use", "server"]);
+    assert_eq!((rc, v["error"]["code"].as_str()), (1, Some("changed")), "{v}");
+    assert_eq!(std::fs::read_to_string(home.app_home.join("settings.json")).unwrap(), newer, "nothing written");
+    let listed = json!([{"key": "theme", "local": "paper", "server": "ink", "server_rev": 3}]);
+    let (_, v) = cli.json(&["prefs", "status"]);
+    assert_eq!(v["conflicts"], listed);
+    let status: Value = serde_json::from_str(&std::fs::read_to_string(home.status_json()).unwrap()).unwrap();
+    assert_eq!(status["conflicts"], listed, "the desktop's page shows the file's value now");
+    assert!(!herdr_rea_connector::audit::Audit::new(&home).tail(10).iter().any(|l| l["kind"] == "prefs_resolved"));
+    let (rc, v) = cli.json(&["prefs", "resolve", "--key", "theme", "--use", "server"]);
+    assert_eq!((rc, v["resolved"].clone()), (0, json!(true)), "{v}");
+    assert_eq!(std::fs::read_to_string(home.app_home.join("settings.json")).unwrap(), newer.replace("\"paper\"", "\"ink\""));
     let _ = std::fs::remove_dir_all(&home.app_home);
 }

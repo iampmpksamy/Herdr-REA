@@ -79,6 +79,11 @@ pub enum Control {
     Repair { dry_run: bool },
     Rotate,
     Policy(Box<LocalPolicy>),
+    /// settings.json changed (the file watcher): shared preferences edited here are looked for.
+    Settings,
+    /// `prefs resolve --key <k> --use server|local` (the inbox). `id`: the CLI's, which waits for
+    /// the outcome noted under it in status.json (`prefs_resolved`).
+    PrefsResolve { key: String, use_: crate::prefs::Use, id: Option<String> },
 }
 
 /// How a session ended.
@@ -149,8 +154,15 @@ pub struct SessionCtx<'a, C: CoreApi> {
     pub leases: Arc<Arbiter<C>>,
     /// The prompts this connector answered (outlives sessions; kept in `answered.json`).
     pub answered: Arc<crate::answers::Answered>,
+    /// Shared preferences (outlive sessions: pending edits wait in `prefs-pending.json`).
+    pub prefs: &'a mut crate::prefs::Prefs,
     /// Set when the session reached hello.ack.
     pub online_since: Option<Instant>,
+    /// Local commands the session took and never got to (its dial or authentication failed, or
+    /// it ended first) that still mean something offline: a policy, settings.json changed, a
+    /// `prefs resolve`. The daemon's wait handles them (review S12: a resolve sent while the
+    /// connector dialled was dropped).
+    pub leftover: Vec<Control>,
 }
 
 // ---- the capped pre-auth reader ------------------------------------------------------------------
@@ -634,20 +646,27 @@ struct Rotation {
 
 type OpResult = (u64, Result<Value, ErrorBody>);
 
-/// One authenticated session. Returns when it ends; the daemon decides what comes next.
+/// One authenticated session. Returns when it ends; the daemon decides what comes next. Commands
+/// it took and did not handle are left in `ctx.leftover` (those that mean something offline).
 pub async fn run<C: CoreApi>(ctx: &mut SessionCtx<'_, C>) -> Ended {
-    let mut held_ctl: VecDeque<Control> = VecDeque::new();
+    let mut held = VecDeque::new();
+    let end = run_session(ctx, &mut held).await;
+    ctx.leftover.extend(held.into_iter().filter(|c| matches!(c, Control::Policy(_) | Control::Settings | Control::PrefsResolve { .. })));
+    end
+}
+
+async fn run_session<C: CoreApi>(ctx: &mut SessionCtx<'_, C>, held_ctl: &mut VecDeque<Control>) -> Ended {
     // The policy file is the truth: re-read it rather than trust a copy from before the wait.
     *ctx.policy = policy::effective(ctx.home);
     if !ctx.policy.remote_access {
         return Ended::Shutdown(reason::BYE_REMOTE_ACCESS_OFF);
     }
-    let mut ws = match race(ctx.control, &mut held_ctl, None, dial(ctx.settings)).await {
+    let mut ws = match race(ctx.control, held_ctl, None, dial(ctx.settings)).await {
         Err(why) => return Ended::Shutdown(why),
         Ok(Err(e)) => return e,
         Ok(Ok(ws)) => ws,
     };
-    let (offset, _welcome) = match race(ctx.control, &mut held_ctl, None, authenticate(&mut ws, ctx.device, ctx.key)).await {
+    let (offset, _welcome) = match race(ctx.control, held_ctl, None, authenticate(&mut ws, ctx.device, ctx.key)).await {
         Err(why) => {
             close_with(&mut ws, close::NORMAL, why).await;
             return Ended::Shutdown(why);
@@ -658,7 +677,7 @@ pub async fn run<C: CoreApi>(ctx: &mut SessionCtx<'_, C>) -> Ended {
     // Rotation crash recovery: 'next' authenticated, so the Hub holds it.
     let mut recovered = false;
     if ctx.using_next {
-        match race(ctx.control, &mut held_ctl, None, promote_next(ctx.keys, &ctx.key.public_b64u())).await {
+        match race(ctx.control, held_ctl, None, promote_next(ctx.keys, &ctx.key.public_b64u())).await {
             Err(why) => {
                 close_with(&mut ws, close::NORMAL, why).await;
                 return Ended::Shutdown(why);
@@ -686,7 +705,7 @@ pub async fn run<C: CoreApi>(ctx: &mut SessionCtx<'_, C>) -> Ended {
         return Ended::Shutdown(reason::BYE_REMOTE_ACCESS_OFF);
     }
     let hello_msg = ConnectorMsg::Hello(Box::new(hello(&core, ctx.policy, &ctx.settings.session, ctx.device)));
-    match race(ctx.control, &mut held_ctl, None, send_direct(&mut ws, &hello_msg)).await {
+    match race(ctx.control, held_ctl, None, send_direct(&mut ws, &hello_msg)).await {
         Err(why) => {
             close_with(&mut ws, close::NORMAL, why).await;
             return Ended::Shutdown(why);
@@ -695,7 +714,7 @@ pub async fn run<C: CoreApi>(ctx: &mut SessionCtx<'_, C>) -> Ended {
         Ok(Ok(())) => {}
     }
     let deadline = Instant::now() + Duration::from_millis(limits::CONNECTOR_PREAUTH_MS);
-    let ack = race(ctx.control, &mut held_ctl, None, async {
+    let ack = race(ctx.control, held_ctl, None, async {
         loop {
             match auth_next(&mut ws, deadline, true).await {
                 Ok(HubMsg::HelloAck(_)) => break Ok(None),
@@ -728,7 +747,7 @@ pub async fn run<C: CoreApi>(ctx: &mut SessionCtx<'_, C>) -> Ended {
     let now = Instant::now();
     let mut session = Session {
         writer: Writer::spawn(sink),
-        held: held_ctl,
+        held: std::mem::take(held_ctl),
         hold: held,
         offset,
         snap: 0,
@@ -786,6 +805,10 @@ pub async fn run<C: CoreApi>(ctx: &mut SessionCtx<'_, C>) -> Ended {
     };
     // An answer still on its way writes nothing now: its reply could not reach the Hub.
     ctx.answered.set_live(None);
+    // Preference edits in flight are sent again next session (the Hub's CAS makes that safe).
+    ctx.prefs.session_ended();
+    // What the session did not get to goes back to the daemon (see `run`).
+    held_ctl.extend(session.held.drain(..));
     let end = session.finish(ctx, end).await;
     if matches!(end, Ended::ProtocolError(..)) {
         // We stopped reading mid-stream: what the Hub still sent (and its close reply) is read
@@ -1130,12 +1153,37 @@ impl Session {
                 (Some(channel), Some(core)) => core.resize(channel, r.cols, r.rows).await,
                 _ => self.input_refused(ctx),
             },
-            // Prefs are S12.
-            HubMsg::Prefs(_) | HubMsg::PrefsResult(_) => {}
+            // Shared preferences (S12): applied where this computer shares them, edits made here
+            // go out once the Hub's values of this session are known.
+            HubMsg::Prefs(push) => {
+                let written = ctx.prefs.on_push(push, ctx.policy);
+                crate::prefs::Prefs::audit(&ctx.audit, "prefs_applied", &written);
+                self.send_prefs(ctx)?;
+                prefs_status(ctx);
+            }
+            HubMsg::PrefsResult(r) => {
+                // Conflicts listed (and answers ignored) are audited by prefs_status.
+                ctx.prefs.on_result(&r.results);
+                self.send_prefs(ctx)?;
+                prefs_status(ctx);
+            }
             HubMsg::AuthChallenge(_) | HubMsg::Welcome(_) | HubMsg::HelloAck(_) => {
                 return Err(self.protocol_error(ctx, close::BAD_MESSAGE, "handshake message after authentication"));
             }
         }
+        Ok(())
+    }
+
+    /// Sends the preference edits that wait (`prefs.local`), once the Hub's values are known.
+    fn send_prefs<C: CoreApi>(&mut self, ctx: &mut SessionCtx<'_, C>) -> Result<(), Ended> {
+        let changes = ctx.prefs.to_send(ctx.policy);
+        if changes.is_empty() {
+            return Ok(());
+        }
+        let keys: Vec<String> = changes.iter().map(|c| c.key.clone()).collect();
+        self.pacer.always(Instant::now(), 1);
+        self.send(&ConnectorMsg::PrefsLocal(rea_protocol::wire_connector::PrefsLocal { changes }))?;
+        crate::prefs::Prefs::audit(&ctx.audit, "prefs_published", &keys);
         Ok(())
     }
 
@@ -1384,9 +1432,27 @@ impl Session {
                     let a = ctx.leases.clone();
                     tokio::spawn(async move { a.clear_if_pending(Instant::now()).await });
                 }
+                // Shared topics turned on or off: the Hub's values apply, edits of keys no longer
+                // shared are dropped.
+                let written = ctx.prefs.policy_changed(ctx.policy);
+                crate::prefs::Prefs::audit(&ctx.audit, "prefs_applied", &written);
+                self.send_prefs(ctx)?;
+                prefs_status(ctx);
             }
             Control::SyncNow | Control::Repair { dry_run: false } => self.snapshot(ctx, SnapshotReason::Requested).await?,
             Control::Repair { dry_run: true } => {}
+            // settings.json changed: edits made here are found, and a Hub value that could not be
+            // written before (the file was unreadable or changing) is written now (review S12).
+            Control::Settings => {
+                let written = ctx.prefs.reconcile(ctx.policy);
+                crate::prefs::Prefs::audit(&ctx.audit, "prefs_applied", &written);
+                self.send_prefs(ctx)?;
+                prefs_status(ctx);
+            }
+            Control::PrefsResolve { key, use_, id } => {
+                resolve_prefs(ctx, &key, use_, id.as_deref());
+                self.send_prefs(ctx)?;
+            }
             Control::Rotate => {
                 if self.hold.is_none() {
                     self.start_rotation(ctx, false).await?;
@@ -1447,6 +1513,13 @@ impl Session {
         }
         if self.registry_pending.is_some() {
             self.write_registry(ctx);
+        }
+        // A Hub value settings.json could not take yet is tried again (review S12).
+        if ctx.prefs.retry_due() {
+            let written = ctx.prefs.reconcile(ctx.policy);
+            crate::prefs::Prefs::audit(&ctx.audit, "prefs_applied", &written);
+            self.send_prefs(ctx)?;
+            prefs_status(ctx);
         }
         if self.last_ping.elapsed() >= Duration::from_millis(limits::HEARTBEAT_MS) {
             self.last_ping = now;
@@ -1521,6 +1594,27 @@ impl Session {
         }
         end
     }
+}
+
+/// status.json's preference fields from the preferences as they are now; what they noted for
+/// the audit (conflicts listed, Hub answers ignored) is written.
+pub fn prefs_status<C: CoreApi>(ctx: &mut SessionCtx<'_, C>) {
+    ctx.prefs.audit_events(&ctx.audit);
+    ctx.prefs.to_status(&mut ctx.status.status);
+    ctx.status.flush();
+}
+
+/// The person's choice for a listed conflict (`prefs resolve`), audited (key and side only). Its
+/// outcome is noted in status.json for the CLI that asked (review S12 round 2: a refusal used to
+/// reach it only as "not done yet").
+pub fn resolve_prefs<C: CoreApi>(ctx: &mut SessionCtx<'_, C>, key: &str, use_: crate::prefs::Use, id: Option<&str>) {
+    let r = ctx.prefs.resolve(key, use_);
+    match &r {
+        Ok(()) => ctx.audit.write(&Line::new("prefs_resolved", use_.as_str()).detail(key)),
+        Err(e) => crate::warn!("prefs resolve: {e}"),
+    }
+    ctx.status.status.note_resolve(id, key, use_.as_str(), &r);
+    prefs_status(ctx);
 }
 
 /// The error kind a closed link reports in status.json.

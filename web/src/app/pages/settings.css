@@ -30,6 +30,10 @@ tr.rev td { color: var(--muted); }
 .lrow:first-child { border-top: 0; }
 a.lrow:hover { background: var(--hover); color: var(--text); }
 .pv { width: 160px; height: 34px; }
+.pv.wide { width: 220px; }
+.prow { flex-wrap: wrap; }
+.pconf { margin: 0 14px 12px; }
+.pconf .row { margin-top: 8px; gap: 8px; }
 .out { margin: 0; padding: 12px; border-radius: 8px; background: var(--app); border: 1px solid var(--line-card); font-size: 12px; white-space: pre-wrap; overflow-wrap: anywhere; max-height: 420px; overflow: auto; }
 ul.plain { margin: 0; padding-left: 18px; display: flex; flex-direction: column; gap: 6px; color: var(--text2); font-size: 13px; line-height: 1.5; }
 .switch { position: relative; display: inline-flex; width: 44px; height: 26px; }

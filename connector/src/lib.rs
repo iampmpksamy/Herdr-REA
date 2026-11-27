@@ -16,7 +16,9 @@
 //! - [`pairing`], [`http`], [`tls`]: the REST calls over verified TLS;
 //! - [`keystore`], [`state`], [`policy`], [`status`], [`audit`], [`log`], [`paths`],
 //!   [`autostart`], [`agents`]: local state;
-//! - [`answers`]: Needs You answers through verified adapters only (none in release builds).
+//! - [`answers`]: Needs You answers through verified adapters only (none in release builds);
+//! - [`prefs`], [`settings_file`]: shared preferences applied to and published from the desktop's
+//!   settings.json (compare-before-write, only the shared keys' own bytes change).
 
 #![deny(unsafe_code)]
 
@@ -38,6 +40,8 @@ pub mod ops;
 pub mod pairing;
 pub mod paths;
 pub mod policy;
+pub mod prefs;
+pub mod settings_file;
 pub mod snapshot;
 pub mod state;
 pub mod status;

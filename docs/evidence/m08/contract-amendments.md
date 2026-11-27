@@ -278,3 +278,228 @@ are reconciled with this list in S19.
   rea-fake-agentpermission` = 0, with the test-adapters copy as the positive control); `connector/target/debug/
   herdr-rea-connector` holds whichever feature set cargo built last (`cargo test --features test-adapters` puts
   that build there).
+
+## From S12 (shared preferences)
+- **Opt-ins.** A key syncs on a desktop only when `policy.sync.prefs` (the master switch) and its topic are on:
+  `theme` = theme, appearance, colors; `fonts` = font, font_weight, font_weight_bold, font_ligatures, ui_font;
+  `terminal` = terminal_line_height, terminal_cell_width, copy_on_select, pane_scrollbars, minimum_contrast
+  (`rea_protocol::prefs::topic`). `favorites` is the Hub's own: kept in `prefs-applied.json` for the desktop's Shared
+  preferences page (with `sync.prefs` on), never written into settings.json and never published by a connector (the
+  Hub answers such a change `ok:false` with its value).
+- **Values.** `null` means "not set" (the key is removed from settings.json; the desktop's default applies). A value
+  equal to the desktop's own default (`appearance:"system"`, `colors:{}`, `font_ligatures:false`, line height, cell
+  width and minimum contrast `1.0`, `copy_on_select`/`pane_scrollbars:true`) is the same preference as `null`
+  (`prefs::normalize`/`same`; numbers compare as numbers), so the defaults the desktop writes out are never edits.
+  Every value is checked per key (`prefs::check_value`: theme a file name or `{light, dark}` of them: 64 characters at
+  most, any script (since review round 1; it was ASCII letters, digits, space, `_ - .` only), nothing `sanitize` strips,
+  none of `/ \ : * ? " < > |`, no `..`, no leading or trailing dot or space, no DOS device name (the desktop reads
+  `themes/<name>.json`), appearance system|light|dark, colors
+  name → `#rrggbb[aa]` (256 at most), fonts 1-128 characters with nothing `sanitize` strips, weights 100-900 integers,
+  booleans, line height/cell width 0.8-2, contrast 1-21, favorites ≤ 500 distinct space refs; 64 KiB at most). The
+  Hub refuses a bad value with 422; a connector never writes or publishes one.
+- **CAS.** Per key on `base_rev` (0 for a key never written). A write of the value the Hub already holds succeeds
+  whatever its base (`ok:true`, the rev unchanged, nothing written or audited); otherwise a mismatch keeps the Hub's
+  value: `{key, ok:false, rev, current}` (`current` is the Hub's value; `null` (not set) may arrive as no `current` at all:
+  `PrefResult.current` is an `Option`, so readers take a missing one as `null`).
+- **`PATCH /api/v2/prefs`** refuses the whole batch with `422 {error:{code:'invalid', message}, key}` for a key outside
+  the allow-list (device-local ones included), a bad value, a key twice, no change or more than 14
+  (`limits::PREFS_CHANGES_MAX`); nothing is written then. Its `op_id` is kept in `op_log` (a repeat gets the stored
+  answer); no `issued_at` (prefs are not in the never-replayed list). Read through `read_body` after the session/CSRF
+  check (256 KiB). Writes record `updated_by` `owner:<session8>` or `device:<dv_>`; audit `prefs_changed` (keys only;
+  actor `owner` or `device:<dv_>` with its machine).
+- **Sync bus.** Topic `prefs` events carry the preference itself as `value` (`null` allowed) and its `rev`; the web's
+  sync model reads it so (S16 expected a `{value, rev}` wrapper; adopted here).
+- **Connector link.** The Hub pushes `{t:'prefs'}` with every allow-listed key after hello.ack, on resume and after any
+  change, to every link whose first message (hello.ack or hold) is out and whose machine the owner has reviewed (held
+  links too: preferences are the owner's, not the machine's). A machine not reviewed yet (a newly paired desktop)
+  gets no push until the review (the review pushes them), and its `prefs.local` is answered `ok:false` with the Hub's
+  values, nothing stored (review round 1; a connector sends nothing before the Hub's first push of a session, so this
+  is a defence). Pushes after a change go through each link's actor and read the preferences when they go out (one
+  due at a time), so no link gets an older state after a newer one; the sync bus events of a change are published
+  under the database lock of its commit, in commit order. `prefs.local` is answered while held too; more than 14
+  changes is a protocol error (4400); over 5 a second (burst 20) closes 4429. A change the connector may not make (not
+  a settings key, a bad value, a key twice) is answered `ok:false` with the Hub's current value and never stored. A
+  database error while a `prefs.local` is applied (or the Hub's values are read for its answer) is never answered:
+  the link closes 1001 `internal`, nothing is stored, and the connector sends its edits again next session (review
+  round 2; `ok:false` would have listed conflicts that never happened). A held link whose machine is reviewed gets
+  its first push right after its `hold` (review round 2: it used to wait for the next change anywhere). A
+  `prefs.result` or `{t:'prefs'}` push that cannot be queued (4096 messages wait: the connector is not reading)
+  closes the link 4408 `not reading`, as an unqueued `stream.close` does (review round 3: both were dropped
+  silently, and a lost answer kept that key's send in flight on the connector for the rest of the session); the
+  connector sends its edits again next session and gets the hello push. Refused changes are answered, not logged
+  one by one: the Hub logs one summary line for the first message with refused changes and one line for the first
+  message before the review, per link session (review round 3; it was one warning per refused change, about 70
+  lines a second from one paired connector).
+- **Review preview (S13).** The Hub learns no preferences of a machine before its review: `hello` carries none, the
+  connector sends nothing before the Hub's first push of a session, and that push waits for the review. So the
+  review preview's `prefs_differences` (MACHINE-REGISTRY "allow-listed preferences that differ from the Hub",
+  design-final MIGRATION "differing prefs") has **no data source yet** (review round 3). S13 adds it; the
+  recommended source: a connector message sent once per session while its machine is not reviewed (no push has
+  come), `{t:'prefs.offer', values}` with the normalized values (`prefs::normalize`) of the keys this computer
+  shares and `check_value` accepts, which the Hub keeps per machine (bounded like `prefs.local`, replaced by the
+  next offer, deleted at the review or forget) and never applies, stores as preferences or fans out; the preview
+  compares it with the Hub's values by `prefs::same`. Until then the preview cannot show them, and at the review a
+  key this computer sets that the Hub does not hold is published from it with `base_rev` 0 (the first-sync rule)
+  and reaches every sharing desktop without having been previewed; a key set differently on both sides is listed
+  as a conflict on that desktop (never chosen silently). Open item 25 (g).
+- **Connector behaviour.** settings.json is polled every 500 ms (length and mtime). A shared key whose value differs
+  from the one last applied is a local edit, pending against that rev (one per key, the latest wins), and it is never
+  overwritten: a Hub value is written only when the file still holds the value last applied (compare-before-write) and
+  differs. First sync of a key: set here and absent on the Hub, it is published with `base_rev` 0; set differently on
+  both, it becomes a listed conflict; not set here, the Hub's value applies. Pending edits go out only after the Hub's
+  first `prefs` push of a session (answers that settle by equal values need no round trip); an edit in flight when
+  the link drops is sent again next session (the CAS makes that safe). Turning a topic off drops its pending edits and
+  conflicts (the applied rev is kept as the base for when it is turned on again; then the Hub's latest value applies
+  unless the file changed meanwhile); so does a daemon start after `policy set` while it was stopped, and `prefs
+  status`/`prefs resolve` show and resolve only shared keys (review round 1).
+- **Connector behaviour, review round 1.** One send per key is in flight until its own `prefs.result` (a push that
+  settles the edit does not end it; an edit made meanwhile waits and goes against the answer's rev). Within a session
+  a pushed key whose rev is lower than one already heard for it (push or answer) is never applied. A Hub value that
+  `check_value` refuses is never written or listed, wherever it comes from: a push, a refusal's `current` (no conflict;
+  the send stays in flight for the session; audit `hub_protocol_error`/`ignored`), a conflict stored in
+  `prefs-pending.json` (dropped on load); `write_settings` itself refuses such a value. A Hub value that could not be
+  written (settings.json unreadable, invalid, or changing 3 times) is written once it can: on the next change of the
+  file (the watcher's Settings runs a full reconcile, not only a scan) and every 2 s while the link is up. status.json
+  gains `prefs_error` (why preferences wait) and `prefs_unsupported` (shared keys whose value here the Hub would refuse:
+  not shared from this computer; an older edit of such a key waiting to go out, or its conflict, is dropped because the
+  file no longer holds it); both are omitted when empty, and Settings › Ecosystem shows them. The file going back to
+  the exact value an apply replaced within `PREFS_SETTLE_MS` (2 s) is listed as a conflict (server = the applied
+  value), never published as an edit. Commands a session took and never handled (its dial or authentication failed)
+  that still mean something offline (a policy, settings.json changed, `prefs resolve`) are handled by the daemon's
+  wait instead of being dropped.
+- **Connector behaviour, review round 2.** A `{t:'prefs'}` push keeps only allow-listed keys that have a rev and a
+  value `check_value` accepts; everything else it names is dropped on arrival (TM-09: a Hub could otherwise grow the
+  session's memory without limit and make every later reconcile warn once per key), with one `hub_protocol_error`
+  /`ignored` audit line per push (detail `prefs <count>`) and one connector.log line per session; a `prefs.result`
+  repeating a refused value for a key is reported once per key and message. The Hub's own pushes never name other
+  keys (`prefs::state` filters them), so this only ever fires for a misbehaving Hub. A proven revocation also clears
+  status.json's `pending_prefs`, `conflicts`, `prefs_error`, `prefs_unsupported` and `prefs_resolved`.
+- **Files.** `prefs-pending.json` entries gain an optional `conflict:{server, server_rev}` (set when the Hub refused the
+  edit; such an entry is not sent again until resolved); status.json `pending_prefs` counts the others and
+  `conflicts` lists the conflicted ones. `forget` and a proven revocation delete `prefs-applied.json` and
+  `prefs-pending.json` (revs belong to that Hub).
+- **settings.json edits** change only the shared keys' own top-level members (`connector/src/settings_file.rs`): a value
+  replaces its own span, a new key follows the last member with the same lead and indentation, a removed key takes its
+  comma; every other byte (unknown keys, order, spelling of numbers, escapes) stays. The result must parse to the
+  original plus exactly those changes. A file that is not one JSON object, names a changed key twice or is over 256 KiB
+  is never edited (the error is logged; nothing pending is lost). The new file is prepared first (written, synced, its
+  permissions set) beside the file; then the file is read again and the rename follows at once, or the edit is redone
+  if the desktop wrote it meanwhile (3 attempts; review round 1: the comparison used to come before the slow write and
+  sync). A settings.json kept as a symlink (a chain, a dangling last link) stays one: the target is replaced, as the
+  desktop's own writer does (`src/persist.rs` `resolve_target`). A missing settings.json (a dangling last link
+  included) is never created and never read as values: nothing is recorded, published or written until the desktop
+  writes it (it does, with its defaults, whenever it loads its settings), and status.json `prefs_error` says
+  "settings.json is missing; shared preferences wait until the desktop writes it" (review round 3: it was read as an
+  empty object, so a briefly absent file, such as an editor renaming the original away before writing, published
+  `null` for every shared key the Hub held, and the Hub's CAS took them; a missing file used to be created with the
+  shared keys only). With nothing shared from this computer the file is not read at all (no `prefs_error`).
+- **CLI.** `version` lists `features:["prefs"]` (the desktop's Use server / Use this computer buttons wait for it);
+  `prefs status` → `{pending, conflicts, applied}`; `prefs resolve --key <k> --use server|local` (codes `usage`,
+  `invalid`, `no_conflict`, `not_done`, `not_applied`, `changed`). With the daemon running the choice goes through the inbox
+  (`{cmd:'prefs-resolve', key, use, id}`, `id` 16 hex) and the CLI waits for it (5 s at most); the daemon notes each
+  such request's outcome in status.json `prefs_resolved:[{id, key, use, ok, code?, message?}]` (the 8 latest, omitted
+  when empty), and the CLI answers with it as soon as it is there: `not_applied` (settings.json could not take the
+  Hub's value; the daemon's reason as the message; the conflict stays) or `no_conflict` (review round 2: a refusal
+  used to reach the person only as `not_done` after 5 s). `not_done` remains for a daemon that has not handled it
+  within 5 s. Otherwise it is applied to the files under the daemon's lock (same codes), and a `local` choice is
+  published at the next connection. `server` writes the Hub's value into
+  settings.json and applies its rev, only while the file still holds the value the conflict lists as this
+  computer's (compare-before-write; review round 3: a listing read while the daemon was stopped can be older than
+  the file, and the newer edit was overwritten without ever being shown): otherwise nothing is written, the
+  conflict stays and now lists the file's value (status.json and `prefs status` too, also on the CLI's own path),
+  and the answer is `changed`. A `server` choice that wrote the file counts as an apply for the desktop's stale
+  rewrite (see Residual risk). `local` publishes this computer's value again against the Hub's rev (a newer Hub
+  change becomes a new conflict, never overwritten).
+- **Connector audit** kinds: `prefs_applied` (keys; in the noisy budget, the Hub can trigger it), `prefs_published`
+  (keys), `prefs_conflict` (`listed`, the key), `prefs_resolved` (`server`|`local`, the key). Never values.
+- **Residual risk.** The desktop writes settings.json from its in-memory settings (zoom keys, its Settings page); a write
+  in the few milliseconds between the connector's write and the desktop's reload puts the older value back. Until
+  review round 1 the connector then published that older value as an ordinary edit (`base_rev` = the rev just
+  applied, so the Hub took it): the remote change was undone on every sharing desktop with no conflict anywhere, a
+  silent last-writer-wins (the earlier text here, "published, or listed as a conflict: visible, never silent", was
+  wrong). Since round 1 the file going back to the exact value an apply replaced within `PREFS_SETTLE_MS` is listed as
+  a conflict instead (the person chooses); since round 3 a "Use server" choice that wrote the file counts as such an
+  apply too (it did not: the old value the person had just rejected was published at the new rev and reached every
+  sharing desktop). What remains: a desktop write later than 2 s after the apply is taken as an
+  edit made here, and a person who deliberately goes back to the old value within 2 s is asked once. A desktop that
+  writes only the keys it changed (`src/settings.rs` `write_person`) would close it (src/ is frozen in S12).
+- **Web.** Settings › Shared preferences lists every allow-listed key by topic (theme, fonts, terminal look, on the
+  Hub) with its Hub value and rev and a typed editor (`web/src/app/core/prefs.ts`, the same checks as the crate; the
+  Hub decides); a refused CAS shows "Changed elsewhere: the Hub now has … (rev N); yours is …" with **Use mine** (the
+  same value against rev N: a newer change conflicts again) and **Keep server** (the edit is dropped). Font names use
+  the crate's full `sanitize` stripped set (`isFontName`, review round 2; it had only the controls and bidi).
+- **Desktop.** Settings › Ecosystem needs no change beyond error texts (`no_conflict`, `not_done`, `not_applied`,
+  and since review round 3 `changed`; `not_applied` also names a missing file): its
+  Use server / Use this computer buttons turn on when `version` lists `prefs`. `scripts/ecosystem.test.ts` (S15) now
+  expects the real connector's `prefs resolve` (`no_conflict` on an empty home) and `features:["prefs"]`.
+- **Test helpers.** `scripts/m08/prefs-cmd.sh` (REA_PREFS_CMD: sandbox device `<run>/dp`, `pair`, `policy`,
+  `settings`, `write`, `status`, `stop`; `pair` writes the desktop's default settings.json first when there is none,
+  since review round 3); `web/e2e/run-m08.sh` sets it when `REA_PREFS_CONNECTOR` (or
+  `REA_PAIR_CONNECTOR`) is set and runs `m08-prefs` in its default list (after m08-pair; it skips without the helper,
+  as in ci-web). `scripts/m08/s12-prefs-e2e.mjs` is the GUI suite (real desktop + connector, a second desktop device,
+  sandbox Hub; sandbox root `.tools/m08/s12`, run `pf`, display 214). `connector/tests/common::start_with` starts the
+  test daemon with a settings.json.
+
+### S12 review round 1 (2026-11-27)
+Fifteen verified findings (`docs/evidence/m08/s12/review.json`); the shapes above already include them. In short:
+- **TM-11 at the connector.** No Hub value that `rea_protocol::prefs::check_value` refuses reaches settings.json by any
+  route: pushes (as before), a refusal's `current` (never listed, so "Use server" has nothing to write; the send stays
+  in flight for the session; audit `hub_protocol_error`/`ignored`), stored conflicts (dropped on load), and
+  `write_settings` refuses such a value itself (`prefs resolve --use server` online and offline go through it).
+- **Review gate (Hub).** Shared preferences start for a machine at the owner's review (design-final MIGRATION:
+  "differing prefs" are part of the review preview, S13; the Hub has no data for that yet: see "Review preview
+  (S13)" above and review round 3). Before it: no push, `prefs.local` answered `ok:false` with
+  the Hub's values, nothing stored. `POST /api/v2/machines/{id}/review` pushes them to a live link.
+- **Order.** Hub pushes go through each link's actor, after its hello.ack or hold, and read the preferences when they
+  go out (`Cmd::Prefs`, one due at a time); sync bus events are published under the commit's database lock. The
+  connector ignores, within a session, a pushed key older than one it already heard; the web's sync model ignores a
+  `prefs` upsert whose rev is lower than the one it shows.
+- **Connector.** One in-flight send per key until its own answer; Hub values that could not be written are written on
+  the next settings.json change and retried every 2 s; the temp file is prepared before the last comparison and the
+  rename; symlinked settings.json files stay links; values here the Hub would refuse are reported
+  (`prefs_unsupported`) and drop the stale edit of their key; `prefs_error` in status.json; the daemon's start and the
+  CLI follow the policy for pending edits; the desktop's stale rewrite right after an apply is listed, not published;
+  commands a failed dial took (a `prefs resolve`, a policy, a settings change) are handled offline, not dropped
+  (open item 25 (e)).
+- **Theme names** may use any script (see Values); `web/src/app/core/prefs.ts` has the same rule (`isThemeName`).
+- **Not changed:** `prefs.local` still answers a refused change with the Hub's value in `current` (the connector now
+  checks it); `favorites` handling; the 422 shapes.
+
+### S12 review round 2 (2026-11-27)
+Eleven verified findings (`docs/evidence/m08/s12/review.json`, round `review-fix-2`); the shapes above include them:
+- **Pushes are filtered on arrival** (TM-09/TM-11): only allow-listed keys with a rev and an accepted value are kept;
+  one audit line per push, one log line per session (see "Connector behaviour, review round 2").
+- **`prefs resolve` says why** with the daemon running: inbox `id`, status.json `prefs_resolved`, CLI `not_applied` /
+  `no_conflict` with the daemon's message (see CLI). `Prefs::resolve` returns its code (`no_conflict`, `not_applied`).
+- **Held links:** one rule; a reviewed, held link gets the hello-time push too (`link::after_first`).
+- **Hub database errors** on `prefs.local` close the link 1001 `internal` instead of answering `ok:false`.
+- **Revocation** clears the preference fields of status.json.
+- **Web font names** use the full stripped set.
+- **Tests:** `FakeCore::methods_since` is strict again (round 1 had dropped every `doc.get` of `rea.control` from it
+  for all callers); tests that count the core's calls from right after going online wait for
+  `Env::arbiter_settled` (the arbiter's start read, the hello snapshot's and, with `control` off, its first clear's,
+  then two quiet ticks) before taking their window. The rest are new or sharper tests (op_id replay after a newer
+  change, the 2 s retry tick with settings.json unchanged, a conflict made unshareable, the GUI defaults check).
+
+### S12 review round 3 (2026-11-27)
+Nine verified findings, all low (`docs/evidence/m08/s12/review.json`, round `review-fix-3`); the shapes above include
+them:
+- **"Use server" and the desktop's stale rewrite.** A `server` choice that wrote settings.json records the value it
+  replaced like an apply does, so the desktop writing its in-memory settings (the zoom keys) before it reloads is
+  listed again, never published at the rev just applied (see Residual risk).
+- **"Use server" on an old listing.** The write compares against the value the conflict lists; a newer edit answers
+  `changed` and is listed instead of overwritten (see CLI).
+- **A missing settings.json** is no longer read as an empty object (every shared key reset to `null` and published),
+  and the connector no longer creates it (see settings.json edits). `prefs-cmd.sh pair` and the S12 GUI suite's
+  windowless second desktop now start from the desktop's own default file, as a real desktop has.
+- **Hub link.** An unqueued `prefs.result` or push closes the link 4408 `not reading`; refused changes are logged
+  once per link session (see Connector link). Not added: a connector-side deadline for an answer in flight (the
+  Hub now ends the link instead of dropping one; a Hub that never answers would make the connector reconnect in a
+  loop, which a deadline would not improve).
+- **Review preview data source** recorded (see "Review preview (S13)"; open item 25 (g)).
+- **Tests and evidence.** The S12 GUI suite now presses the desktop's own zoom keys (`app.zoom_in`/`zoom_out`, which
+  rewrite settings.json from memory) in steady state, 0-150 ms after a web theme change and right after a "Use
+  server" (check 8, after the byte check 6); check 3b says it edits settings.json by hand; check 3a compares the
+  Hub's theme value and rev around the mixed batch and reads d's file half a second later.
+  `review-2-runs.json` names the commands its development runs really ran (`--test prefs` only; the gateway run
+  filtered on `prefs`, 141 filtered out).

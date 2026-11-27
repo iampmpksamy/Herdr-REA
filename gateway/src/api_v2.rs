@@ -80,6 +80,8 @@ pub fn routes() -> Router<AppState> {
         .route("/inbox", get(crate::agents::inbox))
         .route("/inbox/{id}/seen", post(crate::agents::inbox_seen))
         .route("/inbox/{id}/answer", post(crate::agents::inbox_answer))
+        // S12: shared preferences.
+        .route("/prefs", get(crate::prefs::get_prefs).patch(crate::prefs::patch_prefs))
         // Every other body here is 256 KiB or less (the global limit allows the 1.25 MiB route).
         .layer(DefaultBodyLimit::max(crate::api::MAX_BODY))
 }
@@ -977,6 +979,77 @@ mod tests {
         assert_eq!((status, v["status"].as_str(), v["op_id"].as_str()), (StatusCode::ACCEPTED, Some("unknown"), Some(op.as_str())), "{v}");
         let (status, v) = call(&st, Method::POST, &path, &h, Body::from(body)).await;
         assert_eq!((status, v["status"].as_str()), (StatusCode::ACCEPTED, Some("unknown")), "the stored answer: {v}");
+        let _ = std::fs::remove_dir_all(dir);
+    }
+
+    /// S12 over the real router: `PATCH /api/v2/prefs` refuses a key that is not shared (a
+    /// device-local one too) or a bad value with 422 and writes nothing; otherwise a CAS per key,
+    /// stored for the op_id; a stale base keeps the Hub's value; a link and the bus hear of it.
+    #[tokio::test]
+    async fn prefs_patch_is_a_cas_per_key_and_refuses_unshared_keys() {
+        let dir = crate::db::tests::temp("v2-prefs");
+        let st = crate::State::for_tests(&dir, true);
+        let t = std::fs::read_to_string(st.auth.ensure_setup_token().unwrap().unwrap()).unwrap();
+        st.auth.setup(t.trim(), "owner", "correct horse battery").unwrap();
+        let (token, s) = st.auth.login("owner", "correct horse battery", "127.0.0.1".parse().unwrap(), "test").unwrap().unwrap();
+        let cookie = format!("{}={token}", st.cfg.cookie_name());
+        let h = [("origin", ORIGIN), ("cookie", cookie.as_str()), ("x-csrf-token", s.csrf.as_str()), ("content-type", "application/json")];
+        let (link, mut out, mut cmd) = crate::link::tests::test_link("dv_a", "mc_a", &"a".repeat(32), 64, None);
+        let lc = link.clone();
+        st.links.register_for_tests(link);
+        let patch = |changes: serde_json::Value, op: &str| serde_json::json!({"op_id": op, "changes": changes}).to_string();
+        let op = || rea_protocol::ids::new_id(rea_protocol::ids::IdKind::Op);
+        let rows = |st: &AppState| count(st, "prefs");
+        for (bad, key) in [
+            (serde_json::json!([{"key": "zoom", "value": 1.5, "base_rev": 0}]), "zoom"),
+            (serde_json::json!([{"key": "theme", "value": "ink", "base_rev": 0}, {"key": "font_size", "value": 14, "base_rev": 0}]), "font_size"),
+            (serde_json::json!([{"key": "keys.json", "value": {}, "base_rev": 0}]), "keys.json"),
+            (serde_json::json!([{"key": "nonsense", "value": 1, "base_rev": 0}]), "nonsense"),
+            (serde_json::json!([{"key": "theme", "value": "../x", "base_rev": 0}]), "theme"),
+            (serde_json::json!([{"key": "font_weight", "value": 1200, "base_rev": 0}]), "font_weight"),
+        ] {
+            let (status, v) = call(&st, Method::PATCH, "/api/v2/prefs", &h, Body::from(patch(bad, &op()))).await;
+            assert_eq!((status, v["error"]["code"].as_str(), v["key"].as_str()), (StatusCode::UNPROCESSABLE_ENTITY, Some("invalid"), Some(key)), "{v}");
+        }
+        assert_eq!(rows(&st), 0, "nothing written");
+        assert!(out.try_recv().is_err() && cmd.try_recv().is_err(), "nothing pushed");
+        let (status, _) = call(&st, Method::PATCH, "/api/v2/prefs", &h, Body::from(r#"{"op_id":"op_x","changes":[{"key":"theme","value":"ink","base_rev":0,"extra":1}]}"#)).await;
+        assert_eq!(status, StatusCode::BAD_REQUEST, "unknown fields are refused");
+        let (_seq, mut bus) = st.bus.subscribe();
+        let first = op();
+        let body = patch(serde_json::json!([{"key": "theme", "value": "ink", "base_rev": 0}, {"key": "font_ligatures", "value": true, "base_rev": 0}]), &first);
+        let (status, v) = call(&st, Method::PATCH, "/api/v2/prefs", &h, Body::from(body.clone())).await;
+        assert_eq!(status, StatusCode::OK, "{v}");
+        assert_eq!(v["results"], serde_json::json!([{"key": "theme", "ok": true, "rev": 1}, {"key": "font_ligatures", "ok": true, "rev": 1}]));
+        // The link's actor sends the push (S12 review: never before its hello.ack).
+        assert_eq!(crate::link::tests::deliver_for_tests(&st, &lc, &mut cmd), 1);
+        let crate::link::Out::Text(pushed) = out.try_recv().expect("pushed to the link") else { panic!() };
+        assert!(pushed.contains(r#""t":"prefs""#) && pushed.contains(r#""theme":"ink""#), "{pushed}");
+        assert_eq!(bus.try_recv().map(|e| e.topic), Ok(rea_protocol::wire_sync::Topic::Prefs));
+        // A stale base: the Hub keeps its value and says what it is.
+        let (status, stale) = call(&st, Method::PATCH, "/api/v2/prefs", &h, Body::from(patch(serde_json::json!([{"key": "theme", "value": "moss", "base_rev": 0}]), &op()))).await;
+        assert_eq!((status, &stale["results"][0]), (StatusCode::OK, &serde_json::json!({"key": "theme", "ok": false, "rev": 1, "current": "ink"})));
+        // A newer change of the theme (rev 2), then the first op_id again: the stored answer (rev
+        // 1 for both), nothing written or audited, the newer value stays. Without the op_log the
+        // replay would be a stale base against rev 2 and answer ok:false (review S12 round 2: the
+        // replay used to come right after the first write, where the same-value rule answered it
+        // the same way with or without the op_log).
+        let (status, newer) = call(&st, Method::PATCH, "/api/v2/prefs", &h, Body::from(patch(serde_json::json!([{"key": "theme", "value": "moss", "base_rev": 1}]), &op()))).await;
+        assert_eq!((status, &newer["results"][0]), (StatusCode::OK, &serde_json::json!({"key": "theme", "ok": true, "rev": 2})));
+        assert_eq!(crate::link::tests::deliver_for_tests(&st, &lc, &mut cmd), 1);
+        while out.try_recv().is_ok() {}
+        while bus.try_recv().is_ok() {}
+        let audits = |st: &AppState| -> i64 { st.db.lock().query_row("SELECT COUNT(*) FROM audit WHERE event = 'prefs_changed'", [], |r| r.get(0)).unwrap() };
+        let audited = audits(&st);
+        let (status, again) = call(&st, Method::PATCH, "/api/v2/prefs", &h, Body::from(body)).await;
+        assert_eq!((status, &again), (StatusCode::OK, &v), "the stored answer");
+        assert_eq!(again["results"], serde_json::json!([{"key": "theme", "ok": true, "rev": 1}, {"key": "font_ligatures", "ok": true, "rev": 1}]));
+        assert_eq!(audits(&st), audited, "nothing audited");
+        assert!(cmd.try_recv().is_err() && out.try_recv().is_err() && bus.try_recv().is_err(), "nothing pushed or published");
+        let (status, v) = call(&st, Method::GET, "/api/v2/prefs", &[("cookie", cookie.as_str())], Body::empty()).await;
+        assert_eq!((status, &v), (StatusCode::OK, &serde_json::json!({"values": {"font_ligatures": true, "theme": "moss"}, "revs": {"font_ligatures": 1, "theme": 2}})));
+        let (status, _) = call(&st, Method::GET, "/api/v2/prefs", &[], Body::empty()).await;
+        assert_eq!(status, StatusCode::UNAUTHORIZED);
         let _ = std::fs::remove_dir_all(dir);
     }
 

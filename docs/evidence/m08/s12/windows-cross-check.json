@@ -1,0 +1,51 @@
+{
+ "slice": "S12",
+ "label": "newly executed",
+ "round": "review-fix-3 (2026-11-27): the full regression after the round-3 fixes; replaces the round-2 regression of 13:40-14:07 (its counts are in review.json)",
+ "what": "cargo check for x86_64-pc-windows-msvc (nothing linked or run)",
+ "runs": [
+  {
+   "name": "windows-check-protocol",
+   "label": "newly executed",
+   "command": "RUSTUP_TOOLCHAIN=1.95.0 CARGO_INCREMENTAL=0 HEAVY_WAIT_LOCK=14400 scripts/heavy.sh 5400 <scratchpad>/s12/r3/xwin.sh: cd protocol/rea-protocol && cargo check --locked --target x86_64-pc-windows-msvc -j 2 --all-features --all-targets (CC/AR: <repo>/.tools/m08/s12/xbin/zcc, zar = zig cc, copied from S11; own target dir, deleted afterwards)",
+   "runner_script": "<scratchpad>/s12/r3/xwin.sh",
+   "runner_step": "bash -c 'cd protocol/rea-protocol && cargo check --locked --target x86_64-pc-windows-msvc -j 2 --all-features --all-targets'",
+   "start": "2026-11-27T15:05:23+05:30",
+   "end": "2026-11-27T15:05:40+05:30",
+   "exit_code": 0,
+   "warning_lines": 0,
+   "errors": 0,
+   "warning_files": []
+  },
+  {
+   "name": "windows-check-connector",
+   "label": "newly executed",
+   "command": "RUSTUP_TOOLCHAIN=1.95.0 CARGO_INCREMENTAL=0 HEAVY_WAIT_LOCK=14400 scripts/heavy.sh 5400 <scratchpad>/s12/r3/xwin.sh: cd connector && cargo check --locked --target x86_64-pc-windows-msvc -j 2 --all-targets (same)",
+   "runner_script": "<scratchpad>/s12/r3/xwin.sh",
+   "runner_step": "bash -c 'cd connector && cargo check --locked --target x86_64-pc-windows-msvc -j 2 --all-targets'",
+   "start": "2026-11-27T15:05:40+05:30",
+   "end": "2026-11-27T15:06:08+05:30",
+   "exit_code": 0,
+   "warning_lines": 6,
+   "errors": 0,
+   "warning_files": [
+    "src/autostart.rs"
+   ]
+  },
+  {
+   "name": "windows-check-connector-adapters",
+   "label": "newly executed",
+   "command": "RUSTUP_TOOLCHAIN=1.95.0 CARGO_INCREMENTAL=0 HEAVY_WAIT_LOCK=14400 scripts/heavy.sh 5400 <scratchpad>/s12/r3/xwin.sh: cd connector && cargo check --locked --target x86_64-pc-windows-msvc -j 2 --all-targets --features test-adapters (same)",
+   "runner_script": "<scratchpad>/s12/r3/xwin.sh",
+   "runner_step": "bash -c 'cd connector && cargo check --locked --target x86_64-pc-windows-msvc -j 2 --all-targets --features test-adapters'",
+   "start": "2026-11-27T15:06:08+05:30",
+   "end": "2026-11-27T15:06:13+05:30",
+   "exit_code": 0,
+   "warning_lines": 6,
+   "errors": 0,
+   "warning_files": [
+    "src/autostart.rs"
+   ]
+  }
+ ]
+}

@@ -1,0 +1,179 @@
+{
+ "slice": "S12",
+ "label": "newly executed",
+ "round": "review-fix-3 (2026-11-27): the full regression after the round-3 fixes; replaces the round-2 regression of 13:40-14:07 (its counts are in review.json)",
+ "what": "web unit tests, production build, Playwright (run-m08.sh default list with m08-prefs, Chrome, 1 worker) and the desktop Ecosystem mod tests",
+ "runs": [
+  {
+   "name": "web-unit",
+   "label": "newly executed",
+   "command": "RUSTUP_TOOLCHAIN=1.95.0 CARGO_INCREMENTAL=0 HEAVY_WAIT_LOCK=14400 scripts/heavy.sh 5400 <scratchpad>/s12/r3/final.sh: cd web && npx ng test --watch=false",
+   "runner_script": "<scratchpad>/s12/r3/final.sh",
+   "runner_step": "bash -c 'cd web && npx ng test --watch=false'",
+   "start": "2026-11-27T15:02:36+05:30",
+   "end": "2026-11-27T15:02:42+05:30",
+   "exit_code": 0,
+   "test_files_passed": 15,
+   "tests_passed": 99,
+   "tests_failed": 0
+  },
+  {
+   "name": "web-build",
+   "label": "newly executed",
+   "command": "RUSTUP_TOOLCHAIN=1.95.0 CARGO_INCREMENTAL=0 HEAVY_WAIT_LOCK=14400 scripts/heavy.sh 5400 <scratchpad>/s12/r3/final.sh: cd web && npx ng build --configuration production",
+   "runner_script": "<scratchpad>/s12/r3/final.sh",
+   "runner_step": "bash -c 'cd web && npx ng build --configuration production'",
+   "start": "2026-11-27T15:02:42+05:30",
+   "end": "2026-11-27T15:02:48+05:30",
+   "exit_code": 0
+  },
+  {
+   "name": "web-playwright",
+   "label": "newly executed",
+   "command": "RUSTUP_TOOLCHAIN=1.95.0 CARGO_INCREMENTAL=0 HEAVY_WAIT_LOCK=14400 scripts/heavy.sh 5400 <scratchpad>/s12/r3/final.sh: M08_SANDBOX_ROOT=<repo>/.tools/m08/s12 REA_GW_WEB=<repo>/web/dist/web/browser REA_HUB_CONNECTORS=1 SHELL=<repo>/scripts/m08/neutral-shell.sh scripts/m08-sandbox.sh hub-start w1 18931; core-start w1 dv; REA_PAIR_CONNECTOR=<copy of the verified default build (0 adapter strings); also REA_PREFS_CMD's connector> REA_ANSWER_CONNECTOR=<copy of the test-adapters build> bash web/e2e/run-m08.sh w1 18931 chrome (no spec arguments: its default list, now with m08-prefs; 1 worker); pair-cmd.sh, answer-cmd.sh and prefs-cmd.sh stop; hub-stop w1; core-stop w1 dv, da, dp; destroy w1",
+   "runner_script": "<scratchpad>/s12/r3/final.sh",
+   "runner_step": "web_e2e",
+   "start": "2026-11-27T15:02:48+05:30",
+   "end": "2026-11-27T15:04:28+05:30",
+   "exit_code": 0,
+   "expected": 16,
+   "unexpected": 0,
+   "skipped": 0,
+   "flaky": 0,
+   "tests": [
+    {
+     "file": "m08-answer.spec.ts",
+     "title": "Take control & answer: Approve goes once from the terminal, never an Always",
+     "status": "expected",
+     "result": "passed",
+     "duration_ms": 9331
+    },
+    {
+     "file": "m08-inbox.spec.ts",
+     "title": "a blocked agent shows as Needs you everywhere; answered in its terminal",
+     "status": "expected",
+     "result": "passed",
+     "duration_ms": 6754
+    },
+    {
+     "file": "m08-lease.spec.ts",
+     "title": "observe, take control in place, demotion, release; nothing typed while watching is sent",
+     "status": "expected",
+     "result": "passed",
+     "duration_ms": 5820
+    },
+    {
+     "file": "m08-lease.spec.ts",
+     "title": "a phone observer: the banner, take control, fit=keep by default with \"Fit to this screen\"",
+     "status": "expected",
+     "result": "passed",
+     "duration_ms": 3855
+    },
+    {
+     "file": "m08-mobile.spec.ts",
+     "title": "390x844 touch phone: bottom tabs, Spaces first, 44 px targets on every screen",
+     "status": "expected",
+     "result": "passed",
+     "duration_ms": 6949
+    },
+    {
+     "file": "m08-mobile.spec.ts",
+     "title": "768x1024 touch tablet: the docked 300 px sidebar, no top nav, no drawer, 44 px targets",
+     "status": "expected",
+     "result": "passed",
+     "duration_ms": 2962
+    },
+    {
+     "file": "m08-mobile.spec.ts",
+     "title": "1180x820 touch tablet: the docked 300 px sidebar, no top nav, no drawer, 44 px targets",
+     "status": "expected",
+     "result": "passed",
+     "duration_ms": 3027
+    },
+    {
+     "file": "m08-mobile.spec.ts",
+     "title": "1440x900 web: the top nav, home, workspace, machines, settings",
+     "status": "expected",
+     "result": "passed",
+     "duration_ms": 3597
+    },
+    {
+     "file": "m08-pair.spec.ts",
+     "title": "pair a computer: window, code, fingerprint, step-up, approve, revoke",
+     "status": "expected",
+     "result": "passed",
+     "duration_ms": 6397
+    },
+    {
+     "file": "m08-prefs.spec.ts",
+     "title": "Shared preferences: a theme from the web reaches a sharing desktop within 2 s, never one that opted out",
+     "status": "expected",
+     "result": "passed",
+     "duration_ms": 14838
+    },
+    {
+     "file": "m08-sync.spec.ts",
+     "title": "setup, a real terminal by keyboard, reload keeps the program, nothing replayed",
+     "status": "expected",
+     "result": "passed",
+     "duration_ms": 3641
+    },
+    {
+     "file": "m08-sync.spec.ts",
+     "title": "a second browser sees a new space, a rename, a split and an unplaced terminal live",
+     "status": "expected",
+     "result": "passed",
+     "duration_ms": 5155
+    },
+    {
+     "file": "m08-sync.spec.ts",
+     "title": "the palette opens spaces and commands with the keyboard",
+     "status": "expected",
+     "result": "passed",
+     "duration_ms": 1689
+    },
+    {
+     "file": "workspace.spec.ts",
+     "title": "files, changes with an explicit commit, palette",
+     "status": "expected",
+     "result": "passed",
+     "duration_ms": 2598
+    },
+    {
+     "file": "workspace.spec.ts",
+     "title": "settings, sessions, sign out leaves nothing cached",
+     "status": "expected",
+     "result": "passed",
+     "duration_ms": 2056
+    },
+    {
+     "file": "workspace.spec.ts",
+     "title": "responsive layouts at the M07 sizes",
+     "status": "expected",
+     "result": "passed",
+     "duration_ms": 16687
+    }
+   ],
+   "m08_prefs_theme_web_to_desktop_ms": 58
+  },
+  {
+   "name": "mod-tests",
+   "label": "newly executed",
+   "command": "RUSTUP_TOOLCHAIN=1.95.0 CARGO_INCREMENTAL=0 HEAVY_WAIT_LOCK=14400 scripts/heavy.sh 5400 <scratchpad>/s12/r3/final.sh: TMPDIR=<repo>/.tools/m08/s12/tmp .tools/bun/bin/bun test scripts/ecosystem.test.ts (the desktop's Settings › Ecosystem mod against fake gpui elements; one case runs the real connector binary at connector/target/debug)",
+   "runner_script": "<scratchpad>/s12/r3/final.sh",
+   "runner_step": "bash -c 'mkdir -p .tools/m08/s12/tmp && TMPDIR=$HOME/herdr-rea-linux/app/.tools/m08/s12/tmp .tools/bun/bin/bun test scripts/ecosystem.test.ts; rc=$?; rm -rf .tools/m08/s12/tmp; exit $rc'",
+   "start": "2026-11-27T15:04:28+05:30",
+   "end": "2026-11-27T15:04:29+05:30",
+   "exit_code": 0,
+   "passed": 30,
+   "failed": 0
+  }
+ ],
+ "connector_copies": [
+  {
+   "at": "2026-11-27T15:02:48+05:30",
+   "conn_default_test_adapter_strings": 0,
+   "conn_adapters_test_adapter_strings": 1
+  }
+ ]
+}

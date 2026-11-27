@@ -1,0 +1,533 @@
+{
+ "slice": "S12",
+ "label": "newly executed",
+ "round": "review-fix-2 (2026-11-27): the full regression after the round-2 fixes; replaces the round-1 regression of 12:14-12:34 (its counts are in review.json)",
+ "what": "round 2 of the S12 review fixes: the development runs while fixing (all passed on the first compile), three mutation checks (each new test FAILED with its bug put back, files restored from copies afterwards), the strict-call-window repeats (flake.sh: malicious_hub, workspace and answers 10 times with FakeCore::methods_since strict again), then the full regression whose per-area results are in unit-and-clippy.json, suites.json, gui-suites.json, e2e-gui.json, web.json, windows-cross-check.json and host-safety.json",
+ "development_runs": [
+  {
+   "name": "dev-protocol-test",
+   "label": "newly executed (development)",
+   "command": "RUSTUP_TOOLCHAIN=1.95.0 CARGO_INCREMENTAL=0 HEAVY_WAIT_LOCK=14400 scripts/heavy.sh <timeout> <scratchpad>/s12/r2/dev1.sh: cd protocol/rea-protocol && cargo test --all-features -j 2 prefs",
+   "start": "2026-11-27T13:37:07+05:30",
+   "end": "2026-11-27T13:37:21+05:30",
+   "exit_code": 0,
+   "passed": 7,
+   "failed": 0,
+   "ignored": 0,
+   "failed_tests": [],
+   "filtered_out": 145,
+   "log": "<scratchpad>/s12/r2/logs/dev-protocol-test.log"
+  },
+  {
+   "name": "dev-connector-lib",
+   "label": "newly executed (development)",
+   "command": "RUSTUP_TOOLCHAIN=1.95.0 CARGO_INCREMENTAL=0 HEAVY_WAIT_LOCK=14400 scripts/heavy.sh <timeout> <scratchpad>/s12/r2/dev1.sh: cd connector && cargo test -j 2 --lib prefs",
+   "start": "2026-11-27T13:37:21+05:30",
+   "end": "2026-11-27T13:37:34+05:30",
+   "exit_code": 0,
+   "passed": 16,
+   "failed": 0,
+   "ignored": 0,
+   "failed_tests": [],
+   "filtered_out": 53,
+   "log": "<scratchpad>/s12/r2/logs/dev-connector-lib.log"
+  },
+  {
+   "name": "dev-connector-prefs",
+   "label": "newly executed (development)",
+   "command": "RUSTUP_TOOLCHAIN=1.95.0 CARGO_INCREMENTAL=0 HEAVY_WAIT_LOCK=14400 scripts/heavy.sh <timeout> <scratchpad>/s12/r2/dev1.sh: cd connector && cargo test -j 2 --test prefs",
+   "start": "2026-11-27T13:37:34+05:30",
+   "end": "2026-11-27T13:37:52+05:30",
+   "exit_code": 0,
+   "passed": 10,
+   "failed": 0,
+   "ignored": 0,
+   "failed_tests": [],
+   "filtered_out": 0,
+   "log": "<scratchpad>/s12/r2/logs/dev-connector-prefs.log"
+  },
+  {
+   "name": "dev-connector-impostor",
+   "label": "newly executed (development)",
+   "command": "RUSTUP_TOOLCHAIN=1.95.0 CARGO_INCREMENTAL=0 HEAVY_WAIT_LOCK=14400 scripts/heavy.sh <timeout> <scratchpad>/s12/r2/dev1.sh: cd connector && cargo test -j 2 --test impostor_hub",
+   "start": "2026-11-27T13:37:52+05:30",
+   "end": "2026-11-27T13:38:02+05:30",
+   "exit_code": 0,
+   "passed": 12,
+   "failed": 0,
+   "ignored": 0,
+   "failed_tests": [],
+   "filtered_out": 0,
+   "log": "<scratchpad>/s12/r2/logs/dev-connector-impostor.log"
+  },
+  {
+   "name": "dev-connector-malicious",
+   "label": "newly executed (development)",
+   "command": "RUSTUP_TOOLCHAIN=1.95.0 CARGO_INCREMENTAL=0 HEAVY_WAIT_LOCK=14400 scripts/heavy.sh <timeout> <scratchpad>/s12/r2/dev1.sh: cd connector && cargo test -j 2 --test malicious_hub --test workspace",
+   "start": "2026-11-27T13:38:02+05:30",
+   "end": "2026-11-27T13:38:23+05:30",
+   "exit_code": 0,
+   "passed": 21,
+   "failed": 0,
+   "ignored": 0,
+   "failed_tests": [],
+   "filtered_out": 0,
+   "log": "<scratchpad>/s12/r2/logs/dev-connector-malicious.log"
+  },
+  {
+   "name": "dev-gateway",
+   "label": "newly executed (development)",
+   "command": "RUSTUP_TOOLCHAIN=1.95.0 CARGO_INCREMENTAL=0 HEAVY_WAIT_LOCK=14400 scripts/heavy.sh <timeout> <scratchpad>/s12/r2/dev1.sh: cd gateway && cargo test -j 2 prefs",
+   "start": "2026-11-27T13:38:23+05:30",
+   "end": "2026-11-27T13:38:44+05:30",
+   "exit_code": 0,
+   "passed": 7,
+   "failed": 0,
+   "ignored": 0,
+   "failed_tests": [],
+   "filtered_out": 141,
+   "log": "<scratchpad>/s12/r2/logs/dev-gateway.log"
+  },
+  {
+   "name": "mut-tick",
+   "label": "newly executed (development)",
+   "command": "RUSTUP_TOOLCHAIN=1.95.0 CARGO_INCREMENTAL=0 HEAVY_WAIT_LOCK=14400 scripts/heavy.sh <timeout> <scratchpad>/s12/r2/mutate.sh: MUTATION (expected to FAIL): connector/src/link.rs retry tick disabled ('if false && ctx.prefs.retry_due()'); cd connector && cargo test -j 2 --test prefs a_failed_write_is_retried_by_the_tick",
+   "start": "2026-11-27T13:39:23+05:30",
+   "end": "2026-11-27T13:39:37+05:30",
+   "exit_code": 101,
+   "passed": 0,
+   "failed": 1,
+   "ignored": 0,
+   "failed_tests": [
+    "a_failed_write_is_retried_by_the_tick_while_the_file_never_changes"
+   ],
+   "expected": "FAIL (the mutation must be caught)",
+   "caught": true,
+   "filtered_out": 9,
+   "log": "<scratchpad>/s12/r2/logs/mut-tick.log"
+  },
+  {
+   "name": "mut-conflict",
+   "label": "newly executed (development)",
+   "command": "RUSTUP_TOOLCHAIN=1.95.0 CARGO_INCREMENTAL=0 HEAVY_WAIT_LOCK=14400 scripts/heavy.sh <timeout> <scratchpad>/s12/r2/mutate.sh: MUTATION (expected to FAIL): connector/src/prefs.rs scan keeps a conflict whose local value became unshareable; cd connector && cargo test -j 2 --lib an_unshareable_local_value_drops",
+   "start": "2026-11-27T13:39:37+05:30",
+   "end": "2026-11-27T13:39:44+05:30",
+   "exit_code": 101,
+   "passed": 0,
+   "failed": 1,
+   "ignored": 0,
+   "failed_tests": [
+    "prefs::tests::an_unshareable_local_value_drops_the_stale_edit_and_is_reported"
+   ],
+   "expected": "FAIL (the mutation must be caught)",
+   "caught": true,
+   "filtered_out": 68,
+   "log": "<scratchpad>/s12/r2/logs/mut-conflict.log"
+  },
+  {
+   "name": "mut-held",
+   "label": "newly executed (development)",
+   "command": "RUSTUP_TOOLCHAIN=1.95.0 CARGO_INCREMENTAL=0 HEAVY_WAIT_LOCK=14400 scripts/heavy.sh <timeout> <scratchpad>/s12/r2/mutate.sh: MUTATION (expected to FAIL): gateway/src/link.rs after_first pushes to unheld links only; cd gateway && cargo test -j 2 a_held_reviewed_link_gets_the_preferences",
+   "start": "2026-11-27T13:39:44+05:30",
+   "end": "2026-11-27T13:39:58+05:30",
+   "exit_code": 101,
+   "passed": 0,
+   "failed": 1,
+   "ignored": 0,
+   "failed_tests": [
+    "link::tests::a_held_reviewed_link_gets_the_preferences_after_its_hold"
+   ],
+   "expected": "FAIL (the mutation must be caught)",
+   "caught": true,
+   "filtered_out": 147,
+   "log": "<scratchpad>/s12/r2/logs/mut-held.log"
+  },
+  {
+   "name": "dev-gateway-new",
+   "label": "newly executed (development)",
+   "command": "RUSTUP_TOOLCHAIN=1.95.0 CARGO_INCREMENTAL=0 HEAVY_WAIT_LOCK=14400 scripts/heavy.sh <timeout> <scratchpad>/s12/r2/mutate.sh: cd gateway && cargo test -j 2 link::tests::a_",
+   "start": "2026-11-27T13:39:58+05:30",
+   "end": "2026-11-27T13:40:13+05:30",
+   "exit_code": 0,
+   "passed": 4,
+   "failed": 0,
+   "ignored": 0,
+   "failed_tests": [],
+   "filtered_out": 144,
+   "log": "<scratchpad>/s12/r2/logs/dev-gateway-new.log"
+  },
+  {
+   "name": "dev-connector-cli",
+   "label": "newly executed (development)",
+   "command": "RUSTUP_TOOLCHAIN=1.95.0 CARGO_INCREMENTAL=0 HEAVY_WAIT_LOCK=14400 scripts/heavy.sh <timeout> <scratchpad>/s12/r2/mutate.sh: cd connector && cargo test -j 2 --test cli",
+   "start": "2026-11-27T13:40:13+05:30",
+   "end": "2026-11-27T13:40:23+05:30",
+   "exit_code": 0,
+   "passed": 2,
+   "failed": 0,
+   "ignored": 0,
+   "failed_tests": [],
+   "filtered_out": 0,
+   "log": "<scratchpad>/s12/r2/logs/dev-connector-cli.log"
+  }
+ ],
+ "strict_window_repeats": {
+  "command": "RUSTUP_TOOLCHAIN=1.95.0 CARGO_INCREMENTAL=0 HEAVY_WAIT_LOCK=14400 scripts/heavy.sh 5400 <scratchpad>/s12/r2/flake.sh: cd connector && cargo test -j 2 --test malicious_hub --test workspace --test answers (10 times)",
+  "runs": [
+   {
+    "run": 1,
+    "start": "2026-11-27T13:49:34+05:30",
+    "end": "2026-11-27T13:49:51+05:30",
+    "exit_code": 0,
+    "passed": 22,
+    "failed": 0,
+    "ignored": 0,
+    "failed_tests": []
+   },
+   {
+    "run": 2,
+    "start": "2026-11-27T13:49:51+05:30",
+    "end": "2026-11-27T13:50:08+05:30",
+    "exit_code": 0,
+    "passed": 22,
+    "failed": 0,
+    "ignored": 0,
+    "failed_tests": []
+   },
+   {
+    "run": 3,
+    "start": "2026-11-27T13:50:08+05:30",
+    "end": "2026-11-27T13:50:25+05:30",
+    "exit_code": 0,
+    "passed": 22,
+    "failed": 0,
+    "ignored": 0,
+    "failed_tests": []
+   },
+   {
+    "run": 4,
+    "start": "2026-11-27T13:50:25+05:30",
+    "end": "2026-11-27T13:50:42+05:30",
+    "exit_code": 0,
+    "passed": 22,
+    "failed": 0,
+    "ignored": 0,
+    "failed_tests": []
+   },
+   {
+    "run": 5,
+    "start": "2026-11-27T13:50:42+05:30",
+    "end": "2026-11-27T13:50:59+05:30",
+    "exit_code": 0,
+    "passed": 22,
+    "failed": 0,
+    "ignored": 0,
+    "failed_tests": []
+   },
+   {
+    "run": 6,
+    "start": "2026-11-27T13:50:59+05:30",
+    "end": "2026-11-27T13:51:16+05:30",
+    "exit_code": 0,
+    "passed": 22,
+    "failed": 0,
+    "ignored": 0,
+    "failed_tests": []
+   },
+   {
+    "run": 7,
+    "start": "2026-11-27T13:51:16+05:30",
+    "end": "2026-11-27T13:51:33+05:30",
+    "exit_code": 0,
+    "passed": 22,
+    "failed": 0,
+    "ignored": 0,
+    "failed_tests": []
+   },
+   {
+    "run": 8,
+    "start": "2026-11-27T13:51:33+05:30",
+    "end": "2026-11-27T13:51:50+05:30",
+    "exit_code": 0,
+    "passed": 22,
+    "failed": 0,
+    "ignored": 0,
+    "failed_tests": []
+   },
+   {
+    "run": 9,
+    "start": "2026-11-27T13:51:50+05:30",
+    "end": "2026-11-27T13:52:07+05:30",
+    "exit_code": 0,
+    "passed": 22,
+    "failed": 0,
+    "ignored": 0,
+    "failed_tests": []
+   },
+   {
+    "run": 10,
+    "start": "2026-11-27T13:52:07+05:30",
+    "end": "2026-11-27T13:52:25+05:30",
+    "exit_code": 0,
+    "passed": 22,
+    "failed": 0,
+    "ignored": 0,
+    "failed_tests": []
+   }
+  ],
+  "failed_runs": 0
+ },
+ "final_regression_summary": [
+  {
+   "name": "protocol-test",
+   "exit_code": 0,
+   "passed": 151,
+   "failed": 0,
+   "ignored": 1
+  },
+  {
+   "name": "protocol-clippy",
+   "exit_code": 0,
+   "warnings": 0,
+   "errors": 0
+  },
+  {
+   "name": "connector-clippy",
+   "exit_code": 0,
+   "warnings": 0,
+   "errors": 0
+  },
+  {
+   "name": "connector-clippy-adapters",
+   "exit_code": 0,
+   "warnings": 0,
+   "errors": 0
+  },
+  {
+   "name": "connector-test-adapters",
+   "exit_code": 0,
+   "passed": 141,
+   "failed": 0,
+   "ignored": 4
+  },
+  {
+   "name": "connector-test",
+   "exit_code": 0,
+   "passed": 135,
+   "failed": 0,
+   "ignored": 4
+  },
+  {
+   "name": "gateway-test",
+   "exit_code": 0,
+   "passed": 148,
+   "failed": 0,
+   "ignored": 0
+  },
+  {
+   "name": "gateway-clippy",
+   "exit_code": 0,
+   "warnings": 0,
+   "errors": 0
+  },
+  {
+   "name": "gateway-build",
+   "exit_code": 0
+  },
+  {
+   "name": "connector-builds",
+   "exit_code": 0
+  },
+  {
+   "name": "verify-bins",
+   "exit_code": 0
+  },
+  {
+   "name": "m08-connector",
+   "exit_code": 0,
+   "passed": 54,
+   "failed": 0
+  },
+  {
+   "name": "gateway-pairing",
+   "exit_code": 0,
+   "passed": 18,
+   "failed": 0
+  },
+  {
+   "name": "m08-pairing",
+   "exit_code": 0,
+   "passed": 72,
+   "failed": 0
+  },
+  {
+   "name": "m08-sync",
+   "exit_code": 0,
+   "passed": 47,
+   "failed": 0
+  },
+  {
+   "name": "m07-e2e",
+   "exit_code": 0,
+   "passed": 52,
+   "failed": 0
+  },
+  {
+   "name": "m08-migrate",
+   "exit_code": 0,
+   "passed": 14,
+   "failed": 0
+  },
+  {
+   "name": "sandbox_core",
+   "exit_code": 0,
+   "passed": 1,
+   "failed": 0,
+   "ignored": 0
+  },
+  {
+   "name": "tls_hub",
+   "exit_code": 0,
+   "passed": 1,
+   "failed": 0,
+   "ignored": 0
+  },
+  {
+   "name": "keystore",
+   "exit_code": 0,
+   "passed": 2,
+   "failed": 0,
+   "ignored": 0
+  },
+  {
+   "name": "verify-bins-gui",
+   "exit_code": 0
+  },
+  {
+   "name": "s8-e2e",
+   "exit_code": 0,
+   "passed": 18,
+   "failed": 0
+  },
+  {
+   "name": "s10-e2e",
+   "exit_code": 0,
+   "passed": 20,
+   "failed": 0
+  },
+  {
+   "name": "s12-e2e",
+   "exit_code": 0,
+   "passed": 19,
+   "failed": 0
+  },
+  {
+   "name": "web-unit",
+   "exit_code": 0,
+   "tests_passed": 99,
+   "tests_failed": 0,
+   "test_files_passed": 15
+  },
+  {
+   "name": "web-build",
+   "exit_code": 0
+  },
+  {
+   "name": "web-playwright",
+   "exit_code": 0,
+   "expected": 16,
+   "unexpected": 0,
+   "skipped": 0,
+   "flaky": 0
+  },
+  {
+   "name": "mod-tests",
+   "exit_code": 0,
+   "passed": 30,
+   "failed": 0
+  },
+  {
+   "name": "s11-e2e",
+   "exit_code": 0,
+   "passed": 15,
+   "failed": 0
+  },
+  {
+   "name": "windows-check-protocol",
+   "exit_code": 0,
+   "errors": 0
+  },
+  {
+   "name": "windows-check-connector",
+   "exit_code": 101,
+   "errors": 3
+  },
+  {
+   "name": "windows-check-connector-adapters",
+   "exit_code": 101,
+   "errors": 3
+  },
+  {
+   "name": "connector-clippy",
+   "exit_code": 0,
+   "warnings": 0,
+   "errors": 0
+  },
+  {
+   "name": "connector-clippy-adapters",
+   "exit_code": 0,
+   "warnings": 0,
+   "errors": 0
+  },
+  {
+   "name": "connector-test",
+   "exit_code": 0,
+   "passed": 135,
+   "failed": 0,
+   "ignored": 4
+  },
+  {
+   "name": "connector-test-adapters",
+   "exit_code": 0,
+   "passed": 141,
+   "failed": 0,
+   "ignored": 4
+  },
+  {
+   "name": "windows-check-protocol",
+   "exit_code": 0,
+   "errors": 0
+  },
+  {
+   "name": "windows-check-connector",
+   "exit_code": 0,
+   "errors": 0
+  },
+  {
+   "name": "windows-check-connector-adapters",
+   "exit_code": 0,
+   "errors": 0
+  }
+ ],
+ "corrected": {
+  "when": "2026-11-27, S12 review round 3 (finding 9)",
+  "what": "the development-run commands are now taken from the runner scripts' step lines and their counts checked against the step logs (filtered_out added); counts unchanged",
+  "commands_corrected": [
+   {
+    "name": "dev-connector-lib",
+    "was": "cd connector && cargo test -j 2 --lib [prefs]",
+    "now": "cd connector && cargo test -j 2 --lib prefs"
+   },
+   {
+    "name": "dev-connector-prefs",
+    "was": "cd connector && cargo test -j 2 --test prefs --test cli",
+    "now": "cd connector && cargo test -j 2 --test prefs"
+   },
+   {
+    "name": "dev-gateway",
+    "was": "cd gateway && cargo test -j 2",
+    "now": "cd gateway && cargo test -j 2 prefs"
+   }
+  ]
+ }
+}

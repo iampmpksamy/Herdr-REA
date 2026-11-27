@@ -29,11 +29,12 @@ commands:
   rotate | forget | sync-now | repair [--dry-run]
   audit tail [--n <count>]
   autostart enable|disable|status
-  access set --client-id <id> --client-secret-stdin | access clear";
+  access set --client-id <id> --client-secret-stdin | access clear
+  prefs status | prefs resolve --key <key> --use server|local";
 
 // The Access secret is read from stdin only: an argv value is readable by every local user
 // through /proc/<pid>/cmdline (TM-26).
-const VALUE_FLAGS: [&str; 10] = ["--home", "--session", "--hc", "--hub", "--code", "--name", "--ca-file", "--key-store", "--n", "--client-id"];
+const VALUE_FLAGS: [&str; 12] = ["--home", "--session", "--hc", "--hub", "--code", "--name", "--ca-file", "--key-store", "--n", "--client-id", "--key", "--use"];
 const BOOL_FLAGS: [&str; 4] = ["--json", "--allow-insecure-loopback", "--dry-run", "--client-secret-stdin"];
 
 /// Parsed arguments.
@@ -262,7 +263,9 @@ async fn command(args: &Args) -> Result<Value> {
     let home = args.home();
     let cmd = args.word(0).ok_or_else(|| coded("usage", "no command"))?;
     match cmd {
-        "version" => Ok(json!({"ok": true, "connector_version": crate::VERSION, "protocol": rea_protocol::CONNECTOR_PROTOCOL, "min_core": rea_protocol::wire_connector::MIN_CORE_VERSION})),
+        // `features`: what the desktop's Ecosystem pages may offer (S12: shared preferences and
+        // their conflict commands).
+        "version" => Ok(json!({"ok": true, "connector_version": crate::VERSION, "protocol": rea_protocol::CONNECTOR_PROTOCOL, "min_core": rea_protocol::wire_connector::MIN_CORE_VERSION, "features": FEATURES})),
         "probe" => {
             let hub = args.need("--hub")?;
             let (ca, loopback) = probe_tls(&home, hub, args.flag("--ca-file"), args.has("--allow-insecure-loopback"));
@@ -402,8 +405,94 @@ async fn command(args: &Args) -> Result<Value> {
             }
         }
         "access" => access(&home, args).await,
+        "prefs" => prefs(&home, args).await,
         "run" => unreachable!("handled in main"),
         other => Err(coded("usage", format!("unknown command {other:?}"))),
+    }
+}
+
+/// What `version` lists for the desktop's Ecosystem pages.
+pub const FEATURES: [&str; 1] = ["prefs"];
+
+/// The preferences of this computer as `prefs status` shows them: pending edits and conflicts
+/// of the topics it shares now (a topic turned off while the daemon was stopped has none), and
+/// what was applied.
+fn prefs_view(home: &Home) -> Value {
+    let p = shared_prefs(home);
+    json!({"ok": true, "pending": p.pending_count(), "conflicts": p.conflicts(), "applied": p.applied})
+}
+
+/// The preferences files as the daemon would take them under the policy in force (in memory).
+fn shared_prefs(home: &Home) -> crate::prefs::Prefs {
+    let mut p = crate::prefs::Prefs::open(home);
+    p.drop_unshared(&crate::policy::effective(home));
+    p
+}
+
+/// `prefs status` and `prefs resolve --key <key> --use server|local`. A running daemon resolves
+/// it (through its inbox; this waits for it, 5 s at most, and answers with the daemon's reason
+/// when it could not: `not_applied`, `no_conflict`, or `changed`: settings.json no longer holds
+/// the value the conflict listed, so "server" wrote nothing and the conflict now lists the
+/// file's value); otherwise it is resolved here, under the daemon's lock, and a `local` choice is
+/// published when the daemon next connects.
+async fn prefs(home: &Home, args: &Args) -> Result<Value> {
+    match args.word(1) {
+        Some("status") => Ok(prefs_view(home)),
+        Some("resolve") => {
+            let key = args.need("--key")?.to_owned();
+            let use_ = crate::prefs::Use::parse(args.need("--use")?).ok_or_else(|| coded("usage", "--use takes server or local"))?;
+            if !rea_protocol::prefs::is_settings_key(&key) {
+                return Err(coded("invalid", format!("{key:?} is not a shared preference of this computer")));
+            }
+            let has_conflict = |h: &Home| shared_prefs(h).pending(&key).is_some_and(|p| p.conflict.is_some());
+            if !has_conflict(home) {
+                return Err(coded("no_conflict", format!("{key:?} has no conflict to resolve")));
+            }
+            let lock = if running(home).is_none() { Lock::acquire(home).ok().flatten() } else { None };
+            match lock {
+                Some(_lock) => {
+                    // Under the daemon's lock: what is no longer shared goes with this save.
+                    let mut p = shared_prefs(home);
+                    let r = p.resolve(&key, use_);
+                    // status.json lists what the files hold now, also when the choice was not
+                    // applied (`changed` lists the file's newer value; review S12 round 3).
+                    if let Some(mut st) = Status::load(home) {
+                        st.pending_prefs = p.pending_count();
+                        st.conflicts = p.conflicts();
+                        st.save(home)?;
+                    }
+                    r.map_err(|e| coded(e.code, e.message))?;
+                    Audit::new(home).write(&Line::new("prefs_resolved", use_.as_str()).detail(&key));
+                    Ok(json!({"ok": true, "key": key, "use": use_.as_str(), "resolved": true, "by": "cli"}))
+                }
+                None => {
+                    let id = daemon::post_prefs_resolve(home, &key, use_)?;
+                    let done = json!({"ok": true, "key": key, "use": use_.as_str(), "resolved": true, "by": "daemon"});
+                    for _ in 0..50 {
+                        tokio::time::sleep(Duration::from_millis(100)).await;
+                        // The daemon notes what it did with this request (review S12 round 2): a
+                        // choice it could not apply comes back with its reason at once.
+                        let outcome = Status::load(home).and_then(|s| s.prefs_resolved.into_iter().find(|o| o.id == id));
+                        if let Some(o) = outcome {
+                            if o.ok {
+                                return Ok(done);
+                            }
+                            let code = match o.code.as_deref() {
+                                Some("no_conflict") => "no_conflict",
+                                Some("changed") => "changed",
+                                _ => "not_applied",
+                            };
+                            return Err(coded(code, o.message.unwrap_or_default()));
+                        }
+                        if !has_conflict(home) {
+                            return Ok(done);
+                        }
+                    }
+                    Err(coded("not_done", "the connector has not applied the choice yet; look again in a moment"))
+                }
+            }
+        }
+        _ => Err(coded("usage", "prefs status | prefs resolve --key <key> --use server|local")),
     }
 }
 
@@ -457,7 +546,8 @@ async fn forget(home: &Home) -> Result<Value> {
     let device = DeviceFile::load(home).ok().flatten();
     let keys = keys_of(home);
     let stopped = stop_daemon(home, 4).await.unwrap_or(false);
-    for f in [home.device_json(), home.pairing_json(), home.registry_json()] {
+    // Preference revs belong to that Hub: a new pairing starts afresh.
+    for f in [home.device_json(), home.pairing_json(), home.registry_json(), home.prefs_applied_json(), home.prefs_pending_json()] {
         paths::remove(&f)?;
     }
     let _ = autostart::disable(home);

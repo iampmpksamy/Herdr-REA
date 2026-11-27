@@ -72,6 +72,8 @@ async fn forbidden_ops_addresses_argv_and_paths_never_reach_the_core() {
     let mut env = start(policy, "malicious").await;
     env.core.add_terminal("t1", json!({}));
     let (mut conn, _, _) = env.online().await;
+    // The arbiter's own reads after going online come first (S12 review round 2).
+    env.arbiter_settled().await;
     let before = env.core.call_count();
     let now = now();
     let place = json!({"none": {}});
@@ -152,6 +154,8 @@ async fn capabilities_are_checked_against_the_local_policy() {
     let mut env = start(policy, "caps").await;
     env.core.set_doc("herdr-app", json!({"spaces": [{"id": "sp1", "name": "a", "folder": "", "tabs": []}]}));
     let (mut conn, _, _) = env.online().await;
+    // The arbiter's own reads after going online come first (S12 review round 2).
+    env.arbiter_settled().await;
     let before = env.core.call_count();
     conn.request(1, "workspace.edit", json!({"base_version": 1, "edits": [{"op": "space.rename", "space_id": "sp1", "name": "b"}]}), None, now()).await;
     assert_eq!(code(&conn.res(1).await), "capability_disabled");
@@ -170,6 +174,8 @@ async fn a_replayed_op_id_runs_once_and_stale_ones_expire() {
     let mut env = start(policy, "replay").await;
     env.core.add_terminal("t1", json!({}));
     let (mut conn, _, _) = env.online().await;
+    // The arbiter's own reads after going online come first (S12 review round 2).
+    env.arbiter_settled().await;
     let before = env.core.call_count();
     let oid = op_id();
     conn.request(1, "terminal.end", json!({"address": "t1", "confirm": "end"}), Some(&oid), now()).await;
@@ -196,6 +202,8 @@ async fn a_replayed_op_id_runs_once_and_stale_ones_expire() {
 async fn an_oversized_message_closes_4413_and_bad_frames_close_4400() {
     let mut env = start(LocalPolicy::default(), "oversize").await;
     let (mut conn, _, _) = env.online().await;
+    // The arbiter's own reads after going online come first (S12 review round 2).
+    env.arbiter_settled().await;
     let before = env.core.call_count();
     let big = format!("{{\"t\":\"req\",\"id\":1,\"op\":\"workspace.get\",\"op_id\":null,\"issued_at\":1,\"client\":{{\"client_id\":\"cl_01hzx4mmq2k7d9f3b8c6v5n4r2\",\"session\":\"0011aabb\",\"device_id\":null,\"label\":\"x\"}},\"params\":{{\"pad\":\"{}\"}}}}", "x".repeat(1_100_000));
     conn.send_text(big).await;
@@ -225,6 +233,8 @@ use futures_util::SinkExt;
 async fn input_for_streams_that_do_not_exist_is_dropped_and_audited() {
     let mut env = start(LocalPolicy::default(), "input").await;
     let (mut conn, _, _) = env.online().await;
+    // The arbiter's own reads after going online come first (S12 review round 2).
+    env.arbiter_settled().await;
     let before = env.core.call_count();
     for _ in 0..5 {
         conn.ws.send(Message::Binary(encode_data(9, b"rm -rf ~\r").unwrap().into())).await.unwrap();
@@ -341,6 +351,8 @@ async fn a_workspace_edit_rereads_and_reapplies_after_a_cas_conflict() {
     let doc = json!({"spaces": [{"id": "sp1", "name": "old", "folder": "", "tabs": [{"id": "tb1", "name": "", "root": {"id": "tb1", "type": "row", "children": [{"id": "p1", "type": "block", "content": {"terminal": "t1"}}]}}], "x_unknown": {"keep": true}}]});
     env.core.set_doc("herdr-app", doc);
     let (mut conn, _, _) = env.online().await;
+    // The arbiter's own reads after going online come first (S12 review round 2).
+    env.arbiter_settled().await;
     let before = env.core.call_count();
     env.core.race_next_set.store(1, std::sync::atomic::Ordering::SeqCst);
     conn.request(1, "workspace.edit", json!({"base_version": 1, "edits": [{"op": "space.rename", "space_id": "sp1", "name": "new\u{202E}", "expect_name": "old"}]}), None, now()).await;
