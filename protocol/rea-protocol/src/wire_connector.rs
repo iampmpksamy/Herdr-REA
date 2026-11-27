@@ -1877,11 +1877,23 @@ pub fn is_agent_id(s: &str) -> bool {
 /// TM-25: a task that is a single word (letters, digits and `-_.:/@`) could name one of an agent
 /// CLI's own commands (`claude update`, `claude mcp`, `codex login`, `goose session`) when the
 /// CLI takes its task as a bare positional argument, bypassing the agent's permission prompts.
-/// Every start route refuses such a task for an agent without a task flag (the connector, and
-/// the Hub core since review S11); behind a flag (`--prompt`, `-i`) it is a prompt.
+/// Every start route refuses such a task for an agent without a task flag (the connector, the
+/// Hub-owned `/api/v2` start since review S11, and the M07 `POST /api/v1/terminals` since the
+/// S11-S14 integration review); behind a flag (`--prompt`, `-i`) it is a prompt.
 pub fn task_is_one_word(task: &str) -> bool {
     let t = task.trim();
     !t.is_empty() && t.chars().all(|c| c.is_alphanumeric() || matches!(c, '-' | '_' | '.' | ':' | '/' | '@'))
+}
+
+/// TM-25: the task rules of every start route (the connector, the Hub-owned `/api/v2` start and
+/// the M07 `POST /api/v1/terminals`): 4 KiB or less, never a leading `-` (the agent CLI would read
+/// it as one of its own flags, `--dangerously-skip-permissions`), and no control characters
+/// other than newline and tab ([`has_terminal_controls`]).
+pub fn check_task(task: &str) -> Result<(), String> {
+    if task.len() > limits::TASK_MAX_BYTES || task.starts_with('-') || has_terminal_controls(task) {
+        return Err("the task must be 4 KiB or less, not start with '-', and hold no control characters other than newline and tab".into());
+    }
+    Ok(())
 }
 
 /// A terminal name (core name rules: starts with a-z or 0-9, 32 or fewer, not id-shaped).
@@ -1914,9 +1926,7 @@ impl TerminalStartParams {
             if self.kind != StartKind::Agent {
                 return Err("only an agent takes a task".into());
             }
-            if task.len() > limits::TASK_MAX_BYTES || task.starts_with('-') || has_terminal_controls(task) {
-                return Err("the task must be 4 KiB or less, not start with '-', and hold no control characters other than newline and tab".into());
-            }
+            check_task(task)?;
         }
         if let Some(cwd) = &self.cwd {
             check_path(cwd, true)?;
@@ -2972,6 +2982,32 @@ mod tests {
         let commit = |m: &str| Op::parse("git.commit", &json!({"root": "r", "message": m}));
         assert!(commit("fix: a\n\nbody").is_ok());
         assert!(commit("see \u{1b}]8;;https://evil.example\u{7}docs\u{1b}]8;;\u{7}").is_err());
+    }
+
+    /// TM-25 (S11-S14 integration review): `check_task` is the one task rule set the M07 start
+    /// route shares with `TerminalStartParams::check`, so they cannot drift apart.
+    #[test]
+    fn check_task_is_the_start_routes_one_rule_set() {
+        let now = 5_000_000;
+        let place = json!({"none": {}});
+        let start = |task: &str| req("terminal.start", json!({"kind": "agent", "agent_id": "claude", "task": task, "cols": 80, "rows": 24, "place": place}), Some("op_00000000000000000000000001"), now).parse_op(now);
+        let long = "a".repeat(limits::TASK_MAX_BYTES + 1);
+        let edge = "a".repeat(limits::TASK_MAX_BYTES);
+        for (task, ok) in [
+            ("fix the bug\nthen run the tests\tplease", true),
+            (edge.as_str(), true),
+            (" --x leading space is not a flag", true),
+            ("--dangerously-skip-permissions", false),
+            ("-p", false),
+            (long.as_str(), false),
+            ("a\u{0}b", false),
+            ("a\rb", false),
+            ("x\u{202E}y", false),
+            ("hi\u{1b}[2J", false),
+        ] {
+            assert_eq!(check_task(task).is_ok(), ok, "{task:?}");
+            assert_eq!(start(task).is_ok(), ok, "the same answer through TerminalStartParams::check: {task:?}");
+        }
     }
 
     /// PR-25: an abandoned transfer is replaced by the next one of the same document.

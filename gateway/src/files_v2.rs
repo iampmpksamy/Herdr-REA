@@ -448,8 +448,12 @@ impl Write {
         (status, Json(body)).into_response()
     }
 
+    /// The row names the machine only when the registry has it (forgotten ones included): a
+    /// well-formed id no machine has is not recorded as one (S11-S14 integration review).
     fn audit(&self, event: &str, detail: &str) {
-        let _ = db::audit(&self.st.db.lock(), &Audit { event, detail, actor: "owner", machine_id: Some(&self.machine), ip: &self.ip });
+        let conn = self.st.db.lock();
+        let known = crate::machines::get(&conn, &self.machine).ok().flatten().is_some();
+        let _ = db::audit(&conn, &Audit { event, detail, actor: "owner", machine_id: known.then_some(self.machine.as_str()), ip: &self.ip });
     }
 
     /// A connector op with its op_id: the answer stored; a lost reply `202 unknown`.
@@ -488,9 +492,14 @@ impl Interactive for GitReq {
     }
 }
 
-/// The guard, the body and the op log: `Ok(Err(stored))` is a repeat's stored answer.
+/// The guard, the body and the op log: `Ok(Err(stored))` is a repeat's stored answer. A path
+/// segment that is no machine id is `404 not_found` before the body is read: nothing is stored in
+/// the op log or the audit under an owner-chosen string (S11-S14 integration review).
 async fn begin_write<T: serde::de::DeserializeOwned + Interactive>(st: &AppState, peer: SocketAddr, headers: &HeaderMap, id: &str, body: Body, max: usize, kind: &str) -> R<(Write, T, Result<(), Response>)> {
     let s = crate::api_v2::change(st, headers)?;
+    if !ids::is_id(ids::IdKind::Machine, id) {
+        return Err(fail(StatusCode::NOT_FOUND, "not_found", "No such machine", Value::Null));
+    }
     let body = read_body(headers, body, max).await?;
     let req: T = parse(&body)?;
     let (op_id, issued_at) = req.op();
@@ -834,6 +843,54 @@ mod tests {
         d.link.answer_for_tests(Res::err(r.id, ErrorCode::CapabilityDisabled, "Git is off on this machine"));
         let (status, _, v) = call.await.unwrap();
         assert_eq!((status, v["error"]["code"].as_str()), (StatusCode::FORBIDDEN, Some("capability_disabled")));
+        let _ = std::fs::remove_dir_all(&d.dir);
+    }
+
+    /// S11-S14 integration review finding 4: a write whose path segment is no machine id is `404
+    /// not_found` before anything is stored (no op_log row, no audit row under that string); a
+    /// well-formed id no machine has is answered by the route and audited without a machine.
+    #[tokio::test]
+    async fn writes_to_a_path_that_names_no_machine_store_nothing_under_it() {
+        let d = desk("files-noid");
+        // Each request its own op_id (one op_id names one request).
+        let bodies = || {
+            [
+                ("files/change", json!({"op_id": op(), "issued_at": db::now_ms(), "op": "mkdir", "root": "r1", "path": "x"})),
+                ("files/upload", json!({"op_id": op(), "issued_at": db::now_ms(), "step": "begin", "root": "r1", "path": "x"})),
+                ("git/stage", json!({"op_id": op(), "issued_at": db::now_ms(), "root": "r1", "paths": ["x"]})),
+                ("git/commit", json!({"op_id": op(), "issued_at": db::now_ms(), "root": "r1", "message": "m"})),
+            ]
+        };
+        let ops_before: i64 = d.st.db.lock().query_row("SELECT COUNT(*) FROM op_log", [], |r| r.get(0)).unwrap();
+        for bad in ["evil%20name", "mc_short", "MC_00000000000000000000000000", "dv_00000000000000000000000000"] {
+            for (route, body) in bodies() {
+                let (status, _, v) = d.send("POST", format!("/api/v2/machines/{bad}/{route}"), vec![], Some(body)).await.unwrap();
+                assert_eq!((status, v["error"]["code"].as_str()), (StatusCode::NOT_FOUND, Some("not_found")), "{bad} {route}: {v}");
+            }
+        }
+        let ops_after: i64 = d.st.db.lock().query_row("SELECT COUNT(*) FROM op_log", [], |r| r.get(0)).unwrap();
+        assert_eq!(ops_after, ops_before, "no op_log row for a non-id");
+        let rows: Vec<(String, Option<String>)> = d.st.db.lock().prepare("SELECT detail, machine_id FROM audit WHERE event IN ('file_changed', 'git_changed')").unwrap().query_map(params![], |r| Ok((r.get(0)?, r.get(1)?))).unwrap().map(Result::unwrap).collect();
+        assert!(rows.is_empty(), "nothing audited under a non-id: {rows:?}");
+        // A well-formed id of no machine: the route's own 404, audited with no machine named.
+        let ghost = ids::new_id(ids::IdKind::Machine);
+        for (route, body) in bodies() {
+            let (status, _, v) = d.send("POST", format!("/api/v2/machines/{ghost}/{route}"), vec![], Some(body)).await.unwrap();
+            assert_eq!((status, v["error"]["code"].as_str()), (StatusCode::NOT_FOUND, Some("not_found")), "{route}: {v}");
+        }
+        let rows: Vec<(String, Option<String>)> = d.st.db.lock().prepare("SELECT detail, machine_id FROM audit WHERE event IN ('file_changed', 'git_changed')").unwrap().query_map(params![], |r| Ok((r.get(0)?, r.get(1)?))).unwrap().map(Result::unwrap).collect();
+        // files/change, git/stage and git/commit audit a route's refusal; an upload step only once
+        // it reached the desktop.
+        assert_eq!(rows.len(), 3, "{rows:?}");
+        assert!(rows.iter().all(|(_, m)| m.is_none()), "{rows:?}");
+        // The real machine is still named.
+        let call = d.send("POST", format!("/api/v2/machines/{}/files/change", d.mid), vec![], Some(json!({"op_id": op(), "issued_at": db::now_ms(), "op": "mkdir", "root": "r1", "path": "x"})));
+        let mut d = d;
+        let r = d.next().await;
+        d.link.answer_for_tests(Res::ok(r.id, json!({"path": "x"})));
+        assert_eq!(call.await.unwrap().0, StatusCode::OK);
+        let named: Option<String> = d.st.db.lock().query_row("SELECT machine_id FROM audit WHERE event = 'file_changed' ORDER BY rowid DESC LIMIT 1", [], |r| r.get(0)).unwrap();
+        assert_eq!(named.as_deref(), Some(d.mid.as_str()));
         let _ = std::fs::remove_dir_all(&d.dir);
     }
 

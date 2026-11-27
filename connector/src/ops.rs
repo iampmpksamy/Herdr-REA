@@ -295,3 +295,43 @@ pub async fn execute<C: CoreApi>(ctx: &OpCtx<C>, op: Op, cwd: Option<PathBuf>, r
         other => Err(err(ErrorCode::Internal, format!("{} is not available in this connector build", other.name()))),
     }
 }
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+    use crate::paths::{self, Home};
+    use rea_protocol::ids;
+    use rea_protocol::wire_connector::ClientRef;
+
+    /// S11-S14 integration review finding 2, through the real wiring: a Hub that sends a thousand
+    /// `files.create` of a name that exists (not a confinement refusal, so not `op_refused`)
+    /// cannot rotate a revocation out of the audit. The failed writes are written up to the noisy
+    /// budget, the rest counted; a successful write of another op still gets its line.
+    #[test]
+    fn failed_file_writes_a_hub_repeats_are_budgeted() {
+        let home = Home::resolve(Some(&std::env::temp_dir().join(format!("rea-conn-ops-{}", paths::random_hex(4)))));
+        home.ensure().unwrap();
+        let audit = Audit::new(&home);
+        audit.write(&Line::new("device_revoked", "ok"));
+        let req = |op: &str| Request {
+            id: 1,
+            op: op.into(),
+            op_id: Some(ids::new_id(ids::IdKind::Op)),
+            issued_at: 0,
+            client: ClientRef { client_id: ids::new_id(ids::IdKind::Client), session: "0123abcd".into(), device_id: None, label: "Firefox".into() },
+            params: json!({}),
+        };
+        for i in 0..1000 {
+            let fail = if i % 3 == 0 { crate::files::Fail::new(ErrorCode::NotFound, "no such shared folder on this machine") } else { crate::files::Fail::new(ErrorCode::Invalid, "x already exists; nothing was overwritten") };
+            audit_fs(&audit, &req("files.create"), "file_write", "files.create", true, &Err(fail));
+        }
+        audit_fs(&audit, &req("files.trash"), "file_write", "files.trash", true, &Ok(json!({"trashed": true})));
+        let lines = audit.tail(100_000);
+        let failed = lines.iter().filter(|l| l["kind"] == "file_write" && l["detail"] == "files.create").count();
+        assert_eq!(failed, crate::audit::NOISY_PER_MIN as usize + 1, "{lines:?}");
+        assert!(lines.iter().any(|l| l["kind"] == "file_write" && l["detail"] == "files.trash" && l["result"] == "ok" && l["path_class"] == "in_root"));
+        assert!(lines.iter().any(|l| l["kind"] == "device_revoked"), "the revocation stays");
+        assert!(lines.len() <= crate::audit::NOISY_PER_MIN as usize + 3, "{} lines", lines.len());
+        std::fs::remove_dir_all(&home.app_home).unwrap();
+    }
+}

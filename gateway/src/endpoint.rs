@@ -197,6 +197,42 @@ pub fn connector_for_core(st: &AppState, core_id: &str) -> Option<Result<Arc<cra
     (row.route == "connector").then(|| connector_link(st, &row))
 }
 
+/// The registry machine behind a Hub-core alias, as the M07 `/api/v1` routes name a Hub-SSH
+/// machine (`machine`), with the holds [`resolve`] applies (S11-S14 integration review): a
+/// machine the registry holds (pending review, revoked, not reviewed, identity conflict), an
+/// alias the Hub could not remove again (`alias_left`), or an alias that now answers with
+/// another core than its row's is never started on or written to through `/api/v1` either; an
+/// alias whose core is another route's machine (a desktop's own hc session added as an alias)
+/// answers `identity_conflict`: a desktop is reached through its connector, under its own
+/// policy. `Ok(Some(machine_id))` for a registry machine; `Ok(None)` for an alias the registry has
+/// no row for yet (the watcher's next poll makes one; the M07 behaviour).
+pub fn alias_route(st: &AppState, alias: &str) -> Result<Option<String>, RouteError> {
+    if st.watch.alias_held(alias) {
+        return Err(RouteError::Held);
+    }
+    // The watcher's view first: its lock is never taken while the database's is held here.
+    let core_now = st.watch.alias_core(alias);
+    let db = st.db.lock();
+    let dberr = |e: anyhow::Error| RouteError::Offline(format!("{e:#}"));
+    if let Some(row) = machines::hub_ssh_by_alias(&db, alias).map_err(dberr)? {
+        held(&row)?;
+        if core_now.as_deref().is_some_and(|c| row.core_id.as_deref() != Some(c)) {
+            return Err(RouteError::IdentityChanged);
+        }
+        return Ok(Some(row.id));
+    }
+    if let Some(core) = core_now
+        && let Some(row) = machines::by_core(&db, &core).map_err(dberr)?
+    {
+        if row.route != "hub-ssh" {
+            return Err(RouteError::IdentityChanged);
+        }
+        held(&row)?;
+        return Ok(Some(row.id));
+    }
+    Ok(None)
+}
+
 /// A row the owner has not accepted (or whose core changed) is never routed: a returning machine
 /// cannot resurrect itself silently (MACHINE-REGISTRY.md).
 fn held(row: &machines::MachineRow) -> Result<(), RouteError> {

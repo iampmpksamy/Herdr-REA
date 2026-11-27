@@ -552,23 +552,29 @@ pub async fn start_terminal(State(st): State<AppState>, ConnectInfo(peer): Conne
 }
 
 /// The argv of a start on a Hub-owned machine (TM-25): none for a shell; for an agent of the
-/// Hub's registry its argv inside that machine's login shell ([`registry::launch`]). Refused
-/// (message, audit reason): an unknown agent, and a one-word task for an agent that takes its task
-/// as a bare argument (it could name one of the CLI's own commands, as the connector refuses too;
-/// review S11).
+/// Hub's registry, [`agent_argv`]. A kind that does not match its agent id is refused.
 fn hub_core_argv(req: &TerminalStartRequest) -> Result<Option<Vec<String>>, (&'static str, &'static str)> {
-    use rea_protocol::wire_connector::{StartKind, task_is_one_word};
+    use rea_protocol::wire_connector::StartKind;
     match (req.kind, req.agent_id.as_deref()) {
         (StartKind::Shell, None) => Ok(None),
-        (StartKind::Agent, Some(a)) => {
-            let agent = registry::agent(a).ok_or(("Unknown agent", "unknown agent"))?;
-            if agent.task_flag.is_empty() && req.task.as_deref().is_some_and(task_is_one_word) {
-                return Err(("A one-word task could run one of the agent's own commands; describe the task in a few words", "one-word task"));
-            }
-            Ok(Some(registry::launch(registry::argv(agent, req.task.as_deref()))))
-        }
+        (StartKind::Agent, Some(a)) => agent_argv(a, req.task.as_deref()).map(Some),
         _ => Err(("kind shell takes no agent_id; kind agent needs one", "invalid request")),
     }
+}
+
+/// The argv of a registry agent on a Hub-owned machine (TM-25), shared by `/api/v2` and the M07
+/// `POST /api/v1/terminals` (S11-S14 integration review): that agent of the Hub's registry inside
+/// the machine's login shell ([`registry::launch`]). Refused (message, audit reason): an unknown
+/// agent, and a one-word task for an agent that takes its task as a bare argument (it could name
+/// one of the CLI's own commands, as the connector refuses too; review S11). The task itself must
+/// already have passed [`rea_protocol::wire_connector::check_task`].
+pub(crate) fn agent_argv(agent_id: &str, task: Option<&str>) -> Result<Vec<String>, (&'static str, &'static str)> {
+    use rea_protocol::wire_connector::task_is_one_word;
+    let agent = registry::agent(agent_id).ok_or(("Unknown agent", "unknown agent"))?;
+    if agent.task_flag.is_empty() && task.is_some_and(task_is_one_word) {
+        return Err(("A one-word task could run one of the agent's own commands; describe the task in a few words", "one-word task"));
+    }
+    Ok(registry::launch(registry::argv(agent, task)))
 }
 
 /// TM-25: an agent start the Hub refuses is audited (`terminal_start_refused`: the op_id and the
@@ -579,7 +585,13 @@ fn audit_refused_start(st: &AppState, ip: &str, req: &TerminalStartRequest, why:
         return;
     }
     let op = if ids::is_op_id(&req.op_id) { req.op_id.as_str() } else { "-" };
-    let agent = req.agent_id.as_deref().filter(|a| rea_protocol::wire_connector::is_agent_id(a)).unwrap_or("-");
+    audit_refused_agent(st, ip, op, req.agent_id.as_deref(), why);
+}
+
+/// The `terminal_start_refused` row: detail `<op> <agent_id|-> <why>`, where `op` is the op_id
+/// (`-` when malformed) or `v1` for the M07 route, which has none.
+pub(crate) fn audit_refused_agent(st: &AppState, ip: &str, op: &str, agent_id: Option<&str>, why: &str) {
+    let agent = agent_id.filter(|a| rea_protocol::wire_connector::is_agent_id(a)).unwrap_or("-");
     let _ = db::audit(&st.db.lock(), &Audit { event: "terminal_start_refused", detail: &format!("{op} {agent} {why}"), actor: "owner", machine_id: None, ip });
 }
 

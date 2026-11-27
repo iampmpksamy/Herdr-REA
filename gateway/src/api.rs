@@ -407,7 +407,7 @@ struct StartBody {
     rows: Option<u16>,
 }
 
-async fn start_terminal(State(st): State<AppState>, headers: HeaderMap, Json(b): Json<StartBody>) -> R<Json<Value>> {
+async fn start_terminal(State(st): State<AppState>, ConnectInfo(peer): ConnectInfo<SocketAddr>, headers: HeaderMap, Json(b): Json<StartBody>) -> R<Json<Value>> {
     change_guard(&st, &headers)?;
     let machine = b.machine.filter(|m| !m.is_empty());
     if machine.as_deref().is_some_and(|m| !valid_name(m)) {
@@ -418,23 +418,39 @@ async fn start_terminal(State(st): State<AppState>, headers: HeaderMap, Json(b):
     {
         return Err(bad("The folder must be an absolute path"));
     }
-    if b.task.as_deref().is_some_and(|t| t.len() > 8000 || t.contains('\0')) {
-        return Err(bad("The first message is too long"));
-    }
     let name = b.name.filter(|n| !n.trim().is_empty());
     if name.as_deref().is_some_and(|n| n.len() > 80 || n.chars().any(char::is_control)) {
         return Err(bad("Bad terminal name"));
+    }
+    // TM-25 (S11-S14 integration review): the task rules of /api/v2 and the connector (4 KiB or
+    // less, never a leading '-', no control characters but newline and tab), and for an agent
+    // without a task flag never one word; a refused agent start is audited
+    // (`terminal_start_refused`, detail `v1 <agent_id|-> <why>`, never the task).
+    let ip = crate::proxy::of(&st.cfg, peer, &headers).to_string();
+    let is_agent = b.kind == "agent";
+    let refuse = |why: &str, m: String| {
+        if is_agent {
+            crate::workspace_ops::audit_refused_agent(&st, &ip, "v1", b.agent.as_deref(), why);
+        }
+        bad(m)
+    };
+    if let Some(t) = b.task.as_deref()
+        && let Err(m) = rea_protocol::wire_connector::check_task(t)
+    {
+        return Err(refuse(if t.trim_start().starts_with('-') { "task flag" } else { "invalid request" }, format!("The first message: {m}")));
     }
     // The argv comes only from the registry: a client never names an executable.
     let argv: Option<Vec<String>> = match b.kind.as_str() {
         "shell" => None,
         "agent" => {
-            let a = b.agent.as_deref().and_then(registry::agent).ok_or_else(|| bad("Unknown agent"))?;
+            let a = b.agent.as_deref().ok_or_else(|| refuse("unknown agent", "Unknown agent".into()))?;
             // In that machine's own shell, as the desktop does (finds ~/.local/bin, nvm, ...).
-            Some(registry::launch(registry::argv(a, b.task.as_deref())))
+            Some(crate::workspace_ops::agent_argv(a, b.task.as_deref()).map_err(|(m, why)| refuse(why, m.into()))?)
         }
         _ => return Err(bad("kind must be shell or agent")),
     };
+    // A machine the registry holds is never started on (as /api/v2 through endpoint::resolve).
+    v1_machine(&st, machine.as_deref()).1?;
     let c = st.core.get().await.map_err(core_down)?;
     let mut params = json!({
         "cwd": b.cwd, "on": machine, "keep": true, "name": name,
@@ -448,6 +464,36 @@ async fn start_terminal(State(st): State<AppState>, headers: HeaderMap, Json(b):
     let r = c.call("terminal.run", params, Duration::from_secs(60)).await.map_err(refused)?;
     Ok(Json(json!({"address": r["address"], "state": r["state"], "pid": r["pid"]})))
 }
+
+/// The registry machine an `/api/v1` request names (a Hub-core alias, or none for the Hub's own
+/// core): its id when the registry has one (for the audit), and the hold `/api/v2` answers when
+/// the registry holds it (S11-S14 integration review; [`crate::endpoint::alias_route`]).
+fn v1_machine(st: &AppState, machine: Option<&str>) -> (Option<String>, R<()>) {
+    match machine {
+        None => (st.watch.hub().map(|(_, m)| m), Ok(())),
+        Some(alias) => match crate::endpoint::alias_route(st, alias) {
+            Ok(id) => (id, Ok(())),
+            Err(e) => {
+                let id = crate::machines::hub_ssh_by_alias(&st.db.lock(), alias).ok().flatten().map(|r| r.id);
+                (id, Err(err(e.status(), e.code(), e.message())))
+            }
+        },
+    }
+}
+
+/// The M07 write routes are audited as their `/api/v2` counterparts are (S11-S14 integration
+/// review, TM-27): `file_changed` / `git_changed`, detail `v1 <op> <status>` (the route has no
+/// op_id), never a path, a name or a message. A request the hold refused is audited too.
+fn audit_v1<T>(st: &AppState, ip: &str, event: &'static str, machine_id: Option<&str>, op: &str, r: &R<T>) {
+    let status = match r {
+        Ok(_) => StatusCode::OK,
+        Err(e) => e.0,
+    };
+    let _ = crate::db::audit(&st.db.lock(), &crate::db::Audit { event, detail: &format!("v1 {op} {}", status.as_u16()), actor: "owner", machine_id, ip });
+}
+
+/// The ops `POST /api/v1/files/change` takes (the desktop's REMOTE script), for the audit.
+const V1_FILE_OPS: [&str; 6] = ["new-file", "new-folder", "rename", "move", "duplicate", "delete"];
 
 #[derive(Deserialize)]
 struct Confirm {
@@ -547,12 +593,25 @@ struct ChangeBody {
     to: Option<String>,
 }
 
-async fn change(State(st): State<AppState>, headers: HeaderMap, Json(b): Json<ChangeBody>) -> R<Json<Value>> {
+async fn change(State(st): State<AppState>, ConnectInfo(peer): ConnectInfo<SocketAddr>, headers: HeaderMap, Json(b): Json<ChangeBody>) -> R<Json<Value>> {
     change_guard(&st, &headers)?;
-    let root = workspace::root_for(&st.cfg.roots, machine_of(&b.machine), &b.path).map_err(refused)?.clone();
-    let c = st.core.get().await.map_err(core_down)?;
-    let path = workspace::change(&c, &root, &st.cfg.roots, &b.op, &b.path, b.to.as_deref()).await.map_err(refused)?;
-    Ok(Json(json!({"path": path})))
+    let ip = crate::proxy::of(&st.cfg, peer, &headers).to_string();
+    let (machine_id, held) = v1_machine(&st, machine_of(&b.machine));
+    let r = match held {
+        Ok(()) => {
+            async {
+                let root = workspace::root_for(&st.cfg.roots, machine_of(&b.machine), &b.path).map_err(refused)?.clone();
+                let c = st.core.get().await.map_err(core_down)?;
+                let path = workspace::change(&c, &root, &st.cfg.roots, &b.op, &b.path, b.to.as_deref()).await.map_err(refused)?;
+                Ok::<_, ApiError>(Json(json!({"path": path})))
+            }
+            .await
+        }
+        Err(e) => Err(e),
+    };
+    let op = if V1_FILE_OPS.contains(&b.op.as_str()) { b.op.as_str() } else { "invalid" };
+    audit_v1(&st, &ip, "file_changed", machine_id.as_deref(), &format!("files.{op}"), &r);
+    r
 }
 
 async fn git_status(State(st): State<AppState>, headers: HeaderMap, Query(q): Query<PathQ>) -> R<Json<Value>> {
@@ -588,12 +647,24 @@ struct StageBody {
     stage: bool,
 }
 
-async fn git_stage(State(st): State<AppState>, headers: HeaderMap, Json(b): Json<StageBody>) -> R<Json<Value>> {
+async fn git_stage(State(st): State<AppState>, ConnectInfo(peer): ConnectInfo<SocketAddr>, headers: HeaderMap, Json(b): Json<StageBody>) -> R<Json<Value>> {
     change_guard(&st, &headers)?;
-    let root = git_root(&st, &b.machine, &b.root)?;
-    let c = st.core.get().await.map_err(core_down)?;
-    workspace::git_stage(&c, &root, &st.cfg.roots, &b.file, b.stage).await.map_err(refused)?;
-    Ok(Json(json!({"ok": true})))
+    let ip = crate::proxy::of(&st.cfg, peer, &headers).to_string();
+    let (machine_id, held) = v1_machine(&st, machine_of(&b.machine));
+    let r = match held {
+        Ok(()) => {
+            async {
+                let root = git_root(&st, &b.machine, &b.root)?;
+                let c = st.core.get().await.map_err(core_down)?;
+                workspace::git_stage(&c, &root, &st.cfg.roots, &b.file, b.stage).await.map_err(refused)?;
+                Ok::<_, ApiError>(Json(json!({"ok": true})))
+            }
+            .await
+        }
+        Err(e) => Err(e),
+    };
+    audit_v1(&st, &ip, "git_changed", machine_id.as_deref(), if b.stage { "git.stage" } else { "git.unstage" }, &r);
+    r
 }
 
 #[derive(Deserialize)]
@@ -603,12 +674,24 @@ struct CommitBody {
     message: String,
 }
 
-async fn git_commit(State(st): State<AppState>, headers: HeaderMap, Json(b): Json<CommitBody>) -> R<Json<Value>> {
+async fn git_commit(State(st): State<AppState>, ConnectInfo(peer): ConnectInfo<SocketAddr>, headers: HeaderMap, Json(b): Json<CommitBody>) -> R<Json<Value>> {
     change_guard(&st, &headers)?;
-    let root = git_root(&st, &b.machine, &b.root)?;
-    let c = st.core.get().await.map_err(core_down)?;
-    let commit = workspace::git_commit(&c, &root, &st.cfg.roots, &b.message).await.map_err(refused)?;
-    Ok(Json(json!({"commit": commit})))
+    let ip = crate::proxy::of(&st.cfg, peer, &headers).to_string();
+    let (machine_id, held) = v1_machine(&st, machine_of(&b.machine));
+    let r = match held {
+        Ok(()) => {
+            async {
+                let root = git_root(&st, &b.machine, &b.root)?;
+                let c = st.core.get().await.map_err(core_down)?;
+                let commit = workspace::git_commit(&c, &root, &st.cfg.roots, &b.message).await.map_err(refused)?;
+                Ok::<_, ApiError>(Json(json!({"commit": commit})))
+            }
+            .await
+        }
+        Err(e) => Err(e),
+    };
+    audit_v1(&st, &ip, "git_changed", machine_id.as_deref(), "git.commit", &r);
+    r
 }
 
 async fn git_worktrees(State(st): State<AppState>, headers: HeaderMap, Query(q): Query<PathQ>) -> R<Json<Value>> {
@@ -670,5 +753,158 @@ mod tests {
         h.insert(header::COOKIE, HeaderValue::from_static("x_rea_session=evil; __Host-rea_session=good; other=1"));
         assert_eq!(cookie(&h, "__Host-rea_session"), Some("good"));
         assert_eq!(cookie(&h, "rea_session"), None);
+    }
+
+    // ---- S11-S14 integration review: TM-25, the registry's holds and the audit on /api/v1 -------
+
+    fn owner(st: &AppState) -> (String, String) {
+        let t = std::fs::read_to_string(st.auth.ensure_setup_token().unwrap().unwrap()).unwrap();
+        st.auth.setup(t.trim(), "owner", "correct horse battery").unwrap();
+        let (token, s) = st.auth.login("owner", "correct horse battery", "127.0.0.1".parse().unwrap(), "test").unwrap().unwrap();
+        (format!("{}={token}", st.cfg.cookie_name()), s.csrf)
+    }
+
+    async fn post(st: &AppState, cookie: &str, csrf: &str, path: &str, body: Value) -> (StatusCode, Value) {
+        use tower::ServiceExt;
+        let mut req = axum::http::Request::builder()
+            .method("POST")
+            .uri(path)
+            .header("origin", "http://127.0.0.1:8787")
+            .header("cookie", cookie)
+            .header("x-csrf-token", csrf)
+            .header("content-type", "application/json")
+            .body(axum::body::Body::from(body.to_string()))
+            .unwrap();
+        req.extensions_mut().insert(ConnectInfo(SocketAddr::from(([127, 0, 0, 1], 40000))));
+        let res = crate::app(st.clone()).oneshot(req).await.unwrap();
+        let status = res.status();
+        let bytes = axum::body::to_bytes(res.into_body(), 1 << 20).await.unwrap();
+        (status, serde_json::from_slice(&bytes).unwrap_or(Value::Null))
+    }
+
+    fn audit_rows(st: &AppState, event: &str) -> Vec<(String, Option<String>)> {
+        st.db.lock().prepare("SELECT detail, machine_id FROM audit WHERE event = ?1").unwrap().query_map([event], |r| Ok((r.get(0)?, r.get(1)?))).unwrap().map(Result::unwrap).collect()
+    }
+
+    /// TM-25 on the M07 start route (S11-S14 integration review finding 1): the task rules of
+    /// `/api/v2` and the connector (4 KiB, no leading '-', no control characters), no one-word task
+    /// for an agent without a task flag, and each refusal audited (`terminal_start_refused`,
+    /// `v1 <agent> <why>`) without the task. Nothing refused reaches the core.
+    #[tokio::test]
+    async fn the_m07_start_refuses_task_flags_and_one_word_tasks_and_audits_them() {
+        let dir = crate::db::tests::temp("v1-start");
+        let st = crate::State::for_tests(&dir, false);
+        let (cookie, csrf) = owner(&st);
+        let long = "a ".repeat(2100);
+        let cases = [
+            (json!({"kind": "agent", "agent": "claude", "task": "--dangerously-skip-permissions"}), "v1 claude task flag"),
+            (json!({"kind": "agent", "agent": "claude", "task": "--x"}), "v1 claude task flag"),
+            (json!({"kind": "agent", "agent": "claude", "task": "update"}), "v1 claude one-word task"),
+            (json!({"kind": "agent", "agent": "codex", "task": " login\n"}), "v1 codex one-word task"),
+            (json!({"kind": "agent", "agent": "claude", "task": long}), "v1 claude invalid request"),
+            (json!({"kind": "agent", "agent": "claude", "task": "hi\u{1b}[2J"}), "v1 claude invalid request"),
+            (json!({"kind": "agent", "agent": "claude", "task": "a\u{202E}b"}), "v1 claude invalid request"),
+            (json!({"kind": "agent", "agent": "/bin/sh"}), "v1 - unknown agent"),
+            (json!({"kind": "agent"}), "v1 - unknown agent"),
+        ];
+        for (body, row) in &cases {
+            let (status, v) = post(&st, &cookie, &csrf, "/api/v1/terminals", body.clone()).await;
+            assert_eq!((status, v["error"]["code"].as_str()), (StatusCode::BAD_REQUEST, Some("bad_request")), "{body}: {v}");
+            assert_eq!(audit_rows(&st, "terminal_start_refused").last().map(|r| r.0.clone()).as_deref(), Some(*row), "{body}");
+        }
+        let rows = audit_rows(&st, "terminal_start_refused");
+        assert_eq!(rows.len(), cases.len());
+        assert!(rows.iter().all(|(d, _)| !d.contains("dangerously") && !d.contains("update") && !d.contains("login") && !d.contains('\u{1b}') && !d.contains("/bin/sh")), "never the task: {rows:?}");
+        // What passes the checks goes on to the core (none in unit tests: 503), and is not a
+        // refusal: a one-word task behind a flag, a sentence, a shell.
+        for body in [json!({"kind": "agent", "agent": "opencode", "task": "update"}), json!({"kind": "agent", "agent": "claude", "task": "update the README"}), json!({"kind": "shell"})] {
+            let (status, v) = post(&st, &cookie, &csrf, "/api/v1/terminals", body.clone()).await;
+            assert_eq!((status, v["error"]["code"].as_str()), (StatusCode::SERVICE_UNAVAILABLE, Some("core_unavailable")), "{body}: {v}");
+        }
+        assert_eq!(audit_rows(&st, "terminal_start_refused").len(), cases.len());
+        let _ = std::fs::remove_dir_all(dir);
+    }
+
+    /// The registry's holds on the M07 routes (S11-S14 integration review findings 1 and 3): a
+    /// Hub-SSH machine held for review, revoked, not reviewed or in an identity conflict, an alias
+    /// that answers with another core, an alias the Hub could not remove again, and an alias that
+    /// leads to a desktop's core are never started on or written to through `/api/v1`; every write
+    /// request is audited (`file_changed`, `git_changed`: `v1 <op> <status>`, the machine when the
+    /// registry has it), never with its path, name or message.
+    #[tokio::test]
+    async fn the_m07_routes_honour_the_registrys_holds_and_audit_their_writes() {
+        use crate::machines::{SshLine, SshUpsert, upsert_hub_ssh};
+        const C2: &str = "22222222222222222222222222222222";
+        const C3: &str = "33333333333333333333333333333333";
+        const C4: &str = "44444444444444444444444444444444";
+        let dir = crate::db::tests::temp("v1-holds");
+        let st = crate::State::for_tests(&dir, false);
+        let (cookie, csrf) = owner(&st);
+        let line = |alias: &str, core: &str| SshLine { alias: alias.into(), core_id: core.into(), host: alias.into(), target: format!("rea@{alias}"), version: "0.1.22".into(), state: "connected".into(), why: None };
+        let SshUpsert::Row(id, _) = upsert_hub_ssh(&mut st.db.lock(), &line("nas", C2), 1).unwrap() else { panic!() };
+        st.watch.set_core(C2, &id, Some("nas"), false);
+        let writes = |m: &str| {
+            [
+                ("/api/v1/terminals", json!({"kind": "shell", "machine": m})),
+                ("/api/v1/terminals", json!({"kind": "agent", "agent": "claude", "task": "update the README", "machine": m})),
+                ("/api/v1/files/change", json!({"machine": m, "op": "delete", "path": "/srv/secret-name.txt"})),
+                ("/api/v1/git/stage", json!({"machine": m, "root": "/srv", "file": "secret-name.txt", "stage": true})),
+                ("/api/v1/git/commit", json!({"machine": m, "root": "/srv", "message": "secret message"})),
+            ]
+        };
+        for (state, reviewed, code) in [("pending_review", 1, "pending_review"), ("revoked", 1, "pending_review"), ("online", 0, "pending_review"), ("identity_conflict", 1, "identity_conflict")] {
+            st.db.lock().execute("UPDATE machines SET state = ?1, reviewed = ?2 WHERE id = ?3", rusqlite::params![state, reviewed, id]).unwrap();
+            for (path, body) in writes("nas") {
+                let (status, v) = post(&st, &cookie, &csrf, path, body).await;
+                assert_eq!((status, v["error"]["code"].as_str()), (StatusCode::CONFLICT, Some(code)), "{state} reviewed={reviewed} {path}: {v}");
+            }
+        }
+        // Accepted: the hold no longer applies (the route goes on: no core or root in unit tests).
+        st.db.lock().execute("UPDATE machines SET state = 'online', reviewed = 1 WHERE id = ?1", [&id]).unwrap();
+        let (status, v) = post(&st, &cookie, &csrf, "/api/v1/terminals", json!({"kind": "shell", "machine": "nas"})).await;
+        assert_eq!((status, v["error"]["code"].as_str()), (StatusCode::SERVICE_UNAVAILABLE, Some("core_unavailable")), "{v}");
+        let (status, v) = post(&st, &cookie, &csrf, "/api/v1/files/change", json!({"machine": "nas", "op": "delete", "path": "/srv/secret-name.txt"})).await;
+        assert_eq!((status, v["error"]["code"].as_str()), (StatusCode::UNPROCESSABLE_ENTITY, Some("refused")), "no such root here: {v}");
+        // The alias answers with another core than its row's: identity_conflict at once, before the
+        // watcher's next poll holds the row.
+        st.watch.set_core(C3, &id, Some("nas"), false);
+        for (path, body) in writes("nas") {
+            let (status, v) = post(&st, &cookie, &csrf, path, body).await;
+            assert_eq!((status, v["error"]["code"].as_str()), (StatusCode::CONFLICT, Some("identity_conflict")), "{path}: {v}");
+        }
+        st.watch.set_core(C2, &id, Some("nas"), false);
+        // An alias the Hub could not remove again (alias_left), held in memory only.
+        st.watch.hold_alias("left");
+        for (path, body) in writes("left") {
+            let (status, v) = post(&st, &cookie, &csrf, path, body).await;
+            assert_eq!((status, v["error"]["code"].as_str()), (StatusCode::CONFLICT, Some("pending_review")), "{path}: {v}");
+        }
+        // An alias on the Hub core that leads to a desktop's core (its own hc session added as a
+        // machine): a desktop is reached through its connector only.
+        let SshUpsert::Row(desk, _) = upsert_hub_ssh(&mut st.db.lock(), &line("deskline", C4), 1).unwrap() else { panic!() };
+        st.db.lock().execute("UPDATE machines SET route = 'connector', hub_alias = NULL WHERE id = ?1", [&desk]).unwrap();
+        st.watch.set_core(C4, &desk, Some("dk"), false);
+        for (path, body) in writes("dk") {
+            let (status, v) = post(&st, &cookie, &csrf, path, body).await;
+            assert_eq!((status, v["error"]["code"].as_str()), (StatusCode::CONFLICT, Some("identity_conflict")), "{path}: {v}");
+        }
+        // An alias the registry has no row for yet: the M07 behaviour (on to the core).
+        let (status, v) = post(&st, &cookie, &csrf, "/api/v1/terminals", json!({"kind": "shell", "machine": "fresh"})).await;
+        assert_eq!((status, v["error"]["code"].as_str()), (StatusCode::SERVICE_UNAVAILABLE, Some("core_unavailable")), "{v}");
+        // The audit: one row per write request, refused ones included, without paths or messages.
+        let files = audit_rows(&st, "file_changed");
+        let git = audit_rows(&st, "git_changed");
+        assert_eq!(files.len(), 4 + 1 + 1 + 1 + 1, "{files:?}");
+        assert_eq!(git.len(), 2 * (4 + 1 + 1 + 1), "{git:?}");
+        assert!(files.iter().filter(|(d, _)| d == "v1 files.delete 409").count() == 7 && files.iter().any(|(d, _)| d == "v1 files.delete 422"), "{files:?}");
+        assert!(git.iter().any(|(d, _)| d == "v1 git.stage 409") && git.iter().any(|(d, _)| d == "v1 git.commit 409"), "{git:?}");
+        assert!(files.iter().chain(&git).all(|(d, _)| !d.contains("secret") && !d.contains("/srv")), "never a path or a message");
+        assert!(files.iter().take(5).all(|(_, m)| m.as_deref() == Some(id.as_str())), "the registry machine is named: {files:?}");
+        assert!(files.iter().skip(6).all(|(_, m)| m.is_none()), "an alias without a Hub-SSH row names no machine: {files:?}");
+        // An op outside the M07 list is audited as invalid, never as the string sent.
+        let (status, _) = post(&st, &cookie, &csrf, "/api/v1/files/change", json!({"op": "rm -rf", "path": "/srv/x"})).await;
+        assert_eq!(status, StatusCode::UNPROCESSABLE_ENTITY);
+        assert_eq!(audit_rows(&st, "file_changed").last().map(|r| r.0.clone()).as_deref(), Some("v1 files.invalid 422"));
+        let _ = std::fs::remove_dir_all(dir);
     }
 }

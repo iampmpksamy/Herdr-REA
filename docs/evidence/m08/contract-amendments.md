@@ -221,7 +221,9 @@ are reconciled with this list in S19.
   unknown agent | one-word task | not installed` (budgeted kind; never the task). The Hub-owned start path now
   refuses a one-word task for an agent without a task flag too (`rea_protocol::wire_connector::task_is_one_word`,
   shared by both routes), and the Hub audits the agent starts it refuses itself (`terminal_start_refused`,
-  detail `<op_id> <agent_id|-> <task flag | invalid request | unknown agent | one-word task>`).
+  detail `<op_id> <agent_id|-> <task flag | invalid request | unknown agent | one-word task>`). (The M07
+  `POST /api/v1/terminals` did none of this, although ECOSYSTEM-SECURITY row 25 said it refused a leading `-`; it
+  does since the S11-S14 integration review, below.)
 - "Answered once" outlives the connector process: (core id, address, turn, status_ms) of each answered prompt is
   kept in `connector/answered.json` (0600, atomic, at most 1024), written before the key goes to the core; a
   record that cannot be written refuses the answer (`internal`, nothing sent). This replaces "at most once per
@@ -248,12 +250,16 @@ are reconciled with this list in S19.
   "answered already"): no key went out, so the prompt can still be answered once. The claim is reserved
   in memory first and `answered.json` is written off the async workers (`spawn_blocking`, one write at a time).
   When the core link ended while the key was handed over the answer is `outcome_unknown` (the Hub: `202
-  {status:'unknown'}`), audited `answer_sent`/`unknown`; never `{sent:true}`.
+  {status:'unknown'}`), audited `answer_sent`/`unknown`; never `{sent:true}`. Any other refusal at the connector
+  is audited **`answer_refused`** (result = the refusal code, detail = the action, with the address; a noisy kind
+  in the audit's budget, since a Hub can trigger it at will; recorded here by the S11-S14 integration review).
 - Web: an answer error is "Not sent" only for a definite Hub refusal (a Hub JSON error code in `ANSWER_REFUSALS`:
   stale_prompt, not_holder, expired, capability_disabled, machine_offline, busy, rate_limited, invalid,
   bad_request, not_found, too_large, unauthenticated, csrf, identity_conflict; or `reauth_*`, `not_available`);
   anything else (a proxy's error page such as a 502 without a Hub error body, `internal`, `duplicate`) is
-  "Outcome unknown: look at the terminal before answering again".
+  "Outcome unknown: look at the terminal before answering again". (S11-S14 integration review: `csrf` was never
+  a gateway code; the set now holds the change guard's and the route's real codes `bad_csrf`, `bad_origin`,
+  `device_credential_refused`, `pending_review` and `gone` as well.)
 
 ### S11 review round 3 (2026-11-27)
 - **An answer is never written after its op deadline or after `agent_answer` is turned off.** The op carries its
@@ -793,7 +799,8 @@ them:
   one at HEAD.
 - **Connector audit**: `file_write` (detail `files.<op>`; an upload's begin, finish and abort, not each chunk) and
   `git_write` (`git.<op>`), result `ok` or the error code, `path_class: in_root`; a confinement refusal is `op_refused`
-  with `path_class: refused` (the noisy budget). Never a path, a name, a content or a commit message.
+  with `path_class: refused` (the noisy budget). Never a path, a name, a content or a commit message. (Both kinds were
+  unbudgeted until the S11-S14 integration review: see its "Connector audit budget".)
 - **Hub routes** (`gateway/src/files_v2.rs`, under `/api/v2/machines/{id}`; client_sync_api FILES AND GIT): `GET
   files/roots` → `{roots:[{id, label}], files, git, route}` (a desktop's local paths stay on the Hub; `files`/`git` are
   its policy's); `GET files/list|stat|preview?root&path`; `GET files/download?root&path` (the chunks streamed in order,
@@ -1099,3 +1106,56 @@ client from building a bare repository; and the repository was found again by ev
   and a folder holding one, commondir and copy names; a shared folder holding the desktop's app home: the warning,
   nothing read, listed, uploaded, renamed or trashed); web `files.spec.ts` "no commondir and no copy temporary name";
   `scripts/ecosystem.test.ts` (the Ecosystem page shows the warning).
+
+## S11-S14 integration review (2026-11-28)
+Eight verified findings over S11-S14 (`docs/evidence/m08/integration-s11-s14/review.json`).
+- **TM-25 on the M07 start route** (finding 1): `POST /api/v1/terminals` applies the task rules of `/api/v2` and the
+  connector through one shared function, `rea_protocol::wire_connector::check_task` (4 KiB or less, never a leading
+  `-`, no control characters but newline and tab; `TerminalStartParams::check` calls it too), and builds the Hub
+  registry's agent argv through `workspace_ops::agent_argv` (shared with the v2 Hub-core start: an unknown agent, and a
+  one-word task for an agent without a task flag, are refused). The answer keeps the M07 shape, `400 bad_request`.
+  Every refused agent start is audited `terminal_start_refused` with detail `v1 <agent_id|-> <why>` (`v1` in place of
+  the op_id the route does not have; why: `task flag`, `invalid request`, `unknown agent`, `one-word task`; never the
+  task). A task on a shell start is checked by the same rules (it was only length and NUL) and still ignored.
+- **The registry's holds on `/api/v1`** (findings 1 and 3): the start and the three write routes (`files/change`,
+  `git/stage`, `git/commit`) check the machine they name (`machine`, a Hub-core alias) with `endpoint::alias_route`: a
+  Hub-SSH row in `pending_review`, `revoked` or not reviewed, and an alias the Hub could not remove again
+  (`alias_left`, held in memory), answer `409 pending_review`; a row in `identity_conflict`, an alias the watcher now
+  sees answering with another core than its row's, and an alias whose core is another route's machine (a desktop's own
+  hc session added as an alias on the Hub core) answer `409 identity_conflict`. An alias the registry has no row for
+  yet goes on as in M07 (the watcher's next poll makes the row). The Hub's own core (no `machine`) is not held. Reads,
+  `/attach`, `DELETE /terminals` and the v1 machine routes are unchanged (open items 26 (f), 27 (f)).
+- **M07 write audit** (finding 3, TM-27): `files/change`, `git/stage` and `git/commit` write `file_changed` /
+  `git_changed` rows like their v2 counterparts, detail `v1 <op> <status>` (`files.<new-file|new-folder|rename|move|
+  duplicate|delete>`, or `files.invalid` for an op outside that list; `git.stage|unstage|commit`), one per request past
+  the change guard, refusals (the hold, a path outside the roots) included, with the machine id when the registry has
+  one (the Hub's own core, or the Hub-SSH row of the alias). Never a path, a name or a message. Still without op_id or
+  issued_at (no replay protection: a client that retries a lost commit reply commits twice): open item 27 (f).
+- **`/api/v2/machines/{id}/files|git` writes** (finding 4): a path segment that is no machine id (`ids::is_id(Machine)`)
+  answers `404 not_found` "No such machine" right after the change guard, before the body is read: no op_log row and no
+  audit row under an owner-chosen string. `file_changed` / `git_changed` rows name the machine only when the registry
+  has it (a well-formed id of no machine: `machine_id` null).
+- **Connector audit budget** (finding 2, TM-11/TM-27): `file_write` / `git_write` lines with a result other than `ok`
+  share the noisy budget (`NOISY_PER_MIN` 10); successful ones have their own, `audit::FS_WRITE_PER_MIN` = 60 lines a
+  minute. The first line of each op (`files.<op>`, `git.<op>`) and outcome (ok, failed) in a minute is always written;
+  past the budgets they are counted in one `{kind, result:'suppressed', detail:<count>}` line per kind and minute
+  (successful and failed together), so every write is accounted for and a Hub repeating failed (or create-then-trash)
+  writes at the link's op limit can no longer roll the 15 MiB audit within the hour.
+- **Web** (finding 5): `ANSWER_REFUSALS` (`web/src/app/core/hub.ts`) holds the codes the Hub really sends before an
+  answer goes out: `bad_csrf` (it named `csrf`, which the gateway never sends), and `bad_origin`,
+  `device_credential_refused`, `pending_review`, `gone` added; a definite "not sent" is no longer shown as "outcome
+  unknown" for those.
+- **Evidence** (finding 6): `docs/evidence/m08/s14/host-safety.json` loses the round-2 summariser's stale `rerun.sh`
+  entry and `rerun-leftovers` (round 3 had no rerun step).
+- **Operations** (finding 7): S14's hardened git wrapper also changed what `/api/v1` and the Hub-owned v2 routes accept
+  as a repository (the root itself with a real `.git` folder, or a `.git` file whose git and common dirs lie under the
+  machine's `REA_GW_ROOTS` entries and hold `HEAD`). Before the planned live Hub upgrade the production `REA_GW_ROOTS`
+  entries used for Changes are to be checked against that rule (open item 27 (j)).
+- **Documentation** (finding 8): `answer_refused` is recorded above (From S11, review round 2); ECOSYSTEM-SECURITY row 25
+  now states what the M07 start path refuses.
+- **Tests**: protocol `wire_connector::tests::check_task_is_the_start_routes_one_rule_set`; gateway
+  `api::tests::{the_m07_start_refuses_task_flags_and_one_word_tasks_and_audits_them,
+  the_m07_routes_honour_the_registrys_holds_and_audit_their_writes}`,
+  `files_v2::tests::writes_to_a_path_that_names_no_machine_store_nothing_under_it`; connector
+  `audit::tests::file_and_git_writes_cannot_flood_the_audit`, `ops::tests::failed_file_writes_a_hub_repeats_are_budgeted`;
+  web `hub.spec.ts` (the change guard's and the route's codes are refusals; `csrf` is not in the set).

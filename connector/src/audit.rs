@@ -18,6 +18,15 @@
 //! Remote streams (`stream_opened`, `stream_closed`: "every remote stream open/close is
 //! recorded", with the client and the address) have their own budget of [`STREAM_PER_MIN`]
 //! lines a minute (32 streams opened and closed again fit), counted the same way past it.
+//!
+//! File and git writes (`file_write`, `git_write`, S14) are kinds a Hub can trigger at will too
+//! (S11-S14 integration review): one that failed (any result but `ok`: a name that exists, an
+//! unknown root or upload, nothing to stage) shares the noisy budget; a successful one has its
+//! own budget of [`FS_WRITE_PER_MIN`] lines a minute. The first line of each op (`detail`, a
+//! fixed `files.<op>` / `git.<op>` name) and outcome (ok or failed) in a minute is always
+//! written, so no kind of write disappears from a minute; past the budgets they are counted in the
+//! same `suppressed` line of their kind (successful and failed together), so every write is
+//! accounted for (TM-27) and a flood cannot rotate the earlier lines out.
 
 use crate::paths::{self, Home};
 use rea_protocol::{ids, limits, sanitize};
@@ -36,6 +45,11 @@ const NOISY: [&str; 9] = ["op_refused", "op_replayed", "hub_protocol_error", "wo
 /// Stream lines per minute (opens and closes together): their own budget, each line complete.
 pub const STREAM_PER_MIN: u32 = 64;
 const STREAM_KINDS: [&str; 2] = ["stream_opened", "stream_closed"];
+/// Successful file and git write lines per minute: their own budget (an upload is two lines,
+/// its begin and finish, so some thirty uploaded files a minute are written one by one; past it
+/// they are counted).
+pub const FS_WRITE_PER_MIN: u32 = 60;
+const FS_WRITE_KINDS: [&str; 2] = ["file_write", "git_write"];
 
 #[derive(Clone, Debug, Default, PartialEq, Eq, Serialize, Deserialize)]
 pub struct Line {
@@ -90,6 +104,8 @@ struct Noisy {
     used: u32,
     /// Stream lines written in this window.
     streams: u32,
+    /// Successful file and git write lines written in this window (past their first lines).
+    fs_writes: u32,
     seen: BTreeSet<String>,
     suppressed: BTreeMap<String, u64>,
 }
@@ -128,6 +144,7 @@ impl Audit {
         n.window = Some(now);
         n.used = 0;
         n.streams = 0;
+        n.fs_writes = 0;
         n.seen.clear();
     }
 
@@ -148,6 +165,20 @@ impl Audit {
                     return;
                 }
                 n.used += 1;
+            }
+        } else if FS_WRITE_KINDS.contains(&line.kind.as_str()) {
+            self.roll(&mut n, Instant::now());
+            let n: &mut Noisy = &mut n;
+            let ok = line.result == "ok";
+            // `detail` is the op's fixed name (ops.rs `audit_fs`), so these keys are few.
+            let first = format!("{}:{}:{}", line.kind, line.detail.as_deref().unwrap_or(""), if ok { "ok" } else { "failed" });
+            if !n.seen.insert(first) {
+                let (used, budget) = if ok { (&mut n.fs_writes, FS_WRITE_PER_MIN) } else { (&mut n.used, NOISY_PER_MIN) };
+                if *used >= budget {
+                    *n.suppressed.entry(line.kind.clone()).or_insert(0) += 1;
+                    return;
+                }
+                *used += 1;
             }
         }
         self.append(line);
@@ -251,6 +282,50 @@ mod tests {
         a.write(&Line::new("hub_protocol_error", "closed").detail("4429"));
         assert!(a.tail(10).iter().any(|l| l["kind"] == "hub_protocol_error"));
         assert!(std::fs::metadata(home.audit()).unwrap().len() < 10_000);
+        std::fs::remove_dir_all(&home.app_home).unwrap();
+    }
+
+    /// S11-S14 integration review finding 2: file and git writes a Hub can send at will are
+    /// budgeted. A thousand failed creates in a minute write the first line and the noisy budget,
+    /// a flood of successful writes their own budget (each op's first line of the minute always),
+    /// and the next window counts every suppressed one; a revocation written earlier stays.
+    #[test]
+    fn file_and_git_writes_cannot_flood_the_audit() {
+        let home = Home::resolve(Some(&std::env::temp_dir().join(format!("rea-conn-audit-{}", paths::random_hex(4)))));
+        home.ensure().unwrap();
+        let a = Audit::new(&home);
+        a.write(&Line::new("device_revoked", "ok"));
+        for i in 0..1000 {
+            let code = if i % 2 == 0 { "invalid" } else { "not_found" };
+            a.write(&Line::new("file_write", code).detail("files.create"));
+        }
+        let lines = a.tail(100_000);
+        let failed: Vec<_> = lines.iter().filter(|l| l["kind"] == "file_write" && l["result"] != "ok").collect();
+        assert_eq!(failed.len(), NOISY_PER_MIN as usize + 1, "the first failed create, then the noisy budget");
+        // Successful writes: their own budget; the first line of each op is always there.
+        for _ in 0..500 {
+            a.write(&Line::new("file_write", "ok").detail("files.create").path_class("in_root"));
+            a.write(&Line::new("file_write", "ok").detail("files.trash").path_class("in_root"));
+        }
+        for _ in 0..200 {
+            a.write(&Line::new("git_write", "ok").detail("git.commit"));
+        }
+        a.write(&Line::new("git_write", "not_found").detail("git.stage"));
+        let lines = a.tail(100_000);
+        let ok = |kind: &str, detail: &str| lines.iter().filter(|l| l["kind"] == kind && l["detail"] == detail && l["result"] == "ok").count();
+        assert_eq!(ok("file_write", "files.create") + ok("file_write", "files.trash") + ok("git_write", "git.commit"), 3 + FS_WRITE_PER_MIN as usize);
+        assert!(ok("file_write", "files.trash") >= 1 && ok("git_write", "git.commit") >= 1, "every op shows in its minute");
+        assert!(lines.iter().any(|l| l["kind"] == "git_write" && l["detail"] == "git.stage" && l["result"] == "not_found"), "a failure of another op still gets its first line");
+        assert!(lines.iter().any(|l| l["kind"] == "device_revoked"), "earlier security lines stay");
+        let written = lines.len();
+        assert!(written <= 1 + (NOISY_PER_MIN as usize + 1) + (FS_WRITE_PER_MIN as usize + 3) + 1, "{written} lines");
+        // The next window accounts for every write that was not written one by one.
+        a.lock.lock().unwrap().window = Some(Instant::now() - NOISY_WINDOW);
+        a.flush_suppressed();
+        let lines = a.tail(100_000);
+        let counted = |kind: &str| lines.iter().filter(|l| l["kind"] == kind && l["result"] == "suppressed").map(|l| l["detail"].as_str().unwrap().parse::<u64>().unwrap()).sum::<u64>();
+        assert_eq!(counted("file_write") + counted("git_write"), 1000 + 1000 + 200 + 1 - (written as u64 - 1));
+        assert!(std::fs::metadata(home.audit()).unwrap().len() < 40_000);
         std::fs::remove_dir_all(&home.app_home).unwrap();
     }
 

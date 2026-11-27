@@ -2,7 +2,7 @@ import { TestBed } from '@angular/core/testing';
 import { beforeEach, describe, expect, it } from 'vitest';
 import snapshotFx from '../../../../protocol/rea-protocol/fixtures/sync/h2c-snapshot.json';
 import { Api, ApiError, V2Raw } from './api';
-import { HubApi } from './hub';
+import { ANSWER_REFUSALS, HubApi } from './hub';
 import { InboxItem } from './wire';
 
 const item = structuredClone(snapshotFx.inbox[0]) as unknown as InboxItem;
@@ -65,7 +65,9 @@ describe('HubApi.answer outcome (review S11)', () => {
   });
 
   it('every definite Hub refusal throws, and a cancelled password step-up too', async () => {
-    for (const [status, code] of [[403, 'not_holder'], [409, 'expired'], [403, 'capability_disabled'], [503, 'machine_offline'], [429, 'busy'], [422, 'invalid'], [404, 'not_found'], [401, 'unauthenticated']] as const) {
+    for (const [status, code] of [[403, 'not_holder'], [409, 'expired'], [403, 'capability_disabled'], [503, 'machine_offline'], [429, 'busy'], [422, 'invalid'], [404, 'not_found'], [401, 'unauthenticated'],
+      // The change guard's and the route's real codes (S11-S14 integration review).
+      [403, 'bad_csrf'], [403, 'bad_origin'], [401, 'device_credential_refused'], [409, 'pending_review'], [410, 'gone'], [409, 'identity_conflict']] as const) {
       reply = async () => {
         throw hubError(status, code);
       };
@@ -75,6 +77,13 @@ describe('HubApi.answer outcome (review S11)', () => {
       throw new ApiError(403, 'reauth_cancelled', 'Not done: your password was not confirmed');
     };
     await expect(hub.answer(item, 'approve', 5, item.since)).rejects.toMatchObject({ code: 'reauth_cancelled' });
+  });
+
+  /** S11-S14 integration review: `ANSWER_REFUSALS` holds only codes the gateway really sends
+   *  (`csrf` never was one: the change guard says `bad_csrf`). */
+  it('the refusal set names the gateway codes, not a code it never sends', () => {
+    expect(ANSWER_REFUSALS.has('csrf')).toBe(false);
+    for (const code of ['bad_csrf', 'bad_origin', 'device_credential_refused', 'pending_review', 'gone']) expect(ANSWER_REFUSALS.has(code)).toBe(true);
   });
 
   /** Review S11 round 2: production runs browser -> proxy -> Hub. A proxy's error page while the

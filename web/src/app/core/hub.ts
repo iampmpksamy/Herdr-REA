@@ -42,11 +42,17 @@ const enc = encodeURIComponent;
 
 /**
  * The Hub error codes of `POST /inbox/{id}/answer` that mean the answer was not sent: the Hub
- * refused it before it went out (auth, body, freshness, the item, the machine's link and
- * policy, the tab's stream), or the connector refused it before the key (gateway agents.rs
- * inbox_answer, link.rs LinkError::rest). Not here, so "unknown": `internal` (the connector may
- * have answered ok in a reply the Hub could not read), `duplicate` (the connector saw that op_id
- * before), `unknown`, and anything without a Hub error code.
+ * refused it before it went out, or the connector refused it before the key (gateway agents.rs
+ * inbox_answer, link.rs LinkError::rest). The Hub's own refusals: the change guard (api.rs
+ * `change_guard`: `device_credential_refused`, `bad_origin`, `unauthenticated`, `bad_csrf`), the
+ * body (`bad_request`, `invalid`, `too_large`), freshness (`expired`), the item (`stale_prompt`),
+ * the machine's route (endpoint.rs `RouteError`: `not_found`, `gone`, `machine_offline`,
+ * `identity_conflict`, `pending_review`), its policy and adapters (`capability_disabled`), the
+ * tab's stream (`not_holder`) and the link (`busy`, `rate_limited`). Not here, so "unknown":
+ * `internal` (the connector may have answered ok in a reply the Hub could not read), `duplicate`
+ * (the connector saw that op_id before), `unknown`, and anything without a Hub error code.
+ * (S11-S14 integration review: the set named `csrf`, which the Hub never sends, and missed
+ * `bad_csrf`, `bad_origin`, `device_credential_refused`, `pending_review` and `gone`.)
  */
 export const ANSWER_REFUSALS: ReadonlySet<string> = new Set([
   'stale_prompt',
@@ -61,8 +67,12 @@ export const ANSWER_REFUSALS: ReadonlySet<string> = new Set([
   'not_found',
   'too_large',
   'unauthenticated',
-  'csrf',
+  'bad_csrf',
+  'bad_origin',
+  'device_credential_refused',
   'identity_conflict',
+  'pending_review',
+  'gone',
 ]);
 
 /** A definite "not sent": a refusal code in the Hub's JSON error body, a password step-up that
