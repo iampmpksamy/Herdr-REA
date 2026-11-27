@@ -701,6 +701,8 @@ mod tests {
     #[test]
     fn the_label_rule_is_the_protocol_crates() {
         fn body(src: &str, f: &str) -> String {
+            // A Windows checkout may have CRLF line endings.
+            let src = &src.replace("\r\n", "\n");
             let start = src.find(&format!("fn {f}(c: char) -> bool {{")).unwrap_or_else(|| panic!("fn {f} not found"));
             let rest = &src[start..];
             rest[..rest.find("\n}\n").unwrap()].split_whitespace().collect::<Vec<_>>().join(" ")
