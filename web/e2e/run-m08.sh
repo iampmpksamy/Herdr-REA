@@ -3,7 +3,13 @@
 # (scripts/m08-sandbox.sh hub-start <run> <port>, REA_GW_WEB=<repo>/web/dist/web/browser,
 # REA_HUB_CONNECTORS=1). Run it through scripts/heavy.sh, alone, with one worker:
 #   HEAVY_WAIT_LOCK=14400 scripts/heavy.sh 3000 bash web/e2e/run-m08.sh <run> <port> [project] [spec...]
-# Optional: REA_PAIR_CMD=<script code name> (a sandbox connector for m08-pair).
+# Optional (each spec skips without it):
+#   REA_PAIR_CONNECTOR=<connector binary>: m08-pair pairs it through scripts/m08/pair-cmd.sh
+#     (or REA_PAIR_CMD=<script code name>);
+#   REA_ANSWER_CONNECTOR=<connector built with --features test-adapters>: m08-answer pairs it and runs
+#     the fake agent through scripts/m08/answer-cmd.sh (or REA_ANSWER_CMD=<script pair|agent|stop ...>).
+# Start the sandbox Hub with SHELL=<repo>/scripts/m08/neutral-shell.sh so no shell files of the person
+# are read. Default specs: m08-sync m08-lease m08-inbox m08-answer m08-pair m08-mobile workspace.
 set -euo pipefail
 cd "$(dirname "$0")/.."
 ROOT=$(cd .. && pwd)
@@ -16,7 +22,10 @@ export REA_SETUP_TOKEN_FILE=$H/data/setup-token
 export REA_WORKSPACE=$H/ws
 export REA_SHOTS=${REA_SHOTS:-$ROOT/docs/evidence/m08/shots}
 export REA_PW_JSON=${REA_PW_JSON:-$ROOT/.tools/m08/s16/playwright-$project.json}
+export M08_SANDBOX_ROOT=$SB REA_RUN=$run REA_PORT=$port
+[[ -n ${REA_PAIR_CMD:-} || -z ${REA_PAIR_CONNECTOR:-} ]] || export REA_PAIR_CMD=$ROOT/scripts/m08/pair-cmd.sh
+[[ -n ${REA_ANSWER_CMD:-} || -z ${REA_ANSWER_CONNECTOR:-} ]] || export REA_ANSWER_CMD=$ROOT/scripts/m08/answer-cmd.sh
 mkdir -p "$REA_SHOTS" "$(dirname "$REA_PW_JSON")"
 specs=("$@")
-[[ ${#specs[@]} -gt 0 ]] || specs=(m08-sync m08-lease m08-inbox m08-pair m08-mobile workspace)
+[[ ${#specs[@]} -gt 0 ]] || specs=(m08-sync m08-lease m08-inbox m08-answer m08-pair m08-mobile workspace)
 exec npx playwright test -c e2e --project="$project" --workers=1 "${specs[@]}"

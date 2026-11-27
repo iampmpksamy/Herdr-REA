@@ -1,0 +1,165 @@
+{
+ "slice": "S11",
+ "suite": "scripts/m08/s11-agents-e2e.mjs",
+ "command": "M08_SANDBOX_ROOT=<repo>/.tools/m08/s11 HEAVY_WAIT_LOCK=14400 scripts/heavy.sh 2400..3600 <scratchpad>/s11/{e2e,build-then-e2e,gw-then-e2e,final}.sh -> node scripts/m08/s11-agents-e2e.mjs 47941 211 <out>",
+ "runs": [
+  {
+   "run": "e1",
+   "label": "newly executed",
+   "started": "2026-11-27T01:11:42.993Z",
+   "finished": "2026-11-27T01:12:40.290Z",
+   "passed": 11,
+   "failed": 2,
+   "failed_checks": [
+    "A7. desktop B offline: the answer is 503 machine_offline, op_log holds nothing for it, and after the connector is back t",
+    "run"
+   ],
+   "status_propagation_ms": {
+    "n": 160,
+    "min": 2,
+    "p50": 5,
+    "p95": 12,
+    "p99": 47,
+    "max": 47,
+    "mean": 5.8,
+    "missing": 0
+   },
+   "host_snapshot_identical": true,
+   "person_core_unchanged": true,
+   "leftover_processes": 0,
+   "note": "first run: A7 failed (an answer to a machine that had just gone offline got 409 stale_prompt instead of 503: S7's unbind removes the core's terminals, so the item id was unknown); A9 failed in the test itself (it typed through `hc send`, which the core refuses while the agent is blocked). Fixed: the Hub remembers the items of a core whose link ended (Watch::inbox_offline) and answers them 503 machine_offline; A9 now types through a rea-terminal.v2 tab in control. A4 passed only after focusing the Xvfb window (no window manager): the script now focuses it at start."
+  },
+  {
+   "run": "e2",
+   "label": "newly executed",
+   "started": "2026-11-27T01:15:08.444Z",
+   "finished": "2026-11-27T01:15:09.446Z",
+   "passed": 0,
+   "failed": 1,
+   "failed_checks": [
+    "run"
+   ],
+   "status_propagation_ms": null,
+   "host_snapshot_identical": false,
+   "person_core_unchanged": false,
+   "leftover_processes": 0,
+   "note": "did not start: the e2e's own teardown had deleted the test-adapters connector it copies from (its gateway path shared the folder); paths separated, nothing else changed"
+  },
+  {
+   "run": "e3",
+   "label": "newly executed",
+   "started": "2026-11-27T01:15:45.522Z",
+   "finished": "2026-11-27T01:16:38.764Z",
+   "passed": 14,
+   "failed": 0,
+   "failed_checks": [],
+   "status_propagation_ms": {
+    "n": 160,
+    "min": 3,
+    "p50": 30,
+    "p95": 69,
+    "p99": 75,
+    "max": 76,
+    "mean": 29.9,
+    "missing": 0
+   },
+   "host_snapshot_identical": true,
+   "person_core_unchanged": true,
+   "leftover_processes": 0,
+   "note": "after the fixes"
+  },
+  {
+   "run": "f1",
+   "label": "newly executed",
+   "started": "2026-11-27T01:34:25.298Z",
+   "finished": "2026-11-27T01:35:22.655Z",
+   "passed": 14,
+   "failed": 0,
+   "failed_checks": [],
+   "status_propagation_ms": {
+    "n": 160,
+    "min": 2,
+    "p50": 4,
+    "p95": 39,
+    "p99": 49,
+    "max": 54,
+    "mean": 7.3,
+    "missing": 0
+   },
+   "host_snapshot_identical": true,
+   "person_core_unchanged": true,
+   "leftover_processes": 0,
+   "note": "final run on the final build (the same heavy.sh job as the Windows cross-check and the first web run)"
+  },
+  {
+   "run": "r1f",
+   "round": "review-fix-1",
+   "label": "newly executed",
+   "run_id": "s11-20261127T025256",
+   "start": "2026-11-27T02:52:56.208Z",
+   "end": "2026-11-27T02:53:46.730Z",
+   "passed": 15,
+   "failed": 0,
+   "evidence": "e2e-gui.json",
+   "command": "HEAVY_WAIT_LOCK=14400 scripts/heavy.sh 5400 <scratchpad>/s11r1/final.sh -> e2e.sh: M08_SANDBOX_ROOT=<repo>/.tools/m08/s11 node scripts/m08/s11-agents-e2e.mjs 47941 211 <out>"
+  },
+  {
+   "run": "r2f",
+   "round": "review-fix-2",
+   "label": "newly executed",
+   "run_id": "s11-20261127T034552",
+   "start": "2026-11-27T03:45:52.153Z",
+   "end": "2026-11-27T03:46:43.707Z",
+   "passed": 15,
+   "failed": 0,
+   "failed_checks": [],
+   "status_propagation_ms": {
+    "n": 160,
+    "min": 2,
+    "p50": 4,
+    "p95": 42,
+    "p99": 49,
+    "max": 50,
+    "mean": 7.9,
+    "missing": 0,
+    "match_window": "each report's event before the agent's next report (the last: within 1200 ms)"
+   },
+   "host_snapshot_identical": true,
+   "person_core_unchanged": true,
+   "leftover_processes": 0,
+   "evidence": "e2e-gui.json",
+   "command": "RUSTUP_TOOLCHAIN=1.95.0 CARGO_INCREMENTAL=0 HEAVY_WAIT_LOCK=14400 scripts/heavy.sh 5400 <scratchpad>/s11r2/final.sh: M08_SANDBOX_ROOT=<repo>/.tools/m08/s11 node scripts/m08/s11-agents-e2e.mjs 47941 211 <out>",
+   "note": "A1 now matches each report only to an event before the agent's next report and asserts max <= 1200 ms; A7 takes control again for C1's client after the reconnect and checks op_log, the Hub audit and the connector audit for both offline op_ids (review round 2)"
+  },
+  {
+   "run": "r3f",
+   "round": "review-fix-3",
+   "label": "newly executed",
+   "run_id": "s11-20261127T043916",
+   "start": "2026-11-27T04:39:16.513Z",
+   "end": "2026-11-27T04:40:08.778Z",
+   "passed": 15,
+   "failed": 0,
+   "failed_checks": [],
+   "status_propagation_ms": {
+    "n": 160,
+    "min": 2,
+    "p50": 4,
+    "p95": 19,
+    "p99": 27,
+    "max": 37,
+    "mean": 6,
+    "missing": 0,
+    "match_window": "each report's event before the agent's next report (the last: within 1200 ms)"
+   },
+   "host_snapshot_identical": true,
+   "person_core_unchanged": true,
+   "leftover_processes": 0,
+   "evidence": "e2e-gui.json",
+   "command": "RUSTUP_TOOLCHAIN=1.95.0 CARGO_INCREMENTAL=0 HEAVY_WAIT_LOCK=14400 scripts/heavy.sh 5400 <scratchpad>/s11r3/final.sh: M08_SANDBOX_ROOT=<repo>/.tools/m08/s11 node scripts/m08/s11-agents-e2e.mjs 47941 211 <out>",
+   "note": "the same suite on the round-3 tree (answers bounded by the op deadline and the live policy; a refusal after the claim gives it back); both connectors are the test-adapters copy"
+  }
+ ],
+ "final": "e2e-gui.json (run r3f, s11-20261127T043916); the summaries of r1f and r2f stay above",
+ "command_note": "'command' above is the one runs e1..f1 used; each later run carries its own 'command'"
+}

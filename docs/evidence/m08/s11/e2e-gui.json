@@ -1,0 +1,307 @@
+{
+ "slice": "S11",
+ "suite": "scripts/m08/s11-agents-e2e.mjs",
+ "label": "newly executed",
+ "run_id": "s11-20261127T043916",
+ "started": "2026-11-27T04:39:16.513Z",
+ "finished": "2026-11-27T04:40:08.778Z",
+ "command": "RUSTUP_TOOLCHAIN=1.95.0 CARGO_INCREMENTAL=0 HEAVY_WAIT_LOCK=14400 scripts/heavy.sh 5400 <scratchpad>/s11r3/final.sh: M08_SANDBOX_ROOT=<repo>/.tools/m08/s11 node scripts/m08/s11-agents-e2e.mjs 47941 211 <out>",
+ "desktop": "<repo>/target/linux/x86_64-unknown-linux-gnu/release/herdr-app (copied into the sandbox)",
+ "connector": "<repo>/connector built with --features test-adapters (copied into the sandbox; release builds hold no adapter)",
+ "gateway": "<repo>/gateway/target/debug/herdr-rea-gateway",
+ "topology": "desktop A = real window + connector + core; desktop B = connector + core without a window (one GUI at a time on this host); the Hub core",
+ "shells": "connectors and the desktop: throwaway HOME, SHELL=/bin/bash; the Hub and its core: SHELL=<repo>/scripts/m08/neutral-shell.sh (no profile or rc file)",
+ "platform": "Linux (Xvfb sandbox); no Windows hardware",
+ "passed": 15,
+ "failed": 0,
+ "results": [
+  {
+   "check": "sandbox Hub up (owner, step-up, desktop connections on)",
+   "result": "PASS",
+   "detail": "200 200 200 200"
+  },
+  {
+   "check": "both test-adapters connectors pair (file key store), go online with control and answers allowed; the owner reviews both machines",
+   "result": "PASS",
+   "detail": "0 200 0 online 200 null | 0 200 0 online 200 null"
+  },
+  {
+   "check": "20 fake agents run: 10 on desktop A (each in its own space, the desktop shows another one), 10 on desktop B; the Hub lists all 20",
+   "result": "PASS",
+   "detail": "a1=t2 a2=t3 a3=t4 a4=t5 a5=t6 a6=t7 a7=t8 a8=t9 a9=t10 a10=t11 b1=t1 b2=t2 b3=t3 b4=t4 b5=t5 b6=t6 b7=t7 b8=t8 b9=t9 b10=t10"
+  },
+  {
+   "check": "A1. status propagation, 20 agents x 8 OSC 7501 reports (working/done): report -> Hub rea-sync.v1 terminals event p95 <= 1 s, max <= 1.2 s (one report interval), none missing (each report's own event, before the next report)",
+   "result": "PASS",
+   "detail": "{\"n\":160,\"min\":2,\"p50\":4,\"p95\":19,\"p99\":27,\"max\":37,\"mean\":6,\"missing\":0,\"match_window\":\"each report's event before the agent's next report (the last: within 1200 ms)\"}"
+  },
+  {
+   "check": "A2. inbox derivation: blocked with its kind (permission/question/auth), error, done with an unseen turn; no item for working, a seen done turn, a finished terminal or an unreported agent; Approve/Deny only for the adapter's kinds; never an Always",
+   "result": "PASS",
+   "detail": "{\"kinds\":{\"b1\":\"permission\",\"b2\":\"question\",\"b3\":\"auth\",\"b4\":\"error\",\"b5\":null,\"b6\":null},\"b1_actions\":[\"open\",\"approve\",\"deny\"],\"b3_actions\":[\"open\"],\"done_actions\":[\"open\",\"mark_seen\"],\"finished_state\":\"finished\",\"finished_listed\":false,\"stub_running\":true,\"stub_reported\":false,\"stub_status\":null,\"stub_listed\":false,\"every_action_known\":true}"
+  },
+  {
+   "check": "A3. Mark seen on the web (POST /inbox/{id}/seen) clears desktop A's attention: herdr-app ls done -> idle, herdr.seen = turn on its core, the Hub's item is gone",
+   "result": "PASS",
+   "detail": "{\"desktop_before\":\"done\",\"http\":200,\"desktop_idle_ms\":339,\"core_label_seen\":\"4\",\"turn\":4,\"hub_item_gone\":true}"
+  },
+  {
+   "check": "A4. the desktop looks at a done agent (space.select): it writes herdr.seen = turn and the Hub's item is gone within 1 s (and the desktop shows it idle)",
+   "result": "PASS",
+   "detail": "{\"hub_item_before\":\"done\",\"how\":\"space.select (window focused at start)\",\"hub_item_gone_ms\":58,\"core_label_seen\":\"4\",\"turn\":4,\"desktop_now\":\"idle\"}"
+  },
+  {
+   "check": "A6. refused before anything reaches the agent: an observing tab (403 not_holder), a tab with no stream (403 not_holder), issued_at 20 s old (409 expired), action always (400), another status_ms (409 stale_prompt)",
+   "result": "PASS",
+   "detail": "{\"c1\":\"control\",\"c2\":\"observe\",\"non_holder\":[403,\"not_holder\"],\"no_stream\":[403,\"not_holder\"],\"old\":[409,\"expired\"],\"always\":400,\"wrong_prompt\":[409,\"stale_prompt\"],\"keys_at_agent\":0}"
+  },
+  {
+   "check": "A5. the holder's answer is delivered once: 200 {sent:true}, the agent reads exactly one key (y); the same op_id again gets the stored answer; another op_id for the same prompt is refused (409 stale_prompt)",
+   "result": "PASS",
+   "detail": "{\"http\":[200,{\"sent\":true}],\"answer_to_agent_ms\":7,\"replay\":[200,{\"sent\":true}],\"another_op_id\":[409,\"stale_prompt\"],\"keys_at_agent\":[\"79\"],\"screen_answer\":true}"
+  },
+  {
+   "check": "A6. stale_prompt: after the agent asks again, an answer to the old prompt is refused (409 stale_prompt, nothing sent); Deny on the new prompt sends one n",
+   "result": "PASS",
+   "detail": "{\"old\":[409,\"stale_prompt\"],\"deny\":200,\"keys\":[\"79\",\"6e\"]}"
+  },
+  {
+   "check": "A8. answers off in desktop B's policy: Approve/Deny leave the item at once, an answer is refused (403 capability_disabled) and nothing is sent; back on, they return",
+   "result": "PASS",
+   "detail": "{\"off_actions\":true,\"answer\":[403,\"capability_disabled\"],\"on_actions\":true,\"keys\":2}"
+  },
+  {
+   "check": "A7. desktop B offline: both answers are 503 machine_offline; once the connector is back and C1's client holds control again on a new stream (4 s), the agent got no key, op_log has no row for either op_id, the Hub audit no answer_sent and B's connector audit no line for them (the prompt still waits)",
+   "result": "PASS",
+   "detail": "{\"stop\":0,\"hub_offline\":true,\"http\":[503,\"machine_offline\"],\"second_answer\":[503,\"machine_offline\"],\"restart\":0,\"back_online\":true,\"c1_control_again\":[true,\"control\",1795754399662],\"waited_ms_after_control\":4000,\"op_log_rows\":[],\"hub_answer_sent_rows\":[],\"connector_answer_lines\":0,\"connector_lines_for_those_ops\":0,\"keys_after\":2,\"item_still_waiting\":true}"
+  },
+  {
+   "check": "A9. the Hub core: no verified adapter (actions open only, answer 403 capability_disabled); Mark seen there writes herdr.seen = turn through terminal.label and clears the item",
+   "result": "PASS",
+   "detail": "{\"actions\":[\"open\"],\"answer\":[403,\"capability_disabled\"],\"typed_in_terminal\":true,\"seen\":200,\"gone\":true,\"label\":\"2\",\"turn\":2}"
+  },
+  {
+   "check": "A10. GET /api/v2/agents answers every registry agent for both desktops (agents.detect, login shell) and the Hub core (its shell check), with the running agents",
+   "result": "PASS",
+   "detail": "{\"A\":{\"status\":200,\"ids\":[\"amp\",\"antigravity\",\"claude\",\"codex\",\"copilot\",\"crush\",\"cursor\",\"dsh-tui\",\"gemini\",\"goose\",\"grok\",\"hermes\",\"kimi\",\"kiro\",\"omp\",\"opencode\",\"pi\",\"pig\",\"qoder\"],\"values\":[\"false\",\"true\"],\"running\":10},\"B\":{\"status\":200,\"ids\":[\"amp\",\"antigravity\",\"claude\",\"codex\",\"copilot\",\"crush\",\"cursor\",\"dsh-tui\",\"gemini\",\"goose\",\"grok\",\"hermes\",\"kimi\",\"kiro\",\"omp\",\"opencode\",\"pi\",\"pig\",\"qoder\"],\"values\":[\"false\",\"true\"],\"running\":11},\"hub\":{\"status\":200,\"ids\":[\"amp\",\"antigravity\",\"claude\",\"codex\",\"copilot\",\"crush\",\"cursor\",\"dsh-tui\",\"gemini\",\"goose\",\"grok\",\"hermes\",\"kimi\",\"kiro\",\"omp\",\"opencode\",\"pi\",\"pig\",\"qoder\"],\"values\":[\"false\",\"true\"],\"running\":1}}"
+  },
+  {
+   "check": "A12. TM-25: through desktop B's connector an unknown agent, a registry agent its login shell does not find, the task --dangerously-skip-permissions and a one-word task, and on the Hub core an unknown agent, the task flag and a one-word task are each refused (422 invalid), nothing starts, and every refusal is audited (connector audit.jsonl / Hub audit table) without the task text",
+   "result": "PASS",
+   "detail": "{\"connector_route\":{\"unknown\":[422,\"invalid\"],\"not_installed\":[422,\"invalid\"],\"task_flag\":[422,\"invalid\"],\"one_word\":[422,\"invalid\"]},\"not_installed_agent\":\"amp\",\"hub_core_route\":{\"unknown\":[422,\"invalid\"],\"task_flag\":[422,\"invalid\"],\"one_word\":[422,\"invalid\"]},\"connector_audit\":{\"unknown\":true,\"not_installed\":true,\"one_word\":true},\"hub_audit\":{\"b_task_flag\":true,\"unknown\":true,\"task_flag\":true,\"one_word\":true},\"start_allowed_on_b\":[0,true],\"started_on_b\":0,\"started_on_hub\":0,\"task_text_in_audit\":false,\"hub_core_not_installed\":\"not checked on a Hub-owned machine (the agent starts inside that machine's login shell; one that is not installed launches nothing): open-items row 23\"}"
+  }
+ ],
+ "metrics": {
+  "network": {
+   "release_note_media_placeholders": 2,
+   "update_check": "off (HERDR_RELEASES_URL unset)",
+   "telemetry": "off"
+  },
+  "window_focus": 0,
+  "status_propagation_ms": {
+   "n": 160,
+   "min": 2,
+   "p50": 4,
+   "p95": 19,
+   "p99": 27,
+   "max": 37,
+   "mean": 6,
+   "missing": 0,
+   "match_window": "each report's event before the agent's next report (the last: within 1200 ms)"
+  },
+  "inbox_derivation": {
+   "kinds": {
+    "b1": "permission",
+    "b2": "question",
+    "b3": "auth",
+    "b4": "error",
+    "b5": null,
+    "b6": null
+   },
+   "b1_actions": [
+    "open",
+    "approve",
+    "deny"
+   ],
+   "b3_actions": [
+    "open"
+   ],
+   "done_actions": [
+    "open",
+    "mark_seen"
+   ],
+   "finished_state": "finished",
+   "finished_listed": false,
+   "stub_running": true,
+   "stub_reported": false,
+   "stub_status": null,
+   "stub_listed": false,
+   "every_action_known": true
+  },
+  "web_mark_seen": {
+   "desktop_before": "done",
+   "http": 200,
+   "desktop_idle_ms": 339,
+   "core_label_seen": "4",
+   "turn": 4,
+   "hub_item_gone": true
+  },
+  "desktop_mark_seen": {
+   "hub_item_before": "done",
+   "how": "space.select (window focused at start)",
+   "hub_item_gone_ms": 58,
+   "core_label_seen": "4",
+   "turn": 4,
+   "desktop_now": "idle"
+  },
+  "answer": {
+   "http": [
+    200,
+    {
+     "sent": true
+    }
+   ],
+   "answer_to_agent_ms": 7,
+   "replay": [
+    200,
+    {
+     "sent": true
+    }
+   ],
+   "another_op_id": [
+    409,
+    "stale_prompt"
+   ],
+   "keys_at_agent": [
+    "79"
+   ],
+   "screen_answer": true
+  },
+  "offline": {
+   "stop": 0,
+   "hub_offline": true,
+   "http": [
+    503,
+    "machine_offline"
+   ],
+   "second_answer": [
+    503,
+    "machine_offline"
+   ],
+   "restart": 0,
+   "back_online": true,
+   "c1_control_again": [
+    true,
+    "control",
+    1795754399662
+   ],
+   "waited_ms_after_control": 4000,
+   "op_log_rows": [],
+   "hub_answer_sent_rows": [],
+   "connector_answer_lines": 0,
+   "connector_lines_for_those_ops": 0,
+   "keys_after": 2,
+   "item_still_waiting": true
+  },
+  "tm25": {
+   "connector_route": {
+    "unknown": [
+     422,
+     "invalid"
+    ],
+    "not_installed": [
+     422,
+     "invalid"
+    ],
+    "task_flag": [
+     422,
+     "invalid"
+    ],
+    "one_word": [
+     422,
+     "invalid"
+    ]
+   },
+   "not_installed_agent": "amp",
+   "hub_core_route": {
+    "unknown": [
+     422,
+     "invalid"
+    ],
+    "task_flag": [
+     422,
+     "invalid"
+    ],
+    "one_word": [
+     422,
+     "invalid"
+    ]
+   },
+   "connector_audit": {
+    "unknown": true,
+    "not_installed": true,
+    "one_word": true
+   },
+   "hub_audit": {
+    "b_task_flag": true,
+    "unknown": true,
+    "task_flag": true,
+    "one_word": true
+   },
+   "start_allowed_on_b": [
+    0,
+    true
+   ],
+   "started_on_b": 0,
+   "started_on_hub": 0,
+   "task_text_in_audit": false,
+   "hub_core_not_installed": "not checked on a Hub-owned machine (the agent starts inside that machine's login shell; one that is not installed launches nothing): open-items row 23"
+  }
+ },
+ "not_run": [
+  "A11. a real Claude Code status check: not run (Claude Code needs a signed-in account and the network; the sandbox gives it neither)"
+ ],
+ "teardown": [
+  {
+   "step": "connector A stop",
+   "exit": 0
+  },
+  {
+   "step": "connector B stop",
+   "exit": 0
+  },
+  {
+   "step": "desktop stop",
+   "exit": 0
+  },
+  {
+   "step": "hub stop",
+   "exit": 0
+  },
+  {
+   "step": "core stop d",
+   "exit": 0
+  },
+  {
+   "step": "core stop e",
+   "exit": 0
+  },
+  {
+   "step": "destroy",
+   "exit": 0
+  },
+  {
+   "step": "gui folder removed",
+   "exit": 0
+  },
+  {
+   "step": "sandbox files removed",
+   "exit": 0
+  }
+ ],
+ "host_snapshot_identical": true,
+ "person_core_sockets_and_state_unchanged": true,
+ "host_snapshot_diff": null,
+ "leftover_processes": 0,
+ "round": "review-fix-3"
+}

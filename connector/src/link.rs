@@ -147,6 +147,8 @@ pub struct SessionCtx<'a, C: CoreApi> {
     /// The lease arbiter of this core (it outlives sessions: expiry and kept channels go on
     /// while the Hub link is down).
     pub leases: Arc<Arbiter<C>>,
+    /// The prompts this connector answered (outlives sessions; kept in `answered.json`).
+    pub answered: Arc<crate::answers::Answered>,
     /// Set when the session reached hello.ack.
     pub online_since: Option<Instant>,
 }
@@ -270,8 +272,9 @@ async fn close_with(ws: &mut Ws, code: u16, why: &str) {
 
 /// Runs `fut` unless a stop arrives first (Shutdown, or the policy turning remote access off):
 /// then Err(the bye reason). Other commands that arrive meanwhile are kept, in order, for the
-/// session loop.
-async fn race<T>(rx: &mut mpsc::Receiver<Control>, held: &mut VecDeque<Control>, fut: impl Future<Output = T>) -> Result<T, &'static str> {
+/// session loop; a policy among them reaches `answers` (an online session's) at once, so an
+/// answer on its way never waits for the loop to see answers turned off (review S11 round 3).
+async fn race<T>(rx: &mut mpsc::Receiver<Control>, held: &mut VecDeque<Control>, answers: Option<&crate::answers::Answered>, fut: impl Future<Output = T>) -> Result<T, &'static str> {
     tokio::pin!(fut);
     let mut open = true;
     loop {
@@ -280,8 +283,16 @@ async fn race<T>(rx: &mut mpsc::Receiver<Control>, held: &mut VecDeque<Control>,
             c = rx.recv(), if open => match c {
                 None => open = false,
                 Some(Control::Shutdown(why)) => return Err(why),
-                Some(Control::Policy(p)) if !p.remote_access => return Err(reason::BYE_REMOTE_ACCESS_OFF),
+                Some(Control::Policy(p)) if !p.remote_access => {
+                    if let Some(a) = answers {
+                        a.set_live(Some(&p));
+                    }
+                    return Err(reason::BYE_REMOTE_ACCESS_OFF);
+                }
                 Some(c) => {
+                    if let (Some(a), Control::Policy(p)) = (answers, &c) {
+                        a.set_live(Some(p));
+                    }
                     if held.len() < 64 {
                         held.push_back(c);
                     }
@@ -417,7 +428,7 @@ pub fn hello<C: CoreApi>(core: &LocalCore<C>, policy: &LocalPolicy, session: &st
         },
         policy: policy.wire(),
         agents: agents::detect(),
-        adapters: Vec::new(),
+        adapters: crate::answers::adapters(),
         key_store: device.key_store,
     };
     hello.sanitize();
@@ -631,12 +642,12 @@ pub async fn run<C: CoreApi>(ctx: &mut SessionCtx<'_, C>) -> Ended {
     if !ctx.policy.remote_access {
         return Ended::Shutdown(reason::BYE_REMOTE_ACCESS_OFF);
     }
-    let mut ws = match race(ctx.control, &mut held_ctl, dial(ctx.settings)).await {
+    let mut ws = match race(ctx.control, &mut held_ctl, None, dial(ctx.settings)).await {
         Err(why) => return Ended::Shutdown(why),
         Ok(Err(e)) => return e,
         Ok(Ok(ws)) => ws,
     };
-    let (offset, _welcome) = match race(ctx.control, &mut held_ctl, authenticate(&mut ws, ctx.device, ctx.key)).await {
+    let (offset, _welcome) = match race(ctx.control, &mut held_ctl, None, authenticate(&mut ws, ctx.device, ctx.key)).await {
         Err(why) => {
             close_with(&mut ws, close::NORMAL, why).await;
             return Ended::Shutdown(why);
@@ -647,7 +658,7 @@ pub async fn run<C: CoreApi>(ctx: &mut SessionCtx<'_, C>) -> Ended {
     // Rotation crash recovery: 'next' authenticated, so the Hub holds it.
     let mut recovered = false;
     if ctx.using_next {
-        match race(ctx.control, &mut held_ctl, promote_next(ctx.keys, &ctx.key.public_b64u())).await {
+        match race(ctx.control, &mut held_ctl, None, promote_next(ctx.keys, &ctx.key.public_b64u())).await {
             Err(why) => {
                 close_with(&mut ws, close::NORMAL, why).await;
                 return Ended::Shutdown(why);
@@ -675,7 +686,7 @@ pub async fn run<C: CoreApi>(ctx: &mut SessionCtx<'_, C>) -> Ended {
         return Ended::Shutdown(reason::BYE_REMOTE_ACCESS_OFF);
     }
     let hello_msg = ConnectorMsg::Hello(Box::new(hello(&core, ctx.policy, &ctx.settings.session, ctx.device)));
-    match race(ctx.control, &mut held_ctl, send_direct(&mut ws, &hello_msg)).await {
+    match race(ctx.control, &mut held_ctl, None, send_direct(&mut ws, &hello_msg)).await {
         Err(why) => {
             close_with(&mut ws, close::NORMAL, why).await;
             return Ended::Shutdown(why);
@@ -684,7 +695,7 @@ pub async fn run<C: CoreApi>(ctx: &mut SessionCtx<'_, C>) -> Ended {
         Ok(Ok(())) => {}
     }
     let deadline = Instant::now() + Duration::from_millis(limits::CONNECTOR_PREAUTH_MS);
-    let ack = race(ctx.control, &mut held_ctl, async {
+    let ack = race(ctx.control, &mut held_ctl, None, async {
         loop {
             match auth_next(&mut ws, deadline, true).await {
                 Ok(HubMsg::HelloAck(_)) => break Ok(None),
@@ -746,6 +757,8 @@ pub async fn run<C: CoreApi>(ctx: &mut SessionCtx<'_, C>) -> Ended {
     ctx.status.status.machine_id = Some(ctx.device.machine_id.clone());
     ctx.status.status.core = Some("up".into());
     ctx.status.set(State::Online, None);
+    // Answers follow this session's policy as it changes, and stop with the session.
+    ctx.answered.set_live(Some(ctx.policy));
     crate::info!("online with the Hub (held: {})", session.hold.is_some());
 
     let end = match session.start(ctx, recovered).await {
@@ -771,6 +784,8 @@ pub async fn run<C: CoreApi>(ctx: &mut SessionCtx<'_, C>) -> Ended {
             }
         }
     };
+    // An answer still on its way writes nothing now: its reply could not reach the Hub.
+    ctx.answered.set_live(None);
     let end = session.finish(ctx, end).await;
     if matches!(end, Ended::ProtocolError(..)) {
         // We stopped reading mid-stream: what the Hub still sent (and its close reply) is read
@@ -920,7 +935,7 @@ impl Session {
         };
         ctx.status.status.sync = SyncState::Synchronizing;
         ctx.status.flush();
-        let built = race(ctx.control, &mut self.held, snapshot::build(&core, self.snap, why, &mut self.xfer)).await.map_err(Ended::Shutdown)?;
+        let built = race(ctx.control, &mut self.held, Some(&*ctx.answered), snapshot::build(&core, self.snap, why, &mut self.xfer)).await.map_err(Ended::Shutdown)?;
         match built {
             Ok(msgs) => {
                 self.send_all(&msgs)?;
@@ -967,14 +982,14 @@ impl Session {
         if self.next_unpromoted || self.rotation.is_some() {
             return Ok(());
         }
-        let waiting = race(ctx.control, &mut self.held, ctx.keys.key(Slot::Next)).await.map_err(Ended::Shutdown)?;
+        let waiting = race(ctx.control, &mut self.held, Some(&*ctx.answered), ctx.keys.key(Slot::Next)).await.map_err(Ended::Shutdown)?;
         let next = match waiting {
             Ok(Some(k)) => k,
             Ok(None) if resume_only => return Ok(()),
             Ok(None) => {
                 let (k, seed) = KeyPair::generate();
                 let seed = zeroize::Zeroizing::new(seed);
-                if let Err(e) = race(ctx.control, &mut self.held, ctx.keys.put(Slot::Next, seed.as_slice())).await.map_err(Ended::Shutdown)? {
+                if let Err(e) = race(ctx.control, &mut self.held, Some(&*ctx.answered), ctx.keys.put(Slot::Next, seed.as_slice())).await.map_err(Ended::Shutdown)? {
                     crate::warn!("rotation not started: {e:#}");
                     return Ok(());
                 }
@@ -1000,7 +1015,7 @@ impl Session {
     async fn rotate_ack<C: CoreApi>(&mut self, ctx: &mut SessionCtx<'_, C>) -> Result<(), Ended> {
         let Some(r) = self.rotation.take() else { return Ok(()) };
         // The Hub now holds the new key (and the old one for 24 h): promote, then rotate.done.
-        let promoted = race(ctx.control, &mut self.held, promote_next(ctx.keys, &r.next.public_b64u())).await.map_err(Ended::Shutdown)?;
+        let promoted = race(ctx.control, &mut self.held, Some(&*ctx.answered), promote_next(ctx.keys, &r.next.public_b64u())).await.map_err(Ended::Shutdown)?;
         if let Err(e) = promoted {
             crate::warn!("rotation not promoted: {e:#}");
             return Ok(());
@@ -1210,10 +1225,18 @@ impl Session {
             Decision::Run { op, cwd } => {
                 ctx.inflight.fetch_add(1, Ordering::Relaxed);
                 let slot = InflightSlot(ctx.inflight.clone());
-                let op_ctx = OpCtx { core: current(&ctx.core_slot), audit: ctx.audit.clone(), layout: ctx.layout.clone(), leases: Some(ctx.leases.clone()) };
+                let timeout = Duration::from_millis(op.timeout_ms());
+                let op_ctx = OpCtx {
+                    core: current(&ctx.core_slot),
+                    audit: ctx.audit.clone(),
+                    layout: ctx.layout.clone(),
+                    leases: Some(ctx.leases.clone()),
+                    streams: Some(self.streams.clone()),
+                    answered: ctx.answered.clone(),
+                    deadline: Instant::now() + timeout,
+                };
                 let tx = op_tx.clone();
                 let op_id = op.interactive().then(|| req.op_id.clone()).flatten();
-                let timeout = Duration::from_millis(op.timeout_ms());
                 let dedupe = ctx.dedupe.clone();
                 let id = req.id;
                 tokio::spawn(async move {
@@ -1293,7 +1316,7 @@ impl Session {
                 CoreEvent::Status(mut ev) => {
                     // Stamp with terminal.get (status_ms, turn); dropped when the get fails.
                     let Some(core) = current(&ctx.core_slot) else { return Ok(()) };
-                    let got = race(ctx.control, &mut self.held, tokio::time::timeout(Duration::from_secs(2), core.get(&ev.address))).await.map_err(Ended::Shutdown)?;
+                    let got = race(ctx.control, &mut self.held, Some(&*ctx.answered), tokio::time::timeout(Duration::from_secs(2), core.get(&ev.address))).await.map_err(Ended::Shutdown)?;
                     if let Ok(Ok(rec)) = got
                         && ev.stamp(&rec)
                     {
@@ -1322,12 +1345,16 @@ impl Session {
             Control::Policy(p) => {
                 if !p.remote_access {
                     *ctx.policy = *p;
+                    ctx.answered.set_live(Some(ctx.policy));
                     return Err(Ended::Shutdown(reason::BYE_REMOTE_ACCESS_OFF));
                 }
                 let was_view = ctx.policy.capabilities.view;
                 let was_control = ctx.policy.capabilities.control;
                 let changed = p.wire() != ctx.policy.wire();
                 *ctx.policy = *p;
+                // An answer between its first checks and its key sees this at once (review S11
+                // round 3: turning agent_answer off alone changes neither the leases nor streams).
+                ctx.answered.set_live(Some(ctx.policy));
                 if changed {
                     self.pacer.always(Instant::now(), 1);
                     self.send(&ConnectorMsg::PolicyChanged(PolicyChanged { policy: ctx.policy.wire() }))?;
@@ -1401,7 +1428,7 @@ impl Session {
             }
             let Some(core) = current(&ctx.core_slot) else { break };
             let name: &'static str = if name == HERDR_APP_DOC { HERDR_APP_DOC } else { REA_CONTROL_DOC };
-            match race(ctx.control, &mut self.held, core.doc_get(name)).await.map_err(Ended::Shutdown)? {
+            match race(ctx.control, &mut self.held, Some(&*ctx.answered), core.doc_get(name)).await.map_err(Ended::Shutdown)? {
                 Ok((value, version)) => {
                     self.xfer = self.xfer.wrapping_add(1);
                     let msgs = doc_messages(None, self.xfer, name, version, &value);

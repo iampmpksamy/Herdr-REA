@@ -334,11 +334,53 @@ impl LocalPolicy {
     }
 }
 
+/// A verified answer adapter the connector holds (contract decision 18, ADR-18): Approve/Deny
+/// are offered for a blocked terminal only when its OSC 7501 `app` and `kind` match one. Release
+/// builds hold none; the fake agent's adapter exists only under the connector's cargo feature
+/// `test-adapters` (M08 slice S11).
+///
+/// `versions`: herdr-core 0.1.22 records no program version with a 7501 report (`Status` is
+/// state, kind, app, msg, title, progress), so the only range that can be checked is `*`; an
+/// adapter naming any other range never matches (fail closed) until the core reports a version.
+/// `kinds`: the 7501 blocked kinds it answers (`permission`, `question`, `auth`; a report with
+/// no kind is a `question`, a report with any other kind matches no adapter). Empty: none (a
+/// pre-S11 hello carries no kinds).
 #[derive(Clone, Debug, PartialEq, Eq, Serialize, Deserialize)]
 #[serde(deny_unknown_fields)]
 pub struct Adapter {
     pub app: String,
     pub versions: String,
+    #[serde(default, skip_serializing_if = "Vec::is_empty")]
+    pub kinds: Vec<String>,
+}
+
+/// The 7501 blocked kinds an adapter may answer.
+pub const ADAPTER_KINDS: [&str; 3] = ["permission", "question", "auth"];
+
+impl Adapter {
+    /// The blocked `kind` of a 7501 report as adapters name it: `question` when it said none, one
+    /// of [`ADAPTER_KINDS`] as it is, and None for any other word (fail closed: an adapter never
+    /// answers a kind of prompt it was not verified for; review S11).
+    pub fn blocked_kind(status: &Status) -> Option<&str> {
+        match status.kind.as_deref() {
+            None => Some("question"),
+            Some(k) => ADAPTER_KINDS.iter().copied().find(|a| *a == k),
+        }
+    }
+
+    /// This adapter answers `status` (blocked, same app, a listed kind, any version).
+    pub fn matches(&self, status: &Status) -> bool {
+        status.state == "blocked"
+            && self.versions == "*"
+            && status.app.as_deref().is_some_and(|a| !a.is_empty() && a == self.app)
+            && Adapter::blocked_kind(status).is_some_and(|b| self.kinds.iter().any(|k| k == b))
+    }
+}
+
+/// The adapter that answers `status`, if any.
+pub fn adapter_for<'a>(adapters: &'a [Adapter], status: Option<&Status>) -> Option<&'a Adapter> {
+    let s = status?;
+    adapters.iter().find(|a| a.matches(s))
 }
 
 #[derive(Clone, Debug, PartialEq, Eq, Serialize, Deserialize)]
@@ -437,6 +479,9 @@ impl Hello {
         for a in &mut self.adapters {
             a.app = short(&a.app);
             a.versions = short(&a.versions);
+            a.kinds.retain(|k| ADAPTER_KINDS.contains(&k.as_str()));
+            a.kinds.sort();
+            a.kinds.dedup();
         }
     }
 
@@ -469,6 +514,9 @@ impl Hello {
         for a in &self.adapters {
             short("adapter.app", &a.app)?;
             short("adapter.versions", &a.versions)?;
+            if a.kinds.len() > ADAPTER_KINDS.len() || a.kinds.iter().any(|k| !ADAPTER_KINDS.contains(&k.as_str())) {
+                return Err("adapter.kinds holds a kind other than permission, question or auth".into());
+            }
         }
         Ok(())
     }
@@ -1790,6 +1838,16 @@ pub fn is_agent_id(s: &str) -> bool {
     (1..=32).contains(&s.len()) && s.bytes().all(|c| c.is_ascii_lowercase() || c.is_ascii_digit() || c == b'-') && s.as_bytes()[0].is_ascii_lowercase()
 }
 
+/// TM-25: a task that is a single word (letters, digits and `-_.:/@`) could name one of an agent
+/// CLI's own commands (`claude update`, `claude mcp`, `codex login`, `goose session`) when the
+/// CLI takes its task as a bare positional argument, bypassing the agent's permission prompts.
+/// Every start route refuses such a task for an agent without a task flag (the connector, and
+/// the Hub core since review S11); behind a flag (`--prompt`, `-i`) it is a prompt.
+pub fn task_is_one_word(task: &str) -> bool {
+    let t = task.trim();
+    !t.is_empty() && t.chars().all(|c| c.is_alphanumeric() || matches!(c, '-' | '_' | '.' | ':' | '/' | '@'))
+}
+
 /// A terminal name (core name rules: starts with a-z or 0-9, 32 or fewer, not id-shaped).
 pub fn is_terminal_name(s: &str) -> bool {
     ids::is_machine_alias(s)
@@ -2906,5 +2964,44 @@ mod tests {
         assert!(matches!(back, ConnectorMsg::Res(ref r) if r.check().is_ok()));
         assert!(serde_json::to_value(ErrorBody::duplicate(None)).unwrap().get("original").is_none());
         assert_eq!(reason::SERVER_IDENTITY_CHANGED, "server_identity_changed");
+    }
+
+    /// S11 (ADR-18): an adapter matches a blocked report of its app and listed kinds only, for
+    /// version range `*` only (0.1.22 reports no version); a hello carrying a bad kind is refused
+    /// inbound and dropped on the way out; a pre-S11 adapter without kinds matches nothing.
+    #[test]
+    fn adapters_match_app_kind_and_only_the_any_version_range() {
+        let st = |state: &str, kind: Option<&str>, app: Option<&str>| Status { state: state.into(), kind: kind.map(Into::into), app: app.map(Into::into), msg: None, title: None, progress: None };
+        let a = Adapter { app: "rea-fake-agent".into(), versions: "*".into(), kinds: vec!["permission".into(), "question".into()] };
+        assert!(a.matches(&st("blocked", Some("permission"), Some("rea-fake-agent"))));
+        assert!(a.matches(&st("blocked", None, Some("rea-fake-agent"))), "no kind is a question");
+        assert!(!a.matches(&st("blocked", Some("auth"), Some("rea-fake-agent"))), "auth not listed");
+        // Review S11: an unknown kind is never taken for a question (fail closed).
+        for k in ["plan", "", "Question", "permission ", "always"] {
+            assert!(!a.matches(&st("blocked", Some(k), Some("rea-fake-agent"))), "kind {k:?}");
+            assert_eq!(Adapter::blocked_kind(&st("blocked", Some(k), None)), None, "kind {k:?}");
+        }
+        assert_eq!(Adapter::blocked_kind(&st("blocked", None, None)), Some("question"));
+        assert_eq!(Adapter::blocked_kind(&st("blocked", Some("auth"), None)), Some("auth"));
+        let all = Adapter { kinds: ADAPTER_KINDS.iter().map(|k| (*k).to_owned()).collect(), ..a.clone() };
+        assert!(!all.matches(&st("blocked", Some("plan"), Some("rea-fake-agent"))), "not even an adapter listing every kind");
+        assert!(all.matches(&st("blocked", Some("auth"), Some("rea-fake-agent"))));
+        assert!(!a.matches(&st("done", None, Some("rea-fake-agent"))));
+        assert!(!a.matches(&st("blocked", Some("permission"), Some("claude"))));
+        assert!(!a.matches(&st("blocked", Some("permission"), None)));
+        let ranged = Adapter { versions: ">=1.0".into(), ..a.clone() };
+        assert!(!ranged.matches(&st("blocked", Some("permission"), Some("rea-fake-agent"))), "a version range cannot be checked: fail closed");
+        let old: Adapter = serde_json::from_value(json!({"app": "rea-fake-agent", "versions": "*"})).unwrap();
+        assert!(old.kinds.is_empty() && !old.matches(&st("blocked", Some("permission"), Some("rea-fake-agent"))));
+        assert_eq!(serde_json::to_value(&old).unwrap(), json!({"app": "rea-fake-agent", "versions": "*"}));
+        assert!(adapter_for(std::slice::from_ref(&a), Some(&st("blocked", None, Some("rea-fake-agent")))).is_some());
+        assert!(adapter_for(std::slice::from_ref(&a), None).is_none());
+
+        let mut h = hello();
+        h.adapters = vec![Adapter { kinds: vec!["permission".into(), "always".into()], ..a.clone() }];
+        assert!(h.check().is_err(), "an unknown kind is refused inbound");
+        h.sanitize();
+        assert_eq!(h.adapters[0].kinds, vec!["permission"]);
+        assert!(h.check().is_ok());
     }
 }

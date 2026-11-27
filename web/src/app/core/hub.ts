@@ -1,5 +1,5 @@
 import { Injectable, inject } from '@angular/core';
-import { Api, ApiError } from './api';
+import { Api, ApiError, V2Raw } from './api';
 import { clientId, newOpId } from './ids';
 import { agentName } from './terms';
 import { Device, InboxItem, MachineSync, PrefsState } from './wire';
@@ -19,6 +19,15 @@ export interface AgentsAnswer {
   legacy: boolean;
 }
 
+/**
+ * What became of an answer (S11, TM-24): `sent` only for `200 {sent:true}`; `unknown` for
+ * `202 {status:'unknown'}` (it went out and no reply came back: it may have been delivered), for
+ * a request that failed on the network (it may have reached the Hub) and for any error that is
+ * not a definite refusal ([`answerRefused`]: a proxy's error page, `internal`). An answer is never
+ * sent again by itself: the person looks at the terminal first.
+ */
+export type AnswerOutcome = 'sent' | 'unknown';
+
 export interface AuditRow {
   ts: number;
   event: string;
@@ -29,6 +38,40 @@ export interface AuditRow {
 }
 
 const enc = encodeURIComponent;
+
+/**
+ * The Hub error codes of `POST /inbox/{id}/answer` that mean the answer was not sent: the Hub
+ * refused it before it went out (auth, body, freshness, the item, the machine's link and
+ * policy, the tab's stream), or the connector refused it before the key (gateway agents.rs
+ * inbox_answer, link.rs LinkError::rest). Not here, so "unknown": `internal` (the connector may
+ * have answered ok in a reply the Hub could not read), `duplicate` (the connector saw that op_id
+ * before), `unknown`, and anything without a Hub error code.
+ */
+export const ANSWER_REFUSALS: ReadonlySet<string> = new Set([
+  'stale_prompt',
+  'not_holder',
+  'expired',
+  'capability_disabled',
+  'machine_offline',
+  'busy',
+  'rate_limited',
+  'invalid',
+  'bad_request',
+  'not_found',
+  'too_large',
+  'unauthenticated',
+  'csrf',
+  'identity_conflict',
+]);
+
+/** A definite "not sent": a refusal code in the Hub's JSON error body, a password step-up that
+ *  was asked for or cancelled (`reauth_*`), or a route this Hub does not have (`not_available`,
+ *  the web app's own code for a non-JSON 404/405). A proxy's error page (no Hub error code), a
+ *  network failure (status 0) and `internal` are not. */
+export function answerRefused(e: ApiError): boolean {
+  if (e.code.startsWith('reauth_') || e.code === 'not_available') return true;
+  return typeof e.body?.error?.code === 'string' && ANSWER_REFUSALS.has(e.body.error.code);
+}
 
 @Injectable({ providedIn: 'root' })
 export class HubApi {
@@ -66,17 +109,29 @@ export class HubApi {
     await this.api.v2('POST', `/inbox/${enc(id)}/seen`, {});
   }
 
-  /** Answers a prompt once (never queued). Needs the holder's lease epoch. */
-  async answer(item: InboxItem, action: 'approve' | 'deny', epoch: number, statusMs: number): Promise<void> {
-    await this.api.v2('POST', `/inbox/${enc(item.id)}/answer`, {
-      op_id: newOpId(),
-      issued_at: this.api.issuedAt(),
-      client_id: clientId(),
-      action,
-      epoch,
-      turn: item.turn,
-      status_ms: statusMs,
-    });
+  /** Answers a prompt once (never queued, never retried). Needs the holder's lease epoch.
+   *  'sent' only for `200 {sent:true}`. A definite refusal by the Hub (a code in
+   *  ANSWER_REFUSALS: stale_prompt, not_holder, machine_offline, ...) throws ApiError: nothing was
+   *  sent. Anything else is 'unknown' (look at the terminal first): a 202, a request that failed on
+   *  the way, an error page of a proxy in front of the Hub (no Hub error code, such as a 502 while
+   *  the Hub restarts), `internal`, `duplicate`. Review S11 round 2. */
+  async answer(item: InboxItem, action: 'approve' | 'deny', epoch: number, statusMs: number): Promise<AnswerOutcome> {
+    let r: V2Raw<any>;
+    try {
+      r = await this.api.v2raw<any>('POST', `/inbox/${enc(item.id)}/answer`, {
+        op_id: newOpId(),
+        issued_at: this.api.issuedAt(),
+        client_id: clientId(),
+        action,
+        epoch,
+        turn: item.turn,
+        status_ms: statusMs,
+      });
+    } catch (e) {
+      if (e instanceof ApiError && !answerRefused(e)) return 'unknown';
+      throw e;
+    }
+    return r.status === 200 && r.body?.sent === true ? 'sent' : 'unknown';
   }
 
   // ---- terminals (S10/S11) ----------------------------------------------------------------------

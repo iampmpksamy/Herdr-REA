@@ -32,7 +32,7 @@ use std::time::{Duration, Instant};
 pub const NOISY_PER_MIN: u32 = 10;
 const NOISY_WINDOW: Duration = Duration::from_secs(60);
 /// Kinds a remote peer can produce as often as it likes.
-const NOISY: [&str; 7] = ["op_refused", "op_replayed", "hub_protocol_error", "workspace_op", "workspace_base_stale", "workspace_op_steps_failed", "input_refused"];
+const NOISY: [&str; 8] = ["op_refused", "op_replayed", "hub_protocol_error", "workspace_op", "workspace_base_stale", "workspace_op_steps_failed", "input_refused", "answer_refused"];
 /// Stream lines per minute (opens and closes together): their own budget, each line complete.
 pub const STREAM_PER_MIN: u32 = 64;
 const STREAM_KINDS: [&str; 2] = ["stream_opened", "stream_closed"];

@@ -15,8 +15,9 @@
 //! for kinds a Hub can trigger at will (see [`crate::audit`]); the session's inbound limits
 //! (20 ops per second, burst 50; 300 messages per second, burst 2000; else close 4429) run
 //! before the gate. A refused start folder gets one answer whether it is missing, a file or
-//! outside the roots. Lease ops run on the arbiter ([`crate::leases`]); answer, files and git
-//! ops pass the gate but this build answers them `internal` (S11, S14).
+//! outside the roots. Lease ops run on the arbiter ([`crate::leases`]); `agent.answer` runs
+//! [`crate::answers::answer`] (verified adapters only, the holder's own control stream, once);
+//! files and git ops pass the gate but this build answers them `internal` (S14).
 
 use crate::agents;
 use crate::audit::{Audit, Line};
@@ -109,6 +110,14 @@ pub struct OpCtx<C: CoreApi> {
     pub layout: Arc<tokio::sync::Mutex<()>>,
     /// The lease arbiter (None in tests without one: lease ops then answer `internal`).
     pub leases: Option<Arc<crate::leases::Arbiter<C>>>,
+    /// This session's streams (`agent.answer` writes on the holder's own control stream).
+    pub streams: Option<crate::streams::Streams>,
+    /// The prompts this connector answered (one answer per prompt, kept across restarts), and the
+    /// online session's policy as it is now.
+    pub answered: Arc<crate::answers::Answered>,
+    /// When the link tells the Hub this op's outcome is unknown (its start + `Op::timeout_ms`):
+    /// an answer's key is never handed over after it (review S11 round 3).
+    pub deadline: std::time::Instant,
 }
 
 fn err(code: ErrorCode, m: impl Into<String>) -> ErrorBody {
@@ -133,7 +142,7 @@ fn typed<T: serde::Serialize>(v: &T) -> Value {
 pub async fn execute<C: CoreApi>(ctx: &OpCtx<C>, op: Op, cwd: Option<PathBuf>, req: &Request) -> Result<Value, ErrorBody> {
     let audit_line = |kind: &str, result: &str| Line::new(kind, result).client(req.op_id.as_deref(), &req.client.client_id, &req.client.label);
     if matches!(op, Op::AgentsDetect) {
-        return Ok(typed(&AgentsDetected { installed: agents::detect() }));
+        return Ok(typed(&AgentsDetected { installed: agents::detect_login().await }));
     }
     let Some(core) = ctx.core.as_ref().filter(|c| c.alive()) else { return Err(err(ErrorCode::CoreUnavailable, "the local core is unavailable")) };
     match op {
@@ -162,7 +171,16 @@ pub async fn execute<C: CoreApi>(ctx: &OpCtx<C>, op: Op, cwd: Option<PathBuf>, r
             }
         }
         Op::TerminalStart(p) => {
-            let r = workspace::start(core, &ctx.layout, &p, cwd, req.op_id.as_deref().unwrap_or_default(), &req.client.client_id).await;
+            // TM-25: an agent start is checked before anything reaches the core; a refusal is
+            // audited as a refusal (a budgeted kind: a Hub can ask at will), never with the task.
+            let argv = match workspace::start_argv(&p).await {
+                Ok(a) => a,
+                Err((e, why)) => {
+                    ctx.audit.write(&audit_line("op_refused", e.code.as_str()).detail(format!("terminal.start agent: {why}")));
+                    return Err(e);
+                }
+            };
+            let r = workspace::start(core, &ctx.layout, &p, argv, cwd, req.op_id.as_deref().unwrap_or_default(), &req.client.client_id).await;
             let mut line = audit_line("terminal_started", if r.is_ok() { "ok" } else { "error" }).detail(if p.agent_id.is_some() { "agent" } else { "shell" });
             if let Ok(t) = &r {
                 line = line.address(&t.address);
@@ -183,6 +201,24 @@ pub async fn execute<C: CoreApi>(ctx: &OpCtx<C>, op: Op, cwd: Option<PathBuf>, r
         Op::LeaseRelease(r) if ctx.leases.is_some() => {
             let arb = ctx.leases.as_ref().expect("checked");
             arb.release(core, &r.address, &req.client, r.epoch).await.map(|_| typed(&Empty {}))
+        }
+        Op::AgentAnswer(a) => {
+            let gate = ctx.leases.as_deref().map(|g| g as &dyn crate::leases::Gate);
+            let r = crate::answers::answer(core, ctx.streams.as_ref(), gate, &ctx.answered, &a, &req.client, ctx.deadline).await;
+            let action = match a.action {
+                rea_protocol::wire_connector::AnswerAction::Approve => "approve",
+                rea_protocol::wire_connector::AnswerAction::Deny => "deny",
+            };
+            // A refusal is a kind a Hub can trigger at will (budgeted); a sent answer needs a real
+            // blocked prompt with a verified adapter and the holder's own stream.
+            let line = match &r {
+                Ok(_) => audit_line("answer_sent", "ok"),
+                // The key was handed to the core, whose link ended meanwhile: it may have gone out.
+                Err(e) if e.code == ErrorCode::OutcomeUnknown => audit_line("answer_sent", "unknown"),
+                Err(e) => audit_line("answer_refused", e.code.as_str()),
+            };
+            ctx.audit.write(&line.address(&a.address).detail(action));
+            r.map(|s| typed(&s))
         }
         Op::TerminalEnd(a) => {
             let r = core.call(CoreMethod::TerminalKill, json!({"terminal": a.address})).await.map_err(core_err);

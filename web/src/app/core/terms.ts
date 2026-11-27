@@ -34,15 +34,22 @@ function knownAgentProgram(t: TerminalView): string | null {
   return null;
 }
 
+/**
+ * The turn the person has seen (`herdr.seen`), read as the Hub reads it (rea-protocol
+ * labels::seen): a decimal number, anything else (missing, empty, garbage) counts as 0. So a
+ * `done` at turn 0 is not unseen, here as in the Hub's inbox (review S11).
+ */
+export function seenTurn(t: Pick<TerminalView, 'labels'>): number {
+  const raw = t.labels?.['herdr.seen'];
+  return typeof raw === 'string' && /^\+?\d{1,19}$/.test(raw) ? Number(raw) : 0;
+}
+
 export function agentState(t: TerminalView): AgentState {
   const s = t.status?.state;
   if (s === 'blocked') return 'needs';
   if (s === 'error') return 'error';
   if (s === 'working') return 'working';
-  if (s === 'done') {
-    const seen = Number(t.labels?.['herdr.seen'] ?? NaN);
-    return Number.isFinite(seen) && seen >= t.turn ? 'idle' : 'done';
-  }
+  if (s === 'done') return seenTurn(t) >= t.turn ? 'idle' : 'done';
   if (s === 'idle') return 'idle';
   if (s) return 'idle';
   return knownAgentProgram(t) ? 'unreported' : null;
@@ -168,9 +175,11 @@ export const INBOX_KIND_TEXT: Record<string, string> = {
 };
 
 /**
- * The buttons of a Needs-you card (contract AGENTS PAGE): Open terminal and Mark seen always;
- * Approve/Deny only when the item lists them, labelled "Take control & answer" for a client
- * that does not hold the lease, and never an "Always" button (TM-24).
+ * The buttons of a Needs-you card (contract AGENTS PAGE): Open terminal always, Mark seen when
+ * the item lists it (a done turn); Approve/Deny only when the item lists them, and only for a
+ * client that answers from its own control stream of that terminal (`holderIsYou`); otherwise
+ * "Take control & answer", which takes the lease and opens the terminal, where the answer is
+ * given (S11: the Agents page holds no stream, so it always shows that). Never an "Always" (TM-24).
  */
 export interface InboxButton {
   action: 'open' | 'mark_seen' | 'approve' | 'deny' | 'take';
@@ -192,4 +201,26 @@ export function inboxButtons(item: InboxItem, holderIsYou: boolean, phone: boole
   }
   if (listed.has('mark_seen')) out.push({ action: 'mark_seen', label: 'Mark seen', primary: false, confirm: false });
   return out;
+}
+
+/**
+ * The Needs-you prompt of one terminal that a verified adapter can answer (ADR-18), with the
+ * answers its item lists (approve and/or deny; never anything else, never an "Always"). Null when
+ * the terminal has no such item. The terminal view offers these only while its own stream controls
+ * the terminal: an answer is written on the asking tab's control stream (S11).
+ */
+/**
+ * The Needs-you bar's text for an answer that was not refused (S11, TM-24): "Sent" only when the
+ * answer was delivered; when its outcome is unknown, the person looks at the terminal before
+ * answering again (nothing is sent again by itself).
+ */
+export function answerOutcomeText(label: string, outcome: 'sent' | 'unknown'): string {
+  return outcome === 'sent' ? `Sent: ${label}.` : 'Outcome unknown: look at the terminal before answering again.';
+}
+
+export function answerPrompt(inbox: readonly InboxItem[], ref: string): { item: InboxItem; answers: ('approve' | 'deny')[] } | null {
+  const item = inbox.find((i) => i.ref === ref);
+  if (!item) return null;
+  const answers = (['approve', 'deny'] as const).filter((a) => (item.actions ?? []).includes(a));
+  return answers.length ? { item, answers } : null;
 }

@@ -1,3 +1,16 @@
+@if (ask(); as a) {
+  <div class="ask" role="region" aria-label="Needs you in this terminal" [attr.data-actions]="a.answers.join(' ')">
+    <span class="dot attn"></span>
+    <span class="what"><b>{{ a.agent | displayText: 40 }}</b> {{ a.kind }}@if (a.item.msg) {<span class="msg">: {{ a.item.msg | displayText: 200 }}</span>}</span>
+    @if (mode() === 'control') {
+      @for (x of a.answers; track x) {
+        <button type="button" class="btn sm attn-outline" [disabled]="answering()" (click)="answer(a.item, x)">{{ x === 'approve' ? 'Approve' : 'Deny' }}</button>
+      }
+    } @else {
+      <button type="button" class="btn sm attn-outline" (click)="take()">Take control to answer</button>
+    }
+  </div>
+}
 @if (notice()) {
   <div class="notice" role="status" (click)="notice.set('')">{{ notice() }}</div>
 }

@@ -1,7 +1,8 @@
 // HERDR REA M08 (S16) m08-inbox: a fake agent reports over OSC 7501 (never read from the screen).
 // "Needs you" shows on Home, Spaces, Agents and the phone tab badge; the card offers Open
 // terminal, Approve/Deny only when the Hub lists them, and never an "Always" button. The person
-// answers in the terminal; nothing is sent for them.
+// answers in the terminal; nothing is sent for them. S11: the finished turn is a "done" card
+// with Mark seen, which clears it through the real route.
 import { expect, test } from '@playwright/test';
 import { chmodSync, writeFileSync } from 'node:fs';
 import { SHOTS, WS, newContext, newTerminal, paneReady, signIn, snap, terminalText, typeLine } from './m08-helpers';
@@ -80,5 +81,14 @@ test('a blocked agent shows as Needs you everywhere; answered in its terminal', 
   // Done: no longer "needs you".
   await page.goto('/agents');
   await expect(page.getByRole('article').filter({ hasText: /wants permission|needs you/ })).toHaveCount(0, { timeout: 15000 });
+  // S11: the finished turn is a "done" card until someone sees it (herdr.seen < turn). Mark seen
+  // (the Hub writes herdr.seen through the owning core) clears it here; the desktop reads the
+  // same label. Done cards never offer an answer.
+  const done = page.getByRole('article').filter({ hasText: 'finished' }).first();
+  await expect(done).toBeVisible({ timeout: 15000 });
+  const doneLabels = (await done.getByRole('button').allInnerTexts()).map((l) => l.trim());
+  expect(doneLabels).toEqual(['Open terminal', 'Mark seen']);
+  await done.getByRole('button', { name: 'Mark seen' }).click();
+  await expect(page.getByRole('article').filter({ hasText: 'finished' })).toHaveCount(0, { timeout: 15000 });
   await ctx.close();
 });

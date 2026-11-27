@@ -26,7 +26,7 @@ use crate::core::Core;
 use crate::machines::{self, HubCoreFacts, SshLine, SshUpsert};
 use crate::{AppState, db};
 use rea_protocol::hc::{EventItem, error_kind};
-use rea_protocol::wire_connector::{CoreEvent, CoreLine, EvKind, TerminalFacts, project_event};
+use rea_protocol::wire_connector::{Adapter, CoreEvent, CoreLine, EvKind, TerminalFacts, project_event};
 use rea_protocol::wire_sync::{InboxItem, LeaseInfo, MachineState, TerminalView, Topic, WorkspaceSummary};
 use rea_protocol::lease::ControlDoc;
 use rea_protocol::wire_sync::{HolderKindView, LeaseHolder, LeaseView};
@@ -61,6 +61,19 @@ pub struct OwnedCore {
     /// The connector's policy refuses layout edits (capability `layout_edit` off, S8): the
     /// workspace is shown read-only. Always false for Hub-owned cores.
     pub layout_locked: bool,
+    /// The verified answer adapters the connector listed in its hello (S11; none in release
+    /// builds). Hub-owned cores have none.
+    pub adapters: Vec<Adapter>,
+    /// The connector's policy allows answers (remote access, `agent_answer` and `control`).
+    pub answers: bool,
+}
+
+impl OwnedCore {
+    /// Approve/Deny may be offered for this terminal (ADR-18): a connector core whose policy
+    /// allows answers and whose adapters match the terminal's 7501 report.
+    pub fn answerable(&self, f: &TerminalFacts) -> bool {
+        self.connector && self.answers && rea_protocol::wire_connector::adapter_for(&self.adapters, f.status.as_ref()).is_some()
+    }
 }
 
 #[derive(Default)]
@@ -70,7 +83,14 @@ struct WatchState {
     aliases: BTreeMap<String, String>,
     /// Terminal ref → its current inbox item id.
     inbox: BTreeMap<String, String>,
+    /// Inbox item id → core id, for the items of connector cores whose link is gone (S11): an
+    /// answer or Mark seen to one of them is `503 machine_offline`, not a changed prompt. Cleared
+    /// when that core's link binds again; at most [`OFFLINE_ITEMS_MAX`].
+    offline_items: BTreeMap<String, String>,
 }
+
+/// Remembered inbox items of offline machines, at most.
+const OFFLINE_ITEMS_MAX: usize = 4096;
 
 /// What the Hub knows of its own cores, in memory.
 #[derive(Default)]
@@ -165,14 +185,15 @@ impl Watch {
         self.lock().cores.get(core_id).map(|c| (c.machine_id.clone(), Self::summary(core_id, c)))
     }
 
-    /// The inbox items of every Hub-owned terminal (no verified adapters on Hub-owned cores).
+    /// The inbox items of every terminal the Hub knows (Approve/Deny only where
+    /// [`OwnedCore::answerable`]; never on Hub-owned cores, which have no verified adapters).
     pub fn inbox(&self) -> Vec<InboxItem> {
         let s = self.lock();
         let mut out = Vec::new();
         for (id, c) in &s.cores {
             for f in c.terminals.values() {
                 let space = herdr_app::locate_terminal(&c.layout, &f.address).map(|l| l.space_id);
-                if let Some(item) = rea_protocol::wire_sync::inbox_item(f, &c.machine_id, id, space.as_deref(), false) {
+                if let Some(item) = rea_protocol::wire_sync::inbox_item(f, &c.machine_id, id, space.as_deref(), c.answerable(f)) {
                     out.push(item);
                 }
             }
@@ -182,8 +203,10 @@ impl Watch {
 
     // ---- connector cores (S7) ---------------------------------------------------------------
 
-    /// A connector link bound `core_id` to `machine_id` (the desktop's own core).
-    pub fn set_connector_core(&self, core_id: &str, machine_id: &str, enforced: bool, layout_edit: bool) {
+    /// A connector link bound `core_id` to `machine_id` (the desktop's own core), with the
+    /// adapters of its hello and whether its policy allows answers. True when the adapters or
+    /// the answers setting changed (the inbox items of that core change their actions).
+    pub fn set_connector_core(&self, core_id: &str, machine_id: &str, enforced: bool, layout_edit: bool, adapters: &[Adapter], answers: bool) -> bool {
         let mut s = self.lock();
         let c = s.cores.entry(core_id.to_owned()).or_default();
         c.machine_id = machine_id.to_owned();
@@ -191,6 +214,54 @@ impl Watch {
         c.connector = true;
         c.enforced = enforced;
         c.layout_locked = !layout_edit;
+        let changed = c.adapters != adapters || c.answers != answers;
+        c.adapters = adapters.to_vec();
+        c.answers = answers;
+        // Its link is back: its items are current again (or gone for real).
+        s.offline_items.retain(|_, core| core != core_id);
+        changed
+    }
+
+    /// The connector's policy changed whether answers are allowed. True when it changed (every
+    /// inbox item of that core is published again: its actions changed).
+    pub fn set_answers(&self, core_id: &str, answers: bool) -> bool {
+        let mut s = self.lock();
+        match s.cores.get_mut(core_id).filter(|c| c.connector) {
+            Some(c) if c.answers != answers => {
+                c.answers = answers;
+                true
+            }
+            _ => false,
+        }
+    }
+
+    /// A connector core's link is gone: its inbox items are remembered as offline (their
+    /// terminals leave the sync state until the next snapshot).
+    pub fn inbox_offline(&self, core_id: &str) {
+        let mut s = self.lock();
+        let prefix = format!("{core_id}/");
+        let ids: Vec<String> = s.inbox.iter().filter(|(k, _)| k.starts_with(&prefix)).map(|(_, v)| v.clone()).collect();
+        for id in ids {
+            if s.offline_items.len() >= OFFLINE_ITEMS_MAX
+                && let Some(first) = s.offline_items.keys().next().cloned()
+            {
+                s.offline_items.remove(&first);
+            }
+            s.offline_items.insert(id, core_id.to_owned());
+        }
+    }
+
+    /// The core of an inbox item that left with its machine's link (see [`Self::inbox_offline`]).
+    pub fn offline_item(&self, id: &str) -> Option<String> {
+        self.lock().offline_items.get(id).cloned()
+    }
+
+    /// The terminal ref (core_id, address) of a current inbox item id.
+    pub fn inbox_ref(&self, id: &str) -> Option<(String, String)> {
+        let s = self.lock();
+        let (key, _) = s.inbox.iter().find(|(_, v)| v.as_str() == id)?;
+        let (core, address) = key.split_once('/')?;
+        Some((core.to_owned(), address.to_owned()))
     }
 
     /// The connector's policy changed `layout_edit` (policy.changed). True when the workspace
@@ -381,7 +452,7 @@ pub fn publish_terminal(st: &AppState, core_id: &str, address: &str) {
     st.bus.upsert(Topic::Terminals, &key, None, serde_json::to_value(&view).expect("serializable"), holder);
     let item = st.watch.core(core_id).and_then(|c| {
         let f = c.terminals.get(address)?;
-        rea_protocol::wire_sync::inbox_item(f, &c.machine_id, core_id, view.space_id.as_deref(), false)
+        rea_protocol::wire_sync::inbox_item(f, &c.machine_id, core_id, view.space_id.as_deref(), c.answerable(f))
     });
     if let Some(old) = st.watch.set_inbox(&key, item.as_ref().map(|i| i.id.as_str())) {
         st.bus.delete(Topic::Inbox, &old);
@@ -990,7 +1061,7 @@ mod tests {
     #[test]
     fn connector_terminals_are_capped() {
         let w = Watch::default();
-        w.set_connector_core(CORE, "mc_x", true, true);
+        let _ = w.set_connector_core(CORE, "mc_x", true, true, &[], false);
         assert_eq!(w.upsert_terminal_capped(CORE, facts("t1", "a"), 2), Some(true));
         assert_eq!(w.upsert_terminal_capped(CORE, facts("t2", "b"), 2), Some(true));
         assert_eq!(w.upsert_terminal_capped(CORE, facts("t3", "c"), 2), None, "a new address over the cap");
@@ -1021,7 +1092,7 @@ mod tests {
     #[test]
     fn a_connector_core_without_layout_edit_is_read_only() {
         let w = Watch::default();
-        w.set_connector_core(CORE, "mc_x", true, false);
+        let _ = w.set_connector_core(CORE, "mc_x", true, false, &[], false);
         w.set_online(CORE, true);
         assert!(w.set_layout(CORE, json!({"spaces": []}), 2, None, 1));
         assert!(!w.workspace(CORE).unwrap().1.editable);

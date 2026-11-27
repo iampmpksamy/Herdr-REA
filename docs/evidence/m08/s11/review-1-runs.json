@@ -1,0 +1,486 @@
+{
+ "slice": "S11",
+ "round": "review-fix-1",
+ "label": "newly executed",
+ "what": "every test run after the round-1 review fixes, on the final tree: unit tests and clippy of the three crates (connector also with test-adapters), builds, the S7/M07/migration/connector-sandbox suites, the Windows cross-check, the S8 and S10 GUI suites (one heavy job: regress.sh), then the web unit tests, production build and Playwright (run-m08.sh default list) and the S11 agents e2e (one heavy job: final.sh)",
+ "runs": [
+  {
+   "name": "protocol-test",
+   "label": "newly executed",
+   "exit_code": 0,
+   "start": "2026-11-27T08:00:42+05:30",
+   "end": "2026-11-27T08:00:44+05:30",
+   "command": "RUSTUP_TOOLCHAIN=1.95.0 CARGO_INCREMENTAL=0 HEAVY_WAIT_LOCK=14400 scripts/heavy.sh 5400 <scratchpad>/s11r1/regress.sh: cd protocol/rea-protocol && cargo test --all-features -j 2",
+   "passed": 145,
+   "failed": 0,
+   "ignored": 1
+  },
+  {
+   "name": "protocol-clippy",
+   "label": "newly executed",
+   "exit_code": 0,
+   "start": "2026-11-27T08:00:44+05:30",
+   "end": "2026-11-27T08:00:44+05:30",
+   "command": "RUSTUP_TOOLCHAIN=1.95.0 CARGO_INCREMENTAL=0 HEAVY_WAIT_LOCK=14400 scripts/heavy.sh 5400 <scratchpad>/s11r1/regress.sh: cd protocol/rea-protocol && cargo clippy --all-features --all-targets -j 2 -- -D warnings",
+   "warnings": 0,
+   "errors": 0
+  },
+  {
+   "name": "connector-test",
+   "label": "newly executed",
+   "exit_code": 0,
+   "start": "2026-11-27T08:00:44+05:30",
+   "end": "2026-11-27T08:01:33+05:30",
+   "command": "RUSTUP_TOOLCHAIN=1.95.0 CARGO_INCREMENTAL=0 HEAVY_WAIT_LOCK=14400 scripts/heavy.sh 5400 <scratchpad>/s11r1/regress.sh: cd connector && cargo test -j 2",
+   "passed": 100,
+   "failed": 0,
+   "ignored": 4
+  },
+  {
+   "name": "connector-test-adapters",
+   "label": "newly executed",
+   "exit_code": 0,
+   "start": "2026-11-27T08:01:33+05:30",
+   "end": "2026-11-27T08:02:23+05:30",
+   "command": "RUSTUP_TOOLCHAIN=1.95.0 CARGO_INCREMENTAL=0 HEAVY_WAIT_LOCK=14400 scripts/heavy.sh 5400 <scratchpad>/s11r1/regress.sh: cd connector && cargo test -j 2 --features test-adapters",
+   "passed": 102,
+   "failed": 0,
+   "ignored": 4
+  },
+  {
+   "name": "connector-clippy",
+   "label": "newly executed",
+   "exit_code": 0,
+   "start": "2026-11-27T08:02:23+05:30",
+   "end": "2026-11-27T08:02:24+05:30",
+   "command": "RUSTUP_TOOLCHAIN=1.95.0 CARGO_INCREMENTAL=0 HEAVY_WAIT_LOCK=14400 scripts/heavy.sh 5400 <scratchpad>/s11r1/regress.sh: cd connector && cargo clippy --all-targets -j 2 -- -D warnings",
+   "warnings": 0,
+   "errors": 0
+  },
+  {
+   "name": "connector-clippy-adapters",
+   "label": "newly executed",
+   "exit_code": 0,
+   "start": "2026-11-27T08:02:24+05:30",
+   "end": "2026-11-27T08:02:24+05:30",
+   "command": "RUSTUP_TOOLCHAIN=1.95.0 CARGO_INCREMENTAL=0 HEAVY_WAIT_LOCK=14400 scripts/heavy.sh 5400 <scratchpad>/s11r1/regress.sh: cd connector && cargo clippy --all-targets --features test-adapters -j 2 -- -D warnings",
+   "warnings": 0,
+   "errors": 0
+  },
+  {
+   "name": "gateway-test",
+   "label": "newly executed",
+   "exit_code": 0,
+   "start": "2026-11-27T08:02:24+05:30",
+   "end": "2026-11-27T08:02:37+05:30",
+   "command": "RUSTUP_TOOLCHAIN=1.95.0 CARGO_INCREMENTAL=0 HEAVY_WAIT_LOCK=14400 scripts/heavy.sh 5400 <scratchpad>/s11r1/regress.sh: cd gateway && cargo test -j 2",
+   "passed": 137,
+   "failed": 0,
+   "ignored": 0
+  },
+  {
+   "name": "gateway-clippy",
+   "label": "newly executed",
+   "exit_code": 0,
+   "start": "2026-11-27T08:02:37+05:30",
+   "end": "2026-11-27T08:02:38+05:30",
+   "command": "RUSTUP_TOOLCHAIN=1.95.0 CARGO_INCREMENTAL=0 HEAVY_WAIT_LOCK=14400 scripts/heavy.sh 5400 <scratchpad>/s11r1/regress.sh: cd gateway && cargo clippy --all-targets -j 2 -- -D warnings",
+   "warnings": 0,
+   "errors": 0
+  },
+  {
+   "name": "gateway-build",
+   "label": "newly executed",
+   "exit_code": 0,
+   "start": "2026-11-27T08:02:38+05:30",
+   "end": "2026-11-27T08:02:49+05:30",
+   "command": "RUSTUP_TOOLCHAIN=1.95.0 CARGO_INCREMENTAL=0 HEAVY_WAIT_LOCK=14400 scripts/heavy.sh 5400 <scratchpad>/s11r1/regress.sh: cd gateway && cargo build -j 2"
+  },
+  {
+   "name": "connector-build-adapters",
+   "label": "newly executed",
+   "exit_code": 0,
+   "start": "2026-11-27T08:02:49+05:30",
+   "end": "2026-11-27T08:03:06+05:30",
+   "command": "RUSTUP_TOOLCHAIN=1.95.0 CARGO_INCREMENTAL=0 HEAVY_WAIT_LOCK=14400 scripts/heavy.sh 5400 <scratchpad>/s11r1/regress.sh: cd connector && cargo build -j 2 --features test-adapters (copied to <repo>/.tools/m08/s11/build/, not committed), then cargo build -j 2"
+  },
+  {
+   "name": "m08-connector",
+   "label": "newly executed",
+   "command": "RUSTUP_TOOLCHAIN=1.95.0 CARGO_INCREMENTAL=0 HEAVY_WAIT_LOCK=14400 scripts/heavy.sh 5400 <scratchpad>/s11r1/regress.sh: M08_SANDBOX_ROOT=<repo>/.tools/m08/s11 node gateway/tests/m08-connector.mjs 47833 <out>",
+   "start": "2026-11-27T08:03:07+05:30",
+   "end": "2026-11-27T08:04:27+05:30",
+   "exit_code": 0,
+   "passed": 54,
+   "failed": 0
+  },
+  {
+   "name": "gateway-pairing",
+   "label": "newly executed",
+   "command": "RUSTUP_TOOLCHAIN=1.95.0 CARGO_INCREMENTAL=0 HEAVY_WAIT_LOCK=14400 scripts/heavy.sh 5400 <scratchpad>/s11r1/regress.sh: M08_SANDBOX_ROOT=<repo>/.tools/m08/s11 node connector/tests/gateway_pairing.mjs 47834 <out>",
+   "start": "2026-11-27T08:04:27+05:30",
+   "end": "2026-11-27T08:04:34+05:30",
+   "exit_code": 0,
+   "passed": 18,
+   "failed": 0
+  },
+  {
+   "name": "m08-pairing",
+   "label": "newly executed",
+   "command": "RUSTUP_TOOLCHAIN=1.95.0 CARGO_INCREMENTAL=0 HEAVY_WAIT_LOCK=14400 scripts/heavy.sh 5400 <scratchpad>/s11r1/regress.sh: M08_SANDBOX_ROOT=<repo>/.tools/m08/s11 node gateway/tests/m08-pairing.mjs 47835 47836 <out>",
+   "start": "2026-11-27T08:04:35+05:30",
+   "end": "2026-11-27T08:05:03+05:30",
+   "exit_code": 0,
+   "passed": 72,
+   "failed": 0
+  },
+  {
+   "name": "m08-sync",
+   "label": "newly executed",
+   "command": "RUSTUP_TOOLCHAIN=1.95.0 CARGO_INCREMENTAL=0 HEAVY_WAIT_LOCK=14400 scripts/heavy.sh 5400 <scratchpad>/s11r1/regress.sh: M08_SANDBOX_ROOT=<repo>/.tools/m08/s11 node gateway/tests/m08-sync.mjs 47837 <out>",
+   "start": "2026-11-27T08:05:03+05:30",
+   "end": "2026-11-27T08:06:05+05:30",
+   "exit_code": 0,
+   "passed": 47,
+   "failed": 0
+  },
+  {
+   "name": "m07-e2e",
+   "label": "newly executed",
+   "command": "RUSTUP_TOOLCHAIN=1.95.0 CARGO_INCREMENTAL=0 HEAVY_WAIT_LOCK=14400 scripts/heavy.sh 5400 <scratchpad>/s11r1/regress.sh: M08_SANDBOX_ROOT=<repo>/.tools/m08/s11 scripts/m08-sandbox.sh hub-start e7 47838; node gateway/tests/e2e.mjs <hub> <token-file> <ws> <out>",
+   "start": "2026-11-27T08:06:05+05:30",
+   "end": "2026-11-27T08:07:12+05:30",
+   "exit_code": 0,
+   "passed": 52,
+   "failed": 0
+  },
+  {
+   "name": "m08-migrate",
+   "label": "newly executed",
+   "command": "RUSTUP_TOOLCHAIN=1.95.0 CARGO_INCREMENTAL=0 HEAVY_WAIT_LOCK=14400 scripts/heavy.sh 5400 <scratchpad>/s11r1/regress.sh: M08_SANDBOX_ROOT=<repo>/.tools/m08/s11 node gateway/tests/m08-migrate.mjs 47839 <repo>/.tools/m08/s4/bin/herdr-rea-gateway-0.7.0 <repo>/gateway/target/debug/herdr-rea-gateway <dir> <out>",
+   "start": "2026-11-27T08:07:12+05:30",
+   "end": "2026-11-27T08:07:21+05:30",
+   "exit_code": 0,
+   "passed": 14,
+   "failed": 0
+  },
+  {
+   "name": "sandbox_core",
+   "label": "newly executed",
+   "command": "RUSTUP_TOOLCHAIN=1.95.0 CARGO_INCREMENTAL=0 HEAVY_WAIT_LOCK=14400 scripts/heavy.sh 5400 <scratchpad>/s11r1/regress.sh: M08_SANDBOX_ROOT=<repo>/.tools/m08/s11 scripts/m08-sandbox.sh exec s6 c1 cargo test --offline -j 2 --manifest-path connector/Cargo.toml --test sandbox_core -- --ignored --test-threads=1",
+   "start": "2026-11-27T08:07:21+05:30",
+   "end": "2026-11-27T08:07:22+05:30",
+   "exit_code": 0,
+   "passed": 1,
+   "failed": 0,
+   "ignored": 0,
+   "note": "counts from cargo's own 'test result' lines (the runner's rc line follows a command substitution)"
+  },
+  {
+   "name": "tls_hub",
+   "label": "newly executed",
+   "command": "RUSTUP_TOOLCHAIN=1.95.0 CARGO_INCREMENTAL=0 HEAVY_WAIT_LOCK=14400 scripts/heavy.sh 5400 <scratchpad>/s11r1/regress.sh: M08_SANDBOX_ROOT=<repo>/.tools/m08/s11 scripts/m08-sandbox.sh ca-init s6; M08_CA_JSON=<ca.json> cargo test --offline -j 2 --manifest-path connector/Cargo.toml --test tls_hub -- --ignored --nocapture",
+   "start": "2026-11-27T08:07:22+05:30",
+   "end": "2026-11-27T08:07:22+05:30",
+   "exit_code": 0,
+   "passed": 1,
+   "failed": 0,
+   "ignored": 0,
+   "note": "counts from cargo's own 'test result' lines (the runner's rc line follows a command substitution)"
+  },
+  {
+   "name": "keystore",
+   "label": "newly executed",
+   "command": "RUSTUP_TOOLCHAIN=1.95.0 CARGO_INCREMENTAL=0 HEAVY_WAIT_LOCK=14400 scripts/heavy.sh 5400 <scratchpad>/s11r1/regress.sh: M08_SANDBOX_ROOT=<repo>/.tools/m08/s11 scripts/m08-sandbox.sh keyring s6 k1 cargo test --offline -j 2 --manifest-path connector/Cargo.toml --test keystore -- --ignored --test-threads=1",
+   "start": "2026-11-27T08:07:22+05:30",
+   "end": "2026-11-27T08:07:25+05:30",
+   "exit_code": 0,
+   "passed": 2,
+   "failed": 0,
+   "ignored": 0,
+   "note": "counts from cargo's own 'test result' lines (the runner's rc line follows a command substitution)"
+  },
+  {
+   "name": "suites-host-snapshot",
+   "identical": true,
+   "fields_unchanged": {
+    "info": true,
+    "person_core_runtime": true,
+    "person_core_state": true,
+    "strict": true
+   }
+  },
+  {
+   "name": "windows-check-protocol",
+   "label": "newly executed",
+   "exit_code": 0,
+   "start": "2026-11-27T08:07:25+05:30",
+   "end": "2026-11-27T08:07:43+05:30",
+   "command": "RUSTUP_TOOLCHAIN=1.95.0 CARGO_INCREMENTAL=0 HEAVY_WAIT_LOCK=14400 scripts/heavy.sh 5400 <scratchpad>/s11r1/regress.sh: <scratchpad>/s11r1/xwin.sh (cargo check --locked --target x86_64-pc-windows-msvc -j 2 --all-targets, zig cc for ring's C, own target dir deleted afterwards)",
+   "warnings": 0,
+   "errors": 0,
+   "warning_files": []
+  },
+  {
+   "name": "windows-check-connector",
+   "label": "newly executed",
+   "exit_code": 0,
+   "start": "2026-11-27T08:07:43+05:30",
+   "end": "2026-11-27T08:08:11+05:30",
+   "command": "RUSTUP_TOOLCHAIN=1.95.0 CARGO_INCREMENTAL=0 HEAVY_WAIT_LOCK=14400 scripts/heavy.sh 5400 <scratchpad>/s11r1/regress.sh: <scratchpad>/s11r1/xwin.sh (cargo check --locked --target x86_64-pc-windows-msvc -j 2 --all-targets, zig cc for ring's C, own target dir deleted afterwards)",
+   "warnings": 6,
+   "errors": 0,
+   "warning_files": [
+    "src/autostart.rs"
+   ],
+   "note": "'warnings' counts lines starting with 'warning': 4 distinct warnings, all in src/autostart.rs (already at HEAD), plus cargo's two summary lines; no S11 file warns"
+  },
+  {
+   "name": "windows-check-connector-adapters",
+   "label": "newly executed",
+   "exit_code": 0,
+   "start": "2026-11-27T08:08:11+05:30",
+   "end": "2026-11-27T08:08:15+05:30",
+   "command": "RUSTUP_TOOLCHAIN=1.95.0 CARGO_INCREMENTAL=0 HEAVY_WAIT_LOCK=14400 scripts/heavy.sh 5400 <scratchpad>/s11r1/regress.sh: <scratchpad>/s11r1/xwin.sh (cargo check --locked --target x86_64-pc-windows-msvc -j 2 --all-targets, zig cc for ring's C, own target dir deleted afterwards)",
+   "warnings": 6,
+   "errors": 0,
+   "warning_files": [
+    "src/autostart.rs"
+   ],
+   "note": "'warnings' counts lines starting with 'warning': 4 distinct warnings, all in src/autostart.rs (already at HEAD), plus cargo's two summary lines; no S11 file warns"
+  },
+  {
+   "name": "s8-e2e",
+   "label": "newly executed",
+   "command": "RUSTUP_TOOLCHAIN=1.95.0 CARGO_INCREMENTAL=0 HEAVY_WAIT_LOCK=14400 scripts/heavy.sh 5400 <scratchpad>/s11r1/regress.sh: M08_SANDBOX_ROOT=<repo>/.tools/m08/s8 node scripts/m08/s8-workspace-e2e.mjs 47921 212 <out> <shot>",
+   "start": "2026-11-27T08:08:15+05:30",
+   "exit_code": 1,
+   "end": "2026-11-27T08:13:15+05:30",
+   "passed": 17,
+   "failed": 1,
+   "failed_checks": [
+    "4. desktop and web edit the same space 100 times concurrently: nothing lost silently, desktop and core agree after each round"
+   ],
+   "host_snapshot_identical": true,
+   "person_core_unchanged": true,
+   "leftover_processes": 0,
+   "concurrent_edits": {
+    "rounds": 100,
+    "toast_evidence": "count+log",
+    "other_layout_toasts_logged": 0,
+    "outcomes": {
+     "desktop_conflict_shown": 35,
+     "both_applied": 65
+    },
+    "conflict_rate": 0.35,
+    "web_conflicts": 0,
+    "desktop_conflicts_shown": 35,
+    "silent_losses": 0,
+    "desktop_core_mismatch_after_settle": 2,
+    "desktop_core_agree_ms_max": 3037
+   },
+   "inconsistent_rounds": [
+    {
+     "i": 0,
+     "outcome": "desktop_conflict_shown",
+     "agree_ms": 3037,
+     "core": {
+      "space": "w0 space",
+      "tab": ""
+     },
+     "desktop_shows": {
+      "space": "w0 space",
+      "tab": "1"
+     }
+    },
+    {
+     "i": 1,
+     "outcome": "desktop_conflict_shown",
+     "agree_ms": 3028,
+     "core": {
+      "space": "w1 space",
+      "tab": ""
+     },
+     "desktop_shows": {
+      "space": "w1 space",
+      "tab": "1"
+     }
+    }
+   ],
+   "note": "check 4 failed only on its own comparison: see s8-e2e-rerun 'why'; nothing lost (silent_losses 0)"
+  },
+  {
+   "name": "s10-e2e",
+   "label": "newly executed",
+   "command": "RUSTUP_TOOLCHAIN=1.95.0 CARGO_INCREMENTAL=0 HEAVY_WAIT_LOCK=14400 scripts/heavy.sh 5400 <scratchpad>/s11r1/regress.sh: M08_SANDBOX_ROOT=<repo>/.tools/m08/s10 node scripts/m08/s10-control-e2e.mjs 47931 213 <out>",
+   "start": "2026-11-27T08:13:15+05:30",
+   "exit_code": 0,
+   "end": "2026-11-27T08:15:20+05:30",
+   "passed": 20,
+   "failed": 0,
+   "failed_checks": [],
+   "host_snapshot_identical": true,
+   "person_core_unchanged": true,
+   "leftover_processes": 0
+  },
+  {
+   "name": "s8-e2e-rerun",
+   "label": "newly executed",
+   "command": "HEAVY_WAIT_LOCK=14400 scripts/heavy.sh 5400 <scratchpad>/s11r1/final2.sh -> s8again.sh: M08_SANDBOX_ROOT=<repo>/.tools/m08/s8 node scripts/m08/s8-workspace-e2e.mjs 47921 212 <out> <shot>",
+   "why": "the regression run's check 4 counted 2 rounds as desktop/core mismatches: the core's tab name was '' and the desktop lists an unnamed tab by its number ('1', src/model.rs tab_name); the script now compares that way (scripts/m08/s8-workspace-e2e.mjs names())",
+   "start": "2026-11-27T08:16:11+05:30",
+   "exit_code": 0,
+   "end": "2026-11-27T08:21:19+05:30",
+   "passed": 18,
+   "failed": 0,
+   "failed_checks": [],
+   "concurrent_edits": {
+    "rounds": 100,
+    "toast_evidence": "count+log",
+    "other_layout_toasts_logged": 0,
+    "outcomes": {
+     "desktop_conflict_shown": 37,
+     "both_applied": 63
+    },
+    "conflict_rate": 0.37,
+    "web_conflicts": 0,
+    "desktop_conflicts_shown": 37,
+    "silent_losses": 0,
+    "desktop_core_mismatch_after_settle": 0,
+    "desktop_core_agree_ms_max": 1
+   },
+   "host_snapshot_identical": true,
+   "person_core_unchanged": true,
+   "leftover_processes": 0
+  },
+  {
+   "name": "web",
+   "see": "web.json",
+   "unit_tests_passed": 92,
+   "unit_failed": 0,
+   "build": 0,
+   "playwright_passed": 15,
+   "playwright_failed": 0,
+   "playwright_skipped": 0
+  },
+  {
+   "name": "s11-e2e",
+   "see": "e2e-gui.json",
+   "run_id": "s11-20261127T025256",
+   "start": "2026-11-27T02:52:56.208Z",
+   "end": "2026-11-27T02:53:46.730Z",
+   "passed": 15,
+   "failed": 0,
+   "failed_checks": [],
+   "host_snapshot_identical": true,
+   "person_core_unchanged": true,
+   "leftover_processes": 0,
+   "status_propagation_ms": {
+    "n": 160,
+    "min": 2,
+    "p50": 23,
+    "p95": 48,
+    "p99": 82,
+    "max": 87,
+    "mean": 21.6,
+    "missing": 0
+   },
+   "tm25": {
+    "connector_route": {
+     "unknown": [
+      422,
+      "invalid"
+     ],
+     "not_installed": [
+      422,
+      "invalid"
+     ],
+     "task_flag": [
+      422,
+      "invalid"
+     ],
+     "one_word": [
+      422,
+      "invalid"
+     ]
+    },
+    "not_installed_agent": "amp",
+    "hub_core_route": {
+     "unknown": [
+      422,
+      "invalid"
+     ],
+     "task_flag": [
+      422,
+      "invalid"
+     ],
+     "one_word": [
+      422,
+      "invalid"
+     ]
+    },
+    "connector_audit": {
+     "unknown": true,
+     "not_installed": true,
+     "one_word": true
+    },
+    "hub_audit": {
+     "b_task_flag": true,
+     "unknown": true,
+     "task_flag": true,
+     "one_word": true
+    },
+    "start_allowed_on_b": [
+     0,
+     true
+    ],
+    "started_on_b": 0,
+    "started_on_hub": 0,
+    "task_text_in_audit": false,
+    "hub_core_not_installed": "not checked on a Hub-owned machine (the agent starts inside that machine's login shell; one that is not installed launches nothing): open-items row 23"
+   }
+  }
+ ],
+ "earlier_attempts_this_round": [
+  {
+   "name": "unit u1",
+   "label": "newly executed",
+   "start": "2026-11-27T07:53:42+05:30",
+   "end": "2026-11-27T07:56:22+05:30",
+   "command": "RUSTUP_TOOLCHAIN=1.95.0 CARGO_INCREMENTAL=0 HEAVY_WAIT_LOCK=14400 scripts/heavy.sh 3600 <scratchpad>/s11r1/unit.sh <out> (protocol, connector, connector + test-adapters, gateway: test and clippy)",
+   "result": "protocol test/clippy ok; connector lib tests 43 passed 2 failed in both feature sets (the new agents tests assumed no codex on a clean login shell's PATH, but this host's /etc/profile.d adds /snap/bin, which holds codex; cargo stopped before the integration tests); connector clippy (both) 0 warnings; gateway 137 passed 0 failed, clippy 0 warnings",
+   "fix": "the throwaway .bashrc of those tests now sets PATH to its bin/ alone (connector agents.rs throwaway_home, tests/workspace.rs)"
+  },
+  {
+   "name": "connector tests --no-fail-fast (both feature sets)",
+   "label": "newly executed",
+   "start": "2026-11-27T07:56:30+05:30",
+   "end": "2026-11-27T07:59:00+05:30",
+   "command": "RUSTUP_TOOLCHAIN=1.95.0 CARGO_INCREMENTAL=0 HEAVY_WAIT_LOCK=14400 scripts/heavy.sh 2400 bash -c 'cd connector && cargo test -j 2 --no-fail-fast; cargo test -j 2 --no-fail-fast --features test-adapters'",
+   "default": {
+    "passed": 99,
+    "failed": 1,
+    "ignored": 4
+   },
+   "test_adapters": {
+    "passed": 102,
+    "failed": 0,
+    "ignored": 4
+   },
+   "note": "default: malicious_hub the_kill_switch_works_while_the_hub_stops_reading took 3.69 s against its 3.0 s bound once (a timing test; it passed in the test-adapters run of the same job, 3 times in a row right after, and in the final regression); nothing in it touches S11 code"
+  },
+  {
+   "name": "malicious_hub x3",
+   "label": "newly executed",
+   "end": "2026-11-27T08:00:22+05:30",
+   "command": "RUSTUP_TOOLCHAIN=1.95.0 CARGO_INCREMENTAL=0 HEAVY_WAIT_LOCK=14400 scripts/heavy.sh 1200 bash -c 'cd connector && for i in 1 2 3; do cargo test -j 2 --test malicious_hub; done'",
+   "result": "17 passed 0 failed, three times (load average 3.6)"
+  },
+  {
+   "name": "web unit (early)",
+   "label": "newly executed",
+   "command": "HEAVY_WAIT_LOCK=14400 scripts/heavy.sh 900 npx ng test --watch=false (in web/)",
+   "result": "14 files, 92 tests passed"
+  }
+ ]
+}

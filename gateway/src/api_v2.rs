@@ -73,6 +73,13 @@ pub fn routes() -> Router<AppState> {
         .route("/terminals", get(list_terminals))
         .route("/terminals/{id}/{address}", get(get_terminal))
         .route("/terminals/{id}/{address}/lease", post(lease))
+        // S11: agents and Needs You.
+        .route("/terminals/{id}/{address}/seen", post(crate::agents::terminal_seen))
+        .route("/terminals/{id}/{address}/pin", post(crate::agents::terminal_pin))
+        .route("/agents", get(crate::agents::agents))
+        .route("/inbox", get(crate::agents::inbox))
+        .route("/inbox/{id}/seen", post(crate::agents::inbox_seen))
+        .route("/inbox/{id}/answer", post(crate::agents::inbox_answer))
         // Every other body here is 256 KiB or less (the global limit allows the 1.25 MiB route).
         .layer(DefaultBodyLimit::max(crate::api::MAX_BODY))
 }

@@ -1,13 +1,18 @@
-import { AfterViewInit, ChangeDetectionStrategy, Component, ElementRef, OnDestroy, effect, inject, input, output, signal, viewChild } from '@angular/core';
+import { AfterViewInit, ChangeDetectionStrategy, Component, ElementRef, OnDestroy, computed, effect, inject, input, output, signal, viewChild } from '@angular/core';
 import { Terminal } from '@xterm/xterm';
 import { FitAddon } from '@xterm/addon-fit';
 import { SearchAddon } from '@xterm/addon-search';
 import { Unicode11Addon } from '@xterm/addon-unicode11';
+import { isPhone } from '../core/api';
 import { DisplayTextPipe } from '../core/display';
+import { HubApi } from '../core/hub';
 import { clientId } from '../core/ids';
+import { LeaseService } from '../core/lease';
+import { errorText } from '../core/notices';
 import { SyncService } from '../core/sync';
+import { INBOX_KIND_TEXT, agentName, answerOutcomeText, answerPrompt } from '../core/terms';
 import { State, TerminalSocket } from '../core/terminal-socket';
-import { Fit, LeaseInfo, StreamMode } from '../core/wire';
+import { Fit, InboxItem, LeaseInfo, StreamMode } from '../core/wire';
 
 /** The desktop's graphite palette (src/settings.rs GRAPHITE). */
 const GRAPHITE = ['#45484f', '#dc8c95', '#a6bd91', '#d8be87', '#96b2d7', '#b5a2ce', '#8cbdc3', '#d2d4d9',
@@ -56,6 +61,8 @@ export class TerminalView implements AfterViewInit, OnDestroy {
   readonly focusRequest = output<void>();
 
   private sync = inject(SyncService);
+  private hub = inject(HubApi);
+  private leases = inject(LeaseService);
   private host = viewChild.required<ElementRef<HTMLDivElement>>('host');
   private box = viewChild.required<ElementRef<HTMLDivElement>>('box');
   readonly state = signal<State>('connecting');
@@ -71,6 +78,18 @@ export class TerminalView implements AfterViewInit, OnDestroy {
   protected readonly pendingLink = signal<string | null>(null);
   protected readonly scale = signal(1);
   protected readonly keys = Object.keys(KEYS);
+  /** An answer is on its way (one at a time; never queued). */
+  protected readonly answering = signal(false);
+  /**
+   * This terminal's Needs-you prompt that a verified adapter can answer (contract AGENTS, ADR-18):
+   * Approve/Deny go out from here only, because an answer is written on this tab's own control
+   * stream and bound to the prompt (turn, status_ms) and the lease epoch. Never an "Always".
+   */
+  protected readonly ask = computed<{ item: InboxItem; agent: string; kind: string; answers: ('approve' | 'deny')[] } | null>(() => {
+    const p = answerPrompt(this.sync.inbox(), `${this.coreId()}/${this.address()}`);
+    if (!p) return null;
+    return { ...p, agent: agentName(p.item.app) || 'The agent', kind: INBOX_KIND_TEXT[p.item.kind] ?? p.item.kind };
+  });
   protected readonly keyLabels = KEY_LABELS;
   private term?: Terminal;
   private fitter = new FitAddon();
@@ -118,7 +137,11 @@ export class TerminalView implements AfterViewInit, OnDestroy {
         heldEpoch: () => {
           const ref = `${this.coreId()}/${this.address()}`;
           const l = this.sync.leases()[ref] ?? this.sync.terminalByRef().get(ref)?.lease;
-          return l?.holder?.you && typeof l.epoch === 'number' ? l.epoch : null;
+          if (l?.holder?.you && typeof l.epoch === 'number') return l.epoch;
+          // A take this tab just made elsewhere (Agents: "Take control & answer"), before the
+          // sync state shows it: offered once, briefly, never over a newer lease (LeaseService).
+          // The arbiter decides: an epoch that is no longer current only observes.
+          return this.leases.claimTaken(ref);
         },
       },
       {
@@ -270,6 +293,30 @@ export class TerminalView implements AfterViewInit, OnDestroy {
       const u = new URL(uri);
       if (u.protocol === 'https:' || u.protocol === 'http:') window.open(u.href, '_blank', 'noopener,noreferrer');
     } catch {}
+  }
+
+  /**
+   * Sends one answer to the prompt this tab sees, from the stream that controls it. Phones ask
+   * first (it cannot be taken back). A refusal (the prompt changed, control moved, the machine is
+   * offline) is shown and nothing is kept to send later. "Sent" only for a delivered answer; an
+   * unknown outcome (202, or the request failed on the way) asks the person to look first.
+   */
+  protected async answer(item: InboxItem, action: 'approve' | 'deny') {
+    const epoch = this.socket?.epoch ?? null;
+    if (this.mode() !== 'control' || epoch === null) {
+      this.flash('Not sent: take control of this terminal first.');
+      return;
+    }
+    const label = action === 'approve' ? 'Approve' : 'Deny';
+    if (isPhone() && !confirm(`${label}: send this answer now? It cannot be taken back.`)) return;
+    this.answering.set(true);
+    try {
+      this.flash(answerOutcomeText(label, await this.hub.answer(item, action, epoch, item.since)));
+    } catch (e) {
+      this.flash(`Not sent: ${errorText(e)}`);
+    } finally {
+      this.answering.set(false);
+    }
   }
 
   /** Takes control in place over this stream (no reconnect). */

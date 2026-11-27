@@ -337,6 +337,10 @@ pub enum RelayEvent {
 
 struct Slot {
     tx: mpsc::UnboundedSender<RelayEvent>,
+    /// Who opened it: (client_id, Hub session tag, address). An `agent.answer` names the newest
+    /// stream of the asking client on that terminal (S11); the connector checks it is that
+    /// client's control stream holding the lease.
+    owner: Option<(String, String, String)>,
     /// Output bytes delivered to the relay and not yet accepted by its browser.
     outstanding: usize,
     /// Bytes the browser accepted that are not credited back to the connector yet (sent once
@@ -439,6 +443,8 @@ pub struct HelloFacts {
     pub app_version: String,
     pub core_version: String,
     pub hostname: String,
+    /// Verified answer adapters (S11; none from a release connector).
+    pub adapters: Vec<rea_protocol::wire_connector::Adapter>,
 }
 
 /// One authenticated connector link (the `ConnectorEndpoint`).
@@ -591,7 +597,7 @@ impl Link {
             while s.contains_key(&id) || id == 0 {
                 id = self.next_stream.fetch_add(1, Ordering::Relaxed);
             }
-            s.insert(id, Slot { tx, outstanding: 0, pending_credit: 0 });
+            s.insert(id, Slot { tx, owner: Some((client.client_id.clone(), client.session.clone(), p.address.clone())), outstanding: 0, pending_credit: 0 });
             id
         };
         p.stream_id = stream_id;
@@ -700,6 +706,16 @@ impl Link {
         }
     }
 
+    /// The newest stream this (client, Hub session) opened on `address` (S11: the stream an
+    /// answer is written on; the connector checks it controls and holds the lease).
+    pub fn client_stream(&self, client_id: &str, session: &str, address: &str) -> Option<u32> {
+        lock(&self.streams)
+            .iter()
+            .filter(|(_, s)| s.owner.as_ref().is_some_and(|(c, se, a)| c == client_id && se == session && a == address))
+            .map(|(id, _)| *id)
+            .max()
+    }
+
     pub fn streams_open(&self) -> usize {
         lock(&self.streams).len()
     }
@@ -786,6 +802,11 @@ pub fn owner_client(session_id: &str, label: &str) -> rea_protocol::wire_connect
     let mut r = [0u8; 16];
     r.copy_from_slice(&ids::sha256(format!("rea-owner-client\n{session_id}").as_bytes())[..16]);
     rea_protocol::wire_connector::ClientRef { client_id: ids::encode_id(ids::IdKind::Client, r), session: ids::session_tag(session_id), device_id: None, label: label.to_owned() }
+}
+
+/// The connector's policy allows Needs You answers (remote access, `agent_answer` and `control`).
+pub fn answers_allowed(p: &Policy) -> bool {
+    p.remote_access && p.capabilities.agent_answer && p.capabilities.control
 }
 
 /// A browser tab's client reference.
@@ -1162,7 +1183,7 @@ async fn run(st: AppState, ws: Ws, budget: Arc<AtomicUsize>, permit: OwnedSemaph
         held: Mutex::new(hold.clone()),
         policy: Mutex::new(hello.policy.clone()),
         enforced,
-        hello: HelloFacts { connector_version: hello.connector_version.clone(), app_version: hello.app_version.clone(), core_version: hello.core.version.clone(), hostname: hello.hostname.clone() },
+        hello: HelloFacts { connector_version: hello.connector_version.clone(), app_version: hello.app_version.clone(), core_version: hello.core.version.clone(), hostname: hello.hostname.clone(), adapters: hello.adapters.clone() },
         out: out_tx,
         cmd: cmd_tx,
         next_req: AtomicU64::new(1),
@@ -1357,9 +1378,16 @@ fn bind(st: &AppState, link: &Link) {
     }
     let p = link.policy();
     forget_hidden_cache(st, &link.machine_id, &p);
-    st.watch.set_connector_core(&link.core_id, &link.machine_id, link.enforced, p.remote_access && p.capabilities.layout_edit);
+    let answering = st.watch.set_connector_core(&link.core_id, &link.machine_id, link.enforced, p.remote_access && p.capabilities.layout_edit, &link.hello.adapters, answers_allowed(&p));
     st.watch.set_online(&link.core_id, true);
     publish_workspace(&st.bus, &st.watch, &link.core_id);
+    // Another connector build or policy than the last link's (S11): the items it already had
+    // offer other actions now.
+    if answering {
+        for (core, a) in st.watch.terminal_refs().into_iter().filter(|(c, _)| *c == link.core_id) {
+            publish_terminal(st, &core, &a);
+        }
+    }
 }
 
 fn on_disconnected(st: &AppState, link: &Link, actor: &mut Actor, end: &End) {
@@ -1400,6 +1428,8 @@ fn on_disconnected(st: &AppState, link: &Link, actor: &mut Actor, end: &End) {
 /// next snapshot).
 fn unbind(st: &AppState, core_id: &str) {
     let changed = st.watch.set_online(core_id, false);
+    // Answers to its items are `machine_offline` from now on, not `stale_prompt` (S11).
+    st.watch.inbox_offline(core_id);
     let (_, removed) = st.watch.replace_terminals(core_id, Vec::new());
     for a in removed {
         publish_removed(st, core_id, &a);
@@ -1636,6 +1666,12 @@ impl Actor {
                 // Layout edits on or off: the workspace is editable or read-only on the web.
                 if !self.held() && self.st.watch.set_layout_edit(&self.link.core_id, p.policy.remote_access && p.policy.capabilities.layout_edit) {
                     publish_workspace(&self.st.bus, &self.st.watch, &self.link.core_id);
+                }
+                // Answers on or off (S11): every inbox item of this core changes its actions.
+                if !self.held() && self.st.watch.set_answers(&self.link.core_id, answers_allowed(&p.policy)) {
+                    for (core, a) in self.st.watch.terminal_refs().into_iter().filter(|(c, _)| *c == self.link.core_id) {
+                        publish_terminal(&self.st, &core, &a);
+                    }
                 }
                 // View consent withdrawn: the Hub stops serving its copy of this layout.
                 forget_hidden_cache(&self.st, &self.link.machine_id, &p.policy);
@@ -2066,6 +2102,13 @@ pub(crate) mod tests {
             *lock(&self.policy) = p;
         }
 
+        /// A relayed stream of (client, session tag, address), as `open_stream` registers it.
+        pub(crate) fn add_stream_for_tests(&self, id: u32, client_id: &str, session: &str, address: &str) -> mpsc::UnboundedReceiver<RelayEvent> {
+            let (tx, rx) = mpsc::unbounded_channel();
+            lock(&self.streams).insert(id, Slot { tx, owner: Some((client_id.into(), session.into(), address.into())), outstanding: 0, pending_credit: 0 });
+            rx
+        }
+
         /// The connector's `res` for request `id`, as the reader delivers it.
         pub(crate) fn answer_for_tests(&self, res: OpResponse) {
             if let Some((_, tx)) = lock(&self.pending).remove(&res.id) {
@@ -2082,7 +2125,7 @@ pub(crate) mod tests {
 
     fn slot(link: &Link, id: u32, outstanding: usize) -> mpsc::UnboundedReceiver<RelayEvent> {
         let (tx, rx) = mpsc::unbounded_channel();
-        lock(&link.streams).insert(id, Slot { tx, outstanding, pending_credit: 0 });
+        lock(&link.streams).insert(id, Slot { tx, owner: None, outstanding, pending_credit: 0 });
         rx
     }
 

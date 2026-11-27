@@ -160,8 +160,7 @@
       "since": 1764000000400,
       "turn": 3,
       "actions": [
-        "open",
-        "mark_seen"
+        "open"
       ]
     }
   ],

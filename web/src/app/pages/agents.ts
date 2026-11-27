@@ -4,7 +4,7 @@ import { Router, RouterLink } from '@angular/router';
 import { ApiError, isPhone } from '../core/api';
 import { DisplayTextPipe, ago, basename, elapsed } from '../core/display';
 import { HubApi } from '../core/hub';
-import { LeaseService, leaseSide } from '../core/lease';
+import { LeaseService } from '../core/lease';
 import { Notices, errorText } from '../core/notices';
 import { SyncService } from '../core/sync';
 import { INBOX_KIND_TEXT, InboxButton, STATE_TEXT, agentName, agentState, inboxButtons, isAgent, terminalAgent } from '../core/terms';
@@ -17,7 +17,8 @@ interface Card {
   item: InboxItem;
   /** Derived from a terminal that reports "blocked" while the Hub has no inbox item for it. */
   derived: boolean;
-  /** This browser session holds the terminal's lease (answers go out only from the holder). */
+  /** Approve/Deny can go out from here: never on this page, which holds no terminal stream (an
+   *  answer is written on the asking tab's own control stream, so it is sent from the terminal). */
   you: boolean;
   agent: string;
   where: string;
@@ -158,7 +159,8 @@ export class AgentsPage implements OnDestroy {
     const byRef = this.sync.terminalByRef();
     const out: Card[] = this.sync.inbox().map((item) => {
       const term = byRef.get(item.ref) ?? null;
-      const you = leaseSide(term ? (this.sync.leases()[term.ref] ?? term.lease) : null) === 'you';
+      // "Take control & answer" opens the terminal in control; Approve/Deny are there (S11).
+      const you = false;
       return { item, derived: false, you, agent: agentName(item.app) || (term ? terminalAgent(term) : '') || 'An agent', where: this.where(item.machine_id, item.space_id, term), kind: INBOX_KIND_TEXT[item.kind] ?? item.kind, buttons: inboxButtons(item, you, phone), term };
     });
     const listed = new Set(out.map((c) => c.item.ref));
@@ -246,23 +248,20 @@ export class AgentsPage implements OnDestroy {
       this.router.navigate(['/t', core, address]);
       return;
     }
-    if (b.confirm && !confirm(b.action === 'take' ? `Take control of ${c.agent} on ${c.where}? Then answer it in its terminal.` : `${b.label}: send this answer to ${c.agent} now? It cannot be taken back.`)) return;
+    if (b.confirm && !confirm(`Take control of ${c.agent} on ${c.where}? Then answer it in its terminal.`)) return;
     this.busy.set(c.item.id);
     try {
       if (b.action === 'mark_seen') {
         await this.hub.markSeen(c.item.id);
       } else if (b.action === 'take') {
+        // The lease names this tab; the terminal then opens in control and offers Approve/Deny
+        // for this prompt. Nothing is sent from here.
         await this.leases.take(core, address);
-        this.notices.show('You are in control. Answer it in its terminal or here.', 'ok');
+        this.notices.show('You are in control: answer it in its terminal.', 'ok');
         this.router.navigate(['/t', core, address]);
-      } else {
-        const epoch = c.term ? (this.sync.leases()[c.term.ref]?.epoch ?? c.term.lease?.epoch) : null;
-        if (epoch === null || epoch === undefined) throw new Error('Take control first.');
-        await this.hub.answer(c.item, b.action, epoch, c.item.since);
-        this.notices.show(`Sent: ${b.label}.`, 'ok');
       }
     } catch (e) {
-      this.notices.show(`Not sent: ${errorText(e)}`, 'error', 9000);
+      this.notices.show(`Not done: ${errorText(e)}`, 'error', 9000);
     } finally {
       this.busy.set(null);
     }

@@ -3,7 +3,7 @@ import snapshotFx from '../../../../protocol/rea-protocol/fixtures/sync/h2c-snap
 import { ApiError } from './api';
 import { ago, basename, displayText, elapsed, mmss } from './display';
 import { errorText } from './notices';
-import { agentState, inboxButtons, roleLabel, routeText, worstState } from './terms';
+import { agentState, answerOutcomeText, answerPrompt, inboxButtons, roleLabel, routeText, seenTurn, worstState } from './terms';
 import { CHIP } from '../ui/status-chip';
 import { leaseLook } from '../ui/lease-banner';
 import { codeText, fprCells } from '../pages/pair';
@@ -37,11 +37,41 @@ describe('Inbox buttons (TM-24)', () => {
   });
 });
 
+describe('Answers in the terminal (S11, ADR-18)', () => {
+  it('only listed approve/deny of that terminal, never anything else', () => {
+    const it1 = item(['open', 'approve', 'deny', 'always', 'approve_always']);
+    const p = answerPrompt([it1], it1.ref);
+    expect(p?.answers).toEqual(['approve', 'deny']);
+    expect(answerPrompt([it1], it1.ref + 'x')).toBeNull();
+    expect(answerPrompt([item(['open', 'mark_seen'])], it1.ref)).toBeNull();
+    expect(answerPrompt([item(['open', 'deny'])], it1.ref)?.answers).toEqual(['deny']);
+    expect(answerPrompt([], it1.ref)).toBeNull();
+  });
+
+  it('"Sent" only for a delivered answer; an unknown outcome says to look first (review S11)', () => {
+    expect(answerOutcomeText('Approve', 'sent')).toBe('Sent: Approve.');
+    const unknown = answerOutcomeText('Deny', 'unknown');
+    expect(unknown).toBe('Outcome unknown: look at the terminal before answering again.');
+    expect(unknown).not.toMatch(/^Sent|^Not sent/);
+  });
+});
+
 describe('Agent state from OSC 7501 reports (never from the screen)', () => {
   it('blocked needs you; done until seen; unreported for a known agent that never reported', () => {
     expect(agentState(term())).toBe('needs');
     expect(agentState(term({ status: { state: 'done' }, turn: 3, labels: { 'herdr.seen': '2' } }))).toBe('done');
     expect(agentState(term({ status: { state: 'done' }, turn: 3, labels: { 'herdr.seen': '3' } }))).toBe('idle');
+    // As the Hub reads herdr.seen (review S11): missing or not a number counts as 0, so a done
+    // turn 0 is not unseen, and a later turn with a garbage label is.
+    expect(agentState(term({ status: { state: 'done' }, turn: 0, labels: {} }))).toBe('idle');
+    expect(agentState(term({ status: { state: 'done' }, turn: 0, labels: { 'herdr.seen': 'garbage' } }))).toBe('idle');
+    expect(agentState(term({ status: { state: 'done' }, turn: 2, labels: { 'herdr.seen': 'garbage' } }))).toBe('done');
+    expect(agentState(term({ status: { state: 'done' }, turn: 2, labels: { 'herdr.seen': '' } }))).toBe('done');
+    expect(agentState(term({ status: { state: 'done' }, turn: 1, labels: { 'herdr.seen': '0x10' } }))).toBe('done');
+    for (const [raw, n] of [['7', 7], ['+7', 7], [' 7', 0], ['7.5', 0], ['-1', 0], ['1e3', 0], ['', 0]] as const) {
+      expect(seenTurn({ labels: { 'herdr.seen': raw } })).toBe(n);
+    }
+    expect(seenTurn({ labels: {} })).toBe(0);
     expect(agentState(term({ status: null, argv0: '/usr/bin/codex', foreground: null }))).toBe('unreported');
     expect(agentState(term({ status: null, argv0: '/bin/bash', foreground: { pid: 1, name: 'bash' } }))).toBeNull();
     expect(worstState(['idle', 'working', 'needs', null])).toBe('needs');

@@ -313,8 +313,12 @@ pub fn inbox_id(core_id: &str, address: &str, status_ms: u64) -> String {
 }
 
 /// What, if anything, a terminal needs from the person: blocked (with its kind), error, or done
-/// with an unseen turn (`herdr.seen` < turn).
+/// with an unseen turn (`herdr.seen` < turn; no label counts as 0). Only a live terminal needs
+/// anything: a finished or lost one keeps its last report, but there is nothing left to answer.
 pub fn inbox_kind(f: &TerminalFacts) -> Option<InboxKind> {
+    if f.state != "live" {
+        return None;
+    }
     let s = f.status.as_ref()?;
     match s.state.as_str() {
         "blocked" => Some(match s.kind.as_deref() {
@@ -323,18 +327,24 @@ pub fn inbox_kind(f: &TerminalFacts) -> Option<InboxKind> {
             _ => InboxKind::Question,
         }),
         "error" => Some(InboxKind::Error),
-        "done" if labels::seen(&f.labels).is_none_or(|seen| seen < f.turn) => Some(InboxKind::Done),
+        "done" if labels::seen(&f.labels).unwrap_or(0) < f.turn => Some(InboxKind::Done),
         _ => None,
     }
 }
 
-/// The inbox item for a terminal (actions: open and mark_seen; approve/deny only with a
-/// verified adapter).
+/// The inbox item for a terminal. Actions (M08 slice S11): `open` always; `mark_seen` where it
+/// clears the item, a `done` turn not seen yet (a blocked prompt or an error stays until the
+/// agent's own report changes, on the desktop as here, so a Mark seen there would change
+/// nothing); `approve` and `deny` only for a blocked prompt a verified adapter answers. Never an
+/// "Always" action.
 pub fn inbox_item(f: &TerminalFacts, machine_id: &str, core_id: &str, space_id: Option<&str>, verified_adapter: bool) -> Option<InboxItem> {
     let kind = inbox_kind(f)?;
     let s = f.status.as_ref()?;
     let since = f.status_ms.unwrap_or(0);
-    let mut actions = vec!["open".to_owned(), "mark_seen".to_owned()];
+    let mut actions = vec!["open".to_owned()];
+    if kind == InboxKind::Done {
+        actions.push("mark_seen".to_owned());
+    }
     // Every blocked kind (permission, question, auth) when a verified adapter matched it; the
     // adapter match (app, version range, 7501 kind) is the caller's `verified_adapter` (PR-13).
     if verified_adapter && matches!(kind, InboxKind::Permission | InboxKind::Question | InboxKind::Auth) {
@@ -751,7 +761,22 @@ mod tests {
         assert_eq!(inbox_kind(&facts("working", None, 3, None)), None);
         let core = "0123456789abcdef0123456789abcdef";
         let item = inbox_item(&facts("blocked", Some("permission"), 1, None), "mc_x", core, Some("sp1"), false).unwrap();
-        assert_eq!(item.actions, vec!["open", "mark_seen"], "no approve without a verified adapter");
+        assert_eq!(item.actions, vec!["open"], "no approve without a verified adapter; Mark seen would not clear a prompt");
+        assert_eq!(inbox_item(&facts("done", None, 3, Some("2")), "mc_x", core, None, true).unwrap().actions, vec!["open", "mark_seen"], "done: Mark seen clears it, never an answer");
+        assert_eq!(inbox_item(&facts("error", None, 3, None), "mc_x", core, None, false).unwrap().actions, vec!["open"]);
+        // S11: no label is turn 0 seen; a turn-0 done (never worked) is nothing new.
+        assert_eq!(inbox_kind(&facts("done", None, 1, None)), Some(InboxKind::Done));
+        assert_eq!(inbox_kind(&facts("done", None, 0, None)), None);
+        // Only live terminals: a finished one keeps its last report, with nothing to answer.
+        for state in ["finished", "lost"] {
+            let mut f = facts("blocked", Some("permission"), 1, None);
+            f.state = state.into();
+            assert_eq!(inbox_kind(&f), None, "{state}");
+        }
+        // No action of any item is ever an "Always".
+        for k in ["blocked", "error", "done"] {
+            assert!(inbox_item(&facts(k, Some("permission"), 3, None), "mc_x", core, None, true).unwrap().actions.iter().all(|a| ["open", "mark_seen", "approve", "deny"].contains(&a.as_str())));
+        }
         assert_eq!(item.id, inbox_id(core, "t4", 77));
         assert_eq!(item.id.len(), 34);
         assert!(inbox_item(&facts("blocked", Some("permission"), 1, None), "mc_x", core, None, true).unwrap().actions.contains(&"approve".to_owned()));

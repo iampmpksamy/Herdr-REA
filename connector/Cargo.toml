@@ -20,6 +20,9 @@ path = "src/main.rs"
 
 [features]
 default = []
+# M08 S11 (decision 18): the deterministic fake agent's answer adapter (scripts/m08/fake-agent.mjs).
+# Test builds only: release builds ship the adapter registry empty.
+test-adapters = []
 
 [dependencies]
 rea-protocol = { path = "../protocol/rea-protocol", features = ["hc", "crypto"] }

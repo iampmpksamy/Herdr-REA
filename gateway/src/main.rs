@@ -6,6 +6,7 @@
 //! Browser → (HTTPS proxy) → this gateway → `hc connect` (private pipe) → herdr-core.
 //! The core's socket is never exposed; every operation is an explicit, validated API call.
 
+mod agents;
 mod api;
 mod api_v2;
 mod attach_v2;

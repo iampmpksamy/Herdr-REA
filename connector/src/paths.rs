@@ -70,6 +70,10 @@ impl Home {
     pub fn registry_json(&self) -> PathBuf {
         self.dir.join("registry.json")
     }
+    /// The prompts this connector answered (S11: one answer per prompt, across restarts).
+    pub fn answered_json(&self) -> PathBuf {
+        self.dir.join("answered.json")
+    }
     pub fn audit(&self) -> PathBuf {
         self.dir.join("audit.jsonl")
     }

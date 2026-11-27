@@ -15,13 +15,15 @@
 //! - [`core_link`]: the local core and the gate on every core call;
 //! - [`pairing`], [`http`], [`tls`]: the REST calls over verified TLS;
 //! - [`keystore`], [`state`], [`policy`], [`status`], [`audit`], [`log`], [`paths`],
-//!   [`autostart`], [`agents`]: local state.
+//!   [`autostart`], [`agents`]: local state;
+//! - [`answers`]: Needs You answers through verified adapters only (none in release builds).
 
 #![deny(unsafe_code)]
 
 pub mod log;
 
 pub mod agents;
+pub mod answers;
 pub mod audit;
 pub mod autostart;
 pub mod cli;

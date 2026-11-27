@@ -3,9 +3,10 @@
 //! - `workspace.get`: doc.get `herdr-app`;
 //! - `workspace.edit`: `rea_protocol::edits::edit_with_retries` on the local core: up to 3 CAS
 //!   attempts, labels-first removal (Park), keep=false and kill only after a successful write;
-//! - `terminal.start`: terminal.run (keep:true, `rea.*` labels, never `on`, `line`, `env`,
-//!   `parent`, `caller`, `wait` or `display`), then the CAS placement, then the placement labels.
-//!   Never retried;
+//! - `terminal.start`: an agent is checked first ([`start_argv`]: registry, task, installed in the
+//!   user's login shell, which then runs it); terminal.run (keep:true, `rea.*` labels, never `on`,
+//!   `line`, `env`, `parent`, `caller`, `wait` or `display`), then the CAS placement, then the
+//!   placement labels. Never retried;
 //! - `terminal.find`: the terminal a start's op_id made (label `rea.op`).
 //!
 //! Every `herdr-app` write of this connector goes through one lock, so edits and placements never
@@ -56,24 +57,32 @@ pub async fn edit<C: CoreApi>(core: &LocalCore<C>, layout: &tokio::sync::Mutex<(
     }
 }
 
-/// terminal.start, after the gate (capability `start`, op_id, freshness, start roots). `cwd` is
-/// the canonical folder the gate checked, if any.
-pub async fn start<C: CoreApi>(core: &LocalCore<C>, layout: &tokio::sync::Mutex<()>, p: &TerminalStartParams, cwd: Option<PathBuf>, op_id: &str, client_id: &str) -> Result<TerminalStarted, ErrorBody> {
-    let argv: Vec<String> = match p.kind {
-        StartKind::Shell => Vec::new(),
+/// The argv of a start (TM-25), before anything reaches the core: none for a shell (the core's
+/// own shell); for an agent, a registry agent, with a task that cannot name one of its own
+/// commands, installed by the check `agents.detect` answers with, whose registry argv (and task)
+/// runs inside the same login shell that check asked ([`agents::launch`]). A refusal is
+/// `invalid`, with a short reason for the audit (never the task text).
+pub async fn start_argv(p: &TerminalStartParams) -> Result<Vec<String>, (ErrorBody, &'static str)> {
+    match p.kind {
+        StartKind::Shell => Ok(Vec::new()),
         StartKind::Agent => {
             let id = p.agent_id.as_deref().unwrap_or("");
             let reg = agents::registry();
-            let agent = reg.get(id).ok_or_else(|| err(ErrorCode::Invalid, "the agent is not in this machine's registry"))?;
+            let agent = reg.get(id).ok_or_else(|| (err(ErrorCode::Invalid, "the agent is not in this machine's registry"), "unknown agent"))?;
             if let Some(t) = p.task.as_deref() {
-                agents::check_task(agent, t).map_err(|m| err(ErrorCode::Invalid, m))?;
+                agents::check_task(agent, t).map_err(|m| (err(ErrorCode::Invalid, m), "one-word task"))?;
             }
-            if agents::detect().get(id).copied().flatten() != Some(true) {
-                return Err(err(ErrorCode::Invalid, "the agent is not installed on this machine"));
+            if !agents::installed(id).await {
+                return Err((err(ErrorCode::Invalid, "the agent is not installed on this machine"), "not installed"));
             }
-            agents::argv(agent, p.task.as_deref())
+            Ok(agents::launch(agents::argv(agent, p.task.as_deref())))
         }
-    };
+    }
+}
+
+/// terminal.start, after the gate (capability `start`, op_id, freshness, start roots) and
+/// [`start_argv`]. `cwd` is the canonical folder the gate checked, if any.
+pub async fn start<C: CoreApi>(core: &LocalCore<C>, layout: &tokio::sync::Mutex<()>, p: &TerminalStartParams, argv: Vec<String>, cwd: Option<PathBuf>, op_id: &str, client_id: &str) -> Result<TerminalStarted, ErrorBody> {
     let cwd = match cwd {
         Some(c) => c,
         None => std::env::home_dir().ok_or_else(|| err(ErrorCode::Internal, "no home folder"))?,

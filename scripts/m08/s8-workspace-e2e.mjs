@@ -197,6 +197,14 @@ function syncSocket(c) {
   return s;
 }
 
+// Which connector build ran (review S11 round 3: target/debug held the test-adapters build after a
+// `cargo test --features test-adapters`): its hash and the fake agent's adapter strings (0: default).
+function connectorBuild(p) {
+  const bin = readFileSync(p), needle = Buffer.from("rea-fake-agentpermission");
+  let n = 0;
+  for (let i = bin.indexOf(needle); i !== -1; i = bin.indexOf(needle, i + 1)) n++;
+  return { sha256: createHash("sha256").update(bin).digest("hex"), test_adapter_strings: n, feature_set: n ? "test-adapters" : "default" };
+}
 // ---- the run ------------------------------------------------------------------------------------
 let core = null, sync = null, guiStarted = false, connectorPaired = false;
 const started = stamp();
@@ -215,6 +223,7 @@ try {
   copyFileSync(process.env.GUI_CONNECTOR ?? `${ROOT}/connector/target/debug/herdr-rea-connector`, CONN);
   copyFileSync(process.env.GUI_GATEWAY ?? `${ROOT}/gateway/target/debug/herdr-rea-gateway`, GW);
   for (const p of [APP, CONN, GW]) chmodSync(p, 0o755);
+  host.connector_build = connectorBuild(CONN);
 
   // ===== the Hub, the desktop's core, pairing =====
   sandbox(["core-start", RUN, DEV]);
@@ -438,7 +447,17 @@ try {
       (async () => { if (jitter < 0) await sleep(-jitter); return app.do("tab.rename", { id: T1, name: deskName }); })(),
     ]);
     // Settled: both names in the core's document, or the desktop showed its conflict; then quiet.
-    const names = async () => { const v = (await core.call("doc.get", { name: "herdr-app" })).value; const sp = (v?.spaces ?? []).find((s) => s.id === S.id); return { space: sp?.name, tab: (sp?.tabs ?? []).find((t) => t.id === T1)?.name }; };
+    // The desktop lists a tab without a name by its place in its space (src/model.rs tab_name:
+    // "1", "2", ...), so an empty name in the core is compared as that number (review S11: a
+    // desktop rename that lost in the first rounds, before any had landed, left the tab unnamed
+    // and was counted as a desktop/core mismatch).
+    const names = async () => {
+      const v = (await core.call("doc.get", { name: "herdr-app" })).value;
+      const sp = (v?.spaces ?? []).find((s) => s.id === S.id);
+      const at = (sp?.tabs ?? []).findIndex((t) => t.id === T1);
+      const tab = at < 0 ? undefined : sp.tabs[at].name || String(at + 1);
+      return { space: sp?.name, tab };
+    };
     await until(async () => { const n = await names(); return (n.tab === deskName || toastSeen) && (w.status !== 200 || n.space === webName); }, 4000, 100);
     await sleep(900);
     stop = true; await watcher;
@@ -532,7 +551,7 @@ try {
   const doc = {
     slice: "S8", suite: "scripts/m08/s8-workspace-e2e.mjs", label: "newly executed", started, finished: stamp(),
     command: `M08_SANDBOX_ROOT=<repo>/.tools/m08/s8 node scripts/m08/s8-workspace-e2e.mjs ${port} ${display} <out>`,
-    desktop: "<repo>/target/linux/x86_64-unknown-linux-gnu/release/herdr-app (copied into the sandbox)", connector: "<repo>/connector/target/debug/herdr-rea-connector", gateway: "<repo>/gateway/target/debug/herdr-rea-gateway",
+    desktop: "<repo>/target/linux/x86_64-unknown-linux-gnu/release/herdr-app (copied into the sandbox)", connector: process.env.GUI_CONNECTOR ? "<GUI_CONNECTOR> (copied into the sandbox)" : "<repo>/connector/target/debug/herdr-rea-connector (copied into the sandbox; it holds whichever feature set cargo built last)", connector_build: host.connector_build ?? null, gateway: "<repo>/gateway/target/debug/herdr-rea-gateway",
     passed, failed, results, metrics, teardown, host_snapshot_identical: host.identical, person_core_sockets_and_state_unchanged: host.strict_identical, host_snapshot_diff: host.identical ? null : redact(JSON.stringify({ before: host.before, after: host.after })).slice(0, 2000), leftover_processes: host.leftover_processes,
   };
   writeFileSync(out, JSON.stringify(doc, null, 1));

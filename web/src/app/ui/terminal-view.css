@@ -20,3 +20,7 @@
 .keybar .grow { flex: 1 1 0; }
 .link { padding: 10px; border-radius: 8px; background: var(--app); border: 1px solid var(--line-card); overflow-wrap: anywhere; font-size: 12.5px; }
 @media (max-width: 760px) { .keybar button { min-width: 48px; } }
+.ask { display: flex; align-items: center; flex-wrap: wrap; gap: 8px; padding: 6px 10px; font-size: 12.5px; background: var(--attn-bg); color: var(--attn-text); border-bottom: 1px solid var(--attn-line); }
+.ask .what { flex: 1 1 200px; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.ask .msg { color: var(--attn-soft); }
+@media (max-width: 760px), (pointer: coarse) { .ask .btn { min-height: 44px; } }

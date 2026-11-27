@@ -59,6 +59,20 @@ pub struct FakeCore {
     pub inputs: Mutex<Vec<(u32, Vec<u8>)>>,
     /// RESIZE frames the connector sent.
     pub resizes: Mutex<Vec<(u32, u16, u16)>>,
+    /// terminal.get calls to hold until the test releases them ([`FakeCore::pause_get`]; one per
+    /// address at a time).
+    pub pause_get: Mutex<Vec<PauseGet>>,
+    /// The time limit each terminal.get was called with, in order (the fake answers regardless).
+    pub get_timeouts: Mutex<Vec<Duration>>,
+}
+
+/// The terminal.get of `address` after `skip` more of them waits: `reached` is notified when it
+/// arrives, and it goes on (reading the state as it is then) once `release` is notified.
+pub struct PauseGet {
+    pub address: String,
+    pub skip: usize,
+    pub reached: Arc<tokio::sync::Notify>,
+    pub release: Arc<tokio::sync::Notify>,
 }
 
 fn core_error(kind: &str, msg: &str) -> anyhow::Error {
@@ -82,7 +96,19 @@ impl FakeCore {
             detached: Mutex::new(Vec::new()),
             inputs: Mutex::new(Vec::new()),
             resizes: Mutex::new(Vec::new()),
+            pause_get: Mutex::new(Vec::new()),
+            get_timeouts: Mutex::new(Vec::new()),
         })
+    }
+
+    /// Holds the terminal.get of `address` after `skip` more (a way to land a change between an
+    /// op's checks); returns (reached, release). Another address can be held at the same time.
+    pub fn pause_get(&self, address: &str, skip: usize) -> (Arc<tokio::sync::Notify>, Arc<tokio::sync::Notify>) {
+        let (reached, release) = (Arc::new(tokio::sync::Notify::new()), Arc::new(tokio::sync::Notify::new()));
+        let mut held = self.pause_get.lock().unwrap();
+        held.retain(|p| p.address != address);
+        held.push(PauseGet { address: address.into(), skip, reached: reached.clone(), release: release.clone() });
+        (reached, release)
     }
 
     pub fn add_terminal(&self, address: &str, labels: Value) {
@@ -215,7 +241,28 @@ impl CoreApi for FakeCore {
         self.alive.load(Ordering::SeqCst)
     }
 
-    async fn call_raw(&self, method: CoreMethod, params: Value, _timeout: Duration) -> anyhow::Result<Value> {
+    async fn call_raw(&self, method: CoreMethod, params: Value, timeout: Duration) -> anyhow::Result<Value> {
+        let hold = if method == CoreMethod::TerminalGet {
+            self.get_timeouts.lock().unwrap().push(timeout);
+            let mut held = self.pause_get.lock().unwrap();
+            match held.iter().position(|pg| params["terminal"] == pg.address.as_str()) {
+                Some(i) if held[i].skip > 0 => {
+                    held[i].skip -= 1;
+                    None
+                }
+                Some(i) => {
+                    let pg = held.remove(i);
+                    Some((pg.reached, pg.release))
+                }
+                None => None,
+            }
+        } else {
+            None
+        };
+        if let Some((reached, release)) = hold {
+            reached.notify_one();
+            release.notified().await;
+        }
         let slow = self.slow_set_ms.load(Ordering::SeqCst);
         if method == CoreMethod::DocSet && slow > 0 {
             tokio::time::sleep(Duration::from_millis(slow)).await;
@@ -559,6 +606,24 @@ impl Env {
         };
         let _ = std::fs::remove_dir_all(&self.home.app_home);
         code
+    }
+
+    /// Stops the daemon (graceful) and starts it again on the same home and core, as an update,
+    /// a crash recovery or `stop` then `ensure-running` would; accept it again with [`Env::online`].
+    pub async fn restart(&mut self) {
+        let _ = self.ctl.send(Control::Shutdown("restart")).await;
+        if let Some(d) = self.daemon.take() {
+            let _ = tokio::time::timeout(Duration::from_secs(5), d).await;
+        }
+        let (ctl, mut rx) = mpsc::channel(64);
+        tokio::spawn(herdr_rea_connector::daemon::watch_files(self.home.clone(), ctl.clone()));
+        let (h, c) = (self.home.clone(), self.core.clone());
+        self.daemon = Some(tokio::spawn(async move {
+            let audit = Arc::new(Audit::new(&h));
+            let mut status = StatusWriter::new(&h, Status::new(State::Local));
+            herdr_rea_connector::daemon::paired(Arc::new(FakeConnector(c)), "rea-m08-test-x", &h, &audit, &mut status, &mut rx).await
+        }));
+        self.ctl = ctl;
     }
 
     /// Waits for the daemon task to end on its own.

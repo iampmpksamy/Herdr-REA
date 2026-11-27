@@ -168,3 +168,76 @@ async fn a_removal_that_keeps_conflicting_restores_labels_and_ends_nothing() {
     assert_eq!(rea_protocol::herdr_app::spaces(&d).len(), 2, "nothing written");
     env.stop().await;
 }
+
+/// TM-25 (review S11): the `terminal.start` gate and the launch use the same login shell, as
+/// `agents.detect` does. An agent found only through the shell's rc files passes the gate, and the
+/// core gets the desktop's launch wrapper (the agent and its task as arguments of
+/// `sh -c <script> sh`, never the bare argv); an agent that shell does not find is refused
+/// `invalid`, audited, and never reaches the core; an unknown agent and a one-word task likewise.
+/// The answers are the same before and after an `agents.detect` (the Agents page's check).
+#[cfg(unix)]
+#[tokio::test(flavor = "multi_thread", worker_threads = 2)]
+async fn an_agent_start_is_gated_and_launched_by_the_same_login_shell() {
+    // A throwaway HOME (never the person's) whose .bashrc sets PATH to bin/ (with a `claude`)
+    // alone: the host's /etc/profile.d may add folders that hold real agents (/snap/bin).
+    let home = std::env::temp_dir().join(format!("rea-conn-tm25-{}", std::process::id()));
+    let _ = std::fs::remove_dir_all(&home);
+    std::fs::create_dir_all(home.join("bin")).unwrap();
+    std::fs::write(home.join(".bashrc"), format!("export PATH=\"{}\"\n", home.join("bin").display())).unwrap();
+    std::fs::write(home.join(".profile"), ". \"$HOME/.bashrc\"\n").unwrap();
+    std::fs::write(home.join("bin/claude"), "#!/bin/sh\nexit 0\n").unwrap();
+    use std::os::unix::fs::PermissionsExt;
+    std::fs::set_permissions(home.join("bin/claude"), std::fs::Permissions::from_mode(0o755)).unwrap();
+    herdr_rea_connector::agents::set_test_env(vec![
+        ("HOME".into(), home.clone().into_os_string()),
+        ("SHELL".into(), "/bin/bash".into()),
+        ("PATH".into(), "/usr/bin:/bin".into()),
+        ("ENV".into(), std::ffi::OsString::new()),
+    ]);
+    let mut env = start(policy(true, false), "s11tm25").await;
+    let (mut conn, _, _) = env.online().await;
+    let body = |agent: &str, task: Option<&str>| {
+        let mut p = json!({"kind": "agent", "agent_id": agent, "cols": 80, "rows": 24, "place": {"none": {}}});
+        if let Some(t) = task {
+            p["task"] = json!(t);
+        }
+        p
+    };
+    let mut id = 0;
+    for round in ["before agents.detect", "after agents.detect"] {
+        // Found through .bashrc only: started inside the login shell.
+        id += 1;
+        let oid = op_id();
+        conn.request(id, "terminal.start", body("claude", Some("fix the failing test")), Some(&oid), now()).await;
+        let r = conn.res(id).await;
+        assert!(r.ok, "{round}: {r:?}");
+        let calls = env.core.calls();
+        let run = calls.iter().rfind(|(m, p)| m == "terminal.run" && p["labels"]["rea.op"] == oid.as_str()).expect("terminal.run");
+        let argv: Vec<String> = serde_json::from_value(run.1["argv"].clone()).unwrap();
+        assert_eq!((&argv[..2], &argv[3..]), (&["sh".to_owned(), "-c".to_owned()][..], &["sh".to_owned(), "claude".to_owned(), "fix the failing test".to_owned()][..]), "{round}: {argv:?}");
+        assert!(argv[2].contains("-lic") && !argv[2].contains("claude"), "{round}: the script names no agent");
+        // Not found by that shell; an unknown agent; a one-word task: refused, nothing run.
+        for (agent, task, why) in [("codex", None, "not installed"), ("no-such-agent", None, "unknown agent"), ("claude", Some("update"), "one-word task")] {
+            id += 1;
+            let n = env.core.call_count();
+            conn.request(id, "terminal.start", body(agent, task), Some(&op_id()), now()).await;
+            let r = conn.res(id).await;
+            assert_eq!(code(&r), "invalid", "{round} {agent}: {r:?}");
+            assert!(env.core.methods_since(n).iter().all(|m| m != "terminal.run"), "{round} {agent}: nothing ran");
+            let detail = format!("terminal.start agent: {why}");
+            assert!(env.audit().iter().any(|l| l["kind"] == "op_refused" && l["result"] == "invalid" && l["detail"] == detail.as_str()), "{round}: {detail} audited");
+        }
+        if round == "before agents.detect" {
+            id += 1;
+            conn.request(id, "agents.detect", json!({}), None, now()).await;
+            let r = conn.res(id).await;
+            assert!(r.ok, "{r:?}");
+            let installed = &r.result.unwrap()["installed"];
+            assert_eq!((installed["claude"].as_bool(), installed["codex"].as_bool()), (Some(true), Some(false)), "{installed}");
+        }
+    }
+    // The task never reaches the audit.
+    assert!(env.audit().iter().all(|l| !l.to_string().contains("fix the failing test")));
+    env.stop().await;
+    let _ = std::fs::remove_dir_all(home);
+}

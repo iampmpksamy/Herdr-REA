@@ -425,17 +425,18 @@ pub async fn start_terminal(State(st): State<AppState>, ConnectInfo(peer): Conne
     if !ids::is_id(ids::IdKind::Client, &req.client_id) {
         return bad("client_id is cl_ + 26");
     }
+    let ip = proxy::of(&st.cfg, peer, &headers).to_string();
     // The same checks the connector path makes (TM-25): size, placement, kind/agent/task (no
-    // control characters but newline and tab), cwd (absolute, no ':' or controls), name (a
-    // terminal name, never address-shaped).
+    // control characters but newline and tab, never a leading '-'), cwd (absolute, no ':' or
+    // controls), name (a terminal name, never address-shaped). A refused agent start is audited.
     if let Err(m) = req.params().check() {
+        audit_refused_start(&st, &ip, &req, if req.task.as_deref().is_some_and(|t| t.trim_start().starts_with('-')) { "task flag" } else { "invalid request" });
         return bad(&m);
     }
     // The route is resolved once: a desktop's terminal goes through its connector (which checks
     // the agent against its own registry and detection, the folder against its start roots,
-    // capability `start`); a machine with no usable route answers why (pending_review,
-    // identity_conflict, machine_offline), stored for the op_id like any answer.
-    let ip = proxy::of(&st.cfg, peer, &headers).to_string();
+    // capability `start`, and audits its refusals); a machine with no usable route answers why
+    // (pending_review, identity_conflict, machine_offline), stored for the op_id like any answer.
     let ep = match endpoint::resolve_route(&st, &id).await {
         Ok(Route::Connector(link)) => {
             match op_begin(&st, &req.op_id, "owner", &id, "terminal.start", &body, req.issued_at) {
@@ -457,13 +458,12 @@ pub async fn start_terminal(State(st): State<AppState>, ConnectInfo(peer): Conne
         }
     };
     // A Hub-owned machine: the agent comes from the Hub's own registry.
-    let argv = match (req.kind, req.agent_id.as_deref()) {
-        (rea_protocol::wire_connector::StartKind::Shell, None) => None,
-        (rea_protocol::wire_connector::StartKind::Agent, Some(a)) => match registry::agent(a) {
-            Some(agent) => Some(registry::launch(registry::argv(agent, req.task.as_deref()))),
-            None => return bad("Unknown agent"),
-        },
-        _ => return bad("kind shell takes no agent_id; kind agent needs one"),
+    let argv = match hub_core_argv(&req) {
+        Ok(a) => a,
+        Err((m, why)) => {
+            audit_refused_start(&st, &ip, &req, why);
+            return bad(m);
+        }
     };
     match op_begin(&st, &req.op_id, "owner", &id, "terminal.start", &body, req.issued_at) {
         Ok(OpState::Run) => {}
@@ -551,6 +551,38 @@ pub async fn start_terminal(State(st): State<AppState>, ConnectInfo(peer): Conne
     finish(&st, &req.op_id, StatusCode::OK, body)
 }
 
+/// The argv of a start on a Hub-owned machine (TM-25): none for a shell; for an agent of the
+/// Hub's registry its argv inside that machine's login shell ([`registry::launch`]). Refused
+/// (message, audit reason): an unknown agent, and a one-word task for an agent that takes its task
+/// as a bare argument (it could name one of the CLI's own commands, as the connector refuses too;
+/// review S11).
+fn hub_core_argv(req: &TerminalStartRequest) -> Result<Option<Vec<String>>, (&'static str, &'static str)> {
+    use rea_protocol::wire_connector::{StartKind, task_is_one_word};
+    match (req.kind, req.agent_id.as_deref()) {
+        (StartKind::Shell, None) => Ok(None),
+        (StartKind::Agent, Some(a)) => {
+            let agent = registry::agent(a).ok_or(("Unknown agent", "unknown agent"))?;
+            if agent.task_flag.is_empty() && req.task.as_deref().is_some_and(task_is_one_word) {
+                return Err(("A one-word task could run one of the agent's own commands; describe the task in a few words", "one-word task"));
+            }
+            Ok(Some(registry::launch(registry::argv(agent, req.task.as_deref()))))
+        }
+        _ => Err(("kind shell takes no agent_id; kind agent needs one", "invalid request")),
+    }
+}
+
+/// TM-25: an agent start the Hub refuses is audited (`terminal_start_refused`: the op_id and the
+/// agent id when well-formed, and why; never the task text). A desktop's own refusals are in its
+/// connector's audit.
+fn audit_refused_start(st: &AppState, ip: &str, req: &TerminalStartRequest, why: &str) {
+    if !matches!(req.kind, rea_protocol::wire_connector::StartKind::Agent) {
+        return;
+    }
+    let op = if ids::is_op_id(&req.op_id) { req.op_id.as_str() } else { "-" };
+    let agent = req.agent_id.as_deref().filter(|a| rea_protocol::wire_connector::is_agent_id(a)).unwrap_or("-");
+    let _ = db::audit(&st.db.lock(), &Audit { event: "terminal_start_refused", detail: &format!("{op} {agent} {why}"), actor: "owner", machine_id: None, ip });
+}
+
 /// Where a just-started terminal is placed, for its `herdr.space`/`herdr.tab` labels and the
 /// answer: only after a successful placement write, and only where the fresh document holds it
 /// in a pane (never the requested place read from the request).
@@ -617,7 +649,7 @@ async fn connector_start(st: &AppState, link: &Link, client: &rea_protocol::wire
 }
 
 #[cfg(test)]
-mod tests {
+pub(crate) mod tests {
     use super::*;
 
     #[test]
@@ -820,7 +852,38 @@ mod tests {
         }
         let logged: i64 = st.db.lock().query_row("SELECT COUNT(*) FROM op_log", [], |r| r.get(0)).unwrap();
         assert_eq!(logged, 0);
+        // TM-25 (review S11): the task flag is refused and audited, without the task.
+        let (status, v) = post(&st, path, &ok, start(json!({"kind": "agent", "agent_id": "claude", "task": "--dangerously-skip-permissions"}))).await;
+        assert_eq!((status, v["error"]["code"].as_str()), (StatusCode::UNPROCESSABLE_ENTITY, Some("invalid")), "{v}");
+        let rows: Vec<String> = st.db.lock().prepare("SELECT detail FROM audit WHERE event = 'terminal_start_refused'").unwrap().query_map([], |r| r.get(0)).unwrap().map(Result::unwrap).collect();
+        assert!(rows.iter().any(|d| d.ends_with(" claude task flag")), "{rows:?}");
+        assert!(rows.iter().all(|d| !d.contains("dangerously") && !d.contains('\u{1b}')), "{rows:?}");
         let _ = std::fs::remove_dir_all(dir);
+    }
+
+    /// TM-25 on a Hub-owned machine (review S11): only the Hub's registry agents start, inside the
+    /// login shell, and a one-word task for an agent without a task flag is refused (it could be
+    /// one of the CLI's own commands), as on the connector path; behind a flag it is a prompt.
+    #[test]
+    fn hub_core_agent_starts_follow_the_connector_rules() {
+        let req = |agent: Option<&str>, task: Option<&str>| -> TerminalStartRequest {
+            let mut b = json!({"op_id": ids::new_id(ids::IdKind::Op), "issued_at": 1, "client_id": ids::new_id(ids::IdKind::Client), "kind": if agent.is_some() { "agent" } else { "shell" }, "cols": 80, "rows": 24, "place": {"none": {}}});
+            if let Some(a) = agent {
+                b["agent_id"] = json!(a);
+            }
+            if let Some(t) = task {
+                b["task"] = json!(t);
+            }
+            serde_json::from_value(b).unwrap()
+        };
+        assert_eq!(hub_core_argv(&req(None, None)), Ok(None));
+        assert_eq!(hub_core_argv(&req(Some("no-such-agent"), None)).unwrap_err().1, "unknown agent");
+        for word in ["update", "mcp", " doctor\n", "install@latest"] {
+            assert_eq!(hub_core_argv(&req(Some("claude"), Some(word))).unwrap_err().1, "one-word task", "{word:?}");
+        }
+        let argv = hub_core_argv(&req(Some("claude"), Some("update the README"))).unwrap().unwrap();
+        assert_eq!((&argv[..2], &argv[3..]), (&["sh".to_owned(), "-c".to_owned()][..], &["sh".to_owned(), "claude".to_owned(), "update the README".to_owned()][..]));
+        assert!(hub_core_argv(&req(Some("opencode"), Some("update"))).unwrap().is_some(), "behind --prompt a word is a prompt");
     }
 
     /// Review S8: a placement that fails (its space removed meanwhile) labels nothing; a
@@ -844,21 +907,23 @@ mod tests {
 
     /// A reviewed connector machine with a registered test link (no socket): the owner's
     /// headers, the machine id, the link and what it sends to the connector.
-    struct Desk {
-        st: AppState,
-        dir: std::path::PathBuf,
-        h: Vec<(&'static str, String)>,
-        mid: String,
-        core: String,
-        link: std::sync::Arc<Link>,
-        out: tokio::sync::mpsc::Receiver<crate::link::Out>,
-        _cmd: tokio::sync::mpsc::UnboundedReceiver<crate::link::Cmd>,
+    pub(crate) struct Desk {
+        pub(crate) st: AppState,
+        pub(crate) dir: std::path::PathBuf,
+        pub(crate) h: Vec<(&'static str, String)>,
+        /// The owner's Hub session id.
+        pub(crate) sid: String,
+        pub(crate) mid: String,
+        pub(crate) core: String,
+        pub(crate) link: std::sync::Arc<Link>,
+        pub(crate) out: tokio::sync::mpsc::Receiver<crate::link::Out>,
+        pub(crate) _cmd: tokio::sync::mpsc::UnboundedReceiver<crate::link::Cmd>,
     }
 
-    fn desk(name: &str) -> Desk {
+    pub(crate) fn desk(name: &str) -> Desk {
         let dir = crate::db::tests::temp(name);
         let st = crate::State::for_tests(&dir, true);
-        let (cookie, csrf, _) = owner(&st);
+        let (cookie, csrf, sid) = owner(&st);
         let (key, _) = rea_protocol::auth::KeyPair::generate();
         let dev = ids::encode_id(ids::IdKind::Device, [1; 16]);
         crate::devices::tests::insert_device(&st.db.lock(), &dev, &key, db::now_ms());
@@ -868,12 +933,12 @@ mod tests {
         let (link, out, cmd) = crate::link::tests::test_link(&dev, &mid, &core, 64, None);
         st.links.register_for_tests(link.clone());
         let h = vec![("origin", "http://127.0.0.1:8787".to_owned()), ("cookie", cookie), ("x-csrf-token", csrf), ("content-type", "application/json".to_owned())];
-        Desk { st, dir, h, mid, core, link, out, _cmd: cmd }
+        Desk { st, dir, h, sid, mid, core, link, out, _cmd: cmd }
     }
 
     impl Desk {
         /// The next request the Hub sent to the connector.
-        async fn next(&mut self) -> rea_protocol::wire_connector::Request {
+        pub(crate) async fn next(&mut self) -> rea_protocol::wire_connector::Request {
             loop {
                 let o = tokio::time::timeout(Duration::from_secs(5), self.out.recv()).await.expect("a request went out").expect("open");
                 if let crate::link::Out::Text(t) = o
@@ -884,12 +949,12 @@ mod tests {
             }
         }
 
-        fn nothing_sent(&mut self) -> bool {
+        pub(crate) fn nothing_sent(&mut self) -> bool {
             self.out.try_recv().is_err()
         }
 
         /// Sends a request through the router in its own task: (status, ETag, body).
-        fn send(&self, method: &'static str, path: String, extra: Vec<(&'static str, String)>, body: Option<Value>) -> tokio::task::JoinHandle<(StatusCode, Option<String>, Value)> {
+        pub(crate) fn send(&self, method: &'static str, path: String, extra: Vec<(&'static str, String)>, body: Option<Value>) -> tokio::task::JoinHandle<(StatusCode, Option<String>, Value)> {
             let st = self.st.clone();
             let mut h = self.h.clone();
             h.extend(extra);

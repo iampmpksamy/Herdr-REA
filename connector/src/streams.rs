@@ -287,6 +287,17 @@ impl Streams {
         Self::holds(h, view.as_deref()).then_some(h.channel).flatten()
     }
 
+    /// The core channel an `agent.answer` may write to (M08 slice S11): `stream_id` is the
+    /// control stream of exactly this (client, Hub session) on `address`, opened at `epoch`, and
+    /// it holds the lease now ([`View::current`], not switching). None: `not_holder`.
+    pub fn answer_channel(&self, stream_id: u32, client: &str, session: &str, address: &str, epoch: u64) -> Option<u32> {
+        let view = self.view();
+        let g = self.lock();
+        let h = g.get(&stream_id)?;
+        let own = h.client.0 == client && h.session == session && h.address == address && h.epoch == Some(epoch);
+        (own && Self::holds(h, view.as_deref())).then_some(h.channel).flatten()
+    }
+
     /// Whether DATA from the Hub for `stream_id` may reach the core now.
     pub fn accepts_input(&self, stream_id: u32) -> bool {
         self.input_channel(stream_id).is_some()
@@ -1161,6 +1172,32 @@ mod tests {
         assert_eq!(s.modes(), (1, 1));
         let Ok(Out::Text(t)) = rx.try_recv() else { panic!("stream.mode expected") };
         assert_eq!(serde_json::from_str::<Value>(&t).unwrap()["stream_id"], 1);
+    }
+
+    /// S11: an answer goes only to the asking client's own control stream on that terminal,
+    /// opened at the epoch it names, while that epoch is the current entry.
+    #[test]
+    fn an_answer_channel_is_the_holders_own_control_stream() {
+        let cl = "cl_00000000000000000000000001";
+        let gate = Arc::new(FixedGate(Mutex::new(Arc::new(held_by(cl, 7)))));
+        let s = Streams { gate: Some(gate.clone() as Arc<dyn Gate>), ..Streams::default() };
+        let mut h = handle(Arc::new(Semaphore::new(1)), None);
+        h.mode = StreamMode::Control;
+        h.epoch = Some(7);
+        s.lock().insert(1, h);
+        assert_eq!(s.answer_channel(1, cl, "0011aabb", "t1", 7), Some(100));
+        assert_eq!(s.answer_channel(2, cl, "0011aabb", "t1", 7), None, "no such stream");
+        assert_eq!(s.answer_channel(1, "cl_00000000000000000000000002", "0011aabb", "t1", 7), None, "another client");
+        assert_eq!(s.answer_channel(1, cl, "ffffffff", "t1", 7), None, "another Hub session");
+        assert_eq!(s.answer_channel(1, cl, "0011aabb", "t2", 7), None, "another terminal");
+        assert_eq!(s.answer_channel(1, cl, "0011aabb", "t1", 6), None, "a stale epoch");
+        // The lease moved on (a take by someone else): not the holder any more.
+        *gate.0.lock().unwrap() = Arc::new(held_by("cl_00000000000000000000000002", 8));
+        assert_eq!(s.answer_channel(1, cl, "0011aabb", "t1", 7), None);
+        // Back to this client's epoch, but the stream only observes.
+        *gate.0.lock().unwrap() = Arc::new(held_by(cl, 7));
+        s.lock().get_mut(&1).unwrap().mode = StreamMode::Observe;
+        assert_eq!(s.answer_channel(1, cl, "0011aabb", "t1", 7), None, "an observer never answers");
     }
 
     /// DATA leaves only within credit, one acknowledged write at a time.

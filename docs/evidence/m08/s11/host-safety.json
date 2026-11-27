@@ -1,0 +1,49 @@
+{
+ "slice": "S11",
+ "label": "newly executed",
+ "sandbox_roots": {
+  "<repo>/.tools/m08/s11": "S11's own: the agents e2e (run ag: devices d = desktop A with the release window on Xvfb :211 and its own connector, e = desktop B core + connector without a window, hub = the sandbox Hub and its core), the S7/M07/migration/connector-sandbox suites (runs s7, s6, sy, e7, migrate), the web Playwright Hub (run w1: hub, dv, da), a probe of OSC 7501 on the vendored core (run pr, destroyed)",
+  "<repo>/.tools/m08/s8 and <repo>/.tools/m08/s10": "only for the S8 and S10 GUI e2e reruns, which refuse any other root; each destroyed its run and folder; the binary copies they leave in app/ and bin/ were deleted afterwards"
+ },
+ "core": "only <repo>/.tools/vendor-core-linux/0.1.22/herdr-core; every HC_SESSION rea-m08-<run>-<dev>",
+ "connectors": "file key store only; HOME for the S11 connectors and desktop A was a throwaway folder inside the sandbox, so their login-shell agent check (agents.detect) never read the person's shell files; DBUS_SESSION_BUS_ADDRESS removed by the sandbox",
+ "listeners": "127.0.0.1 only (Hub ports 47833-47839, 47921, 47931, 47941, 18931); Xvfb :211, :212, :213 with -nolisten tcp",
+ "snapshots": {
+  "s11_e2e_runs": "host_snapshot_identical true and person's core unchanged in runs e3 and f1 (e2e-runs.json); e1 too",
+  "s8_s10_reruns": "both report host snapshot identical true, person's core unchanged, 0 leftover processes (gui-suites.json)",
+  "suites": "strict paths and the person's core sockets/state unchanged; only the 'info' entry ~/.local/share/keyrings/login.keyring mtime moved 05:55:11 -> 06:50:11 IST (at :11 s, the periodic session rewrite S15/S16 recorded; no S11 process had the session bus)",
+  "web_runs": "SNAPSHOT_SAME before/after the Playwright Hub (web.json)"
+ },
+ "teardown": "every connector stopped, every core stopped, every run destroyed, GUI folders removed; no rea-m08-* or Xvfb process left (pgrep after the runs)",
+ "never_touched": [
+  "the production container herdr-rea-gateway",
+  "/DATA/AppData/herdr-rea",
+  "/var/lib/6dainas-os",
+  "CasaOS",
+  "cloudflared",
+  "~/.ssh",
+  "the default core session, herdr-rea, herdr-rea-web",
+  "~/.local/bin/herdr-core",
+  "/run/user/1000/herdr-core",
+  "~/.config/herdr-rea",
+  "the login keyring"
+ ],
+ "heavy_jobs": "every build, test, Playwright and GUI run went through scripts/heavy.sh with HEAVY_WAIT_LOCK=14400 (cargo -j 2); the Windows cross-check used its own target dir, deleted afterwards",
+ "network": "no new crates or npm packages: no dependency was added and no npm install ran; the runs used only loopback",
+ "correction_review_1": "The S11 agents e2e runs e1, e3 and f1 started the sandbox Hub with the person's environment: the Hub and its core inherited the person's HOME and SHELL, so A10's GET /api/v2/agents for the Hub machine ran the Hub core's login-shell check (registry::check: $SHELL -lic) and with it the person's ~/.profile and ~/.bashrc. 'connectors' above held for the connectors and desktop A only. Since review round 1 the e2e starts the Hub with SHELL=<repo>/scripts/m08/neutral-shell.sh (bash --norc --noprofile; the check then takes its plain `sh -c` branch), as the web runs already did.",
+ "review_1": {
+  "label": "newly executed",
+  "runs": "review-1-runs.json (unit, clippy, builds, S7/M07/migrate/connector-sandbox suites, Windows cross-check, S8 and S10 GUI suites, S8 again, web unit/build/Playwright, S11 e2e)",
+  "shells": "connectors and desktop A: throwaway HOME and SHELL=/bin/bash; the e2e and Playwright Hubs and their cores: SHELL=<repo>/scripts/m08/neutral-shell.sh; the committed web helpers (scripts/m08/pair-cmd.sh, answer-cmd.sh) give their connectors a throwaway HOME and SHELL=/bin/bash; the connector unit and integration tests that ask a login shell use a throwaway HOME whose .bashrc sets PATH to its own bin/ (agents::set_test_env), never the person's",
+  "snapshots": {
+   "suites": "identical before/after (SNAPSHOT_SAME)",
+   "web": "SNAPSHOT_SAME",
+   "s11_e2e": "host_snapshot_identical true, person's core unchanged, 0 leftover processes",
+   "s8_s10": "host snapshot identical true, person's core unchanged, 0 leftover processes (all three GUI runs)"
+  },
+  "teardown": "every run destroyed by its script; no rea-m08-* or Xvfb :211-213 process afterwards (pgrep); the binary copies the S8/S10 scripts leave in <repo>/.tools/m08/s8 and s10 (app/, bin/) and the web run's copies in <repo>/.tools/m08/s11/webbin were deleted",
+  "listeners": "127.0.0.1 only (47833-47839, 47921, 47931, 47941, 18931); Xvfb :211, :212, :213",
+  "heavy_jobs": "every build, test, Playwright and GUI run through scripts/heavy.sh (HEAVY_WAIT_LOCK=14400, RUSTUP_TOOLCHAIN=1.95.0, CARGO_INCREMENTAL=0, -j 2); free space on / stayed above 41 GB",
+  "network": "none beyond loopback: no dependency added, no npm install"
+ }
+}

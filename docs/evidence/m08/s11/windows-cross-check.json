@@ -1,0 +1,41 @@
+{
+ "slice": "S11",
+ "what": "cargo check for x86_64-pc-windows-msvc on the Linux host, as S17 did (nothing linked or run; ring's C compiled by zig 0.16.0 cc for windows-gnu headers through <repo>/.tools/m08/s11/xbin/zcc, copied from S17); own target dir, deleted afterwards",
+ "command": "HEAVY_WAIT_LOCK=14400 scripts/heavy.sh 3600 <scratchpad>/s11/final.sh (first step: <scratchpad>/s11/xwin.sh), RUSTUP_TOOLCHAIN=1.95.0 CARGO_INCREMENTAL=0",
+ "runs": [
+  {
+   "name": "protocol",
+   "label": "newly executed",
+   "exit_code": 0,
+   "start": "2026-11-27T07:01:50+05:30",
+   "end": "2026-11-27T07:02:07+05:30",
+   "command": "cd protocol/rea-protocol && cargo check --locked --target x86_64-pc-windows-msvc -j 2 --all-features --all-targets",
+   "warning_locations": []
+  },
+  {
+   "name": "connector",
+   "label": "newly executed",
+   "exit_code": 0,
+   "start": "2026-11-27T07:02:07+05:30",
+   "end": "2026-11-27T07:02:35+05:30",
+   "command": "cd connector && cargo check --locked --target x86_64-pc-windows-msvc -j 2 --all-targets",
+   "warning_locations": [
+    "src/autostart.rs"
+   ]
+  },
+  {
+   "name": "connector-adapters",
+   "label": "newly executed",
+   "exit_code": 0,
+   "start": "2026-11-27T07:02:35+05:30",
+   "end": "2026-11-27T07:02:39+05:30",
+   "command": "cd connector && cargo check --locked --target x86_64-pc-windows-msvc -j 2 --all-targets --features test-adapters",
+   "warning_locations": [
+    "src/autostart.rs"
+   ]
+  }
+ ],
+ "note": "the only warnings are the 4 in src/autostart.rs that S17 recorded at HEAD (unix-only helpers unused on Windows); none in the S11 files (agents.rs, answers.rs, ops.rs, streams.rs, link.rs). An earlier attempt inside the regression job, without a C compiler for the MSVC target, failed in ring's build script (suites.json windows-check: NOT VALID).",
+ "limits": "a compile check only; the Windows legs run in ci-connector on the GitHub-hosted runner",
+ "note_review_1": "The pre-review S11 runs. Every suite here was run again on the tree after the review round-1 fixes: review-1-runs.json."
+}

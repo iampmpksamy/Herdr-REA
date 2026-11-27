@@ -418,6 +418,7 @@ pub async fn paired<K: CoreConnector>(connector: Arc<K>, session: &str, home: &H
     let dedupe = Arc::new(Mutex::new(OpDedupe::default()));
     let inflight = Arc::new(AtomicU32::new(0));
     let layout = Arc::new(tokio::sync::Mutex::new(()));
+    let answered = Arc::new(crate::answers::Answered::open(home));
     let mut backoff = Backoff::default();
     let mut auth_failures = 0u32;
     // The Hub refused 'next' on the last try: use 'current' (which offers 'next' again).
@@ -492,6 +493,7 @@ pub async fn paired<K: CoreConnector>(connector: Arc<K>, session: &str, home: &H
                 inflight: inflight.clone(),
                 layout: layout.clone(),
                 leases: leases.clone(),
+                answered: answered.clone(),
                 online_since: None,
             };
             let ended = link::run(&mut ctx).await;
