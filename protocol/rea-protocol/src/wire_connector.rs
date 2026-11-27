@@ -1162,6 +1162,25 @@ pub struct PrefsLocal {
     pub changes: Vec<PrefChange>,
 }
 
+/// `prefs.offer` (S13): this computer's values of the settings keys it shares (`null`: not set
+/// here), normalized (`prefs::normalize`), sent once per session after the hello snapshot. The Hub
+/// keeps the latest offer of a machine it has not reviewed for the migration review's
+/// `prefs_differences` and nothing else: it is never applied, stored as a preference or fanned
+/// out (a reviewed machine's offer is dropped). At most [`limits::PREFS_CHANGES_MAX`] keys; the
+/// Hub drops a key outside the settings allow-list or a value the desktop would refuse.
+#[derive(Clone, Debug, PartialEq, Serialize, Deserialize)]
+#[serde(deny_unknown_fields)]
+pub struct PrefsOffer {
+    pub values: Map<String, Value>,
+}
+
+impl PrefsOffer {
+    /// Keeps only settings keys whose value the desktop accepts (`null` included).
+    pub fn retain_valid(&mut self) {
+        self.values.retain(|k, v| crate::prefs::is_settings_key(k) && crate::prefs::check_value(k, v).is_ok());
+    }
+}
+
 #[derive(Clone, Debug, PartialEq, Eq, Serialize, Deserialize)]
 #[serde(deny_unknown_fields)]
 pub struct ErrorBody {
@@ -1489,6 +1508,8 @@ pub enum ConnectorMsg {
     RotateDone(Empty),
     #[serde(rename = "prefs.local")]
     PrefsLocal(PrefsLocal),
+    #[serde(rename = "prefs.offer")]
+    PrefsOffer(PrefsOffer),
     #[serde(rename = "ping")]
     Ping(Ts),
     #[serde(rename = "pong")]
@@ -1524,7 +1545,17 @@ impl ConnectorMsg {
                 }
             }
             ConnectorMsg::Ev(e) => *e = e.sanitized()?,
+            // S13: the Hub stores sightings (bounded like the registry push).
+            ConnectorMsg::Sightings(s) if s.machines.len() > limits::REGISTRY_MAX_ENTRIES => {
+                return Err(bad(format!("sightings: at most {} machines", limits::REGISTRY_MAX_ENTRIES)));
+            }
             ConnectorMsg::Sightings(s) => s.machines.iter_mut().for_each(Sighting::sanitize),
+            // S13: an offer names at most the settings keys; what the desktop would refuse is
+            // dropped (it is informational: never applied or stored as a preference).
+            ConnectorMsg::PrefsOffer(p) if p.values.len() > limits::PREFS_CHANGES_MAX => {
+                return Err(bad(format!("prefs.offer: at most {} keys", limits::PREFS_CHANGES_MAX)));
+            }
+            ConnectorMsg::PrefsOffer(p) => p.retain_valid(),
             ConnectorMsg::Doc(d) if !is_forwarded_doc(&d.name) => return Err(bad(format!("doc {:?} is not forwarded", d.name))),
             ConnectorMsg::DocPart(d) if !is_forwarded_doc(&d.name) => return Err(bad(format!("doc {:?} is not forwarded", d.name))),
             ConnectorMsg::StreamMode(m) => {

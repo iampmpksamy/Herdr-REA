@@ -326,6 +326,28 @@ impl Prefs {
         }
     }
 
+    /// S13: this computer's values of the keys it shares (`sync.prefs` and the key's topic),
+    /// normalized, for the Hub's migration review (`prefs.offer`, sent once a session): `null` for
+    /// a shared key not set here; a value the Hub would refuse is left out. None when nothing is
+    /// shared or settings.json cannot be read (missing or not one JSON object). The Hub keeps it
+    /// only while the owner has not reviewed this machine and never applies it.
+    pub fn offer(&self, policy: &LocalPolicy) -> Option<Map<String, Value>> {
+        let keys: Vec<&str> = rp::PREFS_FROM_SETTINGS.iter().copied().filter(|k| shared(policy, k)).collect();
+        if keys.is_empty() {
+            return None;
+        }
+        let target = resolve_target(&self.path).ok()?;
+        let (_, m) = read_settings(&target).ok()?;
+        Some(
+            keys.into_iter()
+                .filter_map(|k| {
+                    let v = local_value(&m, k);
+                    acceptable(k, &v).then(|| (k.to_owned(), v))
+                })
+                .collect(),
+        )
+    }
+
     /// The key's value in settings.json now, normalized (None: the file cannot be read).
     fn file_value(&self, key: &str) -> Option<Value> {
         let target = resolve_target(&self.path).ok()?;
@@ -1494,6 +1516,22 @@ mod tests {
     /// writing) is not "every shared key reset": nothing is recorded or published, status says
     /// why, and the file coming back with its values changes nothing. With nothing shared the
     /// file is not looked at.
+    /// S13: the offer names the shared keys only (`null` where not set here), normalized, and
+    /// leaves out a value the Hub would refuse; nothing when nothing is shared or the file is
+    /// missing.
+    #[test]
+    fn the_offer_names_only_shared_keys_with_values_the_hub_takes() {
+        let h = home("offer");
+        let p = Prefs::open(&h);
+        assert_eq!(p.offer(&policy(true, true, false, false)), None, "no settings.json: no offer");
+        std::fs::write(settings_path(&h), r#"{"theme":"bad/name","appearance":"dark","font":"Mono","terminal_line_height":1.0,"zoom":2}"#).unwrap();
+        let theme = p.offer(&policy(true, true, false, false)).unwrap();
+        assert_eq!(Value::Object(theme), json!({"appearance": "dark", "colors": null}), "theme refused (a path), fonts not shared, zoom never");
+        let all = p.offer(&policy(true, true, true, true)).unwrap();
+        assert_eq!((all.get("font"), all.get("terminal_line_height"), all.len()), (Some(&json!("Mono")), Some(&Value::Null), 12), "the default is not set");
+        assert_eq!(p.offer(&policy(false, true, true, true)), None, "sync.prefs off: nothing is offered");
+    }
+
     #[test]
     fn a_missing_settings_json_publishes_nothing() {
         let h = home("r3missing");

@@ -673,6 +673,281 @@ pub struct PrefsPatch {
     pub changes: Vec<PrefChange>,
 }
 
+// ---- machine import, duplicates, merge, forget, migration review (S13) ----------------------
+
+/// How a sighting relates to the registry: `certain` (its `core_id` is a registry machine's),
+/// `possible` (only its host name matches one: a hint, never linked or merged automatically) or
+/// `new`.
+#[derive(Clone, Copy, Debug, PartialEq, Eq, Serialize, Deserialize)]
+#[serde(rename_all = "lowercase")]
+pub enum Classification {
+    Certain,
+    Possible,
+    New,
+}
+
+/// Why two machines may be the same one.
+#[derive(Clone, Copy, Debug, PartialEq, Eq, Serialize, Deserialize)]
+#[serde(rename_all = "snake_case")]
+pub enum DuplicateReason {
+    SameCoreId,
+    SameHostname,
+}
+
+/// One machine another machine's core lists (`machine.list` metadata), as the import preview
+/// shows it.
+#[derive(Clone, Debug, PartialEq, Eq, Serialize, Deserialize)]
+pub struct ImportCandidate {
+    pub sighting_id: String,
+    pub alias: String,
+    pub core_id: Option<String>,
+    pub host: String,
+    pub target: String,
+    /// The machine whose core lists it.
+    pub seen_by: String,
+    pub classification: Classification,
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub match_machine_id: Option<String>,
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub reason: Option<DuplicateReason>,
+    /// The line's state on the core that lists it (connected, unreachable, ...).
+    pub state: String,
+    pub last_seen: u64,
+    /// `target` is an ssh target the Hub could dial itself (`add_to_hub`).
+    pub addable: bool,
+}
+
+/// `GET /api/v2/machines/import/preview`: the candidates, after asking every online, reviewed
+/// desktop for its machine list (`asked`, of which `answered` did in time).
+#[derive(Clone, Debug, PartialEq, Eq, Serialize, Deserialize)]
+pub struct ImportPreview {
+    pub candidates: Vec<ImportCandidate>,
+    pub asked: u32,
+    pub answered: u32,
+}
+
+#[derive(Clone, Copy, Debug, PartialEq, Eq, Serialize, Deserialize)]
+#[serde(rename_all = "snake_case")]
+pub enum ImportAction {
+    /// The sighting is the registry machine it matches by core id (`certain` only).
+    Link,
+    /// `machine.add` on the Hub core (a `hub-ssh` machine), with the host key confirmed.
+    AddToHub,
+    /// Hidden from the preview while that core keeps listing it.
+    Ignore,
+}
+
+/// One item of `POST /api/v2/machines/import/commit`.
+#[derive(Clone, Debug, PartialEq, Serialize, Deserialize)]
+#[serde(deny_unknown_fields)]
+pub struct ImportItem {
+    pub sighting_id: String,
+    pub action: ImportAction,
+    #[serde(default)]
+    pub name: Option<String>,
+    /// `add_to_hub`: the `SHA256:…` fingerprint of the host key the owner checked (as
+    /// `POST /api/v2/machines/host-key` showed it). Anything else is no confirmation (422).
+    #[serde(default)]
+    pub host_key_fpr_confirmed: Option<Value>,
+    /// `add_to_hub` (S13 review round 2): the candidate's `target` whose host key the owner
+    /// checked, and its `core_id` as the preview showed it (null when it had none). The Hub adds
+    /// exactly that target and refuses `409 sighting_changed` when the sighting names another
+    /// target or core by the commit.
+    #[serde(default)]
+    pub target: Option<String>,
+    #[serde(default)]
+    pub core_id: Option<String>,
+}
+
+impl ImportItem {
+    pub fn fingerprint(&self) -> Option<&str> {
+        confirmed_fingerprint(self.host_key_fpr_confirmed.as_ref())
+    }
+}
+
+#[derive(Clone, Debug, PartialEq, Serialize, Deserialize)]
+#[serde(deny_unknown_fields)]
+pub struct ImportCommit {
+    pub items: Vec<ImportItem>,
+}
+
+/// A refusal of one item or action: the REST error code and its message.
+#[derive(Clone, Debug, PartialEq, Eq, Serialize, Deserialize)]
+pub struct CodeMessage {
+    pub code: String,
+    pub message: String,
+}
+
+#[derive(Clone, Debug, PartialEq, Eq, Serialize, Deserialize)]
+pub struct ImportOutcome {
+    pub sighting_id: String,
+    pub ok: bool,
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub machine_id: Option<String>,
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub error: Option<CodeMessage>,
+}
+
+#[derive(Clone, Debug, PartialEq, Eq, Serialize, Deserialize)]
+pub struct ImportCommitResult {
+    pub results: Vec<ImportOutcome>,
+}
+
+/// `POST /api/v2/machines {name?, target, host_key_fpr_confirmed}` (step-up).
+#[derive(Clone, Debug, PartialEq, Serialize, Deserialize)]
+#[serde(deny_unknown_fields)]
+pub struct AddMachineRequest {
+    pub target: String,
+    #[serde(default)]
+    pub name: Option<String>,
+    #[serde(default)]
+    pub host_key_fpr_confirmed: Option<Value>,
+}
+
+impl AddMachineRequest {
+    pub fn fingerprint(&self) -> Option<&str> {
+        confirmed_fingerprint(self.host_key_fpr_confirmed.as_ref())
+    }
+}
+
+/// An OpenSSH `SHA256:` fingerprint (43 base64 characters, no padding).
+pub fn is_ssh_fingerprint(s: &str) -> bool {
+    s.strip_prefix("SHA256:").is_some_and(|b| b.len() == 43 && b.bytes().all(|c| c.is_ascii_alphanumeric() || c == b'+' || c == b'/'))
+}
+
+fn confirmed_fingerprint(v: Option<&Value>) -> Option<&str> {
+    v.and_then(Value::as_str).filter(|s| is_ssh_fingerprint(s))
+}
+
+/// `POST /api/v2/machines/host-key {target}`.
+#[derive(Clone, Debug, PartialEq, Eq, Serialize, Deserialize)]
+#[serde(deny_unknown_fields)]
+pub struct HostKeyRequest {
+    pub target: String,
+}
+
+/// What the Hub's OpenSSH would make of the key the machine shows now.
+#[derive(Clone, Copy, Debug, PartialEq, Eq, Serialize, Deserialize)]
+#[serde(rename_all = "snake_case")]
+pub enum HostKeyTrust {
+    /// Already in the Hub's known_hosts for this name.
+    Trusted,
+    /// Not known yet: adding writes it after the owner confirmed it.
+    Unknown,
+    /// known_hosts holds another key for this name: refused (never replaced from the web).
+    Changed,
+}
+
+#[derive(Clone, Debug, PartialEq, Eq, Serialize, Deserialize)]
+pub struct HostKeyInfo {
+    pub key_type: String,
+    pub fingerprint: String,
+}
+
+#[derive(Clone, Debug, PartialEq, Eq, Serialize, Deserialize)]
+pub struct HostKeyPreview {
+    pub target: String,
+    pub host: String,
+    pub port: u16,
+    /// The name the key is (or would be) recorded under in known_hosts (`[host]:port`).
+    pub known_as: String,
+    /// The key ssh uses (ed25519 before ecdsa before rsa) and its fingerprint: what the owner
+    /// compares and confirms.
+    pub key_type: String,
+    pub fingerprint: String,
+    /// Every key the machine offered.
+    pub keys: Vec<HostKeyInfo>,
+    pub trust: HostKeyTrust,
+    /// Keys known_hosts holds for this name now.
+    pub known: Vec<HostKeyInfo>,
+    /// `StrictHostKeyChecking` as the Hub's ssh reads it (`true`, `ask`, `accept-new`, `false`).
+    pub strict: String,
+}
+
+/// One space of a machine under review.
+#[derive(Clone, Debug, PartialEq, Eq, Serialize, Deserialize)]
+pub struct SpacePreview {
+    pub space_id: String,
+    pub name: String,
+    pub tabs: u32,
+    pub terminals: u32,
+}
+
+#[derive(Clone, Debug, PartialEq, Eq, Serialize, Deserialize)]
+pub struct Duplicate {
+    pub machine_id: String,
+    pub reason: DuplicateReason,
+}
+
+/// A shared preference this machine sets otherwise than the Hub (`null`: not set).
+#[derive(Clone, Debug, PartialEq, Serialize, Deserialize)]
+pub struct PrefDifference {
+    pub key: String,
+    pub hub: Value,
+    pub here: Value,
+}
+
+/// `GET /api/v2/machines/{id}/review-preview`. Nothing in the core changes by reading it.
+#[derive(Clone, Debug, PartialEq, Serialize, Deserialize)]
+pub struct ReviewPreview {
+    pub machine_id: String,
+    pub spaces: Vec<SpacePreview>,
+    pub terminals_live: u32,
+    pub duplicates: Vec<Duplicate>,
+    pub conflicting_space_names: Vec<String>,
+    pub prefs_differences: Vec<PrefDifference>,
+    /// Where spaces and terminals come from: `live` (the machine's core now, or its desktop's
+    /// last snapshot) or `none` (`note` says why).
+    pub source: String,
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub note: Option<String>,
+    /// The layout does not validate (`herdr_app::validate` code): it would show read-only.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub read_only_reason: Option<String>,
+    /// Whether this machine's desktop sent its shared preferences (`prefs.offer`).
+    pub prefs_known: bool,
+}
+
+/// `POST /api/v2/machines/{id}/merge {into, base_rev}` (step-up): `{id}` is a stale record of the
+/// machine `into`; `base_rev` is `{id}`'s.
+#[derive(Clone, Debug, PartialEq, Eq, Serialize, Deserialize)]
+#[serde(deny_unknown_fields)]
+pub struct MergeRequest {
+    pub into: String,
+    pub base_rev: u64,
+}
+
+/// `GET /api/v2/machines/{id}/merge-preview?into=`.
+#[derive(Clone, Debug, PartialEq, Serialize, Deserialize)]
+pub struct MergePreview {
+    pub machine: Machine,
+    pub into: Machine,
+    pub allowed: bool,
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub refused: Option<CodeMessage>,
+    /// Core ids whose history moves to `into` (retired there).
+    pub cores_moved: Vec<String>,
+    /// The Hub core's alias that is removed (`machine.rm`), for a Hub-SSH record.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub alias_removed: Option<String>,
+    /// Machines `{id}`'s core listed (its sightings), dropped with it.
+    pub sightings_dropped: u32,
+    /// Sightings linked to `{id}`, linked to `into` instead.
+    pub sightings_relinked: u32,
+}
+
+/// `DELETE /api/v2/machines/{id}?confirm=forget` (step-up).
+#[derive(Clone, Debug, PartialEq, Eq, Serialize, Deserialize)]
+pub struct ForgetResult {
+    pub machine_id: String,
+    pub forgotten: bool,
+    /// The Hub core's alias removed with it (`machine.rm`), for a Hub-SSH machine.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub alias_removed: Option<String>,
+    /// Its desktop is still paired: it comes back as `pending_review` when it connects.
+    pub returns_on_connect: bool,
+}
+
 /// Errors keep the v1 shape `{error:{code, message, ...}}`.
 #[derive(Clone, Debug, PartialEq, Serialize, Deserialize)]
 pub struct ApiError {
@@ -692,6 +967,50 @@ pub struct ApiErrorBody {
 mod tests {
     use super::*;
     use serde_json::json;
+
+    /// S13: import and add bodies refuse unknown fields; only a `SHA256:` fingerprint string
+    /// counts as a host key confirmation (a bare `true` does not).
+    #[test]
+    fn import_and_add_bodies_take_only_a_fingerprint_as_confirmation() {
+        let fpr = "SHA256:FsVT/wXdkTDnosKVBCs/A8NrGGKRnxkiSTM688/RPIk";
+        assert!(is_ssh_fingerprint(fpr));
+        for bad in ["SHA256:short", "MD5:aa:bb", "", "SHA256:FsVT/wXdkTDnosKVBCs/A8NrGGKRnxkiSTM688/RPIk=", "SHA256:FsVT-wXdkTDnosKVBCs/A8NrGGKRnxkiSTM688/RPIk"] {
+            assert!(!is_ssh_fingerprint(bad), "{bad}");
+        }
+        let c: ImportCommit = serde_json::from_value(json!({"items": [
+            {"sighting_id": "sg_x", "action": "add_to_hub", "host_key_fpr_confirmed": fpr, "target": "rea@nas:22", "core_id": null},
+            {"sighting_id": "sg_y", "action": "add_to_hub", "host_key_fpr_confirmed": true},
+            {"sighting_id": "sg_z", "action": "link"},
+            {"sighting_id": "sg_w", "action": "ignore", "name": "nas"}
+        ]}))
+        .unwrap();
+        assert_eq!(c.items[0].fingerprint(), Some(fpr));
+        assert_eq!((c.items[0].target.as_deref(), c.items[0].core_id.as_deref()), (Some("rea@nas:22"), None), "the target and core the owner checked");
+        assert_eq!(c.items[1].fingerprint(), None, "a boolean is no confirmation");
+        assert_eq!((c.items[2].action, c.items[3].action), (ImportAction::Link, ImportAction::Ignore));
+        assert!(serde_json::from_value::<ImportCommit>(json!({"items": [{"sighting_id": "sg_x", "action": "merge"}]})).is_err());
+        assert!(serde_json::from_value::<ImportCommit>(json!({"items": [], "auto": true})).is_err());
+        let a: AddMachineRequest = serde_json::from_value(json!({"target": "rea@127.0.0.1:2222", "host_key_fpr_confirmed": fpr})).unwrap();
+        assert_eq!(a.fingerprint(), Some(fpr));
+        assert!(serde_json::from_value::<AddMachineRequest>(json!({"target": "x", "accept_any_key": true})).is_err());
+        assert!(serde_json::from_value::<MergeRequest>(json!({"into": "mc_x", "base_rev": 1, "force": true})).is_err());
+        let p = ImportCandidate {
+            sighting_id: "sg_x".into(),
+            alias: "nas".into(),
+            core_id: None,
+            host: "nas".into(),
+            target: "me@nas".into(),
+            seen_by: "mc_a".into(),
+            classification: Classification::Possible,
+            match_machine_id: Some("mc_b".into()),
+            reason: Some(DuplicateReason::SameHostname),
+            state: "connected".into(),
+            last_seen: 1,
+            addable: true,
+        };
+        let v = serde_json::to_value(&p).unwrap();
+        assert_eq!((v["classification"].as_str(), v["reason"].as_str()), (Some("possible"), Some("same_hostname")));
+    }
 
     #[test]
     fn subscribe_is_strict_and_events_round_trip() {

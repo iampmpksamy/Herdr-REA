@@ -1,3 +1,4 @@
+import { NgTemplateOutlet } from '@angular/common';
 import { ChangeDetectionStrategy, Component, OnDestroy, computed, effect, inject, signal, untracked } from '@angular/core';
 import { toSignal } from '@angular/core/rxjs-interop';
 import { FormsModule } from '@angular/forms';
@@ -7,8 +8,10 @@ import { DisplayTextPipe, ago, displayText } from '../core/display';
 import { HubApi } from '../core/hub';
 import { Notices, errorText } from '../core/notices';
 import { SyncService } from '../core/sync';
+import { hostKeyCells, keyTypeLabel } from '../core/hostkey';
+import { ImportItemBody, addedNotice, changedCandidates, importItem } from '../core/machine-import';
 import { isAgent, machineDot, roleLabel, routeName, routeText } from '../core/terms';
-import { Machine } from '../core/wire';
+import { HostKeyPreview, ImportAction, ImportCandidate, ImportPreview, Machine, MergePreview, ReviewPreview } from '../core/wire';
 import { WorkspaceStore } from '../core/workspace-store';
 import { Icon } from '../ui/icon';
 import { machineIcon } from '../ui/space-tree';
@@ -25,14 +28,35 @@ const CAPS: [string, string][] = [
   ['agent_answer', 'Answer agents'],
 ];
 
+/** A host key check of one target: not asked, under way, shown, or failed (its message). */
+type KeyState = { state: 'none' } | { state: 'checking' } | { state: 'shown'; key: HostKeyPreview } | { state: 'failed'; error: string };
+
+/** What the owner picked for one import candidate (`later`: not in this commit). */
+type Pick = ImportAction | 'later';
+
 type MDialog =
   | { kind: 'rename'; m: Machine; name: string; error: string }
-  | { kind: 'review'; m: Machine; preview: any; note: string }
-  | { kind: 'rebind'; m: Machine; coreId: string; error: string }
-  | { kind: 'merge'; m: Machine; into: string; preview: any; note: string }
+  | { kind: 'review'; m: Machine; preview: ReviewPreview | null; note: string }
+  | { kind: 'rebind'; m: Machine; coreId: string; note: string; error: string }
+  | { kind: 'merge'; m: Machine; into: string; preview: MergePreview | null; note: string }
   | { kind: 'forget'; m: Machine; error: string }
-  | { kind: 'add'; target: string; name: string; confirmed: boolean; error: string; busy: boolean }
-  | { kind: 'import'; preview: any; note: string; picks: Record<string, 'link' | 'add_to_hub' | 'ignore'>; fpr: Record<string, boolean>; error: string };
+  | { kind: 'add'; target: string; name: string; key: KeyState; confirmed: boolean; error: string; busy: boolean }
+  | {
+      kind: 'import';
+      preview: ImportPreview | null;
+      note: string;
+      picks: Record<string, Pick>;
+      keys: Record<string, KeyState>;
+      confirmed: Record<string, boolean>;
+      errors: Record<string, string>;
+      error: string;
+      busy: boolean;
+    };
+
+/** The key shown for a check, if one is. */
+function shownKey(k: KeyState | undefined): HostKeyPreview | null {
+  return k?.state === 'shown' ? k.key : null;
+}
 
 /**
  * Machines (contract PAGES MachinesPage; FigCraft "Mobile · Machines"): every machine with its
@@ -42,7 +66,7 @@ type MDialog =
  */
 @Component({
   selector: 'rea-machines',
-  imports: [FormsModule, RouterLink, DisplayTextPipe, Icon, StatusChip],
+  imports: [FormsModule, NgTemplateOutlet, RouterLink, DisplayTextPipe, Icon, StatusChip],
   changeDetection: ChangeDetectionStrategy.OnPush,
   styles: [
     `
@@ -63,6 +87,14 @@ type MDialog =
       .foot { color: var(--muted); font-size: 12.5px; }
       table.list td.mono { font-size: 12px; }
       .cand { display: flex; flex-direction: column; gap: 8px; padding: 10px 12px; border: 1px solid var(--line-card); border-radius: 10px; }
+      .hk { display: flex; flex-direction: column; gap: 8px; }
+      .hk .fpr { width: 236px; font-size: 17px; }
+      .hk .fpr span { height: 40px; }
+      .hk .full { font: 500 12px var(--mono); overflow-wrap: anywhere; color: var(--text2); }
+      .tick { display: flex; align-items: center; gap: 10px; min-height: 44px; padding: 0 12px; border-radius: 10px; border: 1px solid var(--line2); background: var(--app); }
+      .tick.on { border-color: var(--accent); background: var(--accent-bg); color: var(--accent-text); }
+      .tick.off { opacity: .6; }
+      ul.plain { margin: 0; padding-left: 18px; display: flex; flex-direction: column; gap: 4px; }
     `,
   ],
   template: `
@@ -73,7 +105,7 @@ type MDialog =
             <p class="muted" style="margin-top:6px">{{ online() }} online · {{ sync.machines().length }} in all · Hub {{ sync.hub()?.name | displayText: 40 }}</p></div>
           <rea-status-chip [status]="chip()" />
           <button type="button" class="btn" (click)="openImport()">Import from desktops…</button>
-          <button type="button" class="btn primary" (click)="dialog.set({ kind: 'add', target: '', name: '', confirmed: false, error: '', busy: false })"><rea-icon name="plus" [size]="14" />Add SSH machine</button>
+          <button type="button" class="btn primary" (click)="dialog.set({ kind: 'add', target: '', name: '', key: { state: 'none' }, confirmed: false, error: '', busy: false })"><rea-icon name="plus" [size]="14" />Add SSH machine</button>
         </div>
 
         <div class="grid">
@@ -101,7 +133,7 @@ type MDialog =
               }
               <div class="acts">
                 @if (m.state === 'pending_review') { <button type="button" class="btn attn" (click)="openReview(m)">Review…</button> }
-                @if (m.state === 'identity_conflict') { <button type="button" class="btn attn" (click)="dialog.set({ kind: 'rebind', m, coreId: '', error: '' })">Rebind…</button> }
+                @if (m.state === 'identity_conflict') { <button type="button" class="btn attn" (click)="openRebind(m)">Rebind…</button> }
                 <a class="btn sm" [routerLink]="['/spaces']">Spaces</a>
                 @if (m.route === 'hub-ssh' && m.state !== 'online') { <button type="button" class="btn sm" (click)="reconnect(m)">Reconnect</button> }
                 <button type="button" class="btn sm" (click)="dialog.set({ kind: 'rename', m, name: m.display_name, error: '' })">Rename</button>
@@ -128,72 +160,136 @@ type MDialog =
               <div class="actions"><button type="button" class="btn" (click)="dialog.set(null)">Cancel</button><button type="button" class="btn primary" (click)="rename(d)">Save</button></div>
             }
             @case ('review') {
-              <p class="hint">{{ d.m.display_name | displayText: 40 }} paired and waits for your review before the Hub shows its spaces and routes to it.</p>
+              <p class="hint">{{ d.m.display_name | displayText: 40 }} waits for your review before the Hub shows its spaces and routes to it. Accepting changes nothing on the machine.</p>
               @if (d.preview; as p) {
-                <dl class="facts">
-                  <dt>Spaces</dt><dd>{{ p.spaces?.length ?? 0 }}@for (s of (p.spaces ?? []).slice(0, 6); track $index) { · {{ s.name | displayText: 30 }} }</dd>
-                  <dt>Live terminals</dt><dd>{{ p.terminals_live ?? 0 }}</dd>
-                  @if (p.duplicates?.length) { <dt>Possible duplicates</dt><dd>@for (x of p.duplicates; track $index) { <div>{{ machineName(x.machine_id) | displayText: 40 }} ({{ x.reason === 'same_core_id' ? 'same core' : 'same host name' }})</div> }</dd> }
-                  @if (p.conflicting_space_names?.length) { <dt>Same space names</dt><dd>{{ p.conflicting_space_names.join(', ') | displayText: 120 }}</dd> }
+                <dl class="facts" aria-label="What accepting brings in">
+                  <dt>Spaces</dt>
+                  <dd>@if (p.spaces.length) { <ul class="plain">@for (s of p.spaces.slice(0, 12); track s.space_id) { <li>{{ (s.name || 'Unnamed space') | displayText: 40 }} · {{ s.tabs }} tab{{ s.tabs === 1 ? '' : 's' }} · {{ s.terminals }} terminal{{ s.terminals === 1 ? '' : 's' }}</li> }</ul>
+                      @if (p.spaces.length > 12) { <span class="hint">and {{ p.spaces.length - 12 }} more</span> } } @else { {{ p.source === 'live' ? 'None' : 'Not known' }} }</dd>
+                  <dt>Live terminals</dt><dd>{{ p.source === 'live' ? p.terminals_live : 'Not known' }}</dd>
+                  <dt>Possible duplicates</dt>
+                  <dd>@if (p.duplicates.length) { @for (x of p.duplicates; track x.machine_id) { <div>{{ machineName(x.machine_id) | displayText: 40 }} ({{ x.reason === 'same_core_id' ? 'same core: it may be an older record of this machine' : 'same host name, another core: never merged automatically' }})</div> } } @else { None }</dd>
+                  @if (p.conflicting_space_names.length) { <dt>Space names used elsewhere</dt><dd>{{ p.conflicting_space_names.join(', ') | displayText: 120 }}</dd> }
+                  <dt>Shared preferences</dt>
+                  <dd>@if (!p.prefs_known) { Not known (this machine does not share preferences, or did not say) }
+                    @else if (!p.prefs_differences.length) { The same as the Hub }
+                    @else { <ul class="plain">@for (x of p.prefs_differences; track x.key) { <li><span class="mono">{{ x.key }}</span>: here {{ prefText(x.here) | displayText: 40 }}, Hub {{ prefText(x.hub) | displayText: 40 }}</li> }</ul>
+                      <span class="hint">After you accept, a key set only here goes to the Hub; one set differently on both is listed on that desktop to choose. Nothing is chosen silently.</span> }</dd>
                 </dl>
+                @if (p.read_only_reason) { <p class="hint">Its layout holds something this version does not understand: it shows read-only on the web.</p> }
+                @if (p.note) { <p class="hint">{{ p.note | displayText: 200 }}</p> }
               }
               @if (d.note) { <p class="hint">{{ d.note }}</p> }
               <div class="actions"><button type="button" class="btn" (click)="dialog.set(null)">Later</button><button type="button" class="btn primary" (click)="accept(d.m)">Accept</button></div>
             }
             @case ('rebind') {
-              <p class="hint">{{ d.m.display_name | displayText: 40 }} came back with another core id (a reinstalled or wiped core). If it is the same computer, enter the core id it shows
-                (desktop: Settings › Ecosystem; or <span class="mono">herdr-rea-connector status</span>). Otherwise forget it and pair the new one.</p>
-              <label class="field"><span>New core id</span><input [(ngModel)]="d.coreId" class="mono" aria-label="New core id" autocomplete="off" /></label>
+              @if (d.m.route === 'hub-ssh') {
+                <p class="hint">Another core answers at {{ d.m.display_name | displayText: 40 }} now (its core was wiped or reinstalled). If it is the same server, rebind it: the Hub adds
+                  its SSH name again on the Hub core and follows the new core. Its host key must still be the one the Hub trusts; a changed key is refused.
+                  Otherwise forget it and add the server again.</p>
+              } @else {
+                <p class="hint">{{ d.m.display_name | displayText: 40 }} came back with another core id (a reinstalled or wiped core). If it is the same computer, enter the core id it shows
+                  (desktop: Settings › Ecosystem; or <span class="mono">herdr-rea-connector status</span>). Otherwise forget it and pair the new one.</p>
+              }
+              <label class="field"><span>New core id</span><input [ngModel]="d.coreId" (ngModelChange)="dialog.set({ kind: 'rebind', m: d.m, coreId: $event, note: '', error: d.error })" class="mono" aria-label="New core id" autocomplete="off" /></label>
+              @if (d.note) { <p class="hint">{{ d.note }}</p> }
               @if (d.error) { <div class="notice-box attn" role="alert">{{ d.error }}</div> }
               <div class="actions"><button type="button" class="btn" (click)="dialog.set(null)">Cancel</button><button type="button" class="btn primary" [disabled]="!d.coreId.trim()" (click)="rebind(d)">Rebind</button></div>
             }
             @case ('merge') {
+              <p class="hint">For an old record of the same machine (re-added under another name, or a desktop paired again): the machine you merge into keeps its name, route and core; this record is forgotten and its core history moves there. Nothing on either machine changes.</p>
               <label class="field"><span>Merge into</span>
                 <select [(ngModel)]="d.into" (ngModelChange)="mergePreview(d)" aria-label="Merge into">
                   @for (o of others(d.m); track o.machine_id) { <option [value]="o.machine_id">{{ o.display_name | displayText: 40 }}</option> }
                 </select></label>
-              @if (d.preview; as p) { <pre class="mono hint">{{ previewText(p) }}</pre> }
+              @if (d.preview; as p) {
+                @if (p.refused; as r) { <div class="notice-box attn" role="alert">{{ r.message | displayText: 200 }}</div> }
+                @else {
+                  <dl class="facts" aria-label="What merging does">
+                    <dt>Forgotten</dt><dd>{{ p.machine.display_name | displayText: 40 }}</dd>
+                    <dt>Kept</dt><dd>{{ p.into.display_name | displayText: 40 }} ({{ routeName(p.into) }})</dd>
+                    <dt>Core history moved</dt><dd class="mono">@for (c of p.cores_moved; track c) { {{ c.slice(0, 12) }}… } @empty { — }</dd>
+                    @if (p.alias_removed) { <dt>Hub SSH name removed</dt><dd class="mono">{{ p.alias_removed | displayText: 40 }}</dd> }
+                    @if (p.sightings_dropped || p.sightings_relinked) { <dt>Sightings</dt><dd>{{ p.sightings_dropped }} dropped · {{ p.sightings_relinked }} relinked</dd> }
+                  </dl>
+                }
+              }
               @if (d.note) { <p class="hint">{{ d.note }}</p> }
-              <div class="actions"><button type="button" class="btn" (click)="dialog.set(null)">Cancel</button><button type="button" class="btn primary" [disabled]="!d.preview" (click)="merge(d)">Merge</button></div>
+              <div class="actions"><button type="button" class="btn" (click)="dialog.set(null)">Cancel</button><button type="button" class="btn primary" [disabled]="!d.preview?.allowed" (click)="merge(d)">Merge</button></div>
             }
             @case ('forget') {
               <div class="notice-box bad">{{ d.m.display_name | displayText: 40 }} leaves this Hub's list. Nothing on the machine changes and its terminals keep running there.
-                @if (d.m.route === 'connector') { Its desktop stays paired until you revoke its device in Settings › Devices. }</div>
+                @if (d.m.route === 'connector') { Its desktop stays paired: if it connects again, this machine comes back for your review. Revoke its device in Settings › Devices to remove it for good. }
+                @if (d.m.route === 'hub-ssh') { The Hub's core forgets its SSH name. }</div>
               @if (d.error) { <div class="notice-box attn" role="alert">{{ d.error }}</div> }
               <div class="actions"><button type="button" class="btn" (click)="dialog.set(null)">Cancel</button><button type="button" class="btn danger-fill" (click)="forget(d)">Forget</button></div>
             }
             @case ('add') {
-              <p class="hint">The Hub's own OpenSSH reaches the machine (its config, keys and known_hosts). Host keys are never accepted from here.</p>
-              <label class="field"><span>SSH target</span><input [(ngModel)]="d.target" placeholder="ssh alias, user@host or user@host:port" aria-label="SSH target" /></label>
-              <label class="field"><span>Name (optional)</span><input [(ngModel)]="d.name" maxlength="64" aria-label="Name" /></label>
-              <label class="row"><input type="checkbox" [(ngModel)]="d.confirmed" /> I checked the machine's host key fingerprint with its owner</label>
+              <p class="hint">The Hub's own OpenSSH reaches the machine (its config, keys and known_hosts). Check its host key, compare the fingerprint with what the machine shows (<span class="mono">ssh-keygen -lf /etc/ssh/ssh_host_ed25519_key.pub</span>), then confirm it.</p>
+              <label class="field"><span>SSH target</span><input [ngModel]="d.target" (ngModelChange)="setTarget(d, $event)" placeholder="ssh alias, user@host or user@host:port" aria-label="SSH target" /></label>
+              <label class="field"><span>Name (optional)</span><input [(ngModel)]="d.name" maxlength="32" aria-label="Name" placeholder="a-z, 0-9, . _ -" /></label>
+              <div><button type="button" class="btn sm" [disabled]="!d.target.trim() || d.key.state === 'checking'" (click)="checkKey(d)">{{ d.key.state === 'checking' ? 'Reading its host key…' : 'Check host key' }}</button></div>
+              <ng-container *ngTemplateOutlet="hostKeyTpl; context: { k: d.key }" />
+              <label class="tick" [class.on]="d.confirmed" [class.off]="!confirmable(d.key)">
+                <input type="checkbox" [checked]="d.confirmed" [disabled]="!confirmable(d.key)" (change)="setConfirmed(d, $any($event.target).checked)" aria-label="The machine shows the same fingerprint" />
+                The machine shows the same fingerprint
+              </label>
               @if (d.error) { <div class="notice-box attn" role="alert">{{ d.error }}</div> }
               <div class="actions"><button type="button" class="btn" (click)="dialog.set(null)">Cancel</button>
-                <button type="button" class="btn primary" [disabled]="!d.target.trim() || !d.confirmed || d.busy" (click)="add(d)">{{ d.busy ? 'Connecting…' : 'Add machine' }}</button></div>
+                <button type="button" class="btn primary" [disabled]="!d.target.trim() || d.busy || !(d.confirmed && confirmable(d.key))" (click)="add(d)">{{ d.busy ? 'Connecting…' : 'Add machine' }}</button></div>
             }
             @case ('import') {
               @if (d.note) { <p class="hint">{{ d.note }}</p> }
+              @if (d.preview; as p) { <p class="hint">{{ p.answered }} of {{ p.asked }} online desktop{{ p.asked === 1 ? '' : 's' }} answered. Machines are matched by core id only; a host name match is a hint, never merged automatically.</p> }
               @for (c of d.preview?.candidates ?? []; track c.sighting_id) {
-                <div class="cand">
+                <div class="cand" [attr.aria-label]="'Candidate ' + c.alias">
                   <div class="row"><b>{{ c.alias || c.host | displayText: 40 }}</b><span class="spacer"></span>
-                    <span class="chip" [class.attn]="c.classification === 'possible'" [class.ok]="c.classification === 'certain'">{{ c.classification === 'certain' ? 'Same machine' : c.classification === 'possible' ? 'Possible duplicate' : 'New' }}</span></div>
-                  <span class="hint mono">{{ c.target | displayText: 80 }} · seen by {{ c.seen_by | displayText: 40 }}</span>
-                  <select [(ngModel)]="d.picks[c.sighting_id]" aria-label="What to do">
-                    @if (c.match_machine_id) { <option value="link">Link to {{ machineName(c.match_machine_id) | displayText: 40 }}</option> }
-                    <option value="add_to_hub">Add to the Hub</option>
+                    <span class="chip" [class.attn]="c.classification === 'possible'" [class.ok]="c.classification === 'certain'">{{ classText(c) }}</span></div>
+                  <span class="hint"><span class="mono">{{ c.target | displayText: 80 }}</span> · host {{ c.host | displayText: 40 }} · listed by {{ machineName(c.seen_by) | displayText: 40 }}</span>
+                  @if (c.classification === 'certain' && c.match_machine_id) { <span class="hint">The same core as {{ machineName(c.match_machine_id) | displayText: 40 }}: the same machine, seen from that desktop.</span> }
+                  @if (c.classification === 'possible' && c.match_machine_id) { <span class="hint">Same host name as {{ machineName(c.match_machine_id) | displayText: 40 }}, but another core: it is a different core on that host, or that machine was reinstalled. It stays separate unless you merge it later.</span> }
+                  <select [ngModel]="d.picks[c.sighting_id]" (ngModelChange)="setPick(d, c.sighting_id, $event)" aria-label="What to do">
+                    <option value="later">Decide later</option>
+                    @if (c.classification === 'certain' && c.match_machine_id) { <option value="link">It is {{ machineName(c.match_machine_id) | displayText: 40 }}</option> }
+                    @if (c.classification !== 'certain' && c.addable) { <option value="add_to_hub">Add to the Hub</option> }
                     <option value="ignore">Ignore</option>
                   </select>
-                  @if (d.picks[c.sighting_id] === 'add_to_hub') { <label class="row"><input type="checkbox" [(ngModel)]="d.fpr[c.sighting_id]" /> I checked its host key fingerprint</label> }
+                  @if (d.picks[c.sighting_id] === 'add_to_hub') {
+                    <div><button type="button" class="btn sm" [disabled]="d.keys[c.sighting_id]?.state === 'checking'" (click)="checkCandidateKey(d, c)">{{ d.keys[c.sighting_id]?.state === 'checking' ? 'Reading its host key…' : 'Check host key' }}</button></div>
+                    <ng-container *ngTemplateOutlet="hostKeyTpl; context: { k: d.keys[c.sighting_id] ?? { state: 'none' } }" />
+                    <label class="tick" [class.on]="d.confirmed[c.sighting_id]" [class.off]="!confirmable(d.keys[c.sighting_id])">
+                      <input type="checkbox" [checked]="!!d.confirmed[c.sighting_id]" [disabled]="!confirmable(d.keys[c.sighting_id])" (change)="setCandidateConfirmed(d, c.sighting_id, $any($event.target).checked)" aria-label="The machine shows the same fingerprint" />
+                      The machine shows the same fingerprint
+                    </label>
+                  }
+                  @if (d.errors[c.sighting_id]) { <div class="notice-box attn" role="alert">{{ d.errors[c.sighting_id] | displayText: 300 }}</div> }
                 </div>
               }
               @if (d.error) { <div class="notice-box attn" role="alert">{{ d.error }}</div> }
-              <div class="actions"><button type="button" class="btn" (click)="dialog.set(null)">Cancel</button>
-                <button type="button" class="btn primary" [disabled]="!d.preview?.candidates?.length" (click)="commitImport(d)">Import</button></div>
+              <div class="actions"><button type="button" class="btn" (click)="dialog.set(null)">Close</button>
+                <button type="button" class="btn primary" [disabled]="!picked(d) || d.busy" (click)="commitImport(d)">{{ d.busy ? 'Working…' : 'Apply' }}</button></div>
             }
           }
         </div>
       </div>
     }
+
+    <ng-template #hostKeyTpl let-k="k">
+      @if (k.state === 'shown') {
+        <div class="hk" aria-label="Host key">
+          <div class="hint">{{ keyType(k.key.key_type) }} host key of <span class="mono">{{ k.key.known_as | displayText: 60 }}</span></div>
+          <div class="fpr" role="img" [attr.aria-label]="'Fingerprint ' + k.key.fingerprint">@for (c of cells(k.key.fingerprint); track $index) { <span>{{ c }}</span> }</div>
+          <div class="full">{{ k.key.fingerprint }}</div>
+          @switch (k.key.trust) {
+            @case ('trusted') { <span class="hint">The Hub already trusts this key.</span> }
+            @case ('unknown') { <span class="hint">New to the Hub: confirming it adds this key to the Hub's known_hosts.</span> }
+            @case ('changed') { <div class="notice-box bad" role="alert">The Hub already trusts another key for this machine (@for (x of k.key.known; track x.fingerprint) {<span class="mono">{{ x.fingerprint }}</span> }). A changed host key is refused and never replaced from here.</div> }
+          }
+        </div>
+      } @else if (k.state === 'failed') {
+        <div class="notice-box attn" role="alert">{{ k.error | displayText: 300 }}</div>
+      }
+    </ng-template>
   `,
 })
 export class MachinesPage implements OnDestroy {
@@ -289,8 +385,25 @@ export class MachinesPage implements OnDestroy {
     }
   }
 
-  protected previewText(p: unknown): string {
-    return displayText(JSON.stringify(p, null, 1), 1200);
+  protected cells = hostKeyCells;
+  protected keyType = keyTypeLabel;
+
+  /** A fingerprint is shown and the Hub would take it (not a changed key). */
+  protected confirmable(k: KeyState | undefined): boolean {
+    const key = shownKey(k);
+    return !!key && key.trust !== 'changed';
+  }
+
+  protected prefText(v: unknown): string {
+    return v === null || v === undefined ? 'not set' : typeof v === 'string' ? v : JSON.stringify(v);
+  }
+
+  protected classText(c: ImportCandidate): string {
+    return c.classification === 'certain' ? 'Same core' : c.classification === 'possible' ? 'Possible duplicate' : 'New';
+  }
+
+  protected picked(d: Extract<MDialog, { kind: 'import' }>): boolean {
+    return Object.values(d.picks).some((p) => p !== 'later');
   }
 
   private unavailable(e: unknown, what: string): string {
@@ -327,6 +440,24 @@ export class MachinesPage implements OnDestroy {
     }
   }
 
+  /** The Rebind dialog starts with the core id the machine waits for (the Hub knows it). */
+  protected async openRebind(m: Machine) {
+    this.dialog.set({ kind: 'rebind', m, coreId: '', note: 'Reading the core id it waits for…', error: '' });
+    let core: string | null = null;
+    try {
+      core = await this.hub.pendingCoreId(m.machine_id);
+    } catch {
+      core = null;
+    }
+    const cur = this.dialog();
+    if (cur?.kind !== 'rebind' || cur.m.machine_id !== m.machine_id) return;
+    this.dialog.set({
+      ...cur,
+      coreId: cur.coreId || core || '',
+      note: core ? 'This is the core id that answers there now: the Hub read it from the machine.' : 'The Hub does not know the new core id: enter it.',
+    });
+  }
+
   protected async rebind(d: Extract<MDialog, { kind: 'rebind' }>) {
     try {
       await this.hub.rebind(d.m.machine_id, d.coreId.trim());
@@ -356,8 +487,9 @@ export class MachinesPage implements OnDestroy {
   }
 
   protected async merge(d: Extract<MDialog, { kind: 'merge' }>) {
+    if (!d.preview?.allowed) return;
     try {
-      await this.hub.merge(d.m.machine_id, d.into, d.m.rev);
+      await this.hub.merge(d.m.machine_id, d.into, d.preview.machine.rev);
       this.dialog.set(null);
       this.notices.show('Merged.', 'ok');
     } catch (e) {
@@ -367,8 +499,9 @@ export class MachinesPage implements OnDestroy {
 
   protected async forget(d: Extract<MDialog, { kind: 'forget' }>) {
     try {
-      await this.hub.forgetMachine(d.m.machine_id);
+      const r = await this.hub.forgetMachine(d.m.machine_id);
       this.dialog.set(null);
+      this.notices.show(r?.returns_on_connect ? `${displayText(d.m.display_name, 40)} forgotten. Its desktop is still paired: it comes back for review when it connects.` : `${displayText(d.m.display_name, 40)} forgotten.`, 'ok');
       this.router.navigateByUrl('/machines');
     } catch (e) {
       this.dialog.set({ ...d, error: this.unavailable(e, 'Forgetting a machine') });
@@ -384,43 +517,159 @@ export class MachinesPage implements OnDestroy {
     }
   }
 
+  /** A new target: the key shown was another target's, so nothing is confirmed any more. (Every
+   *  change goes through the dialog signal: the page is zoneless and OnPush.) */
+  protected setTarget(d: Extract<MDialog, { kind: 'add' }>, target: string) {
+    const other = target.trim() !== d.target.trim();
+    this.dialog.set(other ? { ...d, target, key: { state: 'none' }, confirmed: false } : { ...d, target });
+  }
+
+  protected setConfirmed(d: Extract<MDialog, { kind: 'add' }>, on: boolean) {
+    this.dialog.set({ ...d, confirmed: on && this.confirmable(d.key) });
+  }
+
+  protected setPick(d: Extract<MDialog, { kind: 'import' }>, id: string, pick: Pick) {
+    this.dialog.set({ ...d, picks: { ...d.picks, [id]: pick } });
+  }
+
+  protected setCandidateConfirmed(d: Extract<MDialog, { kind: 'import' }>, id: string, on: boolean) {
+    this.dialog.set({ ...d, confirmed: { ...d.confirmed, [id]: on && this.confirmable(d.keys[id]) } });
+  }
+
+  protected async checkKey(d: Extract<MDialog, { kind: 'add' }>) {
+    const target = d.target.trim();
+    this.dialog.set({ ...d, key: { state: 'checking' }, confirmed: false, error: '' });
+    try {
+      const key = await this.hub.hostKey(target);
+      const cur = this.dialog();
+      if (cur?.kind === 'add' && cur.target.trim() === target) this.dialog.set({ ...cur, key: { state: 'shown', key }, confirmed: false });
+    } catch (e) {
+      const cur = this.dialog();
+      if (cur?.kind !== 'add') return;
+      this.dialog.set({ ...cur, key: { state: 'failed', error: this.unavailable(e, 'Checking host keys (and so adding SSH machines)') } });
+    }
+  }
+
   protected async add(d: Extract<MDialog, { kind: 'add' }>) {
+    const key = shownKey(d.key);
+    if (!(key && d.confirmed && key.trust !== 'changed')) return;
     this.dialog.set({ ...d, busy: true, error: '' });
     try {
-      const r = await this.hub.addSshMachine(d.name.trim(), d.target.trim(), d.confirmed);
+      const machine = await this.hub.addSshMachine(d.name.trim(), d.target.trim(), key.fingerprint);
       this.dialog.set(null);
-      this.notices.show(r.legacy ? 'Added through the Hub core. Its host key had to be trusted by the Hub already.' : 'Added.', 'ok');
+      // S13 review round 2: "Added." only for a machine the Hub uses now; a held one says why.
+      const n = addedNotice(machine);
+      this.notices.show(n.text, n.tone);
     } catch (e) {
+      const err = e as ApiError;
       const msg = errorText(e);
-      this.dialog.set({ ...d, busy: false, error: /Host key verification failed/i.test(msg) ? "The machine's host key is not trusted by the Hub yet, or it changed. Check its fingerprint with the machine's owner, then connect once with ssh on the Hub's computer." : msg });
+      // The key changed since it was shown: it must be checked (and confirmed) again.
+      const again = err?.code === 'fingerprint_mismatch' || err?.code === 'host_key_changed';
+      this.dialog.set({
+        ...d,
+        busy: false,
+        key: again ? { state: 'none' } : d.key,
+        confirmed: again ? false : d.confirmed,
+        error: /Host key verification failed/i.test(msg) ? "The machine's host key is not trusted by the Hub, or it changed. Check its host key again." : msg,
+      });
     }
   }
 
   protected async openImport() {
-    const d: MDialog = { kind: 'import', preview: null, note: 'Loading what your desktops know…', picks: {}, fpr: {}, error: '' };
+    const d: MDialog = { kind: 'import', preview: null, note: 'Asking your desktops which machines they know…', picks: {}, keys: {}, confirmed: {}, errors: {}, error: '', busy: false };
     this.dialog.set(d);
     try {
       const p = await this.hub.importPreview();
-      const picks: Record<string, 'link' | 'add_to_hub' | 'ignore'> = {};
-      for (const c of p?.candidates ?? []) picks[c.sighting_id] = c.match_machine_id ? 'link' : 'ignore';
+      const picks: Record<string, Pick> = {};
+      // Nothing is chosen for the owner: every candidate starts at "Decide later" (a same-core match
+      // is offered as "It is <machine>", one pick away).
+      for (const c of p?.candidates ?? []) picks[c.sighting_id] = 'later';
       this.dialog.set({ ...d, preview: p, picks, note: p?.candidates?.length ? '' : 'Your desktops reported no other machines.' });
     } catch (e) {
       this.dialog.set({ ...d, note: this.unavailable(e, 'Importing machines from desktops') });
     }
   }
 
-  protected async commitImport(d: Extract<MDialog, { kind: 'import' }>) {
-    const items = Object.entries(d.picks).map(([sighting_id, action]) => ({ sighting_id, action, host_key_fpr_confirmed: action === 'add_to_hub' ? !!d.fpr[sighting_id] : undefined }));
-    if (items.some((i) => i.action === 'add_to_hub' && !i.host_key_fpr_confirmed)) {
-      this.dialog.set({ ...d, error: 'Confirm the host key fingerprint of every machine you add to the Hub.' });
-      return;
-    }
+  protected async checkCandidateKey(d: Extract<MDialog, { kind: 'import' }>, c: ImportCandidate) {
+    const set = (k: KeyState) => {
+      const cur = this.dialog();
+      if (cur?.kind === 'import') this.dialog.set({ ...cur, keys: { ...cur.keys, [c.sighting_id]: k }, confirmed: { ...cur.confirmed, [c.sighting_id]: false } });
+    };
+    set({ state: 'checking' });
     try {
-      await this.hub.importCommit(items);
-      this.dialog.set(null);
-      this.notices.show('Imported.', 'ok');
+      set({ state: 'shown', key: await this.hub.hostKey(c.target) });
     } catch (e) {
-      this.dialog.set({ ...d, error: errorText(e) });
+      set({ state: 'failed', error: this.unavailable(e, 'Checking host keys') });
     }
+  }
+
+  protected async commitImport(d: Extract<MDialog, { kind: 'import' }>) {
+    const items: ImportItemBody[] = [];
+    for (const [sighting_id, action] of Object.entries(d.picks)) {
+      if (action === 'later') continue;
+      const c = d.preview?.candidates.find((x) => x.sighting_id === sighting_id);
+      if (!c) continue;
+      if (action === 'add_to_hub') {
+        const key = shownKey(d.keys[sighting_id]);
+        // The key was checked for this candidate's target (checkCandidateKey): the item names that
+        // target and core, so the Hub adds exactly what was checked.
+        if (!key || !d.confirmed[sighting_id] || key.trust === 'changed' || key.target !== c.target) {
+          this.dialog.set({ ...d, error: 'Check the host key of every machine you add to the Hub and confirm its fingerprint.' });
+          return;
+        }
+        items.push(importItem(c, action, key.fingerprint));
+      } else items.push(importItem(c, action));
+    }
+    this.dialog.set({ ...d, busy: true, error: '', errors: {} });
+    try {
+      const r = await this.hub.importCommit(items);
+      const failed = (r?.results ?? []).filter((x) => !x.ok);
+      if (!failed.length) {
+        this.dialog.set(null);
+        this.notices.show(items.length === 1 ? 'Done.' : `Done: ${items.length} machines.`, 'ok');
+        return;
+      }
+      const errors: Record<string, string> = {};
+      for (const f of failed) errors[f.sighting_id] = f.error?.message ?? 'Not done';
+      // What went through is no longer a candidate; the rest stay with their reasons.
+      const done = new Set((r?.results ?? []).filter((x) => x.ok).map((x) => x.sighting_id));
+      const preview = d.preview ? { ...d.preview, candidates: d.preview.candidates.filter((c) => !done.has(c.sighting_id)) } : null;
+      const picks = Object.fromEntries(Object.entries(d.picks).filter(([k]) => !done.has(k)));
+      this.dialog.set({ ...d, preview, picks, errors, busy: false, error: `${failed.length} of ${items.length} not done.` });
+    } catch (e) {
+      const err = e as ApiError;
+      const sid = (err?.body as any)?.sighting_id as string | undefined;
+      if (err?.code === 'sighting_changed') {
+        await this.reloadImport(d, sid);
+        return;
+      }
+      this.dialog.set({ ...d, busy: false, error: errorText(e), errors: sid ? { [sid]: errorText(e) } : {} });
+    }
+  }
+
+  /** S13 review round 2: a desktop names another target or core for a candidate than the preview
+   *  showed (`409 sighting_changed`, nothing done). The preview is read again; every candidate whose
+   *  target or core changed loses the host key shown for it and its confirmation. */
+  private async reloadImport(d: Extract<MDialog, { kind: 'import' }>, sid: string | undefined) {
+    let preview = d.preview;
+    try {
+      preview = await this.hub.importPreview();
+    } catch {
+      // Keep the old list; the changed candidate still loses its key below.
+    }
+    const changed = changedCandidates(d.preview, preview);
+    if (sid) changed.add(sid);
+    const keys: Record<string, KeyState> = {};
+    const confirmed: Record<string, boolean> = {};
+    const picks: Record<string, Pick> = {};
+    for (const c of preview?.candidates ?? []) {
+      picks[c.sighting_id] = d.picks[c.sighting_id] ?? 'later';
+      if (!changed.has(c.sighting_id)) {
+        if (d.keys[c.sighting_id]) keys[c.sighting_id] = d.keys[c.sighting_id];
+        if (d.confirmed[c.sighting_id]) confirmed[c.sighting_id] = true;
+      }
+    }
+    const errors: Record<string, string> = sid ? { [sid]: 'This machine changed since you checked it (another target or core): check its host key again.' } : {};
+    this.dialog.set({ ...d, preview, picks, keys, confirmed, errors, busy: false, error: 'Nothing was done: a machine changed since the preview.' });
   }
 }

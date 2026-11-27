@@ -1,0 +1,403 @@
+{
+ "slice": "S13",
+ "round": "review-fix-2",
+ "label": "newly executed",
+ "gateway_first_build_and_test": {
+  "command": "RUSTUP_TOOLCHAIN=1.95.0 CARGO_INCREMENTAL=0 HEAVY_WAIT_LOCK=14400 scripts/heavy.sh 2400 bash -c 'cd gateway && cargo test -j 2 --no-fail-fast'",
+  "start": "2026-11-27T18:33:24+05:30",
+  "end": "2026-11-27T18:33:39+05:30",
+  "result": "175 passed, 0 failed (compile alone 18:32:43-18:33:06, rc 0)"
+ },
+ "quick_checks": {
+  "command": "HEAVY_WAIT_LOCK=14400 scripts/heavy.sh 2400 bash <scratchpad>/s13/r2/quick.sh",
+  "steps": [
+   {
+    "name": "q-protocol-test",
+    "start": "2026-11-27T18:34:53+05:30",
+    "end": "2026-11-27T18:35:09+05:30",
+    "rc": 0,
+    "log": "q-protocol-test.log"
+   },
+   {
+    "name": "q-protocol-clippy",
+    "start": "2026-11-27T18:35:09+05:30",
+    "end": "2026-11-27T18:35:16+05:30",
+    "rc": 0,
+    "log": "q-protocol-clippy.log"
+   },
+   {
+    "name": "q-gateway-clippy",
+    "start": "2026-11-27T18:35:16+05:30",
+    "end": "2026-11-27T18:35:28+05:30",
+    "rc": 0,
+    "log": "q-gateway-clippy.log"
+   },
+   {
+    "name": "q-web-unit",
+    "start": "2026-11-27T18:35:28+05:30",
+    "end": "2026-11-27T18:35:35+05:30",
+    "rc": 0,
+    "log": "q-web-unit.log"
+   },
+   {
+    "name": "q-e2e-tsc",
+    "start": "2026-11-27T18:35:35+05:30",
+    "end": "2026-11-27T18:35:36+05:30",
+    "rc": 1,
+    "log": "q-e2e-tsc.log"
+   }
+  ],
+  "protocol_cargo_test": "153 passed, 0 failed, 1 ignored",
+  "protocol_clippy": "0 warnings, 0 errors",
+  "gateway_clippy": "0 warnings, 0 errors",
+  "web_ng_test": "17 files, 108 passed",
+  "spec_typecheck": "tsc over e2e/m08-machines.spec.ts + m08-helpers.ts: with the project tsconfig present it refuses command-line files (TS5112, as in round 1); with --ignoreConfig and --types node: TS2688 (no @types/node in web/); with --ignoreConfig alone: 11 errors, all TS2591 (process, node:fs, node:os: no node types), none other"
+ },
+ "mutation_check": {
+  "what": "each fixed bug put back alone (file restored after, sha256 of gateway/src verified), the tests that should catch it run; the restored files were touched afterwards so cargo rebuilt them (the copy kept the old mtime) before the regression's gateway steps",
+  "command": "HEAVY_WAIT_LOCK=14400 scripts/heavy.sh 3000 python3 <scratchpad>/s13/r2/mutate.py <out>",
+  "start": "2026-11-27T18:36:38+05:30",
+  "end": "2026-11-27T18:39:48+05:30",
+  "caught": 11,
+  "of": 11,
+  "mutations": [
+   {
+    "mutation": "1 import add_to_hub not bound to the checked target/core (no sighting_changed)",
+    "file": "gateway/src/api_v2.rs",
+    "start": "2026-11-27T18:36:38+05:30",
+    "tests": [
+     "api_v2::tests::machine_import_add_forget_and_merge_over_the_router"
+    ],
+    "rc": 101,
+    "compiled": true,
+    "failed": [
+     "api_v2::tests::machine_import_add_forget_and_merge_over_the_router"
+    ],
+    "result": "CAUGHT",
+    "end": "2026-11-27T18:36:56+05:30"
+   },
+   {
+    "mutation": "2 an add takes over another machine's name (no name_in_registry)",
+    "file": "gateway/src/import.rs",
+    "start": "2026-11-27T18:36:56+05:30",
+    "tests": [
+     "import::tests::an_add_never_takes_over_another_machines_name"
+    ],
+    "rc": 101,
+    "compiled": true,
+    "failed": [
+     "import::tests::an_add_never_takes_over_another_machines_name"
+    ],
+    "result": "CAUGHT",
+    "end": "2026-11-27T18:37:14+05:30"
+   },
+   {
+    "mutation": "2 a held row's host_key_fpr overwritten",
+    "file": "gateway/src/import.rs",
+    "start": "2026-11-27T18:37:14+05:30",
+    "tests": [
+     "import::tests::an_add_never_takes_over_another_machines_name"
+    ],
+    "rc": 101,
+    "compiled": true,
+    "failed": [
+     "import::tests::an_add_never_takes_over_another_machines_name"
+    ],
+    "result": "CAUGHT",
+    "end": "2026-11-27T18:37:31+05:30"
+   },
+   {
+    "mutation": "3 forget without the alias change",
+    "file": "gateway/src/api_v2.rs",
+    "start": "2026-11-27T18:37:31+05:30",
+    "tests": [
+     "api_v2::tests::machine_import_add_forget_and_merge_over_the_router"
+    ],
+    "rc": 101,
+    "compiled": true,
+    "failed": [
+     "api_v2::tests::machine_import_add_forget_and_merge_over_the_router"
+    ],
+    "result": "CAUGHT",
+    "end": "2026-11-27T18:37:49+05:30"
+   },
+   {
+    "mutation": "3 merge without the alias change",
+    "file": "gateway/src/api_v2.rs",
+    "start": "2026-11-27T18:37:49+05:30",
+    "tests": [
+     "api_v2::tests::machine_import_add_forget_and_merge_over_the_router"
+    ],
+    "rc": 101,
+    "compiled": true,
+    "failed": [
+     "api_v2::tests::machine_import_add_forget_and_merge_over_the_router"
+    ],
+    "result": "CAUGHT",
+    "end": "2026-11-27T18:38:07+05:30"
+   },
+   {
+    "mutation": "3 watcher: during a change, a line whose alias row has another core is applied",
+    "file": "gateway/src/corewatch.rs",
+    "start": "2026-11-27T18:38:07+05:30",
+    "tests": [
+     "corewatch::tests::a_forget_or_add_under_way_never_makes_a_ghost_row"
+    ],
+    "rc": 101,
+    "compiled": true,
+    "failed": [
+     "corewatch::tests::a_forget_or_add_under_way_never_makes_a_ghost_row"
+    ],
+    "result": "CAUGHT",
+    "end": "2026-11-27T18:38:25+05:30"
+   },
+   {
+    "mutation": "4 the alias_left hold only in memory (not persisted)",
+    "file": "gateway/src/import.rs",
+    "start": "2026-11-27T18:38:25+05:30",
+    "tests": [
+     "import::tests::every_undone_add_leaves_the_hub_core_and_the_registry_as_they_were"
+    ],
+    "rc": 101,
+    "compiled": true,
+    "failed": [
+     "import::tests::every_undone_add_leaves_the_hub_core_and_the_registry_as_they_were"
+    ],
+    "result": "CAUGHT",
+    "end": "2026-11-27T18:38:41+05:30"
+   },
+   {
+    "mutation": "5 a failed add leaves the key it appended in known_hosts",
+    "file": "gateway/src/import.rs",
+    "start": "2026-11-27T18:38:41+05:30",
+    "tests": [
+     "import::tests::a_failed_add_takes_back_the_key_it_trusted"
+    ],
+    "rc": 101,
+    "compiled": true,
+    "failed": [
+     "import::tests::a_failed_add_takes_back_the_key_it_trusted"
+    ],
+    "result": "CAUGHT",
+    "end": "2026-11-27T18:38:58+05:30"
+   },
+   {
+    "mutation": "8 the preview shows the best-ranked key, not the one ssh uses",
+    "file": "gateway/src/hostkey.rs",
+    "start": "2026-11-27T18:38:58+05:30",
+    "tests": [
+     "hostkey::tests::the_preview_shows_the_key_the_confirmation_takes"
+    ],
+    "rc": 101,
+    "compiled": true,
+    "failed": [
+     "hostkey::tests::the_preview_shows_the_key_the_confirmation_takes"
+    ],
+    "result": "CAUGHT",
+    "end": "2026-11-27T18:39:14+05:30"
+   },
+   {
+    "mutation": "9 rebind gate lets a key known_hosts no longer holds through",
+    "file": "gateway/src/hostkey.rs",
+    "start": "2026-11-27T18:39:14+05:30",
+    "tests": [
+     "hostkey::tests::the_preview_shows_the_key_the_confirmation_takes"
+    ],
+    "rc": 101,
+    "compiled": true,
+    "failed": [
+     "hostkey::tests::the_preview_shows_the_key_the_confirmation_takes"
+    ],
+    "result": "CAUGHT",
+    "end": "2026-11-27T18:39:31+05:30"
+   },
+   {
+    "mutation": "9 rebind gate ignores StrictHostKeyChecking off",
+    "file": "gateway/src/hostkey.rs",
+    "start": "2026-11-27T18:39:31+05:30",
+    "tests": [
+     "hostkey::tests::the_preview_shows_the_key_the_confirmation_takes"
+    ],
+    "rc": 101,
+    "compiled": true,
+    "failed": [
+     "hostkey::tests::the_preview_shows_the_key_the_confirmation_takes"
+    ],
+    "result": "CAUGHT",
+    "end": "2026-11-27T18:39:48+05:30"
+   }
+  ]
+ },
+ "isolated_ssh_check": {
+  "what": "web/e2e/run-m08.sh listens_on() + isolated_ssh() against fake Hub processes (python listeners on 127.0.0.1 with a given PATH), and the whole script with REA_SSH_CHECK_ONLY=1; every ssh -G ran with a -F config (no ~/.ssh file read)",
+  "command": "bash <scratchpad>/s13/r2/iso-check.sh",
+  "start": "2026-11-27T18:35:55+05:30",
+  "end": "2026-11-27T18:36:02+05:30",
+  "results": [
+   "PASS isolated wrapper first on the Hub's PATH, the Hub listens on the port: accepted",
+   "PASS plain PATH (the system ssh, ~/.ssh/known_hosts): refused (the Hub's ssh is /usr/bin/ssh, not an isolated wrapper under <repo>/.tools/m08)",
+   "PASS a wrapper outside .tools/m08: refused (the Hub's ssh is <scratchpad>/s13/r2/isojsZR/fake/bin/ssh, not an isolated wrapper under <repo>/.tools/m08)",
+   "PASS a wrapper under .tools/m08 without its own config: refused (the Hub's ssh (<repo>/.tools/m08/s13/ssh/tst2/bin/ssh) does not name its own config under <repo>/.tools/m08 (-F))",
+   "PASS a wrapper whose own config names ~/.ssh/known_hosts: refused (the Hub's ssh writes known_hosts to ~/.ssh/known_hosts, outside <repo>/.tools/m08)",
+   "PASS no Hub running: refused (the Hub (pid 999999) is not running)",
+   "PASS gw.pid names an isolated process, but another (system ssh) listens on the port the specs use: refused (the Hub of run r9 (pid 3857216) is not the one listening on 127.0.0.1:47991)",
+   "PASS gw.pid names the process on the port, but its ssh is the system one: refused (the Hub's ssh is /usr/bin/ssh, not an isolated wrapper under <repo>/.tools/m08)",
+   "PASS a wrapper whose Host * file is isolated, target 127.0.0.1 (what the old check looked at): accepted",
+   "PASS the same wrapper, target rea@evil:22 whose Host block names ~/.ssh/known_hosts: refused (the Hub's ssh writes known_hosts to ~/.ssh/known_hosts, outside <repo>/.tools/m08)",
+   "PASS a malformed REA_SSH_TARGET: refused (REA_SSH_TARGET is not [user@]host[:port])",
+   "PASS run-m08.sh REA_SSH_CHECK_ONLY: rc 0 (run-m08.sh: the isolated-ssh check passed for rea@127.0.0.1:22313)",
+   "PASS run-m08.sh with another port than its Hub's: rc 2 (run-m08.sh: REFUSED: REA_SSH_TARGET is set but the Hub of run r9 (pid 3857885) is not the one listening on 127.0.0.1:47992. Start the Hub with scripts/m08/s13-machines-e2e.sh web (or an isolated wrapp)",
+   "13 passed, 0 failed"
+  ]
+ },
+ "trap_check": {
+  "what": "a bash script with the same EXIT/INT/TERM traps as s13-machines-e2e.sh",
+  "results": [
+   "a failing command (exit 3): the trap ran, exit 3",
+   "success: the trap ran, exit 0",
+   "SIGTERM: the trap ran, exit 143"
+  ]
+ },
+ "development_pass_1": {
+  "command": "HEAVY_WAIT_LOCK=14400 scripts/heavy.sh 3600 bash <scratchpad>/s13/r2/dev.sh",
+  "steps": [
+   {
+    "name": "d-snap-before",
+    "start": "2026-11-27T18:40:02+05:30",
+    "end": "2026-11-27T18:40:02+05:30",
+    "rc": 0,
+    "log": "d-snap-before.log"
+   },
+   {
+    "name": "d-gateway-build",
+    "start": "2026-11-27T18:40:02+05:30",
+    "end": "2026-11-27T18:40:17+05:30",
+    "rc": 0,
+    "log": "d-gateway-build.log"
+   },
+   {
+    "name": "d-connector-build",
+    "start": "2026-11-27T18:40:17+05:30",
+    "end": "2026-11-27T18:40:30+05:30",
+    "rc": 0,
+    "log": "d-connector-build.log"
+   },
+   {
+    "name": "d-web-build",
+    "start": "2026-11-27T18:40:30+05:30",
+    "end": "2026-11-27T18:40:38+05:30",
+    "rc": 0,
+    "log": "d-web-build.log"
+   },
+   {
+    "name": "d-machines",
+    "start": "2026-11-27T18:40:38+05:30",
+    "end": "2026-11-27T18:42:45+05:30",
+    "rc": 1,
+    "log": "d-machines.log"
+   },
+   {
+    "name": "d-machines-left",
+    "start": "2026-11-27T18:42:45+05:30",
+    "end": "2026-11-27T18:42:46+05:30",
+    "rc": 0,
+    "log": "d-machines-left.log"
+   },
+   {
+    "name": "d-web-machines",
+    "start": "2026-11-27T18:42:46+05:30",
+    "end": "2026-11-27T18:43:05+05:30",
+    "rc": 0,
+    "log": "d-web-machines.log"
+   },
+   {
+    "name": "d-web-left",
+    "start": "2026-11-27T18:43:05+05:30",
+    "end": "2026-11-27T18:43:05+05:30",
+    "rc": 0,
+    "log": "d-web-left.log"
+   },
+   {
+    "name": "d-snap-after",
+    "start": "2026-11-27T18:43:05+05:30",
+    "end": "2026-11-27T18:43:05+05:30",
+    "rc": 0,
+    "log": "d-snap-after.log"
+   },
+   {
+    "name": "d-leftovers",
+    "start": "2026-11-27T18:43:05+05:30",
+    "end": "2026-11-27T18:43:05+05:30",
+    "rc": 0,
+    "log": "d-leftovers.log"
+   }
+  ],
+  "m08_machines": {
+   "passed": 36,
+   "failed": 4,
+   "failed_checks": [
+    "a terminal starts on the Hub-SSH machine (routed through the Hub core)",
+    "forget a Hub-SSH machine: tombstone (410), its alias leaves the Hub core, its terminal keeps running there",
+    "its review preview reads the machine through the Hub core without binding it: the live terminal there, no duplicates (the old record is a tombstone)",
+    "open item 9: after the review the line is bound and its terminals are read again (terminal.list through the alias): the terminal started before the forget is back"
+   ],
+   "started": "2026-11-27T13:10:42.494Z",
+   "ended": "2026-11-27T13:12:45.476Z"
+  },
+  "m08_machines_note": "The new finding-5 step ran first then (an add as nouser@127.0.0.1:<port> before the first good add): it passed (502 refused, the key taken back), but herdr-core's failed dial of the same host and port left the next add's line 'connecting' when the terminal started (503 machine_offline), and three later checks that need that terminal failed with it. The step moved to the end of the suite with a Host entry of its own (fxnouser, HostKeyAlias fxnouser-key); development pass 2 and the regression ran that version.",
+  "browser_machines_alone": {
+   "expected": 4,
+   "unexpected": 0,
+   "skipped": 0,
+   "flaky": 0
+  },
+  "fixture_left_after_suite_and_web": "none (both steps rc 0)"
+ },
+ "development_pass_2": {
+  "command": "HEAVY_WAIT_LOCK=14400 scripts/heavy.sh 1800 bash <scratchpad>/s13/r2/dev2.sh",
+  "steps": [
+   {
+    "name": "d-snap-before",
+    "start": "2026-11-27T18:44:18+05:30",
+    "end": "2026-11-27T18:44:18+05:30",
+    "rc": 0,
+    "log": "d-snap-before.2.log"
+   },
+   {
+    "name": "d-machines",
+    "start": "2026-11-27T18:44:18+05:30",
+    "end": "2026-11-27T18:46:10+05:30",
+    "rc": 0,
+    "log": "d-machines.2.log"
+   },
+   {
+    "name": "d-machines-left",
+    "start": "2026-11-27T18:46:10+05:30",
+    "end": "2026-11-27T18:46:10+05:30",
+    "rc": 0,
+    "log": "d-machines-left.2.log"
+   },
+   {
+    "name": "d-snap-after",
+    "start": "2026-11-27T18:46:10+05:30",
+    "end": "2026-11-27T18:46:10+05:30",
+    "rc": 0,
+    "log": "d-snap-after.2.log"
+   },
+   {
+    "name": "d-leftovers",
+    "start": "2026-11-27T18:46:10+05:30",
+    "end": "2026-11-27T18:46:10+05:30",
+    "rc": 0,
+    "log": "d-leftovers.2.log"
+   }
+  ],
+  "m08_machines": {
+   "passed": 40,
+   "failed": 0,
+   "failed_checks": [],
+   "started": "2026-11-27T13:14:21.613Z",
+   "ended": "2026-11-27T13:16:10.107Z"
+  }
+ }
+}

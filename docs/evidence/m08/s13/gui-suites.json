@@ -1,0 +1,487 @@
+{
+ "slice": "S13",
+ "label": "newly executed",
+ "round": "review round 2 (2026-11-27): the full regression after the round-2 fixes",
+ "what": "the S8 and S10 GUI suites and the S12 GUI suite (real release desktop on Xvfb, real connector = the verified default copy, sandbox Hub)",
+ "runs": [
+  {
+   "name": "verify-bins-gui",
+   "label": "newly executed",
+   "command": "RUSTUP_TOOLCHAIN=1.95.0 CARGO_INCREMENTAL=0 HEAVY_WAIT_LOCK=14400 scripts/heavy.sh 5400 <scratchpad>/s13/r2/gui.sh",
+   "runner_step": "bash \"$REG/verify-bins.sh\" \"$OUT/bins.jsonl\" || exit 1",
+   "start": "2026-11-27T18:58:13+05:30",
+   "end": "2026-11-27T18:58:14+05:30",
+   "exit_code": 0
+  },
+  {
+   "name": "s8-e2e",
+   "label": "newly executed",
+   "command": "RUSTUP_TOOLCHAIN=1.95.0 CARGO_INCREMENTAL=0 HEAVY_WAIT_LOCK=14400 scripts/heavy.sh 5400 <scratchpad>/s13/r2/gui.sh",
+   "runner_step": "env M08_SANDBOX_ROOT=$R/.tools/m08/s8 GUI_CONNECTOR=$D node scripts/m08/s8-workspace-e2e.mjs 47921 212 $OUT/s8-e2e.json $OUT/s8-shot.png",
+   "start": "2026-11-27T18:58:14+05:30",
+   "end": "2026-11-27T19:03:23+05:30",
+   "exit_code": 0,
+   "passed": 18,
+   "failed": 0,
+   "failed_checks": [],
+   "host_snapshot_identical": true,
+   "person_core_sockets_and_state_unchanged": true,
+   "leftover_processes": 0,
+   "connector": "<GUI_CONNECTOR> (copied into the sandbox)",
+   "connector_build": {
+    "sha256": "d1a73778f956c0474bb5801dbc059b1a81c9e1a2604f0731195b9c8b3880e93d",
+    "test_adapter_strings": 0,
+    "feature_set": "default"
+   },
+   "metrics": {
+    "network": {
+     "release_note_media_placeholders": 2,
+     "update_check": "off (HERDR_RELEASES_URL unset)",
+     "telemetry": "off"
+    },
+    "overlays_at_start": [],
+    "overlays_after_close": [],
+    "desktop_rename_to_web": {
+     "runs": 50,
+     "measured": 50,
+     "misses": 0,
+     "event_ms": {
+      "p50": 125,
+      "p95": 129,
+      "max": 132
+     },
+     "visible_ms": {
+      "p50": 130,
+      "p95": 137,
+      "max": 140
+     }
+    },
+    "web_rename_to_desktop_ms": 420,
+    "web_new_space_to_desktop_ms": 549,
+    "web_new_tab_to_desktop_ms": 422,
+    "web_split_to_desktop_ms": 522,
+    "after_web_edits": [
+     {
+      "what": "web rename",
+      "toasts_within_2s": 0,
+      "layout_writes_after_reply": 0
+     },
+     {
+      "what": "web new space",
+      "toasts_within_2s": 1,
+      "layout_writes_after_reply": 0
+     },
+     {
+      "what": "web new tab",
+      "toasts_within_2s": 1,
+      "layout_writes_after_reply": 0
+     },
+     {
+      "what": "web split",
+      "toasts_within_2s": 1,
+      "layout_writes_after_reply": 0
+     }
+    ],
+    "desktop_ls_after_web_edits": [
+     {
+      "name": "web one",
+      "terminals": [
+       "t2"
+      ]
+     },
+     {
+      "name": "web two",
+      "terminals": [
+       "t3",
+       "t4"
+      ]
+     }
+    ],
+    "concurrent_edits": {
+     "rounds": 100,
+     "toast_evidence": "count+log",
+     "other_layout_toasts_logged": 0,
+     "outcomes": {
+      "desktop_conflict_shown": 37,
+      "both_applied": 63
+     },
+     "conflict_rate": 0.37,
+     "web_conflicts": 0,
+     "desktop_conflicts_shown": 37,
+     "silent_losses": 0,
+     "desktop_core_mismatch_after_settle": 0,
+     "desktop_core_agree_ms_max": 13
+    },
+    "unknown_node": {
+     "written_version": 220,
+     "version_3s_later": 220,
+     "same_value": true,
+     "same_text": false
+    }
+   }
+  },
+  {
+   "name": "s10-e2e",
+   "label": "newly executed",
+   "command": "RUSTUP_TOOLCHAIN=1.95.0 CARGO_INCREMENTAL=0 HEAVY_WAIT_LOCK=14400 scripts/heavy.sh 5400 <scratchpad>/s13/r2/gui.sh",
+   "runner_step": "env M08_SANDBOX_ROOT=$R/.tools/m08/s10 GUI_CONNECTOR=$D node scripts/m08/s10-control-e2e.mjs 47931 213 $OUT/s10-e2e.json",
+   "start": "2026-11-27T19:03:23+05:30",
+   "end": "2026-11-27T19:05:27+05:30",
+   "exit_code": 0,
+   "passed": 20,
+   "failed": 0,
+   "failed_checks": [],
+   "host_snapshot_identical": true,
+   "person_core_sockets_and_state_unchanged": true,
+   "leftover_processes": 0,
+   "connector": "<GUI_CONNECTOR> (copied into the sandbox)",
+   "connector_build": {
+    "sha256": "d1a73778f956c0474bb5801dbc059b1a81c9e1a2604f0731195b9c8b3880e93d",
+    "test_adapter_strings": 0,
+    "feature_set": "default"
+   },
+   "metrics": {
+    "network": {
+     "release_note_media_placeholders": 2,
+     "update_check": "off (HERDR_RELEASES_URL unset)",
+     "telemetry": "off"
+    },
+    "identity": {
+     "core_id": true,
+     "address": "t1",
+     "pid": 4182352,
+     "created_ms": 1795786410405,
+     "foreground_pid_core": 4182398,
+     "foreground_pid_hub": 4182398,
+     "foreground_samples": 3
+    },
+    "demoted_desktop": {
+     "paste_answer": "Watching · controlled by Node: run terminal.take_control to type here",
+     "pty_before": "112x32",
+     "pty_after_pane_shrunk": "112x32",
+     "split": "ok",
+     "desktop_control": "theirs"
+    },
+    "desktop_take": {
+     "pending": true,
+     "web_demoted_ms": 3,
+     "reason": "local_take",
+     "socket_open": true,
+     "desktop_mine": true,
+     "client_input_on_screen": false,
+     "paste_after": "ok",
+     "desktop_paste_on_screen": false,
+     "pty_now": "53x32"
+    },
+    "settle": {
+     "rounds": 50,
+     "web_take_to_desktop_watching_ms": {
+      "n": 50,
+      "min": 144,
+      "p50": 177,
+      "p95": 205,
+      "p99": 438,
+      "max": 438,
+      "mean": 182.4
+     },
+     "web_take_granted_ms": {
+      "n": 50,
+      "min": 4,
+      "p50": 5,
+      "p95": 7,
+      "p99": 8,
+      "max": 8,
+      "mean": 5.5
+     },
+     "desktop_take_to_web_demoted_ms": {
+      "n": 50,
+      "min": 2,
+      "p50": 4,
+      "p95": 4,
+      "p99": 9,
+      "max": 9,
+      "mean": 3.6
+     },
+     "desktop_take_to_desktop_mine_ms": {
+      "n": 50,
+      "min": 11,
+      "p50": 19,
+      "p95": 31,
+      "p99": 57,
+      "max": 57,
+      "mean": 20.3
+     },
+     "observer_saw_headless_size": false,
+     "observer_size_frames": 2
+    },
+    "take_race": {
+     "rounds": 50,
+     "exactly_one_holder": 50,
+     "entry_matches": 50,
+     "epochs_strictly_increasing": true,
+     "wins": {
+      "W": 2,
+      "B": 48
+     }
+    },
+    "over_budget": {
+     "frames_sent": 1600,
+     "input_dropped": 590,
+     "told": 1,
+     "link_online": true,
+     "still_control": true
+    },
+    "holder_gone": {
+     "pty_kept_after_close": true,
+     "expiry_ms": 31121,
+     "desktop_mine_after_expiry": true,
+     "observer_sizes_after_close": [],
+     "observer_saw_headless": false,
+     "epoch_before": 1795786475015
+    },
+    "window_closed": {
+     "app_exited": true,
+     "core_terminal_live": "live",
+     "pid_same": true,
+     "created_same": true,
+     "connector": "online",
+     "client_mode": "control",
+     "new_stamps": 3,
+     "typed_seen": true
+    },
+    "no_replay": {
+     "held_in_proxy": [
+      {
+       "held_up": 0,
+       "held_down": 0
+      }
+     ],
+     "client_lost": true,
+     "connector_back": true,
+     "resumed_mode": "control",
+     "resumed_epoch_same": true,
+     "rea_control_version_same": true,
+     "paused_marker_on_screen": false,
+     "typed_after_resume": true,
+     "stamps_after_resume": 1
+    },
+    "observer_size_frames": [
+     {
+      "cols": 112,
+      "rows": 32,
+      "at": 1795786414936
+     },
+     {
+      "cols": 53,
+      "rows": 32,
+      "at": 1795786419789
+     },
+     {
+      "phase": "N5",
+      "at": 1795786449093
+     },
+     {
+      "phase": "N6",
+      "at": 1795786475023
+     },
+     {
+      "phase": "N7",
+      "at": 1795786478607
+     },
+     {
+      "phase": "G9",
+      "at": 1795786511488
+     }
+    ]
+   }
+  },
+  {
+   "name": "s12-e2e",
+   "label": "newly executed",
+   "command": "RUSTUP_TOOLCHAIN=1.95.0 CARGO_INCREMENTAL=0 HEAVY_WAIT_LOCK=14400 scripts/heavy.sh 5400 <scratchpad>/s13/r2/gui.sh",
+   "runner_step": "env M08_SANDBOX_ROOT=$R/.tools/m08/s12 GUI_CONNECTOR=$D node scripts/m08/s12-prefs-e2e.mjs 47951 214 $OUT/s12-e2e.json $R/.tools/m08/s13/shots",
+   "start": "2026-11-27T19:05:27+05:30",
+   "end": "2026-11-27T19:06:15+05:30",
+   "exit_code": 0,
+   "passed": 25,
+   "failed": 0,
+   "failed_checks": [],
+   "host_snapshot_identical": true,
+   "person_core_sockets_and_state_unchanged": true,
+   "leftover_processes": 0,
+   "connector": "<GUI_CONNECTOR> (copied into the sandbox)",
+   "connector_build": {
+    "sha256": "d1a73778f956c0474bb5801dbc059b1a81c9e1a2604f0731195b9c8b3880e93d",
+    "test_adapter_strings": 0,
+    "feature_set": "default"
+   },
+   "metrics": {
+    "network": {
+     "release_note_media_placeholders": 2,
+     "update_check": "off (HERDR_RELEASES_URL unset)",
+     "telemetry": "off"
+    },
+    "theme_web_to_settings_ms": {
+     "samples": [
+      12,
+      11,
+      11,
+      11,
+      11,
+      11,
+      13,
+      12,
+      11,
+      11,
+      16,
+      11,
+      11,
+      11,
+      11,
+      13,
+      13,
+      13,
+      10,
+      12
+     ],
+     "p50": 11,
+     "p95": 13,
+     "max": 16
+    },
+    "window_luminance": {
+     "paper": 0.966461714029346,
+     "graphite": 0.08010541220904713
+    },
+    "font_weight_to_both_ms": 12,
+    "desktop_edit_to_hub_ms": 212,
+    "conflict_rounds": [
+     {
+      "use": "server",
+      "stop": 0,
+      "offline": true,
+      "server_change": 200,
+      "still_mine_offline": true,
+      "ensure_running": true,
+      "listed": {
+       "key": "theme",
+       "local": "moss",
+       "server": "ink",
+       "server_rev": 21
+      },
+      "hub_kept_its_value": true,
+      "resolve": true,
+      "by": "daemon",
+      "settled": true
+     },
+     {
+      "use": "local",
+      "stop": 0,
+      "offline": true,
+      "server_change": 200,
+      "still_mine_offline": true,
+      "ensure_running": true,
+      "listed": {
+       "key": "theme",
+       "local": "moss",
+       "server": "paper",
+       "server_rev": 22
+      },
+      "hub_kept_its_value": true,
+      "resolve": true,
+      "by": "daemon",
+      "settled": true
+     }
+    ],
+    "desktop_zoom_rounds": [
+     {
+      "round": "steady",
+      "zoom_answer_ok": true,
+      "zoom_before": 1.25,
+      "zoom_after": 1.399999976158142,
+      "theme": "moss",
+      "hub_theme": [
+       "moss",
+       23
+      ],
+      "published": []
+     },
+     {
+      "round": "web change, zoom +0 ms",
+      "patch": 200,
+      "rev": 24,
+      "zoom_answer_ok": true,
+      "outcome": "applied",
+      "hub_theme": [
+       "paper",
+       24
+      ],
+      "published": [],
+      "final": {
+       "file": "paper",
+       "conflict": null
+      }
+     },
+     {
+      "round": "web change, zoom +30 ms",
+      "patch": 200,
+      "rev": 25,
+      "zoom_answer_ok": true,
+      "outcome": "stale_listed",
+      "after_use_server": {
+       "resolve": true,
+       "zoom_answer_ok": true,
+       "outcome": "applied"
+      },
+      "hub_theme": [
+       "ink",
+       25
+      ],
+      "published": [],
+      "final": {
+       "file": "ink",
+       "conflict": null
+      }
+     },
+     {
+      "round": "web change, zoom +80 ms",
+      "patch": 200,
+      "rev": 26,
+      "zoom_answer_ok": true,
+      "outcome": "stale_listed",
+      "after_use_server": {
+       "resolve": true,
+       "zoom_answer_ok": true,
+       "outcome": "stale_listed"
+      },
+      "hub_theme": [
+       "graphite",
+       26
+      ],
+      "published": [],
+      "final": {
+       "file": "graphite",
+       "conflict": null
+      }
+     },
+     {
+      "round": "web change, zoom +150 ms",
+      "patch": 200,
+      "rev": 27,
+      "zoom_answer_ok": true,
+      "outcome": "applied",
+      "hub_theme": [
+       "paper",
+       27
+      ],
+      "published": [],
+      "final": {
+       "file": "paper",
+       "conflict": null
+      }
+     }
+    ],
+    "desktop_zoom_stale_listed": 3
+   }
+  }
+ ]
+}

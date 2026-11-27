@@ -932,6 +932,11 @@ impl Session {
             self.send(&ConnectorMsg::RotateDone(Empty {}))?;
         }
         self.snapshot(ctx, SnapshotReason::Hello).await?;
+        // S13: this computer's shared preferences, once a session, for the Hub's migration review
+        // of a machine it has not reviewed yet (the Hub keeps it only then, and never applies it).
+        if let Some(values) = ctx.prefs.offer(ctx.policy) {
+            self.send(&ConnectorMsg::PrefsOffer(rea_protocol::wire_connector::PrefsOffer { values }))?;
+        }
         let due = ctx.device.key_created_at.unwrap_or(ctx.device.paired_at).saturating_add(limits::ROTATION_INTERVAL_MS) <= paths::now_ms();
         if self.hold.is_none() && !self.next_unpromoted && (due || ctx.next_waiting) {
             self.start_rotation(ctx, !due).await?;

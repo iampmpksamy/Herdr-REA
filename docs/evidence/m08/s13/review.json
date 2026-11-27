@@ -1,0 +1,505 @@
+{
+ "slice": "S13",
+ "fix_rounds": [
+  {
+   "round": "review-fix-1",
+   "date": "2026-11-27",
+   "by": "S13 fixer, 2026-11-27 (+05:30)",
+   "evidence": "review-1-runs.json (development runs: quick checks, the mutation check, the isolated-ssh check), unit-and-clippy.json, suites.json, e2e.json, gui-suites.json, web.json, host-safety.json (all regenerated from this round's full regression)",
+   "slice_run_before_this_round": "protocol 153/0/1, connector 141/0/4, connector+test-adapters 147/0/4, gateway 164/0, m08-connector 54/0, gateway_pairing 18/0, m08-pairing 72/0, m08-sync 47/0, M07 52/0, m08-migrate 14/0, sandbox_core/tls_hub/keystore 1/1/2, m08-machines 34/0, S8 18/0, S10 20/0, S12 25/0, web 16 files/105 tests, Playwright 18/0/0/0 (2026-11-27 16:21-16:43)",
+   "also_changed": [
+    "gateway/src/main.rs State::for_tests: hc is a nonexistent path (no unit test can start the hc on PATH)",
+    "gateway/src/corewatch.rs: Watch alias_changes/held_aliases, one_alias_per_core, apply_lines(.., settled)",
+    "gateway/src/machines.rs upsert_line(.., held) (upsert_hub_ssh unchanged for callers)",
+    "scripts/m08/s13-machines-e2e.sh wrapper <dir> [alias]",
+    "contract-amendments 'From S13' bullets corrected and 'S13 review round 1' added; open-items row 26 (b), (d) updated, (f), (g) added"
+   ],
+   "results": {
+    "protocol cargo test --all-features": "153 passed, 0 failed, 1 ignored; clippy -D warnings 0 warnings",
+    "connector cargo test": "141 passed, 0 failed, 4 ignored; clippy 0",
+    "connector cargo test --features test-adapters": "147 passed, 0 failed, 4 ignored; clippy 0",
+    "gateway cargo test": "170 passed, 0 failed (was 164); clippy 0; build rc 0",
+    "connector builds + verify-bins": "rc 0; default copy 0 adapter strings, test-adapters copy 1",
+    "m08-connector": "54/0",
+    "gateway_pairing.mjs": "18/0",
+    "m08-pairing": "72/0",
+    "m08-sync": "47/0",
+    "M07 e2e.mjs": "52/0",
+    "m08-migrate": "14/0",
+    "sandbox_core/tls_hub/keystore": "1/1/2 passed",
+    "m08-machines (sshd fixture)": "first run 35/1 (the new second-spelling check: herdr-core 0.1.22 answers already_added itself); after the check was corrected and the reachable already_known step added: 37 passed, 0 failed",
+    "S8 GUI e2e": "18/0",
+    "S10 GUI e2e": "20/0",
+    "S12 GUI e2e": "25/0",
+    "web unit (ng test)": "16 files, 105 tests passed",
+    "web production build": "rc 0",
+    "Playwright m08-machines alone (s13-machines-e2e.sh web, Chrome)": "4 passed, 0 failed",
+    "Playwright (run-m08.sh default list incl. m08-machines, Chrome, 1 worker)": "final run 20 passed, 0 failed, 0 skipped, 0 flaky (runs 1 and 2: 17/1/2 and 18/1/1, both failures in the new tests' own locators/stubs, fixed)",
+    "mutation check": "10 of 10 re-introduced bugs caught by the new tests",
+    "isolated-ssh check of run-m08.sh": "6 of 6",
+    "host snapshots": "strict part, person's core runtime and state identical in every pair; the person's keyring daemon rewrote login.keyring at 17:50:11 (55-minute cadence)",
+    "leftover processes": "0 after every part",
+    "times": "regression 17:29-17:48, re-runs 17:49-17:53 and 17:53-17:56 (2026-11-27, +05:30)"
+   },
+   "findings": [
+    {
+     "n": 1,
+     "severity": "medium",
+     "file": "gateway/src/api_v2.rs",
+     "line": 637,
+     "short": "Hub-SSH rebind changed the Hub core before the registry checks and undid nothing on failure",
+     "verified": "yes: rebind_machine checked only identity_note, then readd_alias (machine.rm + machine.add), then machines::rebind's revoked/holder checks (409 after the core changed); an add failing after the remove left no alias and a plain core error",
+     "outcome": "fixed",
+     "note": "Found on the real core in this round: herdr-core 0.1.22 refuses a second alias of a server it already has (already_added), so case (a) via a second target spelling does not happen on this core; case (a) via two aliases waiting for one core and case (b) remain, and the fixes below cover all of them",
+     "fix": [
+      "machines.rs: rebind_check (read only: NotFound, Gone, NotHeld, Revoked, NotHeld, Conflict incl. the core's history); rebind uses it inside its transaction",
+      "import.rs: rebind() runs rebind_check first under one lock for alias changes (ALIAS_CHANGES), then (Hub-SSH) line_of + host key still trusted + readd_steps + machines::rebind; api_v2 rebind_machine calls it, so 404/410/409 never touch the Hub core",
+      "readd_steps: an add failing after the remove is 502 alias_removed {alias, target, session, cause} saying how to add it again; another core answering removes it again (checked) with 409 core_mismatch",
+      "rebind_hub_ssh: a registry rebind failing after a good re-add (another route took the core meanwhile) removes the alias again (409 identity_conflict|revoked|gone|not_held, '... removed from the Hub core again')",
+      "corewatch: one alias per core (the row's own alias, else the first by name) so a second alias of a known core never flips its row's hub_alias/rev at every poll",
+      "State::for_tests names a nonexistent hc: a route that reached the core in a unit test would answer 503, never start the hc on PATH"
+     ],
+     "tests": [
+      "machines::tests::rebind_check_refuses_before_anything_changes",
+      "import::tests::a_hub_ssh_rebind_never_leaves_a_second_alias_behind (scripted core: alias_removed, core_mismatch, success, registry failure after the re-add -> alias removed again)",
+      "api_v2 router test: rebind to a core another machine holds -> 409 identity_conflict with no core (would be 503 if the core were touched), not_held, not_found, row unchanged",
+      "corewatch::tests::alias_changes_and_second_aliases_never_rewrite_the_registry (two aliases of one core: alias and rev unchanged)",
+      "gateway/tests/m08-machines.mjs: after the rebind the Hub core lists exactly one name (fx2)"
+     ],
+     "by": "S13 fixer, 2026-11-27 (+05:30)"
+    },
+    {
+     "n": 2,
+     "severity": "medium",
+     "file": "gateway/src/hostkey.rs",
+     "line": 420,
+     "short": "host-key preview showed the best-ranked key as trusted while another key was the trusted one",
+     "verified": "yes: preview reported preferred(keys) with trust_of over any key; confirm's Trusted branch accepted only trusted keys and answered Mismatch{seen: preferred}",
+     "outcome": "fixed",
+     "fix": [
+      "hostkey.rs shown_key: when trusted, the best-ranked offered key known_hosts trusts (ssh puts known algorithms first), else preferred(keys); preview reports it; check_confirmed (pure) requires the confirmed fingerprint to be the shown key's, Mismatch names it, Unknown writes exactly it; confirm uses check_confirmed",
+      "module doc and contract-amendments Host keys bullet corrected ('the key shown is the one ssh uses' is now true)"
+     ],
+     "tests": [
+      "hostkey::tests::the_key_shown_and_confirmed_is_the_one_ssh_uses (offered [ed25519 new, ecdsa known], known [ecdsa]: ecdsa shown and accepted, ed25519 refused naming ecdsa; both known; nothing known; changed)"
+     ],
+     "by": "S13 fixer, 2026-11-27 (+05:30)"
+    },
+    {
+     "n": 3,
+     "severity": "low",
+     "file": "gateway/tests/m08-machines.mjs",
+     "line": 298,
+     "short": "add_to_hub_core undo paths never exercised; two e2e labels claimed more than they asserted",
+     "verified": "yes: the 'possible' add ended in already_added (herdr-core refused before dialling), duplicates check only Array.isArray",
+     "outcome": "fixed",
+     "fix": [
+      "m08-machines.mjs: the early possible add now requires exactly already_added with an accurate label; after FX is forgotten the possible add (name fxp) must be exactly core_mismatch ('... nothing was added'), no fxp on the Hub core's machine.list, no row after a poll, the sighting still new; a second target spelling (fxalias, a Host entry of the Hub's isolated ssh config with HostKeyAlias): the first regression run required already_known and FAILED (35/1): herdr-core 0.1.22 refuses it itself with already_added, so the check now asserts that (no second alias, FX2 online, known_hosts unchanged); the Hub's already_known undo is exercised for real by removing fx2 on the Hub core, adding the server as fxk (exactly 409 already_known naming FX2, 'nothing was added', machine.list empty, no row after a poll) and putting fx2 back (FX2 online again); the review preview's duplicates must be empty",
+      "scripts/m08/s13-machines-e2e.sh: wrapper <dir> [alias] writes that Host entry for the Hub wrapper",
+      "unit tests with a scripted core cover core_mismatch (expected/found), already_known (current and historical core), identity_conflict and alias_left"
+     ],
+     "tests": [
+      "import::tests::every_undone_add_leaves_the_hub_core_and_the_registry_as_they_were",
+      "gateway/tests/m08-machines.mjs (see suites.json/e2e.json)"
+     ],
+     "by": "S13 fixer, 2026-11-27 (+05:30)"
+    },
+    {
+     "n": 4,
+     "severity": "low",
+     "file": "gateway/src/import.rs",
+     "line": 320,
+     "short": "undo paths discarded the machine.rm result; a watcher poll could make a row of an alias being undone",
+     "verified": "yes: `let _ = core.call(\"machine.rm\", ...)` then 'nothing was added'; apply_lines had no notion of an add in progress",
+     "outcome": "fixed",
+     "fix": [
+      "import.rs undo_add: machine.rm checked; failure is 502 alias_left {alias, cause} (never 'nothing was added') and the alias is held (Watch::hold_alias): a row made of it waits in pending_review (machines::upsert_line(.., held))",
+      "corewatch: Watch::alias_change (epoch + in-flight count) around add_steps and rebind_hub_ssh; a machine.list read while one was under way skips aliases no row has, keeps the Hub core's sightings and marks nothing no_route; the add drops the guard before asking for a poll"
+     ],
+     "tests": [
+      "import::tests::every_undone_add_leaves_the_hub_core_and_the_registry_as_they_were (alias_left, held)",
+      "corewatch::tests::alias_changes_and_second_aliases_never_rewrite_the_registry (unsettled poll, held alias -> pending_review)"
+     ],
+     "by": "S13 fixer, 2026-11-27 (+05:30)"
+    },
+    {
+     "n": 5,
+     "severity": "low",
+     "file": "gateway/src/api.rs",
+     "line": 337,
+     "short": "M07 POST/DELETE /api/v1/machines bypass step-up and the host-key confirmation",
+     "verified": "yes: change_guard only; no audit; web fell back to v1 when the host-key route was unavailable",
+     "outcome": "partly fixed; route decision deferred to the lead",
+     "note": "herdr-core 0.1.22 refuses a second alias of a server it already has (found in this round), so the v1 add cannot produce the alias flip with this core; the step-up bypass stands",
+     "fix": [
+      "web: HubApi.addSshMachine is v2 only (no v1 fallback), the Machines page has no legacy add path (a Hub without the host-key route cannot add from the web)",
+      "corewatch one-alias-per-core: a second spelling added through v1 no longer flips a row's alias",
+      "contract-amendments 'S13 review round 1' and open-items row 26 (f): 410 vs routing through the v2 checks is a contract decision (design-final kept /api/v1 until S16; gateway/tests/ssh-e2e.mjs, the M06 suite, adds through v1)"
+     ],
+     "deferred_why": "Changing or removing mounted /api/v1 routes is a contract decision the finding itself assigns to the lead, and breaks the M06 ssh-e2e suite; gateway/src/api.rs is unchanged.",
+     "tests": [
+      "web hub.spec.ts 'sends the confirmed SHA256 fingerprint to POST /machines' asserts no v1 call"
+     ],
+     "by": "S13 fixer, 2026-11-27 (+05:30)"
+    },
+    {
+     "n": 6,
+     "severity": "low",
+     "file": "gateway/src/machines.rs",
+     "line": 448,
+     "short": "a core retired into another machine's history was taken by a new reviewed Hub-SSH row",
+     "verified": "yes: the new-row branch inserted reviewed=1 and bind_core moved the binding with retired=NULL",
+     "outcome": "fixed",
+     "fix": [
+      "machines.rs upsert_line: a core bound retired to a live machine makes a new row pending_review and leaves the binding; the alias row with that core binds only once reviewed (the owner accepted it, its preview listed the other machine as same_core_id)",
+      "import.rs add_steps: already_known via holder_of_core (current or historical)",
+      "merge_plan doc corrected"
+     ],
+     "tests": [
+      "machines::tests::a_core_in_another_machines_history_comes_back_only_for_review",
+      "import::tests::every_undone_add_leaves_the_hub_core_and_the_registry_as_they_were (rea@old:22 -> nas's retired core -> already_known)"
+     ],
+     "by": "S13 fixer, 2026-11-27 (+05:30)"
+    },
+    {
+     "n": 7,
+     "severity": "low",
+     "file": "gateway/src/api_v2.rs",
+     "line": 662,
+     "short": "rebind of a forgotten machine answered 404, not 410",
+     "verified": "yes: rebind filtered deleted rows into NotFound",
+     "outcome": "fixed",
+     "fix": [
+      "machines::RebindError::Gone from rebind_check; api_v2 maps it to gone()"
+     ],
+     "tests": [
+      "api_v2 router test: rebind added to the 410 loop",
+      "machines::tests::rebind_check_refuses_before_anything_changes"
+     ],
+     "by": "S13 fixer, 2026-11-27 (+05:30)"
+    },
+    {
+     "n": 8,
+     "severity": "low",
+     "file": "web/src/app/pages/machines.ts",
+     "line": 568,
+     "short": "import dialog pre-selected 'link' for certain candidates",
+     "verified": "yes: picks[c] = certain && match ? 'link' : 'later'",
+     "outcome": "fixed",
+     "fix": [
+      "every pick starts at 'later'; comment corrected"
+     ],
+     "tests": [
+      "web/e2e/m08-machines.spec.ts import test: both candidates 'later', Apply disabled, 'It is <Hub>' offered for the certain one"
+     ],
+     "by": "S13 fixer, 2026-11-27 (+05:30)"
+    },
+    {
+     "n": 9,
+     "severity": "low",
+     "file": "web/e2e/run-m08.sh",
+     "line": 36,
+     "short": "m08-machines could write the person's ~/.ssh/known_hosts through a Hub without the isolated wrapper",
+     "verified": "yes: nothing enforced the wrapper; OpenSSH resolves ~ through passwd",
+     "outcome": "fixed",
+     "fix": [
+      "run-m08.sh isolated_ssh: with REA_SSH_TARGET set, the sandbox Hub process's own PATH (/proc/<gw.pid>/environ) must lead to an ssh under <repo>/.tools/m08 that names its own config there (-F) and whose ssh -G lists only known_hosts files there; otherwise exit 2; on success REA_SSH_ISOLATED=1",
+      "m08-machines.spec.ts skips unless REA_SSH_ISOLATED=1"
+     ],
+     "tests": [
+      "<scratchpad>/s13/r1/iso-check.sh: 6/6 (accepted: the s13 wrapper; refused: plain PATH, a wrapper outside .tools/m08, a wrapper without its own config, a wrapper whose config names ~/.ssh/known_hosts, no Hub running); review-1-runs.json",
+      "final.sh Playwright run through the check"
+     ],
+     "by": "S13 fixer, 2026-11-27 (+05:30)"
+    },
+    {
+     "n": 10,
+     "severity": "low",
+     "file": "gateway/src/import.rs",
+     "line": 349,
+     "short": "owner-added Hub-SSH machines reviewed at once (documented deviation, no lead approval)",
+     "verified": "yes: the deviation is documented in contract-amendments; no approval recorded",
+     "outcome": "deferred: lead decision",
+     "deferred_why": "The finding asks for the lead's decision (keep, or hold import add_to_hub rows in pending_review). The amendment now says it awaits that decision; machines::upsert_line(.., held) makes the second option a one-line change in import::add_steps plus the web notice. Open items row 26 (g).",
+     "fix": [
+      "contract-amendments 'Owner-added Hub-SSH machines are reviewed' marked as awaiting the lead's decision; open-items row 26 (g)"
+     ],
+     "by": "S13 fixer, 2026-11-27 (+05:30)"
+    },
+    {
+     "n": 11,
+     "severity": "low",
+     "file": "web/src/app/pages/machines.ts",
+     "line": 184,
+     "short": "Rebind dialog assumed a desktop and opened with an empty core id",
+     "verified": "yes",
+     "outcome": "fixed",
+     "fix": [
+      "HubApi.pendingCoreId reads pending_core_id from GET /api/v2/sync/status ({machines:[...]}, a list, or an object); openRebind pre-fills it (or says the Hub does not know it); Hub-SSH rows get their own text (the Hub adds the SSH name again; the host key must still be trusted)"
+     ],
+     "tests": [
+      "web hub.spec.ts 'reads the core id a held machine waits for from GET /sync/status'"
+     ],
+     "by": "S13 fixer, 2026-11-27 (+05:30)"
+    },
+    {
+     "n": 12,
+     "severity": "low",
+     "file": "web/e2e/m08-machines.spec.ts",
+     "line": 28,
+     "short": "only the Add SSH dialog was tested in a browser",
+     "verified": "yes: two tests, both Add SSH",
+     "outcome": "fixed",
+     "fix": [
+      "new test: merge refusals (a reachable record; the Hub's own core), forget through the dialog, the same server added again comes back Pending review, the review dialog's preview (live terminals, no duplicates), Accept -> Online",
+      "new test: import dialog with the preview and commit stubbed in the page (page.route) and the Hub's real host-key route: nothing picked, Apply off; confirmation off until a key is shown; Apply without a confirmed key sends nothing; only the picked candidate is sent with the shown fingerprint; per-item failure listed"
+     ],
+     "tests": [
+      "web/e2e/m08-machines.spec.ts (see web.json): 4/4 alone against a fresh Hub (s13-machines-e2e.sh web) and in the run-m08.sh default list (20/20)",
+      "two failed runs on the way, both in the new tests themselves: 'Pending review' matched the state chip and the card's route text (strict mode; now the state chip), and page.route never saw the import requests because the app's Angular service worker proxies them (the import test now uses its own context with serviceWorkers: 'block')"
+     ],
+     "by": "S13 fixer, 2026-11-27 (+05:30)"
+    }
+   ]
+  },
+  {
+   "round": "review-fix-2",
+   "date": "2026-11-27",
+   "by": "S13 fixer, 2026-11-27 (+05:30)",
+   "evidence": "review-2-runs.json (development runs: quick checks, the mutation check, the isolated-ssh check, two development passes of the machines suite and the browser machines spec), unit-and-clippy.json, suites.json, e2e.json, gui-suites.json, web.json, host-safety.json (all regenerated from this round's full regression)",
+   "slice_run_before_this_round": "round-1 regression: protocol 153/0/1, connector 141/0/4, connector+test-adapters 147/0/4, gateway 170/0, m08-connector 54/0, gateway_pairing 18/0, m08-pairing 72/0, m08-sync 47/0, M07 52/0, m08-migrate 14/0, sandbox_core/tls_hub/keystore 1/1/2, m08-machines 37/0, S8 18/0, S10 20/0, S12 25/0, web 16 files/105 tests, Playwright 20/0/0/0",
+   "also_changed": [
+    "rea-protocol wire_sync ImportItem: target, core_id (optional fields; deny_unknown_fields kept)",
+    "gateway/src/hostkey.rs: HostKeyError::NotTrusted (409 host_key_not_trusted), preview_of, confirm_plan, still_trusted, Written, remove_appended; append_known returns the text",
+    "gateway/src/import.rs: alias_work/AliasWork, added_line, persist_hold, add_confirmed (add_to_hub_core holds the alias-change lock from before the confirmation), add_steps_locked (add_steps is the tests' entry), readd_steps returns the add's answer",
+    "gateway/src/machines.rs: hub_ssh_by_alias",
+    "gateway/src/corewatch.rs: apply_lines pub(crate) (tests over a fresh State)",
+    "web/src/app/core/machine-import.ts (+ spec): importItem, changedCandidates, addedNotice; hub.ts importCommit takes ImportItemBody",
+    "scripts/m08/s13-machines-e2e.sh: `up` subcommand, wrapper <dir> [alias] [refused-alias], cleanup trap",
+    "web/e2e/run-m08.sh: listens_on, REA_SSH_TARGET parsed, REA_SSH_CHECK_ONLY",
+    "contract-amendments: 'From S13' bullets (import commit, host keys, POST /machines, Web) updated and 'S13 review round 2' added; open-items row 26 (h) added (deferred)"
+   ],
+   "results": {
+    "protocol cargo test --all-features": "153 passed, 0 failed, 1 ignored; clippy -D warnings 0 warnings, 0 errors",
+    "connector cargo test": "141 passed, 0 failed, 4 ignored; clippy 0",
+    "connector cargo test --features test-adapters": "147 passed, 0 failed, 4 ignored; clippy 0",
+    "gateway cargo test": "175 passed, 0 failed (was 170: 5 new tests); clippy 0; build rc 0",
+    "connector builds + verify-bins": "rc 0; default copy 0 adapter strings, test-adapters copy 1",
+    "m08-connector": "54/0",
+    "gateway_pairing.mjs": "18/0",
+    "m08-pairing": "72/0",
+    "m08-sync": "47/0",
+    "M07 e2e.mjs": "52/0",
+    "m08-migrate": "14/0",
+    "sandbox_core/tls_hub/keystore": "1/1/2 passed",
+    "m08-machines (sshd fixture)": "40 passed, 0 failed (was 37: sighting_changed, the rebind refused over a changed key, the failed add's key taken back); the suite took its fixture down itself (machines-left rc 0)",
+    "S8 GUI e2e": "18/0",
+    "S10 GUI e2e": "20/0",
+    "S12 GUI e2e": "25/0",
+    "web unit (ng test)": "17 files, 108 tests passed (was 16/105: machine-import.spec.ts)",
+    "web production build": "rc 0",
+    "Playwright (run-m08.sh default list incl. m08-machines, Chrome, 1 worker)": "20 passed, 0 failed, 0 skipped, 0 flaky",
+    "mutation check": "11 of 11 re-introduced bugs caught by the new or changed tests",
+    "isolated-ssh check of run-m08.sh": "13 of 13",
+    "host snapshots": "every pair identical (regress, gui, final); across the round strict part, person's core runtime and state identical; the person's keyring daemon rewrote login.keyring at 18:45:11 (55-minute cadence)",
+    "leftover processes": "0 after every part; no fixture container, volume or wrapper left; .tools/ssh-test as before S13 (sha256)",
+    "times": "development 18:32-18:46, regression 18:46:22-19:08:24 (2026-11-27, +05:30)"
+   },
+   "findings": [
+    {
+     "n": 1,
+     "severity": "low",
+     "file": "gateway/src/api_v2.rs",
+     "line": 960,
+     "short": "import add_to_hub not bound to the target or core the owner checked",
+     "verified": "yes: ImportItem had no target/core; import_commit re-read the sighting and added s.target with expect_core s.core_id; record_sightings overwrites both on the same row",
+     "outcome": "fixed",
+     "fix": [
+      "rea-protocol wire_sync ImportItem gains target and core_id (the candidate's, as the preview showed them)",
+      "import_commit: add_to_hub without target is 422 invalid; a sighting whose normalized target or core id differs from the item's is 409 sighting_changed {sighting_id, target, core_id} (batch refused, nothing done); the add uses the item's target and expects the item's core",
+      "web: machine-import.ts importItem sends c.target and c.core_id; commitImport refuses an item whose shown key was checked for another target; on sighting_changed the preview is read again and every candidate whose target or core changed loses its shown key and confirmation"
+     ],
+     "tests": [
+      "api_v2 router test: record_sightings between preview and commit (target changed, core changed): 409 sighting_changed; the current values (ssh:// spelling) pass the check and reach the add (503 without a core); no target: 422",
+      "gateway/tests/m08-machines.mjs: add_to_hub naming another target than the sighting's: 409 sighting_changed, no alias, no row, known_hosts unchanged; every add_to_hub item now names target and core",
+      "web/e2e/m08-machines.spec.ts: the import test's first commit answers 409 sighting_changed, the preview is read again, the key must be checked again, the second commit names the new target",
+      "web/src/app/core/machine-import.spec.ts",
+      "mutation check: the sighting_changed arm removed -> the router test fails"
+     ],
+     "by": "S13 fixer, 2026-11-27 (+05:30)"
+    },
+    {
+     "n": 2,
+     "severity": "low",
+     "file": "gateway/src/import.rs",
+     "line": 407,
+     "short": "an add under a live hub-ssh row's alias took that row over (Held as success, fingerprint overwritten)",
+     "verified": "yes: upsert_hub_ssh found the row by alias with another core, set identity_conflict core_id_changed:<new>, add_steps returned Held as success and overwrote host_key_fpr; the web said 'Added.'",
+     "outcome": "fixed",
+     "fix": [
+      "add_steps: after machine.add (and the core_mismatch check), a live hub-ssh row with that alias and another core is 409 name_in_registry {machine_id, alias} and the alias is removed again, unless its identity_note is exactly core_id_changed:<answering core> (the documented alias_removed recovery, which answers with that row, still held for the rebind)",
+      "host_key_fpr is written only for a row that is not held, or one without a fingerprint (a new pending_review row); a held row keeps its own",
+      "machines::hub_ssh_by_alias (shared with upsert_line)",
+      "web: addedNotice: 'Added.' only for online/connecting; pending_review and identity_conflict (rebind) say what they wait for; any other state is named",
+      "watcher (with finding 3): during an alias change a line whose alias row has another core is left for a settled poll (an add's colliding alias never holds that row as identity_conflict while the add is being undone)"
+     ],
+     "tests": [
+      "import::tests::an_add_never_takes_over_another_machines_name (scripted core: name_in_registry, the other row unchanged byte for byte, alias removed; the recovery answers the held row and keeps its fingerprint)",
+      "machine-import.spec.ts (addedNotice)",
+      "mutation check: the name check removed, and the held-row fingerprint overwritten -> both caught"
+     ],
+     "note": "Residual (open-items row 26 (h), deferred): a double failure (machine.rm failing right after name_in_registry) or an M07 v1 add under that name still lets the watcher hold the row as identity_conflict naming the other core.",
+     "by": "S13 fixer, 2026-11-27 (+05:30)"
+    },
+    {
+     "n": 3,
+     "severity": "low",
+     "file": "gateway/src/api_v2.rs",
+     "line": 825,
+     "short": "forget and merge of a Hub-SSH machine were no alias change (ghost pending_review row)",
+     "verified": "yes: forget_machine and merge_machine ran remove_alias + the tombstone without ALIAS_CHANGES or Watch::alias_change, so a poll that listed the alias before and applied after made a pending_review row of the forgotten core",
+     "outcome": "fixed",
+     "fix": [
+      "import::alias_work (the ALIAS_CHANGES lock + Watch::alias_change), taken by forget_machine and merge_machine for a Hub-SSH record from before machine.rm until the handler ends (after machines::forget/merge and end_route)",
+      "corewatch::apply_lines (unsettled): also skips a line whose alias row has another core"
+     ],
+     "tests": [
+      "corewatch::tests::a_forget_or_add_under_way_never_makes_a_ghost_row (forget during an unsettled poll: no row; the same lines as settled make the ghost row; a colliding alias leaves its row alone)",
+      "api_v2 router test: a forget and a merge of a Hub-SSH machine with the Hub core down (503) move the alias epoch, and it settles afterwards",
+      "mutation check: forget without the change, merge without the change, the unsettled skip reverted -> all caught"
+     ],
+     "by": "S13 fixer, 2026-11-27 (+05:30)"
+    },
+    {
+     "n": 4,
+     "severity": "low",
+     "file": "gateway/src/corewatch.rs",
+     "line": 108,
+     "short": "the alias_left hold existed only in memory",
+     "verified": "yes: Watch.held_aliases is process-local; after a restart the next poll made a reviewed, bound row of a brand-new core",
+     "outcome": "fixed",
+     "fix": [
+      "undo_add takes the add's line; when its machine.rm fails it persists the hold at once (import::persist_hold): machines::upsert_line(.., held=true) makes a pending_review row (never bound or routed until accepted) when no live machine has the core (current or history) and no live hub-ssh row has the name; otherwise the watcher's own rules keep it unused (one alias per core, a core in a machine's history, another route's core)",
+      "readd_steps returns the add's answer so a rebind whose registry step fails passes its line too"
+     ],
+     "tests": [
+      "import::tests::every_undone_add_leaves_the_hub_core_and_the_registry_as_they_were: the alias_left row is pending_review at once; a fresh State over the same data directory (no hold in memory) applies the line and the row stays pending_review, unrouted",
+      "mutation check: persist_hold not called -> caught"
+     ],
+     "note": "A hold that collides with another row's name or core is not persisted (no table); see open-items row 26 (h).",
+     "by": "S13 fixer, 2026-11-27 (+05:30)"
+    },
+    {
+     "n": 5,
+     "severity": "low",
+     "file": "gateway/src/import.rs",
+     "line": 356,
+     "short": "a failed or undone add left the key it appended in known_hosts",
+     "verified": "yes: hostkey::confirm appended before add_steps; no error path removed it",
+     "outcome": "fixed",
+     "fix": [
+      "hostkey::Confirmed.written now carries the file, name and exact text appended (append_known returns it)",
+      "import::add_confirmed: when the add fails or is undone, hostkey::remove_appended takes back exactly that text (the file's tail, else the last equal line; mode kept), audited host_key_untrusted; alias_left keeps the key (the alias stays and needs it) and says so; a failed take-back is said in the message",
+      "add_to_hub_core takes the alias-change lock before the confirmation, so no other add relies on a key that is then taken back"
+     ],
+     "tests": [
+      "hostkey::tests::an_appended_line_is_taken_back_exactly",
+      "import::tests::a_failed_add_takes_back_the_key_it_trusted (core error, undo, alias_left, good add, already-trusted key)",
+      "gateway/tests/m08-machines.mjs (last step): `fxnouser`, a Host entry of the Hub's ssh config (a user the fixture refuses, HostKeyAlias fxnouser-key): the preview shows the key unknown, the add confirms (appends) it and fails; known_hosts byte for byte as before, nothing added, fx2 still the only alias (scripts/m08/s13-machines-e2e.sh wrapper <dir> [alias] [refused-alias])",
+      "mutation check: remove_appended skipped -> caught"
+     ],
+     "by": "S13 fixer, 2026-11-27 (+05:30)"
+    },
+    {
+     "n": 6,
+     "severity": "low",
+     "file": "web/e2e/run-m08.sh",
+     "line": 55,
+     "short": "the known_hosts isolation guard checked the gw.pid process and ssh -G of 127.0.0.1:22",
+     "verified": "yes: nothing tied gw.pid to the listener on $port; ssh -G ran for 127.0.0.1 port 22, not REA_SSH_TARGET",
+     "outcome": "fixed",
+     "fix": [
+      "listens_on: the gw.pid process must hold the LISTEN socket on 127.0.0.1:$port (/proc/net/tcp inode among /proc/<pid>/fd)",
+      "REA_SSH_TARGET parsed as [user@]host[:port] (else refused) and ssh -G -p <port> -- <user>@<host> run for it",
+      "REA_SSH_CHECK_ONLY=1 runs only the check"
+     ],
+     "tests": [
+      "<scratchpad>/s13/r2/iso-check.sh: 13 of 13 (the 6 round-1 cases, gw.pid not the listener, the listener with the system ssh, a Host block for the target naming ~/.ssh/known_hosts refused while 127.0.0.1 passes, a malformed target, the whole script with REA_SSH_CHECK_ONLY=1: rc 0 on the right port, rc 2 on another)"
+     ],
+     "by": "S13 fixer, 2026-11-27 (+05:30)"
+    },
+    {
+     "n": 7,
+     "severity": "low",
+     "file": "docs/evidence/m08/contract-amendments.md",
+     "line": 608,
+     "short": "stale 'falls back to the M07 add' in the binding Web bullet",
+     "verified": "yes",
+     "outcome": "fixed",
+     "fix": [
+      "replaced by '(only through /api/v2; a Hub without the host-key route cannot add from the web)'"
+     ],
+     "tests": [
+      "grep: no 'falls back to the M07' left"
+     ],
+     "by": "S13 fixer, 2026-11-27 (+05:30)"
+    },
+    {
+     "n": 8,
+     "severity": "low",
+     "file": "gateway/src/hostkey.rs",
+     "line": 458,
+     "short": "preview's key choice was tested only in its helpers",
+     "verified": "yes: no test called preview or confirm; the round-1 mutation edited shown_key, not preview",
+     "outcome": "fixed",
+     "fix": [
+      "hostkey::preview_of (pure: what preview shows for what its programs read) and hostkey::confirm_plan (pure: what confirm decides); preview and confirm call them"
+     ],
+     "tests": [
+      "hostkey::tests::the_preview_shows_the_key_the_confirmation_takes (new ed25519 + trusted ecdsa: ecdsa shown as trusted and accepted by confirm_plan, ed25519 a mismatch; nothing known: the shown key is the one appended to the first UserKnownHostsFile; changed; checking off)",
+      "mutation check: preview_of using preferred(keys) -> caught"
+     ],
+     "by": "S13 fixer, 2026-11-27 (+05:30)"
+    },
+    {
+     "n": 9,
+     "severity": "low",
+     "file": "gateway/src/import.rs",
+     "line": 506,
+     "short": "no test reached the rebind's host-key gate",
+     "verified": "yes",
+     "outcome": "fixed",
+     "fix": [
+      "hostkey::still_trusted (pure gate over a HostKeyPreview): trusted only; changed -> 409 host_key_changed; a key known_hosts no longer holds -> new 409 host_key_not_trusted (before: host_key_changed with an empty known list); StrictHostKeyChecking off -> 409 host_key_checking_off; import::rebind uses it"
+     ],
+     "tests": [
+      "hostkey::tests::the_preview_shows_the_key_the_confirmation_takes (the gate's four outcomes)",
+      "gateway/tests/m08-machines.mjs: the fixture's first key put back (FX2 online), its core wiped (FX2 waits for the new core), its key rotated: rebind to exactly that core -> 409 host_key_changed, fx2 still the Hub core's only name, known_hosts unchanged, FX2 still identity_conflict",
+      "mutation check: the gate accepting an unknown key, and ignoring checking off -> both caught by the unit test"
+     ],
+     "note": "Removing the gate's call in import::rebind is caught by the e2e step only (reasoned: the re-add would remove fx2 and its add then fail on the changed key, 502 alias_removed instead of 409); that mutation was not run end to end.",
+     "by": "S13 fixer, 2026-11-27 (+05:30)"
+    },
+    {
+     "n": 10,
+     "severity": "low",
+     "file": "scripts/m08/s13-machines-e2e.sh",
+     "line": 75,
+     "short": "fixture removal depended on a separate `down`",
+     "verified": "yes: exec node, no trap, web never stopped the fixture; no backup when .tools/ssh-test/config did not exist",
+     "outcome": "fixed",
+     "fix": [
+      "suite and web install an EXIT trap that runs `down` (INT/TERM exit 130/143 so it runs) unless REA_S13_KEEP_FIXTURE=1; node and run-m08.sh no longer exec'd",
+      "fixture_up records a marker when .tools/ssh-test/config did not exist; down then removes the generated config",
+      "new `up` subcommand (fixture only, kept until down) for runners that need it across steps"
+     ],
+     "tests": [
+      "the regression's machines-left / web-left steps: no container, volume or wrapper left after `suite` and `web` (see suites.json, review-2-runs.json)",
+      "a bash check that an EXIT trap keeps the exit status (3 -> 3, 0 -> 0) and runs on TERM (143)"
+     ],
+     "by": "S13 fixer, 2026-11-27 (+05:30)"
+    }
+   ]
+  }
+ ]
+}

@@ -2,7 +2,8 @@ import { Injectable, inject } from '@angular/core';
 import { Api, ApiError, V2Raw } from './api';
 import { clientId, newOpId } from './ids';
 import { agentName } from './terms';
-import { Device, InboxItem, MachineSync, PrefsState } from './wire';
+import { ImportItemBody } from './machine-import';
+import { Device, ForgetResult, HostKeyPreview, ImportOutcome, ImportPreview, InboxItem, Machine, MachineSync, MergePreview, PrefsState, ReviewPreview } from './wire';
 
 /**
  * Hub routes that other M08 slices deliver (agents and inbox S11, prefs S12, machine import and
@@ -165,48 +166,60 @@ export class HubApi {
   }
 
   forgetMachine(id: string) {
-    return this.api.v2('DELETE', `/machines/${enc(id)}?confirm=forget`, undefined, { reason: 'Forgetting a machine needs your password' });
+    return this.api.v2<ForgetResult>('DELETE', `/machines/${enc(id)}?confirm=forget`, undefined, { reason: 'Forgetting a machine needs your password' });
   }
 
   reviewPreview(id: string) {
-    return this.api.v2<any>('GET', `/machines/${enc(id)}/review-preview`);
+    return this.api.v2<ReviewPreview>('GET', `/machines/${enc(id)}/review-preview`);
   }
 
   acceptReview(id: string) {
     return this.api.v2('POST', `/machines/${enc(id)}/review`, { accept: true });
   }
 
+  /** Asks every online desktop for the machines its core knows, then classifies them (S13). */
   importPreview() {
-    return this.api.v2<any>('GET', '/machines/import/preview');
+    return this.api.v2<ImportPreview>('GET', '/machines/import/preview');
   }
 
-  importCommit(items: { sighting_id: string; action: 'link' | 'add_to_hub' | 'ignore'; name?: string; host_key_fpr_confirmed?: boolean }[]) {
-    return this.api.v2('POST', '/machines/import/commit', { items }, { reason: 'Importing machines needs your password' });
+  /** `add_to_hub` names the `SHA256:` fingerprint shown by hostKey (a boolean is no confirmation)
+   *  and the target and core id it was checked for (S13 review round 2: `machine-import.ts`). */
+  importCommit(items: ImportItemBody[]) {
+    return this.api.v2<{ results: ImportOutcome[] }>('POST', '/machines/import/commit', { items }, { reason: 'Importing machines needs your password' });
   }
 
   mergePreview(id: string, into: string) {
-    return this.api.v2<any>('GET', `/machines/${enc(id)}/merge-preview?into=${enc(into)}`);
+    return this.api.v2<MergePreview>('GET', `/machines/${enc(id)}/merge-preview?into=${enc(into)}`);
   }
 
   merge(id: string, into: string, base_rev: number) {
-    return this.api.v2('POST', `/machines/${enc(id)}/merge`, { into, base_rev }, { reason: 'Merging machines needs your password' });
+    return this.api.v2<Machine>('POST', `/machines/${enc(id)}/merge`, { into, base_rev }, { reason: 'Merging machines needs your password' });
   }
 
   rebind(id: string, core_id: string) {
     return this.api.v2('POST', `/machines/${enc(id)}/rebind`, { core_id }, { reason: 'Rebinding a machine needs your password' });
   }
 
-  /** Adds an SSH machine on the Hub core (M08 v2 with the host key confirmation; the M07 route,
-   *  which only uses host keys the Hub's own OpenSSH already trusts, until the Hub has it). */
-  async addSshMachine(name: string, target: string, host_key_fpr_confirmed: boolean): Promise<{ legacy: boolean }> {
-    try {
-      await this.api.v2('POST', '/machines', { name: name || undefined, target, host_key_fpr_confirmed }, { reason: 'Adding a machine needs your password' });
-      return { legacy: false };
-    } catch (e) {
-      if (!(e instanceof ApiError) || !e.unavailable) throw e;
-      await this.api.post('/machines', { target, name: name || undefined });
-      return { legacy: true };
-    }
+  /** The core id a held machine waits for (`pending_core_id` of `GET /api/v2/sync/status`), or
+   *  null when it waits for none (the Rebind dialog starts with it). */
+  async pendingCoreId(id: string): Promise<string | null> {
+    const r = await this.api.v2<any>('GET', '/sync/status');
+    const rows: any[] = Array.isArray(r) ? r : Array.isArray(r?.machines) ? r.machines : r && typeof r === 'object' ? Object.values(r) : [];
+    const c = rows.find((x) => x && x.machine_id === id)?.pending_core_id;
+    return typeof c === 'string' && /^[0-9a-f]{32}$/.test(c) ? c : null;
+  }
+
+  /** The host key an SSH target shows now, as the Hub's own ssh would see it (S13, open item 12).
+   *  It changes nothing; adding then names the fingerprint shown here. */
+  hostKey(target: string) {
+    return this.api.v2<HostKeyPreview>('POST', '/machines/host-key', { target });
+  }
+
+  /** Adds an SSH machine on the Hub core with the `SHA256:` fingerprint the owner confirmed (step-up).
+   *  Only through `/api/v2` (S13 review): the M07 route checks no host key and asks no password,
+   *  and this web is served only by a Hub that has the v2 route. */
+  addSshMachine(name: string, target: string, fingerprint: string): Promise<Machine> {
+    return this.api.v2<Machine>('POST', '/machines', { name: name || undefined, target, host_key_fpr_confirmed: fingerprint }, { reason: 'Adding a machine needs your password' });
   }
 
   /** Reconnects a Hub-SSH machine (v2, else the M07 route by its core alias). */

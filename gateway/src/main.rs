@@ -18,7 +18,9 @@ mod corewatch;
 mod db;
 mod devices;
 mod endpoint;
+mod hostkey;
 mod hubkey;
+mod import;
 mod leases;
 mod link;
 mod machines;
@@ -90,7 +92,9 @@ impl State {
             bind: "127.0.0.1:8787".parse().unwrap(),
             data_dir: data_dir.to_owned(),
             web_dir: None,
-            hc: "hc".into(),
+            // No unit test reaches a core: a route that tried would get 503 core_unavailable
+            // instead of starting the `hc` on PATH (S13 review: the rebind tests rely on it).
+            hc: "/nonexistent/herdr-rea-unit-tests/hc".into(),
             core_session: "rea-m08-unit-hub".into(),
             origins: vec!["http://127.0.0.1:8787".into()],
             roots: vec![],

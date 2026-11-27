@@ -399,4 +399,32 @@ mod tests {
         let mut ok = crate::wire_connector::ConnectorMsg::PrefsLocal(crate::wire_connector::PrefsLocal { changes: vec![ch("zoom", json!(2))] });
         assert!(ok.normalize_inbound().is_ok(), "a refused key is answered by the Hub, not a protocol error");
     }
+
+    /// S13: a `prefs.offer` keeps settings keys with values the desktop accepts (`null` included);
+    /// device-local keys, favorites and refused values are dropped; more keys than the allow-list
+    /// holds is a protocol error.
+    #[test]
+    fn an_offer_keeps_only_shareable_settings_values() {
+        use crate::wire_connector::{ConnectorMsg, PrefsOffer};
+        let values: serde_json::Map<String, Value> = [
+            ("theme", json!("ink")),
+            ("font", Value::Null),
+            ("zoom", json!(2)),
+            ("favorites", json!([])),
+            ("font_weight", json!(1200)),
+            ("terminal_line_height", json!(1.2)),
+        ]
+        .into_iter()
+        .map(|(k, v)| (k.to_owned(), v))
+        .collect();
+        let mut m = ConnectorMsg::PrefsOffer(PrefsOffer { values });
+        m.normalize_inbound().unwrap();
+        let ConnectorMsg::PrefsOffer(p) = m else { panic!() };
+        assert_eq!(serde_json::to_value(&p.values).unwrap(), json!({"theme": "ink", "font": null, "terminal_line_height": 1.2}));
+        let many: serde_json::Map<String, Value> = (0..PREFS_FROM_SETTINGS.len() + 2).map(|i| (format!("k{i}"), Value::Null)).collect();
+        assert!(ConnectorMsg::PrefsOffer(PrefsOffer { values: many }).normalize_inbound().is_err());
+        let text = r#"{"t":"prefs.offer","values":{"theme":"moss"}}"#;
+        assert!(matches!(serde_json::from_str::<ConnectorMsg>(text).unwrap(), ConnectorMsg::PrefsOffer(_)));
+        assert!(serde_json::from_str::<ConnectorMsg>(r#"{"t":"prefs.offer","values":{},"extra":1}"#).is_err(), "unknown fields are refused");
+    }
 }

@@ -315,3 +315,99 @@ export interface StartedTerminal {
   space_id: string | null;
   tab_id: string | null;
 }
+
+// ---- machine import, duplicates, merge, forget, review (S13; rea_protocol::wire_sync) --------------
+
+export type Classification = 'certain' | 'possible' | 'new';
+export type DuplicateReason = 'same_core_id' | 'same_hostname';
+
+export interface ImportCandidate {
+  sighting_id: string;
+  alias: string;
+  core_id: string | null;
+  host: string;
+  target: string;
+  seen_by: string;
+  classification: Classification;
+  match_machine_id?: string;
+  reason?: DuplicateReason;
+  state: string;
+  last_seen: number;
+  /** The target is an ssh target the Hub can dial itself (add_to_hub). */
+  addable: boolean;
+}
+
+export interface ImportPreview {
+  candidates: ImportCandidate[];
+  asked: number;
+  answered: number;
+}
+
+export type ImportAction = 'link' | 'add_to_hub' | 'ignore';
+
+export interface ImportOutcome {
+  sighting_id: string;
+  ok: boolean;
+  machine_id?: string;
+  error?: { code: string; message: string };
+}
+
+export type HostKeyTrust = 'trusted' | 'unknown' | 'changed';
+
+export interface HostKeyInfo {
+  key_type: string;
+  fingerprint: string;
+}
+
+/** POST /api/v2/machines/host-key: the key the machine shows now, as the Hub's ssh sees it. */
+export interface HostKeyPreview {
+  target: string;
+  host: string;
+  port: number;
+  known_as: string;
+  key_type: string;
+  /** `SHA256:` + 43 base64 characters: what the owner compares and confirms. */
+  fingerprint: string;
+  keys: HostKeyInfo[];
+  trust: HostKeyTrust;
+  known: HostKeyInfo[];
+  strict: string;
+}
+
+export interface SpacePreview {
+  space_id: string;
+  name: string;
+  tabs: number;
+  terminals: number;
+}
+
+export interface ReviewPreview {
+  machine_id: string;
+  spaces: SpacePreview[];
+  terminals_live: number;
+  duplicates: { machine_id: string; reason: DuplicateReason }[];
+  conflicting_space_names: string[];
+  prefs_differences: { key: string; hub: unknown; here: unknown }[];
+  source: 'live' | 'none';
+  note?: string;
+  read_only_reason?: string;
+  prefs_known: boolean;
+}
+
+export interface MergePreview {
+  machine: Machine;
+  into: Machine;
+  allowed: boolean;
+  refused?: { code: string; message: string };
+  cores_moved: string[];
+  alias_removed?: string;
+  sightings_dropped: number;
+  sightings_relinked: number;
+}
+
+export interface ForgetResult {
+  machine_id: string;
+  forgotten: boolean;
+  alias_removed?: string;
+  returns_on_connect: boolean;
+}

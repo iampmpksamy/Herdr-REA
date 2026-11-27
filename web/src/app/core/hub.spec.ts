@@ -100,3 +100,53 @@ describe('HubApi.answer outcome (review S11)', () => {
     expect(calls).toHaveLength(4);
   });
 });
+
+/** S13: adding an SSH machine names the fingerprint the owner confirmed (never a boolean), only
+ *  through /api/v2 (S13 review: never the M07 route, which checks no key and asks no password). */
+describe('HubApi.addSshMachine (S13)', () => {
+  let calls: { kind: string; method?: string; path: string; body: any; reason?: string }[];
+  let hub: HubApi;
+  let status: any = null;
+  beforeEach(() => {
+    calls = [];
+    const api = {
+      v2: async (method: string, path: string, body: any, opts?: { reason?: string }) => {
+        calls.push({ kind: 'v2', method, path, body, reason: opts?.reason });
+        if (path === '/sync/status') return status;
+        return { machine_id: 'mc_x', state: 'online' };
+      },
+      post: async (path: string, body: any) => {
+        calls.push({ kind: 'v1', path, body });
+        return {};
+      },
+    };
+    TestBed.configureTestingModule({ providers: [{ provide: Api, useValue: api }] });
+    hub = TestBed.inject(HubApi);
+  });
+
+  it('sends the confirmed SHA256 fingerprint to POST /machines with a step-up reason', async () => {
+    const fpr = 'SHA256:FsVT/wXdkTDnosKVBCs/A8NrGGKRnxkiSTM688/RPIk';
+    const r = await hub.addSshMachine('nas', 'rea@nas:2222', fpr);
+    expect(r.machine_id).toBe('mc_x');
+    expect(calls).toEqual([{ kind: 'v2', method: 'POST', path: '/machines', body: { name: 'nas', target: 'rea@nas:2222', host_key_fpr_confirmed: fpr }, reason: 'Adding a machine needs your password' }]);
+    expect(calls.some((c) => c.kind === 'v1')).toBe(false);
+  });
+
+  it('reads the core id a held machine waits for from GET /sync/status', async () => {
+    const want = 'a'.repeat(32);
+    status = { hub_id: 'hb_x', machines: [{ machine_id: 'mc_a', pending_core_id: null }, { machine_id: 'mc_b', pending_core_id: want }] };
+    expect(await hub.pendingCoreId('mc_b')).toBe(want);
+    expect(await hub.pendingCoreId('mc_a')).toBeNull();
+    expect(await hub.pendingCoreId('mc_none')).toBeNull();
+    status = { machines: [{ machine_id: 'mc_b', pending_core_id: 'not a core id' }] };
+    expect(await hub.pendingCoreId('mc_b')).toBeNull();
+    status = [{ machine_id: 'mc_b', pending_core_id: want }];
+    expect(await hub.pendingCoreId('mc_b')).toBe(want);
+    expect(calls.every((c) => c.kind === 'v2' && c.method === 'GET' && c.path === '/sync/status')).toBe(true);
+  });
+
+  it('checks a host key with POST /machines/host-key', async () => {
+    await hub.hostKey('rea@nas:2222');
+    expect(calls[0]).toMatchObject({ kind: 'v2', method: 'POST', path: '/machines/host-key', body: { target: 'rea@nas:2222' } });
+  });
+});

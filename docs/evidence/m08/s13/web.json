@@ -1,0 +1,219 @@
+{
+ "slice": "S13",
+ "label": "newly executed",
+ "round": "review round 2 (2026-11-27): the full regression after the round-2 fixes",
+ "what": "web unit tests, production build, Playwright (run-m08.sh default list with m08-machines, Chrome, 1 worker; the Hub reaches the fixture through an isolated ssh wrapper)",
+ "runs": [
+  {
+   "name": "web-unit",
+   "label": "newly executed",
+   "command": "RUSTUP_TOOLCHAIN=1.95.0 CARGO_INCREMENTAL=0 HEAVY_WAIT_LOCK=14400 scripts/heavy.sh 5400 <scratchpad>/s13/r2/final.sh",
+   "runner_step": "bash -c 'cd web && npx ng test --watch=false'",
+   "start": "2026-11-27T19:06:15+05:30",
+   "end": "2026-11-27T19:06:22+05:30",
+   "exit_code": 0,
+   "test_files_passed": 17,
+   "tests_passed": 108,
+   "tests_failed": 0
+  },
+  {
+   "name": "web-build",
+   "label": "newly executed",
+   "command": "RUSTUP_TOOLCHAIN=1.95.0 CARGO_INCREMENTAL=0 HEAVY_WAIT_LOCK=14400 scripts/heavy.sh 5400 <scratchpad>/s13/r2/final.sh",
+   "runner_step": "bash -c 'cd web && npx ng build --configuration production'",
+   "start": "2026-11-27T19:06:22+05:30",
+   "end": "2026-11-27T19:06:28+05:30",
+   "exit_code": 0
+  },
+  {
+   "name": "fixture-up",
+   "label": "newly executed",
+   "command": "RUSTUP_TOOLCHAIN=1.95.0 CARGO_INCREMENTAL=0 HEAVY_WAIT_LOCK=14400 scripts/heavy.sh 5400 <scratchpad>/s13/r2/final.sh",
+   "runner_step": "bash scripts/m08/s13-machines-e2e.sh up",
+   "start": "2026-11-27T19:06:28+05:30",
+   "end": "2026-11-27T19:06:31+05:30",
+   "exit_code": 0,
+   "passed": 0,
+   "failed": 0,
+   "ignored": 0,
+   "filtered_out": 0,
+   "failed_tests": []
+  },
+  {
+   "name": "web-playwright",
+   "label": "newly executed",
+   "command": "RUSTUP_TOOLCHAIN=1.95.0 CARGO_INCREMENTAL=0 HEAVY_WAIT_LOCK=14400 scripts/heavy.sh 5400 <scratchpad>/s13/r2/final.sh",
+   "runner_step": "web_e2e",
+   "start": "2026-11-27T19:06:31+05:30",
+   "end": "2026-11-27T19:08:24+05:30",
+   "exit_code": 0,
+   "expected": 20,
+   "unexpected": 0,
+   "skipped": 0,
+   "flaky": 0,
+   "tests": [
+    {
+     "file": "m08-answer.spec.ts",
+     "title": "Take control & answer: Approve goes once from the terminal, never an Always",
+     "status": "expected",
+     "result": "passed",
+     "duration_ms": 9489
+    },
+    {
+     "file": "m08-inbox.spec.ts",
+     "title": "a blocked agent shows as Needs you everywhere; answered in its terminal",
+     "status": "expected",
+     "result": "passed",
+     "duration_ms": 6744
+    },
+    {
+     "file": "m08-lease.spec.ts",
+     "title": "observe, take control in place, demotion, release; nothing typed while watching is sent",
+     "status": "expected",
+     "result": "passed",
+     "duration_ms": 5882
+    },
+    {
+     "file": "m08-lease.spec.ts",
+     "title": "a phone observer: the banner, take control, fit=keep by default with \"Fit to this screen\"",
+     "status": "expected",
+     "result": "passed",
+     "duration_ms": 3851
+    },
+    {
+     "file": "m08-machines.spec.ts",
+     "title": "add an SSH machine: the host key as a 4x4 grid, confirmed only once shown, then step-up",
+     "status": "expected",
+     "result": "passed",
+     "duration_ms": 3789
+    },
+    {
+     "file": "m08-machines.spec.ts",
+     "title": "merge refusals, forget through the dialog, and the same server back for review: preview and Accept",
+     "status": "expected",
+     "result": "passed",
+     "duration_ms": 3862
+    },
+    {
+     "file": "m08-machines.spec.ts",
+     "title": "import: nothing is picked for the owner, Add to the Hub needs a shown and confirmed host key, per-item results",
+     "status": "expected",
+     "result": "passed",
+     "duration_ms": 2050
+    },
+    {
+     "file": "m08-machines.spec.ts",
+     "title": "the add dialog on a phone: the host key grid fits, no sideways scrolling",
+     "status": "expected",
+     "result": "passed",
+     "duration_ms": 2098
+    },
+    {
+     "file": "m08-mobile.spec.ts",
+     "title": "390x844 touch phone: bottom tabs, Spaces first, 44 px targets on every screen",
+     "status": "expected",
+     "result": "passed",
+     "duration_ms": 7135
+    },
+    {
+     "file": "m08-mobile.spec.ts",
+     "title": "768x1024 touch tablet: the docked 300 px sidebar, no top nav, no drawer, 44 px targets",
+     "status": "expected",
+     "result": "passed",
+     "duration_ms": 3081
+    },
+    {
+     "file": "m08-mobile.spec.ts",
+     "title": "1180x820 touch tablet: the docked 300 px sidebar, no top nav, no drawer, 44 px targets",
+     "status": "expected",
+     "result": "passed",
+     "duration_ms": 2996
+    },
+    {
+     "file": "m08-mobile.spec.ts",
+     "title": "1440x900 web: the top nav, home, workspace, machines, settings",
+     "status": "expected",
+     "result": "passed",
+     "duration_ms": 3560
+    },
+    {
+     "file": "m08-pair.spec.ts",
+     "title": "pair a computer: window, code, fingerprint, step-up, approve, revoke",
+     "status": "expected",
+     "result": "passed",
+     "duration_ms": 6530
+    },
+    {
+     "file": "m08-prefs.spec.ts",
+     "title": "Shared preferences: a theme from the web reaches a sharing desktop within 2 s, never one that opted out",
+     "status": "expected",
+     "result": "passed",
+     "duration_ms": 14858
+    },
+    {
+     "file": "m08-sync.spec.ts",
+     "title": "setup, a real terminal by keyboard, reload keeps the program, nothing replayed",
+     "status": "expected",
+     "result": "passed",
+     "duration_ms": 3793
+    },
+    {
+     "file": "m08-sync.spec.ts",
+     "title": "a second browser sees a new space, a rename, a split and an unplaced terminal live",
+     "status": "expected",
+     "result": "passed",
+     "duration_ms": 4978
+    },
+    {
+     "file": "m08-sync.spec.ts",
+     "title": "the palette opens spaces and commands with the keyboard",
+     "status": "expected",
+     "result": "passed",
+     "duration_ms": 1727
+    },
+    {
+     "file": "workspace.spec.ts",
+     "title": "files, changes with an explicit commit, palette",
+     "status": "expected",
+     "result": "passed",
+     "duration_ms": 2628
+    },
+    {
+     "file": "workspace.spec.ts",
+     "title": "settings, sessions, sign out leaves nothing cached",
+     "status": "expected",
+     "result": "passed",
+     "duration_ms": 2148
+    },
+    {
+     "file": "workspace.spec.ts",
+     "title": "responsive layouts at the M07 sizes",
+     "status": "expected",
+     "result": "passed",
+     "duration_ms": 16472
+    }
+   ]
+  },
+  {
+   "name": "fixture-down",
+   "label": "newly executed",
+   "command": "RUSTUP_TOOLCHAIN=1.95.0 CARGO_INCREMENTAL=0 HEAVY_WAIT_LOCK=14400 scripts/heavy.sh 5400 <scratchpad>/s13/r2/final.sh",
+   "runner_step": "bash scripts/m08/s13-machines-e2e.sh down",
+   "start": "2026-11-27T19:08:24+05:30",
+   "end": "2026-11-27T19:08:24+05:30",
+   "exit_code": 0,
+   "passed": 0,
+   "failed": 0,
+   "ignored": 0,
+   "filtered_out": 0,
+   "failed_tests": []
+  }
+ ],
+ "connector_copies": [
+  {
+   "at": "2026-11-27T19:06:31+05:30",
+   "conn_default_test_adapter_strings": 0,
+   "conn_adapters_test_adapter_strings": 1
+  }
+ ]
+}

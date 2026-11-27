@@ -96,7 +96,33 @@ const OFFLINE_ITEMS_MAX: usize = 4096;
 #[derive(Default)]
 pub struct Watch {
     inner: Mutex<WatchState>,
+    /// Wakes the watcher for a `machine.list` poll before its 5 s tick (S13: a machine the owner
+    /// just added is bound at once).
+    poll: tokio::sync::Notify,
+    /// S13 review: alias changes on the Hub core being decided (an add whose core is checked
+    /// before it is kept, a rebind adding an alias again): (epoch, in flight). The epoch moves at
+    /// every start and end, so a poll can tell whether its `machine.list` overlapped one.
+    alias_changes: Mutex<(u64, usize)>,
+    /// Aliases the Hub added and could not remove again (the undo's `machine.rm` failed): a row
+    /// made of one waits for the owner's review. Dropped once the alias leaves `machine.list`.
+    held_aliases: Mutex<BTreeSet<String>>,
 }
+
+/// An alias change on the Hub core under way ([`Watch::alias_change`]); it ends when dropped.
+pub struct AliasChange<'a> {
+    watch: &'a Watch,
+}
+
+impl Drop for AliasChange<'_> {
+    fn drop(&mut self) {
+        let mut c = self.watch.alias_changes.lock().unwrap_or_else(|p| p.into_inner());
+        c.0 += 1;
+        c.1 = c.1.saturating_sub(1);
+    }
+}
+
+/// Aliases held for review, at most.
+const HELD_ALIASES_MAX: usize = 64;
 
 impl Watch {
     fn lock(&self) -> std::sync::MutexGuard<'_, WatchState> {
@@ -275,6 +301,60 @@ impl Watch {
             }
             _ => false,
         }
+    }
+
+    /// Asks the watcher for a `machine.list` poll now.
+    pub fn poll_soon(&self) {
+        self.poll.notify_one();
+    }
+
+    /// Starts an alias change on the Hub core: until the guard drops (and for every poll whose
+    /// `machine.list` overlapped it), lines of aliases no registry row has are left for a later
+    /// poll, so a line the change may still remove never becomes a row (S13 review).
+    pub fn alias_change(&self) -> AliasChange<'_> {
+        let mut c = self.alias_changes.lock().unwrap_or_else(|p| p.into_inner());
+        c.0 += 1;
+        c.1 += 1;
+        AliasChange { watch: self }
+    }
+
+    /// The alias change epoch, read before a `machine.list`.
+    pub fn alias_epoch(&self) -> u64 {
+        self.alias_changes.lock().unwrap_or_else(|p| p.into_inner()).0
+    }
+
+    /// No alias change was under way at any time since `epoch` was read.
+    pub fn aliases_settled(&self, epoch: u64) -> bool {
+        let c = self.alias_changes.lock().unwrap_or_else(|p| p.into_inner());
+        c.1 == 0 && c.0 == epoch
+    }
+
+    /// An alias the Hub could not remove again: a row made of it waits for the owner's review.
+    pub fn hold_alias(&self, alias: &str) {
+        let mut h = self.held_aliases.lock().unwrap_or_else(|p| p.into_inner());
+        if h.len() < HELD_ALIASES_MAX {
+            h.insert(alias.to_owned());
+        }
+    }
+
+    pub fn alias_held(&self, alias: &str) -> bool {
+        self.held_aliases.lock().unwrap_or_else(|p| p.into_inner()).contains(alias)
+    }
+
+    /// Held aliases the Hub core no longer lists are dropped.
+    fn keep_held_aliases(&self, listed: &BTreeSet<&str>) {
+        self.held_aliases.lock().unwrap_or_else(|p| p.into_inner()).retain(|a| listed.contains(a.as_str()));
+    }
+
+    /// Drops a core the Hub no longer routes (its machine was forgotten, merged or rebound), with
+    /// any alias that led to it; never the Hub's own core. True when it was known.
+    pub fn forget_core(&self, core_id: &str) -> bool {
+        let mut s = self.lock();
+        if s.hub_core.as_deref() == Some(core_id) {
+            return false;
+        }
+        s.aliases.retain(|_, c| c != core_id);
+        s.cores.remove(core_id).is_some()
     }
 
     /// Drops a connector core the Hub no longer routes (its machine was rebound to a new core).
@@ -655,6 +735,7 @@ async fn session(st: &AppState) -> anyhow::Result<()> {
                 Some(EventItem::Lost) | None => anyhow::bail!("lost the core"),
             },
             _ = poll.tick() => poll_machines(st, &mut s).await,
+            () = st.watch.poll.notified() => poll_machines(st, &mut s).await,
             _ = tick.tick() => {
                 s.coalesce.flush(st);
                 let due: Vec<String> = s.docs_due.iter().filter(|(_, t)| **t <= Instant::now()).map(|(c, _)| c.clone()).collect();
@@ -860,6 +941,7 @@ fn flush_cache(st: &AppState, s: &mut Session, force: bool) {
 
 /// `machine.list` on the Hub core: registry rows and states of its Hub-SSH machines.
 async fn poll_machines(st: &AppState, s: &mut Session) {
+    let epoch = st.watch.alias_epoch();
     let r = match s.core.call("machine.list", json!({}), Duration::from_millis(limits::TIMEOUT_DOC_MS)).await {
         Ok(r) => r,
         Err(e) => {
@@ -868,7 +950,8 @@ async fn poll_machines(st: &AppState, s: &mut Session) {
         }
     };
     let lines: Vec<SshLine> = r.get("machines").and_then(Value::as_array).into_iter().flatten().filter_map(SshLine::from_core).collect();
-    for core_id in apply_lines(st, &lines, db::now_ms()) {
+    let settled = st.watch.aliases_settled(epoch);
+    for core_id in apply_lines(st, &lines, db::now_ms(), settled) {
         // Came online: its documents and terminals are read again.
         s.docs_due.insert(core_id.clone(), Instant::now());
         refresh_leases(st, &core_id);
@@ -889,13 +972,50 @@ fn unroute(st: &AppState, core_id: &str) {
     }
 }
 
+/// One line per core (S13 review): when the Hub core lists one core under several aliases (the
+/// same server added again with another spelling of its target outside the owner's flow, or an
+/// undo whose `machine.rm` failed), only one is applied: the alias that core's row already has,
+/// else the first by name. Applying each would rewrite the row's alias at every poll.
+fn one_alias_per_core<'a>(db: &rusqlite::Connection, lines: &'a [SshLine]) -> Vec<&'a SshLine> {
+    let mut by_core: BTreeMap<&str, Vec<&SshLine>> = BTreeMap::new();
+    for l in lines {
+        by_core.entry(l.core_id.as_str()).or_default().push(l);
+    }
+    let mut keep: BTreeSet<(&str, &str)> = BTreeSet::new();
+    for (core, mut ls) in by_core {
+        if ls.len() > 1 {
+            let own = machines::by_core(db, core).ok().flatten().and_then(|m| m.hub_alias);
+            ls.sort_by_key(|l| (own.as_deref() != Some(l.alias.as_str()), l.alias.clone()));
+            tracing::debug!("core {core} is listed under {} aliases: {} applied", ls.len(), ls[0].alias);
+        }
+        keep.insert((core, ls[0].alias.as_str()));
+    }
+    lines.iter().filter(|l| keep.contains(&(l.core_id.as_str(), l.alias.as_str()))).collect()
+}
+
 /// Registry rows, Watch bindings and states for one `machine.list`; returns the cores that came
-/// online (their documents and terminals are to be read again).
-fn apply_lines(st: &AppState, lines: &[SshLine], now: u64) -> Vec<String> {
+/// online (their documents and terminals are to be read again). `settled`: no alias change was
+/// under way while this `machine.list` was read; otherwise lines of aliases no row has are left for
+/// the next poll (the change may still remove them: an add's undo, a forget or merge whose row is
+/// gone by now), and so are lines whose alias row has another core (S13 review round 2: an add's
+/// alias that collides with a registry name, or a rebind's re-add, would hold that row as
+/// `identity_conflict` naming the other core), the Hub core's sightings are kept as they are and
+/// no row is marked `no_route`.
+pub(crate) fn apply_lines(st: &AppState, lines: &[SshLine], now: u64, settled: bool) -> Vec<String> {
     let mut seen = BTreeSet::new();
     let mut online_now = Vec::new();
-    for line in lines {
-        let up = machines::upsert_hub_ssh(&mut st.db.lock(), line, now);
+    // S13: lines whose core is another route's machine are sightings of the Hub container.
+    let mut sighted: Vec<rea_protocol::wire_connector::Sighting> = Vec::new();
+    let rows_before = if settled { Vec::new() } else { machines::list(&st.db.lock()).unwrap_or_default() };
+    let known: BTreeMap<&str, Option<&str>> = rows_before.iter().filter(|m| m.route == "hub-ssh").filter_map(|m| m.hub_alias.as_deref().map(|a| (a, m.core_id.as_deref()))).collect();
+    let applied = one_alias_per_core(&st.db.lock(), lines);
+    st.watch.keep_held_aliases(&lines.iter().map(|l| l.alias.as_str()).collect());
+    for line in applied {
+        if !settled && known.get(line.alias.as_str()) != Some(&Some(line.core_id.as_str())) {
+            continue;
+        }
+        let held = st.watch.alias_held(&line.alias);
+        let up = machines::upsert_line(&mut st.db.lock(), line, now, held);
         match up {
             Ok(SshUpsert::Row(id, changed)) => {
                 seen.insert(id.clone());
@@ -925,9 +1045,26 @@ fn apply_lines(st: &AppState, lines: &[SshLine], now: u64) -> Vec<String> {
                     publish_machine(st, &id);
                 }
             }
-            Ok(SshUpsert::OtherRoute(_)) => {}
+            Ok(SshUpsert::OtherRoute(_)) => sighted.push(rea_protocol::wire_connector::Sighting {
+                alias: line.alias.clone(),
+                core_id: Some(line.core_id.clone()),
+                host: line.host.clone(),
+                target: line.target.clone(),
+                version: line.version.clone(),
+                state: line.state.clone(),
+                since_ms: None,
+                why: line.why.clone(),
+            }),
             Err(e) => tracing::warn!("registry row for {}: {e:#}", line.alias),
         }
+    }
+    if !settled {
+        return online_now;
+    }
+    if let Some((_, hub_machine)) = st.watch.hub()
+        && let Err(e) = crate::import::record_sightings(&mut st.db.lock(), &hub_machine, &sighted, now)
+    {
+        tracing::warn!("sightings of the Hub core: {e:#}");
     }
     // Hub-SSH rows whose alias the Hub core no longer lists: no route.
     let rows = machines::list(&st.db.lock()).unwrap_or_default();
@@ -1018,7 +1155,7 @@ mod tests {
     const C3: &str = "33333333333333333333333333333333";
 
     fn line(alias: &str, core: &str, state: &str) -> SshLine {
-        SshLine { alias: alias.into(), core_id: core.into(), host: alias.into(), version: "0.1.22".into(), state: state.into(), why: None }
+        SshLine { alias: alias.into(), core_id: core.into(), host: alias.into(), target: format!("rea@{alias}"), version: "0.1.22".into(), state: state.into(), why: None }
     }
 
     /// TM-08: an alias that answers with a new core id is held, and the new core is never bound:
@@ -1029,13 +1166,13 @@ mod tests {
         let dir = crate::db::tests::temp("cw-held");
         let st = crate::State::for_tests(&dir, false);
         // `unreachable`: no "came online" reads are due (nothing in this test contacts a core).
-        assert!(apply_lines(&st, &[line("nas", C2, "unreachable")], 1).is_empty());
+        assert!(apply_lines(&st, &[line("nas", C2, "unreachable")], 1, true).is_empty());
         let (mid, on) = st.watch.route(C2).unwrap();
         assert_eq!(on.as_deref(), Some("nas"));
         st.watch.replace_terminals(C2, vec![facts("t1", "old")]);
         // The alias now answers with C3: held, the alias forgotten, C2 offline and its terminals gone.
         let head = st.bus.head();
-        assert!(apply_lines(&st, &[line("nas", C3, "connected")], 2).is_empty(), "nothing of C3 is read");
+        assert!(apply_lines(&st, &[line("nas", C3, "connected")], 2, true).is_empty(), "nothing of C3 is read");
         assert_eq!(st.watch.alias_core("nas"), None);
         assert!(st.watch.route(C3).is_none(), "C3 is not a Hub-owned core");
         assert!(st.watch.terminal_refs().is_empty());
@@ -1048,12 +1185,93 @@ mod tests {
         let cached: i64 = st.db.lock().query_row("SELECT COUNT(*) FROM workspace_cache", [], |r| r.get(0)).unwrap();
         assert_eq!(cached, 0, "no layout of C3 cached for the machine");
         // A healthy alias that leaves machine.list: no route, its terminals leave the sync state.
-        assert!(apply_lines(&st, &[line("box", C2.replace('2', "4").as_str(), "unreachable")], 3).is_empty());
+        assert!(apply_lines(&st, &[line("box", C2.replace('2', "4").as_str(), "unreachable")], 3, true).is_empty());
         let c4 = C2.replace('2', "4");
         st.watch.replace_terminals(&c4, vec![facts("t7", "x")]);
         assert_eq!(st.watch.terminal_refs().len(), 1);
-        apply_lines(&st, &[], 4);
+        apply_lines(&st, &[], 4, true);
         assert!(st.watch.terminal_refs().is_empty() && st.watch.alias_core("box").is_none() && !st.watch.online(&c4));
+        let _ = std::fs::remove_dir_all(dir);
+    }
+
+    /// S13 review (findings 1, 4 and 5): a `machine.list` read while an alias change was under
+    /// way never turns an alias no row has into a row (the change may still remove it), keeps the
+    /// Hub core's sightings and marks nothing `no_route`; a settled poll does. One core listed under
+    /// two aliases updates its row from its own alias only (its alias and rev stay put). An alias
+    /// the Hub could not remove again comes in held for review.
+    #[test]
+    fn alias_changes_and_second_aliases_never_rewrite_the_registry() {
+        let dir = crate::db::tests::temp("cw-alias-change");
+        let st = crate::State::for_tests(&dir, false);
+        apply_lines(&st, &[line("nas", C2, "unreachable")], 1, true);
+        let (nas, _) = st.watch.route(C2).unwrap();
+        // An add is being decided: its new alias (C3) is not made a row, nas is not no_route.
+        let epoch = st.watch.alias_epoch();
+        {
+            let _change = st.watch.alias_change();
+            assert!(!st.watch.aliases_settled(epoch));
+            apply_lines(&st, &[line("new", C3, "unreachable")], 2, st.watch.aliases_settled(epoch));
+        }
+        assert!(!st.watch.aliases_settled(epoch), "a list read before the change ended is still unsettled");
+        assert!(machines::by_core(&st.db.lock(), C3).unwrap().is_none(), "no row for an alias under decision");
+        assert_eq!(machines::get(&st.db.lock(), &nas).unwrap().unwrap().state, "unreachable", "nothing marked no_route");
+        assert!(st.watch.aliases_settled(st.watch.alias_epoch()));
+        // A second alias of nas's core (another spelling of its target): nas keeps its alias and rev.
+        let rev = machines::get(&st.db.lock(), &nas).unwrap().unwrap().rev;
+        for t in 3..6 {
+            let lines = if t % 2 == 0 { [line("zz-second", C2, "unreachable"), line("nas", C2, "unreachable")] } else { [line("nas", C2, "unreachable"), line("a-second", C2, "unreachable")] };
+            apply_lines(&st, &lines, t, true);
+        }
+        let row = machines::get(&st.db.lock(), &nas).unwrap().unwrap();
+        assert_eq!((row.hub_alias.as_deref(), row.rev), (Some("nas"), rev), "no alias flip, no rev bump");
+        assert_eq!(machines::list(&st.db.lock()).unwrap().len(), 1);
+        // An alias the Hub could not remove again: its new core waits for the review.
+        st.watch.hold_alias("left");
+        apply_lines(&st, &[line("nas", C2, "unreachable"), line("left", C3, "connected")], 7, true);
+        let left = machines::by_core(&st.db.lock(), C3).unwrap().unwrap();
+        assert_eq!((left.state.as_str(), left.reviewed), ("pending_review", false));
+        assert!(st.watch.route(C3).is_none(), "never bound");
+        apply_lines(&st, &[line("nas", C2, "unreachable")], 8, true);
+        assert!(!st.watch.alias_held("left"), "dropped once the Hub core no longer lists it");
+        let _ = std::fs::remove_dir_all(dir);
+    }
+
+    /// S13 review round 2 (finding 3): a forget (or merge) of a Hub-SSH machine is an alias change.
+    /// A poll that read `machine.list` while the alias was still listed, and applies it after the
+    /// forget removed the alias and wrote the tombstone, makes no row of it: without the change
+    /// (a settled poll) the forgotten core would come back as a `pending_review` row of an alias
+    /// the Hub core no longer has, a ghost card no later poll removes. During a change, a line
+    /// whose alias row has another core leaves that row alone too (no `identity_conflict` naming
+    /// a core an add is about to remove again).
+    #[test]
+    fn a_forget_or_add_under_way_never_makes_a_ghost_row() {
+        let dir = crate::db::tests::temp("cw-forget-change");
+        let st = crate::State::for_tests(&dir, false);
+        apply_lines(&st, &[line("nas", C2, "unreachable")], 1, true);
+        let (nas, _) = st.watch.route(C2).unwrap();
+        let listed = [line("nas", C2, "unreachable")];
+        let epoch = st.watch.alias_epoch();
+        {
+            let _change = st.watch.alias_change();
+            machines::forget(&mut st.db.lock(), &nas, "", 2).unwrap();
+        }
+        apply_lines(&st, &listed, 3, st.watch.aliases_settled(epoch));
+        assert!(machines::list(&st.db.lock()).unwrap().is_empty(), "no ghost row of the forgotten alias");
+        // Why forget takes the change: the same lines applied as settled make that row.
+        apply_lines(&st, &listed, 4, true);
+        let ghost = machines::list(&st.db.lock()).unwrap();
+        assert_eq!((ghost.len(), ghost[0].state.as_str()), (1, "pending_review"));
+        // During a change, an alias whose row has another core: that row is left alone.
+        let c4 = C3.replace('3', "4");
+        apply_lines(&st, &[line("box", C3, "unreachable")], 5, true);
+        let (bx, _) = st.watch.route(C3).unwrap();
+        let before = machines::get(&st.db.lock(), &bx).unwrap().unwrap();
+        let epoch = st.watch.alias_epoch();
+        {
+            let _change = st.watch.alias_change();
+            apply_lines(&st, &[line("box", &c4, "connected")], 6, st.watch.aliases_settled(epoch));
+        }
+        assert_eq!(machines::get(&st.db.lock(), &bx).unwrap().unwrap(), before, "not held as identity_conflict naming an add's core");
         let _ = std::fs::remove_dir_all(dir);
     }
 

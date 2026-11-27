@@ -63,10 +63,20 @@ pub fn routes() -> Router<AppState> {
         // S5: realtime, terminals, machines and workspaces of Hub-owned cores.
         .route("/events", get(crate::sync_ws::events))
         .route("/attach/{id}/{*address}", get(crate::attach_v2::attach))
-        .route("/machines", get(list_machines))
-        .route("/machines/{id}", get(get_machine).patch(patch_machine))
+        .route("/machines", get(list_machines).post(add_machine))
+        .route("/machines/{id}", get(get_machine).patch(patch_machine).delete(forget_machine))
         .route("/machines/{id}/review", post(review_machine))
         .route("/machines/{id}/rebind", post(rebind_machine))
+        // S13: import, duplicates, merge, forget, the review preview and SSH machines with
+        // their host keys confirmed.
+        .route("/machines/host-key", post(host_key))
+        .route("/machines/sightings", get(list_sightings))
+        .route("/machines/import/preview", get(import_preview))
+        .route("/machines/import/commit", post(import_commit))
+        .route("/machines/{id}/connect", post(connect_machine))
+        .route("/machines/{id}/review-preview", get(review_preview))
+        .route("/machines/{id}/merge-preview", get(merge_preview))
+        .route("/machines/{id}/merge", post(merge_machine))
         .route("/machines/{id}/workspace", get(crate::workspace_ops::get_workspace))
         .route("/machines/{id}/workspace/ops", post(crate::workspace_ops::workspace_ops).layer(DefaultBodyLimit::max(limits::WORKSPACE_OPS_BODY_MAX)))
         .route("/machines/{id}/terminals", post(crate::workspace_ops::start_terminal))
@@ -580,10 +590,15 @@ async fn review_machine(State(st): State<AppState>, ConnectInfo(peer): ConnectIn
         return fail(StatusCode::UNPROCESSABLE_ENTITY, "invalid", "Only {accept:true} is defined", Value::Null);
     }
     let ip = client_ip(&st, peer, &headers).to_string();
+    if matches!(crate::machines::get(&st.db.lock(), &id), Ok(Some(m)) if m.deleted.is_some()) {
+        return gone();
+    }
     let r = crate::machines::review(&st.db.lock(), &id, &ip, db::now_ms());
     match r {
         Ok(Some(m)) => {
             crate::corewatch::publish_machine(&st, &id);
+            // A Hub-SSH line held for the review is bound at the next poll (S13: now).
+            st.watch.poll_soon();
             // A connector machine whose link waited for the review is routed now.
             if let Some(l) = st.links.machine(&id) {
                 crate::link::reviewed(&st, &l);
@@ -613,13 +628,20 @@ async fn rebind_machine(State(st): State<AppState>, ConnectInfo(peer): ConnectIn
     };
     let ip = client_ip(&st, peer, &headers).to_string();
     let before = crate::machines::get(&st.db.lock(), &id).ok().flatten().and_then(|m| m.core_id);
-    let r = crate::machines::rebind(&mut st.db.lock(), &id, &b.core_id, &ip, db::now_ms());
+    // S13: every registry check first (the Hub core untouched on a refusal); a Hub-SSH machine's
+    // alias is then added again on the Hub core (its core refuses a changed core behind a line).
+    let r = match crate::import::rebind(&st, &id, &b.core_id, &ip).await {
+        Ok(m) => Ok(m),
+        Err(crate::import::RebindFail::Registry(e)) => Err(e),
+        Err(crate::import::RebindFail::Core(e)) => return add_err(e),
+    };
     match r {
         Ok(m) => {
             // The retired core leaves the sync state (its terminals and leases were the old core's).
             if let Some(old) = before.filter(|o| *o != b.core_id) {
                 let refs: Vec<(String, String)> = st.watch.terminal_refs().into_iter().filter(|(c, _)| *c == old).collect();
-                if st.watch.forget_connector_core(&old) {
+                // S13: a Hub-SSH machine's old core too (its alias now leads to the new one).
+                if st.watch.forget_core(&old) {
                     for (c, a) in refs {
                         crate::corewatch::publish_removed(&st, &c, &a);
                     }
@@ -629,13 +651,424 @@ async fn rebind_machine(State(st): State<AppState>, ConnectInfo(peer): ConnectIn
             if let Some(l) = st.links.machine(&id).filter(|l| l.core_id == b.core_id) {
                 l.resume();
             }
+            st.watch.poll_soon();
             Json(m.view()).into_response()
         }
         Err(crate::machines::RebindError::NotFound) => fail(StatusCode::NOT_FOUND, "not_found", "No such machine", Value::Null),
+        Err(crate::machines::RebindError::Gone) => gone(),
         Err(crate::machines::RebindError::NotHeld) => fail(StatusCode::CONFLICT, "not_held", "This machine does not wait for that core id", Value::Null),
         Err(crate::machines::RebindError::Conflict(other)) => fail(StatusCode::CONFLICT, "identity_conflict", "Another machine holds that core id", json!({"machine_id": other})),
         Err(crate::machines::RebindError::Revoked) => fail(StatusCode::CONFLICT, "revoked", "This machine's device was revoked; pair the desktop again", Value::Null),
         Err(crate::machines::RebindError::Internal(e)) => internal(e),
+    }
+}
+
+// ---- S13: import, duplicates, merge, forget, review preview, SSH machines ----------------------
+
+fn gone() -> Response {
+    fail(StatusCode::GONE, "gone", "This machine was forgotten", Value::Null)
+}
+
+fn registry_err(e: crate::machines::RegistryError) -> Response {
+    use crate::machines::RegistryError as E;
+    match e {
+        E::NotFound => fail(StatusCode::NOT_FOUND, "not_found", "No such machine", Value::Null),
+        E::Gone => gone(),
+        E::RevMismatch(cur) => fail(StatusCode::CONFLICT, "rev_mismatch", "The machine changed meanwhile", json!({"current": cur})),
+        E::Refused(code, msg) => fail(if matches!(code, "invalid" | "not_allowed") { StatusCode::UNPROCESSABLE_ENTITY } else { StatusCode::CONFLICT }, code, msg, Value::Null),
+        E::Internal(e) => internal(e),
+    }
+}
+
+fn add_err(e: crate::import::AddError) -> Response {
+    fail(e.status, &e.code, e.message, e.extra)
+}
+
+/// A POST body of the S13 routes, read after the guard (contract amendment S5: 401 before the
+/// body is read, JSON 413 `too_large`).
+async fn small_body<T: DeserializeOwned>(headers: &HeaderMap, body: axum::body::Body) -> R<T> {
+    let b = crate::workspace_ops::read_body(headers, body, crate::api::MAX_BODY).await?;
+    parse(&b)
+}
+
+/// The live row of `{id}`: 404, or 410 for a forgotten one.
+fn live_machine(st: &AppState, id: &str) -> R<crate::machines::MachineRow> {
+    match crate::machines::get(&st.db.lock(), id) {
+        Ok(Some(m)) if m.deleted.is_none() => Ok(m),
+        Ok(Some(_)) => Err(gone()),
+        Ok(None) => Err(fail(StatusCode::NOT_FOUND, "not_found", "No such machine", Value::Null)),
+        Err(e) => Err(internal(e)),
+    }
+}
+
+/// Removes a Hub-SSH alias from the Hub core (`machine.rm`; its terminals keep running there)
+/// before its record is forgotten or merged: 503 when the Hub core is down (nothing changes).
+async fn remove_alias(st: &AppState, alias: &str) -> R<()> {
+    let core = st.core.get().await.map_err(|_| fail(StatusCode::SERVICE_UNAVAILABLE, "core_unavailable", "herdr-core is not reachable; nothing was changed", Value::Null))?;
+    match core.call("machine.rm", json!({"machine": alias}), std::time::Duration::from_secs(30)).await {
+        Ok(_) => Ok(()),
+        Err(e) if rea_protocol::hc::error_kind(&e) == Some("machine_unknown") => Ok(()),
+        Err(e) => {
+            tracing::warn!("machine.rm {alias}: {e:#}");
+            Err(fail(StatusCode::BAD_GATEWAY, "refused", "The Hub core could not remove the machine; nothing was changed", Value::Null))
+        }
+    }
+}
+
+/// `POST /api/v2/machines/host-key {target}` (owner, CSRF; it changes nothing): the host key the
+/// machine shows now, as the Hub's own ssh would see it (open item 12; hostkey.rs).
+async fn host_key(State(st): State<AppState>, headers: HeaderMap, body: axum::body::Body) -> Response {
+    if let Err(r) = change(&st, &headers) {
+        return r;
+    }
+    let b: rea_protocol::wire_sync::HostKeyRequest = match small_body(&headers, body).await {
+        Ok(b) => b,
+        Err(r) => return r,
+    };
+    match crate::hostkey::preview(&b.target).await {
+        Ok(p) => Json(p).into_response(),
+        Err(e) => fail(e.status(), e.code(), e.message(), e.extra()),
+    }
+}
+
+/// `POST /api/v2/machines {name?, target, host_key_fpr_confirmed}` (step-up): an SSH machine on
+/// the Hub core (`machine.add`) and its `hub-ssh` row, only with the `SHA256:` fingerprint of the
+/// key it shows confirmed (422 `fingerprint_required` without it; TM-18).
+async fn add_machine(State(st): State<AppState>, ConnectInfo(peer): ConnectInfo<SocketAddr>, headers: HeaderMap, body: axum::body::Body) -> Response {
+    if let Err(r) = stepped_up(&st, &headers) {
+        return r;
+    }
+    let b: rea_protocol::wire_sync::AddMachineRequest = match small_body(&headers, body).await {
+        Ok(b) => b,
+        Err(r) => return r,
+    };
+    let ip = client_ip(&st, peer, &headers).to_string();
+    let name = b.name.as_deref().map(str::trim).filter(|n| !n.is_empty());
+    match crate::import::add_to_hub_core(&st, b.target.trim(), name, b.fingerprint(), None, &ip).await {
+        Ok(a) => match crate::machines::get(&st.db.lock(), &a.machine_id) {
+            Ok(Some(m)) => Json(m.view()).into_response(),
+            Ok(None) => fail(StatusCode::NOT_FOUND, "not_found", "No such machine", Value::Null),
+            Err(e) => internal(e),
+        },
+        Err(e) => add_err(e),
+    }
+}
+
+/// `POST /api/v2/machines/{id}/connect`: a Hub-SSH machine is dialled now (`machine.connect`).
+async fn connect_machine(State(st): State<AppState>, headers: HeaderMap, Path(id): Path<String>) -> Response {
+    if let Err(r) = change(&st, &headers) {
+        return r;
+    }
+    let m = match live_machine(&st, &id) {
+        Ok(m) => m,
+        Err(r) => return r,
+    };
+    let Some(alias) = m.hub_alias.clone().filter(|_| m.route == "hub-ssh") else {
+        return fail(StatusCode::UNPROCESSABLE_ENTITY, "invalid", "Only a machine the Hub reaches over SSH reconnects from here", Value::Null);
+    };
+    match m.state.as_str() {
+        "identity_conflict" => return fail(StatusCode::CONFLICT, "identity_conflict", "The machine's core changed; confirm the rebind first", Value::Null),
+        "pending_review" | "revoked" => return fail(StatusCode::CONFLICT, "pending_review", "This machine waits for you to review it in the machine list; nothing was run", Value::Null),
+        _ => {}
+    }
+    let core = match st.core.get().await {
+        Ok(c) => c,
+        Err(_) => return fail(StatusCode::SERVICE_UNAVAILABLE, "core_unavailable", "herdr-core is not reachable", Value::Null),
+    };
+    match core.call("machine.connect", json!({"machine": alias}), std::time::Duration::from_secs(60)).await {
+        Ok(v) => {
+            st.watch.poll_soon();
+            Json(json!({"machine_id": id, "state": crate::machines::state_str(crate::machines::line_state(v.get("state").and_then(Value::as_str).unwrap_or(""))),
+                        "why": v.get("why").and_then(Value::as_str).map(|w| rea_protocol::sanitize::display(w, limits::STATUS_MSG_MAX_CHARS))}))
+            .into_response()
+        }
+        Err(e) if rea_protocol::hc::error_kind(&e) == Some("machine_unknown") => fail(StatusCode::CONFLICT, "no_route", "The Hub core no longer has this machine", Value::Null),
+        Err(e) => fail(StatusCode::BAD_GATEWAY, "refused", rea_protocol::sanitize::display(&format!("{e:#}"), limits::STATUS_MSG_MAX_CHARS), Value::Null),
+    }
+}
+
+#[derive(Deserialize)]
+struct ForgetQuery {
+    confirm: Option<String>,
+}
+
+/// `DELETE /api/v2/machines/{id}?confirm=forget` (step-up): a tombstone (30 days). A Hub-SSH
+/// machine leaves the Hub core first (`machine.rm`); a connector machine's link closes (its
+/// desktop, still paired, brings it back as `pending_review`). Nothing on the machine changes.
+async fn forget_machine(
+    State(st): State<AppState>,
+    ConnectInfo(peer): ConnectInfo<SocketAddr>,
+    headers: HeaderMap,
+    Path(id): Path<String>,
+    axum::extract::Query(q): axum::extract::Query<ForgetQuery>,
+) -> Response {
+    if let Err(r) = stepped_up(&st, &headers) {
+        return r;
+    }
+    if q.confirm.as_deref() != Some("forget") {
+        return fail(StatusCode::UNPROCESSABLE_ENTITY, "invalid", "Forgetting a machine needs ?confirm=forget", Value::Null);
+    }
+    let m = match live_machine(&st, &id) {
+        Ok(m) => m,
+        Err(r) => return r,
+    };
+    if m.route == "hub-core" {
+        return fail(StatusCode::UNPROCESSABLE_ENTITY, "not_allowed", "The Hub's own core is never forgotten", Value::Null);
+    }
+    let alias = m.hub_alias.clone().filter(|_| m.route == "hub-ssh");
+    // S13 review round 2: one alias change from before `machine.rm` until the route ended (a poll
+    // that still listed the alias never makes a row of it); held to the end of this handler.
+    let _work = match &alias {
+        Some(_) => Some(crate::import::alias_work(&st).await),
+        None => None,
+    };
+    if let Some(a) = &alias
+        && let Err(r) = remove_alias(&st, a).await
+    {
+        return r;
+    }
+    let ip = client_ip(&st, peer, &headers).to_string();
+    let r = crate::machines::forget(&mut st.db.lock(), &id, &ip, db::now_ms());
+    let row = match r {
+        Ok(row) => row,
+        Err(e) => return registry_err(e),
+    };
+    crate::import::end_route(&st, &row).await;
+    let returns = row.route == "connector" && crate::machines::device_paired(&st.db.lock(), &row).unwrap_or(false);
+    Json(rea_protocol::wire_sync::ForgetResult { machine_id: id, forgotten: true, alias_removed: alias, returns_on_connect: returns }).into_response()
+}
+
+/// `GET /api/v2/machines/{id}/review-preview`: what accepting the machine brings in (its spaces,
+/// live terminals, possible duplicates, space names other machines use, preferences it sets
+/// otherwise). Reading it changes nothing.
+async fn review_preview(State(st): State<AppState>, headers: HeaderMap, Path(id): Path<String>) -> Response {
+    if let Err(r) = owner(&st, &headers) {
+        return r;
+    }
+    match live_machine(&st, &id) {
+        Ok(m) => Json(crate::import::review_preview(&st, &m).await).into_response(),
+        Err(r) => r,
+    }
+}
+
+/// `GET /api/v2/machines/sightings`: what each machine's core lists (every status).
+async fn list_sightings(State(st): State<AppState>, headers: HeaderMap) -> Response {
+    if let Err(r) = owner(&st, &headers) {
+        return r;
+    }
+    match crate::import::sightings(&st.db.lock()) {
+        Ok(rows) => Json(rows.iter().map(crate::import::sighting_view).collect::<Vec<_>>()).into_response(),
+        Err(e) => internal(e),
+    }
+}
+
+/// `GET /api/v2/machines/import/preview`: every online desktop is asked for its machine list
+/// first (5 s at most), then the new sightings are classified.
+async fn import_preview(State(st): State<AppState>, headers: HeaderMap) -> Response {
+    let s = match owner(&st, &headers) {
+        Ok(s) => s,
+        Err(r) => return r,
+    };
+    let (asked, answered) = crate::import::refresh(&st, &s.id).await;
+    match crate::import::candidates(&st.db.lock()) {
+        Ok(candidates) => Json(rea_protocol::wire_sync::ImportPreview { candidates, asked, answered }).into_response(),
+        Err(e) => internal(e),
+    }
+}
+
+/// `POST /api/v2/machines/import/commit {items}` (step-up). The whole batch is checked first (422
+/// with `sighting_id`, nothing done): a sighting that is gone or done, `link` of a sighting that
+/// is not `certain`, `add_to_hub` of a `certain` one, of a target the Hub cannot dial or without a
+/// confirmed fingerprint, or (S13 review round 2) without the `target` the owner checked; and `409
+/// sighting_changed` when the sighting names another target or core by now than the item (a
+/// desktop's machine list changed since the preview). Then each item runs (an `add_to_hub` adds
+/// exactly the item's target and expects its core); an add that fails is reported in its result.
+async fn import_commit(State(st): State<AppState>, ConnectInfo(peer): ConnectInfo<SocketAddr>, headers: HeaderMap, body: axum::body::Body) -> Response {
+    use rea_protocol::wire_sync::{Classification, ImportAction, ImportCommit, ImportCommitResult, ImportOutcome};
+    if let Err(r) = stepped_up(&st, &headers) {
+        return r;
+    }
+    let b: ImportCommit = match small_body(&headers, body).await {
+        Ok(b) => b,
+        Err(r) => return r,
+    };
+    let refuse = |code: &str, msg: &str, sg: &str| fail(StatusCode::UNPROCESSABLE_ENTITY, code, msg, json!({"sighting_id": sg}));
+    if b.items.is_empty() || b.items.len() > 100 {
+        return fail(StatusCode::UNPROCESSABLE_ENTITY, "invalid", "1 to 100 items", Value::Null);
+    }
+    let mut plan = Vec::new();
+    {
+        let db = st.db.lock();
+        let live = match crate::machines::list(&db) {
+            Ok(l) => l,
+            Err(e) => return internal(e),
+        };
+        let mut seen = std::collections::BTreeSet::new();
+        for item in &b.items {
+            if !seen.insert(item.sighting_id.clone()) {
+                return refuse("invalid", "A sighting is named twice", &item.sighting_id);
+            }
+            let s = match crate::import::sighting(&db, &item.sighting_id) {
+                Ok(Some(s)) => s,
+                Ok(None) => return refuse("not_found", "No such sighting (its machine stopped listing it?)", &item.sighting_id),
+                Err(e) => return internal(e),
+            };
+            if s.status != "new" {
+                return refuse("already_done", "This sighting was linked, imported or ignored already", &item.sighting_id);
+            }
+            let (class, matched, _) = crate::import::classify(&s, &live);
+            match item.action {
+                ImportAction::Link if class != Classification::Certain => {
+                    return refuse("not_certain", "Only a machine with the same core id is linked; a host name match is never enough", &item.sighting_id);
+                }
+                ImportAction::AddToHub if class == Classification::Certain => {
+                    return refuse("already_known", "This machine is in the registry already (same core id): link it instead", &item.sighting_id);
+                }
+                ImportAction::AddToHub if crate::hostkey::normalize_target(&s.target).is_none() => return refuse("invalid", "Its target is not an ssh target the Hub can dial", &item.sighting_id),
+                ImportAction::AddToHub if item.fingerprint().is_none() => {
+                    return refuse("fingerprint_required", "Check the machine's host key first and confirm the fingerprint it shows", &item.sighting_id);
+                }
+                ImportAction::AddToHub if item.name.as_deref().is_some_and(|n| !n.is_empty() && !rea_protocol::ids::is_machine_alias(n)) => {
+                    return refuse("invalid", "A name is 1 to 32 of a-z, 0-9, '.', '_' or '-'", &item.sighting_id);
+                }
+                ImportAction::AddToHub if item.target.is_none() => {
+                    return refuse("invalid", "Name the target whose host key you checked (and its core id as the preview showed it)", &item.sighting_id);
+                }
+                // S13 review round 2: the destination is the one the owner checked, never what the
+                // sighting says by now.
+                ImportAction::AddToHub if item.target.as_deref().and_then(crate::hostkey::normalize_target) != crate::hostkey::normalize_target(&s.target) || item.core_id != s.core_id => {
+                    return fail(
+                        StatusCode::CONFLICT,
+                        "sighting_changed",
+                        "This machine's entry changed since the preview (another target or core): check its host key again",
+                        json!({"sighting_id": item.sighting_id, "target": s.target, "core_id": s.core_id}),
+                    );
+                }
+                _ => {}
+            }
+            plan.push((item.clone(), s, matched));
+        }
+    }
+    let ip = client_ip(&st, peer, &headers).to_string();
+    let mut results = Vec::new();
+    for (item, s, matched) in plan {
+        let audit = |detail: &str, mid: Option<&str>| {
+            let _ = db::audit(&st.db.lock(), &Audit { event: "machine_imported", detail, actor: "owner", machine_id: mid, ip: &ip });
+        };
+        let out = match item.action {
+            ImportAction::Link => {
+                let mid = matched.unwrap_or_default();
+                let marked = crate::import::mark(&st.db.lock(), &s.id, "linked", Some(&mid));
+                match marked {
+                    Ok(()) => {
+                        audit(&format!("link {} {}", s.id, s.alias), Some(&mid));
+                        ImportOutcome { sighting_id: s.id, ok: true, machine_id: Some(mid), error: None }
+                    }
+                    Err(e) => return internal(e),
+                }
+            }
+            ImportAction::Ignore => {
+                let marked = crate::import::mark(&st.db.lock(), &s.id, "ignored", None);
+                match marked {
+                    Ok(()) => {
+                        audit(&format!("ignore {} {}", s.id, s.alias), None);
+                        ImportOutcome { sighting_id: s.id, ok: true, machine_id: None, error: None }
+                    }
+                    Err(e) => return internal(e),
+                }
+            }
+            ImportAction::AddToHub => {
+                let name = item.name.as_deref().map(str::trim).filter(|n| !n.is_empty());
+                // The target and core the owner checked (equal to the sighting's when checked above).
+                let target = item.target.as_deref().unwrap_or_default();
+                match crate::import::add_to_hub_core(&st, target, name, item.fingerprint(), item.core_id.as_deref(), &ip).await {
+                    Ok(a) => {
+                        let _ = crate::import::mark(&st.db.lock(), &s.id, "imported", Some(&a.machine_id));
+                        audit(&format!("add_to_hub {} {}", s.id, a.alias), Some(&a.machine_id));
+                        ImportOutcome { sighting_id: s.id, ok: true, machine_id: Some(a.machine_id), error: None }
+                    }
+                    Err(e) => ImportOutcome { sighting_id: s.id, ok: false, machine_id: None, error: Some(e.as_code_message()) },
+                }
+            }
+        };
+        results.push(out);
+    }
+    Json(ImportCommitResult { results }).into_response()
+}
+
+#[derive(Deserialize)]
+struct MergeQuery {
+    into: String,
+}
+
+/// `GET /api/v2/machines/{id}/merge-preview?into=`: what merging the stale record `{id}` into the
+/// live machine `into` does, and whether it may (machines.rs `merge_plan`).
+async fn merge_preview(State(st): State<AppState>, headers: HeaderMap, Path(id): Path<String>, axum::extract::Query(q): axum::extract::Query<MergeQuery>) -> Response {
+    if let Err(r) = owner(&st, &headers) {
+        return r;
+    }
+    let live_link = st.links.machine(&id).is_some_and(|l| l.is_open());
+    let plan = crate::machines::merge_plan(&st.db.lock(), &id, &q.into, live_link);
+    match plan {
+        Ok(p) => Json(rea_protocol::wire_sync::MergePreview {
+            machine: p.source.view(),
+            into: p.into.view(),
+            allowed: p.refused.is_none(),
+            refused: p.refused.map(|(code, message)| rea_protocol::wire_sync::CodeMessage { code: code.into(), message }),
+            cores_moved: p.cores,
+            alias_removed: p.alias,
+            sightings_dropped: p.sightings_dropped,
+            sightings_relinked: p.sightings_relinked,
+        })
+        .into_response(),
+        Err(e) => registry_err(e),
+    }
+}
+
+/// `POST /api/v2/machines/{id}/merge {into, base_rev}` (step-up): the stale record `{id}` is folded
+/// into `into` (its core history moves there, it is forgotten; a Hub-SSH alias leaves the Hub core
+/// first). Audited `machine_merged`.
+async fn merge_machine(State(st): State<AppState>, ConnectInfo(peer): ConnectInfo<SocketAddr>, headers: HeaderMap, Path(id): Path<String>, body: axum::body::Body) -> Response {
+    if let Err(r) = stepped_up(&st, &headers) {
+        return r;
+    }
+    let b: rea_protocol::wire_sync::MergeRequest = match small_body(&headers, body).await {
+        Ok(b) => b,
+        Err(r) => return r,
+    };
+    let live_link = st.links.machine(&id).is_some_and(|l| l.is_open());
+    // Checked first (the alias is removed before the database changes).
+    let plan = crate::machines::merge_plan(&st.db.lock(), &id, &b.into, live_link);
+    let plan = match plan {
+        Ok(p) => p,
+        Err(e) => return registry_err(e),
+    };
+    if let Some((code, msg)) = plan.refused {
+        return registry_err(crate::machines::RegistryError::Refused(code, msg));
+    }
+    if plan.source.rev != b.base_rev {
+        return registry_err(crate::machines::RegistryError::RevMismatch(Box::new(plan.source.view())));
+    }
+    // S13 review round 2: as forget (the source's core moves into `into`'s history: a poll that
+    // still listed its alias would otherwise make a row that takes it away from there again).
+    let _work = match &plan.alias {
+        Some(_) => Some(crate::import::alias_work(&st).await),
+        None => None,
+    };
+    if let Some(a) = &plan.alias
+        && let Err(r) = remove_alias(&st, a).await
+    {
+        return r;
+    }
+    let ip = client_ip(&st, peer, &headers).to_string();
+    let r = crate::machines::merge(&mut st.db.lock(), &id, &b.into, b.base_rev, live_link, &ip, db::now_ms());
+    match r {
+        Ok((plan, after)) => {
+            crate::import::end_route(&st, &plan.source).await;
+            crate::corewatch::publish_machine(&st, &after.id);
+            Json(after.view()).into_response()
+        }
+        Err(e) => registry_err(e),
     }
 }
 
@@ -692,6 +1125,7 @@ async fn patch_machine(State(st): State<AppState>, ConnectInfo(peer): ConnectInf
             Json(m).into_response()
         }
         Err(crate::machines::PatchError::NotFound) => fail(StatusCode::NOT_FOUND, "not_found", "No such machine", Value::Null),
+        Err(crate::machines::PatchError::Gone) => gone(),
         Err(crate::machines::PatchError::Invalid(m)) => fail(StatusCode::UNPROCESSABLE_ENTITY, "invalid", m, Value::Null),
         Err(crate::machines::PatchError::RevMismatch(cur)) => fail(StatusCode::CONFLICT, "rev_mismatch", "The machine changed meanwhile", json!({"current": cur})),
         Err(crate::machines::PatchError::Internal(e)) => internal(e),
@@ -1050,6 +1484,190 @@ mod tests {
         assert_eq!((status, &v), (StatusCode::OK, &serde_json::json!({"values": {"font_ligatures": true, "theme": "moss"}, "revs": {"font_ligatures": 1, "theme": 2}})));
         let (status, _) = call(&st, Method::GET, "/api/v2/prefs", &[], Body::empty()).await;
         assert_eq!(status, StatusCode::UNAUTHORIZED);
+        let _ = std::fs::remove_dir_all(dir);
+    }
+
+    /// S13 over the real router: adding an SSH machine, forgetting, merging and committing an
+    /// import need a step-up; adding without a confirmed `SHA256:` fingerprint is 422 before
+    /// anything is dialled (TM-18); an import's `link` of a host-name match, an `add_to_hub` of a
+    /// known core or without a fingerprint refuse the whole batch (nothing marked); a forgotten
+    /// machine answers 410 everywhere and its live link closes; a stale record merges into the
+    /// live one with a CAS on its rev. No route here reaches a core.
+    #[tokio::test]
+    async fn machine_import_add_forget_and_merge_over_the_router() {
+        use crate::machines::tests_support::insert_machine;
+        use serde_json::json;
+        const FPR: &str = "SHA256:FsVT/wXdkTDnosKVBCs/A8NrGGKRnxkiSTM688/RPIk";
+        let dir = crate::db::tests::temp("v2-s13");
+        let st = crate::State::for_tests(&dir, true);
+        let t = std::fs::read_to_string(st.auth.ensure_setup_token().unwrap().unwrap()).unwrap();
+        st.auth.setup(t.trim(), "owner", "correct horse battery").unwrap();
+        let (token, s) = st.auth.login("owner", "correct horse battery", "127.0.0.1".parse().unwrap(), "test").unwrap().unwrap();
+        let cookie = format!("{}={token}", st.cfg.cookie_name());
+        let h = [("origin", ORIGIN), ("cookie", cookie.as_str()), ("x-csrf-token", s.csrf.as_str()), ("content-type", "application/json")];
+        let get = [("cookie", cookie.as_str())];
+        let body = |v: Value| Body::from(v.to_string());
+        let code = |v: &Value| v["error"]["code"].as_str().map(str::to_owned);
+        let (c1, c2, c3, c4) = ("1".repeat(32), "2".repeat(32), "3".repeat(32), "4".repeat(32));
+        let (hub, _) = crate::machines::ensure_hub_container(&mut st.db.lock(), &crate::machines::HubCoreFacts { core_id: "a".repeat(32), core_name: "hub".into(), core_version: "0.1.22".into(), hostname: "hub".into() }, "Hub", 1).unwrap().unwrap();
+        let desk = insert_machine(&st.db.lock(), "desk", "desktop", "connector", Some(&c1), Some("laptop"), None);
+        let nas = insert_machine(&st.db.lock(), "nas", "ssh-server", "hub-ssh", Some(&c2), Some("nas-box"), Some("nas"));
+        // Without a step-up: 403 reauth_required, nothing done.
+        for (m, path, b) in [
+            (Method::POST, "/api/v2/machines".to_owned(), json!({"target": "rea@127.0.0.1:2222", "host_key_fpr_confirmed": FPR})),
+            (Method::DELETE, format!("/api/v2/machines/{desk}?confirm=forget"), Value::Null),
+            (Method::POST, "/api/v2/machines/import/commit".to_owned(), json!({"items": [{"sighting_id": "sg_x", "action": "ignore"}]})),
+            (Method::POST, format!("/api/v2/machines/{desk}/merge"), json!({"into": nas, "base_rev": 1})),
+        ] {
+            let (status, v) = call(&st, m.clone(), &path, &h, body(b)).await;
+            assert_eq!((status, code(&v).as_deref()), (StatusCode::FORBIDDEN, Some("reauth_required")), "{m} {path}");
+        }
+        let (status, _) = call(&st, Method::POST, "/api/v2/auth/reauth", &h, body(json!({"password": "correct horse battery"}))).await;
+        assert_eq!(status, StatusCode::OK);
+        // TM-18: no fingerprint, or `true`, is no confirmation; a bad target is refused too.
+        for (b, want) in [
+            (json!({"target": "rea@127.0.0.1:2222"}), "fingerprint_required"),
+            (json!({"target": "rea@127.0.0.1:2222", "host_key_fpr_confirmed": true}), "fingerprint_required"),
+            (json!({"target": "rea@127.0.0.1:2222", "host_key_fpr_confirmed": "SHA256:short"}), "fingerprint_required"),
+            (json!({"target": "-oProxyCommand=touch /tmp/x", "host_key_fpr_confirmed": FPR}), "invalid"),
+            (json!({"target": "rea@127.0.0.1:2222", "name": "Bad Name", "host_key_fpr_confirmed": FPR}), "invalid"),
+        ] {
+            let (status, v) = call(&st, Method::POST, "/api/v2/machines", &h, body(b.clone())).await;
+            assert_eq!((status, code(&v).as_deref()), (StatusCode::UNPROCESSABLE_ENTITY, Some(want)), "{b}");
+        }
+        let (status, _) = call(&st, Method::POST, "/api/v2/machines/host-key", &h, body(json!({"target": "a;b"}))).await;
+        assert_eq!(status, StatusCode::UNPROCESSABLE_ENTITY, "the host key check takes ssh targets only");
+        // The import preview: the desktop's machine list, classified.
+        let list = [("same", Some(c2.as_str()), "nas-box"), ("other", Some(c3.as_str()), "NAS-BOX"), ("vps", None, "vps.example")]
+            .map(|(a, c, host)| rea_protocol::wire_connector::Sighting { alias: a.into(), core_id: c.map(str::to_owned), host: host.into(), target: format!("rea@{host}"), version: String::new(), state: "connected".into(), since_ms: None, why: None });
+        crate::import::record_sightings(&mut st.db.lock(), &desk, &list, 5).unwrap();
+        let (status, p) = call(&st, Method::GET, "/api/v2/machines/import/preview", &get, Body::empty()).await;
+        assert_eq!((status, p["asked"].as_u64()), (StatusCode::OK, Some(0)));
+        let class = |p: &Value, a: &str| p["candidates"].as_array().unwrap().iter().find(|c| c["alias"] == a).map(|c| (c["classification"].as_str().unwrap().to_owned(), c["sighting_id"].as_str().unwrap().to_owned(), c["match_machine_id"].as_str().map(str::to_owned)));
+        let (cls, same, m) = class(&p, "same").unwrap();
+        assert_eq!((cls.as_str(), m.as_deref()), ("certain", Some(nas.as_str())));
+        let (cls, other, m) = class(&p, "other").unwrap();
+        assert_eq!((cls.as_str(), m.as_deref()), ("possible", Some(nas.as_str())), "same host name, another core: only possible");
+        let (cls, vps, _) = class(&p, "vps").unwrap();
+        assert_eq!(cls, "new");
+        for (items, want) in [
+            (json!([{"sighting_id": other, "action": "link"}]), "not_certain"),
+            (json!([{"sighting_id": vps, "action": "ignore"}, {"sighting_id": vps, "action": "add_to_hub", "host_key_fpr_confirmed": FPR}]), "invalid"),
+            (json!([{"sighting_id": vps, "action": "add_to_hub"}]), "fingerprint_required"),
+            (json!([{"sighting_id": vps, "action": "add_to_hub", "host_key_fpr_confirmed": true}]), "fingerprint_required"),
+            (json!([{"sighting_id": same, "action": "add_to_hub", "host_key_fpr_confirmed": FPR}]), "already_known"),
+            (json!([{"sighting_id": "sg_00000000000000000000000000", "action": "ignore"}]), "not_found"),
+        ] {
+            let (status, v) = call(&st, Method::POST, "/api/v2/machines/import/commit", &h, body(json!({"items": items}))).await;
+            assert_eq!((status, code(&v).as_deref()), (StatusCode::UNPROCESSABLE_ENTITY, Some(want)), "{items}");
+        }
+        let (_, p) = call(&st, Method::GET, "/api/v2/machines/import/preview", &get, Body::empty()).await;
+        assert_eq!(p["candidates"].as_array().unwrap().len(), 3, "nothing was marked by a refused batch");
+        // S13 review round 2 (finding 1): an add_to_hub names the target and core the owner
+        // checked. The desktop lists another target (and core) under that alias between the
+        // preview and the commit: 409 sighting_changed with what it names now, nothing done.
+        let vps_target = p["candidates"].as_array().unwrap().iter().find(|c| c["alias"] == "vps").unwrap()["target"].as_str().unwrap().to_owned();
+        let add_vps = |target: &str, core: Value| json!({"items": [{"sighting_id": vps, "action": "add_to_hub", "host_key_fpr_confirmed": FPR, "target": target, "core_id": core}]});
+        let (status, v) = call(&st, Method::POST, "/api/v2/machines/import/commit", &h, body(json!({"items": [{"sighting_id": vps, "action": "add_to_hub", "host_key_fpr_confirmed": FPR}]}))).await;
+        assert_eq!((status, code(&v).as_deref()), (StatusCode::UNPROCESSABLE_ENTITY, Some("invalid")), "no target named: {v}");
+        let c7 = "7".repeat(32);
+        let moved = |target: &str, core: Option<&str>| {
+            let mut l = list.clone();
+            l[2].target = target.into();
+            l[2].core_id = core.map(str::to_owned);
+            crate::import::record_sightings(&mut st.db.lock(), &desk, &l, 6).unwrap();
+        };
+        moved("rea@elsewhere.example:2222", None);
+        let (status, v) = call(&st, Method::POST, "/api/v2/machines/import/commit", &h, body(add_vps(&vps_target, Value::Null))).await;
+        assert_eq!((status, code(&v).as_deref(), v["sighting_id"].as_str(), v["target"].as_str()), (StatusCode::CONFLICT, Some("sighting_changed"), Some(vps.as_str()), Some("rea@elsewhere.example:2222")), "{v}");
+        moved(&vps_target, Some(&c7));
+        let (status, v) = call(&st, Method::POST, "/api/v2/machines/import/commit", &h, body(add_vps(&vps_target, Value::Null))).await;
+        assert_eq!((status, code(&v).as_deref()), (StatusCode::CONFLICT, Some("sighting_changed")), "core changed: {v}");
+        // What it names now passes the check (and reaches the add: no core in this test, 503).
+        let (status, v) = call(&st, Method::POST, "/api/v2/machines/import/commit", &h, body(add_vps(&format!("ssh://{vps_target}"), json!(c7)))).await;
+        assert_eq!((status, v["results"][0]["ok"].as_bool(), v["results"][0]["error"]["code"].as_str()), (StatusCode::OK, Some(false), Some("core_unavailable")), "{v}");
+        moved(&vps_target, None);
+        let (_, p) = call(&st, Method::GET, "/api/v2/machines/import/preview", &get, Body::empty()).await;
+        assert_eq!(p["candidates"].as_array().unwrap().len(), 3, "nothing was marked");
+        let (status, r) = call(&st, Method::POST, "/api/v2/machines/import/commit", &h, body(json!({"items": [{"sighting_id": same, "action": "link"}, {"sighting_id": vps, "action": "ignore"}]}))).await;
+        assert_eq!(status, StatusCode::OK, "{r}");
+        assert_eq!(r["results"], json!([{"sighting_id": same, "ok": true, "machine_id": nas}, {"sighting_id": vps, "ok": true}]));
+        let (_, p) = call(&st, Method::GET, "/api/v2/machines/import/preview", &get, Body::empty()).await;
+        assert_eq!(p["candidates"].as_array().unwrap().iter().map(|c| c["alias"].as_str().unwrap()).collect::<Vec<_>>(), vec!["other"], "the possible duplicate stays for the owner");
+        let (_, all) = call(&st, Method::GET, "/api/v2/machines/sightings", &get, Body::empty()).await;
+        let status_of = |a: &str| all.as_array().unwrap().iter().find(|x| x["alias"] == a).unwrap()["status"].as_str().unwrap().to_owned();
+        assert_eq!((status_of("same"), status_of("vps"), status_of("other")), ("linked".into(), "ignored".into(), "new".into()));
+        assert_eq!(crate::machines::list(&st.db.lock()).unwrap().len(), 3, "never merged automatically");
+        // Forget: the Hub's own core never; a connector machine with a live link: 410 afterwards.
+        let (status, v) = call(&st, Method::DELETE, &format!("/api/v2/machines/{hub}?confirm=forget"), &h, Body::empty()).await;
+        assert_eq!((status, code(&v).as_deref()), (StatusCode::UNPROCESSABLE_ENTITY, Some("not_allowed")));
+        let (status, _) = call(&st, Method::DELETE, &format!("/api/v2/machines/{desk}"), &h, Body::empty()).await;
+        assert_eq!(status, StatusCode::UNPROCESSABLE_ENTITY, "needs ?confirm=forget");
+        let (link, _out, mut cmd) = crate::link::tests::test_link("dv_s13", &desk, &c1, 64, None);
+        st.links.register_for_tests(link);
+        let (status, v) = call(&st, Method::DELETE, &format!("/api/v2/machines/{desk}?confirm=forget"), &h, Body::empty()).await;
+        assert_eq!((status, v["forgotten"].as_bool(), v["returns_on_connect"].as_bool()), (StatusCode::OK, Some(true), Some(false)), "{v}");
+        assert!(matches!(cmd.try_recv(), Ok(crate::link::Cmd::Close(code, _)) if code == rea_protocol::wire_connector::close::RESTART), "its link is closed");
+        for (m, path, b) in [
+            (Method::GET, format!("/api/v2/machines/{desk}"), Value::Null),
+            (Method::PATCH, format!("/api/v2/machines/{desk}"), json!({"display_name": "x", "base_rev": 1})),
+            (Method::POST, format!("/api/v2/machines/{desk}/review"), json!({"accept": true})),
+            (Method::DELETE, format!("/api/v2/machines/{desk}?confirm=forget"), Value::Null),
+            (Method::GET, format!("/api/v2/machines/{desk}/review-preview"), Value::Null),
+            // S13 review (finding 7): rebind too.
+            (Method::POST, format!("/api/v2/machines/{desk}/rebind"), json!({"core_id": c3})),
+        ] {
+            let (status, v) = call(&st, m.clone(), &path, &h, if b.is_null() { Body::empty() } else { body(b) }).await;
+            assert_eq!((status, code(&v).as_deref()), (StatusCode::GONE, Some("gone")), "{m} {path}");
+        }
+        // S13 review (finding 1): a Hub-SSH rebind to a core another machine holds is refused
+        // before the Hub core is touched (409 identity_conflict, not the 503 of a core this test
+        // has none of); so is one to a core it does not wait for, and one of an unknown machine.
+        let (c5, c6) = ("5".repeat(32), "6".repeat(32));
+        let rb = insert_machine(&st.db.lock(), "rb", "ssh-server", "hub-ssh", Some(&c5), Some("rb-box"), Some("rb"));
+        let refused = crate::machines::SshLine { alias: "rb".into(), core_id: c5.clone(), host: "rb-box".into(), target: String::new(), version: String::new(), state: "unreachable".into(), why: Some(format!("a different core answers there (\"{c6}\")")) };
+        crate::machines::upsert_hub_ssh(&mut st.db.lock(), &refused, 50).unwrap();
+        let holder = insert_machine(&st.db.lock(), "holder", "desktop", "connector", Some(&c6), None, None);
+        let before = crate::machines::get(&st.db.lock(), &rb).unwrap().unwrap();
+        for (core, want, st_code) in [(c6.as_str(), "identity_conflict", StatusCode::CONFLICT), (c4.as_str(), "not_held", StatusCode::CONFLICT)] {
+            let (status, v) = call(&st, Method::POST, &format!("/api/v2/machines/{rb}/rebind"), &h, body(json!({"core_id": core}))).await;
+            assert_eq!((status, code(&v).as_deref()), (st_code, Some(want)), "{v}");
+            if want == "identity_conflict" {
+                assert_eq!(v["machine_id"].as_str(), Some(holder.as_str()));
+            }
+        }
+        let (status, v) = call(&st, Method::POST, "/api/v2/machines/mc_0000000000000000000000000a/rebind", &h, body(json!({"core_id": c6}))).await;
+        assert_eq!((status, code(&v).as_deref()), (StatusCode::NOT_FOUND, Some("not_found")));
+        assert_eq!(crate::machines::get(&st.db.lock(), &rb).unwrap().unwrap(), before, "nothing changed");
+        // S13 review round 2 (finding 3): forgetting or merging a Hub-SSH machine is one alias
+        // change from before its machine.rm (here the Hub core is down: 503, nothing changed).
+        let fs = insert_machine(&st.db.lock(), "fs", "ssh-server", "hub-ssh", Some(&"8".repeat(32)), Some("fs-box"), Some("fs"));
+        let epoch = st.watch.alias_epoch();
+        let (status, v) = call(&st, Method::DELETE, &format!("/api/v2/machines/{fs}?confirm=forget"), &h, Body::empty()).await;
+        assert_eq!((status, code(&v).as_deref()), (StatusCode::SERVICE_UNAVAILABLE, Some("core_unavailable")), "{v}");
+        assert!(!st.watch.aliases_settled(epoch), "the forget was an alias change");
+        let epoch = st.watch.alias_epoch();
+        let rev = crate::machines::get(&st.db.lock(), &fs).unwrap().unwrap().rev;
+        let (status, v) = call(&st, Method::POST, &format!("/api/v2/machines/{fs}/merge"), &h, body(json!({"into": nas, "base_rev": rev}))).await;
+        assert_eq!((status, code(&v).as_deref()), (StatusCode::SERVICE_UNAVAILABLE, Some("core_unavailable")), "{v}");
+        assert!(!st.watch.aliases_settled(epoch), "the merge was an alias change");
+        assert!(st.watch.aliases_settled(st.watch.alias_epoch()), "and ended");
+        assert!(crate::machines::get(&st.db.lock(), &fs).unwrap().unwrap().deleted.is_none(), "nothing changed");
+        // Merge: a stale metadata-only record of the NAS into the live one.
+        let stale = insert_machine(&st.db.lock(), "old-nas", "server", "none", Some(&c4), Some("nas-box"), None);
+        let (status, mp) = call(&st, Method::GET, &format!("/api/v2/machines/{stale}/merge-preview?into={nas}"), &get, Body::empty()).await;
+        assert_eq!((status, mp["allowed"].as_bool(), mp["cores_moved"].clone()), (StatusCode::OK, Some(true), json!([c4])), "{mp}");
+        let (_, refused) = call(&st, Method::GET, &format!("/api/v2/machines/{hub}/merge-preview?into={nas}"), &get, Body::empty()).await;
+        assert_eq!((refused["allowed"].as_bool(), refused["refused"]["code"].as_str()), (Some(false), Some("not_allowed")));
+        let rev = mp["machine"]["rev"].as_u64().unwrap();
+        let (status, v) = call(&st, Method::POST, &format!("/api/v2/machines/{stale}/merge"), &h, body(json!({"into": nas, "base_rev": rev + 1}))).await;
+        assert_eq!((status, code(&v).as_deref()), (StatusCode::CONFLICT, Some("rev_mismatch")));
+        let (status, v) = call(&st, Method::POST, &format!("/api/v2/machines/{stale}/merge"), &h, body(json!({"into": nas, "base_rev": rev}))).await;
+        assert_eq!((status, v["machine_id"].as_str()), (StatusCode::OK, Some(nas.as_str())), "{v}");
+        let (status, _) = call(&st, Method::GET, &format!("/api/v2/machines/{stale}"), &get, Body::empty()).await;
+        assert_eq!(status, StatusCode::GONE);
+        let audits = |e: &str| -> i64 { st.db.lock().query_row("SELECT COUNT(*) FROM audit WHERE event = ?1", rusqlite::params![e], |r| r.get(0)).unwrap() };
+        assert_eq!((audits("machine_merged"), audits("machine_forgotten"), audits("machine_imported")), (1, 1, 2));
         let _ = std::fs::remove_dir_all(dir);
     }
 

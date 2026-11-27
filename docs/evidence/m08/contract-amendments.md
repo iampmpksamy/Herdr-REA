@@ -503,3 +503,225 @@ them:
   Hub's theme value and rev around the mixed batch and reads d's file half a second later.
   `review-2-runs.json` names the commands its development runs really ran (`--test prefs` only; the gateway run
   filtered on `prefs`, 141 filtered out).
+
+## From S13 (machine import, duplicates, migration review)
+- **Sightings** (`machine_sightings`, one row per (machine that lists it, alias)): from a reviewed, unheld connector
+  link's `sightings` (snapshot) and `registry.sightings` answers, and from the Hub core's own `machine.list` lines whose
+  core belongs to another route's machine (`seen_by` = the Hub container). Each message replaces that machine's set: rows
+  of aliases it no longer lists go; a row whose core id changed is `new` again (status and link reset). An unreviewed
+  machine's sightings are not kept. A `sightings` message over 1000 machines is a protocol error (4400; new malicious
+  fixture `connector-c2h-sightings-too-many`). Cores list added machines with targets as `ssh://user@host:port`; the Hub
+  takes that form as `user@host:port` (`hostkey::normalize_target`).
+- **Classification** (`import::classify`): `certain` = the sighting's core id is a live row's current core id;
+  `possible` = otherwise its host equals a live row's `hostname` or `core_name` (trimmed, case-insensitive); else `new`.
+  Never by alias, target or IP. `ImportCandidate` gains `reason` (`same_core_id`|`same_hostname`), `state`, `last_seen`
+  and `addable` (an ssh target the Hub can dial); `ImportPreview` gains `asked`/`answered`: the preview first asks every
+  online, reviewed, unheld, view-sharing desktop for `registry.sightings` (5 s each, at once).
+- **Import commit** (step-up) checks the whole batch first and refuses it with `422 {error, sighting_id}`, nothing done:
+  `not_found`, `already_done` (not `new`), `invalid` (named twice, a target the Hub cannot dial, a bad name), `not_certain`
+  (`link` of a non-`certain` sighting: a host name match is never enough), `already_known` (`add_to_hub` of a `certain`
+  one: link it), `fingerprint_required`; since S13 review round 2 an `add_to_hub` item also names the candidate's
+  `target` and `core_id` as the preview showed them (`invalid` without a target), and the batch is `409
+  sighting_changed {error, sighting_id, target, core_id}` (what it names now; nothing done) when the sighting names
+  another target or core by the commit. Then each item runs: `link` (status `linked`, `linked_machine`), `ignore`
+  (hidden while listed), `add_to_hub` (as `POST /machines`, below, with the item's target and core; undone with `machine.rm`
+  and `409 core_mismatch` when the Hub reaches another core there than the sighting names, e.g. a desktop's own hc
+  session; an import outcome's error carries `{code, message}` only). Answer `{results:[{sighting_id, ok, machine_id?, error?:{code,
+  message}}]}`. Audit `machine_imported` (`link|ignore|add_to_hub <sg> <alias>`).
+- **Host keys (open item 12, TM-18).** New `POST /api/v2/machines/host-key {target}` (owner + CSRF, no step-up; POST, not
+  GET, because it dials out) → `HostKeyPreview {target, host, port, known_as, key_type, fingerprint, keys, trust:
+  trusted|unknown|changed, known, strict}`: `ssh -G` (with `-p` for `host:port`) names host, port, HostKeyAlias, the
+  known_hosts files and StrictHostKeyChecking exactly as the core's own ssh reads them; `ssh-keyscan -T 5 -t
+  ed25519,ecdsa,rsa` reads the offered keys; `ssh-keygen -F` what known_hosts holds (hashed lines too, `@revoked` never
+  trusted). Fingerprints are OpenSSH's `SHA256:` + 43 base64; the key shown is the one ssh uses (S13 review: the
+  best-ranked offered key known_hosts trusts, since ssh puts known algorithms first; with none trusted, ed25519 > ecdsa >
+  rsa; `hostkey::shown_key`). At most 2 checks at once, 10 s per program. `host_key_fpr_confirmed` (add and import) is
+  that `SHA256:` string; a boolean, a malformed or no value is `422 fingerprint_required`. At the add the keys are read
+  again and the confirmed fingerprint must be the shown key's (`hostkey::check_confirmed`): another fingerprint is `409
+  fingerprint_mismatch` (naming the shown key); a name known_hosts already holds another key for is `409
+  host_key_changed` (never replaced or removed from the web); StrictHostKeyChecking `no`/`off`/`false` is `409
+  host_key_checking_off`; a trusted key is left alone; an unknown one is appended to the first UserKnownHostsFile ssh
+  names (folder 0700, file 0600, audited `host_key_trusted` with the name and fingerprint). Unreachable: `502
+  unreachable`. S13 review round 2: an add that fails or is undone after that takes back exactly the line it appended
+  (audited `host_key_untrusted`), except `alias_left` (the alias stays on the Hub core and needs the key; the message
+  says it stays trusted); the confirmation and the add are one alias change, so no other add relies on a key that is
+  taken back.
+- **`POST /api/v2/machines {name?, target, host_key_fpr_confirmed}`** (step-up) answers the `Machine` view; the row stores
+  the confirmed `host_key_fpr`. Core errors: `409 name_taken|already_added`, `502 unreachable` (the core's message, e.g.
+  "Host key verification failed"), `422 hc_missing|incompatible|invalid`, `503 core_unavailable`. A core that is already
+  a registry machine under another alias (the same server added with another spelling of its target), as its current
+  core or in its history (S13 review: `holder_of_core`), is `409 already_known` and the new alias is removed again (one
+  core, one name); a paired desktop's core is `409 identity_conflict` (removed again too); since S13 review round 2 a
+  name the Hub core gave it that a live Hub-SSH row with another core has is `409 name_in_registry {machine_id,
+  alias}` (removed again), unless that row waits for exactly this core (`identity_note core_id_changed:<core>`: the
+  `alias_removed` recovery), which answers with that row, still held for the rebind, its `host_key_fpr` kept (a held
+  row's fingerprint is never overwritten). Every such undo checks its
+  `machine.rm`: a remove that fails is `502 alias_left {alias, cause}` (the alias stays on the Hub core and is held: the
+  Hub does not use it until the owner reviews it), never "nothing was added". A name follows
+  `ids::is_machine_alias`. The watcher is asked for a poll at once (bound without the 5 s wait).
+- **Owner-added Hub-SSH machines are reviewed** (`POST /machines`, import `add_to_hub`): the step-up and the confirmed
+  host key are the owner's acceptance (S5's rule). Deviation from conflict_and_offline ("a newly imported machine stays
+  pending_review"): `pending_review` is for newly paired desktops and for forgotten cores that come back. **Awaiting the
+  lead's decision** (S13 review finding 10, not approved yet): keep it, or hold import `add_to_hub` rows (and maybe
+  `POST /machines` rows) in `pending_review` until `/review`. `machines::upsert_line(.., held)` already creates a row
+  held for review, so the second option is a one-line change in `import::add_steps` plus the web notice.
+- **Forget** (`DELETE /machines/{id}?confirm=forget`, step-up): `422 invalid` without the confirm, `422 not_allowed` for the
+  Hub's own core; a Hub-SSH alias is removed from the Hub core first (`machine.rm`; `503 core_unavailable` / `502
+  refused` change nothing). Then the tombstone (`deleted`), its workspace cache and the sightings its core reported are
+  deleted, sightings linked to it are `new` again, its core history stays (that core comes back as `pending_review`); a
+  connector link closes 1012 `machine forgotten`; the core leaves the watcher (terminals removed, workspace delete event).
+  Answer `ForgetResult {machine_id, forgotten, alias_removed?, returns_on_connect}`. Forgotten rows answer `410 gone` on
+  GET, PATCH (was 404), review, review-preview, rebind routes and forget; `workspace_cache` is never written for one.
+- **A forgotten desktop comes back** (was 4409 `machine_forgotten` for ever): at `auth.proof`, a non-revoked device with no
+  live machine gets its newest tombstone back as `pending_review` with the same id (device.json pins it), not reviewed,
+  its core kept unless another live machine holds it now (then cleared, and the hello is 4409). Audit `machine_added …
+  (forgotten, connected again)`. A paired device's tombstone is never pruned.
+- **Tombstones** older than 30 days are removed with their core history, sightings and cache (checked with the 30 s link
+  tick), except a connector row whose device is still paired.
+- **Merge** = a stale record folded into the live machine: `{id}` is the stale record, `into` keeps its id, name, role,
+  route and core; `{id}` is forgotten and its core ids move to `into`'s history (retired), its sightings are dropped,
+  sightings linked to it are linked to `into`. Refused: into itself (`422 invalid`), the Hub's own core as `{id}` (`422
+  not_allowed`), `{id}` routed now (a live link, a Hub-SSH line online or connecting: `409 source_online`), a connector
+  `{id}` whose device is still paired (`409 device_active`: it would come back for review). CAS on `{id}`'s rev. A Hub-SSH
+  `{id}`'s alias is removed from the Hub core first. `MergePreview {machine, into, allowed, refused?, cores_moved,
+  alias_removed?, sightings_dropped, sightings_relinked}`. Audit `machine_merged`.
+- **Review preview** (`ReviewPreview` adds `machine_id`, `source: live|none`, `note`, `read_only_reason`, `prefs_known`):
+  a connector machine's spaces and live-terminal count come from what its link sent before the review (the last
+  snapshot's `herdr-app` and terminals, kept in memory on the link for the preview only; nothing reaches the sync
+  state); a Hub-SSH or Hub machine's are read through the Hub core (`doc.get`, `terminal.list` through the alias) without
+  binding it. `duplicates`: live rows with the same core id (current or historical) or the same host name;
+  `conflicting_space_names`: names (trimmed, case-insensitive) used by other machines' layouts (live, else cached).
+- **`prefs.offer` (open item 25 (g)).** New connector message `{t:'prefs.offer', values:{key: value|null}}`, sent once a
+  session right after the hello snapshot when this computer shares any key (normalized values of the shared keys;
+  `null` = not set here; a value the Hub would refuse is left out; nothing when settings.json is missing or unreadable).
+  The Hub: more than 14 keys is 4400, other keys or refused values are dropped, counted against the prefs budget (5/s,
+  burst 20); kept on the link only while the machine is not reviewed, never applied, stored as a preference or fanned
+  out, dropped at the review. `prefs_differences` compares it with the Hub's values by `prefs::same` (`{key, hub, here}`).
+  Compatibility: a connector with S13 needs a Hub with S13 (an older Hub closes 4400 on the unknown message).
+- **Hub-SSH identity** (found on the real core): herdr-core 0.1.22 refuses a line whose remote core changed (its state
+  wiped, a reinstall): `machine.list` keeps the old `id`, state `unreachable`, why `a different core answers there
+  ("<id>")`. The S5 hold (an alias answering with another id) therefore never fired; the Hub now reads that why
+  (`machines::changed_core`) and holds the row (`identity_conflict`, `identity_note = core_id_changed:<id>`, never bound);
+  its own core answering again ends the hold. **Rebind of a Hub-SSH row** (`import::rebind`, S13 review): every
+  registry check first and read only (`machines::rebind_check`: `404`, `410 gone`, `409 not_held|identity_conflict|revoked`
+  with the Hub core untouched); then the alias is added again on the Hub core (target and session from the core's
+  `machine.list`, only with its host key still trusted, then `machine.rm` + `machine.add {target, name: alias,
+  session}`; an add that fails after the remove is `502 alias_removed {alias, target, session, cause}`, saying how to add
+  it again; another core answering is `409 core_mismatch` and the alias is removed again), then the registry rebind (old
+  core retired, same machine id); should that still fail, the re-added alias is removed again (`409
+  identity_conflict|revoked|gone|not_held`, "… removed from the Hub core again"). Adds and rebinds change aliases one
+  at a time (one lock).
+- **`POST /api/v2/machines/{id}/connect`** (CSRF, no step-up): Hub-SSH only (`422 invalid` otherwise), `409
+  identity_conflict|pending_review` for held rows, `machine.connect` → `{machine_id, state, why}`.
+- **Web.** Machines › Add SSH machine: Check host key → `SHA256:` fingerprint and a 4×4 grid (11 groups of 3, 5 of 2:
+  `web/src/app/core/hostkey.ts`), trust text; the confirmation checkbox is disabled until a fingerprint is shown (and for a
+  changed key), a new target hides it; the add names that fingerprint (only through `/api/v2`; a Hub without the
+  host-key route cannot add from the web). Import: certain → "It is <machine>", possible/new → Add to the Hub (with the same host-key check) or Ignore,
+  "Decide later" by default (nothing chosen for the owner), per-item results. Review shows spaces, live terminals,
+  duplicates, shared space names and preference differences; merge shows the preview and its refusal. The page is
+  zoneless and OnPush: dialog inputs update the dialog signal (an in-place `[(ngModel)]` mutation re-rendered late).
+  S13 review: no M07 fallback any more (a Hub without the host-key route cannot add from the web); the Rebind dialog
+  starts with the core id the machine waits for (`pending_core_id` of `GET /sync/status`, `HubApi.pendingCoreId`) and
+  has its own text for a Hub-SSH machine.
+- **Tests and helpers.** `gateway/tests/m08-machines.mjs` (gate 10, TM-18, open items 9 and 12) through
+  `scripts/m08/s13-machines-e2e.sh suite|web|down` (the sshd fixture `rea-m06-s13` on 127.0.0.1:22313, isolated ssh
+  wrappers in `.tools/m08/s13/ssh/{hub,desk,web}`, never ~/.ssh); `web/e2e/m08-machines.spec.ts` (needs
+  `REA_SSH_TARGET`, optional `REA_SSH_FPR`; skips otherwise; in run-m08.sh's default list; since the S13 review also
+  `REA_SSH_ISOLATED=1`, below).
+
+### S13 review round 1 (2026-11-27)
+- **Hub-SSH rebind** (finding 1): see the Hub-SSH identity bullet above. A refusal never changes the Hub core (before,
+  the alias was removed and added again first, and a `409 identity_conflict` left a second alias of another machine's
+  core behind). Tests: `machines::tests::rebind_check_refuses_before_anything_changes`,
+  `import::tests::a_hub_ssh_rebind_never_leaves_a_second_alias_behind` (a scripted core), the `api_v2` router test (a
+  rebind to a core another machine holds answers 409 without a core; rebind of a forgotten machine is 410), and
+  `m08-machines.mjs` (after the rebind the Hub core lists exactly one name for the server).
+- **Host keys** (finding 2): see the Host keys bullet above. Test
+  `hostkey::tests::the_key_shown_and_confirmed_is_the_one_ssh_uses` (offered ed25519 new + ecdsa known: ecdsa shown as
+  trusted and accepted, ed25519 refused).
+- **Found on the real core**: herdr-core 0.1.22 refuses a second alias of a server it already has (`machine.add` of
+  `fxalias`, an ssh config Host leading to the same `user@host:port`, answered `already_added`), so the same server
+  added again under another spelling never reaches the Hub as a second alias (neither through `/api/v2` nor the M07
+  route). The Hub's `already_known` undo is reached when the Hub core has no line for a core the registry knows (its
+  alias was removed outside the Hub, or the core is in a machine's history): `m08-machines.mjs` removes `fx2` on the
+  Hub core, adds the server as `fxk` (409 `already_known`, `fxk` removed again) and puts `fx2` back. The one-alias-per-core
+  rule below stays as a guard for other cores and failed undos.
+- **The watcher and alias changes** (findings 1, 4 and 5). An add being decided or a rebind's re-add marks an alias
+  change (`Watch::alias_change`, an epoch): a `machine.list` read while one was under way makes no row of an alias no row
+  has (the change may still remove it), keeps the Hub core's sightings and marks nothing `no_route`. When the Hub core
+  lists one core under several aliases (another spelling added outside the owner's flow, e.g. the M07 route, or an undo
+  that failed), only one is applied (the alias the core's row has, else the first by name): a row's alias no longer
+  flips at every poll. An alias the Hub could not remove again (`alias_left`) is held: a row made of it waits in
+  `pending_review`. Test `corewatch::tests::alias_changes_and_second_aliases_never_rewrite_the_registry`.
+- **Cores in another machine's history** (finding 6): a Hub-SSH line whose core is bound retired to a live machine (a
+  merge folded it in, a rebind left it) makes a new row in `pending_review` and leaves the binding; only once the owner
+  accepts that row (its review preview lists the other machine as a same-core duplicate) does the core move to it. Add and
+  import `add_to_hub` of such a core are `409 already_known`. Test
+  `machines::tests::a_core_in_another_machines_history_comes_back_only_for_review`; `merge_plan`'s doc corrected.
+- **Import dialog** (finding 8): every candidate starts at "Decide later" (a `certain` one was pre-set to link).
+- **M07 machine routes** (finding 5): `POST /api/v1/machines` and `DELETE /api/v1/machines/{name}` are still mounted and
+  need only the cookie, CSRF and Origin (no step-up, no confirmed host key, no tombstone, no audit). The web no longer
+  calls them (`HubApi.addSshMachine` is v2 only). **Lead decision pending**: answer `410` pointing to `/api/v2` (design-final
+  kept `/api/v1` "until S16 lands", and S16 has; `gateway/tests/ssh-e2e.mjs`, the M06 suite, still adds through v1), or
+  route them through `add_to_hub_core`/forget with step-up and a fingerprint. Until then a v1 add of a second spelling no
+  longer flips a row's alias (one alias per core, above); ssh's `StrictHostKeyChecking accept-new` would make a v1 add
+  trust a new key silently (open item 26 (c)).
+- **Browser tests and the person's known_hosts** (finding 9): `web/e2e/run-m08.sh` refuses (exit 2) when
+  `REA_SSH_TARGET` is set unless the sandbox Hub process's own PATH (`/proc/<gw.pid>/environ`) leads to an ssh under
+  `<repo>/.tools/m08` that names its own config there (`-F`) and whose `ssh -G` lists only known_hosts files there; it
+  then sets `REA_SSH_ISOLATED=1`, without which `m08-machines.spec.ts` skips. (OpenSSH finds `~` through the passwd entry,
+  so a sandbox `HOME` does not protect `~/.ssh/known_hosts`.)
+- **Browser tests** (finding 12): `m08-machines.spec.ts` also covers merge refusals (a reachable record; the Hub's own
+  core), forget through the dialog, the same server added again coming back for review (the review dialog's preview,
+  Accept), and the import dialog (nothing picked, Apply off; the confirmation off until a host key is shown; only the
+  picked candidate is sent with the shown fingerprint; per-item results), with the import preview and commit stubbed in
+  the page and the Hub's real host-key route.
+- **Unit tests never reach a core**: `State::for_tests` names a nonexistent `hc`, so a route that tried would answer 503
+  instead of starting the `hc` on PATH.
+
+### S13 review round 2 (2026-11-27)
+- **Import `add_to_hub` is bound to what the owner checked** (finding 1): `ImportItem` gains `target` and `core_id`
+  (the candidate's, as the preview showed them; `rea-protocol` `wire_sync`). The commit refuses `409 sighting_changed
+  {sighting_id, target, core_id}` (the sighting's values now; nothing done) when a desktop's machine list changed the
+  sighting's target (compared normalized) or core since the preview, and adds exactly the item's target expecting the
+  item's core. The web sends both (`web/src/app/core/machine-import.ts`), and on `sighting_changed` reads the preview
+  again and drops the host key and confirmation of every candidate whose target or core changed. Tests: the `api_v2`
+  router test (`record_sightings` between preview and commit: target changed, core changed, 409; the current values
+  pass the check), `m08-machines.mjs` (another target: 409, nothing done), `m08-machines.spec.ts` (409, the preview read
+  again, the key checked again, the commit names the new target), `machine-import.spec.ts`.
+- **An add never takes over another machine's name** (finding 2): `409 name_in_registry`, see the `POST /machines`
+  bullet. The web says "Added." only for an online (or connecting) machine; a held one says what it waits for
+  (`addedNotice`). Test `import::tests::an_add_never_takes_over_another_machines_name` (scripted core).
+- **Forget and merge are alias changes** (finding 3): `DELETE /machines/{id}` and `POST /machines/{id}/merge` of a
+  Hub-SSH machine take the alias-change lock and `Watch::alias_change` (`import::alias_work`) from before `machine.rm`
+  until the record's route ended. A poll that still listed the alias then makes no row of it (before: a ghost
+  `pending_review` card of an alias no longer on the Hub core, or, after a merge, a row taking the core from `into`'s
+  history). During any alias change a line whose alias row has another core is left for a settled poll too (no
+  `identity_conflict` naming a core an add removes again). Tests `corewatch::tests::a_forget_or_add_under_way_never_makes_a_ghost_row`
+  and the router test (a forget and a merge with the Hub core down move the alias epoch).
+- **The `alias_left` hold survives a restart** (finding 4): when an undo's `machine.rm` fails, a row is made of the
+  alias at once, in `pending_review` (never bound or routed until accepted), when no live machine has its core
+  (current or history) and no live Hub-SSH row has its name (otherwise the watcher's own rules keep it unused). Test:
+  `import::tests::every_undone_add_leaves_the_hub_core_and_the_registry_as_they_were` (a fresh `State` over the same
+  data directory, no hold in memory: its first poll keeps the row held, unrouted).
+- **A failed add takes back the key it trusted** (finding 5): see the Host keys bullet. Tests
+  `hostkey::tests::an_appended_line_is_taken_back_exactly`, `import::tests::a_failed_add_takes_back_the_key_it_trusted`,
+  `m08-machines.mjs` (its last step: the fixture as a user it refuses, its key under a name of its own, `fxnouser` in
+  the Hub's ssh config: the key is appended at the confirmation, the add fails, known_hosts byte for byte as before).
+- **Pure host-key decisions** (finding 8): `hostkey::preview_of` and `hostkey::confirm_plan` hold what `preview` and
+  `confirm` decide once ssh, ssh-keyscan and ssh-keygen ran; `hostkey::tests::the_preview_shows_the_key_the_confirmation_takes`
+  covers a machine with a new ed25519 key and a trusted ecdsa key (the preview shows ecdsa as trusted, that fingerprint
+  passes the confirmation, ed25519 is a mismatch).
+- **Rebind's host-key gate** (finding 9): `hostkey::still_trusted` (pure): trusted only; a changed key `409
+  host_key_changed`; a key known_hosts no longer holds `409 host_key_not_trusted` (new code: a rebind never adds a
+  key; before it answered `host_key_changed` with an empty `known`); checking off `409 host_key_checking_off`. Tested in
+  the hostkey unit test and end to end in `m08-machines.mjs` (the fixture's first key put back, its core wiped, then its
+  key rotated: the rebind to the core it waits for is 409 `host_key_changed`, `fx2` stays the Hub core's only name,
+  known_hosts unchanged).
+- **Browser tests and the person's known_hosts** (finding 6): `web/e2e/run-m08.sh` checks that the process in
+  `<run>`'s `gw.pid` holds the LISTEN socket on `127.0.0.1:<port>` (`/proc/net/tcp` and its fds) and runs `ssh -G -p
+  <port> -- <user>@<host>` of `REA_SSH_TARGET` itself (a `Host` block of the target naming another known_hosts file is
+  refused). `REA_SSH_CHECK_ONLY=1` runs only the check.
+- **Fixture cleanup** (finding 10): `scripts/m08/s13-machines-e2e.sh suite|web` run `down` from an EXIT/INT/TERM trap
+  (`REA_S13_KEEP_FIXTURE=1` keeps the fixture for a next step) and no longer `exec`; `down` removes a
+  `.tools/ssh-test/config` that `up` created (no backup existed).

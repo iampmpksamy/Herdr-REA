@@ -480,3 +480,35 @@ async fn a_resolve_the_daemon_cannot_apply_answers_why() {
     let _ = conn.ws.send(Message::Close(None)).await;
     assert_eq!(env.stop().await, 0);
 }
+
+/// S13: after the hello snapshot the connector offers this computer's shared preferences once
+/// (`prefs.offer`: only the topics it shares, `null` where not set here, never zoom or font size),
+/// before any push of the Hub, for the migration review of a machine not reviewed yet. A computer
+/// that shares nothing offers nothing.
+#[tokio::test(flavor = "multi_thread", worker_threads = 2)]
+async fn the_shared_preferences_are_offered_once_after_the_hello_snapshot() {
+    let start = "{\n  \"theme\": \"graphite\",\n  \"font\": \"Mono\",\n  \"zoom\": 1.5,\n  \"font_size\": 13.0\n}\n";
+    let mut env = start_with(FakeHub::new().await, sync(true, true, false, false), "s13offer", Some(start)).await;
+    let (mut conn, _, snap) = env.online().await;
+    assert!(!snap.iter().any(|m| matches!(m, ConnectorMsg::PrefsOffer(_))), "not inside the snapshot");
+    let msgs = conn.until(5, |m| matches!(m, ConnectorMsg::PrefsOffer(_))).await;
+    let Some(ConnectorMsg::PrefsOffer(o)) = msgs.last() else { unreachable!() };
+    assert_eq!(Value::Object(o.values.clone()), json!({"theme": "graphite", "appearance": null, "colors": null}), "theme topic only; zoom and font_size never");
+    assert!(no_prefs_local(&mut conn, 800).await.is_empty(), "nothing is published before the Hub's push");
+    let _ = conn.ws.send(Message::Close(None)).await;
+    assert_eq!(env.stop().await, 0);
+    // Nothing shared: no offer at all.
+    let mut env = start_with(FakeHub::new().await, sync(false, true, true, true), "s13nooffer", Some(start)).await;
+    let (mut conn, _, _) = env.online().await;
+    let end = Instant::now() + Duration::from_millis(1_500);
+    while Instant::now() < end {
+        let left = end.saturating_duration_since(Instant::now());
+        match tokio::time::timeout(left, conn.recv(5)).await {
+            Ok(Some(ConnectorMsg::PrefsOffer(o))) => panic!("offered {o:?} with sync.prefs off"),
+            Ok(Some(_)) => continue,
+            _ => break,
+        }
+    }
+    let _ = conn.ws.send(Message::Close(None)).await;
+    assert_eq!(env.stop().await, 0);
+}

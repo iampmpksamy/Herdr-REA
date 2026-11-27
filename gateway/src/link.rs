@@ -487,6 +487,9 @@ pub struct Link {
     reviewed: AtomicBool,
     /// A `{t:'prefs'}` push is asked of the link's actor and not sent yet (pushes coalesce).
     prefs_due: AtomicBool,
+    /// What the connector sent about its core before the owner reviewed its machine (S13: the
+    /// review preview's spaces, live terminals and offered preferences; never the sync state).
+    unreviewed: Mutex<crate::import::Unreviewed>,
     pub stats: Mutex<Stats>,
 }
 
@@ -517,6 +520,15 @@ impl Link {
         if self.is_open() && self.prefs_on() && !self.prefs_due.swap(true, Ordering::SeqCst) {
             let _ = self.cmd.send(Cmd::Prefs);
         }
+    }
+
+    /// What the connector sent before its machine was reviewed (S13 review preview).
+    pub fn unreviewed(&self) -> crate::import::Unreviewed {
+        lock(&self.unreviewed).clone()
+    }
+
+    fn is_reviewed(&self) -> bool {
+        self.reviewed.load(Ordering::SeqCst)
     }
 
     /// The hold reason, while the link is held.
@@ -809,6 +821,8 @@ pub fn reviewed(st: &AppState, link: &Arc<Link>) {
     }
     // Its preferences now count (S12 review): a push, through its actor (after its hello.ack).
     link.reviewed.store(true, Ordering::SeqCst);
+    // What it sent before the review was for the preview only (S13).
+    *lock(&link.unreviewed) = crate::import::Unreviewed::default();
     link.queue_prefs();
 }
 
@@ -1000,12 +1014,33 @@ fn check_proof(st: &AppState, hub_nonce: &str, p: &AuthProof, now: u64) -> Resul
         Err(_) => return Err(auth_fail(reason::CREDENTIAL_EXPIRED)),
         Ok(()) => {}
     }
-    let machine_id = match devices::machine_of(&st.db.lock(), &p.device_id) {
+    // (Read first: the database lock must not be held while a revive takes it.)
+    let found = devices::machine_of(&st.db.lock(), &p.device_id);
+    let machine_id = match found {
         Ok(Some(m)) => m,
-        // Its machine was forgotten (S13 brings it back as pending_review).
-        _ => return Err((close::CONFLICT, "machine_forgotten", None)),
+        // Its machine was forgotten while it stayed paired: it comes back as `pending_review`
+        // with the same id (S13; MACHINE-REGISTRY "Duplicates, merge, forget"), never silently.
+        Ok(None) => match revive(st, &p.device_id, now) {
+            Ok(Some(m)) => {
+                tracing::info!("connector {}: its forgotten machine {m} is back for review", p.device_id);
+                publish_machine(st, &m);
+                let _ = st.notices.send(Notice::Machine(m.clone()));
+                m
+            }
+            Ok(None) => return Err((close::CONFLICT, "machine_forgotten", None)),
+            Err(e) => {
+                tracing::warn!("connector {}: revive: {e:#}", p.device_id);
+                return Err((close::CONFLICT, "machine_forgotten", None));
+            }
+        },
+        Err(_) => return Err((close::CONFLICT, "machine_forgotten", None)),
     };
     Ok(Proven { device: d, used, machine_id, device_nonce: p.device_nonce.clone() })
+}
+
+/// A paired device whose machine was forgotten: that machine back as `pending_review` (S13).
+fn revive(st: &AppState, device_id: &str, now: u64) -> anyhow::Result<Option<String>> {
+    machines::revive_for_device(&mut st.db.lock(), device_id, now)
 }
 
 /// Why an authenticated device may not keep (or get) a link now. The proof is checked once;
@@ -1224,6 +1259,7 @@ async fn run(st: AppState, ws: Ws, budget: Arc<AtomicUsize>, permit: OwnedSemaph
         acked: AtomicBool::new(false),
         reviewed: AtomicBool::new(false),
         prefs_due: AtomicBool::new(false),
+        unreviewed: Mutex::new(crate::import::Unreviewed::default()),
         stats: Mutex::new(Stats::default()),
     });
     if let Some(old) = st.links.register(link.clone()) {
@@ -1838,6 +1874,17 @@ impl Actor {
                     }
                 }
             }
+            // S13: the desktop's shared preferences, for the review preview of a machine not
+            // reviewed yet (never applied, stored as preferences or fanned out). Limited like
+            // prefs.local; a reviewed machine's offer is dropped.
+            ConnectorMsg::PrefsOffer(p) => {
+                if !self.prefs_in.take() {
+                    return self.protocol(close::RATE, "over 5 prefs messages per second");
+                }
+                if !self.link.is_reviewed() {
+                    lock(&self.link.unreviewed).offer = Some(p.values);
+                }
+            }
             // Everything below is this machine's state: never used while the link is held.
             _ if self.held() => {}
             ConnectorMsg::SnapshotBegin(b) => {
@@ -1862,9 +1909,19 @@ impl Actor {
                 Ok(None) => {}
                 Err(e) => return self.protocol(e.close_code(), e),
             },
-            ConnectorMsg::Sightings(_) => {}
+            // S13: the machines this desktop's core lists (import preview), once it is reviewed.
+            ConnectorMsg::Sightings(sg) => {
+                if self.link.is_reviewed()
+                    && let Err(e) = crate::import::record_sightings(&mut self.st.db.lock(), &self.link.machine_id, &sg.machines, db::now_ms())
+                {
+                    tracing::warn!("sightings of {}: {e:#}", self.link.machine_id);
+                }
+            }
             ConnectorMsg::SnapshotEnd(s) => {
                 if let Some(acc) = self.snap.take().filter(|a| a.snap == s.snap) {
+                    if !self.link.is_reviewed() {
+                        lock(&self.link.unreviewed).terminals_live = Some(acc.terminals.iter().filter(|f| f.state == "live").count() as u32);
+                    }
                     let core = self.link.core_id.clone();
                     let (changed, removed) = self.st.watch.replace_terminals(&core, acc.terminals);
                     for a in removed {
@@ -1939,6 +1996,10 @@ impl Actor {
     fn apply_doc(&mut self, d: DocMsg) {
         let core = self.link.core_id.clone();
         let now = db::now_ms();
+        if d.name == HERDR_APP_DOC && !self.link.is_reviewed() {
+            // Not bound yet: kept for the review preview only (S13).
+            lock(&self.link.unreviewed).layout = Some((d.value.clone(), d.version));
+        }
         if d.name == HERDR_APP_DOC {
             let reason = herdr_app::validate(&d.value).err().map(|e| e.code().to_owned());
             if self.st.watch.set_layout(&core, d.value, d.version, reason, now) {
@@ -2068,8 +2129,9 @@ impl Actor {
         }
         let text = c.layout.to_string();
         let sha = ids::sha256_hex(text.as_bytes());
+        // Never for a machine forgotten meanwhile (S13: a tombstone keeps no copy).
         let r = self.st.db.lock().execute(
-            "INSERT INTO workspace_cache (machine_id, core_id, version, value, sha256, fetched) VALUES (?1, ?2, ?3, ?4, ?5, ?6)
+            "INSERT INTO workspace_cache (machine_id, core_id, version, value, sha256, fetched) SELECT ?1, ?2, ?3, ?4, ?5, ?6 WHERE EXISTS (SELECT 1 FROM machines WHERE id = ?1 AND deleted IS NULL)
              ON CONFLICT(machine_id) DO UPDATE SET core_id = excluded.core_id, version = excluded.version, value = excluded.value, sha256 = excluded.sha256, fetched = excluded.fetched",
             rusqlite::params![c.machine_id, self.link.core_id, c.layout_version as i64, text, sha, c.fetched_ms as i64],
         );
@@ -2146,6 +2208,12 @@ pub fn spawn(st: AppState) {
                 since_expiry = 0;
                 if st.pairing.expire_due(db::now_ms()).unwrap_or(false) {
                     let _ = st.notices.send(Notice::Pairing);
+                }
+                // S13: tombstones older than 30 days go.
+                match machines::prune_tombstones(&mut st.db.lock(), db::now_ms()) {
+                    Ok(0) => {}
+                    Ok(n) => tracing::info!("removed {n} machine tombstone(s) older than 30 days"),
+                    Err(e) => tracing::warn!("tombstones: {e:#}"),
                 }
                 recheck_links(&st);
             }
@@ -2239,6 +2307,7 @@ pub(crate) mod tests {
             acked: AtomicBool::new(true),
             reviewed: AtomicBool::new(true),
             prefs_due: AtomicBool::new(false),
+            unreviewed: Mutex::new(crate::import::Unreviewed::default()),
             stats: Mutex::new(Stats::default()),
         });
         (link, out_rx, cmd_rx)
@@ -2744,6 +2813,57 @@ pub(crate) mod tests {
         let got = texts(&mut out);
         assert_eq!(got.len(), 1);
         assert_eq!((got[0]["t"].as_str(), got[0]["values"]["theme"].as_str(), got[0]["revs"]["theme"].as_u64(), got[0]["values"]["font"].as_str()), (Some("prefs"), Some("moss"), Some(2), Some("Mono")));
+        let _ = std::fs::remove_dir_all(dir);
+    }
+
+    /// S13: before the owner's review, what a connector sends about its core (the snapshot's
+    /// layout and live terminals) and its `prefs.offer` are kept on the link for the review
+    /// preview only: nothing reaches the sync state and its sightings are not recorded. After the
+    /// review the kept data goes, sightings are recorded and offers are dropped.
+    #[tokio::test]
+    async fn an_unreviewed_machine_s_layout_and_offer_are_kept_for_the_review_only() {
+        use rea_protocol::wire_connector::{CoreRef, PrefsOffer, Sighting, SightingsMsg, Snap, SnapshotBegin, SnapshotReason, TerminalsMsg};
+        let dir = crate::db::tests::temp("link-unreviewed");
+        let st = crate::State::for_tests(&dir, true);
+        let core = "c".repeat(32);
+        let mid = crate::machines::tests_support::insert_machine(&st.db.lock(), "desk", "desktop", "connector", Some(&core), Some("laptop"), None);
+        st.db.lock().execute("UPDATE machines SET reviewed = 0, state = 'pending_review' WHERE id = ?1", rusqlite::params![mid]).unwrap();
+        let (link, _out, _cmd) = test_link("dv_u", &mid, &core, 64, None);
+        link.reviewed.store(false, Ordering::SeqCst);
+        st.links.register(link.clone());
+        let mut a = real_actor(&st, &link);
+        let doc = json!({"spaces": [{"id": "sp1", "name": "Work", "tabs": [{"id": "tb1", "name": "", "root": {"id": "tb1", "type": "row", "children": [{"id": "p1", "type": "block", "content": {"terminal": "t1"}}]}}]}]});
+        let t = |a: &str, state: &str| TerminalFacts::from_core(&json!({"address": a, "state": state, "pid": 7, "created_ms": 1, "cwd": "/", "title": "", "argv": ["sh"], "cols": 80, "rows": 24, "labels": {}})).unwrap();
+        let sighting = Sighting { alias: "nas".into(), core_id: Some("d".repeat(32)), host: "nas".into(), target: "rea@nas".into(), version: "0.1.22".into(), state: "connected".into(), since_ms: None, why: None };
+        for m in [
+            ConnectorMsg::SnapshotBegin(SnapshotBegin { snap: 1, reason: SnapshotReason::Hello, core: CoreRef { id: core.clone(), name: "laptop".into(), version: "0.1.22".into() } }),
+            ConnectorMsg::Terminals(TerminalsMsg { snap: 1, terminals: vec![t("t1", "live"), t("t2", "live"), t("t3", "finished")] }),
+            ConnectorMsg::Doc(DocMsg { snap: Some(1), name: HERDR_APP_DOC.into(), version: 4, value: doc.clone() }),
+            ConnectorMsg::Sightings(SightingsMsg { snap: 1, machines: vec![sighting.clone()] }),
+            ConnectorMsg::SnapshotEnd(Snap { snap: 1 }),
+            ConnectorMsg::PrefsOffer(PrefsOffer { values: serde_json::from_value(json!({"theme": "moss", "font": null})).unwrap() }),
+        ] {
+            assert!(a.on_msg(m).is_none());
+        }
+        let u = link.unreviewed();
+        assert_eq!((u.layout.as_ref().map(|(v, n)| (v, *n)), u.terminals_live), (Some((&doc, 4)), Some(2)));
+        assert_eq!(u.offer.as_ref().and_then(|o| o.get("theme")), Some(&json!("moss")));
+        assert!(st.watch.core(&core).is_none(), "nothing of it reaches the sync state");
+        assert!(crate::import::sightings(&st.db.lock()).unwrap().is_empty(), "an unreviewed machine's sightings are not kept");
+        let row = crate::machines::get(&st.db.lock(), &mid).unwrap().unwrap();
+        let p = crate::import::review_preview(&st, &row).await;
+        assert_eq!((p.source.as_str(), p.spaces.len(), p.spaces[0].terminals, p.terminals_live, p.prefs_known), ("live", 1, 1, 2, true));
+        assert_eq!(p.prefs_differences.iter().map(|d| d.key.as_str()).collect::<Vec<_>>(), vec!["theme"], "the Hub holds no theme");
+        // Reviewed: the kept data goes, sightings are recorded, offers are dropped.
+        reviewed(&st, &link);
+        assert!(link.unreviewed().layout.is_none() && link.unreviewed().offer.is_none());
+        assert!(a.on_msg(ConnectorMsg::Sightings(SightingsMsg { snap: 2, machines: vec![sighting] })).is_none());
+        assert_eq!(crate::import::sightings(&st.db.lock()).unwrap().len(), 1);
+        assert!(a.on_msg(ConnectorMsg::PrefsOffer(PrefsOffer { values: serde_json::from_value(json!({"theme": "ink"})).unwrap() })).is_none());
+        assert!(link.unreviewed().offer.is_none());
+        // Offers count against the prefs budget (5 a second, burst 20): a flood closes 4429.
+        let flood = (0..40).find_map(|_| a.on_msg(ConnectorMsg::PrefsOffer(PrefsOffer { values: Default::default() })));
+        assert!(matches!(flood, Some(End::Close(code, _)) if code == close::RATE));
         let _ = std::fs::remove_dir_all(dir);
     }
 

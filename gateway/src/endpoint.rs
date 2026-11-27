@@ -268,7 +268,7 @@ mod tests {
     async fn held_machines_are_not_routed() {
         let dir = crate::db::tests::temp("ep-held");
         let st = crate::State::for_tests(&dir, false);
-        let line = SshLine { alias: "nas".into(), core_id: C2.into(), host: "nas".into(), version: "0.1.22".into(), state: "connected".into(), why: None };
+        let line = SshLine { alias: "nas".into(), core_id: C2.into(), host: "nas".into(), target: "rea@nas".into(), version: "0.1.22".into(), state: "connected".into(), why: None };
         let SshUpsert::Row(id, _) = upsert_hub_ssh(&mut st.db.lock(), &line, 1).unwrap() else { panic!() };
         st.watch.set_core(C2, &id, Some("nas"), false);
         st.watch.set_online(C2, true);
