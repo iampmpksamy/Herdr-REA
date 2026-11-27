@@ -2214,7 +2214,8 @@ impl Op {
                 if f.transfer.as_deref().is_some_and(|t| !paths::is_transfer_id(t)) {
                     return Err(invalid("transfer is not a transfer id"));
                 }
-                if f.data.as_ref().is_some_and(|d| d.len() > limits::TRANSFER_CHUNK.div_ceil(3) * 4) {
+                // base64url without padding (S14): 256 KiB is at most 349,526 characters.
+                if f.data.as_ref().is_some_and(|d| d.len() > (limits::TRANSFER_CHUNK * 4).div_ceil(3)) {
                     return Err(OpError { code: ErrorCode::TooLarge, message: "a chunk is 256 KiB or less".into() });
                 }
                 Op::Files { op, params: f }
@@ -2781,6 +2782,13 @@ mod tests {
                 let _ = Op::parse("workspace.edit", &json!({"edits": [{"op": "space.set_folder", "space_id": "sp1", "folder": p}]}));
             }
         }
+    }
+
+    #[test]
+    fn upload_chunks_are_256_kib_of_base64url_at_most() {
+        let chunk = |n: usize| Op::parse("files.write_chunk", &json!({"root": "r", "path": "a", "transfer": "tr_1", "offset": 0, "data": crate::ids::b64u_encode(&vec![0u8; n])}));
+        assert!(chunk(limits::TRANSFER_CHUNK).is_ok());
+        assert_eq!(chunk(limits::TRANSFER_CHUNK + 1).unwrap_err().code, ErrorCode::TooLarge);
     }
 
     #[test]

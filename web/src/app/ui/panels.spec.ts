@@ -10,14 +10,19 @@ const machine = (over: Partial<Machine> = {}): Machine =>
 /** A machines upsert or a resync snapshot (a new Machine object) keeps the place in the folder
  *  tree (review S16 F16). */
 describe('FilesPanel', () => {
-  it('panelKey: only id, route and online-or-not matter', () => {
+  it('panelKey: id, route, online-or-not and what the machine shares matter, nothing else', () => {
     expect(panelKey(machine())).toBe(panelKey(machine({ display_name: 'Renamed', rev: 9 })));
     expect(panelKey(machine())).not.toBe(panelKey(machine({ state: 'offline' })));
     expect(panelKey(machine())).not.toBe(panelKey(machine({ machine_id: 'mc_other' })));
+    // S14: a desktop turning Files or Git on (or sharing another folder) reloads the roots.
+    const caps = { view: true, layout_edit: true, control: false, start: false, end: false, files: false, git: false, agent_answer: false };
+    expect(panelKey(machine({ capabilities: caps } as any))).not.toBe(panelKey(machine({ capabilities: { ...caps, files: true } } as any)));
+    expect(panelKey(machine({ capabilities: caps } as any))).not.toBe(panelKey(machine({ capabilities: caps, roots: [{ id: 'r1', label: 'W' }] } as any)));
+    expect(panelKey(machine({ capabilities: { ...caps, control: true } } as any))).toBe(panelKey(machine({ capabilities: caps } as any)));
   });
 
   it('a new object for the same machine does not reload the roots or reset the folder', async () => {
-    const roots = vi.fn(async () => [{ key: 'v2:r1', label: 'r1', v2: { machineId: 'mc', root: 'r1' } }]);
+    const roots = vi.fn(async () => [{ key: 'v2:r1', label: 'r1', machineId: 'mc', root: 'r1', files: true, git: true, transfers: true }]);
     const list = vi.fn(async () => []);
     await TestBed.configureTestingModule({ imports: [FilesPanel], providers: [{ provide: FilesService, useValue: { roots, list } }] }).compileComponents();
     const f = TestBed.createComponent(FilesPanel);

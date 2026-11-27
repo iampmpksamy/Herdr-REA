@@ -1,0 +1,368 @@
+{
+ "slice": "S14",
+ "label": "newly executed",
+ "round": "S14 review round 1 (2026-11-27)",
+ "what": "development runs of review round 1 before its full regression, and the mutation check: each fixed bug re-introduced in the source, the test that should catch it run, the file restored byte for byte (runner <scratchpad>/s14/r1/mutate.py)",
+ "runs": [
+  {
+   "name": "proto-paths",
+   "label": "newly executed",
+   "command": "RUSTUP_TOOLCHAIN=1.95.0 CARGO_INCREMENTAL=0 HEAVY_WAIT_LOCK=14400 scripts/heavy.sh <2400|3600> bash <scratchpad>/s14/r1/dev<1-5>.sh (step proto-paths)",
+   "start": "2026-11-27T21:14:29+05:30",
+   "end": "2026-11-27T21:14:38+05:30",
+   "exit_code": 0,
+   "result": "rea-protocol lib tests filtered 'paths': 11 passed, 0 failed"
+  },
+  {
+   "name": "conn-clippy",
+   "label": "newly executed",
+   "command": "RUSTUP_TOOLCHAIN=1.95.0 CARGO_INCREMENTAL=0 HEAVY_WAIT_LOCK=14400 scripts/heavy.sh <2400|3600> bash <scratchpad>/s14/r1/dev<1-5>.sh (step conn-clippy)",
+   "start": "2026-11-27T21:14:38+05:30",
+   "end": "2026-11-27T21:14:50+05:30",
+   "exit_code": 0,
+   "result": "connector clippy --all-targets -D warnings: 0 warnings"
+  },
+  {
+   "name": "gw-clippy",
+   "label": "newly executed",
+   "command": "RUSTUP_TOOLCHAIN=1.95.0 CARGO_INCREMENTAL=0 HEAVY_WAIT_LOCK=14400 scripts/heavy.sh <2400|3600> bash <scratchpad>/s14/r1/dev<1-5>.sh (step gw-clippy)",
+   "start": "2026-11-27T21:18:49+05:30",
+   "end": "2026-11-27T21:19:01+05:30",
+   "exit_code": 0,
+   "result": "gateway clippy --all-targets -D warnings: 0 warnings"
+  },
+  {
+   "name": "gw-test-s14",
+   "label": "newly executed",
+   "command": "RUSTUP_TOOLCHAIN=1.95.0 CARGO_INCREMENTAL=0 HEAVY_WAIT_LOCK=14400 scripts/heavy.sh <2400|3600> bash <scratchpad>/s14/r1/dev<1-5>.sh (step gw-test-s14)",
+   "start": "2026-11-27T21:19:01+05:30",
+   "end": "2026-11-27T21:19:27+05:30",
+   "exit_code": 0,
+   "result": "gateway tests filtered files_v2:: (and workspace:: via the same filter run): 16 passed, 0 failed"
+  },
+  {
+   "name": "conn-files",
+   "label": "newly executed",
+   "command": "RUSTUP_TOOLCHAIN=1.95.0 CARGO_INCREMENTAL=0 HEAVY_WAIT_LOCK=14400 scripts/heavy.sh <2400|3600> bash <scratchpad>/s14/r1/dev<1-5>.sh (step conn-files)",
+   "start": "2026-11-27T21:21:25+05:30",
+   "end": "2026-11-27T21:21:43+05:30",
+   "exit_code": 101,
+   "result": "connector tests/files.rs: 15 passed, 1 failed: a_folder_swapped_for_a_link_mid_race_never_lets_an_op_out (fallback walk round: 'a part of the path is not a folder' = ENOTDIR for a link opened as a folder; nothing read outside). Fixed: the fallback walk reports a link as ELOOP (refused); the test also tolerates that message for the rare swap-back between the open and the check"
+  },
+  {
+   "name": "conn-lib",
+   "label": "newly executed",
+   "command": "RUSTUP_TOOLCHAIN=1.95.0 CARGO_INCREMENTAL=0 HEAVY_WAIT_LOCK=14400 scripts/heavy.sh <2400|3600> bash <scratchpad>/s14/r1/dev<1-5>.sh (step conn-lib)",
+   "start": "2026-11-27T21:21:43+05:30",
+   "end": "2026-11-27T21:21:56+05:30",
+   "exit_code": 0,
+   "result": "connector --lib: 84 passed, 0 failed"
+  },
+  {
+   "name": "web-unit",
+   "label": "newly executed",
+   "command": "RUSTUP_TOOLCHAIN=1.95.0 CARGO_INCREMENTAL=0 HEAVY_WAIT_LOCK=14400 scripts/heavy.sh <2400|3600> bash <scratchpad>/s14/r1/dev<1-5>.sh (step web-unit)",
+   "start": "2026-11-27T21:21:56+05:30",
+   "end": "2026-11-27T21:22:02+05:30",
+   "exit_code": 0,
+   "result": "ng test: 18 files, 116 tests passed"
+  },
+  {
+   "name": "conn-files",
+   "label": "newly executed",
+   "command": "RUSTUP_TOOLCHAIN=1.95.0 CARGO_INCREMENTAL=0 HEAVY_WAIT_LOCK=14400 scripts/heavy.sh <2400|3600> bash <scratchpad>/s14/r1/dev<1-5>.sh (step conn-files)",
+   "start": "2026-11-27T21:24:16+05:30",
+   "end": "2026-11-27T21:24:32+05:30",
+   "exit_code": 0,
+   "result": "connector tests/files.rs: 16 passed, 0 failed"
+  },
+  {
+   "name": "conn-lib",
+   "label": "newly executed",
+   "command": "RUSTUP_TOOLCHAIN=1.95.0 CARGO_INCREMENTAL=0 HEAVY_WAIT_LOCK=14400 scripts/heavy.sh <2400|3600> bash <scratchpad>/s14/r1/dev<1-5>.sh (step conn-lib)",
+   "start": "2026-11-27T21:24:32+05:30",
+   "end": "2026-11-27T21:24:32+05:30",
+   "exit_code": 1,
+   "result": "invocation error, not a test result: two test-name filters given to cargo test ('unexpected argument git::'); the lib tests ran in full in the regression"
+  },
+  {
+   "name": "mutate",
+   "label": "newly executed",
+   "command": "RUSTUP_TOOLCHAIN=1.95.0 CARGO_INCREMENTAL=0 HEAVY_WAIT_LOCK=14400 scripts/heavy.sh <2400|3600> bash <scratchpad>/s14/r1/dev<1-5>.sh (step mutate)",
+   "start": "2026-11-27T21:24:32+05:30",
+   "end": "2026-11-27T21:28:49+05:30",
+   "exit_code": 0,
+   "result": "mutation check, 16 mutations: 12 caught, 4 not caught (M2, M9, M8b, M10: each was shadowed by another check of the same fix); tests added and M2, M8b, M10 and a stronger M9b re-run"
+  },
+  {
+   "name": "conn-files",
+   "label": "newly executed",
+   "command": "RUSTUP_TOOLCHAIN=1.95.0 CARGO_INCREMENTAL=0 HEAVY_WAIT_LOCK=14400 scripts/heavy.sh <2400|3600> bash <scratchpad>/s14/r1/dev<1-5>.sh (step conn-files)",
+   "start": "2026-11-27T21:29:32+05:30",
+   "end": "2026-11-27T21:29:47+05:30",
+   "exit_code": 0,
+   "result": "connector tests/files.rs with the core.worktree-parent case: 16 passed, 0 failed"
+  },
+  {
+   "name": "gw-s14",
+   "label": "newly executed",
+   "command": "RUSTUP_TOOLCHAIN=1.95.0 CARGO_INCREMENTAL=0 HEAVY_WAIT_LOCK=14400 scripts/heavy.sh <2400|3600> bash <scratchpad>/s14/r1/dev<1-5>.sh (step gw-s14)",
+   "start": "2026-11-27T21:29:47+05:30",
+   "end": "2026-11-27T21:30:06+05:30",
+   "exit_code": 0,
+   "result": "gateway files_v2:: and workspace:: with the new cases: 16 passed, 0 failed"
+  },
+  {
+   "name": "mutate2",
+   "label": "newly executed",
+   "command": "RUSTUP_TOOLCHAIN=1.95.0 CARGO_INCREMENTAL=0 HEAVY_WAIT_LOCK=14400 scripts/heavy.sh <2400|3600> bash <scratchpad>/s14/r1/dev<1-5>.sh (step mutate2)",
+   "start": "2026-11-27T21:30:06+05:30",
+   "end": "2026-11-27T21:31:01+05:30",
+   "exit_code": 0,
+   "result": "M2, M9b, M8b, M10 re-run: 4 of 4 caught"
+  }
+ ],
+ "mutations": [
+  {
+   "id": "M1",
+   "what": "finding 1: files writes check .git",
+   "file": "connector/src/files/mod.rs",
+   "cmd": "cargo test --offline -j 2 --test files git_folder_writes",
+   "start": "2026-11-27T21:24:32+05:30",
+   "rc": 101,
+   "caught": true,
+   "compiled": true,
+   "end": "2026-11-27T21:24:41+05:30",
+   "restored": true
+  },
+  {
+   "id": "M2",
+   "what": "findings 1b/5: the repository's top level must be the root",
+   "file": "connector/src/git.rs",
+   "cmd": "cargo test --offline -j 2 --test files a_gitdir_file",
+   "start": "2026-11-27T21:24:41+05:30",
+   "rc": 0,
+   "caught": false,
+   "compiled": true,
+   "end": "2026-11-27T21:24:51+05:30",
+   "restored": true
+  },
+  {
+   "id": "M3",
+   "what": "finding 1b: a .git file must name a repository under the policy",
+   "file": "connector/src/git.rs",
+   "cmd": "cargo test --offline -j 2 --test files a_gitdir_file",
+   "start": "2026-11-27T21:24:51+05:30",
+   "rc": 101,
+   "caught": true,
+   "compiled": true,
+   "end": "2026-11-27T21:25:00+05:30",
+   "restored": true
+  },
+  {
+   "id": "M4",
+   "what": "finding 2a: uploads check the live policy",
+   "file": "connector/src/files/mod.rs",
+   "cmd": "cargo test --offline -j 2 --test files an_upload_ends_when_its_folder_stops_being_shared_or_moves",
+   "start": "2026-11-27T21:25:00+05:30",
+   "rc": 101,
+   "caught": true,
+   "compiled": true,
+   "end": "2026-11-27T21:25:10+05:30",
+   "restored": true
+  },
+  {
+   "id": "M5",
+   "what": "finding 2b: offline policy changes and session re-reads end uploads",
+   "file": "connector/src/link.rs",
+   "cmd": "cargo test --offline -j 2 --test files an_upload_ends_when_its_folder_stops_being_shared_offline",
+   "start": "2026-11-27T21:25:10+05:30",
+   "rc": 101,
+   "caught": true,
+   "compiled": true,
+   "end": "2026-11-27T21:25:24+05:30",
+   "restored": true
+  },
+  {
+   "id": "M6",
+   "what": "finding 2c: a cleared upload is never put back",
+   "file": "connector/src/files/mod.rs",
+   "cmd": "cargo test --offline -j 2 --lib a_cleared_upload_is_never_put_back",
+   "start": "2026-11-27T21:25:24+05:30",
+   "rc": 101,
+   "caught": true,
+   "compiled": true,
+   "end": "2026-11-27T21:25:32+05:30",
+   "restored": true
+  },
+  {
+   "id": "M7",
+   "what": "finding 2d: uploads end with the connector (Drop)",
+   "file": "connector/src/files/mod.rs",
+   "cmd": "cargo test --offline -j 2 --test files upload_temporary_files_never_outlive",
+   "start": "2026-11-27T21:25:32+05:30",
+   "rc": 101,
+   "caught": true,
+   "compiled": true,
+   "end": "2026-11-27T21:25:41+05:30",
+   "restored": true
+  },
+  {
+   "id": "M9",
+   "what": "finding 7: status replies fit the budget",
+   "file": "connector/src/git.rs",
+   "cmd": "cargo test --offline -j 2 --lib a_status_of_long_paths",
+   "start": "2026-11-27T21:25:41+05:30",
+   "rc": 0,
+   "caught": false,
+   "compiled": true,
+   "end": "2026-11-27T21:25:49+05:30",
+   "restored": true
+  },
+  {
+   "id": "M11",
+   "what": "fallback walk reports a link as a link",
+   "file": "connector/src/files/linux.rs",
+   "cmd": "cargo test --offline -j 2 --lib the_fallback_walk_follows_no_link",
+   "start": "2026-11-27T21:25:49+05:30",
+   "rc": 101,
+   "caught": true,
+   "compiled": true,
+   "end": "2026-11-27T21:25:57+05:30",
+   "restored": true
+  },
+  {
+   "id": "M12",
+   "what": "finding 10: the fallback walk under the race follows no link",
+   "file": "connector/src/files/linux.rs",
+   "cmd": "cargo test --offline -j 2 --test files a_folder_swapped_for_a_link_mid_race",
+   "start": "2026-11-27T21:25:57+05:30",
+   "rc": 101,
+   "caught": true,
+   "compiled": true,
+   "end": "2026-11-27T21:26:09+05:30",
+   "restored": true
+  },
+  {
+   "id": "M8",
+   "what": "finding 3: Hub writes with a lost reply are 202 unknown",
+   "file": "gateway/src/files_v2.rs",
+   "cmd": "cargo test --offline -j 2 files_v2::tests::hub_writes",
+   "start": "2026-11-27T21:26:09+05:30",
+   "rc": 101,
+   "caught": true,
+   "compiled": true,
+   "end": "2026-11-27T21:26:27+05:30",
+   "restored": true
+  },
+  {
+   "id": "M8b",
+   "what": "finding 3: a script that timed out is unknown",
+   "file": "gateway/src/workspace.rs",
+   "cmd": "cargo test --offline -j 2 files_v2::tests::hub_writes",
+   "start": "2026-11-27T21:26:27+05:30",
+   "rc": 0,
+   "caught": false,
+   "compiled": true,
+   "end": "2026-11-27T21:26:45+05:30",
+   "restored": true
+  },
+  {
+   "id": "M10",
+   "what": "findings 1/5 (M07 wrapper): the top level must be the root",
+   "file": "gateway/src/workspace.rs",
+   "cmd": "cargo test --offline -j 2 workspace::tests::the_git_wrapper_refuses",
+   "start": "2026-11-27T21:26:45+05:30",
+   "rc": 0,
+   "caught": false,
+   "compiled": true,
+   "end": "2026-11-27T21:27:03+05:30",
+   "restored": true
+  },
+  {
+   "id": "M10b",
+   "what": "finding 1b (M07 wrapper): a .git file's repository under the roots",
+   "file": "gateway/src/workspace.rs",
+   "cmd": "cargo test --offline -j 2 workspace::tests::the_git_wrapper_refuses",
+   "start": "2026-11-27T21:27:03+05:30",
+   "rc": 101,
+   "caught": true,
+   "compiled": true,
+   "end": "2026-11-27T21:27:21+05:30",
+   "restored": true
+  },
+  {
+   "id": "M13",
+   "what": "finding 1 (Hub routes): writes never name .git",
+   "file": "gateway/src/files_v2.rs",
+   "cmd": "cargo test --offline -j 2 files_v2::tests::writes_into_the_git_folder",
+   "start": "2026-11-27T21:27:21+05:30",
+   "rc": 101,
+   "caught": true,
+   "compiled": true,
+   "end": "2026-11-27T21:28:43+05:30",
+   "restored": true
+  },
+  {
+   "id": "M14",
+   "what": "finding 1 (web): nothing in .git is sent",
+   "file": "web/src/app/core/files.ts",
+   "cmd": "npx ng test --watch=false",
+   "start": "2026-11-27T21:28:43+05:30",
+   "rc": 1,
+   "caught": true,
+   "compiled": true,
+   "end": "2026-11-27T21:28:49+05:30",
+   "restored": true
+  },
+  {
+   "id": "M2",
+   "what": "findings 1b/5: the repository's top level must be the root",
+   "file": "connector/src/git.rs",
+   "cmd": "cargo test --offline -j 2 --test files a_gitdir_file",
+   "start": "2026-11-27T21:30:07+05:30",
+   "rc": 101,
+   "caught": true,
+   "compiled": true,
+   "end": "2026-11-27T21:30:17+05:30",
+   "restored": true
+  },
+  {
+   "id": "M9b",
+   "what": "finding 7: no reply budget at all (as before the fix)",
+   "file": "connector/src/git.rs",
+   "cmd": "cargo test --offline -j 2 --lib a_status_of_long_paths",
+   "start": "2026-11-27T21:30:17+05:30",
+   "rc": 101,
+   "caught": true,
+   "compiled": true,
+   "end": "2026-11-27T21:30:26+05:30",
+   "restored": true
+  },
+  {
+   "id": "M8b",
+   "what": "finding 3: a script that timed out is unknown",
+   "file": "gateway/src/workspace.rs",
+   "cmd": "cargo test --offline -j 2 files_v2::tests::hub_writes",
+   "start": "2026-11-27T21:30:26+05:30",
+   "rc": 101,
+   "caught": true,
+   "compiled": true,
+   "end": "2026-11-27T21:30:43+05:30",
+   "restored": true
+  },
+  {
+   "id": "M10",
+   "what": "findings 1/5 (M07 wrapper): the top level must be the root",
+   "file": "gateway/src/workspace.rs",
+   "cmd": "cargo test --offline -j 2 workspace::tests::the_git_wrapper_refuses",
+   "start": "2026-11-27T21:30:43+05:30",
+   "rc": 101,
+   "caught": true,
+   "compiled": true,
+   "end": "2026-11-27T21:31:01+05:30",
+   "restored": true
+  }
+ ],
+ "mutation_summary": "first run: 12 of 16 caught; M2 and M10 (the top-level check) were shadowed by the .git check, M8b (timed_out) by the code-null arm, M9 (the inner budget check) by the loop's top check: a core.worktree = parent case, a timed-out-with-exit-code case and M9b (no budget at all, the original bug) were added; second run 4 of 4 caught. Every file restored (restored: true)"
+}

@@ -92,6 +92,21 @@ pub fn routes() -> Router<AppState> {
         .route("/inbox/{id}/answer", post(crate::agents::inbox_answer))
         // S12: shared preferences.
         .route("/prefs", get(crate::prefs::get_prefs).patch(crate::prefs::patch_prefs))
+        // S14: Files and Git on the machine that owns them (files_v2.rs).
+        .route("/machines/{id}/files/roots", get(crate::files_v2::roots))
+        .route("/machines/{id}/files/list", get(crate::files_v2::list))
+        .route("/machines/{id}/files/stat", get(crate::files_v2::stat))
+        .route("/machines/{id}/files/preview", get(crate::files_v2::preview))
+        .route("/machines/{id}/files/download", get(crate::files_v2::download))
+        .route("/machines/{id}/files/change", post(crate::files_v2::change))
+        .route("/machines/{id}/files/upload", post(crate::files_v2::upload).layer(DefaultBodyLimit::max(crate::files_v2::UPLOAD_BODY_MAX)))
+        .route("/machines/{id}/git/status", get(crate::files_v2::git_status))
+        .route("/machines/{id}/git/diff", get(crate::files_v2::git_diff))
+        .route("/machines/{id}/git/branches", get(crate::files_v2::git_branches))
+        .route("/machines/{id}/git/stage", post(crate::files_v2::git_stage))
+        .route("/machines/{id}/git/unstage", post(crate::files_v2::git_unstage))
+        .route("/machines/{id}/git/commit", post(crate::files_v2::git_commit))
+        .route("/machines/{id}/git/worktrees", get(crate::files_v2::git_worktrees).post(crate::files_v2::git_worktree_add))
         // Every other body here is 256 KiB or less (the global limit allows the 1.25 MiB route).
         .layer(DefaultBodyLimit::max(crate::api::MAX_BODY))
 }

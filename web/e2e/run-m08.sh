@@ -10,6 +10,8 @@
 #     the fake agent through scripts/m08/answer-cmd.sh (or REA_ANSWER_CMD=<script pair|agent|stop ...>);
 #   REA_PREFS_CONNECTOR=<connector binary> (default: REA_PAIR_CONNECTOR): m08-prefs pairs a desktop
 #     device through scripts/m08/prefs-cmd.sh and reads its settings.json (or REA_PREFS_CMD=<script>);
+#   REA_FILES_CONNECTOR=<connector binary> (default: REA_PAIR_CONNECTOR): m08-files pairs a desktop
+#     device with a sandbox shared folder through scripts/m08/files-cmd.sh (or REA_FILES_CMD=<script>);
 #   REA_SSH_TARGET=<user@127.0.0.1:port> (and REA_SSH_FPR=<SHA256:...> to compare): m08-machines adds
 #     that sshd fixture (scripts/m06-ssh-fixture.sh) through the Add SSH machine dialog, and the Hub's
 #     ssh writes the confirmed key to the first UserKnownHostsFile `ssh -G` names. OpenSSH finds ~
@@ -20,7 +22,7 @@
 #     `wrapper` make one). Otherwise it refuses to run (exit 2); the spec itself skips unless this
 #     check passed (REA_SSH_ISOLATED=1). REA_SSH_CHECK_ONLY=1 runs this check alone (exit 0 or 2).
 # Start the sandbox Hub with SHELL=<repo>/scripts/m08/neutral-shell.sh so no shell files of the person
-# are read. Default specs: m08-sync m08-lease m08-inbox m08-answer m08-pair m08-prefs m08-machines m08-mobile workspace.
+# are read. Default specs: m08-sync m08-lease m08-inbox m08-answer m08-pair m08-prefs m08-files m08-machines m08-mobile workspace.
 set -euo pipefail
 cd "$(dirname "$0")/.."
 ROOT=$(cd .. && pwd)
@@ -37,6 +39,7 @@ export M08_SANDBOX_ROOT=$SB REA_RUN=$run REA_PORT=$port
 [[ -n ${REA_PAIR_CMD:-} || -z ${REA_PAIR_CONNECTOR:-} ]] || export REA_PAIR_CMD=$ROOT/scripts/m08/pair-cmd.sh
 [[ -n ${REA_ANSWER_CMD:-} || -z ${REA_ANSWER_CONNECTOR:-} ]] || export REA_ANSWER_CMD=$ROOT/scripts/m08/answer-cmd.sh
 [[ -n ${REA_PREFS_CMD:-} || -z ${REA_PREFS_CONNECTOR:-${REA_PAIR_CONNECTOR:-}} ]] || export REA_PREFS_CMD=$ROOT/scripts/m08/prefs-cmd.sh
+[[ -n ${REA_FILES_CMD:-} || -z ${REA_FILES_CONNECTOR:-${REA_PAIR_CONNECTOR:-}} ]] || export REA_FILES_CMD=$ROOT/scripts/m08/files-cmd.sh
 # S13 review: never a Hub whose ssh would write to the person's own ~/.ssh/known_hosts.
 # Round 2: the process checked is the one that listens on 127.0.0.1:$port (the Hub the specs use).
 listens_on() {  # listens_on <pid> <port>: <pid> holds the LISTEN socket on 127.0.0.1:<port>
@@ -87,5 +90,5 @@ fi
 [[ ${REA_SSH_CHECK_ONLY:-} != 1 ]] || { echo "run-m08.sh: the isolated-ssh check passed${REA_SSH_TARGET:+ for $REA_SSH_TARGET}"; exit 0; }
 mkdir -p "$REA_SHOTS" "$(dirname "$REA_PW_JSON")"
 specs=("$@")
-[[ ${#specs[@]} -gt 0 ]] || specs=(m08-sync m08-lease m08-inbox m08-answer m08-pair m08-prefs m08-machines m08-mobile workspace)
+[[ ${#specs[@]} -gt 0 ]] || specs=(m08-sync m08-lease m08-inbox m08-answer m08-pair m08-prefs m08-files m08-machines m08-mobile workspace)
 exec npx playwright test -c e2e --project="$project" --workers=1 "${specs[@]}"

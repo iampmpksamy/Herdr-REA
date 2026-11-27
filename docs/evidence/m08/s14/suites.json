@@ -1,0 +1,220 @@
+{
+ "slice": "S14",
+ "label": "newly executed",
+ "round": "S14 review round 3 regression (2026-11-28), replacing the round-2 results",
+ "what": "the S7/M07/migration suites, the connector sandbox tests and the S14 files suite (Hub core, sandbox desktop, Hub-SSH on the sshd fixture) against sandbox Hubs and sandbox cores (regress.sh)",
+ "runs": [
+  {
+   "name": "m08-connector",
+   "label": "newly executed",
+   "command": "RUSTUP_TOOLCHAIN=1.95.0 CARGO_INCREMENTAL=0 HEAVY_WAIT_LOCK=14400 scripts/heavy.sh 5400 <scratchpad>/s14/r3/reg/regress.sh",
+   "runner_step": "env M08_SANDBOX_ROOT=$R/.tools/m08/s14 node gateway/tests/m08-connector.mjs 47833 $OUT/m08-connector.json",
+   "start": "2026-11-28T01:04:55+05:30",
+   "end": "2026-11-28T01:06:15+05:30",
+   "exit_code": 0,
+   "passed": 54,
+   "failed": 0,
+   "failed_checks": [],
+   "metrics": {
+    "pairing_start_to_online_ms": 3491,
+    "approval_to_online_ms": 3371,
+    "created_event_ms": 14,
+    "burst_ms": 2113,
+    "burst_bytes": 3060296,
+    "busy_streams": {
+     "seconds": 30,
+     "bytes": [
+      291710352,
+      294940322
+     ],
+     "browser_frames": [
+      30117,
+      30766
+     ],
+     "mb_per_s": [
+      9.49,
+      9.6
+     ],
+     "frames_per_s": [
+      1003,
+      1025
+     ]
+    },
+    "preauth_timeout_ms": 10003,
+    "revoke_cut_ms": 4
+   }
+  },
+  {
+   "name": "gateway-pairing",
+   "label": "newly executed",
+   "command": "RUSTUP_TOOLCHAIN=1.95.0 CARGO_INCREMENTAL=0 HEAVY_WAIT_LOCK=14400 scripts/heavy.sh 5400 <scratchpad>/s14/r3/reg/regress.sh",
+   "runner_step": "env M08_SANDBOX_ROOT=$R/.tools/m08/s14 node connector/tests/gateway_pairing.mjs 47834 $OUT/gateway-pairing.json",
+   "start": "2026-11-28T01:06:15+05:30",
+   "end": "2026-11-28T01:06:21+05:30",
+   "exit_code": 0,
+   "passed": 18,
+   "failed": 0,
+   "failed_checks": []
+  },
+  {
+   "name": "m08-pairing",
+   "label": "newly executed",
+   "command": "RUSTUP_TOOLCHAIN=1.95.0 CARGO_INCREMENTAL=0 HEAVY_WAIT_LOCK=14400 scripts/heavy.sh 5400 <scratchpad>/s14/r3/reg/regress.sh",
+   "runner_step": "env M08_SANDBOX_ROOT=$R/.tools/m08/s14 node gateway/tests/m08-pairing.mjs 47835 47836 $OUT/m08-pairing.json",
+   "start": "2026-11-28T01:06:21+05:30",
+   "end": "2026-11-28T01:06:49+05:30",
+   "exit_code": 0,
+   "passed": 72,
+   "failed": 0,
+   "failed_checks": []
+  },
+  {
+   "name": "m08-sync",
+   "label": "newly executed",
+   "command": "RUSTUP_TOOLCHAIN=1.95.0 CARGO_INCREMENTAL=0 HEAVY_WAIT_LOCK=14400 scripts/heavy.sh 5400 <scratchpad>/s14/r3/reg/regress.sh",
+   "runner_step": "env M08_SANDBOX_ROOT=$R/.tools/m08/s14 node gateway/tests/m08-sync.mjs 47837 $OUT/m08-sync.json",
+   "start": "2026-11-28T01:06:49+05:30",
+   "end": "2026-11-28T01:07:51+05:30",
+   "exit_code": 0,
+   "passed": 47,
+   "failed": 0,
+   "failed_checks": [],
+   "metrics": {
+    "created_ms": [
+     21,
+     5,
+     5,
+     5,
+     4
+    ],
+    "ended_ms": [
+     245,
+     272,
+     200,
+     100,
+     6
+    ],
+    "take_race": {
+     "rounds": 50,
+     "settle_p50_ms": 51,
+     "settle_p95_ms": 52,
+     "both_wrote_rounds": 50
+    },
+    "rest_take_without_stream_demoted_ms": 2348,
+    "workspace_event_after_create_ms": 126,
+    "workspace_event_after_rename_ms": 138,
+    "revoked_sockets_closed_ms": 30095
+   }
+  },
+  {
+   "name": "m07-e2e",
+   "label": "newly executed",
+   "command": "RUSTUP_TOOLCHAIN=1.95.0 CARGO_INCREMENTAL=0 HEAVY_WAIT_LOCK=14400 scripts/heavy.sh 5400 <scratchpad>/s14/r3/reg/regress.sh",
+   "runner_step": "m07",
+   "start": "2026-11-28T01:07:51+05:30",
+   "end": "2026-11-28T01:08:58+05:30",
+   "exit_code": 0,
+   "passed": 52,
+   "failed": 0,
+   "failed_checks": []
+  },
+  {
+   "name": "m08-migrate",
+   "label": "newly executed",
+   "command": "RUSTUP_TOOLCHAIN=1.95.0 CARGO_INCREMENTAL=0 HEAVY_WAIT_LOCK=14400 scripts/heavy.sh 5400 <scratchpad>/s14/r3/reg/regress.sh",
+   "runner_step": "migrate",
+   "start": "2026-11-28T01:08:58+05:30",
+   "end": "2026-11-28T01:09:06+05:30",
+   "exit_code": 0,
+   "passed": 14,
+   "failed": 0,
+   "failed_checks": []
+  },
+  {
+   "name": "sandbox_core",
+   "label": "newly executed",
+   "command": "RUSTUP_TOOLCHAIN=1.95.0 CARGO_INCREMENTAL=0 HEAVY_WAIT_LOCK=14400 scripts/heavy.sh 5400 <scratchpad>/s14/r3/reg/regress.sh",
+   "runner_step": "bash -c 'scripts/m08-sandbox.sh exec s6 c1 cargo test --offline -j 2 --manifest-path connector/Cargo.toml --test sandbox_core -- --ignored --test-threads=1; rc=$?; scripts/m08-sandbox.sh core-stop s6 c1; exit $rc'",
+   "start": "2026-11-28T01:09:06+05:30",
+   "end": "2026-11-28T01:09:07+05:30",
+   "exit_code": 0,
+   "passed": 1,
+   "failed": 0,
+   "ignored": 0,
+   "filtered_out": 0,
+   "failed_tests": []
+  },
+  {
+   "name": "tls_hub",
+   "label": "newly executed",
+   "command": "RUSTUP_TOOLCHAIN=1.95.0 CARGO_INCREMENTAL=0 HEAVY_WAIT_LOCK=14400 scripts/heavy.sh 5400 <scratchpad>/s14/r3/reg/regress.sh",
+   "runner_step": "bash -c \"scripts/m08-sandbox.sh ca-init s6 > $OUT/ca.json && M08_CA_JSON=$OUT/ca.json cargo test --offline -j 2 --manifest-path connector/Cargo.toml --test tls_hub -- --ignored --nocapture\"",
+   "start": "2026-11-28T01:09:07+05:30",
+   "end": "2026-11-28T01:09:07+05:30",
+   "exit_code": 0,
+   "passed": 1,
+   "failed": 0,
+   "ignored": 0,
+   "filtered_out": 0,
+   "failed_tests": []
+  },
+  {
+   "name": "keystore",
+   "label": "newly executed",
+   "command": "RUSTUP_TOOLCHAIN=1.95.0 CARGO_INCREMENTAL=0 HEAVY_WAIT_LOCK=14400 scripts/heavy.sh 5400 <scratchpad>/s14/r3/reg/regress.sh",
+   "runner_step": "scripts/m08-sandbox.sh keyring s6 k1 cargo test --offline -j 2 --manifest-path connector/Cargo.toml --test keystore -- --ignored --test-threads=1",
+   "start": "2026-11-28T01:09:07+05:30",
+   "end": "2026-11-28T01:09:11+05:30",
+   "exit_code": 0,
+   "passed": 2,
+   "failed": 0,
+   "ignored": 0,
+   "filtered_out": 0,
+   "failed_tests": []
+  },
+  {
+   "name": "sshtest-before",
+   "label": "newly executed",
+   "command": "RUSTUP_TOOLCHAIN=1.95.0 CARGO_INCREMENTAL=0 HEAVY_WAIT_LOCK=14400 scripts/heavy.sh 5400 <scratchpad>/s14/r3/reg/regress.sh",
+   "runner_step": "bash -c \"cd .tools/ssh-test && find . -type f -print0 | sort -z | xargs -0 sha256sum > $OUT/sshtest-before.sha\"",
+   "start": "2026-11-28T01:09:11+05:30",
+   "end": "2026-11-28T01:09:11+05:30",
+   "exit_code": 0
+  },
+  {
+   "name": "m08-files",
+   "label": "newly executed",
+   "command": "RUSTUP_TOOLCHAIN=1.95.0 CARGO_INCREMENTAL=0 HEAVY_WAIT_LOCK=14400 scripts/heavy.sh 5400 <scratchpad>/s14/r3/reg/regress.sh",
+   "runner_step": "bash $R1/files-e2e.sh $OUT/m08-files.json $B/herdr-rea-connector-default",
+   "start": "2026-11-28T01:09:11+05:30",
+   "end": "2026-11-28T01:09:45+05:30",
+   "exit_code": 0,
+   "passed": 40,
+   "failed": 0,
+   "failed_checks": [],
+   "metrics": {
+    "upload_600k_ms": 475,
+    "download_600k_ms": 232,
+    "files_off_ms": 107
+   }
+  },
+  {
+   "name": "sshtest-after",
+   "label": "newly executed",
+   "command": "RUSTUP_TOOLCHAIN=1.95.0 CARGO_INCREMENTAL=0 HEAVY_WAIT_LOCK=14400 scripts/heavy.sh 5400 <scratchpad>/s14/r3/reg/regress.sh",
+   "runner_step": "bash -c \"cd .tools/ssh-test && find . -type f -print0 | sort -z | xargs -0 sha256sum > $OUT/sshtest-after.sha && diff $OUT/sshtest-before.sha $OUT/sshtest-after.sha\"",
+   "start": "2026-11-28T01:09:45+05:30",
+   "end": "2026-11-28T01:09:45+05:30",
+   "exit_code": 0
+  },
+  {
+   "name": "fixture-left",
+   "label": "newly executed",
+   "command": "RUSTUP_TOOLCHAIN=1.95.0 CARGO_INCREMENTAL=0 HEAVY_WAIT_LOCK=14400 scripts/heavy.sh 5400 <scratchpad>/s14/r3/reg/regress.sh",
+   "runner_step": "bash -c \"docker ps -a --format '{{.Names}}' | grep -x rea-m06-s13 && exit 1; docker volume ls -q | grep -x rea-m06-s13-keys && exit 1; ls -d .tools/m08/s13/ssh 2>/dev/null && exit 1; exit 0\"",
+   "start": "2026-11-28T01:09:45+05:30",
+   "end": "2026-11-28T01:09:45+05:30",
+   "exit_code": 0
+  }
+ ]
+}

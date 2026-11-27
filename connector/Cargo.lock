@@ -523,6 +523,7 @@ dependencies = [
  "oo7",
  "rand 0.10.4",
  "rea-protocol",
+ "rustix",
  "rustls",
  "rustls-pki-types",
  "rustls-platform-verifier",

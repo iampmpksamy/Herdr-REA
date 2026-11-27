@@ -1,0 +1,110 @@
+{
+ "slice": "S14",
+ "label": "newly executed",
+ "what": "development runs before the final regression, with every failure and what changed (runner scripts and logs: <scratchpad>/s14/)",
+ "runs": [
+  {
+   "when": "2026-11-27T19:14",
+   "command": "RUSTUP_TOOLCHAIN=1.95.0 CARGO_INCREMENTAL=0 HEAVY_WAIT_LOCK=14400 scripts/heavy.sh 2400 bash -c 'cargo test --offline -j 2 --test files; cargo test --offline -j 2 --lib -- files:: git::' (connector)",
+   "result": "tests/files.rs 9 passed, 1 failed; lib 9 passed",
+   "failed": "a_root_inside_a_larger_repository_never_uses_it: git.diff in a folder that is no work tree answered git's `diff --no-index` usage (invalid), not 'not a git repository'",
+   "fix": "every git op first requires `rev-parse --is-inside-work-tree` = true (connector git.rs and the M07 GIT wrapper): outside a work tree `git diff` would act as `--no-index` on the paths it is given"
+  },
+  {
+   "when": "2026-11-27T19:16",
+   "command": "RUSTUP_TOOLCHAIN=1.95.0 CARGO_INCREMENTAL=0 HEAVY_WAIT_LOCK=14400 scripts/heavy.sh 2400 bash -c 'cargo test --offline -j 2 --test files' (connector)",
+   "result": "10 passed, 0 failed"
+  },
+  {
+   "when": "2026-11-27T19:37",
+   "command": "RUSTUP_TOOLCHAIN=1.95.0 CARGO_INCREMENTAL=0 HEAVY_WAIT_LOCK=14400 scripts/heavy.sh 2400 bash -c 'cargo test --offline -j 2 files_v2; cargo test --offline -j 2 workspace::tests' (gateway)",
+   "result": "files_v2 4 passed, 1 failed (after 63 s); workspace::tests 6 passed",
+   "failed": "changes_uploads_and_downloads_go_through_the_link: a chunk of 262,145 bytes reached the test link (the crate's length check allowed 349,528 base64url characters, i.e. up to 262,146 bytes) and waited for its answer",
+   "fix": "rea-protocol: the chunk check is exact for unpadded base64url ((TRANSFER_CHUNK*4).div_ceil(3) = 349,526); the Hub also decodes each chunk and answers 413 before sending; new test wire_connector::tests::upload_chunks_are_256_kib_of_base64url_at_most"
+  },
+  {
+   "when": "2026-11-27T19:40",
+   "command": "RUSTUP_TOOLCHAIN=1.95.0 CARGO_INCREMENTAL=0 HEAVY_WAIT_LOCK=14400 scripts/heavy.sh 2400 bash -c 'cargo test --offline -j 2 files_v2; (protocol) cargo test --offline -j 2 --all-features upload_chunks'",
+   "result": "files_v2 5 passed, 0 failed; protocol 1 passed"
+  },
+  {
+   "when": "2026-11-27T19:44",
+   "command": "RUSTUP_TOOLCHAIN=1.95.0 CARGO_INCREMENTAL=0 HEAVY_WAIT_LOCK=14400 scripts/heavy.sh 1200 npx ng test --watch=false (web)",
+   "result": "18 test files, 115 tests passed"
+  },
+  {
+   "when": "2026-11-27T19:47:42 - 19:48:38",
+   "command": "RUSTUP_TOOLCHAIN=1.95.0 CARGO_INCREMENTAL=0 HEAVY_WAIT_LOCK=14400 scripts/heavy.sh 2400 bash <scratchpad>/s14/dev.sh (gateway and connector builds, node gateway/tests/m08-files.mjs 47861)",
+   "result": "builds rc 0; m08-files 25 passed, 1 failed; host snapshots identical; no leftovers",
+   "failed": "the suite's own 'never overwrite' case used rename across folders (refused by design: rename keeps the folder), so its 422 had another message",
+   "fix": "the case uses move (the overwrite is then refused with 'already exists')"
+  },
+  {
+   "when": "2026-11-27T19:49:04 - 19:50:02",
+   "command": "RUSTUP_TOOLCHAIN=1.95.0 CARGO_INCREMENTAL=0 HEAVY_WAIT_LOCK=14400 scripts/heavy.sh 1200 bash <scratchpad>/s14/e2e-only.sh (twice: once with the sub-conditions printed, once with the fix)",
+   "result": "25 passed, 1 failed (the same test-side case, its detail printed); then 26 passed, 0 failed"
+  },
+  {
+   "when": "2026-11-27T19:52:43 - 19:53:05",
+   "command": "RUSTUP_TOOLCHAIN=1.95.0 CARGO_INCREMENTAL=0 HEAVY_WAIT_LOCK=14400 scripts/heavy.sh 2400 bash <scratchpad>/s14/web-dev.sh (web unit, production build, Playwright m08-files + workspace, Chrome, 1 worker)",
+   "result": "web unit rc 1 and build rc 1: TS4111 (panels.ts read Capabilities' index signature with dot access); Playwright 2 failed (no build to serve)",
+   "fix": "panelKey reads a typed Partial<Capabilities>; scripts/m08/files-cmd.sh made executable"
+  },
+  {
+   "when": "2026-11-27T19:53:22 - 19:54:21",
+   "command": "RUSTUP_TOOLCHAIN=1.95.0 CARGO_INCREMENTAL=0 HEAVY_WAIT_LOCK=14400 scripts/heavy.sh 2400 bash <scratchpad>/s14/web-dev.sh",
+   "result": "web unit 18 files, 115 passed; build rc 0; Playwright: workspace 3 passed (Files and Changes on the Hub core through v2), m08-files failed (strict mode: the upload note also contains the file name)",
+   "fix": "exact name matches"
+  },
+  {
+   "when": "2026-11-27T19:54:32 - 19:55:06",
+   "command": "RUSTUP_TOOLCHAIN=1.95.0 CARGO_INCREMENTAL=0 HEAVY_WAIT_LOCK=14400 scripts/heavy.sh 2400 bash <scratchpad>/s14/web-dev.sh (SPECS_PW=m08-files)",
+   "result": "m08-files failed (strict mode: the preview header also shows the name)",
+   "fix": "file entries addressed inside the Files listbox only"
+  },
+  {
+   "when": "2026-11-27T19:55:16 - 19:55:47",
+   "command": "RUSTUP_TOOLCHAIN=1.95.0 CARGO_INCREMENTAL=0 HEAVY_WAIT_LOCK=14400 scripts/heavy.sh 2400 bash <scratchpad>/s14/web-dev.sh (SPECS_PW=m08-files)",
+   "result": "web unit 115 passed, build rc 0, m08-files 1 passed"
+  },
+  {
+   "when": "2026-11-27T19:57:35 - 19:58:11",
+   "command": "RUSTUP_TOOLCHAIN=1.95.0 CARGO_INCREMENTAL=0 HEAVY_WAIT_LOCK=14400 scripts/heavy.sh 1800 bash <scratchpad>/s14/e2e-only.sh (m08-files with the Hub-SSH leg: scripts/m08/s13-machines-e2e.sh up, wrapper s14hub, down)",
+   "result": "31 passed, 0 failed; .tools/ssh-test sha256 sums unchanged; no fixture container, volume or wrapper left; host snapshots identical"
+  },
+  {
+   "when": "2026-11-27T19:59 - 20:01",
+   "command": "RUSTUP_TOOLCHAIN=1.95.0 CARGO_INCREMENTAL=0 HEAVY_WAIT_LOCK=14400 scripts/heavy.sh 2400 bash <scratchpad>/s14/xwin.sh (cargo check/clippy --target x86_64-pc-windows-msvc, zig cc)",
+   "result": "protocol, connector, connector clippy and gateway rc 0; only the four pre-existing autostart.rs warnings"
+  },
+  {
+   "when": "2026-11-27T20:02:32 - 20:03",
+   "command": "RUSTUP_TOOLCHAIN=1.95.0 CARGO_INCREMENTAL=0 HEAVY_WAIT_LOCK=14400 scripts/heavy.sh 5400 bash <scratchpad>/s14/reg/regress.sh (first attempt)",
+   "result": "protocol test and clippy rc 0; connector clippy -D warnings rc 101 (6 x clippy::useless_conversion on rustix Stat fields in files/linux.rs); stopped by hand (SIGTERM to its timeout process) during the connector tests",
+   "fix": "the conversions kept portable (try_from, the field types differ by architecture) with #[allow(clippy::useless_conversion)] on three helpers; gateway clippy (checked by hand next) also found too_many_arguments in files_v2::begin_write: a small trait carries the op_id and issued_at"
+  },
+  {
+   "when": "2026-11-27T20:04",
+   "command": "RUSTUP_TOOLCHAIN=1.95.0 CARGO_INCREMENTAL=0 HEAVY_WAIT_LOCK=14400 scripts/heavy.sh 2400 bash -c 'cargo clippy --all-targets -- -D warnings' for the connector (default and --features test-adapters), the gateway and rea-protocol (--all-features)",
+   "result": "0 warnings, 0 errors each"
+  },
+  {
+   "when": "2026-11-27T20:04:44 - 20:14:17",
+   "command": "RUSTUP_TOOLCHAIN=1.95.0 CARGO_INCREMENTAL=0 HEAVY_WAIT_LOCK=14400 scripts/heavy.sh 5400 bash <scratchpad>/s14/reg/regress.sh (second attempt, kept as <scratchpad>/s14/reg/run1)",
+   "result": "every step rc 0: protocol 154 passed 1 ignored, connector 160 passed 4 ignored (test-adapters 166), gateway 181, clippy clean x4, m08-connector 54/0, gateway_pairing 18/0, m08-pairing 72/0, m08-sync 47/0, M07 e2e 52/0, m08-migrate 14/0, sandbox_core 1, tls_hub 1, keystore 2, m08-files 31/0 (Hub-SSH leg on the fixture), host snapshots identical, no leftovers",
+   "note": "superseded by the final regression after two more fixes found by reading the code meanwhile"
+  },
+  {
+   "when": "2026-11-27T20:14:30",
+   "fix": "connector git: stdout and stderr read in their own tasks; at the 8 MiB stdout cap git and its process group are ended at once (before, a capped output kept git blocked on its full pipe until the 45 s timeout, so a huge status or diff answered 'did not finish in time' instead of `truncated`); new test tests/files.rs::git_output_over_the_cap_is_cut_at_once (9 MiB `git show`, cut and answered in well under 20 s; the old code would have answered only at the 45 s timeout, with an error: reasoned, not run as a mutation). Hub: an unreachable Hub core in a files list/preview of a Hub-owned machine is 503 machine_offline, not 422 refused.",
+   "command": "RUSTUP_TOOLCHAIN=1.95.0 CARGO_INCREMENTAL=0 HEAVY_WAIT_LOCK=14400 scripts/heavy.sh 2400 bash -c 'cargo test --test files (connector); cargo clippy --all-targets -D warnings (connector, gateway)'",
+   "result": "11 passed, 0 failed; clippy 0 warnings x2"
+  },
+  {
+   "when": "2026-11-27T20:38:06 - 20:38:40",
+   "command": "RUSTUP_TOOLCHAIN=1.95.0 CARGO_INCREMENTAL=0 HEAVY_WAIT_LOCK=14400 scripts/heavy.sh 1800 bash <scratchpad>/s14/e2e-only.sh (after the final regression)",
+   "why": "the final regression's m08-files output named a URL-encoded absolute path in one check's detail; the suite's redact() now also replaces the URL-encoded forms of <repo> and ~ (detail text only, no check changed), and the evidence summarizer does the same",
+   "result": "m08-files 31 passed, 0 failed (Hub-SSH leg on the fixture); its output has no personal path; .tools/ssh-test unchanged; no fixture left; host snapshots identical; no leftovers"
+  }
+ ]
+}

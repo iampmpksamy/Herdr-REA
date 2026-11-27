@@ -1,0 +1,299 @@
+{
+ "slice": "S14",
+ "label": "newly executed",
+ "round": "S14 review round 3 regression (2026-11-28), replacing the round-2 results",
+ "what": "the S8 and S10 GUI suites (real release desktop on Xvfb, real connector = the verified default copy, sandbox Hub)",
+ "runs": [
+  {
+   "name": "verify-bins-gui",
+   "label": "newly executed",
+   "command": "RUSTUP_TOOLCHAIN=1.95.0 CARGO_INCREMENTAL=0 HEAVY_WAIT_LOCK=14400 scripts/heavy.sh 5400 <scratchpad>/s14/r3/reg/gui.sh",
+   "runner_step": "bash \"$REG/verify-bins.sh\" \"$OUT/bins.jsonl\" || exit 1",
+   "start": "2026-11-28T01:09:45+05:30",
+   "end": "2026-11-28T01:09:46+05:30",
+   "exit_code": 0
+  },
+  {
+   "name": "s8-e2e",
+   "label": "newly executed",
+   "command": "RUSTUP_TOOLCHAIN=1.95.0 CARGO_INCREMENTAL=0 HEAVY_WAIT_LOCK=14400 scripts/heavy.sh 5400 <scratchpad>/s14/r3/reg/gui.sh",
+   "runner_step": "env M08_SANDBOX_ROOT=$R/.tools/m08/s8 GUI_CONNECTOR=$D node scripts/m08/s8-workspace-e2e.mjs 47921 212 $OUT/s8-e2e.json $OUT/s8-shot.png",
+   "start": "2026-11-28T01:09:46+05:30",
+   "end": "2026-11-28T01:14:53+05:30",
+   "exit_code": 0,
+   "passed": 18,
+   "failed": 0,
+   "failed_checks": [],
+   "host_snapshot_identical": false,
+   "person_core_sockets_and_state_unchanged": true,
+   "leftover_processes": 0,
+   "connector": "<GUI_CONNECTOR> (copied into the sandbox)",
+   "connector_build": {
+    "sha256": "6f41a1560cb48f507fd70bb16ad978c6cf653a5e92c5e5f99964c299c278b4ea",
+    "test_adapter_strings": 0,
+    "feature_set": "default"
+   },
+   "metrics": {
+    "network": {
+     "release_note_media_placeholders": 2,
+     "update_check": "off (HERDR_RELEASES_URL unset)",
+     "telemetry": "off"
+    },
+    "overlays_at_start": [],
+    "overlays_after_close": [],
+    "desktop_rename_to_web": {
+     "runs": 50,
+     "measured": 50,
+     "misses": 0,
+     "event_ms": {
+      "p50": 124,
+      "p95": 127,
+      "max": 130
+     },
+     "visible_ms": {
+      "p50": 129,
+      "p95": 135,
+      "max": 141
+     }
+    },
+    "web_rename_to_desktop_ms": 513,
+    "web_new_space_to_desktop_ms": 422,
+    "web_new_tab_to_desktop_ms": 550,
+    "web_split_to_desktop_ms": 454,
+    "after_web_edits": [
+     {
+      "what": "web rename",
+      "toasts_within_2s": 0,
+      "layout_writes_after_reply": 0
+     },
+     {
+      "what": "web new space",
+      "toasts_within_2s": 0,
+      "layout_writes_after_reply": 0
+     },
+     {
+      "what": "web new tab",
+      "toasts_within_2s": 1,
+      "layout_writes_after_reply": 0
+     },
+     {
+      "what": "web split",
+      "toasts_within_2s": 1,
+      "layout_writes_after_reply": 0
+     }
+    ],
+    "desktop_ls_after_web_edits": [
+     {
+      "name": "web one",
+      "terminals": [
+       "t2"
+      ]
+     },
+     {
+      "name": "web two",
+      "terminals": [
+       "t3",
+       "t4"
+      ]
+     }
+    ],
+    "concurrent_edits": {
+     "rounds": 100,
+     "toast_evidence": "count+log",
+     "other_layout_toasts_logged": 0,
+     "outcomes": {
+      "both_applied": 64,
+      "desktop_conflict_shown": 36
+     },
+     "conflict_rate": 0.36,
+     "web_conflicts": 0,
+     "desktop_conflicts_shown": 36,
+     "silent_losses": 0,
+     "desktop_core_mismatch_after_settle": 0,
+     "desktop_core_agree_ms_max": 5
+    },
+    "unknown_node": {
+     "written_version": 221,
+     "version_3s_later": 221,
+     "same_value": true,
+     "same_text": false
+    }
+   }
+  },
+  {
+   "name": "s10-e2e",
+   "label": "newly executed",
+   "command": "RUSTUP_TOOLCHAIN=1.95.0 CARGO_INCREMENTAL=0 HEAVY_WAIT_LOCK=14400 scripts/heavy.sh 5400 <scratchpad>/s14/r3/reg/gui.sh",
+   "runner_step": "env M08_SANDBOX_ROOT=$R/.tools/m08/s10 GUI_CONNECTOR=$D node scripts/m08/s10-control-e2e.mjs 47931 213 $OUT/s10-e2e.json",
+   "start": "2026-11-28T01:14:53+05:30",
+   "end": "2026-11-28T01:16:57+05:30",
+   "exit_code": 0,
+   "passed": 20,
+   "failed": 0,
+   "failed_checks": [],
+   "host_snapshot_identical": true,
+   "person_core_sockets_and_state_unchanged": true,
+   "leftover_processes": 0,
+   "connector": "<GUI_CONNECTOR> (copied into the sandbox)",
+   "connector_build": {
+    "sha256": "6f41a1560cb48f507fd70bb16ad978c6cf653a5e92c5e5f99964c299c278b4ea",
+    "test_adapter_strings": 0,
+    "feature_set": "default"
+   },
+   "metrics": {
+    "network": {
+     "release_note_media_placeholders": 2,
+     "update_check": "off (HERDR_RELEASES_URL unset)",
+     "telemetry": "off"
+    },
+    "identity": {
+     "core_id": true,
+     "address": "t1",
+     "pid": 260266,
+     "created_ms": 1795808701813,
+     "foreground_pid_core": 260266,
+     "foreground_pid_hub": 260266,
+     "foreground_samples": 2
+    },
+    "demoted_desktop": {
+     "paste_answer": "Watching · controlled by Node: run terminal.take_control to type here",
+     "pty_before": "112x32",
+     "pty_after_pane_shrunk": "112x32",
+     "split": "ok",
+     "desktop_control": "theirs"
+    },
+    "desktop_take": {
+     "pending": true,
+     "web_demoted_ms": 3,
+     "reason": "local_take",
+     "socket_open": true,
+     "desktop_mine": true,
+     "client_input_on_screen": false,
+     "paste_after": "ok",
+     "desktop_paste_on_screen": false,
+     "pty_now": "33x32"
+    },
+    "settle": {
+     "rounds": 50,
+     "web_take_to_desktop_watching_ms": {
+      "n": 50,
+      "min": 147,
+      "p50": 177,
+      "p95": 207,
+      "p99": 379,
+      "max": 379,
+      "mean": 181.7
+     },
+     "web_take_granted_ms": {
+      "n": 50,
+      "min": 4,
+      "p50": 6,
+      "p95": 7,
+      "p99": 7,
+      "max": 7,
+      "mean": 5.6
+     },
+     "desktop_take_to_web_demoted_ms": {
+      "n": 50,
+      "min": 2,
+      "p50": 3,
+      "p95": 5,
+      "p99": 7,
+      "max": 7,
+      "mean": 3.5
+     },
+     "desktop_take_to_desktop_mine_ms": {
+      "n": 50,
+      "min": 11,
+      "p50": 21,
+      "p95": 33,
+      "p99": 36,
+      "max": 36,
+      "mean": 20.3
+     },
+     "observer_saw_headless_size": false,
+     "observer_size_frames": 2
+    },
+    "take_race": {
+     "rounds": 50,
+     "exactly_one_holder": 50,
+     "entry_matches": 50,
+     "epochs_strictly_increasing": true,
+     "wins": {
+      "W": 4,
+      "B": 46
+     }
+    },
+    "over_budget": {
+     "frames_sent": 1600,
+     "input_dropped": 592,
+     "told": 1,
+     "link_online": true,
+     "still_control": true
+    },
+    "holder_gone": {
+     "pty_kept_after_close": true,
+     "expiry_ms": 30609,
+     "desktop_mine_after_expiry": true,
+     "observer_sizes_after_close": [],
+     "observer_saw_headless": false,
+     "epoch_before": 1795808765965
+    },
+    "window_closed": {
+     "app_exited": true,
+     "core_terminal_live": "live",
+     "pid_same": true,
+     "created_same": true,
+     "connector": "online",
+     "client_mode": "control",
+     "new_stamps": 3,
+     "typed_seen": true
+    },
+    "no_replay": {
+     "held_in_proxy": [
+      {
+       "held_up": 0,
+       "held_down": 0
+      }
+     ],
+     "client_lost": true,
+     "connector_back": true,
+     "resumed_mode": "control",
+     "resumed_epoch_same": true,
+     "rea_control_version_same": true,
+     "paused_marker_on_screen": false,
+     "typed_after_resume": true,
+     "stamps_after_resume": 3
+    },
+    "observer_size_frames": [
+     {
+      "cols": 112,
+      "rows": 32,
+      "at": 1795808705836
+     },
+     {
+      "cols": 33,
+      "rows": 32,
+      "at": 1795808710748
+     },
+     {
+      "phase": "N5",
+      "at": 1795808740037
+     },
+     {
+      "phase": "N6",
+      "at": 1795808765970
+     },
+     {
+      "phase": "N7",
+      "at": 1795808769544
+     },
+     {
+      "phase": "G9",
+      "at": 1795808801973
+     }
+    ]
+   }
+  }
+ ]
+}

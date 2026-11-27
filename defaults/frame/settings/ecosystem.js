@@ -572,6 +572,8 @@ export class Ecosystem {
   setPolicy(cx, key, value) {
     this.act(cx, `policy:${key}`, ["policy", "set", `${key}=${value}`], (r) => {
       if (r.ok && r.json.policy) this.policy = r.json.policy;
+      // S14 review round 3: what a shared folder holding the home folder lets Files do.
+      if (r.ok && Array.isArray(r.json.warnings) && r.json.warnings.length) this.message = { ok: true, text: r.json.warnings.join(" ") };
     });
   }
 

@@ -83,6 +83,111 @@ pub fn check_path(p: &str, absolute: bool) -> Result<(), String> {
     Ok(())
 }
 
+/// The code points HFS+ ignores in a name (git's `is_hfs_dotgit`): `.g\u{200c}it` is `.git` there.
+fn is_hfs_ignorable(c: char) -> bool {
+    matches!(c, '\u{200c}'..='\u{200f}' | '\u{202a}'..='\u{202e}' | '\u{206a}'..='\u{206f}' | '\u{feff}')
+}
+
+/// Whether a path component names git's own folder on some supported file system: `.git`
+/// compared ASCII case-insensitively (case-insensitive file systems), with the code points HFS+
+/// ignores removed and trailing dots and spaces dropped (Win32), or the NTFS 8.3 short name
+/// `git~1` (git's `is_ntfs_dotgit` and `is_hfs_dotgit`).
+pub fn is_git_dir_name(component: &str) -> bool {
+    let s: String = component.chars().filter(|c| !is_hfs_ignorable(*c)).collect();
+    let s = s.trim_end_matches(['.', ' ']);
+    s.eq_ignore_ascii_case(".git") || s.eq_ignore_ascii_case("git~1")
+}
+
+/// `component` as a supported file system may take it: the code points HFS+ ignores removed and
+/// trailing dots and spaces dropped (Win32), compared ASCII case-insensitively with `name`.
+fn names(component: &str, name: &str) -> bool {
+    let s: String = component.chars().filter(|c| !is_hfs_ignorable(*c)).collect();
+    s.trim_end_matches(['.', ' ']).eq_ignore_ascii_case(name)
+}
+
+/// Whether a name is `HEAD` on some supported file system (ASCII case-insensitive, with the code
+/// points HFS+ ignores removed and trailing dots and spaces dropped): the file that makes a folder
+/// a git directory (git's `is_git_directory` needs a valid `HEAD` in it, besides `objects/` and
+/// `refs/`). S14 review round 2: no Files write ever creates or renames one. Round 3: that alone
+/// does not keep a client from building a repository (a copy or a move could still produce a
+/// folder holding a `HEAD`); the connector and the Hub's guard also never duplicate a folder that
+/// is or holds a git directory, build copies under a reserved name, and never rename, move or
+/// trash a git directory ([`check_write_path`]).
+pub fn is_head_name(component: &str) -> bool {
+    names(component, "HEAD")
+}
+
+/// Whether a name is `commondir` on some supported file system (as [`is_head_name`]): in a folder
+/// that holds a `HEAD` it makes git take `objects/`, `refs/` and the `config` from the folder it
+/// names (a linked worktree's git directory). S14 review round 3: reserved like `HEAD`, so no
+/// client can point a git directory at a repository it wrote.
+pub fn is_commondir_name(component: &str) -> bool {
+    names(component, "commondir")
+}
+
+/// The marker every temporary file of an upload holds in its name (the connector's
+/// `.<name>.rea-upload-<transfer>`). S14 review round 2: such names are reserved, so no client
+/// can rename one of the person's files into an upload's temporary name (whose abort or failed
+/// finish would then remove it) or rename an upload's temporary file away.
+pub const UPLOAD_TEMP_MARK: &str = ".rea-upload-";
+
+/// Whether a path component holds [`UPLOAD_TEMP_MARK`] (ASCII case-insensitive).
+pub fn is_upload_temp_name(component: &str) -> bool {
+    component.to_ascii_lowercase().contains(UPLOAD_TEMP_MARK)
+}
+
+/// The marker a copy under way holds in its name (the connector's `.<name>.rea-dup-<id>`: a
+/// duplicate is built there and renamed to its copy name only once it is complete). S14 review
+/// round 3: reserved, so no client can write into a copy while it is built.
+pub const DUP_TEMP_MARK: &str = ".rea-dup-";
+
+/// Whether a path component holds [`DUP_TEMP_MARK`] (ASCII case-insensitive).
+pub fn is_dup_temp_name(component: &str) -> bool {
+    component.to_ascii_lowercase().contains(DUP_TEMP_MARK)
+}
+
+/// A path a client's **write** names, relative to a root (files mkdir, create, rename and move
+/// with their `to`, duplicate, trash, uploads): [`check_path`], and
+/// - no component that is git's own folder ([`is_git_dir_name`], TM-19, S14 review). git trusts
+///   whatever `.git` holds: a planted `.git/config` (a `filter.<x>.clean` driver,
+///   `core.fsmonitor`, `core.worktree`) or a `.git` file (`gitdir: <another repository>`) would
+///   make the next git command run a program or act on a repository outside the roots;
+/// - a last component that is not `HEAD` ([`is_head_name`], S14 review round 2) or `commondir`
+///   ([`is_commondir_name`], round 3): with `HEAD`, `objects/`, `refs/` and a `config`, any
+///   folder is a (bare) repository that git discovers and trusts without a `.git` component, and
+///   `commondir` points one at another folder's `config`;
+/// - no component holding an upload's or a copy's temporary mark ([`is_upload_temp_name`],
+///   [`is_dup_temp_name`]).
+///
+/// This is the lexical part only. A name rule cannot stop a copy or a move from producing a folder
+/// that holds a `HEAD` (S14 review round 3: a duplicate of the person's `.bare` raced by a client's
+/// rename into the copy), so the connector also refuses every write inside a folder that holds
+/// `HEAD` or `commondir` (checked on each folder at write time), never duplicates a folder that is
+/// or holds one, builds every copy under a reserved name, and never renames, moves or trashes a
+/// folder that holds one; the Hub's guard does the same on its machines.
+///
+/// Reads (list, preview, download) may still name `.git` and `HEAD`.
+pub fn check_write_path(p: &str) -> Result<(), String> {
+    check_path(p, false)?;
+    let comps: Vec<&str> = p.split(['/', '\\']).filter(|c| !c.is_empty() && *c != ".").collect();
+    if comps.iter().any(|c| is_git_dir_name(c)) {
+        return Err("'.git' is git's own folder: nothing in it is created, changed, moved or deleted from the Hub".into());
+    }
+    if comps.last().is_some_and(|c| is_head_name(c)) {
+        return Err("'HEAD' makes a folder a git repository: no file or folder of that name is created, renamed or moved from the Hub".into());
+    }
+    if comps.last().is_some_and(|c| is_commondir_name(c)) {
+        return Err("'commondir' points a git repository's folder at another one: no file or folder of that name is created, renamed or moved from the Hub".into());
+    }
+    if comps.iter().any(|c| is_upload_temp_name(c)) {
+        return Err("names holding '.rea-upload-' are reserved for uploads under way".into());
+    }
+    if comps.iter().any(|c| is_dup_temp_name(c)) {
+        return Err("names holding '.rea-dup-' are reserved for copies under way".into());
+    }
+    Ok(())
+}
+
 /// A space folder written by a remote client (space.set_folder, place.new_space.folder): empty
 /// (the desktop then uses the home folder) or an absolute path under [`check_path`]'s rules. The
 /// connector also requires a non-empty folder under `policy.start_roots`, like a terminal.start
@@ -218,6 +323,64 @@ mod tests {
             assert!(check_path(bad, false).is_err(), "{bad:?}");
         }
         assert!(check_path(&"a".repeat(4097), false).is_err());
+    }
+
+    /// S14 review: writes never name git's own folder, in any spelling a supported file system
+    /// takes for it; reads still may, and names that merely start with `.git` are fine.
+    #[test]
+    fn writes_never_name_the_git_folder() {
+        for bad in [".git", ".git/config", "a/.git", "a/.git/hooks/pre-commit", ".GIT", "sub\\.Git\\config", "GIT~1", "a/git~1/x", ".g\u{200c}it/config", "\u{feff}.git", ".gi\u{206a}t"] {
+            assert!(check_write_path(bad).is_err(), "{bad:?}");
+        }
+        for ok in ["", "a", ".gitignore", ".gitattributes", ".github/workflows/ci.yml", "x.git", ".git2", "git", "git~2", "my.git.d/x", "a/.gitmodules"] {
+            assert!(check_write_path(ok).is_ok(), "{ok:?}");
+        }
+        // The lexical rules still apply first.
+        for bad in ["../x", "/etc/x", "a:b", "CON"] {
+            assert!(check_write_path(bad).is_err(), "{bad:?}");
+        }
+        assert!(check_path(".git/config", false).is_ok(), "reads may name it");
+        assert!(is_git_dir_name(".Git") && !is_git_dir_name(".gitx"));
+    }
+
+    /// S14 review round 2: a write never names `HEAD` as its last component (any case or
+    /// spelling), so no client builds a repository without a `.git` component; and names holding
+    /// an upload's temporary mark are reserved.
+    #[test]
+    fn writes_never_create_a_head_or_take_an_upload_temporary_name() {
+        for bad in ["HEAD", "head", "a/Head", "x/y/HEAD", "sub\\hEaD", "HE\u{200c}AD", "\u{feff}HEAD", "a/./HEAD", "HEAD/"] {
+            assert!(check_write_path(bad).is_err(), "{bad:?}");
+        }
+        for bad in [".f.rea-upload-tr_0a", "a/.x.REA-UPLOAD-tr_1", ".rea-upload-tr_ff", "d.rea-upload-x/y"] {
+            assert!(check_write_path(bad).is_err(), "{bad:?}");
+        }
+        for ok in ["HEADS", "head.txt", "HEAD_backup", "a/HEAD/b", "ORIG_HEAD", "FETCH_HEAD", "objects", "refs/heads/main", "config", "rea-upload", ".rea-upload"] {
+            assert!(check_write_path(ok).is_ok(), "{ok:?}");
+        }
+        assert!(is_head_name("HEAD") && is_head_name("Head") && !is_head_name("HEADS"));
+        assert!(is_upload_temp_name(".a.rea-upload-tr_1") && !is_upload_temp_name("a.rea-upload"));
+        // Reads may name it.
+        assert!(check_path("HEAD", false).is_ok());
+    }
+
+    /// S14 review round 3: `commondir` is reserved like `HEAD` (it points a git directory at
+    /// another folder's config), and so are names holding a copy's temporary mark (a duplicate is
+    /// built there, out of every client's reach, until it is complete).
+    #[test]
+    fn writes_never_create_a_commondir_or_take_a_copy_temporary_name() {
+        for bad in ["commondir", "a/CommonDir", "x/COMMONDIR", "common\u{200d}dir", "sub\\commondir"] {
+            assert!(check_write_path(bad).unwrap_err().contains("commondir"), "{bad:?}");
+        }
+        assert!(check_write_path("\u{feff}commondir").is_err(), "refused (as a control character first)");
+        for bad in [".a.rea-dup-0123abcd", "x/.B.REA-DUP-1/y", ".rea-dup-ff", "d.rea-dup-/z"] {
+            assert!(check_write_path(bad).unwrap_err().contains("reserved"), "{bad:?}");
+        }
+        for ok in ["commondirs", "commondir.txt", "a/commondir/b", "my-commondir", "rea-dup", ".rea-dup", "a copy", "a copy 2.txt"] {
+            assert!(check_write_path(ok).is_ok(), "{ok:?}");
+        }
+        assert!(is_commondir_name("commondir") && !is_commondir_name("commondir2"));
+        assert!(is_dup_temp_name(".x.rea-dup-1") && !is_dup_temp_name("x.rea-dup"));
+        assert!(check_path("commondir", false).is_ok(), "reads may name it");
     }
 
     #[test]

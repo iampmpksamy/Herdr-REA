@@ -1,0 +1,622 @@
+{
+ "slice": "S14",
+ "round": "S14 review round 3 (2026-11-28): development runs and the mutation check",
+ "label": "newly executed",
+ "note": "development runs before the full regression (some steps ran again after later edits; the final counts are in unit-and-clippy.json and the other regression files). Each mutation re-introduces a fixed bug in the working tree, runs the test that must catch it through heavy.sh, and restores the files byte for byte (restored: true; sha256 of the five mutated files checked equal afterwards).",
+ "runs": [
+  {
+   "name": "protocol-test",
+   "label": "newly executed",
+   "command": "RUSTUP_TOOLCHAIN=1.95.0 CARGO_INCREMENTAL=0 HEAVY_WAIT_LOCK=14400 scripts/heavy.sh <t> bash <scratchpad>/s14/r3/dev1.sh",
+   "runner_step": "bash -c 'cd protocol/rea-protocol && cargo test --offline --all-features -j 2'",
+   "start": "2026-11-28T00:28:15+05:30",
+   "end": "2026-11-28T00:28:31+05:30",
+   "exit_code": 101,
+   "passed": 107,
+   "failed": 1,
+   "ignored": 0,
+   "failed_tests": [
+    "paths::tests::writes_never_create_a_commondir_or_take_a_copy_temporary_name"
+   ],
+   "note": "the new test asserted a 'commondir' message for \\u{feff}commondir, which check_path refuses first as a control character; the case now asserts only the refusal"
+  },
+  {
+   "name": "connector-clippy",
+   "label": "newly executed",
+   "command": "RUSTUP_TOOLCHAIN=1.95.0 CARGO_INCREMENTAL=0 HEAVY_WAIT_LOCK=14400 scripts/heavy.sh <t> bash <scratchpad>/s14/r3/dev1.sh",
+   "runner_step": "bash -c 'cd connector && cargo clippy --offline --all-targets -j 2 -- -D warnings'",
+   "start": "2026-11-28T00:28:31+05:30",
+   "end": "2026-11-28T00:28:43+05:30",
+   "exit_code": 0,
+   "warnings": 0,
+   "errors": 0
+  },
+  {
+   "name": "gateway-clippy",
+   "label": "newly executed",
+   "command": "RUSTUP_TOOLCHAIN=1.95.0 CARGO_INCREMENTAL=0 HEAVY_WAIT_LOCK=14400 scripts/heavy.sh <t> bash <scratchpad>/s14/r3/dev1.sh",
+   "runner_step": "bash -c 'cd gateway && cargo clippy --offline --all-targets -j 2 -- -D warnings'",
+   "start": "2026-11-28T00:28:43+05:30",
+   "end": "2026-11-28T00:28:56+05:30",
+   "exit_code": 0,
+   "warnings": 0,
+   "errors": 0
+  },
+  {
+   "name": "protocol-test",
+   "label": "newly executed",
+   "command": "RUSTUP_TOOLCHAIN=1.95.0 CARGO_INCREMENTAL=0 HEAVY_WAIT_LOCK=14400 scripts/heavy.sh <t> bash <scratchpad>/s14/r3/dev2.sh",
+   "runner_step": "bash -c 'cd protocol/rea-protocol && cargo test --offline --all-features -j 2'",
+   "start": "2026-11-28T00:29:29+05:30",
+   "end": "2026-11-28T00:29:45+05:30",
+   "exit_code": 0,
+   "passed": 157,
+   "failed": 0,
+   "ignored": 1,
+   "failed_tests": []
+  },
+  {
+   "name": "connector-lib",
+   "label": "newly executed",
+   "command": "RUSTUP_TOOLCHAIN=1.95.0 CARGO_INCREMENTAL=0 HEAVY_WAIT_LOCK=14400 scripts/heavy.sh <t> bash <scratchpad>/s14/r3/dev2.sh",
+   "runner_step": "bash -c 'cd connector && cargo test --offline -j 2 --lib -- files:: policy:: git::'",
+   "start": "2026-11-28T00:29:45+05:30",
+   "end": "2026-11-28T00:30:00+05:30",
+   "exit_code": 0,
+   "passed": 17,
+   "failed": 0,
+   "ignored": 0,
+   "failed_tests": []
+  },
+  {
+   "name": "connector-files",
+   "label": "newly executed",
+   "command": "RUSTUP_TOOLCHAIN=1.95.0 CARGO_INCREMENTAL=0 HEAVY_WAIT_LOCK=14400 scripts/heavy.sh <t> bash <scratchpad>/s14/r3/dev2.sh",
+   "runner_step": "bash -c 'cd connector && cargo test --offline -j 2 --test files -- --nocapture'",
+   "start": "2026-11-28T00:30:00+05:30",
+   "end": "2026-11-28T00:34:39+05:30",
+   "exit_code": 101,
+   "passed": 23,
+   "failed": 1,
+   "ignored": 0,
+   "failed_tests": [
+    "unmerged_records_and_worktrees_stay_under_the_policy"
+   ],
+   "note": "unmerged_records_and_worktrees_stay_under_the_policy: the test used the fixture's base folder as the app home and put the worktrees folder inside it, which round 3 now refuses; the test was given its own app home (and a case for a worktree folder inside the app home) and passed in connector-files-fix"
+  },
+  {
+   "name": "gateway-ws",
+   "label": "newly executed",
+   "command": "RUSTUP_TOOLCHAIN=1.95.0 CARGO_INCREMENTAL=0 HEAVY_WAIT_LOCK=14400 scripts/heavy.sh <t> bash <scratchpad>/s14/r3/dev2.sh",
+   "runner_step": "bash -c 'cd gateway && cargo test --offline -j 2 -- workspace:: files_v2::'",
+   "start": "2026-11-28T00:34:39+05:30",
+   "end": "2026-11-28T00:35:06+05:30",
+   "exit_code": 0,
+   "passed": 22,
+   "failed": 0,
+   "ignored": 0,
+   "failed_tests": []
+  },
+  {
+   "name": "connector-files-fix",
+   "label": "newly executed",
+   "command": "RUSTUP_TOOLCHAIN=1.95.0 CARGO_INCREMENTAL=0 HEAVY_WAIT_LOCK=14400 scripts/heavy.sh <t> bash <scratchpad>/s14/r3/dev3.sh",
+   "runner_step": "bash -c 'cd connector && cargo test --offline -j 2 --test files -- unmerged_records a_copy_is_built --nocapture'",
+   "start": "2026-11-28T00:36:21+05:30",
+   "end": "2026-11-28T00:36:24+05:30",
+   "exit_code": 0,
+   "passed": 2,
+   "failed": 0,
+   "ignored": 0,
+   "failed_tests": []
+  },
+  {
+   "name": "mutations",
+   "label": "newly executed",
+   "command": "RUSTUP_TOOLCHAIN=1.95.0 CARGO_INCREMENTAL=0 HEAVY_WAIT_LOCK=14400 scripts/heavy.sh <t> bash <scratchpad>/s14/r3/dev3.sh",
+   "runner_step": "python3 \"$(dirname \"$0\")/mutate.py\" \"$(dirname \"$0\")/mutations.jsonl\"",
+   "start": "2026-11-28T00:36:24+05:30",
+   "end": "2026-11-28T00:39:29+05:30",
+   "exit_code": 0
+  },
+  {
+   "name": "connector-clippy",
+   "label": "newly executed",
+   "command": "RUSTUP_TOOLCHAIN=1.95.0 CARGO_INCREMENTAL=0 HEAVY_WAIT_LOCK=14400 scripts/heavy.sh <t> bash <scratchpad>/s14/r3/dev4.sh",
+   "runner_step": "bash -c 'cd connector && cargo clippy --offline --all-targets -j 2 -- -D warnings'",
+   "start": "2026-11-28T00:47:56+05:30",
+   "end": "2026-11-28T00:48:08+05:30",
+   "exit_code": 0,
+   "warnings": 0,
+   "errors": 0
+  },
+  {
+   "name": "connector-files-dup",
+   "label": "newly executed",
+   "command": "RUSTUP_TOOLCHAIN=1.95.0 CARGO_INCREMENTAL=0 HEAVY_WAIT_LOCK=14400 scripts/heavy.sh <t> bash <scratchpad>/s14/r3/dev4.sh",
+   "runner_step": "bash -c 'cd connector && REA_DUP_ATTEMPTS=12 cargo test --offline -j 2 --test files -- no_duplicate_or_move --nocapture'",
+   "start": "2026-11-28T00:48:08+05:30",
+   "end": "2026-11-28T00:48:20+05:30",
+   "exit_code": 0,
+   "passed": 1,
+   "failed": 0,
+   "ignored": 0,
+   "failed_tests": []
+  },
+  {
+   "name": "mutations-2",
+   "label": "newly executed",
+   "command": "RUSTUP_TOOLCHAIN=1.95.0 CARGO_INCREMENTAL=0 HEAVY_WAIT_LOCK=14400 scripts/heavy.sh <t> bash <scratchpad>/s14/r3/dev4.sh",
+   "runner_step": "python3 \"$(dirname \"$0\")/mutate.py\" \"$(dirname \"$0\")/mutations.jsonl\" D2 D6",
+   "start": "2026-11-28T00:48:20+05:30",
+   "end": "2026-11-28T00:48:46+05:30",
+   "exit_code": 0
+  },
+  {
+   "name": "snap-before",
+   "label": "newly executed",
+   "command": "RUSTUP_TOOLCHAIN=1.95.0 CARGO_INCREMENTAL=0 HEAVY_WAIT_LOCK=14400 scripts/heavy.sh <t> bash <scratchpad>/s14/r3/dev5.sh",
+   "runner_step": "bash -c \"scripts/m08-sandbox.sh snapshot > $OUT/dev5-snap-before.json\"",
+   "start": "2026-11-28T00:48:58+05:30",
+   "end": "2026-11-28T00:48:58+05:30",
+   "exit_code": 0
+  },
+  {
+   "name": "gateway-build",
+   "label": "newly executed",
+   "command": "RUSTUP_TOOLCHAIN=1.95.0 CARGO_INCREMENTAL=0 HEAVY_WAIT_LOCK=14400 scripts/heavy.sh <t> bash <scratchpad>/s14/r3/dev5.sh",
+   "runner_step": "bash -c 'cd gateway && cargo build --offline -j 2'",
+   "start": "2026-11-28T00:48:58+05:30",
+   "end": "2026-11-28T00:49:18+05:30",
+   "exit_code": 0
+  },
+  {
+   "name": "connector-build",
+   "label": "newly executed",
+   "command": "RUSTUP_TOOLCHAIN=1.95.0 CARGO_INCREMENTAL=0 HEAVY_WAIT_LOCK=14400 scripts/heavy.sh <t> bash <scratchpad>/s14/r3/dev5.sh",
+   "runner_step": "bash -c 'cd connector && cargo build --offline -j 2'",
+   "start": "2026-11-28T00:49:18+05:30",
+   "end": "2026-11-28T00:49:31+05:30",
+   "exit_code": 0
+  },
+  {
+   "name": "m08-files",
+   "label": "newly executed",
+   "command": "RUSTUP_TOOLCHAIN=1.95.0 CARGO_INCREMENTAL=0 HEAVY_WAIT_LOCK=14400 scripts/heavy.sh <t> bash <scratchpad>/s14/r3/dev5.sh",
+   "runner_step": "bash $R1/files-e2e.sh $OUT/dev5-m08-files.json $R/connector/target/debug/herdr-rea-connector",
+   "start": "2026-11-28T00:49:31+05:30",
+   "end": "2026-11-28T00:50:05+05:30",
+   "exit_code": 0,
+   "passed": 40,
+   "failed": 0
+  },
+  {
+   "name": "eco-unit",
+   "label": "newly executed",
+   "command": "RUSTUP_TOOLCHAIN=1.95.0 CARGO_INCREMENTAL=0 HEAVY_WAIT_LOCK=14400 scripts/heavy.sh <t> bash <scratchpad>/s14/r3/dev5.sh",
+   "runner_step": "bash -c \"mkdir -p $R/.tools/m08/s14/tmp && TMPDIR=$R/.tools/m08/s14/tmp .tools/bun/bin/bun test scripts/ecosystem.test.ts; rc=\\$?; rm -rf $R/.tools/m08/s14/tmp; exit \\$rc\"",
+   "start": "2026-11-28T00:50:05+05:30",
+   "end": "2026-11-28T00:50:06+05:30",
+   "exit_code": 0,
+   "passed": 31,
+   "failed": 0
+  },
+  {
+   "name": "web-unit",
+   "label": "newly executed",
+   "command": "RUSTUP_TOOLCHAIN=1.95.0 CARGO_INCREMENTAL=0 HEAVY_WAIT_LOCK=14400 scripts/heavy.sh <t> bash <scratchpad>/s14/r3/dev5.sh",
+   "runner_step": "bash -c 'cd web && npx ng test --watch=false'",
+   "start": "2026-11-28T00:50:06+05:30",
+   "end": "2026-11-28T00:50:13+05:30",
+   "exit_code": 0,
+   "tests_passed": 118,
+   "test_files_passed": 18
+  },
+  {
+   "name": "snap-after",
+   "label": "newly executed",
+   "command": "RUSTUP_TOOLCHAIN=1.95.0 CARGO_INCREMENTAL=0 HEAVY_WAIT_LOCK=14400 scripts/heavy.sh <t> bash <scratchpad>/s14/r3/dev5.sh",
+   "runner_step": "bash -c \"scripts/m08-sandbox.sh snapshot > $OUT/dev5-snap-after.json\"",
+   "start": "2026-11-28T00:50:13+05:30",
+   "end": "2026-11-28T00:50:13+05:30",
+   "exit_code": 0
+  },
+  {
+   "name": "leftovers",
+   "label": "newly executed",
+   "command": "RUSTUP_TOOLCHAIN=1.95.0 CARGO_INCREMENTAL=0 HEAVY_WAIT_LOCK=14400 scripts/heavy.sh <t> bash <scratchpad>/s14/r3/dev5.sh",
+   "runner_step": "bash -c \"pgrep -af 'rea-m08-fl-|tools/m08/s14/|tools/m08/s13/' | grep -v -e pgrep -e dev5.sh || true\"",
+   "start": "2026-11-28T00:50:13+05:30",
+   "end": "2026-11-28T00:50:13+05:30",
+   "exit_code": 0
+  }
+ ],
+ "mutations": [
+  {
+   "id": "D1",
+   "what": "finding 1: a duplicate copies a git directory (no copyable check anywhere: the round-2 behaviour)",
+   "files": [
+    "connector/src/files/linux.rs"
+   ],
+   "cmd": "cargo test --offline -j 2 --test files no_duplicate_or_move_ever_makes_a_git_directory",
+   "start": "2026-11-28T00:36:24+05:30",
+   "exit_code": 101,
+   "compiled": true,
+   "results": [
+    [
+     "0",
+     "1"
+    ]
+   ],
+   "failed": [
+    "test no_duplicate_or_move_ever_makes_a_git_directory ... FAILED",
+    "thread 'no_duplicate_or_move_ever_makes_a_git_directory' (3985359) panicked at tests/files.rs:1429:13:"
+   ],
+   "result": "CAUGHT",
+   "restored": true,
+   "end": "2026-11-28T00:36:34+05:30"
+  },
+  {
+   "id": "D2",
+   "what": "finding 1: the copy does not check the folders it reads again (only the source and measure)",
+   "files": [
+    "connector/src/files/linux.rs"
+   ],
+   "cmd": "cargo test --offline -j 2 --test files no_duplicate_or_move_ever_makes_a_git_directory",
+   "start": "2026-11-28T00:36:34+05:30",
+   "exit_code": 0,
+   "compiled": true,
+   "results": [
+    [
+     "1",
+     "0"
+    ]
+   ],
+   "failed": [],
+   "result": "NOT CAUGHT",
+   "restored": true,
+   "end": "2026-11-28T00:36:45+05:30"
+  },
+  {
+   "id": "D3",
+   "what": "finding 1: copy temporary names not reserved (clients can write into a copy while it is built)",
+   "files": [
+    "protocol/rea-protocol/src/paths.rs"
+   ],
+   "cmd": "cargo test --offline -j 2 --test files a_copy_is_built_out_of_reach_and_never_left_half_made",
+   "start": "2026-11-28T00:36:45+05:30",
+   "exit_code": 101,
+   "compiled": true,
+   "results": [
+    [
+     "0",
+     "1"
+    ]
+   ],
+   "failed": [
+    "test a_copy_is_built_out_of_reach_and_never_left_half_made ... FAILED",
+    "thread '<unnamed>' (3990566) panicked at tests/files.rs:1535:25:",
+    "thread 'a_copy_is_built_out_of_reach_and_never_left_half_made' (3990565) panicked at tests/files.rs:1549:23:"
+   ],
+   "result": "CAUGHT",
+   "restored": true,
+   "end": "2026-11-28T00:37:00+05:30"
+  },
+  {
+   "id": "D4",
+   "what": "finding 1: a failed copy is left behind",
+   "files": [
+    "connector/src/files/linux.rs"
+   ],
+   "cmd": "cargo test --offline -j 2 --test files a_copy_is_built_out_of_reach_and_never_left_half_made",
+   "start": "2026-11-28T00:37:00+05:30",
+   "exit_code": 101,
+   "compiled": true,
+   "results": [
+    [
+     "0",
+     "1"
+    ]
+   ],
+   "failed": [
+    "test a_copy_is_built_out_of_reach_and_never_left_half_made ... FAILED",
+    "thread 'a_copy_is_built_out_of_reach_and_never_left_half_made' (3993559) panicked at tests/files.rs:1567:9:"
+   ],
+   "result": "CAUGHT",
+   "restored": true,
+   "end": "2026-11-28T00:37:15+05:30"
+  },
+  {
+   "id": "D5",
+   "what": "finding 1: a git directory may be renamed, moved or trashed (no is_git_dir_at in movable)",
+   "files": [
+    "connector/src/files/linux.rs"
+   ],
+   "cmd": "cargo test --offline -j 2 --test files no_duplicate_or_move_ever_makes_a_git_directory",
+   "start": "2026-11-28T00:37:15+05:30",
+   "exit_code": 101,
+   "compiled": true,
+   "results": [
+    [
+     "0",
+     "1"
+    ]
+   ],
+   "failed": [
+    "test no_duplicate_or_move_ever_makes_a_git_directory ... FAILED",
+    "thread 'no_duplicate_or_move_ever_makes_a_git_directory' (3995923) panicked at tests/files.rs:1487:9:"
+   ],
+   "result": "CAUGHT",
+   "restored": true,
+   "end": "2026-11-28T00:37:26+05:30"
+  },
+  {
+   "id": "D6",
+   "what": "finding 1: commondir not reserved",
+   "files": [
+    "protocol/rea-protocol/src/paths.rs"
+   ],
+   "cmd": "cargo test --offline -j 2 --test files no_duplicate_or_move_ever_makes_a_git_directory",
+   "start": "2026-11-28T00:37:26+05:30",
+   "exit_code": 0,
+   "compiled": true,
+   "results": [
+    [
+     "1",
+     "0"
+    ]
+   ],
+   "failed": [],
+   "result": "NOT CAUGHT",
+   "restored": true,
+   "end": "2026-11-28T00:37:42+05:30"
+  },
+  {
+   "id": "G1",
+   "what": "finding 1 (Hub machines): the guard lets a duplicate copy a git directory",
+   "files": [
+    "gateway/src/workspace.rs"
+   ],
+   "cmd": "cargo test --offline -j 2 workspace::tests::the_guard_never",
+   "start": "2026-11-28T00:37:42+05:30",
+   "exit_code": 101,
+   "compiled": true,
+   "results": [
+    [
+     "0",
+     "1"
+    ]
+   ],
+   "failed": [
+    "test workspace::tests::the_guard_never_copies_or_moves_a_git_directory ... FAILED",
+    "thread 'workspace::tests::the_guard_never_copies_or_moves_a_git_directory' (4003897) panicked at src/workspace.rs:813:13:"
+   ],
+   "result": "CAUGHT",
+   "restored": true,
+   "end": "2026-11-28T00:38:06+05:30"
+  },
+  {
+   "id": "G2",
+   "what": "finding 1 (Hub machines): the guard lets a git directory be renamed, moved or deleted",
+   "files": [
+    "gateway/src/workspace.rs"
+   ],
+   "cmd": "cargo test --offline -j 2 workspace::tests::the_guard_never",
+   "start": "2026-11-28T00:38:06+05:30",
+   "exit_code": 101,
+   "compiled": true,
+   "results": [
+    [
+     "0",
+     "1"
+    ]
+   ],
+   "failed": [
+    "test workspace::tests::the_guard_never_copies_or_moves_a_git_directory ... FAILED",
+    "thread 'workspace::tests::the_guard_never_copies_or_moves_a_git_directory' (4007776) panicked at src/workspace.rs:817:13:"
+   ],
+   "result": "CAUGHT",
+   "restored": true,
+   "end": "2026-11-28T00:38:25+05:30"
+  },
+  {
+   "id": "A1",
+   "what": "finding 2: reads in the app home allowed (no readable check)",
+   "files": [
+    "connector/src/files/linux.rs"
+   ],
+   "cmd": "cargo test --offline -j 2 --test files the_app_home_is_never_read_or_written_and_git_settings_never_written",
+   "start": "2026-11-28T00:38:25+05:30",
+   "exit_code": 101,
+   "compiled": true,
+   "results": [
+    [
+     "0",
+     "1"
+    ]
+   ],
+   "failed": [
+    "test the_app_home_is_never_read_or_written_and_git_settings_never_written ... FAILED",
+    "thread 'the_app_home_is_never_read_or_written_and_git_settings_never_written' (4010589) panicked at tests/files.rs:1613:9:"
+   ],
+   "result": "CAUGHT",
+   "restored": true,
+   "end": "2026-11-28T00:38:39+05:30"
+  },
+  {
+   "id": "A2",
+   "what": "finding 2: writes not checked against the private folders by path (only the walk's inode check)",
+   "files": [
+    "connector/src/files/linux.rs"
+   ],
+   "cmd": "cargo test --offline -j 2 --test files the_app_home_is_never_read_or_written_and_git_settings_never_written",
+   "start": "2026-11-28T00:38:39+05:30",
+   "exit_code": 101,
+   "compiled": true,
+   "results": [
+    [
+     "0",
+     "1"
+    ]
+   ],
+   "failed": [
+    "test the_app_home_is_never_read_or_written_and_git_settings_never_written ... FAILED",
+    "thread 'the_app_home_is_never_read_or_written_and_git_settings_never_written' (4012518) panicked at tests/files.rs:1657:9:"
+   ],
+   "result": "CAUGHT",
+   "restored": true,
+   "end": "2026-11-28T00:38:50+05:30"
+  },
+  {
+   "id": "A3",
+   "what": "finding 2: the app home not passed to files (run ignores it: no private folders at all)",
+   "files": [
+    "connector/src/files/mod.rs"
+   ],
+   "cmd": "cargo test --offline -j 2 --test files the_app_home_is_never_read_or_written_and_git_settings_never_written",
+   "start": "2026-11-28T00:38:50+05:30",
+   "exit_code": 101,
+   "compiled": true,
+   "results": [
+    [
+     "0",
+     "1"
+    ]
+   ],
+   "failed": [
+    "test the_app_home_is_never_read_or_written_and_git_settings_never_written ... FAILED",
+    "thread 'the_app_home_is_never_read_or_written_and_git_settings_never_written' (4014663) panicked at tests/files.rs:1613:9:"
+   ],
+   "result": "CAUGHT",
+   "restored": true,
+   "end": "2026-11-28T00:39:00+05:30"
+  },
+  {
+   "id": "A4",
+   "what": "finding 2: policy set accepts a shared folder inside the app home",
+   "files": [
+    "connector/src/policy.rs"
+   ],
+   "cmd": "cargo test --offline -j 2 --lib policy::tests::shared_folders_around",
+   "start": "2026-11-28T00:39:00+05:30",
+   "exit_code": 101,
+   "compiled": true,
+   "results": [
+    [
+     "0",
+     "1"
+    ]
+   ],
+   "failed": [
+    "test policy::tests::shared_folders_around_the_app_home_are_refused_or_warned_about ... FAILED",
+    "thread 'policy::tests::shared_folders_around_the_app_home_are_refused_or_warned_about' (4017241) panicked at src/policy.rs:236:47:"
+   ],
+   "result": "CAUGHT",
+   "restored": true,
+   "end": "2026-11-28T00:39:09+05:30"
+  },
+  {
+   "id": "F1",
+   "what": "finding 3: the fallback unlinks the old name without the identity check (as before)",
+   "files": [
+    "connector/src/files/linux.rs"
+   ],
+   "cmd": "cargo test --offline -j 2 --lib the_rename_fallback_unlinks_only_the_file_it_linked",
+   "start": "2026-11-28T00:39:09+05:30",
+   "exit_code": 101,
+   "compiled": true,
+   "results": [
+    [
+     "0",
+     "1"
+    ]
+   ],
+   "failed": [
+    "test files::linux::tests::the_rename_fallback_unlinks_only_the_file_it_linked ... FAILED",
+    "thread 'files::linux::tests::the_rename_fallback_unlinks_only_the_file_it_linked' (4018703) panicked at src/files/linux.rs:1035:9:"
+   ],
+   "result": "CAUGHT",
+   "restored": true,
+   "end": "2026-11-28T00:39:17+05:30"
+  },
+  {
+   "id": "F2",
+   "what": "finding 3: the fallback without its lock and identity check (the round-2 code), raced through the ops",
+   "files": [
+    "connector/src/files/linux.rs"
+   ],
+   "cmd": "cargo test --offline -j 2 --test files the_rename_fallback_never_loses_a_file",
+   "start": "2026-11-28T00:39:17+05:30",
+   "exit_code": 101,
+   "compiled": true,
+   "results": [
+    [
+     "0",
+     "1"
+    ]
+   ],
+   "failed": [
+    "test the_rename_fallback_never_loses_a_file ... FAILED",
+    "thread 'the_rename_fallback_never_loses_a_file' (4021118) panicked at tests/files.rs:1715:5:"
+   ],
+   "result": "CAUGHT",
+   "restored": true,
+   "end": "2026-11-28T00:39:29+05:30"
+  },
+  {
+   "id": "D2",
+   "what": "finding 1: the copy does not check the folders it reads again (only the source and measure)",
+   "files": [
+    "connector/src/files/linux.rs"
+   ],
+   "cmd": "cargo test --offline -j 2 --test files no_duplicate_or_move_ever_makes_a_git_directory",
+   "start": "2026-11-28T00:48:20+05:30",
+   "exit_code": 101,
+   "compiled": true,
+   "results": [
+    [
+     "0",
+     "1"
+    ]
+   ],
+   "failed": [
+    "test no_duplicate_or_move_ever_makes_a_git_directory ... FAILED",
+    "thread 'no_duplicate_or_move_ever_makes_a_git_directory' (4123172) panicked at tests/files.rs:1488:5:"
+   ],
+   "result": "CAUGHT",
+   "restored": true,
+   "end": "2026-11-28T00:48:31+05:30"
+  },
+  {
+   "id": "D6",
+   "what": "finding 1: commondir not reserved",
+   "files": [
+    "protocol/rea-protocol/src/paths.rs"
+   ],
+   "cmd": "cargo test --offline -j 2 --test files no_duplicate_or_move_ever_makes_a_git_directory",
+   "start": "2026-11-28T00:48:31+05:30",
+   "exit_code": 101,
+   "compiled": true,
+   "results": [
+    [
+     "0",
+     "1"
+    ]
+   ],
+   "failed": [
+    "test no_duplicate_or_move_ever_makes_a_git_directory ... FAILED",
+    "thread 'no_duplicate_or_move_ever_makes_a_git_directory' (4126107) panicked at tests/files.rs:1497:9:"
+   ],
+   "result": "CAUGHT",
+   "restored": true,
+   "end": "2026-11-28T00:48:46+05:30"
+  }
+ ],
+ "mutation_summary": {
+  "mutations": 14,
+  "caught": 14,
+  "not_caught": [],
+  "all_restored": true,
+  "note": "D2 (the copy not re-checking the folders it reads) and D6 (commondir not reserved) were not caught on their first run: the moved-in race had not hit the window between measure and copy, and the connector test met commondir only where the copy did not exist (not_found); a deterministic after-measure hook (files::after_measure_on_this_thread, tests only) and explicit commondir writes were added, and both were run again and caught (the protocol unit test also covers D6)"
+ }
+}

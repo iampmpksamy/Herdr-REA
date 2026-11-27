@@ -725,3 +725,377 @@ them:
 - **Fixture cleanup** (finding 10): `scripts/m08/s13-machines-e2e.sh suite|web` run `down` from an EXIT/INT/TERM trap
   (`REA_S13_KEEP_FIXTURE=1` keeps the fixture for a next step) and no longer `exec`; `down` removes a
   `.tools/ssh-test/config` that `up` created (no backup existed).
+
+## From S14 (Files and Git on owning machines)
+- **Connector files** (`connector/src/files/`, open item 4's last part): a root is named by its id in `policy.roots`
+  and canonicalized for every op (an unknown id: `404 not_found` "no such shared folder on this machine", one answer;
+  a root that is gone: `404`). The gate's lexical rules are checked once more inside (`files::lexical`, whoever calls
+  it). **Linux**: every path is resolved from the root's descriptor with `openat2(RESOLVE_BENEATH |
+  RESOLVE_NO_MAGICLINKS)` (atomic: a folder swapped for a link while an op runs cannot carry it outside, TM-19's race);
+  where openat2 answers ENOSYS or EPERM (Linux < 5.6, a seccomp filter) every component is opened with `O_NOFOLLOW`
+  (every link refused, stricter). Reads follow a link only while it stays inside (a link out, absolute or with `..`:
+  `422 invalid` "refused: the path leads outside this shared folder", nothing read); writes act on (parent
+  descriptor, name) with the `*at` calls, and **a final link is refused for every write op** (create, mkdir and
+  uploads never open an existing name; rename, move, duplicate and trash of a link itself are refused too: "a link is
+  never written through or changed from the Hub"). Never overwrite: `O_CREAT|O_EXCL|O_NOFOLLOW`, `mkdirat`,
+  `renameat2(RENAME_NOREPLACE)` (on a file system without it: link + unlink for a file, a folder refused); an existing
+  name is `422 invalid` "<name> already exists; nothing was overwritten" (no new error code). `rename` keeps the
+  folder (`invalid` otherwise: use `move`); a folder never moves into itself. Duplicate: "<base> copy<ext>", then
+  "copy N" (folders keep their whole name, as the desktop's Files does); a folder of up to 10,000 entries, 1 GiB and
+  depth 64 (`413 too_large` before anything is written), links copied as links, pipes, sockets and devices left out.
+  **Trash**: the freedesktop.org specification implemented here (not the `trash` 5 crate the design named: no new
+  crate family, and the moves are race-free `*at` calls): the home trash (`$XDG_DATA_HOME/Trash`, default
+  `~/.local/share/Trash`) when it is on the entry's file system, else `$top/.Trash/$uid` (a sticky folder) or
+  `$top/.Trash-$uid`; the `.trashinfo` is written first with `O_EXCL` (Path percent-encoded, DeletionDate local time),
+  then `renameat2` NOREPLACE; a second entry of the same name is `<name>.2`; no trash that can take it: `500
+  internal` "nothing was deleted" (never a permanent delete). **Windows** (`files/windows.rs`, compile-checked here
+  only): canonicalize-then-prefix (case-insensitive), reads checked again on the opened handle's final path
+  (`GetFinalPathNameByHandleW`), a final reparse point refused for writes, `MoveFileExW` without
+  `MOVEFILE_REPLACE_EXISTING`, the Recycle Bin only on a drive where `SHQueryRecycleBinW` answers
+  (`FOF_ALLOWUNDO|FOF_WANTNUKEWARNING`). New windows-sys features `Win32_Storage_FileSystem`, `Win32_UI_Shell`; new
+  Linux dependency `rustix` 1.1.6 (fs, process), already in Cargo.lock through tempfile and zbus (no new package).
+- **Files results** (raw JSON, as S3 left them): `list {path, entries:[{name, kind: folder|file|link|other, size,
+  mtime_ms}], truncated, skipped}` (folders first, then by name case-insensitively; non-UTF-8 names skipped and
+  counted; at most 5,000 entries and ~900 KiB); `stat {path, kind, size, mtime_ms}`; `preview {path, size, mtime_ms,
+  binary, truncated, text|null}` (1 MiB read; binary = a NUL in the first 8 KiB; the text is cut at a character
+  boundary until the reply fits); `read_chunk {path, size, mtime_ms, offset, data, eof}` (256 KiB, base64url without
+  padding; a file over 100 MiB `413 too_large`); `mkdir|create {path}`; `rename|move|duplicate {path, from}`; `trash
+  {path, trashed:true}`; `write_begin {path, transfer, max, chunk}` (the connector issues `tr_` + 32 hex; a hidden
+  `.<name>.rea-upload-<transfer>` beside the target, `O_EXCL`; the target name must be free); `write_chunk {path,
+  transfer, written}` (in order: `offset` must equal the bytes written, else `invalid`; over 25 MiB the upload is
+  dropped, `413`); `write_finish {path, size}` (fsync, then `renameat2` NOREPLACE into the name: a name taken
+  meanwhile is `invalid` and the temporary file is removed); `write_abort {path, aborted:true}`. An upload is bound to
+  (root, path, client_id): another client's chunk is `404 not_found`; 8 at once (`429 busy`), 10 minutes idle; they
+  are dropped with their temporary files when `files` is turned off, the roots change or remote access goes off.
+- **Upload data** is base64url without padding; the crate's size check is now exact: at most
+  `(TRANSFER_CHUNK * 4).div_ceil(3)` = 349,526 characters (it allowed 349,528, i.e. 262,146 bytes); the Hub decodes a
+  chunk and refuses one over 256 KiB with `413` before anything is sent.
+- **Connector git** (`connector/src/git.rs`): `git -C <canonical root> -c core.fsmonitor=false -c core.pager=cat -c
+  diff.external= -c core.quotePath=false -c color.ui=false --no-pager --literal-pathspecs <subcommand>` (client paths
+  after `--`, literal: no glob, no `:(magic)`), every `GIT_*` variable of the connector's environment removed, then
+  `GIT_CEILING_DIRECTORIES=<canonical parent of the root>`, `GIT_TERMINAL_PROMPT=0`, `GIT_EDITOR=true`,
+  `GIT_SEQUENCE_EDITOR=true`, `GIT_PAGER=cat`, `LC_ALL=C`, and `GIT_OPTIONAL_LOCKS=0` for reads; stdin closed; its own
+  process group, ended at 45 s (a read then answers `internal`, a write `outcome_unknown`: it may have happened);
+  stdout capped at 8 MiB (both pipes read in their own tasks; at the cap git and its group are ended at once and the
+  answer says `truncated`). **Every op first requires `git rev-parse --is-inside-work-tree` = `true`** (outside a work tree
+  `git diff` acts as `diff --no-index` on the paths it is given): otherwise `404 not_found` "this shared folder is not a
+  git repository (a repository around it is not used)". Results: `status {branch, oid, upstream, ahead, behind,
+  files:[{path, index, worktree, unmerged?, from?}], truncated}` (porcelain v2 `-z`, `u ` records as `unmerged:true`, at
+  most 5,000); `diff {path, staged, diff, truncated}` (`--no-color --no-ext-diff --no-textconv [--cached]`, cut to fit);
+  `stage {staged}` / `unstage {unstaged}` (1 to 256 paths; `restore --staged`, or `rm --cached -r` on an unborn HEAD);
+  `commit {commit}` (the message trimmed and non-empty, 4 KiB or less; `commit -q -m`; the repository's own hooks run as
+  configured; never pushes); `branch {current, branches:[{name, current, upstream, head}], truncated}`; `worktree_list
+  {worktrees:[{path, head, branch, bare, detached, locked, prunable}]}`; `worktree_add {path, branch}`: the folder is
+  `<settings.json worktrees.directory, default ~/.herdr/worktrees>/<root folder name>/<name>` (the desktop's worktree
+  convention, defaults/mods/worktree), made only when it lies under the policy's `roots` or `start_roots` (else `403
+  capability_disabled`: every folder a client makes stays under the policy), never over an existing folder; with
+  `base` a new branch `name` at `base` (an existing branch is `invalid`), without it the existing branch, else a new
+  one at HEAD.
+- **Connector audit**: `file_write` (detail `files.<op>`; an upload's begin, finish and abort, not each chunk) and
+  `git_write` (`git.<op>`), result `ok` or the error code, `path_class: in_root`; a confinement refusal is `op_refused`
+  with `path_class: refused` (the noisy budget). Never a path, a name, a content or a commit message.
+- **Hub routes** (`gateway/src/files_v2.rs`, under `/api/v2/machines/{id}`; client_sync_api FILES AND GIT): `GET
+  files/roots` → `{roots:[{id, label}], files, git, route}` (a desktop's local paths stay on the Hub; `files`/`git` are
+  its policy's); `GET files/list|stat|preview?root&path`; `GET files/download?root&path` (the chunks streamed in order,
+  `Content-Disposition: attachment` with an ASCII and a UTF-8 name, `Content-Length`, `no-store`, `nosniff`; a file that
+  changes size or mtime while it is read ends the stream, never a mixed file; a busy link is waited out); `POST
+  files/change {op_id, issued_at, op: mkdir|create|rename|move|duplicate|trash, root, path, to?}`; `POST files/upload
+  {op_id, issued_at, step: begin|chunk|finish|abort, root, path, transfer?, offset?, data?}` (512 KiB body; every step
+  its own op_id); `GET git/status?root`, `git/diff?root&path&staged`, **`git/branches?root`** (new: the crate's
+  `git.branch`), `git/worktrees?root`; `POST git/stage|unstage {op_id, issued_at, root, paths}`, `git/commit {op_id,
+  issued_at, root, message}`, `git/worktrees {op_id, issued_at, root, name, base?}`. Every POST passes the change guard
+  and the op log (a repeat of an op_id gets its stored answer and never runs again; a lost or late reply is `202
+  {status:'unknown', op_id}`, never retried); paths follow the crate's `check_path` on every route (`422 invalid`,
+  nothing sent). Hub audit `file_changed` / `git_changed`, detail `<op_id> <op> <status>` (no path, no message).
+- **Hub-core and Hub-SSH machines** keep the M07 scripts through `machine.exec` (`on: <alias>`): roots are that
+  machine's `REA_GW_ROOTS` entries, id `m07-` + 16 hex of sha256("<alias or empty>\n<path>"), label the path; change
+  ops map to the desktop's REMOTE script (mkdir → new-folder, create → new-file, trash → delete; the root itself is
+  refused); its refusals are `422 refused` with the script's message, a root that is no repository `404 not_found`;
+  `upload`, `download`, `git/branches` and `POST git/worktrees` are `501 not_available` there; a diff needs a path.
+- **M07 git hardening** (`gateway/src/workspace.rs` `GIT`, also behind the `/api/v1/git/*` routes): a fixed `sh`
+  wrapper resolves the root physically, unsets every `GIT_*` variable, sets `GIT_CEILING_DIRECTORIES=<physical parent>`,
+  no prompt, editor or pager, `LC_ALL=C`, `GIT_OPTIONAL_LOCKS=0` for reads, requires a work tree (exit 3 "not a git
+  repository (a repository around the workspace folder is not used)"), then `exec git -C <root> -c core.fsmonitor=false
+  -c core.pager=cat -c diff.external= -c core.quotePath=false -c color.ui=false --no-pager --literal-pathspecs`; diffs add
+  `--no-textconv` (with `--no-ext-diff`); commits `-q`; porcelain v2 `u ` records were already there. **Changed for
+  v1 too**: a workspace root inside a larger repository no longer shows that repository, and a v1 stage path is
+  literal (a glob no longer matches several files).
+- **Web** (`web/src/app/core/files.ts`, `ui/panels.ts`): /api/v2 for every machine (the M07 v1 fallback is gone: a
+  Hub without the S14 routes shows "not available through this Hub yet"). `FsRoot {key, label, machineId, root, files,
+  git, transfers}`; the UI's change names map to the Hub's (new-file → create, new-folder → mkdir, delete → trash);
+  every change is sent once with its own op_id; a 202, a request lost on the network or an error without a Hub refusal
+  (a proxy's page, `internal`, `unknown`, a `duplicate` without its answer) is "The outcome is unknown: refresh and look
+  before you try again", never retried; the Commit button is disabled while a commit is under way and keeps the message
+  when its outcome is unknown. Files: Upload (desktops: 25 MiB in 256 KiB base64url chunks, aborted on a failure) and a
+  Download link (same origin, the session cookie); new names checked by the crate's rules (`badName`: device names,
+  `:`, a trailing dot or space); "Files/Git are turned off on <machine>" when its policy says so. `panelKey` adds
+  files/git and the root ids, so the panels reload when the desktop's owner changes them; the panel header keeps clear
+  of the space page's close button.
+- **Tests and helpers**: `connector/tests/files.rs` (TM-19 Linux: traversal, links in a parent and at the end, a
+  swapper thread racing 3,000 rounds of reads/lists/creates, a root inside a larger repository, textconv/external
+  diff/pathspec magic never run, never overwrite, trash, uploads and downloads; through the link `files`/`git` off is
+  `capability_disabled` and a commit's op_id replay is `duplicate` with the first answer, one commit; the audit);
+  `files::linux::tests::the_fallback_walk_follows_no_link`; gateway `files_v2::tests` (a test link: reads, refusals
+  that never leave the Hub, commit never replayed or retried, CSRF, stale `issued_at`, uploads and a streamed download)
+  and `workspace::tests::the_git_wrapper_uses_only_the_root_itself_without_textconv_or_external_diff` (renamed in review round 1);
+  `gateway/tests/m08-files.mjs` (gate 23: the Hub core, the sandbox desktop with the real connector, and with
+  `REA_S14_SSH_*` a Hub-SSH machine on the sshd fixture); `web/e2e/m08-files.spec.ts` with `scripts/m08/files-cmd.sh`
+  (`REA_FILES_CMD`; `run-m08.sh` sets it from `REA_FILES_CONNECTOR` or `REA_PAIR_CONNECTOR` and runs `m08-files` in
+  its default list after `m08-prefs`; it skips without it); `web/src/app/core/files.spec.ts`.
+
+### S14 review round 1 (2026-11-27)
+(Superseded in part by round 2 below: the `.git` rule alone did not keep a client out of a git directory without a
+`.git` name, such as a `.bare` or `proj.git` repository, or behind an in-root link `g -> .git`; nor did it stop a
+client from building a bare repository; and the repository was found again by every git run.)
+- **No write names `.git`** (TM-19, TM-09/TM-11; `rea_protocol::paths::check_write_path`, `is_git_dir_name`): a
+  write's paths (files `mkdir`, `create`, `rename`/`move` and their `to`, `duplicate`, `trash`, the upload steps) are
+  refused when any component is git's own folder: `.git` compared ASCII case-insensitively, with the code points HFS+
+  ignores (U+200C..200F, U+202A..202E, U+206A..206F, U+FEFF) removed and trailing dots and spaces dropped, or the NTFS
+  short name `git~1` (git's `is_hfs_dotgit`/`is_ntfs_dotgit`). The answer is `422 invalid` "refused: '.git' is git's
+  own folder: nothing in it is created, changed, moved or deleted from the Hub"; the connector audits it as
+  `op_refused` with `path_class: refused`. Applied in `files::run_with` (connector), `files_v2` for every machine
+  before anything is sent (`files/change` path and `to`, `files/upload` path), the M07 `workspace::change` (Hub-core and
+  Hub-SSH machines, so also `/api/v1/files/change`), and the web (`badName` refuses the name, `FilesService.change` and
+  `upload` refuse such a path before sending). Reads (list, stat, preview, download) may still name it. Why: git trusts
+  whatever `.git` holds; a planted `[filter "x"] clean = <cmd>` with an uploaded `.gitattributes` ran `<cmd>` on
+  `git.stage`, and an uploaded `.git` file (`gitdir: <elsewhere>`) made a root act on a repository outside every
+  root; neither `--no-textconv` nor the fixed `-c` options cover filter drivers, `gpg.program` or `core.worktree`.
+  The person's own configured programs (hooks, filter drivers such as git-lfs) still run as they would for them.
+- **The repository must be the root itself** (connector `git::repo_is_root`, the M07 `GIT` wrapper): every git op first
+  runs `rev-parse --is-inside-work-tree --show-toplevel --absolute-git-dir --git-common-dir` and requires a work tree
+  whose top level (canonical) is the root, and either `<root>/.git` a real folder (not a link) that is the git dir, or
+  `<root>/.git` a real file (a linked worktree, a submodule) whose git dir and common dir both lie under the policy's
+  `roots` or `start_roots` (the M07 wrapper: under that machine's `REA_GW_ROOTS` entries, passed to it as `$3` = their
+  count, then the paths); else `404 not_found` "not a git repository". This also closes the
+  `GIT_CEILING_DIRECTORIES` gap when the root's parent path holds the separator (':' on Unix, ';' on Windows: git
+  splits there and walked up into the larger repository) and refuses a `core.worktree` elsewhere. **Changed**: a root
+  that is a linked worktree or submodule works only when its repository lies under the policy's folders (on Hub-owned
+  machines: under that machine's workspace roots); a root whose `.git` is a symlink is "not a git repository".
+- **Uploads follow the live policy** (connector `files::Transfers`): a transfer records its root's canonical folder
+  and its folder's components; `write_chunk`, `write_finish` and `write_abort` check them against the policy in force
+  (the root still in `policy.roots`, at the same canonical folder, and the upload's folder still that folder beneath
+  it: Linux compares the device and inode of the folder resolved again from the root with the held descriptor's;
+  Windows the canonical paths) and otherwise drop the upload with its temporary file: `404 not_found` "no such upload
+  (its shared folder is no longer shared here, or its folder moved); it was dropped". `Transfers::policy_changed(old,
+  new)` ends every upload when remote access or Files goes off or the roots change, and is called for every policy
+  change: online (`on_control`), offline (the daemon's core-wait loop and `wait`), and when a session re-reads
+  policy.json (at its start and at hello). A `clear()` bumps a generation: a chunk that held its transfer during the
+  clear never puts it back (its temporary file removed, `not_found`). The daemon clears them when it stops (and
+  `Drop for Transfers`), and keeps a journal `connector/uploads.json` (the temporary files under way, rewritten at
+  every begin and end): at the next start, files it names whose name is an upload temporary file
+  (`.<name>.rea-upload-tr_<hex>` or `.rea-upload-tr_<hex>`) and that are regular files (not links) are removed (a crash,
+  SIGKILL).
+- **Hub-owned machines: a write whose outcome is unknown is `202 {status:'unknown', op_id}`** (`files_v2::hub_write_err`;
+  stored in the op log, never retried): the Hub core's `Unavailable` (also returned after the request was sent: no
+  reply, lost the core), and a script the core ended at its time limit (`ExecResult.timed_out`) or a signal (`code`
+  null) (`workspace::OutcomeUnknown`), for `files/change`, `git/stage`/`unstage` (every path of the loop) and
+  `git/commit`. `503 machine_offline` "nothing was queued" only for the core's own error kinds `unavailable`,
+  `machine_unknown`, `needs_update` (as `workspace_ops` since S9). A commit that ran but whose `rev-parse --short HEAD`
+  failed is `200 {commit: null}` (it happened; also `/api/v1/git/commit`). Reads that time out are `504 unknown` "The
+  machine did not answer in time". `workspace::exec` keeps its `(code, stdout, stderr)` shape (code -1 for a time-out
+  or a signal); `exec_full`/`exec_result` give `timed_out`. The workspace scripts take any `import::CoreCalls` (an
+  `Arc<T>` impl added) so the tests script a core.
+- **Hub-owned machines, result shapes** (documentation; open item 27 (e)): `GET files/stat` is `501 not_available`
+  there too (with upload, download, `git/branches` and `POST git/worktrees`); `files/list` entries are `{name, kind,
+  size}` (no `mtime_ms`), and `files/preview` is `{path, binary, truncated, text}` (no `size`, no `mtime_ms`); a diff
+  needs a path. The web treats `mtime_ms` as optional.
+- **Windows files** (compile-checked only; S17 runs them): the folder a write acts in is pinned: opened with
+  `FILE_FLAG_OPEN_REPARSE_POINT | FILE_FLAG_BACKUP_SEMANTICS` and without `FILE_SHARE_DELETE` (it cannot be renamed,
+  moved, deleted or swapped for a junction while the op runs) and its handle's final path checked inside the root just
+  before the write; what a write creates (`create`, `mkdir`, an upload's temporary file, a duplicate's files and
+  folders) is opened without following a reparse point (`create_new` with `FILE_FLAG_OPEN_REPARSE_POINT`) and its final
+  path checked inside, else deleted again through its own handle (`FileDispositionInfo`) and refused; a duplicate's
+  sources are opened without following a final reparse point and checked inside; `write_finish` pins the folder, checks
+  it is the one the upload began in and still holds the temporary file, then moves it without replace. Residual risks
+  (open item 27 (a)): a rename of an *ancestor* of the pinned folder during an op (Windows refuses to rename a folder
+  while a handle inside it is open, relied on but not tested here), and an item too large for the Recycle Bin, for
+  which the shell asks the desktop's person "permanently delete?" (`FOF_WANTNUKEWARNING`: nothing is deleted unless
+  they answer yes; while nobody answers, the op's thread waits and the Hub reports `202 unknown`). The planned fix is
+  `IFileOperation` with `FOFX_RECYCLEONDELETE | FOF_NO_UI` and a progress sink whose `PreDeleteItem` fails without
+  `TSF_DELETE_RECYCLE_IF_POSSIBLE`, with an over-size test, on S17's runner.
+- **The fallback walk** (Linux without openat2) answers a link opened as a folder as the link it is (`ELOOP`:
+  `422 invalid` "refused: the path goes through a link that is not followed here", audited `path_class: refused`), not
+  ENOTDIR "a part of the path is not a folder" (found by the extended race test).
+- **Git status replies** stay within the reply budget (~900 KiB): entries are counted against it as `list_reply` does
+  (then `truncated`), so 5,000 long untracked paths no longer turn the reply into `413 too_large`; exactly 5,000 short
+  paths are complete (`truncated: false`).
+- **Tests**: protocol `paths::tests::writes_never_name_the_git_folder`; connector `git::tests::{a_status_of_long_paths_
+  fits_the_reply, the_repository_must_be_the_root_itself}`, `tests/files.rs` `git_folder_writes_are_refused_so_no_filter_
+  can_be_installed` (with the positive control: the same config planted locally runs the filter),
+  `a_gitdir_file_or_a_separator_in_the_parent_never_reaches_another_repository` (controls: plain git follows the gitdir
+  file and splits the ceiling at ':'; a root whose own repository sets `core.worktree` to the folder around it is
+  refused; a linked worktree works only with its repository shared),
+  `an_upload_ends_when_its_folder_stops_being_shared_or_moves`, `upload_temporary_files_never_outlive_the_connector`
+  (Drop, the journal sweep), `an_upload_ends_when_its_folder_stops_being_shared_offline_and_with_the_connector`
+  (through the link: the roots change while the link is down; restart), the race test now runs rename, move,
+  duplicate (file and folder), trash and upload begin/chunk/finish against the swapped folder, once with openat2 and
+  once with the fallback walk forced on its thread (`files::force_fallback_walk_on_this_thread`, tests only), and the
+  textconv test has two separate positive controls; gateway `files_v2::tests::{hub_writes_whose_outcome_is_unknown_are_
+  202_never_a_failure (a scripted core: lost, timed out, machine_unknown/unavailable/needs_update, a commit whose hash
+  was lost), writes_into_the_git_folder_never_leave_the_hub}`, `workspace::tests::{the_git_wrapper_refuses_any_
+  repository_but_the_roots_own, git_folder_paths_are_found_below_the_root, exec_results_say_when_the_time_ran_out}`;
+  `gateway/tests/m08-files.mjs` adds `.git` refusals on all three machine kinds, a desktop root whose `.git` file names a
+  repository outside the roots, positive textconv controls on all three, and checks "files off" at 2,000 ms with the
+  error code; web `files.spec.ts` "nothing in .git is written".
+
+### S14 review round 2 (2026-11-27)
+- **No write reaches a git directory** (TM-19, TM-09/TM-11; replaces round 1's "no write names `.git`" as the rule):
+  - `rea_protocol::paths::check_write_path` also refuses a last component named `HEAD` (`is_head_name`: ASCII
+    case-insensitive, HFS-ignorable code points removed, trailing dots and spaces dropped) for every write's `path`
+    and `to` (mkdir, create, rename, move, duplicate, trash, uploads): git takes a folder for a git directory only
+    with a valid `HEAD` in it, so no client can build a repository by name (a bare one needs no `.git` name: `objects/`,
+    `refs/`, a `config` with a filter, `core.bare=false`, `core.worktree`; **superseded in part by round 3**: a
+    duplicate of the person's git directory, raced by a client's rename into the copy, could still produce one, and
+    two renames swap it in; see "S14 review round 3"), which the person's next local git,
+    the desktop's own Files and Changes panels included, would trust. It also refuses any component holding
+    `.rea-upload-` (`UPLOAD_TEMP_MARK`, `is_upload_temp_name`): upload temporary names are reserved.
+  - The connector (Linux) walks the folder a write acts in from the root one component at a time with `O_NOFOLLOW`
+    (`files::linux::Root::wdir`): **a write never goes through a link, not even one that stays inside the root**
+    (`422 invalid` "refused: the path goes through a link that is not followed here"; changed: round 0 followed
+    in-root links for writes), and no folder on the walk, the root included, may hold `HEAD` or `commondir`
+    (`files::GIT_DIR_MARKERS`, checked with `statat` on each folder's descriptor before the next step; else `422
+    invalid` "refused: it is inside a git repository's own folder (one that holds HEAD) ..."); a root whose
+    canonical path lies inside such a folder refuses every write. Reads (list, stat, preview, download) still
+    resolve with openat2 `RESOLVE_BENEATH` and follow in-root links. Windows: the pinned folder's final path must be
+    `<root>\<components>` (no link or junction on the way) and no folder from the root down to it may hold `HEAD` or
+    `commondir` (path checks on the pinned folder; compile-checked only, open item 27 (a)).
+  - Hub-owned machines: `workspace::change` applies `check_write_path` to the path and `to` relative to the root,
+    and runs `workspace::GUARD` before the desktop's REMOTE script in the same `sh`: no folder above the root, the
+    root, or any folder from the root down to the physical parent of the path (and of `to`) may hold `HEAD` or
+    `commondir` or be named `.git` (physically: an in-root link into `.git` is caught), exit 3 "refused: ..." (`422
+    refused`). `/api/v1/files/change` gets the same.
+  - The web (`core/files.ts`): `badName` refuses `HEAD` and names holding `.rea-upload-`; `writeRefusal(rel)` (the
+    crate's rule) is checked for `change` (path and `to`) and `upload` before anything is sent.
+- **A shared folder never moves**: a Files rename, move or trash whose source is one of the policy's shared or start
+  folders, or a folder above one, is refused (`422 invalid` "refused: a shared or start folder of this machine, or a
+  folder that holds one, is never moved or deleted from the Hub"; connector `files::linux::Protected` by device and
+  inode, Windows by canonical path). On Hub-owned machines the guard refuses a rename, move or delete of a workspace
+  root of that machine (`REA_GW_ROOTS`), or of a folder that holds one (physical paths).
+- **git runs on the repository it checked**: `git::check_repo` answers a `git::Repo {root, git_dir}` and every later
+  run of the op passes `--git-dir=<git dir> --work-tree=<root>` (`git::run_in`), so a folder put at the root's path
+  after the check is never discovered as a repository; the fixed argv adds `-c safe.bareRepository=explicit` (a bare
+  repository is used only when named). `repo_is_root` answers the canonical git dir and requires, for a `.git` file
+  (linked worktree, submodule, `.bare` layout), that the git dir and the common dir are **protected**: under the
+  policy's folders and either holding `HEAD` (Files writes nothing inside such a folder) or outside every shared
+  folder; for a `.git` folder whose common dir is elsewhere (a `commondir` file in it), the same for the common dir.
+  The M07 `GIT` wrapper: `held "$g"` and `held "$c"` (`HEAD` present) for a `.git` file, the common dir of a `.git`
+  folder equal to it or under the roots and holding `HEAD`, `-c safe.bareRepository=explicit` on every git it runs,
+  and `GIT_DIR=$g GIT_WORK_TREE=$r` exported before the `exec`.
+- **Uploads remove or link in only their own file**: Linux records the temporary file's device and inode at
+  `write_begin`; `write_abort`, a failed `write_finish` and every drop (idle, policy change, clear) unlink the
+  temporary name only while `statat(NOFOLLOW)` shows a regular file with that identity, and `write_finish` links it
+  in only then (else `500 internal` "the upload's temporary file was changed on this machine; nothing was written",
+  nothing removed). The journal `connector/uploads.json` is now `[{path, dev, ino}]` (`files::JournalEntry`); the
+  start-up sweep removes a file only with that identity (an older journal of paths removes nothing). Windows: the
+  temporary file is deleted only through its own handle (no path fallback), the journal records its volume serial
+  and file index, the sweep opens without following a reparse point and deletes through the handle, and
+  `write_finish` checks the temporary name still names its file.
+- **Hub-owned machines say when the core cut an output** (`machine.exec` keeps the first 8 MB, `truncated`):
+  `workspace::ExecOut.truncated`; `files/list`, `git/status` and `git/diff` answer `truncated: true` then, and drop the
+  last NUL-terminated record (a listing's or a status's), which may be cut (a rename whose original path was cut is
+  dropped too). `/api/v1/files/list` adds `truncated`; `workspace::list` answers `(entries, truncated)` and
+  `workspace::git_diff` `(diff, truncated)`.
+- **Windows `files.list`** enumerates through a handle of the folder itself (`GetFileInformationByHandleEx`
+  `FileIdBothDirectoryInfo`, entries' kind, size and mtime from the records), after checking the handle's final path
+  inside the root: no second lookup by path (compile-checked only).
+- **openat2 is probed once** (on the first root opened: `openat2(root, ".", RESOLVE_BENEATH)`); only that probe's
+  ENOSYS or EPERM switches the process to the `O_NOFOLLOW` walk. A later EPERM (fanotify, DLP, FUSE) is that op's
+  "permission denied"; EAGAIN after four tries is `429 busy`.
+- **Desktop panels** (not S14's paths): `.tools/m08/s14/desktop-safe-bare-repository.patch` adds
+  `-c safe.bareRepository=explicit` to every git call of `defaults/mods/files/main.js` and
+  `defaults/mods/changes/main.js` (defense in depth; for the desktop owners).
+- **Not changed (open item 27 (h), lead)**: programs the repository's own config takes from the work tree (hooks such
+  as husky's, a filter or diff driver like `sh tools/clean.sh`, an `include.path` into the work tree) can be replaced
+  through Files when Files and Git are both on, and run on the next diff, status, stage or commit (not only commit);
+  `-c core.hooksPath=/dev/null` would not cover drivers.
+- **Tests**: protocol `paths::tests::writes_never_create_a_head_or_take_an_upload_temporary_name`; connector
+  `git::tests::{the_argv_is_fixed_and_paths_are_literal (pinning), the_repository_must_be_the_root_itself
+  (protected)}`, `files::linux::tests::one_eperm_never_switches_off_openat2`, `tests/files.rs`
+  `no_write_reaches_a_git_directory_through_a_link_or_a_bare_layout`, `no_client_can_build_a_repository_without_a_
+  dot_git_name`, `a_nested_shared_folder_never_moves_and_git_stays_on_the_checked_repository`,
+  `an_upload_removes_or_links_in_only_its_own_temporary_file`, the journal test (identity), the link test (writes
+  through in-root links refused) and the race test (every name an op acts on also a decoy under outside, a final
+  entry swapped too, uploads finished and aborted); gateway `workspace::tests::{the_guard_keeps_changes_out_of_git_
+  directories_and_workspace_roots, the_git_wrapper_pins_the_checked_repository, cut_outputs_say_so_and_drop_their_
+  last_record}`, `files_v2::tests::{hub_reads_the_core_cut_say_truncated, hub_changes_never_name_head_and_run_behind_
+  the_guard}`; `gateway/tests/m08-files.mjs` (HEAD, link into `.git` and a folder holding HEAD on the Hub core and the
+  desktop); web `files.spec.ts` "no HEAD and no upload temporary name is written".
+
+### S14 review round 3 (2026-11-28)
+- **Files never makes, copies or moves a git directory** (TM-19, TM-09/TM-11; completes round 2's rule, whose "no
+  client can build a repository" did not hold: `Root::duplicate` checked only the source's parents and built the copy
+  in the open (`mkdirat` of the copy name first, entries in readdir order), so a client renaming the copy's `config`
+  aside and moving its own `config` in (or a `commondir`) before `HEAD` was copied got a folder holding the person's
+  `HEAD` and its own filter driver; `rename .bare .bare.orig` and `rename '.bare copy' .bare` then swapped it in, and
+  `check_repo` accepted it because it held `HEAD`; reproduced by the judge, git ran the filter on `git.stage` and on
+  the person's own `git status`):
+  - a duplicate refuses a folder that is or holds a git directory (`HEAD` or `commondir`): the source, every folder
+    `measure` visits and every folder the copy reads, on their descriptors (`422 invalid` "refused: it is, or holds,
+    a git repository's own folder (one that holds HEAD): it is never duplicated from the Hub; copy it on this
+    machine"); **changed**: a project folder that holds `.git` is no longer duplicated from the Hub;
+  - every copy (file or folder) is built under a reserved hidden name `.<name>.rea-dup-<16 hex>` (or
+    `.rea-dup-<16 hex>`; `files::dup_temp_name`) and renamed to its copy name with `RENAME_NOREPLACE` only once
+    complete (a taken name: the next copy name, the copy stays hidden); a copy that fails is removed (only while its
+    name still names it, nothing followed), never left behind under a copy name;
+  - on Linux a folder duplicate first renames its empty hidden top folder once with `RENAME_NOREPLACE`: a file system
+    without it (NFS, sshfs) refuses the duplicate before anything is copied ("this file system cannot move a folder
+    without the risk of overwriting; nothing changed"; **changed**: a folder was duplicated in place there before);
+  - a rename, move or trash refuses a source that is itself a git directory (`422 invalid` "refused: it is a git
+    repository's own folder (it holds HEAD): it is never renamed, moved or deleted from the Hub"); a folder that holds
+    one deeper moves as a whole;
+  - `rea_protocol::paths::check_write_path` also refuses a last component `commondir` (`is_commondir_name`, the same
+    spellings as `HEAD`) and any component holding `.rea-dup-` (`DUP_TEMP_MARK`, `is_dup_temp_name`); the gateway
+    (every machine), the M07 change script and the web (`isCommondirName`, `isDupTempName`, `badName`,
+    `writeRefusal`) follow;
+  - Hub-owned machines: `workspace::GUARD` refuses a `duplicate` of a folder that is or holds `HEAD`/`commondir`
+    (`find` without following links, any case: REMOTE's `cp -R` still builds at the final name there) and a rename,
+    move or delete of a folder that holds one;
+  - Windows (compile-checked only, open item 27 (a)): the same rules by path (`has_git_marker`, `Root::copyable`,
+    `Root::movable`), the copy built under the reserved name and moved with `MoveFileExW` without replace,
+    `remove_dir_all` of a failed copy;
+  - `check_repo` is unchanged (the optional hardening was not needed): with the rules above a folder that holds `HEAD`
+    is again one the person (or their git) made.
+- **The app home is never read or written, git's own settings never written** (TM-11, TM-19; DESKTOP-CONNECTOR
+  "policy.json: local consent ... never by the Hub"): with a shared folder holding the app home (a shared home folder,
+  `~/.config`), a Files client could read `connector/device.key`, upload a policy with control, start and
+  agent_answer on and rename it over `connector/policy.json` (the daemon's 500 ms watch applies it live), trash
+  `connector/`, or write the desktop's mods and settings and `~/.gitconfig`. Now `files::run` takes the app home
+  (`ctx.app_home`; `files::run_with(.., app_home)`, `files::run_guarded(.., &Private)` for tests) and
+  `files::Private` holds `hidden` (the app home: never read or written) and `kept` (`~/.gitconfig`, `~/.config/git`,
+  `$XDG_CONFIG_HOME/git`: never written, created, moved or deleted; reads allowed), canonical or as they would be once
+  made (`files::planned`):
+  - a root inside the app home: every op `422 invalid` "refused: it is this app's own folder (its local consent,
+    keys, settings and mods): nothing in it is read or written from the Hub";
+  - Linux: reads (list, stat, preview, read_chunk) check the opened descriptor's path (`/proc/self/fd`, so an in-root
+    link into the app home is caught); writes check the path the entry has or would have in its walked parent, and
+    the write walk refuses a private folder by device and inode (a bind mount too); a rename, move or trash never
+    takes a private folder or one that holds one (path, and `Protected` by device and inode), nor renames anything
+    to a path in or above one; a duplicate never copies a folder that holds the app home ("refused: it is git's own
+    settings for this computer's user (~/.gitconfig, ~/.config/git): nothing there is created, changed, moved or
+    deleted from the Hub" for the kept ones); Windows: the same by canonical and final paths;
+  - `git.worktree_add` refuses a worktree folder in a private folder;
+  - `policy set roots=...` refuses a shared folder at or inside the app home (`invalid`) and answers `"warnings":
+    [...]` for one that holds the home folder (Files can write its dotfiles, some of which run programs at the next
+    login) or the app home; `policy set capabilities.files=...` answers the same warnings; the desktop's Ecosystem
+    page shows them (`defaults/frame/settings/ecosystem.js` `setPolicy`); documented in ECOSYSTEM-SECURITY TM-19.
+- **The rename fallback never removes another file** (TM-19): `rename_noreplace` falls back on EINVAL/ENOSYS (NFS,
+  FUSE without rename2: sshfs) to `linkat` + `unlinkat`, which unlinked the old name by name: three ops racing on the
+  same names (A links f to g; C moves f away; B moves the person's file under f; A unlinks f) removed that file's last
+  link. Now every fallback holds one process-wide lock (no other Files op of the connector can rename between its link
+  and its unlink) and unlinks the old name only while both names still name the file it checked (device and inode);
+  else it takes back the link it made and answers `429 busy` ("it is in use on this machine"), nothing moved. Folders
+  stay refused there. Residual: another program on that machine (or another machine on the same NFS export) renaming
+  within the instant between the check and the unlink. Not refused outright (the finding's preferred fix) because
+  every rename, move, trash and upload on an NFS or sshfs shared folder would then fail.
+- **Tests**: protocol `paths::tests::writes_never_create_a_commondir_or_take_a_copy_temporary_name`; connector
+  `files::linux::tests::the_rename_fallback_unlinks_only_the_file_it_linked`, `policy::tests::shared_folders_around_
+  the_app_home_are_refused_or_warned_about`, `tests/files.rs` `no_duplicate_or_move_ever_makes_a_git_directory` (the
+  judge's race for `.bare`, `proj.git` and a folder holding a repository, a repository moved into a folder while it
+  is copied, the judge's swap refused, git runs nothing), `a_copy_is_built_out_of_reach_and_never_left_half_made`,
+  `the_app_home_is_never_read_or_written_and_git_settings_never_written` (the judge's chain),
+  `the_rename_fallback_never_loses_a_file` (`files::force_rename_fallback_on_this_thread`, tests only); gateway
+  `workspace::tests::the_guard_never_copies_or_moves_a_git_directory` (with REMOTE alone as the control) and the
+  `check_write` cases; `gateway/tests/m08-files.mjs` (Hub core and desktop: duplicate/rename/trash of a git directory
+  and a folder holding one, commondir and copy names; a shared folder holding the desktop's app home: the warning,
+  nothing read, listed, uploaded, renamed or trashed); web `files.spec.ts` "no commondir and no copy temporary name";
+  `scripts/ecosystem.test.ts` (the Ecosystem page shows the warning).

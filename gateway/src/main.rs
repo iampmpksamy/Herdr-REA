@@ -18,6 +18,7 @@ mod corewatch;
 mod db;
 mod devices;
 mod endpoint;
+mod files_v2;
 mod hostkey;
 mod hubkey;
 mod import;

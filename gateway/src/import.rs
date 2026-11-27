@@ -302,6 +302,14 @@ impl CoreCalls for rea_protocol::hc::Core {
     }
 }
 
+/// The Hub's cores are shared as `Arc<Core>` (the Files and Git scripts of `workspace` take any
+/// [`CoreCalls`], so their tests can script a core that drops or times out: S14 review).
+impl<T: CoreCalls + Send> CoreCalls for std::sync::Arc<T> {
+    fn rpc(&self, method: &str, params: Value, timeout: Duration) -> impl std::future::Future<Output = anyhow::Result<Value>> + Send {
+        (**self).rpc(method, params, timeout)
+    }
+}
+
 /// Alias changes on the Hub core, one at a time (an add with its host key confirmation, checks
 /// and undo; a rebind's re-add and the registry rebind after it; since S13 review round 2 also a
 /// forget's or merge's `machine.rm` and the tombstone after it): two of them never interleave.

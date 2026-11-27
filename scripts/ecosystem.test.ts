@@ -799,6 +799,24 @@ test("security: remote access, capabilities, roots, sign-in, and the local-typin
   expect(s.fake.words()).toContain("enable");
 });
 
+test("security: a shared folder holding the home folder shows the connector's warning (S14 review round 3)", async () => {
+  const s = await pairedSetup();
+  await s.click("eco-p-security");
+  const warning = "/home/me holds your home folder: with Files on, a client of the Hub can read and change everything in it, your dotfiles included.";
+  s.fake.answers["policy set"] = () => {
+    s.fake.policy.roots = [{ id: "r1", label: "me", path: "/home/me" }];
+    return { ok: true, policy: s.fake.policy, warnings: [warning] };
+  };
+  s.picks.push("/home/me");
+  await s.click("eco-root-add");
+  expect(s.text()).toContain("me · /home/me");
+  expect(s.text()).toContain("your dotfiles included");
+  // No warning: no message.
+  s.fake.answers["policy set"] = () => ({ ok: true, policy: s.fake.policy, warnings: [] });
+  await s.click("eco-root-rm-r1");
+  expect(s.text()).not.toContain("your dotfiles included");
+});
+
 test("forget asks first; Esc closes the question; confirming returns to Local mode", async () => {
   const s = await pairedSetup();
   // Nothing open: Esc is the host's overlay.close and closes Settings.

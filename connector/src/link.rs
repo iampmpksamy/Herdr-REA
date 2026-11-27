@@ -154,6 +154,8 @@ pub struct SessionCtx<'a, C: CoreApi> {
     pub leases: Arc<Arbiter<C>>,
     /// The prompts this connector answered (outlives sessions; kept in `answered.json`).
     pub answered: Arc<crate::answers::Answered>,
+    /// Uploads under way (S14; they outlive sessions, never the files capability).
+    pub files: Arc<crate::files::Transfers>,
     /// Shared preferences (outlive sessions: pending edits wait in `prefs-pending.json`).
     pub prefs: &'a mut crate::prefs::Prefs,
     /// Set when the session reached hello.ack.
@@ -656,8 +658,11 @@ pub async fn run<C: CoreApi>(ctx: &mut SessionCtx<'_, C>) -> Ended {
 }
 
 async fn run_session<C: CoreApi>(ctx: &mut SessionCtx<'_, C>, held_ctl: &mut VecDeque<Control>) -> Ended {
-    // The policy file is the truth: re-read it rather than trust a copy from before the wait.
-    *ctx.policy = policy::effective(ctx.home);
+    // The policy file is the truth: re-read it rather than trust a copy from before the wait
+    // (uploads under way end when it turned Files off or changed the roots: S14 review).
+    let fresh = policy::effective(ctx.home);
+    ctx.files.policy_changed(ctx.policy, &fresh);
+    *ctx.policy = fresh;
     if !ctx.policy.remote_access {
         return Ended::Shutdown(reason::BYE_REMOTE_ACCESS_OFF);
     }
@@ -698,7 +703,9 @@ async fn run_session<C: CoreApi>(ctx: &mut SessionCtx<'_, C>, held_ctl: &mut Vec
         return Ended::Dead("the local core is unavailable".into());
     };
     // hello carries the policy in force right now (a change during the dial is not lost).
-    *ctx.policy = policy::effective(ctx.home);
+    let fresh = policy::effective(ctx.home);
+    ctx.files.policy_changed(ctx.policy, &fresh);
+    *ctx.policy = fresh;
     if !ctx.policy.remote_access {
         ctx.audit.write(&Line::new("remote_access_off", "ok"));
         close_with(&mut ws, close::NORMAL, reason::BYE_REMOTE_ACCESS_OFF).await;
@@ -1287,6 +1294,9 @@ impl Session {
                     streams: Some(self.streams.clone()),
                     answered: ctx.answered.clone(),
                     deadline: Instant::now() + timeout,
+                    policy: ctx.policy.clone(),
+                    files: ctx.files.clone(),
+                    app_home: ctx.home.app_home.clone(),
                 };
                 let tx = op_tx.clone();
                 let op_id = op.interactive().then(|| req.op_id.clone()).flatten();
@@ -1399,8 +1409,12 @@ impl Session {
                 if !p.remote_access {
                     *ctx.policy = *p;
                     ctx.answered.set_live(Some(ctx.policy));
+                    ctx.files.clear();
                     return Err(Ended::Shutdown(reason::BYE_REMOTE_ACCESS_OFF));
                 }
+                // files off (or the roots changed): uploads under way end, their temporary files
+                // removed; every later chunk is refused by the gate anyway (S14).
+                ctx.files.policy_changed(ctx.policy, &p);
                 let was_view = ctx.policy.capabilities.view;
                 let was_control = ctx.policy.capabilities.control;
                 let changed = p.wire() != ctx.policy.wire();

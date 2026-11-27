@@ -456,6 +456,9 @@ pub async fn paired<K: CoreConnector>(connector: Arc<K>, session: &str, home: &H
     let inflight = Arc::new(AtomicU32::new(0));
     let layout = Arc::new(tokio::sync::Mutex::new(()));
     let answered = Arc::new(crate::answers::Answered::open(home));
+    // Uploads under way (S14): they outlive a session, so a link that comes back can finish one
+    // (while its folder is still shared). Temporary files a crashed run left are removed now.
+    let files = Arc::new(crate::files::Transfers::open(home.uploads_json()));
     // Shared preferences: edits made while the daemon was not running are found now, and what
     // waited for a topic turned off meanwhile (`policy set` while stopped) is dropped (review S12).
     let mut prefs = crate::prefs::Prefs::open(home);
@@ -481,6 +484,7 @@ pub async fn paired<K: CoreConnector>(connector: Arc<K>, session: &str, home: &H
                         Control::Shutdown(_) => break 'sessions,
                         Control::Policy(p) if !p.remote_access => { status.set(State::Disabled, None); break 'sessions; }
                         Control::Policy(p) => {
+                            files.policy_changed(&pol, &p);
                             pol = *p;
                             leases.set_control(pol.capabilities.control);
                             prefs.policy_changed(&pol);
@@ -509,7 +513,7 @@ pub async fn paired<K: CoreConnector>(connector: Arc<K>, session: &str, home: &H
                 }
                 Err(e) => {
                     status.set(State::Error, Some(("no_secure_store", &format!("{e:#}"))));
-                    match wait(Duration::from_secs(30), ctl_rx, &mut pol, &mut prefs, status, audit, Vec::new()).await {
+                    match wait(Duration::from_secs(30), ctl_rx, &mut pol, &files, &mut prefs, status, audit, Vec::new()).await {
                         true => continue,
                         false => break,
                     }
@@ -538,6 +542,7 @@ pub async fn paired<K: CoreConnector>(connector: Arc<K>, session: &str, home: &H
                 layout: layout.clone(),
                 leases: leases.clone(),
                 answered: answered.clone(),
+                files: files.clone(),
                 prefs: &mut prefs,
                 online_since: None,
                 leftover: Vec::new(),
@@ -636,7 +641,7 @@ pub async fn paired<K: CoreConnector>(connector: Arc<K>, session: &str, home: &H
         match next {
             Next::Stop => break,
             Next::After(d) => {
-                if !wait(d, ctl_rx, &mut pol, &mut prefs, status, audit, leftover).await {
+                if !wait(d, ctl_rx, &mut pol, &files, &mut prefs, status, audit, leftover).await {
                     if !pol.remote_access {
                         status.set(State::Disabled, None);
                     }
@@ -650,6 +655,8 @@ pub async fn paired<K: CoreConnector>(connector: Arc<K>, session: &str, home: &H
         let _ = tokio::time::timeout(Duration::from_secs(2), link::clear_leases(&core)).await;
     }
     leases.shutdown().await;
+    // Uploads under way end with the daemon (their temporary files removed, the journal empty).
+    files.clear();
     let _ = stop_tx.send(true);
     let _ = tokio::time::timeout(Duration::from_secs(1), ticker).await;
     let _ = tokio::time::timeout(Duration::from_secs(1), sup).await;
@@ -660,7 +667,7 @@ pub async fn paired<K: CoreConnector>(connector: Arc<K>, session: &str, home: &H
 /// Shared preferences edited meanwhile are recorded (they wait in `prefs-pending.json`). The
 /// commands the last session took and did not handle (`leftover`) come first, in order.
 #[allow(clippy::too_many_arguments)]
-async fn wait(d: Duration, ctl_rx: &mut mpsc::Receiver<Control>, pol: &mut rea_protocol::wire_connector::LocalPolicy, prefs: &mut crate::prefs::Prefs, status: &mut StatusWriter, audit: &Audit, leftover: Vec<Control>) -> bool {
+async fn wait(d: Duration, ctl_rx: &mut mpsc::Receiver<Control>, pol: &mut rea_protocol::wire_connector::LocalPolicy, files: &crate::files::Transfers, prefs: &mut crate::prefs::Prefs, status: &mut StatusWriter, audit: &Audit, leftover: Vec<Control>) -> bool {
     // An edit noticed while a session was dialling (its command waited for the session and went
     // with it) is recorded now.
     if prefs.scan(pol) {
@@ -680,6 +687,8 @@ async fn wait(d: Duration, ctl_rx: &mut mpsc::Receiver<Control>, pol: &mut rea_p
         match c {
             Control::Shutdown(_) => return false,
             Control::Policy(p) => {
+                // Offline too: uploads under way end when Files went off or the roots changed.
+                files.policy_changed(pol, &p);
                 *pol = *p;
                 if !pol.remote_access {
                     return false;

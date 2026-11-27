@@ -17,7 +17,9 @@
 //! before the gate. A refused start folder gets one answer whether it is missing, a file or
 //! outside the roots. Lease ops run on the arbiter ([`crate::leases`]); `agent.answer` runs
 //! [`crate::answers::answer`] (verified adapters only, the holder's own control stream, once);
-//! files and git ops pass the gate but this build answers them `internal` (S14).
+//! files and git ops run natively inside the policy's roots ([`crate::files`], [`crate::git`],
+//! S14) without the core: file and git writes are audited (`file_write`, `git_write`, never a
+//! path or a content), a refused path as `op_refused` with `path_class: 'refused'`.
 
 use crate::agents;
 use crate::audit::{Audit, Line};
@@ -32,6 +34,7 @@ use rea_protocol::{hc, labels, sanitize};
 use serde_json::{Value, json};
 use std::path::PathBuf;
 use std::sync::Arc;
+use rea_protocol::wire_connector::{FilesParams, GitParams, FILES_WRITE_OPS, GIT_WRITE_OPS};
 
 /// What the gate decided.
 #[derive(Debug)]
@@ -118,6 +121,13 @@ pub struct OpCtx<C: CoreApi> {
     /// When the link tells the Hub this op's outcome is unknown (its start + `Op::timeout_ms`):
     /// an answer's key is never handed over after it (review S11 round 3).
     pub deadline: std::time::Instant,
+    /// The policy in force when the op passed the gate (files and git: its roots).
+    pub policy: LocalPolicy,
+    /// Uploads under way (they outlive a session).
+    pub files: Arc<crate::files::Transfers>,
+    /// The app home (git worktrees: the desktop's settings.json; Files never reads or writes in
+    /// it, S14 review round 3).
+    pub app_home: PathBuf,
 }
 
 fn err(code: ErrorCode, m: impl Into<String>) -> ErrorBody {
@@ -138,12 +148,46 @@ fn typed<T: serde::Serialize>(v: &T) -> Value {
     serde_json::to_value(v).expect("serializable")
 }
 
+/// Audits a files or git op: writes as `file_write`/`git_write` (the op and its result, never a
+/// path or a content), a refused path as `op_refused` with `path_class: 'refused'` (budgeted).
+fn audit_fs(audit: &Audit, req: &Request, kind: &str, name: &str, write: bool, r: &Result<Value, crate::files::Fail>) {
+    let line = |k: &str, result: &str| Line::new(k, result).client(req.op_id.as_deref(), &req.client.client_id, &req.client.label).detail(name);
+    match r {
+        Err(f) if f.refused => audit.write(&line("op_refused", f.code.as_str()).path_class("refused")),
+        Ok(_) if write => audit.write(&line(kind, "ok").path_class("in_root")),
+        Err(f) if write => audit.write(&line(kind, f.code.as_str())),
+        _ => {}
+    }
+}
+
+async fn files_op<C: CoreApi>(ctx: &OpCtx<C>, op: &'static str, p: FilesParams, req: &Request) -> Result<Value, ErrorBody> {
+    let (policy, transfers, client, home) = (ctx.policy.clone(), ctx.files.clone(), req.client.client_id.clone(), ctx.app_home.clone());
+    let r = tokio::task::spawn_blocking(move || crate::files::run(op, &p, &policy, &transfers, &client, &home))
+        .await
+        .unwrap_or_else(|_| Err(crate::files::Fail::new(ErrorCode::Internal, "the op failed on this machine")));
+    // Each chunk of an upload is not a line of its own: its begin, finish and abort are.
+    audit_fs(&ctx.audit, req, "file_write", &format!("files.{op}"), FILES_WRITE_OPS.contains(&op) && op != "write_chunk", &r);
+    r.map_err(|f| f.body())
+}
+
+async fn git_op<C: CoreApi>(ctx: &OpCtx<C>, op: &'static str, p: GitParams, req: &Request) -> Result<Value, ErrorBody> {
+    let r = crate::git::execute(op, &p, &ctx.policy, &ctx.app_home).await;
+    audit_fs(&ctx.audit, req, "git_write", &format!("git.{op}"), GIT_WRITE_OPS.contains(&op), &r);
+    r.map_err(|f| f.body())
+}
+
 /// Runs one op that passed the gate. `sync.snapshot` is handled by the link itself.
 pub async fn execute<C: CoreApi>(ctx: &OpCtx<C>, op: Op, cwd: Option<PathBuf>, req: &Request) -> Result<Value, ErrorBody> {
     let audit_line = |kind: &str, result: &str| Line::new(kind, result).client(req.op_id.as_deref(), &req.client.client_id, &req.client.label);
     if matches!(op, Op::AgentsDetect) {
         return Ok(typed(&AgentsDetected { installed: agents::detect_login().await }));
     }
+    // Files and git act on the file system, not the core (S14).
+    let op = match op {
+        Op::Files { op, params } => return files_op(ctx, op, params, req).await,
+        Op::Git { op, params } => return git_op(ctx, op, params, req).await,
+        op => op,
+    };
     let Some(core) = ctx.core.as_ref().filter(|c| c.alive()) else { return Err(err(ErrorCode::CoreUnavailable, "the local core is unavailable")) };
     match op {
         Op::WorkspaceGet => workspace::get(core).await.map(|d| typed(&d)),

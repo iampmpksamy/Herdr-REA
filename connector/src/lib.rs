@@ -18,7 +18,8 @@
 //!   [`autostart`], [`agents`]: local state;
 //! - [`answers`]: Needs You answers through verified adapters only (none in release builds);
 //! - [`prefs`], [`settings_file`]: shared preferences applied to and published from the desktop's
-//!   settings.json (compare-before-write, only the shared keys' own bytes change).
+//!   settings.json (compare-before-write, only the shared keys' own bytes change);
+//! - [`files`], [`git`]: Files and Git inside the policy's roots, natively and confined (S14).
 
 #![deny(unsafe_code)]
 
@@ -32,6 +33,8 @@ pub mod cli;
 pub mod core_link;
 pub mod daemon;
 pub mod events;
+pub mod files;
+pub mod git;
 pub mod http;
 pub mod keystore;
 pub mod leases;

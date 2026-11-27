@@ -130,6 +130,36 @@ pub fn set(p: &mut LocalPolicy, assignment: &str) -> Result<()> {
     p.wire().check().map_err(anyhow::Error::msg)
 }
 
+/// S14 review round 3 (TM-11, TM-19): what sharing a folder with Files means for the app's own
+/// folder and the home folder. With `refuse` (the roots were just set), a shared folder at or
+/// inside the app home is refused: nothing in it is ever read or written from the Hub (Files
+/// refuses it anyway). A shared folder that holds the home folder or the app home is accepted with
+/// a warning (the answer): a client with Files can write the person's dotfiles, some of which run
+/// programs at the next login; the app's own folder and git's own settings stay out of its reach.
+pub fn root_warnings(p: &LocalPolicy, app_home: &Path, refuse: bool) -> Result<Vec<String>> {
+    let app = crate::files::planned(app_home);
+    let home = std::env::home_dir().filter(|h| h.is_absolute()).map(|h| crate::files::planned(&h));
+    let mut warnings = Vec::new();
+    for r in &p.roots {
+        let root = Path::new(&r.path);
+        if within(root, &app) {
+            if refuse {
+                bail!("{} is inside this app's own folder ({}), which is never shared: nothing in it is read or written from the Hub", r.path, app.display());
+            }
+            continue;
+        }
+        if home.as_deref().is_some_and(|h| within(h, root)) {
+            warnings.push(format!(
+                "{} holds your home folder: with Files on, a client of the Hub can read and change everything in it, your dotfiles included (.bashrc, .profile, autostart entries and others run programs when you next log in). This app's own folder and git's own settings are never read or written from the Hub. Share a project folder instead when you can.",
+                r.path
+            ));
+        } else if within(&app, root) {
+            warnings.push(format!("{} holds this app's own folder ({}): nothing in that folder is read or written from the Hub.", r.path, app.display()));
+        }
+    }
+    Ok(warnings)
+}
+
 /// The one answer for a folder that is refused: missing, not a folder, or outside the roots all
 /// read the same, so a Hub cannot probe which paths exist on this machine.
 pub const NOT_UNDER_START_ROOTS: &str = "the folder is not under this machine's start roots";
@@ -190,6 +220,35 @@ mod tests {
         set(&mut p, &format!("roots=[{{\"id\":\"r1\",\"label\":\"T\\u202emp\",\"path\":{:?}}}]", tmp.to_string_lossy())).unwrap();
         assert_eq!(p.roots[0].label, "Tmp");
         assert!(set(&mut p, &format!("roots=[{{\"id\":\"../x\",\"label\":\"x\",\"path\":{:?}}}]", tmp.to_string_lossy())).is_err());
+    }
+
+    /// S14 review round 3: a shared folder inside the app home is refused; one holding the home
+    /// folder or the app home is accepted with a warning.
+    #[test]
+    fn shared_folders_around_the_app_home_are_refused_or_warned_about() {
+        let base = std::fs::canonicalize(std::env::temp_dir()).unwrap().join(format!("rea-conn-pol-home-{}", paths::random_hex(4)));
+        let app = base.join("cfg/herdr-rea");
+        std::fs::create_dir_all(app.join("connector")).unwrap();
+        std::fs::create_dir_all(base.join("work")).unwrap();
+        let mut p = LocalPolicy::default();
+        let set_roots = |p: &mut LocalPolicy, path: &Path| set(p, &format!("roots=[{{\"id\":\"r1\",\"label\":\"R\",\"path\":{:?}}}]", path.to_string_lossy())).unwrap();
+        set_roots(&mut p, &app.join("connector"));
+        let e = root_warnings(&p, &app, true).unwrap_err();
+        assert!(format!("{e:#}").contains("never shared"), "{e:#}");
+        assert!(root_warnings(&p, &app, false).unwrap().is_empty(), "not refused when only Files is switched");
+        set_roots(&mut p, &app);
+        assert!(root_warnings(&p, &app, true).is_err(), "the app home itself");
+        set_roots(&mut p, &base);
+        let w = root_warnings(&p, &app, true).unwrap();
+        assert!(w.len() == 1 && w[0].contains("app's own folder"), "{w:?}");
+        set_roots(&mut p, &base.join("work"));
+        assert!(root_warnings(&p, &app, true).unwrap().is_empty());
+        if let Some(home) = std::env::home_dir().and_then(|h| std::fs::canonicalize(h).ok()) {
+            set_roots(&mut p, &home);
+            let w = root_warnings(&p, &app, true).unwrap();
+            assert!(w.len() == 1 && w[0].contains("dotfiles"), "{w:?}");
+        }
+        std::fs::remove_dir_all(&base).unwrap();
     }
 
     #[test]

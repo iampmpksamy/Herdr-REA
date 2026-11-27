@@ -2,21 +2,28 @@ import { ChangeDetectionStrategy, Component, computed, effect, inject, input, si
 import { FormsModule } from '@angular/forms';
 import { ApiError } from '../core/api';
 import { DisplayTextPipe } from '../core/display';
-import { FilesService, FsEntry, FsRoot, GitFile } from '../core/files';
+import { FilesService, FsEntry, FsRoot, GitFile, Outcome, badName } from '../core/files';
 import { errorText } from '../core/notices';
-import { Machine } from '../core/wire';
+import { Capabilities, Machine } from '../core/wire';
 import { Autofocus } from './autofocus';
 
-/** The machine facts the Files and Changes roots depend on (id, route, online or not). */
+/** The machine facts the Files and Changes roots depend on: id, route, online or not, and what
+ *  its owner shares (Files and Git on or off, the shared folders; a desktop's policy, S14). */
 export function panelKey(m: Machine): string {
-  return `${m.machine_id}|${m.route}|${m.state === 'online' ? 'online' : 'off'}`;
+  const c: Partial<Capabilities> = m.capabilities ?? {};
+  const roots = (m.roots ?? []).map((r) => r.id).join(',');
+  return `${m.machine_id}|${m.route}|${m.state === 'online' ? 'online' : 'off'}|${c.files ? 'f' : '-'}${c.git ? 'g' : '-'}|${roots}`;
 }
+
+/** What a change whose answer was lost tells the person (it is never sent again by itself). */
+export const UNKNOWN = 'The outcome is unknown: refresh and look before you try again';
 
 /**
  * Files and Changes of the machine a space lives on (contract SpacePage: "Files and Changes
- * panels go through the /api/v2/machines/{id}/files|git routes"). FilesService keeps the one
- * place that knows which route a Hub offers; a machine without one shows that honestly.
- * File contents and diffs are shown as text only (Angular interpolation).
+ * panels go through the /api/v2/machines/{id}/files|git routes", for every machine since S14).
+ * A machine whose owner turned Files or Git off says so; a Hub without the routes says that.
+ * File contents and diffs are shown as text only (Angular interpolation). Uploads and downloads
+ * are offered on desktops (their connector streams them).
  */
 @Component({
   selector: 'rea-files',
@@ -27,14 +34,20 @@ export function panelKey(m: Machine): string {
     <header>
       <h3>Files</h3>
       <span class="spacer"></span>
-      @if (root()) {
+      @if (root()?.files) {
         <button class="btn ghost sm" type="button" (click)="ask('new-file')">New file</button>
         <button class="btn ghost sm" type="button" (click)="ask('new-folder')">New folder</button>
+        @if (root()?.transfers) {
+          <button class="btn ghost sm" type="button" (click)="picker.click()">Upload</button>
+          <input #picker type="file" hidden aria-label="File to upload" (change)="upload(picker)" />
+        }
         <button class="icon-btn" type="button" aria-label="Refresh" (click)="load()">↻</button>
       }
     </header>
     @if (unavailable()) {
       <p class="hint pad">{{ unavailable() }}</p>
+    } @else if (root() && !root()!.files) {
+      <p class="hint pad">Files are turned off on {{ machine().display_name | displayText: 40 }}: its owner can turn them on in the desktop's Settings › Ecosystem.</p>
     } @else {
       @if (roots().length > 1) {
         <select [ngModel]="rootKey()" (ngModelChange)="pick($event)" aria-label="Folder">
@@ -47,6 +60,7 @@ export function panelKey(m: Machine): string {
           <span class="mono">{{ r.label | displayText: 60 }}/{{ rel() | displayText: 200 }}</span>
         </nav>
         @if (error()) { <div class="error pad" role="alert">{{ error() }}</div> }
+        @if (note()) { <div class="dim pad" role="status">{{ note() }}</div> }
         <ul class="list" role="listbox" aria-label="Files">
           @for (e of entries(); track e.name) {
             <li [class.sel]="selected() === e.name" (click)="open(e)" role="option" [attr.aria-selected]="selected() === e.name">
@@ -54,6 +68,9 @@ export function panelKey(m: Machine): string {
               <span class="name">{{ e.name | displayText: 200 }}</span>
               @if (selected() === e.name) {
                 <span class="acts" (click)="$event.stopPropagation()">
+                  @if (e.kind === 'file' && root()?.transfers) {
+                    <a class="btn ghost sm" [href]="downloadUrl(e)" download>Download</a>
+                  }
                   <button class="btn ghost sm" type="button" (click)="ask('rename', e)">Rename</button>
                   <button class="btn ghost sm" type="button" (click)="change('duplicate', e)">Duplicate</button>
                   <button class="btn danger sm" type="button" (click)="ask('delete', e)">Delete</button>
@@ -104,6 +121,7 @@ export class FilesPanel {
   protected loading = signal(true);
   protected preview = signal<string | null>(null);
   protected previewName = signal('');
+  protected note = signal('');
   protected dialog = signal<{ op: string; title: string; name: string; entry?: FsEntry; error?: string } | null>(null);
 
   /** What the roots depend on. A machines upsert or a resync snapshot hands a new object with
@@ -150,7 +168,7 @@ export class FilesPanel {
 
   async load() {
     const r = this.root();
-    if (!r) return;
+    if (!r || !r.files) return;
     try {
       this.entries.set(await this.files.list(r, this.rel()));
       this.error.set('');
@@ -191,15 +209,18 @@ export class FilesPanel {
     const d = this.dialog();
     if (!d) return;
     const name = d.name.trim();
-    if (d.op !== 'delete' && (!name || /[\\/]/.test(name) || name === '.' || name === '..')) {
-      this.dialog.set({ ...d, error: 'Use one name without / or \\' });
+    const bad = d.op === 'delete' ? null : badName(d.name);
+    if (bad) {
+      this.dialog.set({ ...d, error: bad });
       return;
     }
     try {
-      if (d.op === 'rename') await this.files.change(this.root()!, 'rename', this.child(d.entry!.name), this.child(name));
-      else if (d.op === 'delete') await this.files.change(this.root()!, 'delete', this.child(d.entry!.name));
-      else await this.files.change(this.root()!, d.op, this.child(name));
+      let r: Outcome<any>;
+      if (d.op === 'rename') r = await this.files.change(this.root()!, 'rename', this.child(d.entry!.name), this.child(name));
+      else if (d.op === 'delete') r = await this.files.change(this.root()!, 'delete', this.child(d.entry!.name));
+      else r = await this.files.change(this.root()!, d.op, this.child(name));
       this.dialog.set(null);
+      this.note.set(r.status === 'unknown' ? UNKNOWN : '');
       this.load();
     } catch (e) {
       this.dialog.set({ ...d, error: errorText(e) });
@@ -208,9 +229,37 @@ export class FilesPanel {
 
   protected async change(op: string, e: FsEntry) {
     try {
-      await this.files.change(this.root()!, op, this.child(e.name));
+      const r = await this.files.change(this.root()!, op, this.child(e.name));
+      this.note.set(r.status === 'unknown' ? UNKNOWN : '');
     } catch (err) {
       this.error.set(errorText(err));
+    }
+    this.load();
+  }
+
+  protected downloadUrl(e: FsEntry): string {
+    return this.files.downloadUrl(this.root()!, this.child(e.name));
+  }
+
+  /** Uploads the picked file into the open folder, never over an existing name. */
+  protected async upload(input: HTMLInputElement) {
+    const file = input.files?.[0];
+    input.value = '';
+    const root = this.root();
+    if (!file || !root) return;
+    const bad = badName(file.name);
+    if (bad) {
+      this.error.set(`${file.name}: ${bad}`);
+      return;
+    }
+    this.error.set('');
+    this.note.set(`Uploading ${file.name}…`);
+    try {
+      const r = await this.files.upload(root, this.child(file.name), file, (done, total) => this.note.set(`Uploading ${file.name}: ${Math.round((done * 100) / Math.max(total, 1))}%`));
+      this.note.set(r.status === 'unknown' ? UNKNOWN : `Uploaded ${file.name}`);
+    } catch (e) {
+      this.note.set('');
+      this.error.set(errorText(e));
     }
     this.load();
   }
@@ -231,6 +280,8 @@ export class FilesPanel {
     </header>
     @if (unavailable()) {
       <p class="hint pad">{{ unavailable() }}</p>
+    } @else if (root() && !root()!.git) {
+      <p class="hint pad">Git is turned off on {{ machine().display_name | displayText: 40 }}: its owner can turn it on in the desktop's Settings › Ecosystem.</p>
     } @else {
       @if (roots().length > 1) {
         <select [ngModel]="rootKey()" (ngModelChange)="rootKey.set($event); load()" aria-label="Repository">
@@ -251,7 +302,7 @@ export class FilesPanel {
 </span>}</pre> }
       <footer>
         <input [(ngModel)]="message" placeholder="Commit message" aria-label="Commit message" />
-        <button class="btn primary sm" type="button" [disabled]="!message.trim() || !anyStaged()" (click)="commit()">Commit</button>
+        <button class="btn primary sm" type="button" [disabled]="!message.trim() || !anyStaged() || committing()" (click)="commit()">Commit</button>
       </footer>
       @if (done()) { <div class="dim pad">{{ done() }}</div> }
     }
@@ -270,6 +321,7 @@ export class ChangesPanel {
   protected file = signal('');
   protected diffText = signal<string | null>(null);
   protected done = signal('');
+  protected committing = signal(false);
   protected message = '';
   protected anyStaged = computed(() => this.files().some((f) => this.staged(f)));
   protected diffLines = computed(() =>
@@ -307,7 +359,7 @@ export class ChangesPanel {
 
   async load() {
     const r = this.root();
-    if (!r) return;
+    if (!r || !r.git) return;
     try {
       const s = await this.fs.gitStatus(r);
       this.files.set(s.files);
@@ -334,21 +386,31 @@ export class ChangesPanel {
 
   protected async stage(f: GitFile) {
     try {
-      await this.fs.gitStage(this.root()!, f.path, !this.staged(f));
+      const r = await this.fs.gitStage(this.root()!, f.path, !this.staged(f));
+      if (r.status === 'unknown') this.done.set(UNKNOWN);
     } catch (e) {
       this.error.set(errorText(e));
     }
     this.load();
   }
 
+  /** Commits only on this click: sent once, never again by itself. A lost answer keeps the
+   *  message and says so (the person looks at the repository before committing again). */
   protected async commit() {
+    this.committing.set(true);
     try {
-      const c = await this.fs.gitCommit(this.root()!, this.message);
-      this.done.set(`Committed ${c}`);
-      this.message = '';
-      this.diffText.set(null);
+      const r = await this.fs.gitCommit(this.root()!, this.message);
+      if (r.status === 'done') {
+        this.done.set(`Committed ${r.value}`);
+        this.message = '';
+        this.diffText.set(null);
+      } else {
+        this.done.set(UNKNOWN);
+      }
     } catch (e) {
       this.error.set(errorText(e));
+    } finally {
+      this.committing.set(false);
     }
     this.load();
   }

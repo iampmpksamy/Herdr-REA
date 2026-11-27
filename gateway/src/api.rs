@@ -522,8 +522,8 @@ async fn list(State(st): State<AppState>, headers: HeaderMap, Query(q): Query<Pa
     session(&st, &headers)?;
     let root = workspace::root_for(&st.cfg.roots, machine_of(&q.machine), &q.path).map_err(refused)?.clone();
     let c = st.core.get().await.map_err(core_down)?;
-    let entries = workspace::list(&c, &root, &q.path).await.map_err(refused)?;
-    Ok(Json(json!({"path": q.path, "entries": entries})))
+    let (entries, truncated) = workspace::list(&c, &root, &q.path).await.map_err(refused)?;
+    Ok(Json(json!({"path": q.path, "entries": entries, "truncated": truncated})))
 }
 
 async fn preview(State(st): State<AppState>, headers: HeaderMap, Query(q): Query<PathQ>) -> R<Json<Value>> {
@@ -551,7 +551,7 @@ async fn change(State(st): State<AppState>, headers: HeaderMap, Json(b): Json<Ch
     change_guard(&st, &headers)?;
     let root = workspace::root_for(&st.cfg.roots, machine_of(&b.machine), &b.path).map_err(refused)?.clone();
     let c = st.core.get().await.map_err(core_down)?;
-    let path = workspace::change(&c, &root, &b.op, &b.path, b.to.as_deref()).await.map_err(refused)?;
+    let path = workspace::change(&c, &root, &st.cfg.roots, &b.op, &b.path, b.to.as_deref()).await.map_err(refused)?;
     Ok(Json(json!({"path": path})))
 }
 
@@ -559,7 +559,7 @@ async fn git_status(State(st): State<AppState>, headers: HeaderMap, Query(q): Qu
     session(&st, &headers)?;
     let root = git_root(&st, &q.machine, &q.path)?;
     let c = st.core.get().await.map_err(core_down)?;
-    Ok(Json(workspace::git_status(&c, &root).await.map_err(refused)?))
+    Ok(Json(workspace::git_status(&c, &root, &st.cfg.roots).await.map_err(refused)?))
 }
 
 /// Git runs in a configured root itself (`path` = the root), so `-C` is never client-chosen.
@@ -576,7 +576,7 @@ async fn git_diff(State(st): State<AppState>, headers: HeaderMap, Query(q): Quer
     let root = git_root(&st, &q.machine, &q.path)?;
     let file = q.file.ok_or_else(|| bad("Which file?"))?;
     let c = st.core.get().await.map_err(core_down)?;
-    let diff = workspace::git_diff(&c, &root, &file, q.staged.unwrap_or(false)).await.map_err(refused)?;
+    let (diff, _) = workspace::git_diff(&c, &root, &st.cfg.roots, &file, q.staged.unwrap_or(false)).await.map_err(refused)?;
     Ok(Json(json!({"diff": diff})))
 }
 
@@ -592,7 +592,7 @@ async fn git_stage(State(st): State<AppState>, headers: HeaderMap, Json(b): Json
     change_guard(&st, &headers)?;
     let root = git_root(&st, &b.machine, &b.root)?;
     let c = st.core.get().await.map_err(core_down)?;
-    workspace::git_stage(&c, &root, &b.file, b.stage).await.map_err(refused)?;
+    workspace::git_stage(&c, &root, &st.cfg.roots, &b.file, b.stage).await.map_err(refused)?;
     Ok(Json(json!({"ok": true})))
 }
 
@@ -607,7 +607,7 @@ async fn git_commit(State(st): State<AppState>, headers: HeaderMap, Json(b): Jso
     change_guard(&st, &headers)?;
     let root = git_root(&st, &b.machine, &b.root)?;
     let c = st.core.get().await.map_err(core_down)?;
-    let commit = workspace::git_commit(&c, &root, &b.message).await.map_err(refused)?;
+    let commit = workspace::git_commit(&c, &root, &st.cfg.roots, &b.message).await.map_err(refused)?;
     Ok(Json(json!({"commit": commit})))
 }
 
@@ -615,7 +615,7 @@ async fn git_worktrees(State(st): State<AppState>, headers: HeaderMap, Query(q):
     session(&st, &headers)?;
     let root = git_root(&st, &q.machine, &q.path)?;
     let c = st.core.get().await.map_err(core_down)?;
-    Ok(Json(json!({"worktrees": workspace::worktrees(&c, &root).await.map_err(refused)?})))
+    Ok(Json(json!({"worktrees": workspace::worktrees(&c, &root, &st.cfg.roots).await.map_err(refused)?})))
 }
 
 #[cfg(test)]

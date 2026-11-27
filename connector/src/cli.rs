@@ -342,9 +342,13 @@ async fn command(args: &Args) -> Result<Value> {
                 for s in sets {
                     policy::set(&mut p, s).map_err(|e| coded("invalid", format!("{e:#}")))?;
                 }
+                // S14 review round 3: no shared folder inside the app's own folder; a warning for
+                // one that holds the home folder (Files can write its dotfiles).
+                let touches = |k: &str| sets.iter().any(|s| s.split_once('=').is_some_and(|(key, _)| key.trim() == k));
+                let warnings = if touches("roots") || touches("capabilities.files") { policy::root_warnings(&p, &home.app_home, touches("roots")).map_err(|e| coded("invalid", format!("{e:#}")))? } else { Vec::new() };
                 policy::save(&home, &p)?;
                 Audit::new(&home).write(&Line::new("policy_changed", "ok").detail(sets.iter().filter_map(|s| s.split_once('=').map(|(k, _)| k)).collect::<Vec<_>>().join(",")));
-                Ok(json!({"ok": true, "policy": p}))
+                Ok(json!({"ok": true, "policy": p, "warnings": warnings}))
             }
             _ => Err(coded("usage", "policy get | policy set <key>=<value>")),
         },

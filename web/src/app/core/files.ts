@@ -4,22 +4,29 @@ import { newOpId } from './ids';
 import { Machine } from './wire';
 
 /**
- * Files and Changes of a machine. The M08 routes are `/api/v2/machines/{id}/files|git/...`
- * (slice S14, routed to the owning endpoint). Until a Hub offers them, the Hub's own core keeps
- * the M07 routes (`/api/v1/files|git`, roots from REA_GW_ROOTS); other machines show an honest
- * "not available" state. Paths are relative to a root on v2 and absolute on v1.
+ * Files and Changes of a machine, through `/api/v2/machines/{id}/files|git/...` for every machine
+ * (slice S14): the Hub routes each request to the machine that owns the files (a desktop's
+ * connector, or the M07 scripts for the Hub's own core and its SSH machines). Paths are relative
+ * to a root. Every change carries an `op_id` and an `issued_at` and is sent once: a lost answer is
+ * "outcome unknown", never retried (a commit included).
  */
 export interface FsRoot {
   key: string;
   label: string;
-  v2?: { machineId: string; root: string };
-  v1?: { machine: string | null; path: string };
+  machineId: string;
+  root: string;
+  /** The machine's policy lets the Hub use its files / its git (a desktop can turn them off). */
+  files: boolean;
+  git: boolean;
+  /** Uploads and downloads (desktops reached through their connector). */
+  transfers: boolean;
 }
 
 export interface FsEntry {
   name: string;
-  kind: 'folder' | 'file' | 'link';
+  kind: 'folder' | 'file' | 'link' | 'other';
   size: number;
+  mtime_ms?: number;
 }
 
 export interface GitFile {
@@ -27,79 +34,213 @@ export interface GitFile {
   index: string;
   worktree: string;
   unmerged?: boolean;
+  from?: string;
 }
+
+/** A change's outcome: done, or unknown (its answer was lost: look before doing it again). */
+export type Outcome<T> = { status: 'done'; value: T } | { status: 'unknown' };
+
+/** The UI's change names and the Hub's. */
+export const CHANGE_OPS: Record<string, string> = { 'new-file': 'create', 'new-folder': 'mkdir', rename: 'rename', move: 'move', duplicate: 'duplicate', delete: 'trash' };
+
+/** Upload chunks: 256 KiB, sent as base64url without padding. */
+export const CHUNK = 256 * 1024;
+export const UPLOAD_MAX = 25 * 1024 * 1024;
 
 const enc = encodeURIComponent;
 const q = (o: Record<string, string | null | undefined | boolean>) =>
-  '?' + new URLSearchParams(Object.entries(o).filter(([, v]) => v !== null && v !== undefined && v !== '').map(([k, v]) => [k, String(v)])).toString();
+  '?' + new URLSearchParams(Object.entries(o).filter(([, v]) => v !== null && v !== undefined).map(([k, v]) => [k, String(v)])).toString();
 
-function join(base: string, rel: string): string {
-  return rel ? base.replace(/\/$/, '') + '/' + rel.replace(/^\//, '') : base;
+/** base64url without padding (the crate's `b64u`). */
+export function b64u(bytes: Uint8Array): string {
+  let bin = '';
+  for (let i = 0; i < bytes.length; i += 0x8000) bin += String.fromCharCode(...bytes.subarray(i, i + 0x8000));
+  return btoa(bin).replace(/\+/g, '-').replace(/\//g, '_').replace(/=+$/, '');
+}
+
+/** Whether a path component is git's own folder in a spelling some file system takes for it
+ *  (the crate's `is_git_dir_name`: `.git` in any case, with the code points HFS+ ignores and
+ *  trailing dots or spaces dropped, or the NTFS short name `git~1`). */
+export function isGitDirName(component: string): boolean {
+  const s = component.replace(/[\u200c-\u200f\u202a-\u202e\u206a-\u206f\ufeff]/g, '').replace(/[. ]+$/, '').toLowerCase();
+  return s === '.git' || s === 'git~1';
+}
+
+/** Whether a relative path names something in git's own folder: the Hub and the machines refuse
+ *  every write there (S14 review: git would trust a planted config or gitdir file). */
+export function inGitDir(rel: string): boolean {
+  return rel.split(/[\\/]/).some(isGitDirName);
+}
+
+/** Whether a name is `HEAD` in a spelling some file system takes for it (the crate's
+ *  `is_head_name`): with it any folder is a git repository, so no write creates or renames one
+ *  (S14 review round 2). */
+export function isHeadName(component: string): boolean {
+  return component.replace(/[\u200c-\u200f\u202a-\u202e\u206a-\u206f\ufeff]/g, '').replace(/[. ]+$/, '').toLowerCase() === 'head';
+}
+
+/** Whether a name is `commondir` in a spelling some file system takes for it (the crate's
+ *  `is_commondir_name`): it points a git repository's folder at another one (S14 review round 3). */
+export function isCommondirName(component: string): boolean {
+  return component.replace(/[\u200c-\u200f\u202a-\u202e\u206a-\u206f\ufeff]/g, '').replace(/[. ]+$/, '').toLowerCase() === 'commondir';
+}
+
+/** Names holding an upload's temporary mark are reserved (the crate's `is_upload_temp_name`). */
+export function isUploadTempName(component: string): boolean {
+  return component.toLowerCase().includes('.rea-upload-');
+}
+
+/** Names holding a copy's temporary mark are reserved (the crate's `is_dup_temp_name`: a copy is
+ *  built under such a name until it is complete, S14 review round 3). */
+export function isDupTempName(component: string): boolean {
+  return component.toLowerCase().includes('.rea-dup-');
+}
+
+/** Why the Hub would refuse a write naming `rel` (the crate's `check_write_path`), or null:
+ *  nothing in `.git`, no `HEAD` or `commondir` as the last name, no upload or copy temporary
+ *  name. */
+export function writeRefusal(rel: string): string | null {
+  const comps = rel.split(/[\\/]/).filter((c) => c !== '' && c !== '.');
+  if (comps.some(isGitDirName)) return "Nothing in .git is created, changed, moved or deleted from here (it is git's own folder)";
+  if (comps.length && isHeadName(comps[comps.length - 1])) return 'A file or folder named HEAD would make a folder a git repository: not from here';
+  if (comps.length && isCommondirName(comps[comps.length - 1])) return 'A file or folder named commondir would point a git repository elsewhere: not from here';
+  if (comps.some(isUploadTempName)) return "Names holding '.rea-upload-' are reserved for uploads under way";
+  if (comps.some(isDupTempName)) return "Names holding '.rea-dup-' are reserved for copies under way";
+  return null;
+}
+
+/** A name a person typed for a new entry: one component, no separators, nothing the Hub's path
+ *  rules refuse on any machine (`..`, `:`, control characters, a trailing dot or space, a
+ *  Windows device name, git's own `.git`, `HEAD`, `commondir`, an upload's or a copy's temporary
+ *  mark). */
+export function badName(name: string): string | null {
+  const n = name.trim();
+  if (!n || n === '.' || n === '..') return 'Type a name';
+  if (/[\\/]/.test(n)) return 'Use one name without / or \\';
+  if (/[\u0000-\u001f\u007f:]/.test(n)) return 'A name cannot hold : or control characters';
+  if (/[. ]$/.test(name)) return 'A name cannot end with a dot or a space';
+  const base = n.split('.')[0].replace(/[ .]+$/, '');
+  if (/^(con|prn|aux|nul|com[0-9¹²³]|lpt[0-9¹²³]|conin\$|conout\$)$/i.test(base)) return 'That name is reserved on Windows';
+  if (isGitDirName(n)) return "That name is git's own folder";
+  if (isHeadName(n)) return 'HEAD would make this folder a git repository';
+  if (isCommondirName(n)) return 'commondir would point a git repository elsewhere';
+  if (isUploadTempName(n)) return 'That name is reserved for uploads';
+  if (isDupTempName(n)) return 'That name is reserved for copies';
+  return null;
+}
+
+/** A write the Hub would refuse, before anything is sent. */
+function refusal(message: string): ApiError {
+  return new ApiError(422, 'invalid', message);
+}
+
+/** A definite refusal by the Hub or the machine (its JSON error, nothing ran). */
+export function hubRefusal(e: ApiError): boolean {
+  const code = e.body?.error?.code;
+  return typeof code === 'string' && !['internal', 'unknown', 'duplicate'].includes(code) && e.status !== 0;
 }
 
 @Injectable({ providedIn: 'root' })
 export class FilesService {
   private api = inject(Api);
 
-  /** The roots of a machine: v2 first, the M07 roots for the Hub's own core. */
+  private base(machineId: string): string {
+    return `/machines/${enc(machineId)}`;
+  }
+
+  /** The machine's shared folders (none when it shares none). */
   async roots(m: Machine): Promise<FsRoot[]> {
-    try {
-      const r = await this.api.v2<any>('GET', `/machines/${enc(m.machine_id)}/files/roots`);
-      const list = Array.isArray(r) ? r : (r?.roots ?? []);
-      return list.map((x: any) => ({ key: `v2:${x.id}`, label: x.label ?? x.id, v2: { machineId: m.machine_id, root: x.id } }));
-    } catch (e) {
-      if (!(e instanceof ApiError) || !e.unavailable || m.route !== 'hub-core') throw e;
-      const r = await this.api.get<any>('/files/roots');
-      return (r?.roots ?? [])
-        .filter((x: any) => x.machine === null || x.machine === undefined)
-        .map((x: any) => ({ key: `v1:${x.path}`, label: x.path, v1: { machine: null, path: x.path } }));
-    }
+    const r = await this.api.v2<any>('GET', `${this.base(m.machine_id)}/files/roots`);
+    const list: any[] = Array.isArray(r) ? r : (r?.roots ?? []);
+    const files = r?.files !== false;
+    const git = r?.git !== false;
+    const transfers = (r?.route ?? m.route) === 'connector';
+    return list.map((x) => ({ key: `v2:${x.id}`, label: x.label ?? x.id, machineId: m.machine_id, root: x.id, files, git, transfers }));
   }
 
   async list(root: FsRoot, rel: string): Promise<FsEntry[]> {
-    if (root.v2) return (await this.api.v2<any>('GET', `/machines/${enc(root.v2.machineId)}/files/list${q({ root: root.v2.root, path: rel })}`))?.entries ?? [];
-    return (await this.api.get<any>(`/files/list${q({ machine: root.v1!.machine, path: join(root.v1!.path, rel) })}`))?.entries ?? [];
+    return (await this.api.v2<any>('GET', `${this.base(root.machineId)}/files/list${q({ root: root.root, path: rel })}`))?.entries ?? [];
   }
 
-  async preview(root: FsRoot, rel: string): Promise<{ text: string; binary: boolean; truncated: boolean }> {
-    if (root.v2) return this.api.v2('GET', `/machines/${enc(root.v2.machineId)}/files/preview${q({ root: root.v2.root, path: rel })}`);
-    return this.api.get(`/files/preview${q({ machine: root.v1!.machine, path: join(root.v1!.path, rel) })}`);
+  async preview(root: FsRoot, rel: string): Promise<{ text: string | null; binary: boolean; truncated: boolean }> {
+    return this.api.v2('GET', `${this.base(root.machineId)}/files/preview${q({ root: root.root, path: rel })}`);
   }
 
-  async change(root: FsRoot, op: string, rel: string, toRel?: string): Promise<void> {
-    if (root.v2) {
-      await this.api.v2('POST', `/machines/${enc(root.v2.machineId)}/files/change`, { op_id: newOpId(), issued_at: this.api.issuedAt(), op, root: root.v2.root, path: rel, to: toRel });
-      return;
+  /** The URL a download link opens (same origin, the session cookie; the Hub streams the file). */
+  downloadUrl(root: FsRoot, rel: string): string {
+    return `/api/v2${this.base(root.machineId)}/files/download${q({ root: root.root, path: rel })}`;
+  }
+
+  /** One change, sent once. `op` is a UI name (new-file, new-folder, rename, move, duplicate,
+   *  delete: to the trash) or the Hub's. */
+  async change(root: FsRoot, op: string, rel: string, toRel?: string): Promise<Outcome<any>> {
+    const why = writeRefusal(rel) ?? (toRel !== undefined ? writeRefusal(toRel) : null);
+    if (why) throw refusal(why);
+    const body: any = { op_id: newOpId(), issued_at: this.api.issuedAt(), op: CHANGE_OPS[op] ?? op, root: root.root, path: rel };
+    if (toRel !== undefined) body.to = toRel;
+    return this.once('POST', `${this.base(root.machineId)}/files/change`, body);
+  }
+
+  /** Uploads `file` as `rel` (25 MiB or less) in 256 KiB chunks; never over an existing name.
+   *  A step that fails ends the upload (abort, best effort). */
+  async upload(root: FsRoot, rel: string, file: Blob, progress?: (done: number, total: number) => void): Promise<Outcome<any>> {
+    if (file.size > UPLOAD_MAX) throw new ApiError(413, 'too_large', 'Uploads are 25 MiB or less');
+    const why = writeRefusal(rel);
+    if (why) throw refusal(why);
+    const url = `${this.base(root.machineId)}/files/upload`;
+    const step = (s: string, extra: Record<string, unknown> = {}) => this.once('POST', url, { op_id: newOpId(), issued_at: this.api.issuedAt(), step: s, root: root.root, path: rel, ...extra });
+    const begin = await step('begin');
+    if (begin.status !== 'done') return begin;
+    const transfer = begin.value?.transfer as string;
+    try {
+      for (let offset = 0; offset < file.size; offset += CHUNK) {
+        const bytes = new Uint8Array(await file.slice(offset, offset + CHUNK).arrayBuffer());
+        const r = await step('chunk', { transfer, offset, data: b64u(bytes) });
+        if (r.status !== 'done') {
+          await step('abort', { transfer }).catch(() => undefined);
+          return r;
+        }
+        progress?.(Math.min(offset + CHUNK, file.size), file.size);
+      }
+      return await step('finish', { transfer });
+    } catch (e) {
+      await step('abort', { transfer }).catch(() => undefined);
+      throw e;
     }
-    await this.api.post('/files/change', { machine: root.v1!.machine, op, path: join(root.v1!.path, rel), to: toRel === undefined ? undefined : join(root.v1!.path, toRel) });
   }
 
   async gitStatus(root: FsRoot): Promise<{ branch: string; files: GitFile[] }> {
-    const r = root.v2
-      ? await this.api.v2<any>('GET', `/machines/${enc(root.v2.machineId)}/git/status${q({ root: root.v2.root })}`)
-      : await this.api.get<any>(`/git/status${q({ machine: root.v1!.machine, path: root.v1!.path })}`);
+    const r = await this.api.v2<any>('GET', `${this.base(root.machineId)}/git/status${q({ root: root.root })}`);
     return { branch: r?.branch ?? '', files: r?.files ?? [] };
   }
 
   async gitDiff(root: FsRoot, file: string, staged: boolean): Promise<string> {
-    const r = root.v2
-      ? await this.api.v2<any>('GET', `/machines/${enc(root.v2.machineId)}/git/diff${q({ root: root.v2.root, path: file, staged })}`)
-      : await this.api.get<any>(`/git/diff${q({ machine: root.v1!.machine, path: root.v1!.path, file, staged })}`);
-    return r?.diff ?? '';
+    const r = await this.api.v2<any>('GET', `${this.base(root.machineId)}/git/diff${q({ root: root.root, path: file, staged })}`);
+    return (r?.diff ?? '') + (r?.truncated ? '\n… (shortened)' : '');
   }
 
-  async gitStage(root: FsRoot, file: string, stage: boolean): Promise<void> {
-    if (root.v2) {
-      await this.api.v2('POST', `/machines/${enc(root.v2.machineId)}/git/${stage ? 'stage' : 'unstage'}`, { op_id: newOpId(), issued_at: this.api.issuedAt(), root: root.v2.root, paths: [file] });
-      return;
+  async gitStage(root: FsRoot, file: string, stage: boolean): Promise<Outcome<any>> {
+    return this.once('POST', `${this.base(root.machineId)}/git/${stage ? 'stage' : 'unstage'}`, { op_id: newOpId(), issued_at: this.api.issuedAt(), root: root.root, paths: [file] });
+  }
+
+  /** A commit of what is staged, only on the person's explicit action: sent once, never
+   *  retried; a lost answer is "unknown" (look at the repository before committing again). */
+  async gitCommit(root: FsRoot, message: string): Promise<Outcome<string>> {
+    const r = await this.once('POST', `${this.base(root.machineId)}/git/commit`, { op_id: newOpId(), issued_at: this.api.issuedAt(), root: root.root, message });
+    return r.status === 'done' ? { status: 'done', value: r.value?.commit ?? '' } : r;
+  }
+
+  /** One request, never repeated: 202 `{status:'unknown'}`, a request lost on the network and an
+   *  error without the Hub's own refusal (a proxy's error page, `internal`, `unknown`, a
+   *  `duplicate` without its first answer) are "unknown"; a Hub refusal throws (nothing ran). */
+  private async once(method: string, path: string, body: unknown): Promise<Outcome<any>> {
+    try {
+      const r = await this.api.v2raw<any>(method, path, body);
+      if (r.status === 202 || r.body?.status === 'unknown') return { status: 'unknown' };
+      return { status: 'done', value: r.body };
+    } catch (e) {
+      if (!(e instanceof ApiError) || !hubRefusal(e)) return { status: 'unknown' };
+      throw e;
     }
-    await this.api.post('/git/stage', { machine: root.v1!.machine, root: root.v1!.path, file, stage });
-  }
-
-  async gitCommit(root: FsRoot, message: string): Promise<string> {
-    const r = root.v2
-      ? await this.api.v2<any>('POST', `/machines/${enc(root.v2.machineId)}/git/commit`, { op_id: newOpId(), issued_at: this.api.issuedAt(), root: root.v2.root, message })
-      : await this.api.post<any>('/git/commit', { machine: root.v1!.machine, root: root.v1!.path, message });
-    return r?.commit ?? '';
   }
 }

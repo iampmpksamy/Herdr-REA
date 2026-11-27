@@ -1,0 +1,67 @@
+{
+ "slice": "S14",
+ "label": "newly executed",
+ "round": "S14 review round 3 regression (2026-11-28), replacing the round-2 results",
+ "what": "cargo check / clippy --target x86_64-pc-windows-msvc of rea-protocol, the connector (files/windows.rs, git.rs) and the gateway on Linux; nothing linked or run; ring and SQLite C compiled with zig cc through S17's wrappers (.tools/m08/s17/xbin); its own target dir, deleted afterwards",
+ "runs": [
+  {
+   "name": "xwin-protocol",
+   "label": "newly executed",
+   "command": "RUSTUP_TOOLCHAIN=1.95.0 CARGO_INCREMENTAL=0 HEAVY_WAIT_LOCK=14400 scripts/heavy.sh 2400 <scratchpad>/s14/r3/reg/xwin.sh",
+   "runner_step": "bash -c \"cd protocol/rea-protocol && cargo check --offline --locked -j 2 --target $T --all-features --all-targets\"",
+   "start": "2026-11-28T01:19:18+05:30",
+   "end": "2026-11-28T01:19:36+05:30",
+   "exit_code": 0,
+   "warnings": 0,
+   "errors": 0,
+   "warnings_at": []
+  },
+  {
+   "name": "xwin-connector",
+   "label": "newly executed",
+   "command": "RUSTUP_TOOLCHAIN=1.95.0 CARGO_INCREMENTAL=0 HEAVY_WAIT_LOCK=14400 scripts/heavy.sh 2400 <scratchpad>/s14/r3/reg/xwin.sh",
+   "runner_step": "bash -c \"cd connector && cargo check --offline --locked -j 2 --target $T --all-targets\"",
+   "start": "2026-11-28T01:19:36+05:30",
+   "end": "2026-11-28T01:20:06+05:30",
+   "exit_code": 0,
+   "warnings": 4,
+   "errors": 0,
+   "warnings_at": [
+    "src/autostart.rs:16:23",
+    "src/autostart.rs:18:4",
+    "src/autostart.rs:28:4",
+    "src/autostart.rs:33:4"
+   ]
+  },
+  {
+   "name": "xwin-connector-clippy",
+   "label": "newly executed",
+   "command": "RUSTUP_TOOLCHAIN=1.95.0 CARGO_INCREMENTAL=0 HEAVY_WAIT_LOCK=14400 scripts/heavy.sh 2400 <scratchpad>/s14/r3/reg/xwin.sh",
+   "runner_step": "bash -c \"cd connector && cargo clippy --offline --locked -j 2 --target $T --all-targets\"",
+   "start": "2026-11-28T01:20:06+05:30",
+   "end": "2026-11-28T01:20:12+05:30",
+   "exit_code": 0,
+   "warnings": 6,
+   "errors": 0,
+   "warnings_detail": [
+    "src/autostart.rs:16:23",
+    "src/autostart.rs:18:4",
+    "src/autostart.rs:28:4",
+    "src/autostart.rs:33:4"
+   ]
+  },
+  {
+   "name": "xwin-gateway",
+   "label": "newly executed",
+   "command": "RUSTUP_TOOLCHAIN=1.95.0 CARGO_INCREMENTAL=0 HEAVY_WAIT_LOCK=14400 scripts/heavy.sh 2400 <scratchpad>/s14/r3/reg/xwin.sh",
+   "runner_step": "bash -c \"cd gateway && cargo check --offline --locked -j 2 --target $T --all-targets\"",
+   "start": "2026-11-28T01:20:12+05:30",
+   "end": "2026-11-28T01:20:48+05:30",
+   "exit_code": 0,
+   "warnings": 0,
+   "errors": 0,
+   "warnings_at": []
+  }
+ ],
+ "note": "the only warnings are the four pre-existing autostart.rs ones S17 recorded (unix-only helpers unused on Windows); none in files/ or git.rs"
+}

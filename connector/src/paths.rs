@@ -95,6 +95,11 @@ impl Home {
     pub fn prefs_pending_json(&self) -> PathBuf {
         self.dir.join("prefs-pending.json")
     }
+    /// Files (S14 review): the temporary files of uploads under way, removed at the next start
+    /// when the connector ended without removing them (a crash, SIGKILL).
+    pub fn uploads_json(&self) -> PathBuf {
+        self.dir.join("uploads.json")
+    }
     /// The opt-in file key store (0600).
     pub fn device_key(&self) -> PathBuf {
         self.dir.join("device.key")
