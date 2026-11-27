@@ -64,13 +64,26 @@ test('settings, sessions, sign out leaves nothing cached', async ({ browser, bro
   }
   await page.getByRole('button', { name: 'Sign out' }).filter({ visible: true }).first().click();
   await expect(page).toHaveURL(/\/login/);
-  await page.waitForLoadState('load');
+  // Sign-out routes to /login, then does a full load of /login (api.logout): read the caches once
+  // that load has settled, retrying if it lands mid-read.
+  const readCaches = () =>
+    page.evaluate(async () => {
+      const urls: string[] = [];
+      for (const k of await caches.keys()) for (const r of await (await caches.open(k)).keys()) urls.push(r.url);
+      return urls;
+    });
+  let cached: string[] = [];
+  for (let i = 0; ; i++) {
+    await page.waitForLoadState('load');
+    try {
+      cached = await readCaches();
+      break;
+    } catch (e) {
+      if (i >= 4 || !/context was destroyed|navigat/i.test(String(e))) throw e;
+      await page.waitForTimeout(250);
+    }
+  }
   // The service worker may keep app files only: no API answer, terminal output or file content.
-  const cached = await page.evaluate(async () => {
-    const urls: string[] = [];
-    for (const k of await caches.keys()) for (const r of await (await caches.open(k)).keys()) urls.push(r.url);
-    return urls;
-  });
   expect(cached.filter((u) => u.includes('/api/')), cached.join('\n')).toEqual([]);
   // Through the context (same cookies), so a late navigation of the page cannot destroy the call.
   expect((await page.request.get('/api/v2/terminals')).status()).toBe(401);
