@@ -1,0 +1,502 @@
+# Milestone 09 plan — rename Herdr REA to OpTermix
+
+Target: **OpTermix v0.9.0 — "One Terminal. Infinite Agents. Anywhere."** Brand colours
+`#44E5AE` (accent) and `#0B111A` (ground). Starting point: `main` at v0.8.0 (same tree as
+`feature/m08-unified-ecosystem`, `9676ccb`). The person chose the name on 2026-11-29 after the desk
+check in [M09-NAME-CHECK.md](M09-NAME-CHECK.md). That check recommended against "OpTermix"
+because of the Termix product. The person made the decision knowing this, and the risk is listed
+below.
+
+**Verdict: PLANNED. Progress: 0/18 gates PASS.** Nothing has been renamed yet. This plan comes from
+a read-only survey of the tree on 2026-11-29.
+
+## Scope
+
+In scope (0.9.0):
+
+- the product name, window and web titles, PWA, icons, installers, package and binary names,
+  release asset names, CasaOS tile text and icon, Docker image name, docs, README, release page
+  and the GitHub repository name;
+- **one-time migrations** that move every existing 0.8.0 install (Linux desktop, Windows desktop,
+  the live CasaOS Hub) to 0.9.0. Pairing, `hub_id`, `device.json`, keyring items, settings,
+  layouts, mods, the lost-programs data and running terminals must all survive;
+- the identifiers that M10+ (Android, Wear OS) will depend on, fixed now. They are listed
+  but not built ([Ids M09 fixes for M10+](#ids-m09-fixes-for-m10)).
+
+Out of scope:
+
+- any protocol, behaviour or feature change;
+- renaming the third-party herdr-core runtime (`herdr-core`, `hc`, `releases.herdr.dev`);
+- renaming wire protocols, labels, document names or internal crate names (see the decision
+  table);
+- Android, Wear, iOS and store work (M10+);
+- buying domains, filing trademarks or renaming the repository. The person does these.
+
+Rule for every slice: **when in doubt, keep the old identifier and change only the text people
+see.** A renamed internal id has no value for users, and every renamed persistent id needs a
+migration that can break a working install.
+
+## Inventory summary
+
+Counts come from the tracked files outside `vendor/` and `docs/evidence/` (1,335 files). Evidence
+and the CHANGELOG history are records and are never rewritten.
+
+| Pattern (`Herdr REA`, `herdr-rea`, `herdr_rea`, `HerdrREA`) | Lines | Files |
+|---|---:|---:|
+| `docs/` | 502 | 85 |
+| `connector/` | 208 | 35 |
+| `scripts/` | 228 | 33 |
+| `design/` | 117 | 29 |
+| `packaging/`, `distribution/`, `deployment/` | 93 | 10 |
+| `defaults/` (mods, frame, `AGENTS.md`) | 51 | 10 |
+| `gateway/` | 37 | 15 |
+| top-level `README`, `CHANGELOG`, `CONTRIBUTING`, `SECURITY` | 34 | 4 |
+| `web/` | 34 | 15 |
+| `src/` | 27 | 7 |
+| `.github/` | 24 | 6 |
+| `protocol/` | 20 | 9 |
+
+Other families, all files:
+
+| Pattern | Lines | Files |
+|---|---:|---:|
+| `REA_*` environment variables (gateway, scripts, compose) | 730 | 113 |
+| `HERDR_*` environment variables (most inherited from upstream herdr-app) | 215 | 94 |
+| `HERDR REA` upstream-sync code markers | 248 | 143 |
+| wire and signature ids (`rea-connector.v1`, `rea-sync.v1`, `rea-terminal.v2`, `rea-pair.v1`, ...) | 325 | 87 |
+| `rea.*` labels, document names and browser storage keys | 270 | 62 |
+| `iampmpksamy/Herdr-REA` URLs | 17 | 15 |
+
+### A. User-visible text
+
+| Item | Where (examples) |
+|---|---|
+| Product name constant | `src/rea.rs:9` `PRODUCT = "Herdr REA"`; `src/main.rs:50,285`; `herdr-app --version` prints `herdr-app 0.8.0 (Herdr REA)` (checked by `scripts/package-linux.py:106`) |
+| Desktop frame mods | `defaults/frame/{welcome,settings,palette,feedback}/main.js`, `defaults/frame/settings/ecosystem.js`; `REA_REPO = "iampmpksamy/Herdr-REA"` at `defaults/frame/settings/main.js:12` |
+| Web title and pages | `web/src/index.html:5,16`; route titles `web/src/app/app.routes.ts:30-47` ("Sign in · Herdr REA"); `web/src/app/pages/auth-pages.ts:59,61`; `pages/pair.ts:77,92`; `pages/home.ts:119` |
+| PWA | `web/public/manifest.webmanifest` (`name`, `short_name` "Herdr REA"; no `id`); `web/public/icons/*`, `favicon.ico` |
+| Icons | `assets/icons/herdr-rea.{ico,png}`; the ram-in-tile SVG embedded in `deployment/casaos/docker-compose.yml` (`icon`, `thumbnail`) |
+| CasaOS tile | `deployment/casaos/docker-compose.yml`: `title: Herdr REA`, `developer`, `description`, `tagline`, `tips`, `REA_HUB_NAME: Herdr REA Hub`; Hub default name `herdr-rea-hub` (`gateway/src/db.rs:209`) |
+| Keyring label | `connector/src/keystore/mod.rs:52` "Herdr REA device key" (visible in Seahorse) |
+| systemd unit description | `connector/src/autostart.rs:73` `Description=Herdr REA connector` |
+| Release assets | `HerdrREA-<v>-x64.msi`, `HerdrREA-<v>-x64.zip` (`packaging/windows/build-msi.ps1:10-11`); `HerdrREA-<v>-linux-x86_64.tar.gz` (`scripts/package-linux.py:109`); `herdr-rea_<v>_amd64.deb`; CI artifact names (`release-windows.yml:69,85`, `ci-linux.yml:84`) |
+| Release page | `packaging/release-page/index.html` (title, nav, download links, `/site/herdr-rea.png`) |
+| Docs and website | 85 docs, README, `NOTICE-REA.md`, `docs/LINUX-PRODUCT-IDENTITY.md`, `design/herdr-rea-*.{html,pdf,figcraft}`. There is no public website or store listing yet |
+
+### B. Binaries and packages
+
+| Item | Today | Source |
+|---|---|---|
+| Desktop executable | Rust package `herdr-app`, staged as `herdr-rea` / `herdr-rea.exe` | `Cargo.toml:9`, `build-msi.ps1:42`, `package-linux.py:56` |
+| Connector | package and bin `herdr-rea-connector`, lib `herdr_rea_connector` | `connector/Cargo.toml`; `src/rea.rs:28` |
+| Hub | package and bin `herdr-rea-gateway`; `/opt/herdr-rea/herdr-rea-gateway` in the image | `gateway/Cargo.toml`, `deployment/self-host/Dockerfile:39-55` |
+| Shared crate | `rea-protocol` | `protocol/rea-protocol/Cargo.toml` |
+| herdr-core | `core/herdr-core(.exe)` plus the `hc` copy or link; downloaded from `releases.herdr.dev` and checked by sha256 | `build-msi.ps1:44-45`, all CI workflows |
+| deb | `Package: herdr-rea`, `/opt/herdr-rea`, `/usr/bin/herdr-rea`, `/usr/bin/herdr-rea-connector`, `/usr/share/applications/herdr-rea.desktop`, hicolor `herdr-rea.png`, `StartupWMClass=herdr-rea`. No maintainer scripts | `scripts/package-linux.py:25-205` |
+| MSI | `Package Name="Herdr REA"`, `Manufacturer="Herdr REA project"`, **UpgradeCode `8AED3FF3-41EA-4313-A2B6-4A0A803D9E62`**, per-user `%LOCALAPPDATA%\Programs\Herdr REA`, `HKCU\Software\Herdr REA`, Start-menu shortcut "Herdr REA", `MajorUpgrade AllowSameVersionUpgrades` | `packaging/windows/HerdrREA.wxs` |
+| Docker image | `herdr-rea-gateway:<v>-uid<uid>`, built locally (`pull_policy: never`). The tree builds it locally; since 2026-11-28 the 0.8.0 image is also published privately as `ghcr.io/iampmpksamy/herdr-rea-gateway:0.8.0` (and `:0.8.0-uid1000`), not referenced by the compose files | `deployment/*/compose*.y*ml` |
+| CasaOS | app id and `store_app_id` `herdr-rea`, container `herdr-rea-gateway`, data `/DATA/AppData/herdr-rea/{data,home,workspace}`, port 8792 through `cloudflared@6dainas` | `deployment/casaos/docker-compose.yml` |
+| npm | `herdr-rea-web` (private) | `web/package.json` |
+
+### C. Persistent identifiers (renaming any of these breaks an existing install)
+
+| Identifier | Value | Source | Who holds it |
+|---|---|---|---|
+| App home | `$HERDR_APP_HOME`, else `$XDG_CONFIG_HOME/herdr-rea`, else `~/.config/herdr-rea`, **on every OS including Windows** | `src/mods.rs:60-66`, `connector/src/paths.rs:15-20` | settings, layouts, keys, mods, `data/rea-programs.json`, `herdr-app.sock`, `connector/` |
+| Connector state | `<home>/connector/{device.json, pairing.json, policy.json, registry.json, answered.json, audit.jsonl, status.json, connector.lock, inbox/, device.key}` | `connector/src/paths.rs` | pairing (`hub_id`, `device_id`) |
+| **Home tag** | first 16 hex characters of SHA-256 of the **canonical app home path** | `connector/src/paths.rs:53-56` | **the key that finds the device's keyring items.** Moving the folder changes the tag and makes the keys unreachable |
+| Secret Service item | attributes `{application:'herdr-rea-connector', hub_id, home_tag, slot}` | `connector/src/keystore/secret_service.rs:12-15` | device key, `next`, `pending`, `cf-access` |
+| Credential Manager | generic credential `herdr-rea-connector/<hub_id>/<home_tag>/<slot>` | `connector/src/keystore/mod.rs:165`, `credman.rs:23` | same |
+| File key store | `device.key` `{v:1, hub_id, home_tag, slots}`; a tag mismatch is read as **empty** | `connector/src/keystore/file.rs:32-36` | same, opt-in |
+| Autostart | systemd user unit `herdr-rea-connector.service` (+ `default.target.wants` link) or XDG `autostart/herdr-rea-connector.desktop`; another home gets `-<tag>`. Windows `HKCU\...\Run` value `HerdrREAConnector`. All hold the **absolute connector path** (`/opt/herdr-rea/...`, `%LOCALAPPDATA%\Programs\Herdr REA\...`) | `connector/src/autostart.rs:5-19,73,183` | remote access after sign-in |
+| Core sessions | `herdr-rea` (desktop, `src/rea.rs:17`), `herdr-rea-web` (Hub container, `gateway/src/config.rs:36`); test sessions `rea-m08-*` | | the running terminals and herdr-core's per-session state |
+| Window / app id | `herdr-rea` (Wayland app_id, X11 class, `.desktop` id, icon name); `HERDR_APP_ID` overrides it | `src/rea.rs:13`, `src/main.rs:277` | pinned dock launchers |
+| Hub data | `gateway.db` (`hub_id` stored in the DB), `hub.key`, `backups/gateway-v<n>-*.db` | `gateway/src/db.rs:22,326` | the Hub identity |
+| Cookies | `__Host-rea_session` (secure) / `rea_session` | `gateway/src/config.rs:181` | browser sign-ins |
+| Browser storage | `rea.tabs.v1`, `rea.view.v1`, `rea.client_id` (localStorage/sessionStorage) | `web/src/app/core/{ids,local-view}.ts` | per-browser state |
+| Env vars | `REA_GW_*` (19), `REA_HUB_*` (2), `REA_CONN_TTY_CHILD`, `REA_UID`, `REA_PROJECT`, `REA_VERSION`, `REA_PORT`; `HERDR_APP_HOME`, `HERDR_APP_ID`, `HERDR_RELEASES_URL`, `HERDR_TELEMETRY`, `HERDR_TEST_*` ... | `gateway/src/config.rs`, compose files, `.env` files on hosts | the live CasaOS compose and every self-host `.env` |
+| Wire protocols | `rea-connector.v1`, `rea-sync.v1`, `rea-terminal.v1/.v2`; auth scheme `rea-device` | `protocol/rea-protocol/src/wire_*.rs`, `gateway/src/api.rs:115` | 0.8.0 peers |
+| Signed-string contexts | `rea-pair.v1`, `rea-pair-poll.v1`, `rea-pair-final.v1`, `rea-pair-approved.v1`, `rea-rotate.v1`, `rea-self-revoke.v1` | `protocol/rea-protocol/src/auth.rs:37,45` | every signature check |
+| Core documents and labels | doc `rea.control`, `herdr-app`; labels `rea.client`, `rea.op`, `rea.by`, `herdr.seen`, `herdr.space`, `herdr.tab`, `herdr.pinned` | `protocol/rea-protocol/src/labels.rs` | stored inside each core; read by 0.8.0 peers and upstream herdr-app |
+| Mod API | module `"herdr"`, `defaults/herdr.d.ts`; control socket `herdr-app.sock` | `src/mods.rs:1185`, `src/control.rs:16` | user and agent-written mods |
+| MSI UpgradeCode | `8AED3FF3-41EA-4313-A2B6-4A0A803D9E62` | `HerdrREA.wxs:13` | Windows upgrades |
+| GitHub repo | `iampmpksamy/Herdr-REA`; **installed 0.8.0 apps call `api.github.com/repos/iampmpksamy/Herdr-REA/releases`** and accept only URLs starting `https://github.com/iampmpksamy/Herdr-REA/releases` | `defaults/frame/settings/main.js:12-13,1008,1017,1046`; `src/feedback.rs:120`; WiX `ARPHELPLINK` | update checks of installed apps |
+
+Not found in the tree: a separate XDG data or state folder of our own (herdr-core keeps its own
+state per session; the app keeps everything in the app home), and a published GHCR image.
+
+### D. Code identifiers
+
+Crates `herdr-app` (upstream package name), `herdr-rea-connector` / `herdr_rea_connector` (127
+`herdr_rea` lines, mostly tests), `herdr-rea-gateway`, `rea-protocol`; module `src/rea.rs`,
+`src/rea_lost.rs`; Angular component prefix `rea-` (`<rea-icon>`); npm `herdr-rea-web`; CI
+workflow files `ci-*.yml` (generic names) with step names such as "Herdr REA identity checks"
+(`ci-windows.yml:58-61`, which greps `src/rea.rs`); WiX file `HerdrREA.wxs`; scripts
+`make-rea-icon.ps1`, `rea-env.{sh,ps1}`, `m08-sandbox.sh`; 248 `HERDR REA` upstream-sync markers.
+
+## Decision table
+
+R = rename now · M = rename with a migration · K = keep for compatibility · D = defer.
+**Bold** rows need the person's confirmation (see [Decisions to confirm](#decisions-to-confirm)).
+
+| Group | New value | Decision | Reason |
+|---|---|---|---|
+| Product name in every UI, title, about, help, CLI usage text | OpTermix | R | the point of M09 |
+| Version suffix | `herdr-app 0.9.0 (OpTermix)` | R | keeps the `herdr-app <v>` prefix that `src/update.rs:402` and packaging parse |
+| Web title, route titles, manifest `name`/`short_name` | OpTermix | R | add `"id": "/"` to the manifest so installed PWAs keep their identity (the default id is `start_url`, also `/`) |
+| Icons (desktop, web, PWA, CasaOS, ICO, hicolor) | OpTermix logo in #44E5AE / #0B111A | R, **needs the person's logo** | placeholder: a wordmark tile generated from the colours, marked as temporary |
+| Desktop executable | `optermix` / `optermix.exe` (Rust package stays `herdr-app`) | R | the package name is upstream's; only the staged name changes |
+| Connector binary | `optermix-connector` (lib `optermix_connector`) | M | autostart entries hold the old absolute path: rewrite them, plus compat links for one release |
+| Hub binary | `optermix-hub` | R | only inside the image; the entrypoint and healthcheck change together |
+| **Linux app id** (Wayland app_id, WM class, `.desktop` id, icon name) | **`com.optermix.OpTermix`** (alternative: `optermix`) | R | reverse-DNS is what Flathub and the GNOME/KDE stores require. Doing it now avoids a second rename later. Pinned dock launchers drop once in either case |
+| deb package | `optermix`, `/opt/optermix`, `/usr/bin/optermix`, `/usr/bin/optermix-connector` | M | `Conflicts`/`Replaces`/`Provides: herdr-rea`; compat links (below) |
+| Archive and installer names | `OpTermix-<v>-x64.msi`, `OpTermix-<v>-x64.zip`, `OpTermix-<v>-linux-x86_64.tar.gz`, `optermix_<v>_amd64.deb` | R | new files; old releases stay as published |
+| **MSI UpgradeCode** | **keep `8AED3FF3-…9E62`** | K | MajorUpgrade replaces Herdr REA in place (see the design) |
+| MSI ProductName, Manufacturer, folder, shortcut, registry key | `OpTermix`, `OpTermix project`, `%LOCALAPPDATA%\Programs\OpTermix`, `HKCU\Software\OpTermix` | M | the old product's uninstall removes its own folder and key |
+| **App home** | **`~/.config/optermix`** (`$XDG_CONFIG_HOME/optermix`) | M | one-time move with a pinned home tag and a legacy fallback (see the design) |
+| `HERDR_APP_HOME` | keep; **no `OPTERMIX_*` alias in 0.9.0** | K | upstream-inherited; used by every sandbox script. Add an alias only if a user asks |
+| **Keyring items** (Secret Service `application`, Credential Manager target prefix) | **keep `herdr-rea-connector`**; new items get the label "OpTermix device key" | K | lookup keys, not branding. Keeping them means **no secret is ever copied** |
+| Home tag | pinned to the 0.8.0 value for a migrated home | M | see the design |
+| Autostart entries | `optermix-connector.service` / `.desktop`; Run value `OpTermixConnector` | M | the old entries point to binaries the upgrade removes |
+| Core sessions `herdr-rea`, `herdr-rea-web` | keep | K | renaming would orphan running terminals and the lost-programs record. Never shown to users. Test sessions become `rea-m09-*` |
+| Hub DB file, `hub.key`, `hub_id` | keep | K | the Hub identity that every paired device signs against |
+| Cookie names | keep `__Host-rea_session` / `rea_session` | K | renaming signs every browser out for no gain |
+| Browser storage keys `rea.*` | keep | K | same origin; invisible |
+| **`REA_*` env vars** | **keep, no `OPTERMIX_*` aliases in 0.9.0** | K | the live CasaOS compose, every self-host `.env` and CI use them. Two names for one setting invite conflicts. Revisit at 1.0 |
+| Other `HERDR_*` env vars | keep | K | upstream herdr-app's |
+| Wire protocols, auth scheme, signed-string contexts | keep | K | 0.8.0 desktops and a 0.9.0 Hub (or the reverse) must still talk; a changed signature context breaks every signature |
+| Core doc and label names (`rea.control`, `rea.*`, `herdr.*`, `herdr-app`) | keep | K | stored in cores and read by 0.8.0 peers and upstream |
+| Mod API module `"herdr"`, `herdr.d.ts`, `herdr-app.sock` | keep | K | upstream API; user mods import it. An `"optermix"` alias is deferred |
+| herdr-core, `hc`, `releases.herdr.dev`, `HC_SESSION` | keep | K | third-party runtime. Attribution in About and NOTICE stays ("built from herdr-app, Apache-2.0; uses herdr-core") |
+| Docker image | `optermix-hub:<v>-uid<uid>` | R | built locally; the old image stays for rollback |
+| **CasaOS app id** | **keep `herdr-rea`** (same tile; title, icon and text become OpTermix) | K | a new id means a new tile, new data paths, a data copy and a changed tunnel target. A move to a new id can come later, at 1.0 |
+| CasaOS `container_name` | keep `herdr-rea-gateway` in 0.9.0 | K | the sandbox guards and runbooks name it; renaming adds risk and no value |
+| `NOTICE-REA.md` | `NOTICE.md` (OpTermix notice; keeps the herdr-app attribution) | R | Apache-2.0 attribution text is kept word for word |
+| Crate and module names `rea-protocol`, `src/rea.rs`, `rea_lost`, `<rea-icon>`, `rea-env.sh` | keep ("REA" becomes an internal codename) | D | churn across 60+ files, no user value, and harder upstream syncs |
+| `HERDR REA` code markers | keep | K | the roadmap's upstream-sync rule |
+| npm `herdr-rea-web` | `optermix-web` | R | private, no consumers |
+| CI step names and artifact names | OpTermix | R | the identity check in `ci-windows.yml` tests the new constants |
+| **GitHub repository** | **`optermix/optermix` (new org) or `iampmpksamy/OpTermix`** | M (person) | GitHub redirects web, git and API requests after a rename or transfer, as long as the old name is never reused |
+| Docs | rename in current docs; history (CHANGELOG entries, milestone reports, `docs/evidence/`) unchanged | R | records stay true |
+| `design/herdr-rea-*` | regenerate as `design/optermix-*` once the logo exists | D | needs the logo |
+
+## Migration designs
+
+All migrations live in one small std-only crate, `crates/optermix-migrate`, used through a path
+dependency by the desktop (`herdr-app`) and the connector. Neither binary can then migrate
+differently from the other. It writes `<new home>/migrated-from.json`
+(`{from, to, at, by, version, pinned_home_tag}`) and appends a line to `connector/audit.jsonl`.
+
+### M1. App home move: `~/.config/herdr-rea` to `~/.config/optermix`
+
+Runs first thing in `main` of both binaries, before `select_core_session`, any thread, the control
+socket or the connector lock. It applies only when `HERDR_APP_HOME` and `--home` are unset (the
+default home):
+
+1. New exists → use it (done). Neither exists → fresh install, use new.
+2. Only the legacy home exists → take `<legacy>/.migrate.lock` (flock / LockFile).
+3. If `<legacy>/connector/connector.lock` is held, a 0.8.0 (or orphaned) daemon is running: post
+   `stop` to `<legacy>/connector/inbox` (the 0.8.0 inbox format, unchanged) and wait up to 10 s.
+   If `<legacy>/herdr-app.sock` answers, an old desktop window is open: **do not migrate this
+   run**. Use the legacy home in place (the fallback read), show a one-line notice ("Close the old
+   Herdr REA window to finish the move") and try again on the next start.
+4. Compute the legacy tag (the same function as `paths::home_tag`, on the canonical legacy path) and
+   write it to `<legacy>/connector/home_tag.pinned` (0600) **before** the move.
+5. `rename(legacy, new)`, which is atomic on the same filesystem. If the rename fails (cross-device
+   `XDG_CONFIG_HOME`, a Windows sharing violation): copy into `<new>.partial`, fsync, compare a file
+   list with sizes and SHA-256, rename `<new>.partial` to `<new>`, then rename the legacy folder to
+   `herdr-rea.migrated-<stamp>` (kept, never deleted by us). On any error, remove `<new>.partial`
+   and fall back to the legacy home for this run.
+6. Write `migrated-from.json`, release the lock and continue with the new home.
+
+The fallback read: while a migration is impossible, every path resolves to the legacy home, so
+0.9.0 still works exactly like 0.8.0 with the old folder.
+
+There is no symlink at the old path. A symlink would canonicalize to the new path, so a downgraded
+0.8.0 connector would compute a different tag and lose its keys. **Rollback** to 0.8.0 is
+`mv ~/.config/optermix ~/.config/herdr-rea` plus deleting `home_tag.pinned`. The tag then equals the
+canonical path again, so the keys are found. This is documented in `MIGRATION-GUIDE.md` and tested
+(gate 9).
+
+Path references inside the home that are not hard-coded and need checking:
+`policy.json` `start_roots` (refused inside the app home, so there are none), the autostart
+`--home` argument (M3), `settings.json` mod and sound paths (relative). The refused-roots check
+(`connector/src/policy.rs:341`) must refuse both `.config/optermix` and `.config/herdr-rea`.
+
+### M2. Keyring continuity: pinned home tag, no secret copied
+
+`Home::home_tag()` returns `connector/home_tag.pinned` when it exists and holds 16 hex characters,
+otherwise the hash of the canonical path. With the tag pinned, the item names stay as they were:
+Secret Service `application='herdr-rea-connector'` and Credential Manager
+`herdr-rea-connector/<hub_id>/<tag>/<slot>`. The file store's `home_tag` field stays as well.
+After the move the same items are found, and **no secret is read, copied, re-written or deleted**
+by the migration. New items written after 0.9.0 (rotation, a new pairing) use the same attributes
+with the label "OpTermix device key".
+
+Rejected alternative: copying each slot to `optermix-connector/...` items under the new tag, then
+deleting the old items after the first authenticated connect. It needs four slots × two OS stores
+of copy-verify-delete code, can leave a half-copied state, and on Linux it can raise an unlock
+prompt during an upgrade. It brings no user-visible gain.
+
+Sandboxes keep using explicit `--home` paths and never get a pinned tag, so two sandboxes still
+never share a key (gate 7 checks this).
+
+### M3. Autostart replacement
+
+Run by the connector after M1, when the default home is in use, on every start until it succeeds:
+
+- **Linux systemd:** if `~/.config/systemd/user/herdr-rea-connector.service` exists and was
+  written by us (its first-line marker `# Written by herdr-rea-connector autostart enable`), write
+  `optermix-connector.service` with the same `--session`, the new home and the new executable path.
+  Move the `default.target.wants` link, delete the old unit and link, then run
+  `systemctl --user daemon-reload` (best effort). Units without the marker are reported and not
+  touched.
+- **Linux XDG fallback:** the same for `~/.config/autostart/herdr-rea-connector.desktop`.
+- **Windows:** if the Run value `HerdrREAConnector` exists, write `OpTermixConnector` with the new
+  path, the same session and the new home, then delete the old value.
+- Entries for non-default homes (`-<tag>` suffix) are left alone and reported by `status`.
+- A **compat link for one release** covers the time between the package upgrade and the first
+  0.9.0 start (a reboot before the app is opened). The deb ships
+  `/opt/herdr-rea/herdr-rea-connector → /opt/optermix/optermix-connector` and
+  `/usr/bin/herdr-rea-connector → /opt/optermix/optermix-connector`. The old unit then still
+  starts, runs the 0.9.0 connector, and that connector migrates the home and rewrites the unit.
+  The links are removed in 1.0. Windows cannot link through an MSI that removed the old folder.
+  There, the Run value fails silently until the app is opened once. The app's existing
+  `start_connector` starts the 0.9.0 connector, which rewrites the value. This is documented as a
+  known one-time gap.
+
+### M4. MSI upgrade from Herdr REA
+
+**Keep the UpgradeCode.** `MajorUpgrade` finds the Herdr REA 0.x product, installs OpTermix 0.9.0
+into `%LOCALAPPDATA%\Programs\OpTermix`, and removes the old product: its folder, its Start-menu
+shortcut and `HKCU\Software\Herdr REA`. "Apps & features" then shows one entry, "OpTermix".
+Consequences and changes:
+
+- A connector or app still running from the old folder blocks file removal (Restart Manager
+  prompt, or a reboot request). Add `util:CloseApplication` for `herdr-rea.exe` and
+  `herdr-rea-connector.exe` (graceful close, then terminate, `RebootPrompt="no"`). The connector
+  daemon has no window, so before the install the MSI runs the old connector's own `stop` as a
+  deferred custom action. If that fails, Restart Manager stops it. Verified on the runner (gate 12).
+- `DowngradeErrorMessage` names OpTermix. Downgrading to 0.8.0 means uninstall plus the M1
+  rollback.
+- A new UpgradeCode was considered and rejected: both products would install side by side, two
+  connectors could race for one home, and users would have to uninstall Herdr REA by hand.
+- Unsigned, as before (code signing is M14–15).
+
+### M5. deb upgrade
+
+Control fields of `optermix 0.9.0`:
+
+```
+Package: optermix
+Conflicts: herdr-rea
+Replaces: herdr-rea
+Provides: herdr-rea
+```
+
+`apt install ./optermix_0.9.0_amd64.deb` removes `herdr-rea` and installs OpTermix in one
+transaction. `Replaces` allows the compat links under `/opt/herdr-rea/` and `/usr/bin/`. User
+files are never touched (packages never install autostart, and there are no maintainer scripts;
+keep it that way). A transitional `herdr-rea 0.9.0` package (`Depends: optermix`) is only useful
+with an apt repository, which does not exist, so it is deferred. The TAR.GZ is portable: the
+person extracts it somewhere new, and M1 and M3 do the rest.
+
+### M6. Hub image and CasaOS tile
+
+- Same app id `herdr-rea`, same volumes `/DATA/AppData/herdr-rea/{data,home,workspace}`, same port
+  8792, same tunnel, same `container_name`. `image: optermix-hub:0.9.0-uid1000`; `title`,
+  `tagline`, `description`, `developer`, `icon`, `thumbnail` become OpTermix. `REA_HUB_NAME`
+  becomes `OpTermix Hub` **only if the person wants it**: paired desktops show this name, and a
+  change is harmless (it is a display name; `hub_id` is unchanged).
+- No database schema change, so there is no migration step. The S18-style drill still runs on a
+  copied fixture (gate 13): owner sign-in survives (same cookie), `hub_id` and `hub.key` are
+  unchanged, and a 0.8.0 connector and a 0.9.0 connector both authenticate.
+- The `herdr-rea-gateway:0.8.0-uid1000` image is kept as the rollback (`-prev` tag as in M08).
+- The live upgrade is a separate step that the person authorizes, as in M08.
+
+### M7. Environment variables
+
+Unchanged: `REA_*`, `HERDR_*` and `HC_SESSION`. `docs/SELF-HOST-DEPLOYMENT.md` gets a sentence
+saying that "REA" is the internal name kept for compatibility. If the person prefers aliases (see
+decision 6), the rule would be: read `OPTERMIX_X` first, then `REA_X`; when both are set and differ,
+refuse to start with a clear message, and log which one was used.
+
+### M8. GitHub repository rename
+
+The person renames the repository (or transfers it to a new `optermix` org) after the 0.9.0
+release commit is on `main` and before the 0.9.0 release is published:
+
+- GitHub redirects the web, `git` and REST API (`/repos/…` answers 301 and `fetch` follows it).
+  Installed 0.8.0 apps keep finding releases. Their URL prefix check then rejects the new release
+  URL and falls back to the old releases link, which also redirects. Acceptable; checked in gate 15.
+- **Never create a new repository named `Herdr-REA`** under the old owner: that breaks every
+  redirect.
+- 0.9.0 sets `REA_REPO` (Settings), `src/feedback.rs`, WiX `ARPHELPLINK`, deb `Homepage`, README
+  badges and docs to the new path. Local clones run `git remote set-url origin …`.
+- GitHub Actions secrets, environments and branch protection move with the repository. Check
+  them afterwards.
+
+## Slices
+
+Owners: **L** = lead agent (integration, review, docs), **D** = developer agent, **T** = test
+agent, **P** = the person. Same working rules as M08: worktree per slice, the lead merges, one heavy
+job at a time.
+
+| Slice | Owner | Content | Depends on | Status |
+|---|---|---|---|---|
+| S0 Decisions and branch | L, P | the person confirms the decisions below; branch `feature/m09-optermix` from `main` (v0.8.0); 0.8.0 reference artifacts (deb, tar.gz, MSI, connector and Hub binaries) obtained from the v0.8.0 release or rebuilt from the tag, with sha256 recorded; sandbox guard accepts `rea-m09-*` and refuses `herdr-rea`, `herdr-rea-web`, `default` and the real homes | — | planned |
+| S1 Identity module and old-name check | D | `src/rea.rs` constants (PRODUCT, HOME_FOLDER, LEGACY_HOME_FOLDER, APP_ID, CONNECTOR, CORE_SESSION kept); a matching `connector/src/paths.rs` and `gateway` default name; `scripts/name-check.mjs`: fails CI on `Herdr REA`/`herdr-rea` in user-visible files outside an allow-list (evidence, CHANGELOG history, compat ids, markers) | S0 | planned |
+| S2 `optermix-migrate` crate: home move (M1) and pinned tag (M2) | D | crate, unit tests (fresh, legacy-only, both exist, cross-device copy, held lock, open old window, failure rollback, Windows sharing violation); wired into desktop `main` and connector `cli` | S1 | planned |
+| S3 Autostart replacement (M3) | D | systemd, XDG and Run rewrite; marker check; non-default homes left alone; tests on Linux and on windows-latest | S2 | planned |
+| S4 Binary and package rename (M4, M5) | D | Cargo package and bin names; `package-linux.py` (paths, control fields, compat links, `.desktop` and icon under the new app id); `OpTermix.wxs` (same UpgradeCode, CloseApplication, stop action); `build-msi.ps1`; asset names; release page | S1 | planned |
+| S5 Desktop user-visible text | D | `src/` strings, `--help` and `--version`, `defaults/frame/*`, `defaults/AGENTS.md` and bundled mods' text, keyring label, unit description; app id switch | S1 | planned |
+| S6 Web user-visible text and PWA | D | titles, pages, manifest (`id`), icons, favicon; storage keys and cookie unchanged; Playwright checks | S1, S9 (logo) | planned |
+| S7 Hub image and CasaOS (M6) | D | Dockerfile paths `/opt/optermix`, `optermix-hub`, compose files, `install.sh`/`backup.sh`/`restore.sh`, CasaOS file (same id), `m09-upgrade-drill.sh` on a copied fixture | S4 | planned |
+| S8 Upgrade test harness (gates 5–14) | T | `scripts/m09/upgrade.sh` (Linux sandbox: install 0.8.0, pair with a sandbox Hub under gnome-keyring, enable autostart, write settings, layout, mod and lost-programs fixtures, upgrade, compare); `scripts/m09/upgrade.ps1` (windows-latest: 0.8.0 MSI → pair → autostart → 0.9.0 MSI → compare); a CI job `ci-upgrade` on both OSes | S2, S3, S4, S7 | planned |
+| S9 Brand assets | P, then D | the person supplies the logo (SVG); D derives ICO, PNG sizes, hicolor, PWA, maskable, CasaOS tile and favicon; applies #44E5AE / #0B111A as accent and dark ground where the design tokens allow, without restyling the UI | P | blocked on the logo |
+| S10 Docs, README, NOTICE, design | L | rename in current docs; `MIGRATION-GUIDE.md` 0.8 → 0.9 section (desktop, Windows, Hub, rollback); `LINUX-PRODUCT-IDENTITY.md`; `NOTICE.md`; `MASTER-ROADMAP.md`; docs check | S1–S7 | planned |
+| S11 CI workflows | D | step and artifact names, identity checks, `ci-upgrade`, `name-check` | S1, S8 | planned |
+| S12 Ids for M10+ | L | record the reserved ids (below) in `docs/android/` and the roadmap; no code | S0 | planned |
+| S13 Release, repository rename, live Hub upgrade | L, P | release commit and tag v0.9.0; the person renames the repository (M8) and publishes; live CasaOS upgrade after the drill, with the person's approval; M09 TEST-REPORT, RELEASE and HANDOFF | all | planned |
+
+Order: S0 → S1 → (S2 → S3) in parallel with (S4, S5, S6 without icons) → S7 → S8 → S11 → S10 →
+S13. S9 can land at any point before S13. Placeholder icons are allowed until then, but gate 3
+fails without the real logo.
+
+## Acceptance gates
+
+| # | Gate | Evidence required | Slices |
+|---|---|---|---|
+| 1 | Decisions confirmed | the person's answers recorded in this plan | S0, P |
+| 2 | No old name in user-visible text | `name-check` green with a reviewed allow-list; screenshots of the desktop (welcome, About, Settings, title bar), the web (sign-in, Home, Pair) and the CasaOS tile | S1, S5, S6 |
+| 3 | Brand assets applied | real logo in every icon slot; the CasaOS tile, PWA install and Windows Start menu show it | S9 |
+| 4 | Packages named and built | DEB, TAR.GZ, MSI, ZIP, image, SHA256SUMS, manifests from the release commit; `dpkg -c` and `msiinfo` show the new names, the same UpgradeCode, compat links and no maintainer scripts | S4, S7 |
+| 5 | **Linux desktop 0.8.0 → 0.9.0 upgrade keeps everything** (CI `ci-upgrade` Linux and the local sandbox) | after `apt install ./optermix_0.9.0_amd64.deb` over a paired 0.8.0 install: `~/.config/optermix` exists, the legacy folder is gone, `migrated-from.json` written; `settings.json`, `keys.json`, layouts, mods, `rea-programs.json` byte-identical; `device.json` same `device_id` and `hub_id`; the Secret Service items unchanged (same attributes, count and modified time), and **the 0.9.0 connector authenticates to the Hub as the same device** (Hub device list unchanged, no re-pair); autostart rewritten to `optermix-connector.service` with the same session; a terminal started before the upgrade is still running in the `herdr-rea` session | S8 |
+| 6 | **Windows desktop 0.8.0 → 0.9.0 upgrade keeps everything** (windows-latest) | 0.8.0 MSI installed and paired with Credential Manager, Run value set; 0.9.0 MSI installed over it: one ARP entry "OpTermix", the old folder and key removed, no reboot request; home moved; Credential Manager targets unchanged; the connector authenticates as the same device; the Run value is `OpTermixConnector` with the new path and `HerdrREAConnector` is gone | S8 |
+| 7 | Sandboxes stay isolated | two explicit `--home` sandboxes migrate nothing, have no pinned tag and never share an item; the M08 sandbox guard tests still pass | S2, S8 |
+| 8 | Migration failure paths are safe | tests: held 0.8.0 lock, an open 0.8.0 window, cross-device copy, a forced copy failure, both homes present, a read-only parent. Each ends with a working app on one home, nothing deleted, and a clear message | S2 |
+| 9 | Rollback works | 0.9.0 → 0.8.0 by the documented steps (Linux deb and Windows MSI): the 0.8.0 connector authenticates with the same keys | S8, S10 |
+| 10 | Reboot gap covered | Linux: after the package upgrade and before the app is opened, the old unit starts the 0.9.0 connector through the compat link, which migrates and rewrites (simulated with `systemctl --user start` in the sandbox; the real reboot is the person's) | S3, S8 |
+| 11 | Mixed versions interoperate | a 0.8.0 connector with a 0.9.0 Hub, and a 0.9.0 connector with a 0.8.0 Hub: pairing, sync, terminal attach and Needs You pass (the M08 e2e subset) | S8 |
+| 12 | MSI closes running processes | the runner upgrades while `herdr-rea.exe` and the connector daemon run: both stop, the upgrade completes, the daemon restarts as `optermix-connector` | S4, S8 |
+| 13 | Hub upgrade drill | the M08 drill adapted: copied fixture of the live tile's layout, `herdr-rea-gateway:0.8.0` → `optermix-hub:0.9.0` under the same app id: owner session cookie still valid, `hub_id`/`hub.key` unchanged, a paired sandbox desktop reconnects without re-pairing, rollback to the `-prev` image | S7 |
+| 14 | Browser state survives | an installed PWA and a signed-in tab across the Hub upgrade: still signed in, `rea.tabs.v1`/`rea.view.v1` kept, the PWA name updates without a reinstall (Chromium; best effort for others) | S6, S8 |
+| 15 | Repository rename redirects | after the rename: `git fetch` on the old URL, `api.github.com/repos/iampmpksamy/Herdr-REA/releases` (301 to the new repo), and the 0.8.0 Settings "Check GitHub" button all work | S13, P |
+| 16 | CI green | `ci-connector`, `ci-web`, `ci-windows`, `ci-linux`, `security-check` and the new `ci-upgrade` on the M09 branch; blocking audits unchanged | S11 |
+| 17 | Docs complete | `MIGRATION-GUIDE.md` 0.8 → 0.9, README, NOTICE, roadmap and identity docs; docs check run | S10 |
+| 18 | Released and live | v0.9.0 tagged and published by the person; the live CasaOS tile upgraded with approval; the person's own desktop(s) upgraded by the person | S13, P |
+
+## Testing rules (homelab)
+
+The same limits as M08 ([MILESTONE-08-PLAN.md](MILESTONE-08-PLAN.md#resource-limits-homelab)):
+
+- One heavy job at a time through `scripts/heavy.sh`. `CARGO_BUILD_JOBS=2`. The desktop GPUI build
+  runs alone. No VMs, sudo or reboots.
+- Upgrade tests run only in `scripts/m08-sandbox.sh`-style sandboxes: a private `HOME`,
+  `XDG_CONFIG_HOME`, `XDG_STATE_HOME` and `XDG_RUNTIME_DIR`, `dbus-run-session` with a throwaway
+  gnome-keyring, `HC_SESSION=rea-m09-<run>-<dev>`, a loopback sandbox Hub. Installing a deb with
+  `apt` needs root, so the real `apt install` leg of gate 5 runs on the GitHub runner (which has
+  sudo).
+  Locally, without root, the sandbox upgrade replays the package layout with `dpkg-deb -x`.
+- **Never** the person's `~/.config/herdr-rea`, their keyring, the `herdr-rea` or `herdr-rea-web`
+  sessions, the production container `herdr-rea-gateway`, its data, or `cloudflared`. The migration
+  code's tests set `HOME` and `XDG_CONFIG_HOME` explicitly and refuse to run when they point at the
+  real ones.
+- Every started core and Hub is stopped afterwards; leftovers are checked as in M08.
+
+## Ids M09 fixes for M10+
+
+Fixed now so that no second rename is needed (nothing is built):
+
+| Id | Proposed value | Why now |
+|---|---|---|
+| Android applicationId (phone) | `com.optermix.app` | permanent after the first Play upload |
+| Wear OS applicationId | `com.optermix.app` (the same id as the phone app, for the Data Layer and Play pairing) | same |
+| Reverse-DNS namespace | `com.optermix` (needs `optermix.com` owned) | used by package ids, the Linux app id and the App Links domain |
+| App Links / deep links | `https://optermix.app/...` (or `.com`) with `/.well-known/assetlinks.json`; custom scheme `optermix://` | needs the domain |
+| Linux app id | `com.optermix.OpTermix` | Flathub |
+| Hub device kind for phones and watches | stays inside the existing `/api/v2` and `rea-*` wire names | wire names are kept |
+| Play developer name, Microsoft Partner Center name | "OpTermix" | reserved at M14–15; noted only |
+
+## What needs the person
+
+| Item | Gates | Why the person |
+|---|---|---|
+| Confirm the decisions below | 1 | owner decisions |
+| Logo and icon set (SVG master; optional mono and maskable variants), or approve a generated wordmark | 3 | brand |
+| Buy domains (at least `optermix.com` for the `com.optermix` namespace; also `.app`, `.dev`, `.io`, `.in`, all unregistered on 2026-11-28) | M10 prerequisites | money and accounts |
+| Create the GitHub org `optermix` (free on 2026-11-28), or choose to keep `iampmpksamy` | 15 | account |
+| Manual trademark searches for OPTERMIX in classes 9 and 42: EUIPO eSearch, WIPO Global Brand Database, India TM public search (captcha); consider a lawyer before store releases | — | browser and captcha; legal |
+| Accept the Termix confusion risk in writing (the name check recommended against the name) | — | owner decision |
+| Rename or transfer the repository after the release commit | 15 | repository admin |
+| Publish v0.9.0; authorize the live CasaOS upgrade; upgrade their own desktops | 18 | approvals |
+| A real reboot or logout on a desktop after the upgrade (gate 10's real leg), and optionally a logged-in Windows PC | 10, 6 | hardware and session |
+
+## Decisions to confirm
+
+1. **App home moves** to `~/.config/optermix`, with a pinned home tag and a legacy in-place
+   fallback, **instead of** keeping `~/.config/herdr-rea` for existing installs forever.
+2. **Keyring item names stay** (`herdr-rea-connector` attributes and targets). No secrets are
+   copied; only the label of new items changes.
+3. **MSI keeps the UpgradeCode** (in-place upgrade, one ARP entry, new install folder).
+4. **CasaOS keeps app id `herdr-rea`**, the container name and the data paths; only the
+   title, icon, text and image name change.
+5. **Core sessions stay** `herdr-rea` / `herdr-rea-web` (terminals survive the upgrade).
+6. **Env vars stay `REA_*` / `HERDR_*`**, with no `OPTERMIX_*` aliases in 0.9.0.
+7. **Linux app id becomes `com.optermix.OpTermix`** (reverse-DNS) rather than `optermix`.
+8. **Repository target**: a new org `optermix/optermix`, or `iampmpksamy/OpTermix`.
+9. **Wire protocols, signed-string contexts, cookies, storage keys, labels, `rea-protocol` and the
+   `"herdr"` mod API stay** as they are.
+10. **Hub display name**: change `REA_HUB_NAME` on the live tile to "OpTermix Hub", or keep it.
+
+## Risks
+
+- **Name and trademark (high):** "OpTermix" contains "Termix", an active product in the same
+  market, plus a second Termix iOS app and the TermiX AI crypto-agent platform
+  ([M09-NAME-CHECK.md](M09-NAME-CHECK.md)). EU, WIPO and India searches are still open. A later
+  forced rename would hit store ids, which are permanent. Mitigation: finish the manual searches
+  before S13 and before any store upload; keep internal ids brand-neutral (`rea-*`), as this plan
+  does.
+- **Lost pairing through the home tag:** the main technical risk. Mitigated by M2 (pinned tag)
+  and gates 5, 6, 7 and 9.
+- **Migration against a running 0.8.0 process:** an old window or daemon holds the home.
+  Mitigated by the lock, the stop request and the in-place fallback (gate 8).
+- **Windows file locks and Restart Manager prompts** during the MSI upgrade (gate 12).
+  Only runner evidence exists until the person tests on real Windows.
+- **Reboot before first start:** covered by compat links on Linux. A one-time gap on Windows
+  (documented).
+- **Dock and taskbar pins** drop once (new `.desktop` id and new shortcut). Release notes say so.
+- **Upstream sync:** renames inside upstream files make the scripted sync harder. Kept
+  small by renaming only constants and strings, and keeping crate and module names.
+- **Repository redirects** break if anyone reuses the old name; GitHub Actions and integrations
+  must be re-checked.
+- **Scope creep** into a visual redesign with the new colours: S9 applies the logo and accent
+  only.
+- **0.8.0 reference artifacts:** published on 2026-11-28: GitHub release `v0.8.0` (Linux deb/tar.gz, manifest, SHA256SUMS; Windows MSI/ZIP to follow when GitHub Actions minutes are available) and the private image `ghcr.io/iampmpksamy/herdr-rea-gateway:0.8.0`. The upgrade gates use these (the Windows leg needs the 0.8.0 MSI from release-windows first). (Corrected by the lead: the survey session could not see the releases.)
+
+## Effort estimate
+
+Rough, in agent working days, with the homelab one-heavy-job limit (builds are the bottleneck):
+
+| Slices | Estimate |
+|---|---|
+| S0, S1 | 1 |
+| S2, S3 (migration crate, autostart, failure tests on two OSes) | 3–4 |
+| S4 (packages, WiX changes, compat links) | 2 |
+| S5, S6 (text, PWA) | 1.5 |
+| S7 (image, CasaOS, drill) | 1 |
+| S8, S11 (upgrade harness and CI on Linux and Windows) | 3–4 |
+| S9 (icons, after the logo arrives) | 0.5–1 |
+| S10, S12 (docs) | 1.5 |
+| S13 (release, reports, live upgrade) | 1, plus the person's time |
+| **Total** | **about 15–18 agent days** (about 3 calendar weeks at the M08 pace), plus waits on the person (logo, domains, searches, repository rename, approvals) |
+
+## Owner decisions (2026-11-29)
+
+- **Name:** OpTermix. It stays after the name check (`docs/M09-NAME-CHECK.md`); the owner accepts the Termix name-confusion risk. The manual EUIPO, WIPO and India trademark searches are still open.
+- **Compatibility:** accepted as proposed.
+  - The config folder moves to `~/.config/optermix`, using the pinned home tag and a fallback to the old folder.
+  - These stay the same: the keyring item names, the MSI UpgradeCode, the CasaOS app id `herdr-rea` with its container and data folders, the core session names, the `REA_*` / `HERDR_*` env vars, and the protocol, signature, cookie, storage and label names, `rea-protocol` and the `"herdr"` mod module.
+- **Linux app id:** `optermix`. The owner chose this over `com.optermix.OpTermix`; Flathub would need its own id later.
+- **Repository:** `iampmpksamy/OpTermix`, renamed after the 0.9.0 release commit.
+- **Live Hub display name:** "OpTermix Hub", set with `REA_HUB_NAME` at the 0.9.0 upgrade. `hub_id` and the Hub key stay the same.
