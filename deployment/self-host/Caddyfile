@@ -1,0 +1,12 @@
+# HTTPS in front of the gateway on a private LAN. Set REA_HOSTNAME and add it to
+# REA_GW_ORIGINS as https://<hostname>; set REA_GW_COOKIE_SECURE=1.
+{
+	# Browsers send no SNI for an IP address (REA_HOSTNAME=10.0.0.2): use this name's certificate.
+	default_sni {$REA_HOSTNAME}
+}
+
+{$REA_HOSTNAME} {
+	tls internal
+	reverse_proxy gateway:8787
+	header -Server
+}

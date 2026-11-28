@@ -1,0 +1,14 @@
+# Only what the image build needs (the repository holds GBs of build output and tools).
+*
+!web
+web/node_modules
+web/dist
+web/test-results
+web/.angular
+!gateway
+gateway/target
+!defaults/programs.json
+!defaults/mods/files/ops.js
+!distribution/core-version
+!LICENSE
+!NOTICE-REA.md

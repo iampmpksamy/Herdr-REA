@@ -146,3 +146,10 @@ plus PARTIAL (works with a stated limitation) and NOT_APPLICABLE.
 | Installer | MSI/ZIP VERIFIED (uninstall pending) | .deb + tar.gz | VERIFIED in container | install, reinstall, upgrade, uninstall, portable |
 | AppImage / ARM64 | n/a | — | DEFERRED | |
 | Advanced orchestration beyond Delegate | NOT_STARTED | — | NOT_STARTED | ADVANCED-ORCHESTRATION-BACKLOG.md |
+
+## M07 — all clients
+
+The matrix with Windows, Linux, web desktop, PWA, mobile and tablet browser and future native
+Android/iOS columns is in [WEB-FEATURE-PARITY.md](WEB-FEATURE-PARITY.md). M07 Phase 0 updates for the
+desktop: Windows regression re-run on GitHub CI from the M06 source (514/5/1, unchanged);
+Linux UI semibold text fixed with static Geist weights.

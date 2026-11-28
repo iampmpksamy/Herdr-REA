@@ -1,0 +1,54 @@
+/* Herdr REA web: the desktop's graphite look (values sampled from the native app). */
+@font-face { font-family: "Geist"; src: url("/fonts/Geist.ttf") format("truetype"); font-weight: 100 900; font-display: swap; }
+@font-face { font-family: "JetBrains Mono"; src: url("/fonts/JetBrainsMono-Variable.ttf") format("truetype"); font-weight: 100 800; font-display: swap; }
+
+:root {
+  --chrome: #101114;      /* sidebar, tab bar, status bar */
+  --surface: #17191d;     /* terminal and panels */
+  --raised: #1e2025;      /* dialogs, menus */
+  --active: #262629;      /* selected row */
+  --hover: #1c1d21;
+  --border: #24262b;
+  --focus: #96b2d7;       /* focused pane outline (graphite blue) */
+  --text: #d2d4d9;
+  --dim: #8b8f98;
+  --faint: #5d616b;
+  --accent: #3fb68b;
+  --accent-bg: #1f3a33;
+  --danger: #dc8c95;
+  --warn: #d8be87;
+  --ok: #a6bd91;
+  --mono: "JetBrains Mono", ui-monospace, monospace;
+  color-scheme: dark;
+}
+* { box-sizing: border-box; }
+html, body { height: 100%; margin: 0; }
+body { background: var(--surface); color: var(--text); font: 13px/1.4 "Geist", system-ui, sans-serif; -webkit-font-smoothing: antialiased;
+  overflow: hidden; overscroll-behavior: none; }
+button, input, select, textarea { font: inherit; color: inherit; }
+button { background: var(--raised); border: 1px solid var(--border); border-radius: 6px; padding: 5px 10px; cursor: pointer; }
+button:hover:not(:disabled) { background: var(--active); }
+button:disabled { opacity: 0.45; cursor: default; }
+button.primary { background: #e9eaed; color: #111214; border-color: #e9eaed; font-weight: 500; }
+button.primary:hover:not(:disabled) { background: #fff; }
+button.danger { color: var(--danger); }
+button.ghost { background: transparent; border-color: transparent; }
+input, select, textarea { background: var(--chrome); border: 1px solid var(--border); border-radius: 6px; padding: 6px 9px; outline: none; }
+input:focus, select:focus, textarea:focus { border-color: var(--focus); }
+:focus-visible { outline: 2px solid var(--focus); outline-offset: 1px; }
+a { color: var(--focus); }
+.dim { color: var(--dim); }
+.error { color: var(--danger); }
+.mono { font-family: var(--mono); }
+h1, h2, h3 { font-weight: 600; margin: 0; }
+.card { width: min(420px, 92vw); margin: 12vh auto 0; background: var(--raised); border: 1px solid var(--border); border-radius: 10px; padding: 24px; }
+.card h1 { font-size: 18px; display: flex; align-items: center; gap: 10px; margin-bottom: 6px; }
+.card form { display: flex; flex-direction: column; gap: 10px; margin-top: 16px; }
+.card label { display: flex; flex-direction: column; gap: 4px; font-size: 12px; color: var(--dim); }
+.logo { width: 26px; height: 26px; border-radius: 6px; }
+.dialog-backdrop { position: fixed; inset: 0; background: rgb(0 0 0 / 45%); display: flex; align-items: flex-start; justify-content: center; z-index: 50; padding-top: 10vh; }
+.dialog { width: min(520px, 94vw); background: var(--raised); border: 1px solid var(--border); border-radius: 10px; padding: 18px; display: flex; flex-direction: column; gap: 12px;
+  max-height: 80vh; overflow: auto; box-shadow: 0 18px 48px rgb(0 0 0 / 45%); }
+.dialog label { display: flex; flex-direction: column; gap: 4px; font-size: 12px; color: var(--dim); }
+.row { display: flex; gap: 8px; align-items: center; }
+.spacer { flex: 1; }

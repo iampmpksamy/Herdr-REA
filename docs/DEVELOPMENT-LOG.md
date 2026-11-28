@@ -170,3 +170,21 @@ msiexec /i dist\HerdrREA-0.1.17-x64.msi /qn /l*v …        # exit 0 (install, u
   reinstall, upgrade from 0.5.0, uninstall and portable run in clean ubuntu:24.04 containers.
 - Blocked: Windows regression (no Windows host), remote CI and publication (not pushed). Details:
   MILESTONE-06-TEST-REPORT.md, MILESTONE-06-HANDOFF.md.
+
+## 2026-11-24 — M07 web gateway (Claude Code, native Ubuntu host)
+
+- Phase 0: GitHub CI on PR #1 (M06 source): Windows 514/5/1 = baseline; Linux 567/5/2 with packages;
+  security-check passed but its cargo-audit 0.21.2 scanned nothing (fixed on the M07 branch).
+  Windows repo fetched `72ff8b9` (refs only). Linux font weights fixed (SSIM 0.963 → 0.973).
+- Gateway (Rust/axum) over `hc connect`: auth (setup token, Argon2id, hashed sessions, CSRF, Origin,
+  revocation, rate limits), terminals and agents by registry id, WebSocket with credit backpressure
+  and controller/observer policy, Files/Git on the owning machine with the desktop's script,
+  machines over herdr-core SSH, backup subcommand. 20 unit tests.
+- Web app (Angular 22, xterm.js 6, PWA): setup, sign-in, workspace, panels, launcher, palette,
+  settings with machines and sessions; responsive desktop/tablet/phone. 4 unit + 7 browser tests
+  (Chrome, Firefox), 0 CSP violations.
+- End-to-end: 52/52 gateway, 20/20 SSH, 9/9 real agents, 10/10 restarts; container deployment
+  52/52; backup/restore drill.
+- Fixes found by tests: agents not found on a service PATH (desktop shell wrappers), gateway.db
+  0644 → 0600, inline-script CSP violation, backup via tmpfs.
+- Not pushed; M06 not merged; v0.6.0/v0.7.0 not released. Gates: MILESTONE-07-PLAN.md.

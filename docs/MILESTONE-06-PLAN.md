@@ -44,3 +44,13 @@ desktop, an OS reboot or the person's approval are open. No tag, push or publica
    clipboard, GPU rendering CPU use, fractional scaling, a real reboot/logout with a running program.
 4. Decide on static Geist weights for Linux UI text (visual parity).
 5. Then tag v0.6.0 and publish the unsigned artifacts with their SHA256SUMS, after approval.
+
+## Update 2026-11-24 (M07 Phase 0)
+
+| Gate | Update |
+|---|---|
+| 16 Windows regression | **PASS on GitHub `ci-windows`** from `72ff8b9`: 514 passed / 5 known / 1 ignored (= baseline) |
+| 17 Linux CI | Ran on GitHub: 567/5/2 as locally; packages built and uploaded; red only on the 5 known tests (by design) |
+| 18 Security CI | Passed, but its dependency audit was ineffective (cargo-audit 0.21.2); fixed on `feature/m07-web-gateway` |
+| 12 Visual | Linux semibold text fixed (`ce9e62a` on this branch, local): welcome layout SSIM 0.973 |
+| Release | PR #1 merged as `d6b308c` after CI on `ce9e62a` (Windows 514/5/1, Linux as expected); **tag v0.6.0** pushed; GitHub release not published; logged-in desktop and reboot still open |
