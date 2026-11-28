@@ -846,6 +846,24 @@ fn coalesce(buf: &mut Vec<u8>, rx: &mut mpsc::UnboundedReceiver<Stream>) -> Opti
     None
 }
 
+/// How long a channel's CLOSE waits for the core link to drop before it counts as the program's
+/// own exit (a stopping core drops its link within a few milliseconds of closing its channels).
+const CORE_GONE_GRACE: Duration = Duration::from_millis(400);
+
+/// True when the core link drops within [`CORE_GONE_GRACE`] of a channel's CLOSE.
+async fn core_went_away<C: CoreApi>(core: &LocalCore<C>) -> bool {
+    let end = tokio::time::Instant::now() + CORE_GONE_GRACE;
+    loop {
+        if !core.alive() {
+            return true;
+        }
+        if tokio::time::Instant::now() >= end {
+            return false;
+        }
+        tokio::time::sleep(Duration::from_millis(20)).await;
+    }
+}
+
 async fn pump<C: CoreApi>(core: LocalCore<C>, channel: u32, stream_id: u32, rx: mpsc::UnboundedReceiver<Stream>, r: Reservation, out: OutTx, streams: Streams) {
     let Reservation { credit, mut stop, keep, swap: mut swap_rx } = r;
     let mut channel = channel;
@@ -894,6 +912,13 @@ async fn pump<C: CoreApi>(core: LocalCore<C>, channel: u32, stream_id: u32, rx: 
             }
             Some(Stream::Closed(v)) => {
                 let removed = v.get("reason").and_then(Value::as_str) == Some("removed");
+                // HERDR REA M08 post-S19 (gate 21): a core that is stopping (`hc server stop`, a
+                // crash, a restart) closes every channel just before its link drops. That is the
+                // core lost, not the program's exit: reported as an exit, the Hub ended the
+                // browser's stream (4000) and the web never re-attached to the restarted terminal.
+                if !removed && core_went_away(&core).await {
+                    break End::Closed(ClosedReason::Error, None);
+                }
                 break End::Closed(if removed { ClosedReason::Removed } else { ClosedReason::Exit }, v.get("exit_code").and_then(Value::as_i64));
             }
             Some(Stream::Lost) | None => break End::Closed(ClosedReason::Lost, None),

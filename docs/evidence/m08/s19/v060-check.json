@@ -1,0 +1,140 @@
+{
+ "part": "post-S19 v0.6.0 Linux package check (HANDOFF section 6, item 2; gate 1)",
+ "label": "newly executed",
+ "result": "DIFFERENT: the app in release/v0.6.0/linux is the test-feature build; a clean release build of b787985 has no test-only symbol. Repackaged from the clean build into <repo>/.tools/m08/v060-check/out; release/v0.6.0/linux NOT overwritten.",
+ "commands": [
+  {
+   "step": "extract",
+   "command": "tar -xzf ~/herdr-rea-linux/release/v0.6.0/linux/HerdrREA-0.6.0-linux-x86_64.tar.gz --wildcards '*/herdr-rea'; dpkg-deb -x <the .deb>; sha256sum -c SHA256SUMS.txt (3 OK)",
+   "start": "2026-11-28T19:05:23+05:30",
+   "end": "2026-11-28T19:05:25+05:30",
+   "observed": "tar.gz and .deb both hold herdr-rea db05e48b435e6a4e6d489789105f0d8f335c91830e3500ea6a8ee0a8856cc11e (99,869,096 B) = the manifest's files['herdr-rea']"
+  },
+  {
+   "step": "clean build",
+   "command": "git worktree add --detach .tools/m08/v060-check/wt b787985 (vendor/ghostty 291fd050 cloned from the local submodule repository); HEAVY_WAIT_LOCK=14400 scripts/heavy.sh 10800 .tools/m08/v060-check/build.sh = source .tools/env.sh; source scripts/rea-env.sh (b787985's); CARGO_HOME and ZIG_GLOBAL_CACHE_DIR = the main checkout's caches; unset HERDR_APP_RELEASE; cargo build --locked --offline --release --target x86_64-unknown-linux-gnu -j 2 (the cargo command of b787985's scripts/build-linux.sh, which its ci-linux ran)",
+   "toolchain": "rustc 1.95.0, zig 0.16.0",
+   "start": "2026-11-28T19:05:19+05:30",
+   "end": "2026-11-28T19:22:13+05:30",
+   "exit_code": 0,
+   "observed": "Cargo.lock sha256 12201fde... (= the v0.6.0 manifest's cargo_lock_sha256); herdr-app 8b573f2e71d438bc5c26fb46adb9dc92006880be1d7a3046d99443a885c63120 (99,391,272 B); --version 'herdr-app 0.6.0 (Herdr REA)'; 16 min 53 s"
+  },
+  {
+   "step": "compare",
+   "command": "python3 -I .tools/m08/v060-check/compare.py <v0.6.0 app> <clean build> <S19 0.8.0 release build> <S19 run-1 test build>: sha256, size, the S19 check `strings | grep -E 'TestAppContext|VisualTestContext|test_support'`, readelf section sizes",
+   "start": "2026-11-28T19:22:20+05:30",
+   "end": "2026-11-28T19:22:29+05:30",
+   "observed": {
+    "v060_set_app": {
+     "sha256": "db05e48b435e6a4e6d489789105f0d8f335c91830e3500ea6a8ee0a8856cc11e",
+     "size": 99869096,
+     "pattern_bytes_hits": 1,
+     "pattern_names": [
+      "VisualTestContext"
+     ],
+     "strings_lines_matching": 1,
+     "strings_examples": [
+      "_ZN4core3ptr136drop_in_place$LT$core..option..Option$LT$gpui..app..test_context..VisualTestContext..simulate_close..$u7b$$u7b$closure$u7d$$u7d$$GT$$GT$17h8ed200"
+     ],
+     "sections": {
+      ".rodata": 14970736,
+      ".eh_frame": 5359068,
+      ".text": 50792666,
+      ".data.rel.ro": 2198904
+     }
+    },
+    "clean_b787985_release": {
+     "sha256": "8b573f2e71d438bc5c26fb46adb9dc92006880be1d7a3046d99443a885c63120",
+     "size": 99391272,
+     "pattern_bytes_hits": 0,
+     "pattern_names": [],
+     "strings_lines_matching": 0,
+     "strings_examples": [],
+     "sections": {
+      ".rodata": 14950000,
+      ".eh_frame": 5324024,
+      ".text": 50568122,
+      ".data.rel.ro": 2192888
+     }
+    },
+    "s19_release_0_8_0": {
+     "sha256": "ce6d7dd10ae90c197ae0cdde057e7b09cdd66c6051d70502bc0bc6f1ef45fb85",
+     "size": 99580680,
+     "pattern_bytes_hits": 0,
+     "pattern_names": [],
+     "strings_lines_matching": 0,
+     "strings_examples": [],
+     "sections": {
+      ".rodata": 15027824,
+      ".eh_frame": 5333368,
+      ".text": 50625146,
+      ".data.rel.ro": 2193880
+     }
+    },
+    "s19_run1_test_build": {
+     "sha256": "26854395102c214062f18867669a5958068cde5b89c1f2f8364b1362750b13bf",
+     "size": 100050904,
+     "pattern_bytes_hits": 1,
+     "pattern_names": [
+      "VisualTestContext"
+     ],
+     "strings_lines_matching": 1,
+     "strings_examples": [
+      "_ZN4core3ptr136drop_in_place$LT$core..option..Option$LT$gpui..app..test_context..VisualTestContext..simulate_close..$u7b$$u7b$closure$u7d$$u7d$$GT$$GT$17h8ed200"
+     ],
+     "sections": {
+      ".rodata": 15044272,
+      ".eh_frame": 5367816,
+      ".text": 50848154,
+      ".data.rel.ro": 2200248
+     }
+    },
+    "verdict": {
+     "sha256_equal": false,
+     "size_equal": false,
+     "v060_has_test_symbols": true,
+     "clean_has_test_symbols": false,
+     "text_size_delta_bytes": 224544
+    }
+   }
+  },
+  {
+   "step": "repackage",
+   "command": "HEAVY_WAIT_LOCK=14400 scripts/heavy.sh 1200 .tools/m08/v060-check/package.sh: in the worktree, b787985's own scripts/package-linux.py --core-dir .tools/vendor-core-linux/0.1.22 --core-sha256 b8a6ed37... --output dist/linux (the ci-linux packaging step at b787985, app = the clean build), sha256sum -c, dpkg-deb --info/--contents; copied to .tools/m08/v060-check/out",
+   "start": "2026-11-28T19:22:40+05:30",
+   "end": "2026-11-28T19:23:10+05:30",
+   "exit_code": 0,
+   "observed": {
+    "SHA256SUMS.txt": {
+     "HerdrREA-0.6.0-linux-x86_64.tar.gz": "39ef67d454d8979a79b00eee4d43db84a5585f153cb379ff0973f5dbe1f78683",
+     "HerdrREA-0.6.0-linux-x86_64.deb": "abc19b2e6c0786abf0a118bdc0eebbbf91e17bb78e7826fa783aaa6f3cc330f7",
+     "HerdrREA-0.6.0-linux-x86_64.manifest.json": "2af5ad53d27521e537f4899584261962d1b74518b2424de8a1bb0c29b40dbb81"
+    },
+    "sizes": {
+     "deb": 28464288,
+     "tar.gz": 42055223
+    },
+    "app_in_tar_and_deb": "8b573f2e... (equal to the clean build)",
+    "manifest": "source_commit b787985 (dirty false), cargo_lock_sha256 12201fde..., version_probes app 'herdr-app 0.6.0 (Herdr REA)', core 'hc 0.1.22'",
+    "diff_against_release_v0.6.0_linux": "manifest: only files['herdr-rea'] differs (db05e48b -> 8b573f2e); .deb control fields identical (sizes aside); .deb file list identical"
+   }
+  },
+  {
+   "step": "cleanup",
+   "command": "git worktree remove --force .tools/m08/v060-check/wt; git worktree prune",
+   "start": "2026-11-28T19:23:23+05:30",
+   "end": "2026-11-28T19:23:23+05:30",
+   "observed": "worktree gone (git worktree list); kept: .tools/m08/v060-check/{bin/herdr-app, out/, compare.json, logs/} (353 MiB)"
+  }
+ ],
+ "finding": "The v0.6.0 app has 1 test-only symbol (gpui::app::test_context::VisualTestContext::simulate_close), like the S19 run-1 test build; the clean b787985 release build and the 0.8.0 release build have 0. .text is 224,544 bytes larger in the v0.6.0 app. A byte-identical sha256 was not expected (the v0.6.0 set was built on a GitHub runner, ci-linux run 45477605479, so embedded paths differ); the test symbol is the substantive difference. b787985's ci-linux ran `cargo test --release` (test-linux.sh) before packaging, which re-links target/.../release/herdr-app with the dev-dependency test-support features: the same fault as S19 review finding 1. The conclusion that the v0.6.0 app is the test-feature build is now backed by the comparison, not only an inference.",
+ "how_to_swap_in": [
+  "Needs the person's OK (it changes the set the person is asked to publish). Nothing was published or overwritten.",
+  "mv ~/herdr-rea-linux/release/v0.6.0/linux ~/herdr-rea-linux/release/v0.6.0/linux.test-build-db05e48b",
+  "mkdir ~/herdr-rea-linux/release/v0.6.0/linux && cp -a ~/herdr-rea-linux/app/.tools/m08/v060-check/out/. ~/herdr-rea-linux/release/v0.6.0/linux/",
+  "cd ~/herdr-rea-linux/release/v0.6.0/linux && sha256sum -c SHA256SUMS.txt (3 OK; sums above)",
+  "Update MILESTONE-06-07-CLOSURE.md row 'v0.6.0 Linux release set' (it names the .deb 56ac76f5... and .tar.gz a41a939d... from ci-linux run 45477605479) and the release notes' checksums; publishing v0.6.0 stays the person's decision (gate 1).",
+  "Optional before publishing: scripts/m06-package-test.sh on the new set (runtime_acceptance is NOT_RUN, as in the old set)."
+ ],
+ "not_done": "The ci-linux 0.6.0 packages on f6b4de8 (built in the same order) were not checked here."
+}

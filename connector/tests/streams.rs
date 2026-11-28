@@ -105,6 +105,21 @@ async fn observe_streams_flow_within_credit_and_detach_on_close() {
         Some(ConnectorMsg::StreamClosed(c)) => assert_eq!((c.stream_id, c.reason, c.exit_code), (8, rea_protocol::wire_connector::ClosedReason::Exit, Some(3))),
         other => panic!("{other:?}"),
     }
+    // HERDR REA post-S19 (gate 21): a core that stops closes its channels and then drops its
+    // link. That CLOSE is the core lost (stream.closed reason error: the Hub tells the browser
+    // `lost`/core_lost and it re-attaches), never the program's exit.
+    env.core.add_terminal("t5", json!({}));
+    conn.request(6, "stream.open", open_params(11, "t5", "observe"), None, now()).await;
+    assert!(conn.res(6).await.ok);
+    let ch5 = 102;
+    env.core.stream(ch5, Stream::Closed(json!({"exit_code": 143})));
+    env.core.alive.store(false, std::sync::atomic::Ordering::SeqCst);
+    let msgs = conn.until(5, |m| matches!(m, ConnectorMsg::StreamClosed(c) if c.stream_id == 11)).await;
+    match msgs.last() {
+        Some(ConnectorMsg::StreamClosed(c)) => assert_eq!((c.reason, c.exit_code), (rea_protocol::wire_connector::ClosedReason::Error, None)),
+        other => panic!("{other:?}"),
+    }
+    env.core.alive.store(true, std::sync::atomic::Ordering::SeqCst);
     // A stream id in use, and a missing terminal.
     env.core.add_terminal("t4", json!({}));
     conn.request(3, "stream.open", open_params(9, "t4", "observe"), None, now()).await;

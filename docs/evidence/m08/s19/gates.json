@@ -57,7 +57,50 @@
   ],
   "disagreements": [],
   "previous_plan_table": "PASS 0/30; PARTIAL 3 (gates 1, 2, 3); NOT STARTED 27",
-  "changed_from_previous": "gate 1 PARTIAL -> BLOCKED (documentation is not target evidence); gates 4-30 NOT STARTED -> their evidenced statuses"
+  "changed_from_previous": "gate 1 PARTIAL -> BLOCKED (documentation is not target evidence); gates 4-30 NOT STARTED -> their evidenced statuses",
+  "post_s19": {
+   "PASS": 13,
+   "PARTIAL": 16,
+   "BLOCKED": 1,
+   "of": 30,
+   "pass_gates": [
+    4,
+    8,
+    9,
+    10,
+    12,
+    13,
+    18,
+    19,
+    20,
+    21,
+    22,
+    27,
+    29
+   ],
+   "partial_gates": [
+    2,
+    3,
+    5,
+    6,
+    7,
+    11,
+    14,
+    15,
+    16,
+    17,
+    23,
+    24,
+    25,
+    26,
+    28,
+    30
+   ],
+   "blocked_gates": [
+    1
+   ],
+   "changed": "gates 13, 21, 22 PARTIAL -> PASS (post-S19, 2026-11-28)"
+  }
  },
  "caveats_on_pass": [
   "Gates 4, 8, 9, 10, 12, 18, 19 and 20 rest on the S19 security run (2026-11-28T13:11:24 to 13:50:31+05:30) and its review round (14:10:02 to 14:19:39), on f6b4de8 plus the S19 tree as it was then. Three uncommitted changes came after them: S19-PERF-1 (gateway/src/main.rs and machines.rs, about 15:00), S19-PERF-2 (web/src/app/core/workspace-store.ts, about 15:20) and the 0.8.0 bump (16:32). After S19-PERF-1 and S19-PERF-2 but before the bump: web unit 129/129 (15:20:39-15:20:52); Playwright m08-sync, m08-lease, m08-inbox, m08-mobile and workspace with the fixed web build, 13/13 in Chrome and 13/13 in Firefox (15:27:47-15:30:02); the performance runs full-run-fixed (15:30:28-15:40:01) and full-run-review (16:09:46-16:21:18); gateway 208/0 and web unit 129/129 (16:21:47-16:22:48). After all three: protocol 145/161, gateway 208/0, web unit 129/129 and the production build, connector 210/216, clippy (16:34:56-16:48:39); the desktop headless suite 617 passed, 5 known failures, 3 ignored (16:49:47-16:52:53); the Linux packages; the drills (on an image with the bump only). Not re-run after any of the three: every Hub end-to-end suite (m08-security, m08-connector, gateway_pairing, m08-pairing, m08-sync, m08-files, m08-machines, m08-migrate, the M07 e2e, the connector harness), every GUI suite (s8, s10, s11, s12) and Playwright m08-answer, m08-machines, m08-pair, m08-prefs, m08-files and m08-security. Re-run the suites at the release commit.",
@@ -154,7 +197,13 @@
      "missing": "All five target items: v0.6.0 published with the release/v0.6.0/linux set; PR #2 merged; v0.7.0 tagged; the deps-wt lockfile committed, pushed, and built and tested in Linux and Windows CI (plus the decision on the RSA advisory path); each person-gated M06/M07 item done or explicitly accepted as open.",
      "s19_can_do": "Re-check releases, PR #2, tags and deps-wt read-only at report time. Optionally build and run the desktop headless tests on the deps-wt lockfile locally (heavy.sh, -j 2, nothing committed). List the person's decisions in HANDOFF (#55, #57)."
     }
-   ]
+   ],
+   "post_s19": {
+    "written": "2026-11-28T20:20+05:30",
+    "label": "newly executed",
+    "status": "BLOCKED",
+    "note": "v0.6.0 check (newly executed 19:05-19:23): the release/v0.6.0/linux app (db05e48b) has the test-only symbol VisualTestContext::simulate_close; a clean locked release build of b787985 (8b573f2e) has none. Repackaged with b787985's packager into .tools/m08/v060-check/out (deb abc19b2e, tar.gz 39ef67d4, manifest 2af5ad53); release/v0.6.0/linux not overwritten. Swap-in steps in docs/evidence/m08/s19/v060-check.json. Still BLOCKED on the person (publish, merge, tag, deps push)."
+   }
   },
   {
    "n": 2,
@@ -708,7 +757,7 @@
    "gate": "Shared tabs and pane layout synchronization verified.",
    "target_evidence": "web new tab, split right and split down appear on the desktop; desktop tab and pane changes appear on the web; an unknown node makes the workspace read-only",
    "ceiling": "PASS",
-   "final_status": "PARTIAL",
+   "final_status": "PASS",
    "agreement": "unanimous (3 of 3)",
    "evidence": [
     {
@@ -745,7 +794,13 @@
      "missing": "A web split down landing on the desktop. Desktop tab and pane changes (new tab, split) appearing on the web.",
      "s19_can_do": "Add sandbox checks: `herdr-app do tab.new` and `pane.split --direction down` on the desktop, then the web GET and the sync event; and a web split down, then `herdr-app ls`."
     }
-   ]
+   ],
+   "post_s19": {
+    "written": "2026-11-28T20:20+05:30",
+    "label": "newly executed",
+    "status": "PASS",
+    "note": "post-S19 e2e runs 5 and 6 (27/0 each, 14:09:59-14:11:36Z): web split down appears on the desktop as a column (kept after a desktop write); desktop new tab, split down, split right, tab rename, pane close, tab close, new space reach the web (sync event + GET workspace) in 124-173 ms. With S19's new tab/split right/unknown-node evidence the target is covered. Caveat: 'the web' is the Hub API the web renders, not a browser screenshot. Evidence: docs/evidence/m08/s19/post-s19/README.md"
+   }
   },
   {
    "n": 14,
@@ -1061,7 +1116,7 @@
    "gate": "Offline recovery and conflict handling verified.",
    "target_evidence": "proxy pause, Hub restart (resync), core restart (lost/restarted), offline desktop edits, concurrent edits",
    "ceiling": "PASS",
-   "final_status": "PARTIAL",
+   "final_status": "PASS",
    "agreement": "unanimous (3 of 3)",
    "evidence": [
     {
@@ -1104,14 +1159,20 @@
      "missing": "A core restart test (lost/restarted on the web, registry state) on the M08 routes. Offline desktop layout edits followed by reconnect. The fix for streams that wait out their backoff after an outage (Phase P target).",
      "s19_can_do": "Add sandbox checks for core-stop/core-start of a device core (same id) and for offline desktop layout edits followed by reconnect. Report the 5 s miss as a missed target."
     }
-   ]
+   ],
+   "post_s19": {
+    "written": "2026-11-28T20:20+05:30",
+    "label": "newly executed",
+    "status": "PASS",
+    "note": "post-S19 e2e runs 5 and 6: offline desktop layout edits (connector stopped, web edit 503 not queued, desktop edits, cache stale; snapshot replaces cache on reconnect, refused edit never applied) and core restart (core_lost 1011 to the browser stream, 503 while down, same core id, kept terminal back with a new pid, nothing re-run). Found and fixed a connector bug: a stopping core's CLOSE was reported as the program's exit (browser stream 4000 ended, no re-attach); connector/src/streams.rs + regression test in connector/tests/streams.rs (fails without the fix). Open, outside the gate text: the Phase P 5 s stream reconnection after a 10 s outage (5.53-5.55 s). Evidence: docs/evidence/m08/s19/post-s19/README.md"
+   }
   },
   {
    "n": 22,
    "gate": "No terminal command or agent prompt replay verified.",
    "target_evidence": "negative tests at the browser, Hub and connector: TM-23 marker count with zero duplicates; stale `issued_at` gives `expired`; a duplicate `op_id` returns the original result; `terminal.start` never auto-retried",
    "ceiling": "PASS",
-   "final_status": "PARTIAL",
+   "final_status": "PASS",
    "agreement": "unanimous (3 of 3)",
    "evidence": [
     {
@@ -1149,7 +1210,13 @@
      "missing": "TM-23 in its counted form (tm-results TM-23 PARTIAL). 'terminal.start never auto-retried' is shown only indirectly, by a re-send from the test.",
      "s19_can_do": "Run TM-23 in its counted form with cutproxy on the connector link."
     }
-   ]
+   ],
+   "post_s19": {
+    "written": "2026-11-28T20:20+05:30",
+    "label": "newly executed",
+    "status": "PASS",
+    "note": "TM-23 counted form newly executed: browser layer web/e2e/m08-replay.spec.ts Chrome 1/1 and Firefox 1/1 (19:41:44-19:42:25, cut stream via routeWebSocket, typing while cut, reload: marker once, nothing re-sent); Hub and connector layers in post-S19 e2e runs 5 and 6 (cutproxy pause+cut, Hub restart with persisted op_log stored answer, stale issued_at 409 expired, paused terminal.start never run, resumed and fresh clients): marker exactly once after every leg. Evidence: docs/evidence/m08/s19/post-s19/README.md"
+   }
   },
   {
    "n": 23,
@@ -1245,7 +1312,13 @@
      "missing": "A written frame-by-frame comparison against the 7 FigCraft frames (doable now). The person's review of fonts and tokens and acknowledgement of the ADR-18 deviation are blocked on the person.",
      "s19_can_do": "Take fresh Playwright screenshots of the 7 frames on a sandbox Hub and write the comparison for the person."
     }
-   ]
+   ],
+   "post_s19": {
+    "written": "2026-11-28T20:20+05:30",
+    "label": "newly executed",
+    "status": "PARTIAL",
+    "note": "Written comparison now exists: docs/evidence/m08/s19/figcraft-comparison.md (the 7 frames plus Approve a device, side by side). Remains: the person's review of the screenshots, fonts (Inter/Liberation Mono vs Geist/JetBrains Mono) and tokens, and the ADR-18 acknowledgement."
+   }
   },
   {
    "n": 25,
@@ -1345,7 +1418,13 @@
      "missing": "The M06 sandbox GUI suite without a connector has no M08 run. The manual Windows check needs the person.",
      "s19_can_do": "Run the M06 sandbox GUI suite without a connector, one GUI at a time, through heavy.sh."
     }
-   ]
+   ],
+   "post_s19": {
+    "written": "2026-11-28T20:20+05:30",
+    "label": "newly executed",
+    "status": "PARTIAL",
+    "note": "M06 sandbox suite run on the M08 tree with no connector (scripts/m08/m06-standalone.sh, 19:42-19:52): m06_terminal_test 7 pass 12 fail, m06_lifetime_test aborted at its precondition; the clean 0.6.0 build in the same harness (19:53-20:03) gives identical results, so no standalone regression is visible, but the suite is not green in this harness (HC_SESSION naming expectation; Ctrl+C via hc keys not delivered with the window attached, cascading timeouts). Remains: a green M06 run (harness cause not found) and the manual Windows check. Evidence: docs/evidence/m08/s19/post-s19/README.md"
+   }
   },
   {
    "n": 27,
