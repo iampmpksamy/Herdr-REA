@@ -245,12 +245,22 @@ pub struct Capabilities {
     pub files: bool,
     pub git: bool,
     pub agent_answer: bool,
+    /// S14 narrowing (2026-11-28): git writes (stage, unstage, commit, worktree add, which also
+    /// creates a branch) need this besides `git`; reads (status, diff, branch and worktree lists)
+    /// need `git` only. Default off; a policy or hello without the key means off, and it is left
+    /// out of the JSON while off, so a Hub from before it still reads the hello.
+    #[serde(default, skip_serializing_if = "is_false")]
+    pub git_write: bool,
+}
+
+fn is_false(b: &bool) -> bool {
+    !*b
 }
 
 impl Default for Capabilities {
     /// The policy written at pairing (pairing_flow 6).
     fn default() -> Self {
-        Capabilities { view: true, layout_edit: true, control: false, start: false, end: false, files: false, git: false, agent_answer: false }
+        Capabilities { view: true, layout_edit: true, control: false, start: false, end: false, files: false, git: false, agent_answer: false, git_write: false }
     }
 }
 
@@ -265,6 +275,7 @@ pub enum Capability {
     Files,
     Git,
     AgentAnswer,
+    GitWrite,
 }
 
 impl Capabilities {
@@ -278,6 +289,7 @@ impl Capabilities {
             Capability::Files => self.files,
             Capability::Git => self.git,
             Capability::AgentAnswer => self.agent_answer,
+            Capability::GitWrite => self.git_write,
         }
     }
 }
@@ -298,7 +310,17 @@ pub struct Policy {
     pub capabilities: Capabilities,
     pub roots: Vec<Root>,
     pub start_roots: Vec<String>,
+    /// S14 narrowing review F9: the shared folders no Files write goes into, by root id, with why
+    /// (one in a dot-folder of the home folder, in AppData, or under the home folder while the
+    /// connector could not look at every dotfile link): the Hub's `files/roots` answers it and the
+    /// web disables its write buttons there. Left out while empty (an older Hub still reads such a
+    /// hello; one that names a read-only folder needs this Hub: open item 27 (g)).
+    #[serde(default, skip_serializing_if = "BTreeMap::is_empty")]
+    pub read_only: BTreeMap<String, String>,
 }
+
+/// The longest reason [`Policy::read_only`] carries for one shared folder.
+pub const READ_ONLY_WHY_MAX: usize = 512;
 
 #[derive(Clone, Copy, Debug, Default, PartialEq, Eq, Serialize, Deserialize)]
 #[serde(deny_unknown_fields)]
@@ -330,7 +352,7 @@ impl Default for LocalPolicy {
 
 impl LocalPolicy {
     pub fn wire(&self) -> Policy {
-        Policy { remote_access: self.remote_access, capabilities: self.capabilities, roots: self.roots.clone(), start_roots: self.start_roots.clone() }
+        Policy { remote_access: self.remote_access, capabilities: self.capabilities, roots: self.roots.clone(), start_roots: self.start_roots.clone(), read_only: BTreeMap::new() }
     }
 }
 
@@ -439,6 +461,12 @@ impl Policy {
         for p in &self.start_roots {
             check_local_path("a start root", p)?;
         }
+        for (id, why) in &self.read_only {
+            if !self.roots.iter().any(|r| r.id == *id) {
+                return Err(format!("policy.read_only names {id:?}, which is no root"));
+            }
+            check_text("a read-only reason", why, READ_ONLY_WHY_MAX)?;
+        }
         Ok(())
     }
 
@@ -448,6 +476,11 @@ impl Policy {
         self.start_roots.truncate(limits::HELLO_LIST_MAX);
         for r in &mut self.roots {
             r.label = sanitize::name(&r.label);
+        }
+        let ids: Vec<String> = self.roots.iter().map(|r| r.id.clone()).collect();
+        self.read_only.retain(|id, _| ids.contains(id));
+        for why in self.read_only.values_mut() {
+            *why = sanitize::display(why, READ_ONLY_WHY_MAX);
         }
     }
 }
@@ -1818,6 +1851,10 @@ pub enum ErrorCode {
     /// is not known (the Hub answers it like its own timeout: `202 {status:'unknown'}` for a
     /// start, an edit or a lease op, never retried; a replay of the op_id gets the final result).
     OutcomeUnknown,
+    /// S14 narrowing (2026-11-28): a Files write named a protected path (a dotfile or dot-folder,
+    /// `git~1`, an 8.3 short name: [`crate::paths::check_protected_path`]), or a duplicate's folder
+    /// holds one. REST 422 `protected_path`.
+    ProtectedPath,
 }
 
 /// workspace.edit params.
@@ -2113,6 +2150,7 @@ impl ErrorCode {
             ErrorCode::Internal => "internal",
             ErrorCode::ReadOnly => "read_only",
             ErrorCode::OutcomeUnknown => "outcome_unknown",
+            ErrorCode::ProtectedPath => "protected_path",
         }
     }
 }
@@ -2299,6 +2337,8 @@ impl Op {
             Op::LeaseTake(_) => vec![Control],
             Op::AgentAnswer(_) => vec![AgentAnswer, Control],
             Op::Files { .. } => vec![Files],
+            // S14 narrowing: git writes need `git_write` too (default off).
+            Op::Git { op, .. } if GIT_WRITE_OPS.contains(op) => vec![Git, GitWrite],
             Op::Git { .. } => vec![Git],
             _ => vec![View],
         }
@@ -2433,11 +2473,15 @@ impl OpDedupe {
 }
 
 /// Checks a policy against an op.
+/// The refusal of a git write while `git_write` is off (S14 narrowing, 2026-11-28).
+pub const GIT_WRITE_OFF: &str = "Commits are off on this machine: stage, unstage, commit and new worktrees or branches need \"Git: commits and branches\" (git_write) turned on in this computer's Ecosystem settings, or herdr-rea-connector policy set capabilities.git_write=true";
+
 pub fn allowed_by(policy: &Policy, op: &Op) -> Result<(), OpError> {
     if !policy.remote_access {
         return Err(OpError { code: ErrorCode::CapabilityDisabled, message: "remote access is off on this machine".into() });
     }
     match op.capabilities().into_iter().find(|c| !policy.capabilities.allows(*c)) {
+        Some(Capability::GitWrite) => Err(OpError { code: ErrorCode::CapabilityDisabled, message: GIT_WRITE_OFF.into() }),
         Some(c) => Err(OpError { code: ErrorCode::CapabilityDisabled, message: format!("{c:?} is off on this machine") }),
         None => Ok(()),
     }
@@ -2557,6 +2601,63 @@ mod tests {
         // An op past its deadline on the connector has its own code (review S8: never `internal`).
         assert_eq!(serde_json::to_value(ErrorCode::OutcomeUnknown).unwrap(), json!(ErrorCode::OutcomeUnknown.as_str()));
         assert_eq!(serde_json::from_value::<ErrorCode>(json!("outcome_unknown")).unwrap(), ErrorCode::OutcomeUnknown);
+        assert_eq!(serde_json::to_value(ErrorCode::ProtectedPath).unwrap(), json!("protected_path"));
+        assert_eq!(ErrorCode::ProtectedPath.as_str(), "protected_path");
+    }
+
+    /// S14 narrowing review F9: `policy.read_only` (root id -> why) is left out of the JSON while
+    /// empty (a Hub from before still reads such a hello), names only known roots, is bounded and
+    /// free of control characters (checked on the Hub; the connector's sanitize drops unknown ids
+    /// and cleans the text).
+    #[test]
+    fn read_only_roots_are_checked_and_left_out_while_empty() {
+        let lp = LocalPolicy { roots: vec![Root { id: "r1".into(), label: "Work".into(), path: "/home/u/.config/x".into() }], ..Default::default() };
+        let mut p = lp.wire();
+        assert!(!serde_json::to_string(&p).unwrap().contains("read_only"));
+        assert!(p.check().is_ok());
+        p.read_only.insert("r1".into(), "it is in AppData".into());
+        let text = serde_json::to_string(&p).unwrap();
+        assert!(text.contains("\"read_only\":{\"r1\":\"it is in AppData\"}"), "{text}");
+        assert_eq!(serde_json::from_str::<Policy>(&text).unwrap(), p);
+        assert!(p.check().is_ok());
+        let mut bad = p.clone();
+        bad.read_only.insert("r9".into(), "x".into());
+        assert!(bad.check().is_err(), "an unknown root id");
+        let mut bad = p.clone();
+        bad.read_only.insert("r1".into(), "x".repeat(READ_ONLY_WHY_MAX + 1));
+        assert!(bad.check().is_err(), "too long");
+        let mut bad = p.clone();
+        bad.read_only.insert("r1".into(), "a\u{1b}[2Jb".into());
+        assert!(bad.check().is_err(), "a control character");
+        bad.read_only.insert("r9".into(), "gone".into());
+        bad.sanitize();
+        assert!(bad.check().is_ok() && !bad.read_only.contains_key("r9"), "{:?}", bad.read_only);
+    }
+
+    /// S14 narrowing (2026-11-28): git writes need `git_write` besides `git`, reads `git` only; a
+    /// policy or hello without the key reads as off, and the key is left out while off.
+    #[test]
+    fn git_writes_need_their_own_capability_and_old_policies_read_as_off() {
+        for w in GIT_WRITE_OPS {
+            let op = Op::parse(&format!("git.{w}"), &json!({"root": "r", "paths": ["a"], "message": "m", "name": "x"})).unwrap();
+            assert_eq!(op.capabilities(), vec![Capability::Git, Capability::GitWrite], "{w}");
+        }
+        for r in GIT_READ_OPS {
+            let op = Op::parse(&format!("git.{r}"), &json!({"root": "r"})).unwrap();
+            assert_eq!(op.capabilities(), vec![Capability::Git], "{r}");
+        }
+        let old = json!({"view": true, "layout_edit": true, "control": false, "start": false, "end": false, "files": true, "git": true, "agent_answer": false});
+        let c: Capabilities = serde_json::from_value(old.clone()).unwrap();
+        assert!(c.git && !c.git_write && !c.allows(Capability::GitWrite));
+        assert_eq!(serde_json::to_value(c).unwrap(), old, "left out while off");
+        let mut on = old.clone();
+        on["git_write"] = json!(true);
+        let c: Capabilities = serde_json::from_value(on.clone()).unwrap();
+        assert!(c.allows(Capability::GitWrite));
+        assert_eq!(serde_json::to_value(c).unwrap(), on);
+        assert!(!Capabilities::default().git_write);
+        let lp: LocalPolicy = serde_json::from_value(json!({"v": 1, "remote_access": true, "capabilities": old, "roots": [], "start_roots": [], "sync": {"prefs": false, "theme": false, "fonts": false, "terminal": false}, "autostart": false})).unwrap();
+        assert!(!lp.capabilities.git_write);
     }
 
     #[test]

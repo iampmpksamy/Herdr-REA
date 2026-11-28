@@ -7,7 +7,7 @@
 
 use crate::paths::{self, Home};
 use anyhow::{Context, Result, bail};
-use rea_protocol::wire_connector::{LocalPolicy, Root};
+use rea_protocol::wire_connector::{LocalPolicy, Policy, Root};
 use rea_protocol::{ids, limits, paths as rpaths, sanitize};
 use serde_json::Value;
 use std::path::{Path, PathBuf};
@@ -110,6 +110,7 @@ pub fn set(p: &mut LocalPolicy, assignment: &str) -> Result<()> {
                     "files" => c.files = b,
                     "git" => c.git = b,
                     "agent_answer" => c.agent_answer = b,
+                    "git_write" => c.git_write = b,
                     _ => bail!("unknown capability {cap:?}"),
                 }
             } else if let Some(topic) = key.strip_prefix("sync.") {
@@ -130,34 +131,138 @@ pub fn set(p: &mut LocalPolicy, assignment: &str) -> Result<()> {
     p.wire().check().map_err(anyhow::Error::msg)
 }
 
-/// S14 review round 3 (TM-11, TM-19): what sharing a folder with Files means for the app's own
-/// folder and the home folder. With `refuse` (the roots were just set), a shared folder at or
-/// inside the app home is refused: nothing in it is ever read or written from the Hub (Files
-/// refuses it anyway). A shared folder that holds the home folder or the app home is accepted with
-/// a warning (the answer): a client with Files can write the person's dotfiles, some of which run
-/// programs at the next login; the app's own folder and git's own settings stay out of its reach.
-pub fn root_warnings(p: &LocalPolicy, app_home: &Path, refuse: bool) -> Result<Vec<String>> {
+/// The refusal of a shared folder that is or holds the home folder, without the person's opt-in
+/// (S14 review round 4; the default until the owner decides otherwise, open item 27 (i)).
+pub const HOME_ROOT: &str = "is your home folder or holds it, which is not shared by default: with Files on, a client of the Hub could read everything in it (keys, tokens, browser profiles) and change every file whose name does not start with '.', some of which run programs (scripts in ~/bin, desktop shortcuts). Share a project folder instead. To share it anyway, run in a terminal: herdr-rea-connector policy set --allow-home-root roots=...";
+
+/// S14 review rounds 3 and 4 (TM-11, TM-19): what `policy set` refuses and says about the shared
+/// folders, for this process's user ([`crate::files::Places::current`]). Refused (an error): a
+/// shared folder at or inside the app home (nothing in it is ever read or written from the Hub,
+/// Files refuses it anyway), when the roots are set (`roots_set`); and a newly added shared folder
+/// (its path not among `before`'s) that is or holds the home folder, unless `allow_home` (the
+/// person's opt-in on the command line). The answer: warnings for every shared folder (see
+/// [`root_warnings_for`]).
+pub fn check_roots(p: &LocalPolicy, before: &LocalPolicy, app_home: &Path, roots_set: bool, allow_home: bool) -> Result<Vec<String>> {
+    check_roots_for(p, before, app_home, roots_set, allow_home, &crate::files::Places::current())
+}
+
+/// [`check_roots`] for the user `places` describes (tests).
+pub fn check_roots_for(p: &LocalPolicy, before: &LocalPolicy, app_home: &Path, roots_set: bool, allow_home: bool, places: &crate::files::Places) -> Result<Vec<String>> {
     let app = crate::files::planned(app_home);
-    let home = std::env::home_dir().filter(|h| h.is_absolute()).map(|h| crate::files::planned(&h));
+    let home = places.home.as_deref().map(crate::files::planned);
+    for r in &p.roots {
+        let root = Path::new(&r.path);
+        if roots_set && within(root, &app) {
+            bail!("{} is inside this app's own folder ({}), which is never shared: nothing in it is read or written from the Hub", r.path, app.display());
+        }
+        let added = !before.roots.iter().any(|b| b.path == r.path);
+        if roots_set && added && !allow_home && home.as_deref().is_some_and(|h| within(h, root)) {
+            bail!("{} {HOME_ROOT}", r.path);
+        }
+    }
+    Ok(root_warnings_for(p, app_home, places))
+}
+
+/// [`root_warnings_for`] this process's user (`policy get`, and the Ecosystem page on load).
+pub fn root_warnings(p: &LocalPolicy, app_home: &Path) -> Vec<String> {
+    root_warnings_for(p, app_home, &crate::files::Places::current())
+}
+
+/// The warnings about each shared folder (S14 review rounds 3 and 4, the S14 narrowing and its
+/// review), whatever the capabilities (they say "with Files on" / "with Git on"):
+/// - it is read-only from the Hub ([`crate::files::Private::read_only_root`]): it is or lies in a
+///   dot-folder of the home folder, in AppData (Windows), or it is under the home folder while the
+///   dotfile links could not all be looked at (B2); a client can still read it;
+/// - it holds the home folder (the person opted in): a client can read everything in it and change
+///   every file whose name does not start with '.', some of which run programs;
+/// - it is, holds or lies inside `$XDG_CONFIG_HOME`, `$XDG_DATA_HOME` or `$XDG_STATE_HOME` outside
+///   the home folder's dot-folders: other programs' settings and data are readable, and those whose
+///   names have no dot writable;
+/// - it holds the app home: nothing in it is read or written, and Git is not offered for that
+///   folder;
+/// - it holds files git's own settings include or name, a startup file or a file one sources (B3),
+///   or the target of a dotfile link (a dotfiles folder): never written from the Hub.
+///
+/// Each names what is never written from the Hub.
+pub fn root_warnings_for(p: &LocalPolicy, app_home: &Path, places: &crate::files::Places) -> Vec<String> {
+    const NEVER: &str = "Names starting with '.' (dotfiles and dot-folders) and Windows short names, shell startup files and the files they source, the targets of your dotfile links, git's own settings and the files they include, AppData and the Startup folder on Windows, the trash and this app's folder are never written from the Hub.";
+    let app = crate::files::planned(app_home);
+    let home = places.home.as_deref().map(crate::files::planned);
+    let abs = |k: &str| std::env::var_os(k).filter(|v| !v.is_empty()).map(PathBuf::from).filter(|p| p.is_absolute());
+    let mut xdg: Vec<PathBuf> = places.xdg_config.iter().cloned().collect();
+    // The data and state folders of this process (tests leave them as they are: outside their
+    // stand-in home they warn about nothing there).
+    xdg.extend(["XDG_DATA_HOME", "XDG_STATE_HOME"].into_iter().filter_map(abs));
+    let xdg: Vec<PathBuf> = xdg.iter().map(|x| crate::files::planned(x)).collect();
+    let private = crate::files::Private::for_places(Some(app_home), places);
     let mut warnings = Vec::new();
     for r in &p.roots {
         let root = Path::new(&r.path);
         if within(root, &app) {
-            if refuse {
-                bail!("{} is inside this app's own folder ({}), which is never shared: nothing in it is read or written from the Hub", r.path, app.display());
-            }
             continue;
         }
-        if home.as_deref().is_some_and(|h| within(h, root)) {
+        let holds_home = home.as_deref().is_some_and(|h| within(h, root));
+        let read_only = private.read_only_root(root);
+        let in_xdg = xdg.iter().any(|x| within(root, x) || within(x, root));
+        if let Some(why) = read_only {
+            warnings.push(format!("{} is read-only from the Hub: {why}. With Files on, a client of the Hub can still read everything in it (keys, tokens).", r.path));
+        }
+        if holds_home {
             warnings.push(format!(
-                "{} holds your home folder: with Files on, a client of the Hub can read and change everything in it, your dotfiles included (.bashrc, .profile, autostart entries and others run programs when you next log in). This app's own folder and git's own settings are never read or written from the Hub. Share a project folder instead when you can.",
+                "{} holds your home folder: with Files on, a client of the Hub can read everything in it (keys, tokens, browser profiles) and change every file whose name does not start with '.', some of which run programs (scripts in ~/bin, desktop shortcuts). {NEVER} Share a project folder instead when you can.",
                 r.path
             ));
-        } else if within(&app, root) {
-            warnings.push(format!("{} holds this app's own folder ({}): nothing in that folder is read or written from the Hub.", r.path, app.display()));
+        } else if read_only.is_none() && in_xdg {
+            warnings.push(format!(
+                "{} is, holds or lies in your configuration or data folders: with Files on, a client of the Hub can read them (keys, tokens) and change other programs' settings whose names do not start with '.', some of which run programs. {NEVER} Share a project folder instead when you can.",
+                r.path
+            ));
+        }
+        if within(&app, root) {
+            warnings.push(format!("{} holds this app's own folder ({}): nothing in that folder is read or written from the Hub, and Git is not offered for {}.", r.path, app.display(), r.path));
+        }
+        // A project or dotfiles folder holding a file git's own settings read, a startup file or a
+        // file one sources (B3), or the target of a dotfile link.
+        let named: Vec<String> = private.kept_all().filter(|(k, _)| within(k, root)).take(3).map(|(k, _)| k.display().to_string()).collect();
+        if !holds_home && read_only.is_none() && !in_xdg && !named.is_empty() {
+            warnings.push(format!("{} holds files that git's own settings read, that run when you sign in or a shell starts (or that such a file sources), or that your dotfiles link to ({}): they are never created, changed, moved or deleted from the Hub.", r.path, named.join(", ")));
         }
     }
-    Ok(warnings)
+    warnings
+}
+
+/// The shared folders that are read-only from the Hub, with why (S14 narrowing review F9): the
+/// policy the Hub sees says so (`Policy.read_only`), and the web disables its write buttons there.
+/// Only while Files is on (otherwise nothing is written anyway).
+pub fn read_only_roots(p: &LocalPolicy, app_home: &Path) -> std::collections::BTreeMap<String, String> {
+    let mut out = std::collections::BTreeMap::new();
+    if !p.capabilities.files || p.roots.is_empty() {
+        return out;
+    }
+    let private = crate::files::Private::new(Some(app_home));
+    for r in &p.roots {
+        if let Ok(c) = std::fs::canonicalize(&r.path)
+            && let Some(why) = private.read_only_root(&c)
+        {
+            out.insert(r.id.clone(), why.to_owned());
+        }
+    }
+    out
+}
+
+/// The policy as the Hub sees it, with the shared folders that are read-only from the Hub
+/// ([`read_only_roots`], S14 narrowing review F9). Blocking (it may look at the home folder's
+/// dotfile links and ask git for its settings' includes).
+pub fn hub_view(p: &LocalPolicy, app_home: &Path) -> Policy {
+    let mut w = p.wire();
+    w.read_only = read_only_roots(p, app_home);
+    w
+}
+
+/// [`hub_view`] on a blocking thread (the plain view if that thread fails).
+pub async fn hub_view_async(p: &LocalPolicy, app_home: &Path) -> Policy {
+    let (q, h) = (p.clone(), app_home.to_path_buf());
+    tokio::task::spawn_blocking(move || hub_view(&q, &h)).await.unwrap_or_else(|_| p.wire())
 }
 
 /// The one answer for a folder that is refused: missing, not a folder, or outside the roots all
@@ -222,32 +327,72 @@ mod tests {
         assert!(set(&mut p, &format!("roots=[{{\"id\":\"../x\",\"label\":\"x\",\"path\":{:?}}}]", tmp.to_string_lossy())).is_err());
     }
 
-    /// S14 review round 3: a shared folder inside the app home is refused; one holding the home
-    /// folder or the app home is accepted with a warning.
+    /// S14 review rounds 3 and 4: a shared folder inside the app home is refused; a new one that is
+    /// or holds the home folder is refused without the opt-in (one already shared stays); the
+    /// others get warnings: home, configuration and data folders, the app home (Git not offered),
+    /// files git's own settings include.
+    #[cfg(unix)]
     #[test]
-    fn shared_folders_around_the_app_home_are_refused_or_warned_about() {
+    fn shared_folders_around_the_app_home_and_the_home_folder_are_refused_or_warned_about() {
         let base = std::fs::canonicalize(std::env::temp_dir()).unwrap().join(format!("rea-conn-pol-home-{}", paths::random_hex(4)));
-        let app = base.join("cfg/herdr-rea");
+        let home = base.join("home");
+        let app = home.join(".config/herdr-rea");
         std::fs::create_dir_all(app.join("connector")).unwrap();
-        std::fs::create_dir_all(base.join("work")).unwrap();
-        let mut p = LocalPolicy::default();
-        let set_roots = |p: &mut LocalPolicy, path: &Path| set(p, &format!("roots=[{{\"id\":\"r1\",\"label\":\"R\",\"path\":{:?}}}]", path.to_string_lossy())).unwrap();
-        set_roots(&mut p, &app.join("connector"));
-        let e = root_warnings(&p, &app, true).unwrap_err();
-        assert!(format!("{e:#}").contains("never shared"), "{e:#}");
-        assert!(root_warnings(&p, &app, false).unwrap().is_empty(), "not refused when only Files is switched");
-        set_roots(&mut p, &app);
-        assert!(root_warnings(&p, &app, true).is_err(), "the app home itself");
-        set_roots(&mut p, &base);
-        let w = root_warnings(&p, &app, true).unwrap();
-        assert!(w.len() == 1 && w[0].contains("app's own folder"), "{w:?}");
-        set_roots(&mut p, &base.join("work"));
-        assert!(root_warnings(&p, &app, true).unwrap().is_empty());
-        if let Some(home) = std::env::home_dir().and_then(|h| std::fs::canonicalize(h).ok()) {
-            set_roots(&mut p, &home);
-            let w = root_warnings(&p, &app, true).unwrap();
-            assert!(w.len() == 1 && w[0].contains("dotfiles"), "{w:?}");
+        for d in ["work", ".ssh", ".config/autostart", ".local", "dotfiles", "outer/inner"] {
+            std::fs::create_dir_all(home.join(d)).unwrap();
         }
+        std::fs::write(home.join(".gitconfig"), "[includeIf \"gitdir:~/work/\"]\n\tpath = ~/work/.gitconfig\n").unwrap();
+        let places = crate::files::Places { home: Some(home.clone()), ..Default::default() };
+        let roots = |paths: &[&Path]| -> LocalPolicy {
+            let mut p = LocalPolicy::default();
+            let list: Vec<String> = paths.iter().enumerate().map(|(i, x)| format!("{{\"id\":\"r{i}\",\"label\":\"R\",\"path\":{:?}}}", x.to_string_lossy())).collect();
+            set(&mut p, &format!("roots=[{}]", list.join(","))).unwrap();
+            p
+        };
+        let none = LocalPolicy::default();
+        let check = |p: &LocalPolicy, before: &LocalPolicy, allow: bool| check_roots_for(p, before, &app, true, allow, &places);
+        // Inside the app home: refused, opt-in or not.
+        let p = roots(&[&app.join("connector")]);
+        assert!(format!("{:#}", check(&p, &none, true).unwrap_err()).contains("never shared"));
+        assert!(check_roots_for(&p, &none, &app, false, false, &places).unwrap().is_empty(), "not refused when only a capability is switched");
+        assert!(check(&roots(&[&app]), &none, true).is_err(), "the app home itself");
+        // The home folder, or a folder holding it: refused without the opt-in; with it, warned.
+        for h in [home.as_path(), base.as_path()] {
+            let p = roots(&[h]);
+            let e = format!("{:#}", check(&p, &none, false).unwrap_err());
+            assert!(e.contains("--allow-home-root"), "{e}");
+            let w = check(&p, &none, true).unwrap();
+            assert!(w.iter().any(|w| w.contains("holds your home folder") && w.contains("does not start with '.'")) && w.iter().any(|w| w.contains("Git is not offered")), "{w:?}");
+            // Already shared (the person opted in before): another change keeps it.
+            assert!(check(&roots(&[h, &home.join("work")]), &p, false).is_ok());
+        }
+        // Configuration, data and SSH folders of the home folder: read-only from the Hub (S14
+        // narrowing), and said so.
+        for d in [".ssh", ".config", ".config/autostart", ".local"] {
+            let w = check(&roots(&[&home.join(d)]), &none, false).unwrap();
+            assert!(w.iter().any(|w| w.contains("read-only from the Hub") && w.contains("dot-folder of the home folder")), "{d}: {w:?}");
+        }
+        // A configuration folder without a dot ($XDG_CONFIG_HOME=~/xcfg): warned about, writable.
+        std::fs::create_dir_all(home.join("xcfg")).unwrap();
+        let xplaces = crate::files::Places { home: Some(home.clone()), xdg_config: Some(home.join("xcfg")), ..Default::default() };
+        let w = check_roots_for(&roots(&[&home.join("xcfg")]), &none, &app, true, false, &xplaces).unwrap();
+        assert!(w.iter().any(|w| w.contains("configuration or data folders") && w.contains("do not start with '.'")), "{w:?}");
+        // S14 narrowing review F9: the view the Hub gets names the read-only shared folders.
+        let mut on = roots(&[&home.join(".config/autostart"), &home.join("work")]);
+        on.capabilities.files = true;
+        let ro: Vec<&str> = on.roots.iter().filter(|r| crate::files::Private::for_places(Some(&app), &places).read_only_root(Path::new(&r.path)).is_some()).map(|r| r.id.as_str()).collect();
+        assert_eq!(ro, vec!["r0"]);
+        let w = check(&roots(&[&home.join(".config")]), &none, false).unwrap();
+        assert!(w.iter().any(|w| w.contains("Git is not offered")), "~/.config holds the app home: {w:?}");
+        // A project folder holding a file git's own settings include: warned about; others: nothing.
+        let w = check(&roots(&[&home.join("work")]), &none, false).unwrap();
+        assert!(w.len() == 1 && w[0].contains("git's own settings read") && w[0].contains("work/.gitconfig"), "{w:?}");
+        // A dotfiles folder a startup file links into.
+        std::fs::write(home.join("dotfiles/bashrc"), "# rc\n").unwrap();
+        std::os::unix::fs::symlink("dotfiles/bashrc", home.join(".bashrc")).unwrap();
+        let w = check(&roots(&[&home.join("dotfiles")]), &none, false).unwrap();
+        assert!(w.len() == 1 && w[0].contains("dotfiles/bashrc"), "{w:?}");
+        assert!(check(&roots(&[&home.join("outer/inner")]), &none, false).unwrap().is_empty());
         std::fs::remove_dir_all(&base).unwrap();
     }
 

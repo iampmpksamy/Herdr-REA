@@ -3,8 +3,12 @@
 //!
 //! Each op runs `git` itself (no shell) with a fixed argv:
 //! `git -C <canonical root> -c core.fsmonitor=false -c core.pager=cat -c diff.external=
-//! -c core.quotePath=false -c color.ui=false -c safe.bareRepository=explicit --no-pager
-//! --literal-pathspecs <subcommand>`, plus `--no-ext-diff --no-textconv` for diffs; client paths
+//! -c core.quotePath=false -c color.ui=false -c safe.bareRepository=explicit
+//! -c diff.submodule=short -c diff.ignoreSubmodules=dirty -c status.submoduleSummary=false
+//! -c submodule.recurse=false -c fetch.recurseSubmodules=false --no-pager --literal-pathspecs
+//! <subcommand>`, plus `--no-ext-diff --no-textconv --submodule=short --ignore-submodules=dirty`
+//! for diffs and `--ignore-submodules=dirty` for status (S14 narrowing: no git ever runs inside a
+//! submodule, so its filters, textconv and hooks never run); client paths
 //! always come after `--` and are literal (no pathspec magic or globs). The environment drops
 //! every `GIT_*` variable the connector was started with (a `GIT_DIR`, `GIT_CONFIG_*` or
 //! `GIT_EXTERNAL_DIFF` cannot redirect it) and sets `GIT_CEILING_DIRECTORIES=<parent of the
@@ -21,6 +25,17 @@
 //! again: a folder swapped in at the root's path after the check is never taken for a repository,
 //! and Files never moves a shared folder or one that holds one). A root inside a larger
 //! repository, or whose `.git` file names a repository elsewhere, answers "not a git repository".
+//!
+//! A shared folder in the app home or holding it is not offered for Git (S14 review round 4: a
+//! stage then a staged diff reads any work-tree file, the app home's keys and consent too), and
+//! the files git's own settings include are never written by Files ([`files::Private`]), so a
+//! client cannot plant an include git reads.
+//!
+//! S14 narrowing (2026-11-28): reads (status, diff, branch and worktree lists) need the `git`
+//! capability; writes (stage, unstage, commit, worktree add, which also makes a branch) need
+//! `git_write` as well, default off ([`rea_protocol::wire_connector::GIT_WRITE_OFF`]); and Files
+//! never writes a dotfile or dot-folder (`.gitattributes`, `.gitmodules`, `.git`), so a client can
+//! no longer plant what makes git run a program.
 //!
 //! What this does **not** cover (open item 27 (h)): the repository's own configured programs
 //! (hooks, filter and diff drivers, included config) run as the person configured them, and when
@@ -51,6 +66,26 @@ pub const PATHS_MAX: usize = 256;
 pub const BRANCHES_MAX: usize = 2_000;
 
 const NOT_A_REPO: &str = "this shared folder is not a git repository (a repository around it is not used)";
+/// The refusal for staging or unstaging (before the first commit) a submodule or a folder holding
+/// one (S14 narrowing review B4).
+pub const SUBMODULE_STAGE: &str = "it is, or holds, a submodule: git would look inside the submodule (and run what its settings name), so a submodule is never staged or unstaged from the Hub; stage the files around it one by one, or the submodule on the machine itself";
+
+/// The paths among `paths` that are, or hold, a submodule: index entries of mode 160000 under
+/// them (`git ls-files -s -z`, which reads the index only and runs nothing). S14 narrowing review
+/// B4: `git add` of one (and `git rm --cached` without `-f`) checks the submodule's work tree with a
+/// `git status` inside it, which runs its clean filter when its HEAD did not move but its files
+/// changed (a client can change them through Files).
+async fn submodules_under(repo: &Repo, paths: &[String]) -> R<Vec<String>> {
+    let mut args = vec!["ls-files", "-s", "-z", "--"];
+    args.extend(paths.iter().map(String::as_str));
+    let o = ok(repo, &args, true).await?;
+    Ok(gitlinks(&String::from_utf8_lossy(&o.stdout)))
+}
+
+/// The paths of the mode-160000 (gitlink) records of `git ls-files -s -z` output.
+pub fn gitlinks(out: &str) -> Vec<String> {
+    out.split('\0').filter_map(|r| r.strip_prefix("160000 ")).filter_map(|r| r.split_once('\t').map(|(_, p)| p.to_owned())).collect()
+}
 
 /// The path as git on this OS takes it (`\\?\` prefixes dropped on Windows).
 pub fn plain(p: &Path) -> PathBuf {
@@ -75,7 +110,22 @@ pub fn ceiling(root: &Path) -> PathBuf {
 /// The fixed part of every git command line (before the subcommand).
 pub fn base_args(root: &Path) -> Vec<std::ffi::OsString> {
     let mut v: Vec<std::ffi::OsString> = vec!["-C".into(), plain(root).into_os_string()];
-    for c in ["core.fsmonitor=false", "core.pager=cat", "diff.external=", "core.quotePath=false", "color.ui=false", "safe.bareRepository=explicit"] {
+    for c in [
+        "core.fsmonitor=false",
+        "core.pager=cat",
+        "diff.external=",
+        "core.quotePath=false",
+        "color.ui=false",
+        "safe.bareRepository=explicit",
+        // S14 narrowing: submodules never run anything. No git runs inside a submodule (its dirty
+        // check would run its filters, a `--submodule=diff` its textconv): its commit is compared,
+        // never its work tree, and nothing recurses into it.
+        "diff.submodule=short",
+        "diff.ignoreSubmodules=dirty",
+        "status.submoduleSummary=false",
+        "submodule.recurse=false",
+        "fetch.recurseSubmodules=false",
+    ] {
         v.push("-c".into());
         v.push(c.into());
     }
@@ -414,10 +464,23 @@ pub async fn check_repo(root: &Path, policy: &LocalPolicy) -> R<Repo> {
 
 /// Runs one git op.
 pub async fn execute(op: &str, p: &GitParams, policy: &LocalPolicy, app_home: &Path) -> R<Value> {
+    // S14 narrowing: git writes need `git_write` (the gate checks it first; again here for every
+    // caller).
+    if rea_protocol::wire_connector::GIT_WRITE_OPS.contains(&op) && !policy.capabilities.git_write {
+        return Err(Fail::new(ErrorCode::CapabilityDisabled, rea_protocol::wire_connector::GIT_WRITE_OFF));
+    }
     for x in p.paths.iter().flatten().chain(p.path.iter()) {
         files::lexical(x)?;
     }
     let root = files::root_path(policy, &p.root)?;
+    // S14 review round 4: a shared folder in the app home, or one that holds it, is not offered for
+    // Git at all: a stage and then a staged diff (or a path-less diff, a commit, a stage of a parent
+    // folder) reads any file of the work tree, the app home's keys and consent too.
+    let home = app_home.to_path_buf();
+    let private = tokio::task::spawn_blocking(move || files::Private::new(Some(&home))).await.map_err(|_| Fail::new(ErrorCode::Internal, "the op failed on this machine"))?;
+    if let Some(why) = private.git_refuses(&root) {
+        return Err(files::refused(why));
+    }
     let repo = check_repo(&root, policy).await?;
     let paths = || -> R<Vec<String>> {
         let v = p.paths.clone().unwrap_or_default();
@@ -429,7 +492,7 @@ pub async fn execute(op: &str, p: &GitParams, policy: &LocalPolicy, app_home: &P
     };
     match op {
         "status" => {
-            let o = ok(&repo, &["status", "--porcelain=v2", "--branch", "-z", "--untracked-files=all"], true).await?;
+            let o = ok(&repo, &["status", "--porcelain=v2", "--branch", "-z", "--untracked-files=all", "--ignore-submodules=dirty"], true).await?;
             let mut v = parse_status(&String::from_utf8_lossy(&o.stdout));
             if o.truncated {
                 v["truncated"] = json!(true);
@@ -437,7 +500,7 @@ pub async fn execute(op: &str, p: &GitParams, policy: &LocalPolicy, app_home: &P
             Ok(v)
         }
         "diff" => {
-            let mut args = vec!["diff", "--no-color", "--no-ext-diff", "--no-textconv"];
+            let mut args = vec!["diff", "--no-color", "--no-ext-diff", "--no-textconv", "--submodule=short", "--ignore-submodules=dirty"];
             if p.staged == Some(true) {
                 args.push("--cached");
             }
@@ -452,6 +515,9 @@ pub async fn execute(op: &str, p: &GitParams, policy: &LocalPolicy, app_home: &P
         }
         "stage" => {
             let paths = paths()?;
+            if !submodules_under(&repo, &paths).await?.is_empty() {
+                return Err(files::refused(SUBMODULE_STAGE));
+            }
             let mut args = vec!["add", "--"];
             args.extend(paths.iter().map(String::as_str));
             ok(&repo, &args, false).await?;
@@ -460,8 +526,13 @@ pub async fn execute(op: &str, p: &GitParams, policy: &LocalPolicy, app_home: &P
         "unstage" => {
             let paths = paths()?;
             let head = run_in(&repo, &["rev-parse", "--verify", "--quiet", "HEAD"], true).await?;
-            // No commit yet: the index entries are removed (the files stay).
-            let mut args = if head.ok { vec!["restore", "--staged", "--"] } else { vec!["rm", "--cached", "-r", "-q", "--"] };
+            // No commit yet: the index entries are removed (the files stay). `-f`: no "local
+            // changes" check, which for a submodule ran a status inside it (B4); and no submodule
+            // is unstaged that way at all.
+            if !head.ok && !submodules_under(&repo, &paths).await?.is_empty() {
+                return Err(files::refused(SUBMODULE_STAGE));
+            }
+            let mut args = if head.ok { vec!["restore", "--staged", "--"] } else { vec!["rm", "--cached", "-r", "-q", "-f", "--"] };
             args.extend(paths.iter().map(String::as_str));
             ok(&repo, &args, false).await?;
             Ok(json!({"unstaged": paths}))
@@ -512,7 +583,7 @@ pub async fn execute(op: &str, p: &GitParams, policy: &LocalPolicy, app_home: &P
                     "new worktrees go to this computer's worktrees folder, which is not one of its shared or start folders; add it there to create worktrees from the Hub",
                 ));
             }
-            if let Some(why) = files::Private::new(Some(app_home)).keeps(&files::planned(&dir)) {
+            if let Some(why) = private.keeps(&files::planned(&dir)) {
                 return Err(files::refused(why));
             }
             if dir.exists() {
@@ -554,7 +625,18 @@ mod tests {
     fn the_argv_is_fixed_and_paths_are_literal() {
         let a: Vec<String> = base_args(Path::new("/w/repo")).iter().map(|s| s.to_string_lossy().into_owned()).collect();
         assert_eq!(&a[..2], &["-C", "/w/repo"]);
-        for want in ["core.fsmonitor=false", "core.pager=cat", "diff.external=", "safe.bareRepository=explicit", "--no-pager", "--literal-pathspecs"] {
+        for want in [
+            "core.fsmonitor=false",
+            "core.pager=cat",
+            "diff.external=",
+            "safe.bareRepository=explicit",
+            "diff.submodule=short",
+            "diff.ignoreSubmodules=dirty",
+            "status.submoduleSummary=false",
+            "submodule.recurse=false",
+            "--no-pager",
+            "--literal-pathspecs",
+        ] {
             assert!(a.iter().any(|x| x == want), "{want}");
         }
         assert_eq!(ceiling(Path::new("/w/repo")), PathBuf::from("/w"));

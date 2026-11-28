@@ -10,7 +10,7 @@
 //! system without `RENAME_NOREPLACE` runs one at a time and unlinks only the file it linked
 //! ([`rename_noreplace`]).
 
-use super::{APP_HOME, DUP_MAX_BYTES, DUP_MAX_DEPTH, DUP_MAX_ENTRIES, Entry, Fail, GIT_DIR_MARKERS, HOLDS_GIT_DIR, IN_GIT_DIR, IS_GIT_DIR, LINK, LIST_READ_MAX, OUTSIDE, Private, R, Read, SHARED_FOLDER, copy_name, dup_temp_name, exists, invalid, not_found, refused, shown, trash_url};
+use super::{APP_HOME, DUP_MAX_BYTES, DUP_MAX_DEPTH, DUP_MAX_ENTRIES, Entry, Fail, GIT_DIR_MARKERS, HOLDS_GIT_DIR, HOLDS_PROTECTED, IN_GIT_DIR, IS_GIT_DIR, LINK, LIST_READ_MAX, OUTSIDE, Private, R, Read, SHARED_FOLDER, copy_name, dup_temp_name, exists, invalid, not_found, protected, protected_name, refused, shown, trash_url};
 use rea_protocol::wire_connector::ErrorCode;
 use rustix::fs::{self as rfs, AtFlags, FileType, Mode, OFlags, RenameFlags, ResolveFlags, Stat};
 use rustix::io::Errno;
@@ -46,6 +46,19 @@ thread_local! {
     /// Tests: runs once in the next folder duplicate on this thread, after its measure and before
     /// the copy (a change at the worst moment).
     static AFTER_MEASURE: std::cell::RefCell<Option<Box<dyn FnOnce()>>> = const { std::cell::RefCell::new(None) };
+    /// Tests: runs once in the next trash op on this thread, after its `.trashinfo` was written and
+    /// before the entry is moved (with the info file's name).
+    static AFTER_TRASH_INFO: std::cell::RefCell<Option<TrashHook>> = const { std::cell::RefCell::new(None) };
+}
+
+/// A test hook of [`after_trash_info_on_this_thread`].
+type TrashHook = Box<dyn FnOnce(&str)>;
+
+/// Tests: `f` runs once in the next trash op on this thread, between writing its `.trashinfo`
+/// (named in the argument) and moving the entry (S14 review round 4: a swap at the worst moment).
+#[doc(hidden)]
+pub fn after_trash_info_on_this_thread(f: impl FnOnce(&str) + 'static) {
+    AFTER_TRASH_INFO.with(|h| *h.borrow_mut() = Some(Box::new(f)));
 }
 
 /// Tests (`connector/tests/files.rs`): `f` runs once in the next folder duplicate on this thread,
@@ -191,12 +204,10 @@ impl Protected {
                 }
             }
         }
-        for (list, why) in [(&private.hidden, APP_HOME), (&private.kept, super::GIT_SETTINGS)] {
-            for p in list {
-                for a in p.ancestors() {
-                    if let Some(id) = id_of(a) {
-                        v.push((id, why));
-                    }
+        for (p, why) in private.hidden.iter().map(|p| (p, APP_HOME)).chain(private.kept_all()) {
+            for a in p.ancestors() {
+                if let Some(id) = id_of(a) {
+                    v.push((id, why));
                 }
             }
         }
@@ -232,7 +243,7 @@ impl Root {
 
     /// The folders no op of this root reads or writes ([`Private`]).
     pub fn with_private(mut self, private: &Private) -> Root {
-        self.private_ids = private.hidden.iter().map(|p| (p, APP_HOME)).chain(private.kept.iter().map(|p| (p, super::GIT_SETTINGS))).filter_map(|(p, why)| id_of(p).map(|id| (id, why))).collect();
+        self.private_ids = private.hidden.iter().map(|p| (p, APP_HOME)).chain(private.kept_all()).filter_map(|(p, why)| id_of(p).map(|id| (id, why))).collect();
         self.private = private.clone();
         self
     }
@@ -247,12 +258,47 @@ impl Root {
         self.private_id(st) == Some(APP_HOME)
     }
 
-    /// Refuses a read of what `fd` names when it lies in a hidden folder ([`Private::hides`]).
+    /// Refuses a read of what `fd` names when it lies in a hidden folder: by path
+    /// ([`Private::hides`]) and (S14 review round 4) by device and inode, what was opened and every
+    /// folder from the root down to it (opened from the root without following a link), so the
+    /// app home reached through a bind mount or a second mount inside a shared folder (whose path
+    /// names the mount, not the app home) is refused too.
     fn readable(&self, fd: BorrowedFd<'_>) -> R<()> {
         if self.private.hidden.is_empty() {
             return Ok(());
         }
-        if self.private.hides(&path_of(fd)?) { Err(refused(APP_HOME)) } else { Ok(()) }
+        let path = path_of(fd)?;
+        if self.private.hides(&path) {
+            return Err(refused(APP_HOME));
+        }
+        if !self.private_ids.iter().any(|(_, why)| *why == APP_HOME) {
+            return Ok(());
+        }
+        let hidden = |fd: BorrowedFd<'_>| rfs::fstat(fd).is_ok_and(|st| self.hidden_id(&st));
+        if hidden(fd) {
+            return Err(refused(APP_HOME));
+        }
+        let root = path_of(self.fd.as_fd())?;
+        let rel = path.strip_prefix(&root).map_err(|_| refused(OUTSIDE))?;
+        let mut cur = rfs::openat(&self.fd, ".", dir_flags(), Mode::empty()).map_err(|e| sys(e, ""))?;
+        if hidden(cur.as_fd()) {
+            return Err(refused(APP_HOME));
+        }
+        let comps: Vec<&OsStr> = rel.components().map(|c| c.as_os_str()).collect();
+        for (i, c) in comps.iter().enumerate() {
+            match rfs::openat(&cur, *c, dir_flags() | OFlags::NOFOLLOW, Mode::empty()) {
+                Ok(next) => {
+                    if hidden(next.as_fd()) {
+                        return Err(refused(APP_HOME));
+                    }
+                    cur = next;
+                }
+                // What was opened is a file (checked above).
+                Err(Errno::NOTDIR) if i + 1 == comps.len() => break,
+                Err(e) => return Err(sys(e, "")),
+            }
+        }
+        Ok(())
     }
 
     /// Opens `comps` beneath the root with `flags`: openat2 with RESOLVE_BENEATH (a link may be
@@ -416,7 +462,12 @@ impl Root {
         if !self.private.hidden.is_empty() && self.private.hides(&path_of(dir.as_fd())?.join(name)) {
             return Err(refused(APP_HOME));
         }
+        // Its folder and the folders above it, and the entry itself, by device and inode too.
+        self.readable(dir.as_fd())?;
         let st = stat_at(dir.as_fd(), name).map_err(|e| sys(e, name))?;
+        if self.hidden_id(&st) {
+            return Err(refused(APP_HOME));
+        }
         Ok(entry(name, &st))
     }
 
@@ -568,6 +619,10 @@ impl Root {
                 continue;
             }
             let name = OsStr::from_bytes(name);
+            // S14 narrowing: a folder holding a dotfile or dot-folder is never copied.
+            if protected_name(&name.to_string_lossy()) {
+                return Err(protected(HOLDS_PROTECTED));
+            }
             budget.0 += 1;
             let st = rfs::statat(dir, name, AtFlags::SYMLINK_NOFOLLOW).map_err(|e| sys(e, ""))?;
             if FileType::from_raw_mode(st.st_mode) == FileType::RegularFile {
@@ -601,6 +656,10 @@ impl Root {
             }
             let name = OsStr::from_bytes(raw);
             let shown_name = name.to_string_lossy();
+            // Again while copying: one put in after `measure` is refused (S14 narrowing).
+            if protected_name(&shown_name) {
+                return Err(protected(HOLDS_PROTECTED));
+            }
             budget.0 += 1;
             if budget.0 > DUP_MAX_ENTRIES {
                 return Err(Fail::new(ErrorCode::TooLarge, "the folder grew past 10,000 entries while it was copied; nothing was copied"));
@@ -649,16 +708,28 @@ impl Root {
                 Err(Errno::EXIST) => continue,
                 Err(_) => return Err(no_trash()),
             };
+            // S14 review round 4: the info file made here is removed again only while its name
+            // still names it (device and inode): a file put under that name meanwhile is never
+            // unlinked (that would be a permanent delete).
+            let made = rfs::fstat(&f).map(|st| (dev(&st), st.st_ino)).map_err(|_| no_trash())?;
+            let take_back = || {
+                if stat_at(info.as_fd(), &iname).is_ok_and(|st| FileType::from_raw_mode(st.st_mode) == FileType::RegularFile && (dev(&st), st.st_ino) == made) {
+                    let _ = rfs::unlinkat(&info, iname.as_str(), AtFlags::empty());
+                }
+            };
             let text = format!("[Trash Info]\nPath={}\nDeletionDate={date}\n", trash_url(info_path.as_os_str().as_bytes()));
             let mut file = std::fs::File::from(f);
             if file.write_all(text.as_bytes()).and_then(|_| file.sync_all()).is_err() {
-                let _ = rfs::unlinkat(&info, iname.as_str(), AtFlags::empty());
+                take_back();
                 return Err(no_trash());
+            }
+            if let Some(f) = AFTER_TRASH_INFO.with(|h| h.borrow_mut().take()) {
+                f(&iname);
             }
             match rename_noreplace(dir.as_fd(), OsStr::new(name), files.as_fd(), OsStr::new(&tname)) {
                 Ok(()) => return Ok(()),
                 Err(e) => {
-                    let _ = rfs::unlinkat(&info, iname.as_str(), AtFlags::empty());
+                    take_back();
                     match e {
                         Errno::EXIST | Errno::NOTEMPTY => continue,
                         Errno::XDEV | Errno::OPNOTSUPP => return Err(no_trash()),

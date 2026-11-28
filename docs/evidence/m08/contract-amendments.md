@@ -1159,3 +1159,242 @@ Eight verified findings over S11-S14 (`docs/evidence/m08/integration-s11-s14/rev
   `files_v2::tests::writes_to_a_path_that_names_no_machine_store_nothing_under_it`; connector
   `audit::tests::file_and_git_writes_cannot_flood_the_audit`, `ops::tests::failed_file_writes_a_hub_repeats_are_budgeted`;
   web `hub.spec.ts` (the change guard's and the route's codes are refusals; `csrf` is not in the set).
+
+### S14 review round 4 (2026-11-28)
+Ten verified findings (`docs/evidence/m08/s14/review.json`, round `review-fix-4`).
+- **What git reads is never written from the Hub** (finding 1, TM-19/TM-09): `files::Private.kept` is no longer three
+  fixed paths. It holds git's own settings (`~/.gitconfig`, `<config>/git` for `$XDG_CONFIG_HOME` and `~/.config`,
+  `/etc/gitconfig`) and every path they name: each `include.path` and `includeIf.<cond>.path` (whatever the condition,
+  also ones that do not exist yet, followed recursively: depth 10, 64 files; `~/` expanded, a relative target taken
+  from the including file's folder as named and as canonical) and the absolute `core.hooksPath`,
+  `core.attributesFile` and `core.excludesFile` (`files::git_named`). git itself parses the files
+  (`git config -f <file> --null --get-regexp ...`, the connector's git environment, nothing runs); the answer is cached
+  until one of the files read changes (size, time, inode of the link and its target). Every kept path is stored as
+  `files::planned` (canonical, or its deepest existing folder canonical plus the rest) and, for a link, also as the link
+  itself. **Changed**: such a file in a shared folder (the common `~/work/.gitconfig`) is no longer created, uploaded,
+  renamed over, moved or trashed from the Hub (`422 invalid` "refused: it is git's own settings ..."); reads stay. A
+  relative `core.hooksPath` (inside each repository) is the repository's own config: open item 27 (h).
+- **Startup files are never written, and `agents.detect` runs no shell without `start`** (finding 2): `Private.startup`
+  (`files::HOME_STARTUP`, `CONFIG_STARTUP`): `~/.profile`, `.bash_profile`, `.bash_login`, `.bashrc`, `.bash_logout`,
+  `.zshenv`, `.zprofile`, `.zshrc`, `.zlogin`, `.zlogout` (also under `$ZDOTDIR`), `.xprofile`, `.xsessionrc`,
+  `.xsession`, `.xinitrc`, `.pam_environment`, the whole `~/.ssh`, and under `$XDG_CONFIG_HOME` and `~/.config`:
+  `fish`, `autostart`, `autostart-scripts`, `systemd` (the connector's own unit among the user units), `environment.d`,
+  `plasma-workspace` and `herdr-core` (its `shell` is the program of every new terminal). Never created, written,
+  moved or trashed (`422 invalid` "refused: it is read when this computer's user signs in, ..."), reads stay. The
+  connector's `agents.detect` asks the login shell only when the policy allows `start`; otherwise it answers
+  `agents::detect()` (the cached or PATH answer; runs nothing). **Changed**: with `start` off the Agents page shows
+  "unknown" for an agent found only through the shell's rc files.
+- **Git is not offered for a shared folder in or holding the app home** (finding 3): `git::execute` answers `422 invalid`
+  "refused: this shared folder holds this app's own folder (its local consent, keys and settings): Git is not offered
+  for it" for every op (`Private::git_refuses`), before the repository check: git's stage and then the staged diff (or
+  a path-less diff, a commit, a stage of a parent folder) read any work-tree file. With Git on, any other
+  non-ignored work-tree file is readable that way even with Files off (TM-19).
+- **Hub-owned machines: one change at a time, nothing overwritten** (finding 4): `workspace::change` holds a per-machine
+  async lock (`MACHINE_LOCKS`, keyed by `root.machine`; v1 `files/change` and v2 `files/change` share it) around the
+  guarded script. `GUARD` refuses a rename, move or delete of a link ("refused: a link is never written through or
+  changed from the Hub"), sets `set -C` (the trash's `.trashinfo` never replaces a file) and defines `mv` and `cp`
+  functions that REMOTE's calls resolve to: a no-clobber rename (GNU coreutils: `mv -n -T`, i.e.
+  `renameat2(RENAME_NOREPLACE)`, then the source must be gone; elsewhere a check right before a plain `mv`), and a copy
+  built under `.<name>.rea-dup-<16 hex>` then renamed so (removed when it fails). **Changed**: on Hub machines a link
+  is no longer renamed, moved or deleted from the Hub; a move or duplicate whose name was taken meanwhile fails
+  ("already exists ... nothing was overwritten").
+- **Trash folders are never written by a client** (finding 5): the home trash (`files::home_trash`, or the trash a test
+  names) is in `Private.trash`; a component named `.Trash` or `.Trash-<digits>` (`files::is_trash_name`) refuses any
+  write ("refused: it is a trash folder of this computer ..."); reads stay. A trash op removes its own `.trashinfo`
+  after a failed write or move only while that name still names the file it made (device and inode).
+- **The M07 routes and listed aliases** (findings 6 and 9): the watcher records every alias the Hub core lists with its
+  core (`Watch::listed_core`; a settled poll replaces the map, another adds to it), whatever it made of the line: an
+  alias of another route's core (a desktop's: only a sighting) and a second alias of a Hub-SSH machine's core
+  (dropped by `one_alias_per_core`) included. `endpoint::alias_route` looks that core up in the machines and their core
+  history (`machines::holder_of_core`): another route's machine is `409 identity_conflict`, a held Hub-SSH machine its
+  hold, a core that is in a machine's history only `identity_conflict`; a row whose alias now lists another core is
+  `identity_conflict` too. The M07 reads (`GET /api/v1/files/list`, `files/preview`, `git/status`, `git/diff`,
+  `git/worktrees`, and `GET /api/v1/agents`, which runs the machine's login shell) check it before anything runs
+  (open item 27 (f) narrowed).
+- **Policy and the Ecosystem page** (finding 7; open item 27 (i)): `policy set` **refuses a newly added shared folder that
+  is or holds the home folder** unless the command has `--allow-home-root` (the person's opt-in on this computer; the
+  default chosen for M08 until the owner decides otherwise); a folder already shared stays when other keys or roots
+  change. `policy get` and every `policy set` answer `warnings` (`policy::root_warnings_for`): a folder holding the home
+  folder; one that is, holds or lies in a home dot-folder (`~/.config`, `~/.local`, `~/.ssh`, a dotfiles folder) or
+  `$XDG_CONFIG_HOME`, `$XDG_DATA_HOME`, `$XDG_STATE_HOME` (other programs' settings and data are readable, some
+  settings run programs); one holding the app home (Git not offered); a project or dotfiles folder holding a file git's
+  settings read or a startup file's link target. The Ecosystem page shows them under the roots in the warning style,
+  from `policy get` on load and after every policy change (they were a passing success message).
+- **Reads by identity** (finding 8): `Root::readable` (list, preview, download, stat) also compares what was opened and
+  every folder from the root down to it, opened from the root without following a link, with the app home's device
+  and inode, so a bind mount or second mount of the app home inside a shared folder is refused too.
+- **`/api/v2/machines/{id}/workspace/ops` and `/terminals`** (finding 10): a path segment that is no machine id answers
+  `404 not_found` before the body is read (`workspace_ops::machine_path`, shared with `files_v2::begin_write`).
+- **Tests**: connector `files.rs` `files_that_git_settings_include_and_startup_files_are_never_written`,
+  `a_trash_op_never_removes_a_file_put_under_its_info_name`, `trash_folders_are_never_written_by_a_client`,
+  `reads_never_reach_the_app_home_through_a_second_path`; the new binary `connector/tests/person_home.rs` (a stand-in
+  HOME: the `includeIf` recipe with its positive control through the connector's git, `git.status`/`stage`/`diff` run
+  nothing; startup files refused and `agents.detect` with `start` off runs no shell, the control with `start` on);
+  `policy::tests::shared_folders_around_the_app_home_and_the_home_folder_are_refused_or_warned_about`; gateway
+  `workspace::tests::{the_guard_never_overwrites_under_racing_changes, files_changes_run_one_at_a_time_per_machine}`,
+  `api::tests::the_m07_routes_honour_the_registrys_holds_and_audit_their_writes` (now driven by
+  `corewatch::apply_lines`, reads and the agents route included),
+  `files_v2::tests::writes_to_a_path_that_names_no_machine_store_nothing_under_it` (workspace ops, terminals);
+  `scripts/ecosystem.test.ts` (warnings next to the roots); `gateway/tests/m08-files.mjs` (the app-home folder's
+  warnings, git status refused there).
+
+### S14 narrowing (2026-11-28)
+Approved by the owner on 2026-11-28 after five review rounds each found a new way for a Files client to make git or a
+shell run a program (planted `.git/config` filters; git dirs named `.bare` or `proj.git`; a duplicate building a
+repository; the connector's app home; `include.path` targets; shell startup files; GNU-stow-linked dotfiles). Instead
+of closing each instance, Files and Git are narrowed so the class cannot occur. Every round-4 mechanism stays as
+defence in depth.
+- **Files write denylist** (`rea_protocol::paths::check_protected_path`, `is_protected_component`, `PROTECTED_PATH`):
+  every write (mkdir, create, upload `write_begin`/`chunk`/`finish`/`abort`, rename and move by source and destination,
+  duplicate, trash) refuses a path with a component that starts with '.' (after the code points HFS+ ignores are
+  removed: `.git`, `.gitattributes`, `.gitmodules`, `.gitignore`, `.config`, `.ssh`, `.bashrc`, `.envrc`, ...), names
+  `git~1`, or has the shape of an NTFS 8.3 short name (1 to 6 characters, `~`, digits, 8 at most, an extension of 3
+  or fewer: `GITIGN~1`, `BASHRC~1`; Windows opens the long name through it). `check_write_path` applies it too.
+  Trailing dots and spaces, `:` streams and device names were already refused by `check_path`. **New wire error
+  code** `protected_path` (`ErrorCode::ProtectedPath`, REST `422 {error:{code:'protected_path'}}`), audited as
+  `op_refused` with `path_class: 'refused'`. **Changed**: dotfiles and dot-folders were writable before (except the
+  round 1-4 lists); they are now read-only from the Hub on every machine. Reads (list, stat, preview, download) are
+  unchanged.
+- **Duplicates**: a duplicate of a folder that holds any protected name, at any depth, is refused `protected_path`
+  (`files::HOLDS_PROTECTED`; Linux checks every entry `measure` visits and again every entry the copy reads, Windows
+  likewise; the Hub guard runs `find <src> -mindepth 1 -name '.*'`). **Changed**: a project folder with a `.git`,
+  `.gitignore` or `.env` is no longer duplicated from the Hub.
+- **Links into dot-folders and dotfile link targets** (bug 7): a connector write reaches its folder without following
+  any link, so the lexical components are the names on disk. The Hub guard (`workspace::GUARD`) also refuses a
+  physical folder from the root down to the write's parent whose name starts with '.' (an in-root `cl -> .config`),
+  exit 4 = `protected_path` (`workspace::Protected`, `workspace::PROTECTED_EXIT`, `workspace::ScriptExit`). The
+  targets of links among the home folder's dot entries (three levels: `~/.vimrc`, `~/.config/nvim`,
+  `~/.config/tmux/tmux.conf`; not `~/.cache` and `~/.ssh`, which are kept whole) are never written either: on the
+  connector `files::Private.linked` (`files::dotfile_links`, at most 4096 entries looked at, a target that holds the
+  home folder left out; refusal `files::DOTFILE_LINK`, `422 invalid` "refused: one of this computer's user's dotfiles
+  links here ..."), on Hub machines `GUARD`'s `gkeep` (`find $HOME -maxdepth 3 ... -type l`, `readlink -f`, exit 4).
+  This closes GNU stow's `--dotfiles` layout (`dotfiles/vim/dot-vimrc`), whose names carry no dot.
+- **Git read-only by default**: status, diff, branch list and worktree list stay under `git`; stage, unstage, commit
+  and worktree add (which also creates a branch) need the new capability **`git_write`** besides `git`
+  (`Capability::GitWrite`, `Capabilities.git_write`, `GIT_WRITE_OPS` → `[Git, GitWrite]`). Default off; a policy or
+  hello without the key reads as off (`#[serde(default)]`), and the key is left out of the JSON while off
+  (`skip_serializing_if`), so a Hub from before still reads the hello. Refusal: `403 capability_disabled`
+  `GIT_WRITE_OFF` ("Commits are off on this machine: ... \"Git: commits and branches\" (git_write) ... or
+  herdr-rea-connector policy set capabilities.git_write=true"); `git::execute` checks it again for every caller.
+  `policy set capabilities.git_write=<bool>`; the desktop's Settings › Ecosystem has the toggle "Git: commits and
+  branches". **Hub-owned machines**: the Hub's new `REA_GW_GIT_WRITE` (comma list: `@hub` for the Hub core's own
+  machine, Hub-SSH aliases; default empty) is the per-machine setting; `POST /api/v2/machines/{id}/git/stage|unstage|
+  commit` and `/api/v1/git/stage|commit` answer `403 capability_disabled` naming it before anything reaches the
+  machine. `GET .../files/roots` answers `git_write` (connector: `remote_access && git && git_write`; Hub-owned:
+  `REA_GW_GIT_WRITE` names it). The web's Changes panel shows "Commits are off on <machine>" with how to turn them on
+  and disables stage, unstage and commit.
+- **Submodules never run anything**: every git the connector and the M07 wrapper run passes
+  `-c diff.submodule=short -c diff.ignoreSubmodules=dirty -c status.submoduleSummary=false -c submodule.recurse=false
+  -c fetch.recurseSubmodules=false`; status adds `--ignore-submodules=dirty`, diff `--submodule=short
+  --ignore-submodules=dirty`. No git ever runs inside a submodule (its dirty check ran its clean filter, a
+  `diff.submodule=diff` its textconv: the mutation check reproduced "status ran [clean]" without these flags).
+- **Web**: `core/files.ts` `isProtectedName`, `protectedPath`, `PROTECTED_TEXT` (refused before sending as
+  `protected_path`), `badName` refuses dot names, `FsRoot.gitWrite`/`route`, `gitWriteHelp`; the Files panel disables
+  Rename/Duplicate/Delete on a protected entry and New/Upload inside a dot-folder, saying why.
+- **Tests**: protocol `paths::tests::writes_never_name_a_dot_component_or_a_short_name`,
+  `wire_connector::tests::git_writes_need_their_own_capability_and_old_policies_read_as_off`; connector
+  `tests/narrowing.rs` (a throwaway HOME under the sandbox root: every write op and protected spelling refused with
+  nothing changed and reads unchanged, the controls; GNU stow `--dotfiles` targets; `git_write` off/on in
+  `git::execute` and through the link, an old policy file reading as off; a submodule with a hostile global config:
+  status, diffs, stage, commit and unstage run no driver, the positive control with plain git runs them); gateway
+  `files_v2::tests::{protected_writes_never_leave_the_hub_and_git_write_is_its_own_switch,
+  hub_changes_refuse_protected_paths_and_git_writes_are_off_by_default}`,
+  `api::tests::v1_git_writes_are_off_by_default_and_dotfile_changes_are_protected`,
+  `config::tests::git_writes_on_hub_machines_are_off_unless_named`; `gateway/tests/m08-files.mjs` (Hub core and
+  desktop: protected writes, git writes off then on), `gateway/tests/e2e.mjs` (v1 protected_path; run with
+  `REA_GW_GIT_WRITE=@hub`); web `core/files.spec.ts`, `ui/panels.spec.ts`; `scripts/ecosystem.test.ts`.
+- **Compatibility**: a connector from before the narrowing paired with this Hub still allows dotfile writes and git
+  writes under `git` alone (its own policy decides); this Hub answers `git_write: false` for it in `files/roots`, so
+  the web shows commits off, and the Hub's own `files/change` and `files/upload` refuse protected paths before
+  sending. An older Hub cannot parse `protected_path` from a newer connector (its `ErrorCode` has no such variant): ship
+  together (open item 27 (g)).
+
+### S14 narrowing review (2026-11-28)
+Two independent reviews of the narrowing (a bypass review and a regression review). **Owner decisions (2026-11-28,
+binding):**
+- **Strict dotfiles stay for 0.8.0.** No allowlist: project dotfiles (`.env`, `.gitignore`, `.github/`, `.vscode/`)
+  stay read-only from Files on every machine; they are changed on the machine itself. Reads are unchanged.
+- **Live Hub git writes stay off.** `REA_GW_GIT_WRITE` is not set to `@hub` in `deployment/casaos` or
+  `deployment/self-host`: the CasaOS file sets it empty (`""`, an optional setting of the tile), the self-host file
+  passes it through empty by default (`${REA_GW_GIT_WRITE:-}`, `.env.example` `REA_GW_GIT_WRITE=`). **To turn commits
+  on** for the Hub's own machine: set `REA_GW_GIT_WRITE=@hub` (CasaOS: the app's settings; self-host: `.env`), and
+  restart the Hub; for a Hub-SSH machine add its alias (`@hub,nas`). It is read at start-up. A commit runs the
+  repository's hooks on that machine (open item 27 (h)). Desktops decide with their own `git_write`.
+
+What changed (each verified first; reproductions under the reviewers' scratch folders `m08/nr-bypass`,
+`m08/nr-regress`):
+- **B1 Windows (AppData, Startup, PowerShell profiles)**: `files::Places` gains `app_data` and `win_startup`; on Windows
+  `Places::current` asks `SHGetKnownFolderPath` (`KF_FLAG_DONT_VERIFY`) for RoamingAppData, LocalAppData, Startup and
+  Documents (OneDrive can move it; fallback `<home>\Documents`) (`files::windows::known_places`,
+  `Places::windows_places`). AppData (the two and the `AppData` folder holding them) is never written
+  (`Private.app_data`, refusal `files::APP_DATA`), and a shared folder that is or lies in it is read-only like a home
+  dot-folder (`Private::read_only_root`, `422 protected_path`). The Startup folder and `Documents\PowerShell`,
+  `Documents\WindowsPowerShell` (profiles and auto-loaded modules) join the startup set (`STARTUP` names them).
+  `policy set`/`get` warn ("... is read-only from the Hub: it is in AppData ..."). git's global `core.hooksPath` (also
+  without a dot, where git for Windows runs any `#!` file) is kept by round 4's `git_named` (verified in
+  `connector/tests/windows.rs`); a repository-relative `core.hooksPath` stays open item 27 (h). Windows: compile-checked
+  here; `connector/tests/windows.rs` `the_known_folders_are_found` and
+  `startup_profiles_and_app_data_are_never_written` run on the GitHub-hosted Windows runner. Windows `%TEMP%` lies in
+  LocalAppData, so a Windows Files test with a shared folder there needs a stand-in `Private` (open item 27 (a)).
+- **B2 dotfile links (fail closed, cap, skips, order, cache)**: `files::dotfile_links` returns `DotfileLinks {targets,
+  capped}`; the cap counts **links** (`DOTFILE_LINKS_MAX` 4096; and 200,000 entries looked at); `~/.config`,
+  `~/.local/bin` and `$XDG_CONFIG_HOME` are walked first; `DOTFILE_SKIP` (`.cache`, `.ssh`, `.tmp`, `.npm`,
+  `.cargo/registry`, `.rustup`, `.gradle`, `.android`, `.vscode/extensions`, `.mozilla`, `.var`) is never looked into.
+  **Capped: no Files write in a shared folder that is, holds or lies in the home folder** (`Private.links_capped`,
+  `files::DOTFILE_LINKS_CAPPED`, `422 protected_path`), said by `policy get`/`set` warnings and the Hub's view (below).
+  On Hub machines the guard's `gkeep` likewise refuses every change once more than 4096 links lie among the home
+  folder's dot entries (exit 4, "more dotfile links than the Hub checks"), where it looked at the first 4096 only.
+  On the review host the new walk reads 159 folders, 980 entries, 62 links (the old one stopped at 4,096 of 6,483
+  entries walked, 18 links past it). **F10**: the result is cached (`LinksWalk`) and reused while every folder it read keeps its size, time and
+  inode (as `git_named`'s stamps), at most 60 s; a folder whose time lies within 2 s of the walk is not trusted
+  ("racy", as git's index), so a change in the same clock tick is never missed. Before, every op (each download chunk
+  too) walked the home folder.
+- **B3 sourced files**: `files::startup_sourced` follows literal `source`/`.` targets (`~/`, `$HOME/`, `${HOME}/`,
+  absolute; `files::sourced_targets`) of the shell startup files, ZDOTDIR's and fish's `config.fish`, recursively (64
+  files, 10 deep, cached like `git_named`), into the startup set: never written, also when they do not exist yet; a
+  relative path or another variable is left out. `policy` warns about a shared folder holding one ("... that such a
+  file sources ...").
+- **B4 submodules and `git add`/`git rm --cached`**: before `stage` (and `unstage` before the first commit) the
+  connector runs `git ls-files -s -z -- <paths>` (index only, runs nothing) and refuses a path that is, or holds, a
+  mode-160000 entry (`git::SUBMODULE_STAGE`, `422 invalid` refused); the unstage without HEAD is now `git rm --cached -r
+  -q -f`. The M07 wrapper (`workspace::git_stage`, `/api/v1` and Hub-owned `/api/v2`) does the same
+  (`workspace::SUBMODULE_STAGE`, `422 refused`). Reproduced first: `git add -- sub`, `git add -- libs` (holding
+  `libs/inner`) and `git rm --cached -r -q -- sub` ran the submodule's clean filter when its files changed but its HEAD
+  did not. **Changed**: a submodule (or a folder holding one) is never staged from the Hub (stage the files around it,
+  or the submodule on the machine); a moved-on submodule pointer staged on the machine is still diffed and committed.
+- **B5 dangling dotfile links on Hub machines**: `GUARD`'s `gtarget` resolves a link with `readlink -m` (a target whose
+  folders are missing too), then `readlink -f`, then a fallback without GNU readlink (one level of the link, made
+  physical as far as it exists). Before, a stow link whose package folder was missing was skipped, and a client could
+  build the target under another name and rename its folder into place.
+- **B6**: a `$XDG_CONFIG_HOME` the home walk does not reach (a folder without a dot inside the home folder, or one
+  outside it) is walked too.
+- **B7**: the Hub answers a git write (`git/stage|unstage|commit|worktrees`) for a desktop whose reported policy has
+  `git_write` off with `403 capability_disabled` (`GIT_WRITE_OFF`) and sends nothing. **Changed**: a connector from
+  before the narrowing (which reports no `git_write`) gets no git writes through this Hub any more (before: its own
+  policy decided).
+- **B8**: the 8.3 short-name shape takes the last `~` and allows an empty stem: `~LOCKX~1.ODT`, `A~B~1`, `~1` are
+  protected now (`paths::is_short_name`; the web's `isShortName` likewise).
+- **B9**: `GUARD` refuses every change (exit 4, `protected_path`, "this machine's home folder is unknown") when `HOME`
+  is unset or not a folder. **Containerised Hub core**: the core's environment must carry `HOME`; the images set it from
+  their user (`rea`, `/home/rea`), so the CasaOS tile and self-host are unaffected; a core started with `env -i` or an
+  image without a user home refuses Files changes until `HOME` is set.
+- **27 (k), the desktop's own Changes panel**: `defaults/mods/changes/main.js` and the Files panel's identical status
+  poll (`defaults/mods/files/main.js`, which shares its scan) pass the submodule `-c` flags and
+  `--ignore-submodules=dirty`; the panel's diffs (`--numstat`, the preview) add `--ignore-submodules=dirty`, the
+  preview `--submodule=short` (desktop JS; `src/` unchanged).
+- **F1** `ci-web.yml` starts both CI gateways with `REA_GW_GIT_WRITE=@hub` (e2e.mjs and workspace.spec commit on the
+  Hub core). **F2/F3** `gateway/tests/m08-files.mjs` restarts the Hub with the isolated ssh wrapper's PATH, runs
+  `run-m08.sh`'s isolated-ssh check (`REA_SSH_CHECK_ONLY=1`) before the Hub-SSH leg, checks fxf's dotfile writes (`422
+  protected_path`) and its git writes off (`@hub` only), then on (`@hub,fxf`). **F4** non-dot fixtures prove the older
+  rules alone (app home at `cfg/herdr-rea`, startup folders under `$XDG_CONFIG_HOME=cfg`, the trash at `data/Trash`,
+  person_home's `~/cfg`), with non-dot positive controls. **F8** `files_v2::hub_git_route` (the routes' Hub-owned arm)
+  and its test. **F9** the warning texts say what is read-only now; the connector's hello and `policy.changed` carry
+  `policy.read_only` (`{<root id>: why}`, left out while empty; `Policy::check` requires known root ids and 512
+  characters at most), `GET .../files/roots` answers `read_only` per root, and the web's Files panel disables New,
+  Upload, Rename, Duplicate and Delete there and shows why. **F11** `docs/SYNC-PROTOCOL.md` (error codes,
+  REST mapping, `git_write` ops, `policy.read_only`).
+- **Changed**: **dirty submodules no longer show in Changes** (web and desktop): a submodule whose files changed but
+  whose commit did not is not listed (`--ignore-submodules=dirty`); a moved-on submodule still is.
+- **Compatibility** (open item 27 (g)): an M08 Hub from before this review cannot parse a hello whose policy carries
+  `read_only` (its `Policy` denies unknown fields) or `git_write: true`: ship the connector and the Hub together (M08
+  development builds only; 0.7.0 Hubs have no connector link).

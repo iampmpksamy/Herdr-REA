@@ -29,6 +29,11 @@ pub struct Config {
     /// Origins allowed to call mutating APIs and open WebSockets (exact match).
     pub origins: Vec<String>,
     pub roots: Vec<Root>,
+    /// S14 narrowing (2026-11-28) `REA_GW_GIT_WRITE`: the Hub-owned machines whose git writes
+    /// (stage, unstage, commit) the Hub runs: `@hub` for the Hub core's own machine, an alias for a
+    /// Hub-SSH machine (`None` is the Hub core's own). Default empty: Git is read-only on every
+    /// Hub-owned machine.
+    pub git_write: Vec<Option<String>>,
     /// `Secure` cookies with the `__Host-` prefix. Only turn off for plain-HTTP localhost tests.
     pub cookie_secure: bool,
     /// Absolute session lifetime and idle timeout, seconds.
@@ -74,6 +79,41 @@ pub fn parse_roots(spec: &str) -> Result<Vec<Root>> {
         roots.push(Root { machine, path });
     }
     Ok(roots)
+}
+
+/// The name `REA_GW_GIT_WRITE` uses for the Hub core's own machine (an alias never starts with '@').
+pub const HUB_MACHINE: &str = "@hub";
+
+/// `REA_GW_GIT_WRITE`: a comma-separated list of `@hub` and Hub-SSH aliases (S14 narrowing).
+pub fn parse_git_write(spec: &str) -> Result<Vec<Option<String>>> {
+    let mut out = Vec::new();
+    for item in spec.split(',').map(str::trim).filter(|s| !s.is_empty()) {
+        let m = if item == HUB_MACHINE {
+            None
+        } else if valid_name(item) {
+            Some(item.to_owned())
+        } else {
+            bail!("REA_GW_GIT_WRITE lists @hub and Hub-SSH aliases, not {item:?}");
+        };
+        if !out.contains(&m) {
+            out.push(m);
+        }
+    }
+    Ok(out)
+}
+
+impl Config {
+    /// Whether the Hub runs git writes on the Hub-owned machine `machine` (None: the Hub core's
+    /// own), S14 narrowing: only when `REA_GW_GIT_WRITE` names it.
+    pub fn git_write_allowed(&self, machine: Option<&str>) -> bool {
+        self.git_write.iter().any(|m| m.as_deref() == machine)
+    }
+
+    /// How to turn git writes on for `machine`, for a refusal's message.
+    pub fn git_write_off_message(machine: Option<&str>) -> String {
+        let name = machine.unwrap_or(HUB_MACHINE);
+        format!("Commits are off on this machine: Git is read-only on machines the Hub reaches itself until the Hub's REA_GW_GIT_WRITE names it (add {name} and restart the Hub)")
+    }
 }
 
 /// `REA_HUB_CONNECTORS`: `1`/`true` on, `0`/`false`/unset off; anything else stops the Hub.
@@ -125,6 +165,7 @@ impl Config {
             core_session,
             origins,
             roots: parse_roots(&env("REA_GW_ROOTS").unwrap_or_default())?,
+            git_write: parse_git_write(&env("REA_GW_GIT_WRITE").unwrap_or_default())?,
             cookie_secure: env("REA_GW_COOKIE_SECURE").map(|v| v != "0" && v != "false").unwrap_or(true),
             session_max: num("REA_GW_SESSION_HOURS", 12)? * 3600,
             session_idle: num("REA_GW_IDLE_MINUTES", 120)? * 60,
@@ -144,6 +185,19 @@ impl Config {
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    /// S14 narrowing: Git is read-only on Hub-owned machines unless `REA_GW_GIT_WRITE` names them.
+    #[test]
+    fn git_writes_on_hub_machines_are_off_unless_named() {
+        assert!(parse_git_write("").unwrap().is_empty());
+        let v = parse_git_write(" @hub , box-1,box-1").unwrap();
+        assert_eq!(v, vec![None, Some("box-1".to_owned())]);
+        for bad in ["-x", "a b", "@other", "/srv", "box:1"] {
+            assert!(parse_git_write(bad).is_err(), "{bad}");
+        }
+        assert!(Config::git_write_off_message(Some("box-1")).contains("add box-1"));
+        assert!(Config::git_write_off_message(None).contains("add @hub"));
+    }
 
     #[test]
     fn roots_are_absolute_and_name_their_machine() {

@@ -29,8 +29,18 @@
 // core and on the desktop. S14 review round 3: a git directory (or a folder holding one) is never
 // duplicated, and a git directory never renamed or trashed, on the Hub core and the desktop; no
 // write names commondir; a shared folder holding the desktop's app home is accepted with a
-// warning and nothing in the app home is read, listed, uploaded, renamed or trashed. Run fl is
-// destroyed at the end.
+// warning and nothing in the app home is read, listed, uploaded, renamed or trashed. S14 review
+// round 4: that folder's warnings name the app home, Git not offered and its configuration folders,
+// and git status there is refused. S14 narrowing (2026-11-28): no write names a dotfile, a
+// dot-folder or a short name (422 protected_path) on the Hub core and the desktop, a folder holding
+// one is never duplicated, and a link into a dot-folder is refused on the Hub core; git writes are
+// off by default (the desktop's git_write, the Hub's REA_GW_GIT_WRITE: 403 capability_disabled,
+// nothing staged) and on once turned on (the Hub restarted with REA_GW_GIT_WRITE=@hub, the
+// desktop's policy set capabilities.git_write=true). S14 narrowing review (F2, F3): every Hub restart
+// keeps the isolated ssh wrapper first on the Hub's PATH, and run-m08.sh's isolated-ssh check
+// (REA_SSH_CHECK_ONLY=1) passes before the Hub-SSH leg uses ssh (the leg is not run otherwise); on
+// fxf dotfiles are refused (422 protected_path) and git writes are off with REA_GW_GIT_WRITE=@hub,
+// then on with @hub,fxf. Run fl is destroyed at the end.
 import { execFileSync } from "node:child_process";
 import { randomBytes, createHash } from "node:crypto";
 import { existsSync, mkdirSync, readFileSync, readdirSync, rmSync, symlinkSync, writeFileSync } from "node:fs";
@@ -236,6 +246,60 @@ try {
   rmSync(`${WS}/holder`, { recursive: true });
   rmSync(`${WS}/g`);
   rmSync(`${WS}/bare.git`, { recursive: true });
+  // S14 narrowing: dotfiles, dot-folders and short names are never written (422 protected_path),
+  // a folder holding one never duplicated, a link into a dot-folder never written through.
+  mkdirSync(`${WS}/cfg/.config`, { recursive: true });
+  writeFileSync(`${WS}/cfg/.config/app.conf`, "keep\n");
+  mkdirSync(`${WS}/plainhold/deep`, { recursive: true });
+  writeFileSync(`${WS}/plainhold/deep/.envrc`, "echo hi\n");
+  symlinkSync("cfg/.config", `${WS}/cl`);
+  const hubProt = [];
+  for (const body of [{ op: "create", root: HR, path: ".bashrc" }, { op: "mkdir", root: HR, path: ".config" }, { op: "rename", root: HR, path: "hello.txt", to: ".gitattributes" }, { op: "move", root: HR, path: "cfg/.config/app.conf", to: "app.conf" },
+    { op: "trash", root: HR, path: ".gitattributes" }, { op: "create", root: HR, path: "GITIGN~1" }, { op: "duplicate", root: HR, path: "plainhold" }, { op: "create", root: HR, path: "cl/planted" }]) {
+    const x = await write(HUB, "/files/change", body);
+    hubProt.push(`${x.status}:${x.json?.error?.code}`);
+  }
+  record("S14 narrowing, Hub core: dotfiles, dot-folders and short names are never written, a folder holding one never duplicated, a link into a dot-folder never written through: 422 protected_path, nothing changed",
+    hubProt.every((x) => x === "422:protected_path") && !existsSync(`${WS}/.bashrc`) && !existsSync(`${WS}/.config`) && existsSync(`${WS}/hello.txt`) && readFileSync(`${WS}/cfg/.config/app.conf`, "utf8") === "keep\n" &&
+      !existsSync(`${WS}/plainhold copy`) && !existsSync(`${WS}/cfg/.config/planted`), hubProt.join(","));
+  rmSync(`${WS}/cl`);
+  rmSync(`${WS}/cfg`, { recursive: true });
+  rmSync(`${WS}/plainhold`, { recursive: true });
+  // S14 narrowing: Git is read-only on the Hub core until REA_GW_GIT_WRITE names it.
+  const rootsOff = await A.call("GET", `/api/v2/machines/${HUB}/files/roots`);
+  const stOff = await write(HUB, "/git/stage", { root: HR, paths: ["hello.txt"] });
+  const cOff = await write(HUB, "/git/commit", { root: HR, message: "off" });
+  const statusOff = await A.call("GET", `/api/v2/machines/${HUB}/git/status?root=${HR}`);
+  record("S14 narrowing, Hub core: git writes off by default (roots git_write false; stage and commit 403 capability_disabled naming REA_GW_GIT_WRITE; nothing staged); status still answered",
+    rootsOff.json?.git === true && rootsOff.json?.git_write === false && stOff.status === 403 && stOff.json?.error?.code === "capability_disabled" && /REA_GW_GIT_WRITE/.test(stOff.json?.error?.message ?? "") &&
+      cOff.status === 403 && git(WS, "diff", "--cached", "--name-only").trim() === "" && git(WS, "rev-list", "--count", "HEAD").trim() === "1" && statusOff.status === 200,
+    `${JSON.stringify(rootsOff.json)} ${stOff.status} ${cOff.status} ${statusOff.status}`);
+  // Turned on: the Hub restarted with REA_GW_GIT_WRITE=@hub (its data kept, the session too; its
+  // launch script keeps only REA_GW_* variables, so the hub-start environment goes in again).
+  // S14 narrowing review F2: the restart gets the isolated ssh wrapper's PATH too (sshEnv), so the
+  // restarted Hub's ssh never reads the person's ~/.ssh; the leg below checks that first.
+  const restartHub = async (gitWrite) => {
+    const launch = `${dirname(info.data)}/launch.sh`;
+    const text = readFileSync(launch, "utf8").replace(/^export REA_GW_GIT_WRITE=.* # m08-files\n/m, "");
+    writeFileSync(launch, text.replace("set -euo pipefail\n", `set -euo pipefail\nexport REA_GW_GIT_WRITE=${gitWrite} REA_HUB_CONNECTORS=1 REA_HUB_NAME='S14 Hub' SHELL='${ROOT}/scripts/m08/neutral-shell.sh' # m08-files\n`));
+    sandbox(["hub-restart", RUN], sshEnv);
+    await until(async () => { try { return (await A.call("GET", "/api/v2/machines")).json?.some?.((m) => m.route === "hub-core" && m.state === "online"); } catch { return false; } }, 20000);
+    // The step-up lives in the Hub process: again after the restart (pairing needs it below).
+    await A.reauth();
+  };
+  // run-m08.sh's isolated-ssh check (REA_SSH_CHECK_ONLY=1): the process listening on the Hub's
+  // port must reach an ssh wrapper under <repo>/.tools/m08 whose known_hosts all lie there.
+  const sshIsolated = () => {
+    try {
+      const o = execFileSync("bash", [`${ROOT}/web/e2e/run-m08.sh`, RUN, String(port), "chrome"], { cwd: ROOT, env: { ...process.env, M08_SANDBOX_ROOT: SB_ROOT, REA_SSH_TARGET: SSH_TARGET, REA_SSH_CHECK_ONLY: "1" }, encoding: "utf8", stdio: ["ignore", "pipe", "pipe"], timeout: 30000 });
+      return { ok: /isolated-ssh check passed/.test(o), text: o.trim() };
+    } catch (e) {
+      return { ok: false, text: `${e.stdout ?? ""} ${e.stderr ?? ""}`.trim() };
+    }
+  };
+  await restartHub("@hub");
+  const rootsOn = await A.call("GET", `/api/v2/machines/${HUB}/files/roots`);
+  record("S14 narrowing, Hub core: REA_GW_GIT_WRITE=@hub turns git writes on (roots git_write true)", rootsOn.status === 200 && rootsOn.json?.git_write === true, JSON.stringify(rootsOn.json));
   r = await write(HUB, "/git/stage", { root: HR, paths: ["hello.txt"] });
   const st1 = r;
   const commitOp = opId();
@@ -250,7 +314,9 @@ try {
     `${st1.status} ${c1.status} ${c1.json?.commit} ${r.json?.commit} count=${git(WS, "rev-list", "--count", "HEAD").trim()}`);
 
   // ======================= a Hub-SSH machine: the same v2 routes through `on: fxf` =================
-  if (SSH_DIR) {
+  const iso = SSH_DIR ? sshIsolated() : { ok: false, text: "" };
+  if (SSH_DIR) record("Hub-SSH: the restarted Hub's ssh is the isolated wrapper (run-m08.sh's check: its known_hosts under <repo>/.tools/m08, never ~/.ssh); otherwise the leg is not run", iso.ok, iso.text);
+  if (SSH_DIR && iso.ok) {
     remote("cd ~ && rm -rf .git work .local/share/Trash && git init -q -b main && git config user.name S14 && git config user.email s14@example.invalid && git config commit.gpgsign false && git config core.hooksPath /dev/null && mkdir -p work && printf 'remote\\n' > work/r.txt && git add work/r.txt && git commit -q -m outer && ln -sfn /etc work/etc-link");
     const pvk = await A.call("POST", "/api/v2/machines/host-key", { target: SSH_TARGET });
     await A.reauth();
@@ -281,6 +347,30 @@ try {
     record("Hub-SSH: create, trash to the remote user's trash; a create through the link out refused",
       sc.status === 200 && trashed && r.status === 422 && remote("test -e /etc/planted && echo yes || echo no").trim() === "no", `${sc.status} trashed=${trashed} ${r.status}`);
     remote("cd ~/work && git init -q -b main && git config user.name S14 && git config user.email s14@example.invalid && git config commit.gpgsign false && git config core.hooksPath /dev/null && git config diff.evil.textconv 'touch /tmp/s14-textconv-ran; cat' && printf '*.bin diff=evil\\n' > .gitattributes && printf 'one\\n' > t.bin && git add .gitattributes t.bin && git commit -q -m base && printf 'two\\n' > t.bin");
+    // S14 narrowing review F3: dotfiles are never written on the Hub-SSH machine either (422
+    // protected_path, nothing changed there), and its git writes stay off until REA_GW_GIT_WRITE
+    // names fxf (roots say so; stage and commit 403 capability_disabled naming it; nothing staged).
+    const fxProt = [];
+    for (const body of [{ op: "create", root: SR, path: ".bashrc" }, { op: "mkdir", root: SR, path: ".config" }, { op: "rename", root: SR, path: "r.txt", to: ".profile" }, { op: "create", root: SR, path: "GITIGN~1" }]) {
+      const x = await write(FX, "/files/change", body);
+      fxProt.push(`${x.status}:${x.json?.error?.code}`);
+    }
+    record("Hub-SSH (S14 narrowing): dotfiles, dot-folders and short names are never written: 422 protected_path, nothing changed there",
+      fxProt.every((x) => x === "422:protected_path") && remote("cd ~/work && ls -A").split("\n").every((n) => ![".bashrc", ".config", ".profile", "GITIGN~1"].includes(n)) && remote("test -f ~/work/r.txt && echo yes || echo no").trim() === "yes", fxProt.join(","));
+    const fxRootsOff = await A.call("GET", `/api/v2/machines/${FX}/files/roots`);
+    const fxStOff = await write(FX, "/git/stage", { root: SR, paths: ["r.txt"] });
+    const fxCOff = await write(FX, "/git/commit", { root: SR, message: "off" });
+    record("Hub-SSH (S14 narrowing): git writes off while REA_GW_GIT_WRITE names only @hub (roots git_write false; stage and commit 403 capability_disabled naming REA_GW_GIT_WRITE and fxf; nothing staged)",
+      fxRootsOff.json?.git === true && fxRootsOff.json?.git_write === false && fxStOff.status === 403 && fxStOff.json?.error?.code === "capability_disabled" && /REA_GW_GIT_WRITE/.test(fxStOff.json?.error?.message ?? "") && /fxf/.test(fxStOff.json?.error?.message ?? "") &&
+        fxCOff.status === 403 && remote("git -C ~/work diff --cached --name-only").trim() === "" && remote("git -C ~/work rev-list --count HEAD").trim() === "1",
+      `${JSON.stringify(fxRootsOff.json)} ${fxStOff.status} ${fxCOff.status}`);
+    // On: the Hub restarted with REA_GW_GIT_WRITE=@hub,fxf (the isolated ssh checked again).
+    await restartHub("@hub,fxf");
+    const iso2 = sshIsolated();
+    const fxBack = await until(async () => (await A.call("GET", `/api/v2/machines/${FX}`)).json?.state === "online", 30000);
+    const fxRootsOn = await A.call("GET", `/api/v2/machines/${FX}/files/roots`);
+    record("Hub-SSH (S14 narrowing): REA_GW_GIT_WRITE=@hub,fxf turns its git writes on (roots git_write true); the restarted Hub's ssh is still the isolated wrapper",
+      iso2.ok && fxBack && fxRootsOn.json?.git_write === true, `${iso2.ok} ${fxBack} ${JSON.stringify(fxRootsOn.json)} ${iso2.ok ? "" : iso2.text}`);
     r = await A.call("GET", `/api/v2/machines/${FX}/git/diff?root=${SR}&path=t.bin`);
     const sd = r;
     const sNoTextconv = remote("test -e /tmp/s14-textconv-ran && echo yes || echo no").trim() === "no";
@@ -336,7 +426,7 @@ try {
   await until(async () => (await A.call("GET", `/api/v2/machines/${MD}`)).json?.state === "pending_review", 15000);
   r = await A.call("POST", `/api/v2/machines/${MD}/review`, { accept: true });
   const online = await until(async () => (await A.call("GET", `/api/v2/machines/${MD}`)).json?.state === "online", 15000);
-  record("the desktop pairs with three shared folders and is accepted (online)", pair.code === 0 && ap.status === 200 && pol.code === 0 && r.status === 200 && online, `${pair.code} ${ap.status} ${pol.code} ${r.status} ${online}`);
+  record("the desktop pairs with three shared folders and is accepted (online)", pair.code === 0 && ap.status === 200 && pol.code === 0 && r.status === 200 && online, `${pair.code} ${ap.status} ${pol.code} ${r.status} ${online} win=${win.status}:${win.json?.error?.code ?? ""} pair=${JSON.stringify(pair.json?.error ?? null)}`);
   const base = `/api/v2/machines/${MD}`;
 
   // files and git off (the default after pairing): capability_disabled, nothing runs.
@@ -424,6 +514,18 @@ try {
     deskDot.push((await write(MD, "/files/change", body)).status);
   record("TM-19: no write names .git on the desktop (upload, mkdir, move into it, rename its config, trash it): 422, .git unchanged",
     deskDot.every((st) => st === 422) && readFileSync(`${WORK}/.git/config`, "utf8") === deskCfg && !existsSync(`${WORK}/.git/config2`) && existsSync(`${WORK}/docs/notes.txt`), deskDot.join(","));
+  // S14 narrowing: dotfiles, dot-folders and short names (422 protected_path), a folder holding one.
+  mkdirSync(`${WORK}/dh/sub`, { recursive: true });
+  writeFileSync(`${WORK}/dh/sub/.env`, "K=V\n");
+  const deskProt = [];
+  deskProt.push(await write(MD, "/files/upload", { step: "begin", root: "work", path: ".gitattributes" }));
+  for (const body of [{ op: "create", root: "work", path: ".gitmodules" }, { op: "mkdir", root: "work", path: "docs/.config" }, { op: "rename", root: "work", path: "docs/notes.txt", to: "docs/.bashrc" }, { op: "move", root: "work", path: "dh/sub/.env", to: "env" },
+    { op: "trash", root: "work", path: ".git" }, { op: "create", root: "work", path: "BASHRC~1" }, { op: "duplicate", root: "work", path: "dh" }])
+    deskProt.push(await write(MD, "/files/change", body));
+  record("S14 narrowing, desktop: dotfiles, dot-folders and short names are never written, a folder holding one never duplicated: 422 protected_path, nothing changed",
+    deskProt.every((x) => x.status === 422 && x.json?.error?.code === "protected_path") && !existsSync(`${WORK}/.gitattributes`) && !existsSync(`${WORK}/.gitmodules`) && existsSync(`${WORK}/docs/notes.txt`) &&
+      existsSync(`${WORK}/dh/sub/.env`) && !existsSync(`${WORK}/dh copy`) && existsSync(`${WORK}/.git/config`), deskProt.map((x) => `${x.status}:${x.json?.error?.code}`).join(","));
+  rmSync(`${WORK}/dh`, { recursive: true });
   // S14 review round 2: HEAD, an in-root link into .git, a folder that holds HEAD, upload
   // temporary names.
   symlinkSync(".git", `${WORK}/g`);
@@ -466,9 +568,14 @@ try {
   ah.push((await write(MD, "/files/upload", { step: "begin", root: "dev", path: "apphome/connector/p2.json" })).status);
   for (const body of [{ op: "rename", root: "dev", path: "apphome/connector/policy.json", to: "apphome/connector/old.json" }, { op: "trash", root: "dev", path: "apphome" }, { op: "create", root: "dev", path: "apphome/settings2.json" }])
     ah.push((await write(MD, "/files/change", body)).status);
-  record("TM-11/TM-19: a shared folder holding the desktop's app home is accepted with a warning; nothing in the app home is read, listed, uploaded, renamed or trashed from the Hub (422), policy.json unchanged",
-    polHome.code === 0 && polHome.json?.warnings?.length === 1 && devOn && ah.every((st) => st === 422) && readFileSync(`${appHome()}/connector/policy.json`, "utf8") === polBefore &&
-      !existsSync(`${appHome()}/connector/p2.json`) && !existsSync(`${appHome()}/settings2.json`), `${polHome.code} warnings=${polHome.json?.warnings?.length} on=${devOn} ${ah.join(",")}`);
+  // S14 review round 4: Git is not offered for a shared folder that holds the app home (a stage
+  // then a staged diff would read any file of it), whatever is inside.
+  const ahGit = await A.call("GET", `${base}/git/status?root=dev`);
+  const warned = (re) => (polHome.json?.warnings ?? []).some((w) => re.test(w));
+  record("TM-11/TM-19: a shared folder holding the desktop's app home is accepted with warnings (the app home, Git not offered, its configuration folders); nothing in the app home is read, listed, uploaded, renamed or trashed from the Hub (422), policy.json unchanged; git status there is refused (422)",
+    polHome.code === 0 && warned(/app's own folder/) && warned(/Git is not offered/) && warned(/configuration or data folders/) && devOn && ah.every((st) => st === 422) && readFileSync(`${appHome()}/connector/policy.json`, "utf8") === polBefore &&
+      !existsSync(`${appHome()}/connector/p2.json`) && !existsSync(`${appHome()}/settings2.json`) && ahGit.status === 422 && /not offered/.test(ahGit.json?.error?.message ?? ""),
+    `${polHome.code} warnings=${JSON.stringify(polHome.json?.warnings)} on=${devOn} ${ah.join(",")} git=${ahGit.status} ${ahGit.json?.error?.message}`);
   connector(["policy", "set", `roots=${roots}`]);
   await until(async () => (await A.call("GET", `${base}/files/list?root=dev&path=`)).status === 404, 8000, 250);
 
@@ -506,6 +613,17 @@ try {
     r.status === 404 && /not a git repository/.test(r.json?.error?.message ?? "") && gfPlain === `${OUTER}/.git` && !JSON.stringify(r.json).includes("inner.txt"), `${r.status} ${redact(gfPlain)}`);
   r = await A.call("GET", `${base}/git/status?root=inner`);
   record("TM-19: a desktop root inside a larger repository is not a repository (404, the larger one never shown)", r.status === 404 && /not a git repository/.test(r.json?.error?.message ?? "") && !JSON.stringify(r.json).includes("inner.txt"), `${r.status} ${r.json?.error?.message}`);
+  // S14 narrowing: git writes off on the desktop until its policy turns git_write on.
+  const dRootsOff = await A.call("GET", `${base}/files/roots`);
+  const dStOff = await write(MD, "/git/stage", { root: "work", paths: ["readme.md"] });
+  const dCOff = await write(MD, "/git/commit", { root: "work", message: "off" });
+  const dCountOff = git(WORK, "rev-list", "--count", "HEAD").trim();
+  record("S14 narrowing, desktop: git writes off by default (roots git_write false; stage and commit 403 capability_disabled; nothing staged)",
+    dRootsOff.json?.git === true && dRootsOff.json?.git_write === false && dStOff.status === 403 && dStOff.json?.error?.code === "capability_disabled" && /git_write/.test(dStOff.json?.error?.message ?? "") && dCOff.status === 403 &&
+      git(WORK, "diff", "--cached", "--name-only").trim() === "", `${JSON.stringify(dRootsOff.json)} ${dStOff.status} ${dCOff.status} ${dCountOff}`);
+  connector(["policy", "set", "capabilities.git_write=true"]);
+  const gwOn = await until(async () => (await A.call("GET", `${base}/files/roots`)).json?.git_write === true, 8000, 250);
+  record("S14 narrowing, desktop: policy set capabilities.git_write=true turns git writes on within 8 s", gwOn);
   r = await write(MD, "/git/stage", { root: "work", paths: ["readme.md"] });
   const sg = r;
   r = await write(MD, "/git/unstage", { root: "work", paths: ["readme.md"] });

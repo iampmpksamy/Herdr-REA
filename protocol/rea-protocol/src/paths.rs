@@ -146,8 +146,53 @@ pub fn is_dup_temp_name(component: &str) -> bool {
     component.to_ascii_lowercase().contains(DUP_TEMP_MARK)
 }
 
+/// The answer for a write that names a protected path ([`check_protected_path`]; the wire code
+/// `protected_path`, S14 narrowing 2026-11-28).
+pub const PROTECTED_PATH: &str = "names starting with '.' (dotfiles and dot-folders: .git, .gitattributes, .gitmodules, .gitignore, .config, .ssh, .bashrc and the like) and Windows short names such as GIT~1 are never created, changed, moved, copied or deleted from the Hub; change them on the machine itself";
+
+/// Whether `s` (a path component, the code points HFS+ ignores removed) has the shape of an NTFS
+/// 8.3 short name: a stem of 0 to 6 characters, the last `~`, digits (8 characters at most before
+/// the extension), then an extension of 3 characters or fewer. Windows opens a long name through it
+/// (`GITIGN~1` is `.gitignore` there), so a write never names one. The stem may hold a `~` itself
+/// and may be empty (S14 narrowing review B8: `~LOCKX~1.ODT` is LibreOffice's `.~lock.x.odt#`,
+/// `A~B~1` is `a~b.c~d`, and `~1` a short name too).
+fn is_short_name(s: &str) -> bool {
+    let (base, ext) = match s.rfind('.') {
+        Some(i) if i > 0 => (&s[..i], &s[i + 1..]),
+        _ => (s, ""),
+    };
+    let Some(t) = base.rfind('~') else { return false };
+    let digits = &base[t + 1..];
+    base[..t].chars().count() <= 6 && !digits.is_empty() && digits.bytes().all(|b| b.is_ascii_digit()) && base.len() <= 8 && ext.chars().count() <= 3 && !ext.contains('~')
+}
+
+/// Whether a path component is protected from every Files write (S14 narrowing 2026-11-28): it
+/// starts with '.' (after the code points HFS+ ignores are removed: `\u{200c}.git` is `.git`
+/// there), names git's own folder in any spelling ([`is_git_dir_name`], `git~1`), or has the shape
+/// of an NTFS 8.3 short name ([`is_short_name`]). Trailing dots and spaces, ':' streams and device
+/// names are refused before this by [`check_path`].
+pub fn is_protected_component(c: &str) -> bool {
+    let s: String = c.chars().filter(|c| !is_hfs_ignorable(*c)).collect();
+    s.starts_with('.') || is_git_dir_name(c) || is_short_name(&s)
+}
+
+/// The Files write denylist (S14 narrowing, approved 2026-11-28): a write's path (mkdir, create,
+/// upload, rename and move with their `to`, duplicate, trash) never has a component that
+/// [`is_protected_component`]: no dotfile or dot-folder (`.git`, `.gitattributes`, `.gitmodules`,
+/// `.config`, `.ssh`, `.bashrc`, ...), no `git~1`, no 8.3 short name. Five review rounds found new
+/// ways for a planted dotfile to make git or a shell run a program; this closes the class instead
+/// of each instance. Reads (list, stat, preview, download) are unchanged. Answered with
+/// [`PROTECTED_PATH`] (wire code `protected_path`).
+pub fn check_protected_path(p: &str) -> Result<(), String> {
+    if p.split(['/', '\\']).filter(|c| !c.is_empty() && *c != ".").any(is_protected_component) {
+        return Err(PROTECTED_PATH.into());
+    }
+    Ok(())
+}
+
 /// A path a client's **write** names, relative to a root (files mkdir, create, rename and move
-/// with their `to`, duplicate, trash, uploads): [`check_path`], and
+/// with their `to`, duplicate, trash, uploads): [`check_path`], [`check_protected_path`] (S14
+/// narrowing: callers that answer `protected_path` check it first), and
 /// - no component that is git's own folder ([`is_git_dir_name`], TM-19, S14 review). git trusts
 ///   whatever `.git` holds: a planted `.git/config` (a `filter.<x>.clean` driver,
 ///   `core.fsmonitor`, `core.worktree`) or a `.git` file (`gitdir: <another repository>`) would
@@ -185,7 +230,7 @@ pub fn check_write_path(p: &str) -> Result<(), String> {
     if comps.iter().any(|c| is_dup_temp_name(c)) {
         return Err("names holding '.rea-dup-' are reserved for copies under way".into());
     }
-    Ok(())
+    check_protected_path(p)
 }
 
 /// A space folder written by a remote client (space.set_folder, place.new_space.folder): empty
@@ -332,8 +377,12 @@ mod tests {
         for bad in [".git", ".git/config", "a/.git", "a/.git/hooks/pre-commit", ".GIT", "sub\\.Git\\config", "GIT~1", "a/git~1/x", ".g\u{200c}it/config", "\u{feff}.git", ".gi\u{206a}t"] {
             assert!(check_write_path(bad).is_err(), "{bad:?}");
         }
-        for ok in ["", "a", ".gitignore", ".gitattributes", ".github/workflows/ci.yml", "x.git", ".git2", "git", "git~2", "my.git.d/x", "a/.gitmodules"] {
+        for ok in ["", "a", "x.git", "git", "my.git.d/x", "gitignore"] {
             assert!(check_write_path(ok).is_ok(), "{ok:?}");
+        }
+        // S14 narrowing: every dot name is refused for writes now (it was allowed before).
+        for bad in [".gitignore", ".gitattributes", ".github/workflows/ci.yml", ".git2", "git~2", "a/.gitmodules"] {
+            assert!(check_write_path(bad).is_err(), "{bad:?}");
         }
         // The lexical rules still apply first.
         for bad in ["../x", "/etc/x", "a:b", "CON"] {
@@ -354,7 +403,7 @@ mod tests {
         for bad in [".f.rea-upload-tr_0a", "a/.x.REA-UPLOAD-tr_1", ".rea-upload-tr_ff", "d.rea-upload-x/y"] {
             assert!(check_write_path(bad).is_err(), "{bad:?}");
         }
-        for ok in ["HEADS", "head.txt", "HEAD_backup", "a/HEAD/b", "ORIG_HEAD", "FETCH_HEAD", "objects", "refs/heads/main", "config", "rea-upload", ".rea-upload"] {
+        for ok in ["HEADS", "head.txt", "HEAD_backup", "a/HEAD/b", "ORIG_HEAD", "FETCH_HEAD", "objects", "refs/heads/main", "config", "rea-upload"] {
             assert!(check_write_path(ok).is_ok(), "{ok:?}");
         }
         assert!(is_head_name("HEAD") && is_head_name("Head") && !is_head_name("HEADS"));
@@ -375,12 +424,64 @@ mod tests {
         for bad in [".a.rea-dup-0123abcd", "x/.B.REA-DUP-1/y", ".rea-dup-ff", "d.rea-dup-/z"] {
             assert!(check_write_path(bad).unwrap_err().contains("reserved"), "{bad:?}");
         }
-        for ok in ["commondirs", "commondir.txt", "a/commondir/b", "my-commondir", "rea-dup", ".rea-dup", "a copy", "a copy 2.txt"] {
+        for ok in ["commondirs", "commondir.txt", "a/commondir/b", "my-commondir", "rea-dup", "a copy", "a copy 2.txt"] {
             assert!(check_write_path(ok).is_ok(), "{ok:?}");
         }
         assert!(is_commondir_name("commondir") && !is_commondir_name("commondir2"));
         assert!(is_dup_temp_name(".x.rea-dup-1") && !is_dup_temp_name("x.rea-dup"));
         assert!(check_path("commondir", false).is_ok(), "reads may name it");
+    }
+
+    /// S14 narrowing (2026-11-28): no write names a dotfile or dot-folder anywhere in its path, in
+    /// any spelling a supported file system takes for it, nor `git~1` or an 8.3 short name; reads
+    /// stay as they were.
+    #[test]
+    fn writes_never_name_a_dot_component_or_a_short_name() {
+        for bad in [
+            ".git",
+            ".git/config",
+            ".gitattributes",
+            ".gitmodules",
+            ".gitignore",
+            "sub/.gitattributes",
+            ".config",
+            ".config/fish/config.fish",
+            ".ssh/authorized_keys",
+            ".bashrc",
+            "a/.bashrc",
+            "dotfiles/.vimrc",
+            "a\\.profile",
+            ".x",
+            "./.bashrc",
+            ".\u{200c}bashrc",
+            "\u{200c}.bashrc",
+            "\u{206a}.git/config",
+            "git~1",
+            "GIT~1/config",
+            "GITIGN~1",
+            "a/BASHRC~1",
+            "PROGRA~1/x",
+            "ab~12.txt",
+            "x/.rea-upload",
+            // S14 narrowing review B8: the last `~` counts, and the stem may hold one or be empty.
+            "~LOCKX~1.ODT",
+            "a/~lockx~1.odt",
+            "A~B~1",
+            "~1",
+            "~12.TXT",
+        ] {
+            assert_eq!(check_protected_path(bad), Err(PROTECTED_PATH.to_owned()), "{bad:?}");
+            assert!(check_write_path(bad).is_err(), "{bad:?}");
+        }
+        for ok in ["", "a", "a.b", "bashrc", "dot-bashrc", "x.git", "dir/file.txt", "a~b", "foo~", "abcdefg~1", "a~1x", "a~1.long", "a.~1", "~$report.docx", "~lock~", "abcd~ef~1", "naïve.txt", "notes v1.2.md"] {
+            assert!(check_protected_path(ok).is_ok(), "{ok:?}");
+        }
+        // Reads may still name every one of them.
+        for read in [".gitattributes", ".config/x", ".bashrc", "GITIGN~1"] {
+            assert!(check_path(read, false).is_ok(), "{read:?}");
+        }
+        assert!(is_short_name("GIT~1") && is_short_name("a~1.txt") && !is_short_name("abcdefg~1") && !is_short_name("a~1.long"));
+        assert!(is_short_name("~LOCKX~1.ODT") && is_short_name("A~B~1") && is_short_name("~1") && !is_short_name("abcd~ef~1"), "B8: the last '~', an empty stem");
     }
 
     #[test]

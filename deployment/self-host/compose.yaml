@@ -47,6 +47,10 @@ services:
       # Client addresses behind a proxy (rate limits, sessions, audit). Empty trusts no one.
       REA_GW_TRUSTED_PROXIES: ${REA_GW_TRUSTED_PROXIES:-}
       REA_GW_CLIENT_IP_HEADER: ${REA_GW_CLIENT_IP_HEADER:-x-forwarded-for}
+      # Git writes (stage, unstage, commit) on the Hub's own machine and its SSH machines: off
+      # while empty (S14 narrowing). A comma list: @hub for this container's machine, SSH aliases
+      # for the others, e.g. REA_GW_GIT_WRITE=@hub. A commit runs the repository's hooks there.
+      REA_GW_GIT_WRITE: ${REA_GW_GIT_WRITE:-}
     volumes:
       - data:/data                 # gateway.db, hub.key (the Hub identity), backups/ (migration copies)
       - home:/home/rea             # the terminals' home: shell history, herdr-core state

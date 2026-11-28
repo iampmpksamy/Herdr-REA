@@ -42,6 +42,9 @@ services:
       # sign-in limit still applies to them. docs/MIGRATION-GUIDE.md "Client addresses".
       REA_GW_TRUSTED_PROXIES: 172.31.92.1/32
       REA_GW_CLIENT_IP_HEADER: cf-connecting-ip
+      # Git writes on this tile's own machine stay off (S14 narrowing; the owner's decision of
+      # 2026-11-28 for 0.8.0): status and diffs only. "@hub" would turn stage and commit on.
+      REA_GW_GIT_WRITE: ""
     volumes:
       - type: bind
         source: /DATA/AppData/herdr-rea/data
@@ -87,6 +90,9 @@ services:
         - container: REA_GW_CLIENT_IP_HEADER
           description:
             en_us: cf-connecting-ip while Cloudflare Tunnel is in front.
+        - container: REA_GW_GIT_WRITE
+          description:
+            en_us: Empty = Git is read-only in the browser (status and diffs). @hub = stage and commit allowed on this app's own machine (a commit runs the repository's hooks). Optional.
       ports:
         - container: "8787"
           description:

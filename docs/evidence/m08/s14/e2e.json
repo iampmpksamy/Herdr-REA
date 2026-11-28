@@ -1,37 +1,37 @@
 {
  "slice": "S14",
  "label": "newly executed",
- "round": "S14 review round 3 regression (2026-11-28), replacing the round-2 results",
+ "round": "S14 review round 4 regression (2026-11-28), replacing the round-3 results",
  "gate": "MILESTONE-08-PLAN gate 23 (Linux and Hub-SSH legs), ECOSYSTEM-SECURITY TM-19",
- "what": "gateway/tests/m08-files.mjs through <scratchpad>/s14/r3/files-e2e.sh: a sandbox Hub (its own core, a workspace root inside this repository's checkout), a sandbox desktop core with the real connector (the verified default copy) and sandbox shared folders, and a Hub-SSH machine on the sshd fixture rea-m06-s13 (127.0.0.1:22313, an isolated ssh wrapper, never ~/.ssh)",
+ "what": "gateway/tests/m08-files.mjs through <scratchpad>/s14/r4/files-e2e.sh: a sandbox Hub (its own core, a workspace root inside this repository's checkout), a sandbox desktop core with the real connector (the verified default copy) and sandbox shared folders, and a Hub-SSH machine on the sshd fixture rea-m06-s13 (127.0.0.1:22313, an isolated ssh wrapper, never ~/.ssh)",
  "run": {
   "name": "m08-files",
   "label": "newly executed",
-  "command": "RUSTUP_TOOLCHAIN=1.95.0 CARGO_INCREMENTAL=0 HEAVY_WAIT_LOCK=14400 scripts/heavy.sh 5400 <scratchpad>/s14/r3/reg/regress.sh",
+  "command": "RUSTUP_TOOLCHAIN=1.95.0 CARGO_INCREMENTAL=0 HEAVY_WAIT_LOCK=14400 scripts/heavy.sh 5400 <scratchpad>/s14/r4/reg/regress.sh",
   "runner_step": "bash $R1/files-e2e.sh $OUT/m08-files.json $B/herdr-rea-connector-default",
-  "start": "2026-11-28T01:09:11+05:30",
-  "end": "2026-11-28T01:09:45+05:30",
+  "start": "2026-11-28T04:34:51+05:30",
+  "end": "2026-11-28T04:35:25+05:30",
   "exit_code": 0,
   "passed": 40,
   "failed": 0,
   "failed_checks": [],
   "metrics": {
-   "upload_600k_ms": 475,
-   "download_600k_ms": 232,
-   "files_off_ms": 107
+   "upload_600k_ms": 418,
+   "download_600k_ms": 234,
+   "files_off_ms": 106
   }
  },
  "result": {
   "suite": "m08-files (S14)",
   "label": "newly executed",
-  "started": "2026-11-27T19:39:14.728Z",
-  "ended": "2026-11-27T19:39:44.917Z",
+  "started": "2026-11-27T23:04:54.677Z",
+  "ended": "2026-11-27T23:05:24.733Z",
   "passed": 40,
   "failed": 0,
   "metrics": {
-   "upload_600k_ms": 475,
-   "download_600k_ms": 232,
-   "files_off_ms": 107
+   "upload_600k_ms": 418,
+   "download_600k_ms": 234,
+   "files_off_ms": 106
   },
   "results": [
    {
@@ -87,12 +87,12 @@
    {
     "check": "Hub core: stage and commit; the same op_id again gets the stored answer and commits nothing",
     "result": "PASS",
-    "detail": "200 200 8fe2b34 8fe2b34 count=2"
+    "detail": "200 200 e330f80 e330f80 count=2"
    },
    {
     "check": "Hub-SSH: the fixture added with its host key confirmed; its v2 root is its REA_GW_ROOTS entry (route hub-ssh)",
     "result": "PASS",
-    "detail": "mc_5cjzamygpbvdettqd25k9yx42g true {\"roots\":[{\"id\":\"m07-0f68e2ca7bd0428d\",\"label\":\"/home/rea/work\"}],\"files\":true,\"git\":true,\"route\":\"hub-ssh\"}"
+    "detail": "mc_1yvy686cp21crevp7mjrqrf5n6 true {\"roots\":[{\"id\":\"m07-0f68e2ca7bd0428d\",\"label\":\"/home/rea/work\"}],\"files\":true,\"git\":true,\"route\":\"hub-ssh\"}"
    },
    {
     "check": "Hub-SSH: a root inside a larger repository on the remote machine is not a repository (plain git there finds /home/rea)",
@@ -112,7 +112,7 @@
    {
     "check": "Hub-SSH: diff without textconv (plain git there runs it: the control), stage, commit; the same op_id again commits nothing",
     "result": "PASS",
-    "detail": "200 control=true 200 200 b5113dd b5113dd count=2"
+    "detail": "200 control=true 200 200 4ac91e9 4ac91e9 count=2"
    },
    {
     "check": "Hub-SSH: no write names .git: 422, the remote .git unchanged",
@@ -152,7 +152,7 @@
    {
     "check": "upload (begin, 3 chunks, finish) and download stream the same bytes (600 KiB, sha256), as an attachment",
     "result": "PASS",
-    "detail": "200,200,200,200,200 200 614400 475/232 ms"
+    "detail": "200,200,200,200,200 200 614400 418/234 ms"
    },
    {
     "check": "an upload never replaces an existing file; a download through a link out is refused",
@@ -175,9 +175,9 @@
     "detail": "422,422,422,422,422,422"
    },
    {
-    "check": "TM-11/TM-19: a shared folder holding the desktop's app home is accepted with a warning; nothing in the app home is read, listed, uploaded, renamed or trashed from the Hub (422), policy.json unchanged",
+    "check": "TM-11/TM-19: a shared folder holding the desktop's app home is accepted with warnings (the app home, Git not offered, its configuration folders); nothing in the app home is read, listed, uploaded, renamed or trashed from the Hub (422), policy.json unchanged; git status there is refused (422)",
     "result": "PASS",
-    "detail": "0 warnings=1 on=true 422,422,422,422,422,422,422"
+    "detail": "0 warnings=[\"<repo>/.tools/m08/s14/fl/d1 is, holds or lies in your configuration or data folders (~/.config, ~/.local, ~/.ssh and the like): with Files on, a client of the Hub can read them (keys, tokens) and change other programs' settings, some of which run programs. Shell startup files, fish, autostart entries, systemd user units, environment.d, herdr-core's settings, ~/.ssh, git's own settings (and the files they include), the trash and this app's folder are never written from the Hub. Share"
    },
    {
     "check": "git status (porcelain v2) and diff on the desktop; no textconv ran (plain git runs it: the control)",
@@ -207,7 +207,7 @@
    {
     "check": "a commit runs only for its request: the same op_id again gets the stored answer and commits nothing (one new commit, the later file still staged)",
     "result": "PASS",
-    "detail": "200 1897706 1897706 3->4"
+    "detail": "200 001f566 001f566 3->4"
    },
    {
     "check": "a merge conflict is an unmerged ('u ') record",
@@ -232,7 +232,7 @@
    {
     "check": "files turned off on the desktop: 403 capability_disabled within 2 s; git (still on) answers",
     "result": "PASS",
-    "detail": "107 ms, capability_disabled, git 200"
+    "detail": "106 ms, capability_disabled, git 200"
    }
   ]
  }

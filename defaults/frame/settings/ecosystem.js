@@ -175,8 +175,10 @@ export const CAPABILITIES = [
   ["control", "Take control and type", "Another device takes control of a terminal and types into it. Off until you turn it on."],
   ["start", "Start terminals", "Start new terminals, only in folders under the start roots below. Off until you turn it on."],
   ["end", "End terminals", "End running terminals. Off until you turn it on."],
-  ["files", "Files", "Browse and change files inside the roots below. Off until you turn it on."],
-  ["git", "Git", "See and change git repositories inside the roots below. Off until you turn it on."],
+  ["files", "Files", "Browse and change files inside the roots below. Files and folders whose names start with '.' (.git, .config, .bashrc...) are read-only from the Hub. Off until you turn it on."],
+  ["git", "Git", "See git repositories inside the roots below: status, changes, branches and worktrees. Read-only. Off until you turn it on."],
+  // S14 narrowing (2026-11-28): git writes are a separate consent; a policy without the key is off.
+  ["git_write", "Git: commits and branches", "Stage, unstage and commit, and make new worktrees and branches, inside the roots below (also needs Git). Off until you turn it on."],
   ["agent_answer", "Answer agents", "Answer an agent's question from another device (also needs Take control). Off until you turn it on."],
 ];
 
@@ -273,6 +275,7 @@ export class Ecosystem {
     this.installed = null; // false when the connector program isn't there
     this.version = null;
     this.policy = null;
+    this.rootWarnings = []; // the connector's warnings about the shared folders (S14 review round 4)
     this.registry = null;
     this.applied = null; // prefs-applied.json {revs, values}
     this.page = "account";
@@ -405,7 +408,10 @@ export class Ecosystem {
       }
       if (this.installed && isPaired(this.status)) {
         const p = await this.call(["policy", "get"]);
-        if (p.ok) this.policy = p.json.policy ?? null;
+        if (p.ok) {
+          this.policy = p.json.policy ?? null;
+          this.rootWarnings = Array.isArray(p.json.warnings) ? p.json.warnings.map(String) : [];
+        }
       }
       if (this.installed) await this.readFiles(true);
     } finally {
@@ -572,8 +578,9 @@ export class Ecosystem {
   setPolicy(cx, key, value) {
     this.act(cx, `policy:${key}`, ["policy", "set", `${key}=${value}`], (r) => {
       if (r.ok && r.json.policy) this.policy = r.json.policy;
-      // S14 review round 3: what a shared folder holding the home folder lets Files do.
-      if (r.ok && Array.isArray(r.json.warnings) && r.json.warnings.length) this.message = { ok: true, text: r.json.warnings.join(" ") };
+      // S14 review rounds 3 and 4: what sharing these folders lets Files and Git do, shown as
+      // warnings next to the roots (not as a passing message), for every change of the policy.
+      if (r.ok && Array.isArray(r.json.warnings)) this.rootWarnings = r.json.warnings.map(String);
     });
   }
 
@@ -594,6 +601,7 @@ export class Ecosystem {
       const next = again ? " Get a new pairing code on the Hub and enter it below." : " Terminals keep running here in Local mode.";
       this.message = { ok: true, text: `This computer left the Hub${hub && hub.revoked === false ? " (the Hub wasn't told; remove it there too)" : ""}.${next}${keys}` };
       this.policy = null;
+      this.rootWarnings = [];
       this.registry = null;
       this.page = "account";
       if (again) {
@@ -1130,6 +1138,8 @@ export class Ecosystem {
       .children(this.roots().map((r) => h_flex().id(`eco-root-${r.id}`).gap(8).py(6).items_center()
         .child(div().flex_1().min_w(0).truncate().text_size(12.5).text_color(t.muted).child(`${r.label} · ${r.path}`))
         .child(ui.button(t, `eco-root-rm-${r.id}`, "Remove", (_e, cx) => this.removeRoot(cx, "roots", r.id)))))
+      .children(this.rootWarnings.map((w, i) => div().id(`eco-root-warning-${i}`).mt(6).px(10).py(6).rounded(8).border_1().border_color(t.blocked)
+        .text_size(12.5).line_height("18px").text_color(t.blocked).child(w)))
       .child(ui.row(t, "Start roots", "New terminals started from another device may only open in these folders.", this.btn(t, ui, "eco-start-root-add", "Add folder…", "policy:start_roots", (_e, cx) => { cx.spawn(async (cx) => this.addRoot(cx, "start")); })))
       .children(this.startRoots().map((p, i) => h_flex().id(`eco-start-root-${i}`).gap(8).py(6).items_center()
         .child(div().flex_1().min_w(0).truncate().text_size(12.5).text_color(t.muted).child(p))

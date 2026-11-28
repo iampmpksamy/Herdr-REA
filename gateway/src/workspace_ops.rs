@@ -334,6 +334,14 @@ fn edit_failure(e: &EditFailure) -> (StatusCode, Value) {
     (status, json!({"error": err}))
 }
 
+/// The `{id}` of a `/api/v2/machines/{id}/...` write route: a path segment that is no machine id is
+/// `404 not_found` before the body is read, so nothing is stored in the op log or the audit under
+/// an owner-chosen string (S11-S14 integration review finding 4; S14 review round 4 for the
+/// workspace ops and terminal start routes; `files_v2` checks the same).
+pub fn machine_path(id: &str) -> Result<(), Response> {
+    if ids::is_id(ids::IdKind::Machine, id) { Ok(()) } else { Err(fail(StatusCode::NOT_FOUND, "not_found", "No such machine", Value::Null)) }
+}
+
 /// `POST /api/v2/machines/{id}/workspace/ops {op_id, issued_at, base_version|null, edits}` on a
 /// Hub-owned machine (body 1.25 MiB or less on this route, read after the session checks).
 pub async fn workspace_ops(State(st): State<AppState>, ConnectInfo(peer): ConnectInfo<SocketAddr>, headers: HeaderMap, Path(id): Path<String>, body: Body) -> Response {
@@ -341,6 +349,9 @@ pub async fn workspace_ops(State(st): State<AppState>, ConnectInfo(peer): Connec
         Ok(s) => s,
         Err(r) => return r,
     };
+    if let Err(r) = machine_path(&id) {
+        return r;
+    }
     let body = match read_body(&headers, body, limits::WORKSPACE_OPS_BODY_MAX).await {
         Ok(b) => b,
         Err(r) => return r,
@@ -413,6 +424,9 @@ pub async fn start_terminal(State(st): State<AppState>, ConnectInfo(peer): Conne
         Ok(s) => s,
         Err(r) => return r,
     };
+    if let Err(r) = machine_path(&id) {
+        return r;
+    }
     let body = match read_body(&headers, body, crate::api::MAX_BODY).await {
         Ok(b) => b,
         Err(r) => return r,

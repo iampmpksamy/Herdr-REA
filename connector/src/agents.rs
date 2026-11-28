@@ -4,8 +4,10 @@
 //!
 //! One shell answers "installed" and runs the agent, as on the desktop and the Hub (review S11):
 //!
-//! - [`detect_login`] is the `agents.detect` op and, through [`installed`], the `terminal.start`
-//!   gate (TM-25). It asks the user's login and interactive shell with the desktop's own check
+//! - [`detect_login`] is the `agents.detect` op (only while the policy allows `start`; otherwise
+//!   that op answers [`detect`], which runs nothing: S14 review round 4, a client with Files must
+//!   not be able to run the person's startup files on demand) and, through [`installed`], the
+//!   `terminal.start` gate (TM-25). It asks the user's login and interactive shell with the desktop's own check
 //!   script (src/remote_shell.rs `check`, the same one the Hub runs for its own machines; a test
 //!   keeps the three equal): `sh -c` picks the shell by its name (fish, or one of
 //!   sh/bash/zsh/dash/ksh, else plain `sh -c`), the registry's command names are positional

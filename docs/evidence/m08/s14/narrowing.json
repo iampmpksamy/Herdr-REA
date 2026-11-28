@@ -1,0 +1,753 @@
+{
+ "slice": "S14",
+ "what": "S14 narrowing (approved by the owner 2026-11-28): Files write denylist (protected_path), git_write (Git read-only by default), submodules never run anything; the full regression after it",
+ "label": "newly executed",
+ "host_safety": "one scripts/heavy.sh job (7200 s) running every step in order; cargo -j 2, RUSTUP_TOOLCHAIN=1.95.0, CARGO_INCREMENTAL=0; sandbox Hubs and cores only through scripts/m08-sandbox.sh under <repo>/.tools/m08/s14n (HC_SESSION rea-m08-*, the vendored core), listeners on 127.0.0.1; runs fl, m7 and pw destroyed; no Docker, no sudo; the person's herdr-core, ~/.config/herdr-rea, keyring, ~/.ssh and the production container untouched",
+ "not_run": [
+  "the Hub-SSH leg of m08-files.mjs and m08-machines' SSH spec (they need the sshd fixture container; no Docker was used: the spec skips)",
+  "connector sandbox-only ignored tests (sandbox_core, tls_hub, keystore)",
+  "Windows runner tests (open item 27 (a)); a Windows cross clippy of the connector ran separately (windows_cross_check)"
+ ],
+ "runs": [
+  {
+   "name": "snap-before-run1",
+   "label": "newly executed",
+   "command": "RUSTUP_TOOLCHAIN=1.95.0 CARGO_INCREMENTAL=0 HEAVY_WAIT_LOCK=14400 scripts/heavy.sh 7200 <scratchpad>/s14n/regress.sh",
+   "runner_step": "scripts/m08-sandbox.sh snapshot (M08_SANDBOX_ROOT=<repo>/.tools/m08/s14n)",
+   "start": "2026-11-28T05:53:59+05:30",
+   "exit_code": 0,
+   "end": "2026-11-28T05:53:59+05:30"
+  },
+  {
+   "name": "protocol-test",
+   "label": "newly executed",
+   "command": "RUSTUP_TOOLCHAIN=1.95.0 CARGO_INCREMENTAL=0 HEAVY_WAIT_LOCK=14400 scripts/heavy.sh 7200 <scratchpad>/s14n/regress.sh",
+   "runner_step": "cd protocol/rea-protocol && cargo test --offline --all-features -j 2",
+   "start": "2026-11-28T05:53:59+05:30",
+   "exit_code": 0,
+   "end": "2026-11-28T05:54:16+05:30",
+   "passed": 160,
+   "failed": 0,
+   "ignored": 1,
+   "failed_tests": []
+  },
+  {
+   "name": "protocol-clippy",
+   "label": "newly executed",
+   "command": "RUSTUP_TOOLCHAIN=1.95.0 CARGO_INCREMENTAL=0 HEAVY_WAIT_LOCK=14400 scripts/heavy.sh 7200 <scratchpad>/s14n/regress.sh",
+   "runner_step": "cd protocol/rea-protocol && cargo clippy --offline --all-features --all-targets -j 2 -- -D warnings",
+   "start": "2026-11-28T05:54:16+05:30",
+   "exit_code": 0,
+   "end": "2026-11-28T05:54:16+05:30",
+   "warnings": 0,
+   "errors": 0
+  },
+  {
+   "name": "connector-clippy",
+   "label": "newly executed",
+   "command": "RUSTUP_TOOLCHAIN=1.95.0 CARGO_INCREMENTAL=0 HEAVY_WAIT_LOCK=14400 scripts/heavy.sh 7200 <scratchpad>/s14n/regress.sh",
+   "runner_step": "cd connector && cargo clippy --offline --all-targets -j 2 -- -D warnings",
+   "start": "2026-11-28T05:54:16+05:30",
+   "exit_code": 0,
+   "end": "2026-11-28T05:54:17+05:30",
+   "warnings": 0,
+   "errors": 0
+  },
+  {
+   "name": "connector-clippy-adapters",
+   "label": "newly executed",
+   "command": "RUSTUP_TOOLCHAIN=1.95.0 CARGO_INCREMENTAL=0 HEAVY_WAIT_LOCK=14400 scripts/heavy.sh 7200 <scratchpad>/s14n/regress.sh",
+   "runner_step": "cd connector && cargo clippy --offline --all-targets --features test-adapters -j 2 -- -D warnings",
+   "start": "2026-11-28T05:54:17+05:30",
+   "exit_code": 0,
+   "end": "2026-11-28T05:54:17+05:30",
+   "warnings": 0,
+   "errors": 0
+  },
+  {
+   "name": "connector-test",
+   "label": "newly executed",
+   "command": "RUSTUP_TOOLCHAIN=1.95.0 CARGO_INCREMENTAL=0 HEAVY_WAIT_LOCK=14400 scripts/heavy.sh 7200 <scratchpad>/s14n/regress.sh",
+   "runner_step": "cd connector && cargo test --offline -j 2 --no-fail-fast",
+   "start": "2026-11-28T05:54:17+05:30",
+   "exit_code": 0,
+   "end": "2026-11-28T06:07:24+05:30",
+   "passed": 189,
+   "failed": 0,
+   "ignored": 4,
+   "failed_tests": []
+  },
+  {
+   "name": "connector-test-adapters",
+   "label": "newly executed",
+   "command": "RUSTUP_TOOLCHAIN=1.95.0 CARGO_INCREMENTAL=0 HEAVY_WAIT_LOCK=14400 scripts/heavy.sh 7200 <scratchpad>/s14n/regress.sh",
+   "runner_step": "cd connector && cargo test --offline -j 2 --no-fail-fast --features test-adapters",
+   "start": "2026-11-28T06:07:24+05:30",
+   "exit_code": 0,
+   "end": "2026-11-28T06:20:38+05:30",
+   "passed": 195,
+   "failed": 0,
+   "ignored": 4,
+   "failed_tests": []
+  },
+  {
+   "name": "gateway-test",
+   "label": "newly executed",
+   "command": "RUSTUP_TOOLCHAIN=1.95.0 CARGO_INCREMENTAL=0 HEAVY_WAIT_LOCK=14400 scripts/heavy.sh 7200 <scratchpad>/s14n/regress.sh",
+   "runner_step": "cd gateway && cargo test --offline -j 2 --no-fail-fast",
+   "start": "2026-11-28T06:20:38+05:30",
+   "exit_code": 0,
+   "end": "2026-11-28T06:21:27+05:30",
+   "passed": 203,
+   "failed": 0,
+   "ignored": 0,
+   "failed_tests": []
+  },
+  {
+   "name": "gateway-clippy",
+   "label": "newly executed",
+   "command": "RUSTUP_TOOLCHAIN=1.95.0 CARGO_INCREMENTAL=0 HEAVY_WAIT_LOCK=14400 scripts/heavy.sh 7200 <scratchpad>/s14n/regress.sh",
+   "runner_step": "cd gateway && cargo clippy --offline --all-targets -j 2 -- -D warnings",
+   "start": "2026-11-28T06:21:27+05:30",
+   "exit_code": 0,
+   "end": "2026-11-28T06:21:28+05:30",
+   "warnings": 0,
+   "errors": 0
+  },
+  {
+   "name": "gateway-build",
+   "label": "newly executed",
+   "command": "RUSTUP_TOOLCHAIN=1.95.0 CARGO_INCREMENTAL=0 HEAVY_WAIT_LOCK=14400 scripts/heavy.sh 7200 <scratchpad>/s14n/regress.sh",
+   "runner_step": "cd gateway && cargo build --offline -j 2",
+   "start": "2026-11-28T06:21:28+05:30",
+   "exit_code": 0,
+   "end": "2026-11-28T06:21:44+05:30"
+  },
+  {
+   "name": "connector-builds",
+   "label": "newly executed",
+   "command": "RUSTUP_TOOLCHAIN=1.95.0 CARGO_INCREMENTAL=0 HEAVY_WAIT_LOCK=14400 scripts/heavy.sh 7200 <scratchpad>/s14n/regress.sh",
+   "runner_step": "cd connector && cargo build --offline -j 2 --features test-adapters (copied as .tools/m08/s14n/bin/herdr-rea-connector-test-adapters) && cargo build --offline -j 2 (copied as .tools/m08/s14n/bin/herdr-rea-connector-default)",
+   "start": "2026-11-28T06:21:44+05:30",
+   "exit_code": 0,
+   "end": "2026-11-28T06:22:05+05:30"
+  },
+  {
+   "name": "m08-connector-run1",
+   "label": "newly executed",
+   "command": "RUSTUP_TOOLCHAIN=1.95.0 CARGO_INCREMENTAL=0 HEAVY_WAIT_LOCK=14400 scripts/heavy.sh 7200 <scratchpad>/s14n/regress.sh",
+   "runner_step": "M08_SANDBOX_ROOT=<repo>/.tools/m08/s14n node gateway/tests/m08-connector.mjs 47961 <out>",
+   "start": "2026-11-28T06:22:05+05:30",
+   "note": "stopped by scripts/heavy.sh's watchdog at 06:22:48 (load 15.89 during the suite's 30 s busy-streams check; host load from other work was about 7 before it); the job ended rc 143, its sandbox run s7 was destroyed by hand afterwards (scripts/m08-sandbox.sh destroy s7), and the regression resumed from this suite in a new heavy.sh job (regress2.sh)"
+  },
+  {
+   "name": "m08-connector",
+   "label": "newly executed",
+   "command": "RUSTUP_TOOLCHAIN=1.95.0 CARGO_INCREMENTAL=0 HEAVY_WAIT_LOCK=14400 scripts/heavy.sh 7200 <scratchpad>/s14n/regress.sh",
+   "runner_step": "M08_SANDBOX_ROOT=<repo>/.tools/m08/s14n node gateway/tests/m08-connector.mjs 47961 <out>",
+   "start": "2026-11-28T06:24:09+05:30",
+   "exit_code": 0,
+   "end": "2026-11-28T06:25:30+05:30",
+   "passed": 54,
+   "failed": 0,
+   "failed_checks": []
+  },
+  {
+   "name": "gateway-pairing",
+   "label": "newly executed",
+   "command": "RUSTUP_TOOLCHAIN=1.95.0 CARGO_INCREMENTAL=0 HEAVY_WAIT_LOCK=14400 scripts/heavy.sh 7200 <scratchpad>/s14n/regress.sh",
+   "runner_step": "M08_SANDBOX_ROOT=<repo>/.tools/m08/s14n node connector/tests/gateway_pairing.mjs 47962 <out>",
+   "start": "2026-11-28T06:25:30+05:30",
+   "exit_code": 0,
+   "end": "2026-11-28T06:25:37+05:30",
+   "passed": 18,
+   "failed": 0,
+   "failed_checks": []
+  },
+  {
+   "name": "m08-pairing",
+   "label": "newly executed",
+   "command": "RUSTUP_TOOLCHAIN=1.95.0 CARGO_INCREMENTAL=0 HEAVY_WAIT_LOCK=14400 scripts/heavy.sh 7200 <scratchpad>/s14n/regress.sh",
+   "runner_step": "M08_SANDBOX_ROOT=<repo>/.tools/m08/s14n node gateway/tests/m08-pairing.mjs 47963 47964 <out>",
+   "start": "2026-11-28T06:25:37+05:30",
+   "exit_code": 0,
+   "end": "2026-11-28T06:26:07+05:30",
+   "passed": 72,
+   "failed": 0,
+   "failed_checks": []
+  },
+  {
+   "name": "m08-sync",
+   "label": "newly executed",
+   "command": "RUSTUP_TOOLCHAIN=1.95.0 CARGO_INCREMENTAL=0 HEAVY_WAIT_LOCK=14400 scripts/heavy.sh 7200 <scratchpad>/s14n/regress.sh",
+   "runner_step": "M08_SANDBOX_ROOT=<repo>/.tools/m08/s14n node gateway/tests/m08-sync.mjs 47965 <out>",
+   "start": "2026-11-28T06:26:07+05:30",
+   "exit_code": 0,
+   "end": "2026-11-28T06:27:09+05:30",
+   "passed": 47,
+   "failed": 0,
+   "failed_checks": []
+  },
+  {
+   "name": "m08-files-run1",
+   "label": "newly executed",
+   "command": "RUSTUP_TOOLCHAIN=1.95.0 CARGO_INCREMENTAL=0 HEAVY_WAIT_LOCK=14400 scripts/heavy.sh 7200 <scratchpad>/s14n/regress.sh",
+   "runner_step": "M08_SANDBOX_ROOT=<repo>/.tools/m08/s14n REA_S14_CONNECTOR=<repo>/.tools/m08/s14n/bin/herdr-rea-connector-default node gateway/tests/m08-files.mjs 47966 <out> (no Hub-SSH leg: no REA_S14_SSH_*)",
+   "start": "2026-11-28T06:27:09+05:30",
+   "exit_code": 1,
+   "end": "2026-11-28T06:27:15+05:30",
+   "passed": 12,
+   "failed": 1,
+   "failed_checks": [
+    "suite ran to the end: TypeError: fetch failed\n    at node:internal/deps/undici/undici:15456:13\n    at async c.call (file://<repo>/gateway/tests/m08-files.mjs:121:15)\n    at async file://<repo>/gateway/tests/m08-files.mjs:277:28\n    at async until (file://<repo>/gateway/tests/m08-files.mjs:75:116)\n    at async file://<rep"
+   ],
+   "note": "failed at the new Hub restart step (fetch threw while the Hub restarted); fixed in the test (the wait tolerates a Hub not yet listening)"
+  },
+  {
+   "name": "m08-migrate",
+   "label": "newly executed",
+   "command": "RUSTUP_TOOLCHAIN=1.95.0 CARGO_INCREMENTAL=0 HEAVY_WAIT_LOCK=14400 scripts/heavy.sh 7200 <scratchpad>/s14n/regress.sh",
+   "runner_step": "node gateway/tests/m08-migrate.mjs 47967 <repo>/.tools/m08/s4/bin/herdr-rea-gateway-0.7.0 <repo>/gateway/target/debug/herdr-rea-gateway <repo>/.tools/m08/s14n/mig <out>",
+   "start": "2026-11-28T06:27:15+05:30",
+   "exit_code": 0,
+   "end": "2026-11-28T06:27:25+05:30",
+   "passed": 14,
+   "failed": 0,
+   "failed_checks": []
+  },
+  {
+   "name": "m07-e2e",
+   "label": "newly executed",
+   "command": "RUSTUP_TOOLCHAIN=1.95.0 CARGO_INCREMENTAL=0 HEAVY_WAIT_LOCK=14400 scripts/heavy.sh 7200 <scratchpad>/s14n/regress.sh",
+   "runner_step": "REA_GW_GIT_WRITE=@hub SHELL=<repo>/scripts/m08/neutral-shell.sh scripts/m08-sandbox.sh hub-start m7 47968; node gateway/tests/e2e.mjs <hub> <setup-token-file> <workspace> <out>; hub-stop m7; destroy m7",
+   "start": "2026-11-28T06:27:25+05:30",
+   "exit_code": 0,
+   "end": "2026-11-28T06:28:33+05:30",
+   "passed": 53,
+   "failed": 0,
+   "failed_checks": [],
+   "note": "53 checks: the M07 52 plus the new v1 protected_path check"
+  },
+  {
+   "name": "web-unit",
+   "label": "newly executed",
+   "command": "RUSTUP_TOOLCHAIN=1.95.0 CARGO_INCREMENTAL=0 HEAVY_WAIT_LOCK=14400 scripts/heavy.sh 7200 <scratchpad>/s14n/regress.sh",
+   "runner_step": "cd web && npx ng test --watch=false",
+   "start": "2026-11-28T06:28:33+05:30",
+   "exit_code": 0,
+   "end": "2026-11-28T06:28:41+05:30",
+   "test_files": 18,
+   "passed": 124,
+   "failed": 0
+  },
+  {
+   "name": "web-build",
+   "label": "newly executed",
+   "command": "RUSTUP_TOOLCHAIN=1.95.0 CARGO_INCREMENTAL=0 HEAVY_WAIT_LOCK=14400 scripts/heavy.sh 7200 <scratchpad>/s14n/regress.sh",
+   "runner_step": "cd web && npx ng build --configuration production",
+   "start": "2026-11-28T06:28:41+05:30",
+   "exit_code": 0,
+   "end": "2026-11-28T06:28:50+05:30"
+  },
+  {
+   "name": "eco-unit",
+   "label": "newly executed",
+   "command": "RUSTUP_TOOLCHAIN=1.95.0 CARGO_INCREMENTAL=0 HEAVY_WAIT_LOCK=14400 scripts/heavy.sh 7200 <scratchpad>/s14n/regress.sh",
+   "runner_step": "TMPDIR=<repo>/.tools/m08/s14n/tmp .tools/bun/bin/bun test scripts/ecosystem.test.ts",
+   "start": "2026-11-28T06:28:50+05:30",
+   "exit_code": 0,
+   "end": "2026-11-28T06:28:51+05:30",
+   "passed": 31,
+   "failed": 0
+  },
+  {
+   "name": "web-playwright-run1",
+   "label": "newly executed",
+   "command": "RUSTUP_TOOLCHAIN=1.95.0 CARGO_INCREMENTAL=0 HEAVY_WAIT_LOCK=14400 scripts/heavy.sh 7200 <scratchpad>/s14n/regress.sh",
+   "runner_step": "REA_GW_WEB=<repo>/web/dist/web/browser REA_HUB_CONNECTORS=1 SHELL=<repo>/scripts/m08/neutral-shell.sh scripts/m08-sandbox.sh hub-start pw 47969; REA_PAIR_CONNECTOR=<default copy> REA_ANSWER_CONNECTOR=<test-adapters copy> bash web/e2e/run-m08.sh pw 47969 chrome (npx playwright test -c e2e --project=chrome --workers=1, default spec list); hub-stop pw; destroy pw",
+   "start": "2026-11-28T06:28:51+05:30",
+   "exit_code": 1,
+   "end": "2026-11-28T06:36:18+05:30",
+   "expected": 12,
+   "unexpected": 3,
+   "skipped": 6,
+   "flaky": 0,
+   "tests": [
+    {
+     "file": "m08-answer.spec.ts",
+     "title": "Take control & answer: Approve goes once from the terminal, never an Always",
+     "status": "expected",
+     "result": "passed"
+    },
+    {
+     "file": "m08-files.spec.ts",
+     "title": "Files and Changes on a desktop: off until it allows them, then confined, with upload, download and a commit on the click",
+     "status": "unexpected",
+     "result": "timedOut"
+    },
+    {
+     "file": "m08-inbox.spec.ts",
+     "title": "a blocked agent shows as Needs you everywhere; answered in its terminal",
+     "status": "expected",
+     "result": "passed"
+    },
+    {
+     "file": "m08-lease.spec.ts",
+     "title": "observe, take control in place, demotion, release; nothing typed while watching is sent",
+     "status": "expected",
+     "result": "passed"
+    },
+    {
+     "file": "m08-lease.spec.ts",
+     "title": "a phone observer: the banner, take control, fit=keep by default with \"Fit to this screen\"",
+     "status": "expected",
+     "result": "passed"
+    },
+    {
+     "file": "m08-machines.spec.ts",
+     "title": "add an SSH machine: the host key as a 4x4 grid, confirmed only once shown, then step-up",
+     "status": "skipped",
+     "result": "skipped"
+    },
+    {
+     "file": "m08-machines.spec.ts",
+     "title": "merge refusals, forget through the dialog, and the same server back for review: preview and Accept",
+     "status": "skipped",
+     "result": "skipped"
+    },
+    {
+     "file": "m08-machines.spec.ts",
+     "title": "import: nothing is picked for the owner, Add to the Hub needs a shown and confirmed host key, per-item results",
+     "status": "skipped",
+     "result": "skipped"
+    },
+    {
+     "file": "m08-machines.spec.ts",
+     "title": "the add dialog on a phone: the host key grid fits, no sideways scrolling",
+     "status": "skipped",
+     "result": "skipped"
+    },
+    {
+     "file": "m08-mobile.spec.ts",
+     "title": "390x844 touch phone: bottom tabs, Spaces first, 44 px targets on every screen",
+     "status": "expected",
+     "result": "passed"
+    },
+    {
+     "file": "m08-mobile.spec.ts",
+     "title": "768x1024 touch tablet: the docked 300 px sidebar, no top nav, no drawer, 44 px targets",
+     "status": "expected",
+     "result": "passed"
+    },
+    {
+     "file": "m08-mobile.spec.ts",
+     "title": "1180x820 touch tablet: the docked 300 px sidebar, no top nav, no drawer, 44 px targets",
+     "status": "expected",
+     "result": "passed"
+    },
+    {
+     "file": "m08-mobile.spec.ts",
+     "title": "1440x900 web: the top nav, home, workspace, machines, settings",
+     "status": "expected",
+     "result": "passed"
+    },
+    {
+     "file": "m08-pair.spec.ts",
+     "title": "pair a computer: window, code, fingerprint, step-up, approve, revoke",
+     "status": "unexpected",
+     "result": "failed"
+    },
+    {
+     "file": "m08-prefs.spec.ts",
+     "title": "Shared preferences: a theme from the web reaches a sharing desktop within 2 s, never one that opted out",
+     "status": "expected",
+     "result": "passed"
+    },
+    {
+     "file": "m08-sync.spec.ts",
+     "title": "setup, a real terminal by keyboard, reload keeps the program, nothing replayed",
+     "status": "expected",
+     "result": "passed"
+    },
+    {
+     "file": "m08-sync.spec.ts",
+     "title": "a second browser sees a new space, a rename, a split and an unplaced terminal live",
+     "status": "expected",
+     "result": "passed"
+    },
+    {
+     "file": "m08-sync.spec.ts",
+     "title": "the palette opens spaces and commands with the keyboard",
+     "status": "expected",
+     "result": "passed"
+    },
+    {
+     "file": "workspace.spec.ts",
+     "title": "files, changes with an explicit commit, palette",
+     "status": "unexpected",
+     "result": "timedOut"
+    },
+    {
+     "file": "workspace.spec.ts",
+     "title": "settings, sessions, sign out leaves nothing cached",
+     "status": "skipped",
+     "result": "skipped"
+    },
+    {
+     "file": "workspace.spec.ts",
+     "title": "responsive layouts at the M07 sizes",
+     "status": "skipped",
+     "result": "skipped"
+    }
+   ],
+   "note": "3 unexpected: m08-files (the new step clicked the Files tab, which closes the open panel: fixed in the spec), m08-pair (a pairing window left open by that failure), workspace.spec (commits on the Hub core, now off by default: the Playwright Hub needs REA_GW_GIT_WRITE=@hub, documented in web/e2e/run-m08.sh)"
+  },
+  {
+   "name": "sandbox-left-run1",
+   "label": "newly executed",
+   "command": "RUSTUP_TOOLCHAIN=1.95.0 CARGO_INCREMENTAL=0 HEAVY_WAIT_LOCK=14400 scripts/heavy.sh 7200 <scratchpad>/s14n/regress.sh",
+   "runner_step": "ls .tools/m08/s14n; pgrep -af rea-m08-",
+   "start": "2026-11-28T06:36:18+05:30",
+   "exit_code": 0,
+   "end": "2026-11-28T06:36:18+05:30"
+  },
+  {
+   "name": "snap-after-run1",
+   "label": "newly executed",
+   "command": "RUSTUP_TOOLCHAIN=1.95.0 CARGO_INCREMENTAL=0 HEAVY_WAIT_LOCK=14400 scripts/heavy.sh 7200 <scratchpad>/s14n/regress.sh",
+   "runner_step": "scripts/m08-sandbox.sh snapshot; cmp with snap-before",
+   "start": "2026-11-28T06:36:18+05:30",
+   "exit_code": 0,
+   "end": "2026-11-28T06:36:18+05:30",
+   "snapshots_match": false,
+   "differs": [],
+   "note": "its log was overwritten by the rerun; observed at 06:36:18: cmp of snap-before-run1 and snap-after-run1 printed SNAPSHOTS-MATCH"
+  },
+  {
+   "name": "snap-before",
+   "label": "newly executed",
+   "command": "RUSTUP_TOOLCHAIN=1.95.0 CARGO_INCREMENTAL=0 HEAVY_WAIT_LOCK=14400 scripts/heavy.sh 7200 <scratchpad>/s14n/regress.sh",
+   "runner_step": "scripts/m08-sandbox.sh snapshot (M08_SANDBOX_ROOT=<repo>/.tools/m08/s14n)",
+   "start": "2026-11-28T06:36:56+05:30",
+   "exit_code": 0,
+   "end": "2026-11-28T06:36:56+05:30"
+  },
+  {
+   "name": "m08-files-run2",
+   "label": "newly executed",
+   "command": "RUSTUP_TOOLCHAIN=1.95.0 CARGO_INCREMENTAL=0 HEAVY_WAIT_LOCK=14400 scripts/heavy.sh 7200 <scratchpad>/s14n/regress.sh",
+   "runner_step": "M08_SANDBOX_ROOT=<repo>/.tools/m08/s14n REA_S14_CONNECTOR=<repo>/.tools/m08/s14n/bin/herdr-rea-connector-default node gateway/tests/m08-files.mjs 47966 <out> (no Hub-SSH leg: no REA_S14_SSH_*)",
+   "start": "2026-11-28T06:36:56+05:30",
+   "exit_code": 1,
+   "end": "2026-11-28T06:38:34+05:30",
+   "passed": 14,
+   "failed": 26,
+   "failed_checks": [
+    "the desktop pairs with three shared folders and is accepted (online): 1 404 0 404 false",
+    "files and git off (the pairing default): roots say so; list, create and git status are 403 capability_disabled; nothing is created: {\"error\":{\"code\":\"not_found\",\"message\":\"No such machine\"}} 404 404 404",
+    "files on: the listing (folders first, links as links) within 8 s of the local policy change: {}",
+    "TM-19: preview inside; a link out (absolute or relative), '..' and an absolute path are refused (422) and never show the content: [[\"out/secret\",404,\"not_found\",false],[\"rel-secret\",404,\"not_found\",false],[\"..%2Foutside%2Fsecret\",422,\"invalid\",false],[\"%3Crepo%3E%2F.tools%2Fm08%2Fs14n%2Ffl%2Fd1-roots%2Foutside%2Fsecret\",422,\"invalid\",false]]",
+    "create, mkdir, rename, move, duplicate and trash on the desktop (to its own trash: files/ and a .trashinfo): create=404 mkdir=404 rename=404 move=404 duplicate=404 trash=404 overwrite=404 planted=404 trashLink=404",
+    "never overwrite; no write through a link out; a link itself is never trashed: 422, the readme and the outside folder unchanged: {\"overwrite\":[404,\"No such machine\"],\"readme\":\"# work\\n\",\"planted\":404,\"trashLink\":[404,\"No such machine\"],\"outside\":[\"secret\"],\"before\":\"secret\",\"out\":true}",
+    "upload (begin, 3 chunks, finish) and download stream the same bytes (600 KiB, sha256), as an attachment: 404,404,404,404,404 404 58 28/1 ms",
+    "an upload never replaces an existing file; a download through a link out is refused: 404 404",
+    "TM-19: no write names .git on the desktop (upload, mkdir, move into it, rename its config, trash it): 422, .git unchanged: 404,404,404,404,404,404",
+    "S14 narrowing, desktop: dotfiles, dot-folders and short names are never written, a folder holding one never duplicated: 422 protected_path, nothing changed: 404:not_found,404:not_found,404:not_found,404:not_found,404:not_found,404:not_found,404:not_found,404:not_found",
+    "TM-19: no write on the desktop names HEAD or an upload temporary name, goes through a link into .git or lands in a folder holding HEAD: 422, nothing changed: 404,404,404,404,404,404,404",
+    "TM-19: on the desktop a git directory or a folder holding one is never duplicated, a git directory never renamed or trashed, commondir and copy names reserved: 422, nothing copied or moved: 404,404,404,404,404,404",
+    "TM-11/TM-19: a shared folder holding the desktop's app home is accepted with warnings (the app home, Git not offered, its configuration folders); nothing in the app home is read, listed, uploaded, renamed or trashed from the Hub (422), policy.json unchanged; git status there is refused (422): 0 warnings=[\"<repo>/.tools/m08/s14n/fl/d1 is, holds or lies in your configuration or data folders (~/.config, ~/.local, ~/.ssh and the like): with Files on, a client of the Hub can read them (keys, tokens) and change other programs' settings, some of which run programs. Shell startup files, fish, au",
+    "git status (porcelain v2) and diff on the desktop; no textconv ran (plain git runs it: the control): 404 {} 404 ctl=404 control=true",
+    "TM-19: a desktop root whose .git file names a repository outside the roots is not a repository (404; plain git follows it: the control): 404 <repo>/.tools/m08/s14n/fl/d1-roots/outer/.git",
+    "TM-19: a desktop root inside a larger repository is not a repository (404, the larger one never shown): 404 No such machine",
+    "S14 narrowing, desktop: git writes off by default (roots git_write false; stage and commit 403 capability_disabled; nothing staged): {\"error\":{\"code\":\"not_found\",\"message\":\"No such machine\"}} 404 404 3",
+    "S14 narrowing, desktop: policy set capabilities.git_write=true turns git writes on within 8 s: ",
+    "stage and unstage: 404 404",
+    "a stale issued_at (409 expired) and a request without the CSRF token (403) commit nothing: 404 403",
+    "a commit runs only for its request: the same op_id again gets the stored answer and commits nothing (one new commit, the later file still staged): 404 undefined undefined 3->3",
+    "a merge conflict is an unmerged ('u ') record: ",
+    "branches and worktrees are listed: 404 404",
+    "a new worktree outside the desktop's shared and start folders is refused (403 capability_disabled), nothing made: 404 not_found",
+    "the desktop's audit records file and git writes (and the refused link) without paths or messages: 5 lines, leaks=0",
+    "files turned off on the desktop: 403 capability_disabled within 2 s; git (still on) answers: 6010 ms, not_found, git 404"
+   ],
+   "note": "the Hub restarted by the test lost REA_HUB_CONNECTORS (launch.sh keeps only REA_GW_*), so pairing answered 409 connectors_disabled; fixed in the test"
+  },
+  {
+   "name": "web-playwright",
+   "label": "newly executed",
+   "command": "RUSTUP_TOOLCHAIN=1.95.0 CARGO_INCREMENTAL=0 HEAVY_WAIT_LOCK=14400 scripts/heavy.sh 7200 <scratchpad>/s14n/regress.sh",
+   "runner_step": "REA_GW_WEB=<repo>/web/dist/web/browser REA_HUB_CONNECTORS=1 SHELL=<repo>/scripts/m08/neutral-shell.sh scripts/m08-sandbox.sh hub-start pw 47969; REA_PAIR_CONNECTOR=<default copy> REA_ANSWER_CONNECTOR=<test-adapters copy> bash web/e2e/run-m08.sh pw 47969 chrome (npx playwright test -c e2e --project=chrome --workers=1, default spec list); hub-stop pw; destroy pw",
+   "start": "2026-11-28T06:38:34+05:30",
+   "exit_code": 0,
+   "end": "2026-11-28T06:40:33+05:30",
+   "expected": 17,
+   "unexpected": 0,
+   "skipped": 4,
+   "flaky": 0,
+   "tests": [
+    {
+     "file": "m08-answer.spec.ts",
+     "title": "Take control & answer: Approve goes once from the terminal, never an Always",
+     "status": "expected",
+     "result": "passed"
+    },
+    {
+     "file": "m08-files.spec.ts",
+     "title": "Files and Changes on a desktop: off until it allows them, then confined, with upload, download and a commit on the click",
+     "status": "expected",
+     "result": "passed"
+    },
+    {
+     "file": "m08-inbox.spec.ts",
+     "title": "a blocked agent shows as Needs you everywhere; answered in its terminal",
+     "status": "expected",
+     "result": "passed"
+    },
+    {
+     "file": "m08-lease.spec.ts",
+     "title": "observe, take control in place, demotion, release; nothing typed while watching is sent",
+     "status": "expected",
+     "result": "passed"
+    },
+    {
+     "file": "m08-lease.spec.ts",
+     "title": "a phone observer: the banner, take control, fit=keep by default with \"Fit to this screen\"",
+     "status": "expected",
+     "result": "passed"
+    },
+    {
+     "file": "m08-machines.spec.ts",
+     "title": "add an SSH machine: the host key as a 4x4 grid, confirmed only once shown, then step-up",
+     "status": "skipped",
+     "result": "skipped"
+    },
+    {
+     "file": "m08-machines.spec.ts",
+     "title": "merge refusals, forget through the dialog, and the same server back for review: preview and Accept",
+     "status": "skipped",
+     "result": "skipped"
+    },
+    {
+     "file": "m08-machines.spec.ts",
+     "title": "import: nothing is picked for the owner, Add to the Hub needs a shown and confirmed host key, per-item results",
+     "status": "skipped",
+     "result": "skipped"
+    },
+    {
+     "file": "m08-machines.spec.ts",
+     "title": "the add dialog on a phone: the host key grid fits, no sideways scrolling",
+     "status": "skipped",
+     "result": "skipped"
+    },
+    {
+     "file": "m08-mobile.spec.ts",
+     "title": "390x844 touch phone: bottom tabs, Spaces first, 44 px targets on every screen",
+     "status": "expected",
+     "result": "passed"
+    },
+    {
+     "file": "m08-mobile.spec.ts",
+     "title": "768x1024 touch tablet: the docked 300 px sidebar, no top nav, no drawer, 44 px targets",
+     "status": "expected",
+     "result": "passed"
+    },
+    {
+     "file": "m08-mobile.spec.ts",
+     "title": "1180x820 touch tablet: the docked 300 px sidebar, no top nav, no drawer, 44 px targets",
+     "status": "expected",
+     "result": "passed"
+    },
+    {
+     "file": "m08-mobile.spec.ts",
+     "title": "1440x900 web: the top nav, home, workspace, machines, settings",
+     "status": "expected",
+     "result": "passed"
+    },
+    {
+     "file": "m08-pair.spec.ts",
+     "title": "pair a computer: window, code, fingerprint, step-up, approve, revoke",
+     "status": "expected",
+     "result": "passed"
+    },
+    {
+     "file": "m08-prefs.spec.ts",
+     "title": "Shared preferences: a theme from the web reaches a sharing desktop within 2 s, never one that opted out",
+     "status": "expected",
+     "result": "passed"
+    },
+    {
+     "file": "m08-sync.spec.ts",
+     "title": "setup, a real terminal by keyboard, reload keeps the program, nothing replayed",
+     "status": "expected",
+     "result": "passed"
+    },
+    {
+     "file": "m08-sync.spec.ts",
+     "title": "a second browser sees a new space, a rename, a split and an unplaced terminal live",
+     "status": "expected",
+     "result": "passed"
+    },
+    {
+     "file": "m08-sync.spec.ts",
+     "title": "the palette opens spaces and commands with the keyboard",
+     "status": "expected",
+     "result": "passed"
+    },
+    {
+     "file": "workspace.spec.ts",
+     "title": "files, changes with an explicit commit, palette",
+     "status": "expected",
+     "result": "passed"
+    },
+    {
+     "file": "workspace.spec.ts",
+     "title": "settings, sessions, sign out leaves nothing cached",
+     "status": "expected",
+     "result": "passed"
+    },
+    {
+     "file": "workspace.spec.ts",
+     "title": "responsive layouts at the M07 sizes",
+     "status": "expected",
+     "result": "passed"
+    }
+   ],
+   "note": "rerun with REA_GW_GIT_WRITE=@hub on the Playwright Hub; 4 skipped: m08-machines' four specs (they need the sshd fixture, not run: no Docker)"
+  },
+  {
+   "name": "sandbox-left",
+   "label": "newly executed",
+   "command": "RUSTUP_TOOLCHAIN=1.95.0 CARGO_INCREMENTAL=0 HEAVY_WAIT_LOCK=14400 scripts/heavy.sh 7200 <scratchpad>/s14n/regress.sh",
+   "runner_step": "ls .tools/m08/s14n; pgrep -af rea-m08-",
+   "start": "2026-11-28T06:40:33+05:30",
+   "exit_code": 0,
+   "end": "2026-11-28T06:40:33+05:30",
+   "output": "bin\n4187043 bash -c ls <repo>/.tools/m08/s14n; for r in fl m7 pw; do [ -e <repo>/.tools/m08/s14n/$r ] && echo \"left: $r\"; done; pgrep -af 'rea-m08-' || true"
+  },
+  {
+   "name": "snap-after",
+   "label": "newly executed",
+   "command": "RUSTUP_TOOLCHAIN=1.95.0 CARGO_INCREMENTAL=0 HEAVY_WAIT_LOCK=14400 scripts/heavy.sh 7200 <scratchpad>/s14n/regress.sh",
+   "runner_step": "scripts/m08-sandbox.sh snapshot; cmp with snap-before",
+   "start": "2026-11-28T06:40:33+05:30",
+   "exit_code": 1,
+   "end": "2026-11-28T06:40:33+05:30",
+   "snapshots_match": false,
+   "differs": [],
+   "note": "differs only in ~/.local/share/keyrings and login.keyring mtime/ctime, 3300 s (55 minutes) after the previous value: the periodic rewrite by another program on the host recorded in earlier M08 evidence; no step used the login keyring (the connectors used the file key store)"
+  },
+  {
+   "name": "snap-before-3",
+   "label": "newly executed",
+   "command": "RUSTUP_TOOLCHAIN=1.95.0 CARGO_INCREMENTAL=0 HEAVY_WAIT_LOCK=14400 scripts/heavy.sh 7200 <scratchpad>/s14n/regress.sh",
+   "runner_step": "snap-before-3",
+   "start": "2026-11-28T06:40:54+05:30",
+   "exit_code": 0,
+   "end": "2026-11-28T06:40:54+05:30"
+  },
+  {
+   "name": "m08-files-run3",
+   "label": "newly executed",
+   "command": "RUSTUP_TOOLCHAIN=1.95.0 CARGO_INCREMENTAL=0 HEAVY_WAIT_LOCK=14400 scripts/heavy.sh 7200 <scratchpad>/s14n/regress.sh",
+   "runner_step": "M08_SANDBOX_ROOT=<repo>/.tools/m08/s14n REA_S14_CONNECTOR=<repo>/.tools/m08/s14n/bin/herdr-rea-connector-default node gateway/tests/m08-files.mjs 47966 <out> (no Hub-SSH leg: no REA_S14_SSH_*)",
+   "start": "2026-11-28T06:40:54+05:30",
+   "exit_code": 1,
+   "end": "2026-11-28T06:42:33+05:30",
+   "passed": 14,
+   "failed": 26,
+   "failed_checks": [
+    "the desktop pairs with three shared folders and is accepted (online): 1 404 0 404 false",
+    "files and git off (the pairing default): roots say so; list, create and git status are 403 capability_disabled; nothing is created: {\"error\":{\"code\":\"not_found\",\"message\":\"No such machine\"}} 404 404 404",
+    "files on: the listing (folders first, links as links) within 8 s of the local policy change: {}",
+    "TM-19: preview inside; a link out (absolute or relative), '..' and an absolute path are refused (422) and never show the content: [[\"out/secret\",404,\"not_found\",false],[\"rel-secret\",404,\"not_found\",false],[\"..%2Foutside%2Fsecret\",422,\"invalid\",false],[\"%3Crepo%3E%2F.tools%2Fm08%2Fs14n%2Ffl%2Fd1-roots%2Foutside%2Fsecret\",422,\"invalid\",false]]",
+    "create, mkdir, rename, move, duplicate and trash on the desktop (to its own trash: files/ and a .trashinfo): create=404 mkdir=404 rename=404 move=404 duplicate=404 trash=404 overwrite=404 planted=404 trashLink=404",
+    "never overwrite; no write through a link out; a link itself is never trashed: 422, the readme and the outside folder unchanged: {\"overwrite\":[404,\"No such machine\"],\"readme\":\"# work\\n\",\"planted\":404,\"trashLink\":[404,\"No such machine\"],\"outside\":[\"secret\"],\"before\":\"secret\",\"out\":true}",
+    "upload (begin, 3 chunks, finish) and download stream the same bytes (600 KiB, sha256), as an attachment: 404,404,404,404,404 404 58 27/1 ms",
+    "an upload never replaces an existing file; a download through a link out is refused: 404 404",
+    "TM-19: no write names .git on the desktop (upload, mkdir, move into it, rename its config, trash it): 422, .git unchanged: 404,404,404,404,404,404",
+    "S14 narrowing, desktop: dotfiles, dot-folders and short names are never written, a folder holding one never duplicated: 422 protected_path, nothing changed: 404:not_found,404:not_found,404:not_found,404:not_found,404:not_found,404:not_found,404:not_found,404:not_found",
+    "TM-19: no write on the desktop names HEAD or an upload temporary name, goes through a link into .git or lands in a folder holding HEAD: 422, nothing changed: 404,404,404,404,404,404,404",
+    "TM-19: on the desktop a git directory or a folder holding one is never duplicated, a git directory never renamed or trashed, commondir and copy names reserved: 422, nothing copied or moved: 404,404,404,404,404,404",
+    "TM-11/TM-19: a shared folder holding the desktop's app home is accepted with warnings (the app home, Git not offered, its configuration folders); nothing in the app home is read, listed, uploaded, renamed or trashed from the Hub (422), policy.json unchanged; git status there is refused (422): 0 warnings=[\"<repo>/.tools/m08/s14n/fl/d1 is, holds or lies in your configuration or data folders (~/.config, ~/.local, ~/.ssh and the like): with Files on, a client of the Hub can read them (keys, tokens) and change other programs' settings, some of which run programs. Shell startup files, fish, au",
+    "git status (porcelain v2) and diff on the desktop; no textconv ran (plain git runs it: the control): 404 {} 404 ctl=404 control=true",
+    "TM-19: a desktop root whose .git file names a repository outside the roots is not a repository (404; plain git follows it: the control): 404 <repo>/.tools/m08/s14n/fl/d1-roots/outer/.git",
+    "TM-19: a desktop root inside a larger repository is not a repository (404, the larger one never shown): 404 No such machine",
+    "S14 narrowing, desktop: git writes off by default (roots git_write false; stage and commit 403 capability_disabled; nothing staged): {\"error\":{\"code\":\"not_found\",\"message\":\"No such machine\"}} 404 404 3",
+    "S14 narrowing, desktop: policy set capabilities.git_write=true turns git writes on within 8 s: ",
+    "stage and unstage: 404 404",
+    "a stale issued_at (409 expired) and a request without the CSRF token (403) commit nothing: 404 403",
+    "a commit runs only for its request: the same op_id again gets the stored answer and commits nothing (one new commit, the later file still staged): 404 undefined undefined 3->3",
+    "a merge conflict is an unmerged ('u ') record: ",
+    "branches and worktrees are listed: 404 404",
+    "a new worktree outside the desktop's shared and start folders is refused (403 capability_disabled), nothing made: 404 not_found",
+    "the desktop's audit records file and git writes (and the refused link) without paths or messages: 5 lines, leaks=0",
+    "files turned off on the desktop: 403 capability_disabled within 2 s; git (still on) answers: 6021 ms, not_found, git 404"
+   ],
+   "note": "the same cause (a diagnostic run found it); fixed in the test"
+  },
+  {
+   "name": "snap-after-3",
+   "label": "newly executed",
+   "command": "RUSTUP_TOOLCHAIN=1.95.0 CARGO_INCREMENTAL=0 HEAVY_WAIT_LOCK=14400 scripts/heavy.sh 7200 <scratchpad>/s14n/regress.sh",
+   "runner_step": "snap-after-3",
+   "start": "2026-11-28T06:42:33+05:30",
+   "exit_code": 0,
+   "end": "2026-11-28T06:42:33+05:30",
+   "snapshots_match": true
+  },
+  {
+   "name": "snap-before-4",
+   "label": "newly executed",
+   "command": "RUSTUP_TOOLCHAIN=1.95.0 CARGO_INCREMENTAL=0 HEAVY_WAIT_LOCK=14400 scripts/heavy.sh 7200 <scratchpad>/s14n/regress.sh",
+   "runner_step": "snap-before-4",
+   "start": "2026-11-28T06:44:37+05:30",
+   "exit_code": 0,
+   "end": "2026-11-28T06:44:37+05:30"
+  },
+  {
+   "name": "m08-files",
+   "label": "newly executed",
+   "command": "RUSTUP_TOOLCHAIN=1.95.0 CARGO_INCREMENTAL=0 HEAVY_WAIT_LOCK=14400 scripts/heavy.sh 7200 <scratchpad>/s14n/regress.sh",
+   "runner_step": "M08_SANDBOX_ROOT=<repo>/.tools/m08/s14n REA_S14_CONNECTOR=<repo>/.tools/m08/s14n/bin/herdr-rea-connector-default node gateway/tests/m08-files.mjs 47966 <out> (no Hub-SSH leg: no REA_S14_SSH_*)",
+   "start": "2026-11-28T06:44:37+05:30",
+   "exit_code": 0,
+   "end": "2026-11-28T06:45:08+05:30",
+   "passed": 40,
+   "failed": 0,
+   "failed_checks": [],
+   "note": "final run after both test fixes: Hub core and sandbox desktop legs; no Hub-SSH leg"
+  },
+  {
+   "name": "snap-after-4",
+   "label": "newly executed",
+   "command": "RUSTUP_TOOLCHAIN=1.95.0 CARGO_INCREMENTAL=0 HEAVY_WAIT_LOCK=14400 scripts/heavy.sh 7200 <scratchpad>/s14n/regress.sh",
+   "runner_step": "snap-after-4",
+   "start": "2026-11-28T06:45:08+05:30",
+   "exit_code": 0,
+   "end": "2026-11-28T06:45:08+05:30",
+   "snapshots_match": true
+  },
+  {
+   "name": "windows-cross-clippy-connector",
+   "label": "newly executed",
+   "command": "RUSTUP_TOOLCHAIN=1.95.0 CARGO_INCREMENTAL=0 HEAVY_WAIT_LOCK=14400 CARGO_TARGET_DIR=<repo>/.tools/m08/s14n/xwin-target CC_x86_64_pc_windows_msvc=<repo>/.tools/m08/s17/xbin/zcc AR_x86_64_pc_windows_msvc=<repo>/.tools/m08/s17/xbin/zar scripts/heavy.sh 2400 bash -c 'cd connector && cargo clippy --offline --locked -j 2 --target x86_64-pc-windows-msvc --all-targets'",
+   "start": "2026-11-28T05:51:44+05:30",
+   "end": "2026-11-28T05:52:15+05:30",
+   "exit_code": 0,
+   "warnings": 4,
+   "note": "only the four pre-existing autostart.rs warnings; none in files/ or git.rs; target dir deleted afterwards"
+  }
+ ],
+ "mutation_checks": [
+  {
+   "what": "connector git.rs without the submodule -c flags and --ignore-submodules/--submodule",
+   "test": "connector tests/narrowing.rs",
+   "result": "caught: 'status ran [\"clean\"]' (2026-11-28 05:3x, development run)"
+  },
+  {
+   "what": "gateway workspace.rs GIT wrapper without the submodule -c flags and status/diff flags",
+   "test": "workspace::tests::the_git_wrapper_never_runs_anything_in_a_submodule",
+   "result": "caught: 'status ran [\"clean\"]'; restored"
+  }
+ ]
+}

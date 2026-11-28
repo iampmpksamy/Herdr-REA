@@ -233,7 +233,7 @@ C → H `hello`:
 | `arch`, `hostname`, `device_name` | |
 | `desktop_lease_support` | bool; true when `app_version` ≥ 0.8.0 |
 | `core` | `{id, name, version, generation, session, features[], keeps_running_after_logout}` |
-| `policy` | `{remote_access, capabilities:{view, layout_edit, control, start, end, files, git, agent_answer}, roots:[{id, label, path}], start_roots:[path]}` |
+| `policy` | `{remote_access, capabilities:{view, layout_edit, control, start, end, files, git, agent_answer, git_write?}, roots:[{id, label, path}], start_roots:[path], read_only?:{<root id>: why}}` (S14 narrowing: `git_write` left out while off; its review, F9: `read_only` names the shared folders no Files write goes into, with why, and is left out while empty) |
 | `agents` | `{<registry id>: true\|false\|null}` |
 | `adapters` | `[{app, versions}]` |
 | `key_store` | `'credman'\|'secret-service'\|'file'` |
@@ -305,7 +305,11 @@ forwarded.
 
 Error codes: `invalid`, `capability_disabled`, `not_holder`, `stale_epoch`, `stale_prompt`,
 `target_missing`, `name_changed`, `id_exists_different`, `conflict_exhausted`, `not_found`,
-`core_unavailable`, `too_large`, `expired`, `duplicate`, `busy`, `held`, `internal`.
+`core_unavailable`, `too_large`, `expired`, `duplicate`, `busy`, `held`, `read_only`,
+`outcome_unknown`, `protected_path`, `internal`. `protected_path` (S14 narrowing, 2026-11-28): a
+Files write named a dotfile, a dot-folder, `git~1` or an NTFS 8.3 short name, or a duplicate's
+folder holds one, or the shared folder itself is read-only (in a dot-folder of the home folder, in
+AppData, or under the home folder while the connector could not look at every dotfile link).
 
 Interactive ops: `terminal.start`, `terminal.end`, `agent.answer`, `lease.take`, the files write
 ops, `git.stage`, `git.unstage`, `git.commit`, `git.worktree_add`, and `workspace.edit` when it
@@ -334,10 +338,11 @@ The connector builds every core call itself. Required capability from the local 
 | `lease.take` | `{address}` | control | CAS write on `rea.control` | `{epoch}` |
 | `lease.release` | `{address, epoch}` | view | CAS removal, only by the holder | |
 | `agent.answer` | `{address, turn, status_ms, action:'approve'\|'deny', epoch, stream_id}` | agent_answer and control | `terminal.get`; checks; then the adapter's bytes once as DATA on that stream | otherwise `stale_prompt` or `not_holder` |
-| `agents.detect` | `{}` | view | native lookup of the registry commands: Linux `$SHELL -l -i -c 'command -v X'` with a 5 s timeout; Windows PATH/PATHEXT; cached 60 s | |
+| `agents.detect` | `{}` | view | native lookup of the registry commands: Linux `$SHELL -l -i -c 'command -v X'` with a 5 s timeout, only when the local policy allows `start` (S14 review round 4: the login shell reads the person's startup files); otherwise the cached answer or the PATH lookup, which runs nothing; Windows PATH/PATHEXT; cached 60 s | |
 | `files.list\|stat\|preview\|read_chunk` | `{root, path, offset?}` | files | native Rust | |
 | `files.mkdir\|create\|rename\|move\|duplicate\|write_begin\|write_chunk\|write_finish\|write_abort\|trash` | `{root, path, to?, transfer?, offset?, data(b64)?}` | files | native Rust | |
-| `git.status\|diff\|stage\|unstage\|commit\|branch\|worktree_list\|worktree_add` | `{root, paths?, message?, name?, base?}` | git | `git` with a fixed argv | |
+| `git.status\|diff\|branch\|worktree_list` | `{root, path?, staged?}` | git | `git` with a fixed argv | |
+| `git.stage\|unstage\|commit\|worktree_add` | `{root, paths?, message?, name?, base?}` | git and git_write (S14 narrowing; off by default: `capability_disabled` "Commits are off on this machine") | `git` with a fixed argv; a path that is, or holds, a submodule is never staged, nor unstaged before the first commit (S14 narrowing review B4) | |
 | `registry.sightings` | `{}` | view | `machine.list` (metadata only) | |
 
 Details:
@@ -464,8 +469,11 @@ the expected behaviour; S6 confirms it.
   to REST: `invalid` 422, `capability_disabled` and `not_holder` 403, `not_found` 404,
   `conflict_exhausted` 409 `conflict`, the other conflicts and `expired`/`duplicate` 409,
   `core_unavailable` 503 `machine_offline`, `too_large` 413, `busy` 429, `held` 409
-  `identity_conflict`, `read_only` 423, `internal` 500 (with `failing_edit` and `current_version`
-  passed through).
+  `identity_conflict`, `read_only` 423, `protected_path` 422 `protected_path`, `internal` 500
+  (with `failing_edit` and `current_version` passed through). The Hub answers a git write
+  (`git/stage|unstage|commit|worktrees`) `403 capability_disabled` itself, sending nothing, while
+  the desktop's reported policy has `git_write` off (S14 narrowing review B7), and on a Hub-owned
+  machine unless `REA_GW_GIT_WRITE` names it.
 - **Routes of a connector machine**: `GET /machines/{id}/workspace` (live through `workspace.get`;
   the `workspace_cache` copy, read-only and stale, when the link is down),
   `POST /machines/{id}/workspace/ops` (`workspace.edit`), `POST /machines/{id}/terminals`

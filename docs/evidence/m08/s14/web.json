@@ -1,46 +1,46 @@
 {
  "slice": "S14",
  "label": "newly executed",
- "round": "S14 review round 3 regression (2026-11-28), replacing the round-2 results",
+ "round": "S14 review round 4 regression (2026-11-28), replacing the round-3 results",
  "what": "web unit tests, production build, the desktop Ecosystem page unit tests (bun), Playwright (run-m08.sh default list with m08-files and m08-machines, Chrome, 1 worker; the Hub reaches the sshd fixture through an isolated ssh wrapper)",
  "runs": [
   {
    "name": "sshtest-before-final",
    "label": "newly executed",
-   "command": "RUSTUP_TOOLCHAIN=1.95.0 CARGO_INCREMENTAL=0 HEAVY_WAIT_LOCK=14400 scripts/heavy.sh 5400 <scratchpad>/s14/r3/reg/final.sh",
+   "command": "RUSTUP_TOOLCHAIN=1.95.0 CARGO_INCREMENTAL=0 HEAVY_WAIT_LOCK=14400 scripts/heavy.sh 5400 <scratchpad>/s14/r4/reg/final.sh",
    "runner_step": "bash -c \"cd .tools/ssh-test && find . -type f -print0 | sort -z | xargs -0 sha256sum > $OUT/sshtest-before-final.sha\"",
-   "start": "2026-11-28T01:16:57+05:30",
-   "end": "2026-11-28T01:16:57+05:30",
+   "start": "2026-11-28T04:43:01+05:30",
+   "end": "2026-11-28T04:43:01+05:30",
    "exit_code": 0
   },
   {
    "name": "web-unit",
    "label": "newly executed",
-   "command": "RUSTUP_TOOLCHAIN=1.95.0 CARGO_INCREMENTAL=0 HEAVY_WAIT_LOCK=14400 scripts/heavy.sh 5400 <scratchpad>/s14/r3/reg/final.sh",
+   "command": "RUSTUP_TOOLCHAIN=1.95.0 CARGO_INCREMENTAL=0 HEAVY_WAIT_LOCK=14400 scripts/heavy.sh 5400 <scratchpad>/s14/r4/reg/final.sh",
    "runner_step": "bash -c 'cd web && npx ng test --watch=false'",
-   "start": "2026-11-28T01:16:57+05:30",
-   "end": "2026-11-28T01:17:04+05:30",
+   "start": "2026-11-28T04:43:01+05:30",
+   "end": "2026-11-28T04:43:08+05:30",
    "exit_code": 0,
    "test_files_passed": 18,
-   "tests_passed": 118,
+   "tests_passed": 119,
    "tests_failed": 0
   },
   {
    "name": "web-build",
    "label": "newly executed",
-   "command": "RUSTUP_TOOLCHAIN=1.95.0 CARGO_INCREMENTAL=0 HEAVY_WAIT_LOCK=14400 scripts/heavy.sh 5400 <scratchpad>/s14/r3/reg/final.sh",
+   "command": "RUSTUP_TOOLCHAIN=1.95.0 CARGO_INCREMENTAL=0 HEAVY_WAIT_LOCK=14400 scripts/heavy.sh 5400 <scratchpad>/s14/r4/reg/final.sh",
    "runner_step": "bash -c 'cd web && npx ng build --configuration production'",
-   "start": "2026-11-28T01:17:04+05:30",
-   "end": "2026-11-28T01:17:10+05:30",
+   "start": "2026-11-28T04:43:08+05:30",
+   "end": "2026-11-28T04:43:14+05:30",
    "exit_code": 0
   },
   {
    "name": "eco-unit",
    "label": "newly executed",
-   "command": "RUSTUP_TOOLCHAIN=1.95.0 CARGO_INCREMENTAL=0 HEAVY_WAIT_LOCK=14400 scripts/heavy.sh 5400 <scratchpad>/s14/r3/reg/final.sh",
+   "command": "RUSTUP_TOOLCHAIN=1.95.0 CARGO_INCREMENTAL=0 HEAVY_WAIT_LOCK=14400 scripts/heavy.sh 5400 <scratchpad>/s14/r4/reg/final.sh",
    "runner_step": "bash -c \"mkdir -p $R/.tools/m08/s14/tmp && TMPDIR=$R/.tools/m08/s14/tmp .tools/bun/bin/bun test scripts/ecosystem.test.ts; rc=\\$?; rm -rf $R/.tools/m08/s14/tmp; exit \\$rc\"",
-   "start": "2026-11-28T01:17:10+05:30",
-   "end": "2026-11-28T01:17:12+05:30",
+   "start": "2026-11-28T04:43:14+05:30",
+   "end": "2026-11-28T04:43:16+05:30",
    "exit_code": 0,
    "suite": "scripts/ecosystem.test.ts (bun)",
    "passed": 31,
@@ -50,19 +50,19 @@
   {
    "name": "fixture-up",
    "label": "newly executed",
-   "command": "RUSTUP_TOOLCHAIN=1.95.0 CARGO_INCREMENTAL=0 HEAVY_WAIT_LOCK=14400 scripts/heavy.sh 5400 <scratchpad>/s14/r3/reg/final.sh",
+   "command": "RUSTUP_TOOLCHAIN=1.95.0 CARGO_INCREMENTAL=0 HEAVY_WAIT_LOCK=14400 scripts/heavy.sh 5400 <scratchpad>/s14/r4/reg/final.sh",
    "runner_step": "bash scripts/m08/s13-machines-e2e.sh up",
-   "start": "2026-11-28T01:17:12+05:30",
-   "end": "2026-11-28T01:17:15+05:30",
+   "start": "2026-11-28T04:43:16+05:30",
+   "end": "2026-11-28T04:43:19+05:30",
    "exit_code": 0
   },
   {
    "name": "web-playwright",
    "label": "newly executed",
-   "command": "RUSTUP_TOOLCHAIN=1.95.0 CARGO_INCREMENTAL=0 HEAVY_WAIT_LOCK=14400 scripts/heavy.sh 5400 <scratchpad>/s14/r3/reg/final.sh",
+   "command": "RUSTUP_TOOLCHAIN=1.95.0 CARGO_INCREMENTAL=0 HEAVY_WAIT_LOCK=14400 scripts/heavy.sh 5400 <scratchpad>/s14/r4/reg/final.sh",
    "runner_step": "web_e2e",
-   "start": "2026-11-28T01:17:15+05:30",
-   "end": "2026-11-28T01:19:17+05:30",
+   "start": "2026-11-28T04:43:19+05:30",
+   "end": "2026-11-28T04:45:23+05:30",
    "exit_code": 0,
    "expected": 21,
    "unexpected": 0,
@@ -74,172 +74,172 @@
      "title": "Take control & answer: Approve goes once from the terminal, never an Always",
      "status": "expected",
      "result": "passed",
-     "duration_ms": 9883
+     "duration_ms": 9576
     },
     {
      "file": "m08-files.spec.ts",
      "title": "Files and Changes on a desktop: off until it allows them, then confined, with upload, download and a commit on the click",
      "status": "expected",
      "result": "passed",
-     "duration_ms": 9791
+     "duration_ms": 9821
     },
     {
      "file": "m08-inbox.spec.ts",
      "title": "a blocked agent shows as Needs you everywhere; answered in its terminal",
      "status": "expected",
      "result": "passed",
-     "duration_ms": 6848
+     "duration_ms": 6800
     },
     {
      "file": "m08-lease.spec.ts",
      "title": "observe, take control in place, demotion, release; nothing typed while watching is sent",
      "status": "expected",
      "result": "passed",
-     "duration_ms": 5812
+     "duration_ms": 6019
     },
     {
      "file": "m08-lease.spec.ts",
      "title": "a phone observer: the banner, take control, fit=keep by default with \"Fit to this screen\"",
      "status": "expected",
      "result": "passed",
-     "duration_ms": 3818
+     "duration_ms": 3820
     },
     {
      "file": "m08-machines.spec.ts",
      "title": "add an SSH machine: the host key as a 4x4 grid, confirmed only once shown, then step-up",
      "status": "expected",
      "result": "passed",
-     "duration_ms": 3766
+     "duration_ms": 3895
     },
     {
      "file": "m08-machines.spec.ts",
      "title": "merge refusals, forget through the dialog, and the same server back for review: preview and Accept",
      "status": "expected",
      "result": "passed",
-     "duration_ms": 3803
+     "duration_ms": 3787
     },
     {
      "file": "m08-machines.spec.ts",
      "title": "import: nothing is picked for the owner, Add to the Hub needs a shown and confirmed host key, per-item results",
      "status": "expected",
      "result": "passed",
-     "duration_ms": 2099
+     "duration_ms": 2068
     },
     {
      "file": "m08-machines.spec.ts",
      "title": "the add dialog on a phone: the host key grid fits, no sideways scrolling",
      "status": "expected",
      "result": "passed",
-     "duration_ms": 1997
+     "duration_ms": 2080
     },
     {
      "file": "m08-mobile.spec.ts",
      "title": "390x844 touch phone: bottom tabs, Spaces first, 44 px targets on every screen",
      "status": "expected",
      "result": "passed",
-     "duration_ms": 6889
+     "duration_ms": 7021
     },
     {
      "file": "m08-mobile.spec.ts",
      "title": "768x1024 touch tablet: the docked 300 px sidebar, no top nav, no drawer, 44 px targets",
      "status": "expected",
      "result": "passed",
-     "duration_ms": 3013
+     "duration_ms": 3462
     },
     {
      "file": "m08-mobile.spec.ts",
      "title": "1180x820 touch tablet: the docked 300 px sidebar, no top nav, no drawer, 44 px targets",
      "status": "expected",
      "result": "passed",
-     "duration_ms": 2997
+     "duration_ms": 2971
     },
     {
      "file": "m08-mobile.spec.ts",
      "title": "1440x900 web: the top nav, home, workspace, machines, settings",
      "status": "expected",
      "result": "passed",
-     "duration_ms": 3794
+     "duration_ms": 3635
     },
     {
      "file": "m08-pair.spec.ts",
      "title": "pair a computer: window, code, fingerprint, step-up, approve, revoke",
      "status": "expected",
      "result": "passed",
-     "duration_ms": 6652
+     "duration_ms": 6435
     },
     {
      "file": "m08-prefs.spec.ts",
      "title": "Shared preferences: a theme from the web reaches a sharing desktop within 2 s, never one that opted out",
      "status": "expected",
      "result": "passed",
-     "duration_ms": 14895
+     "duration_ms": 14837
     },
     {
      "file": "m08-sync.spec.ts",
      "title": "setup, a real terminal by keyboard, reload keeps the program, nothing replayed",
      "status": "expected",
      "result": "passed",
-     "duration_ms": 3672
+     "duration_ms": 3774
     },
     {
      "file": "m08-sync.spec.ts",
      "title": "a second browser sees a new space, a rename, a split and an unplaced terminal live",
      "status": "expected",
      "result": "passed",
-     "duration_ms": 5103
+     "duration_ms": 4899
     },
     {
      "file": "m08-sync.spec.ts",
      "title": "the palette opens spaces and commands with the keyboard",
      "status": "expected",
      "result": "passed",
-     "duration_ms": 1684
+     "duration_ms": 1734
     },
     {
      "file": "workspace.spec.ts",
      "title": "files, changes with an explicit commit, palette",
      "status": "expected",
      "result": "passed",
-     "duration_ms": 2622
+     "duration_ms": 2771
     },
     {
      "file": "workspace.spec.ts",
      "title": "settings, sessions, sign out leaves nothing cached",
      "status": "expected",
      "result": "passed",
-     "duration_ms": 2094
+     "duration_ms": 2067
     },
     {
      "file": "workspace.spec.ts",
      "title": "responsive layouts at the M07 sizes",
      "status": "expected",
      "result": "passed",
-     "duration_ms": 16088
+     "duration_ms": 16792
     }
    ]
   },
   {
    "name": "fixture-down",
    "label": "newly executed",
-   "command": "RUSTUP_TOOLCHAIN=1.95.0 CARGO_INCREMENTAL=0 HEAVY_WAIT_LOCK=14400 scripts/heavy.sh 5400 <scratchpad>/s14/r3/reg/final.sh",
+   "command": "RUSTUP_TOOLCHAIN=1.95.0 CARGO_INCREMENTAL=0 HEAVY_WAIT_LOCK=14400 scripts/heavy.sh 5400 <scratchpad>/s14/r4/reg/final.sh",
    "runner_step": "bash scripts/m08/s13-machines-e2e.sh down",
-   "start": "2026-11-28T01:19:17+05:30",
-   "end": "2026-11-28T01:19:18+05:30",
+   "start": "2026-11-28T04:45:23+05:30",
+   "end": "2026-11-28T04:45:24+05:30",
    "exit_code": 0
   },
   {
    "name": "sshtest-after-final",
    "label": "newly executed",
-   "command": "RUSTUP_TOOLCHAIN=1.95.0 CARGO_INCREMENTAL=0 HEAVY_WAIT_LOCK=14400 scripts/heavy.sh 5400 <scratchpad>/s14/r3/reg/final.sh",
+   "command": "RUSTUP_TOOLCHAIN=1.95.0 CARGO_INCREMENTAL=0 HEAVY_WAIT_LOCK=14400 scripts/heavy.sh 5400 <scratchpad>/s14/r4/reg/final.sh",
    "runner_step": "bash -c \"cd .tools/ssh-test && find . -type f -print0 | sort -z | xargs -0 sha256sum > $OUT/sshtest-after-final.sha && diff $OUT/sshtest-before-final.sha $OUT/sshtest-after-final.sha\"",
-   "start": "2026-11-28T01:19:18+05:30",
-   "end": "2026-11-28T01:19:18+05:30",
+   "start": "2026-11-28T04:45:24+05:30",
+   "end": "2026-11-28T04:45:24+05:30",
    "exit_code": 0
   }
  ],
  "connector_copies": [
   {
-   "at": "2026-11-28T01:17:15+05:30",
+   "at": "2026-11-28T04:43:19+05:30",
    "conn_default_test_adapter_strings": 0,
    "conn_adapters_test_adapter_strings": 1
   }

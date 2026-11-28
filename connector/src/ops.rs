@@ -180,7 +180,11 @@ async fn git_op<C: CoreApi>(ctx: &OpCtx<C>, op: &'static str, p: GitParams, req:
 pub async fn execute<C: CoreApi>(ctx: &OpCtx<C>, op: Op, cwd: Option<PathBuf>, req: &Request) -> Result<Value, ErrorBody> {
     let audit_line = |kind: &str, result: &str| Line::new(kind, result).client(req.op_id.as_deref(), &req.client.client_id, &req.client.label);
     if matches!(op, Op::AgentsDetect) {
-        return Ok(typed(&AgentsDetected { installed: agents::detect_login().await }));
+        // S14 review round 4: the login shell (which reads the person's startup files) is asked
+        // only when this policy lets a client start terminals; otherwise the cached or PATH answer,
+        // which runs nothing (no agent can be started anyway).
+        let installed = if ctx.policy.capabilities.start { agents::detect_login().await } else { agents::detect() };
+        return Ok(typed(&AgentsDetected { installed }));
     }
     // Files and git act on the file system, not the core (S14).
     let op = match op {

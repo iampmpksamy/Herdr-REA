@@ -9,6 +9,9 @@ import { canChange } from "./ops.js";
 
 // The panels share data in one VM, but their host tasks belong to separate copies.
 const scans = globalThis[Symbol.for("herdr.repoStatus.v2")] ??= new Map();
+// HERDR REA (S14 narrowing review, open item 27 (k)): git never looks inside a submodule while
+// polling: its dirty check ran the submodule's clean filter, a `diff.submodule=diff` its textconv.
+const SUB = ["-c", "diff.submodule=short", "-c", "diff.ignoreSubmodules=dirty", "-c", "status.submoduleSummary=false", "-c", "submodule.recurse=false", "-c", "fetch.recurseSubmodules=false"];
 
 async function repoStatus(root, on, { after, visiting, urgent, allowInactive }, cx, current) {
   const repo = JSON.stringify([on, root]), now = Date.now();
@@ -28,7 +31,7 @@ async function repoStatus(root, on, { after, visiting, urgent, allowInactive }, 
         if (!allowInactive && window()?.active === false) return;
         next.started = Date.now();
         try {
-          next.status = await exec("git", ["--no-optional-locks", "-c", "core.fsmonitor=false", "status", "--porcelain=v1", "-z", "--no-renames", "--untracked-files=all"], { cwd: root, on });
+          next.status = await exec("git", ["--no-optional-locks", "-c", "core.fsmonitor=false", ...SUB, "status", "--porcelain=v1", "-z", "--no-renames", "--untracked-files=all", "--ignore-submodules=dirty"], { cwd: root, on });
         } catch (error) {
           next.error = error;
         } finally {

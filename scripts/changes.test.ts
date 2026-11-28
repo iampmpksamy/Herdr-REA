@@ -23,12 +23,15 @@ type Answer<T> = T & { wait?: Promise<void>; fail?: boolean };
 async function panel(statuses: Record<string, Answer<{ files: string[] }>[]> = {}, reads: Record<string, Answer<{ text: string }>[]> = {}, both = false, startDelay = 50) {
   const at = { cwd: "/repo-a", active: true };
   const directoryEntries = new Set(["a.txt"]);
-  const asked: string[] = [], vm = {};
+  const asked: string[] = [], statusArgs: string[][] = [], vm = {};
   let now = 1;
   const sleepers: { at: number, wake: () => void }[] = [];
   const watches = new Set<(paths: string[]) => void>();
-  const define = (source: string) => new Function("View", "InputState", "spaces", "panes", "focused", "exec", "readTextFile", "watchFolder", "window", "globalThis", "Date",
+  // `checking` true: no command loop; the rest of what the mods import from "herdr" as stand-ins
+  // (the harness predates them).
+  const define = (source: string) => new Function("checking", "nextCommand", "theme", "settings", "props", "openOverlay", "shared", "View", "InputState", "spaces", "panes", "focused", "exec", "readTextFile", "watchFolder", "window", "globalThis", "Date",
     source.replace(/^import .*;\n/gm, "").replace("export default class", "return class"))(
+    () => true, () => never, () => ({}), () => ({ font_size: 12 }), () => ({}), () => {}, () => ({}),
     class {},
     { new: () => ({ on() {}, value: () => "", set_value() {} }) },
     () => [{ active: true, folder: at.cwd, machine: null }], () => [], () => null,
@@ -39,6 +42,7 @@ async function panel(statuses: Record<string, Answer<{ files: string[] }>[]> = {
       if (args.includes("--show-toplevel")) return { code: 0, stdout: `${repo}\n`, stderr: "" };
       if (args.includes("status")) {
         asked.push(repo);
+        statusArgs.push(args);
         const answer = statuses[repo]?.shift() ?? { files: [`${repo.slice(-1)}.txt`] };
         await answer.wait;
         if (answer.fail) return { code: 128, stdout: "", stderr: "fatal: bad object HEAD" };
@@ -100,13 +104,28 @@ async function panel(statuses: Record<string, Answer<{ files: string[] }>[]> = {
     await settled();
   };
   return {
-    view, files, cx, show, asked, edit, at,
+    view, files, cx, show, asked, statusArgs, edit, at,
     wait,
     poll: async () => { for (const tick of ticks) tick(cx); await settled(); await wait(50); },
     paths: () => view.files.map((f: { path: string }) => f.path),
     preview: () => view.rows.map((r: { text: string }) => r.text),
   };
 }
+
+// HERDR REA (S14 narrowing review, open item 27 (k)): the status both panels poll never looks
+// inside a submodule (its dirty check ran the submodule's clean filter).
+test("the status poll of Changes and Files never looks inside a submodule", async () => {
+  const flags = ["diff.submodule=short", "diff.ignoreSubmodules=dirty", "status.submoduleSummary=false", "submodule.recurse=false", "fetch.recurseSubmodules=false"];
+  const h = await panel({}, {}, true);
+  await h.poll();
+  expect(h.statusArgs.length).toBeGreaterThan(0);
+  for (const args of h.statusArgs) {
+    expect(args).toContain("--ignore-submodules=dirty");
+    for (const f of flags) expect(args[args.indexOf(f) - 1]).toBe("-c");
+    expect(args.indexOf("status")).toBeGreaterThan(args.indexOf("fetch.recurseSubmodules=false"));
+  }
+  for (const s of [source, filesSource]) expect(s).toContain('...SUB, "status", "--porcelain=v1", "-z", "--no-renames", "--untracked-files=all", "--ignore-submodules=dirty"');
+});
 
 test.each([
   ["Bengali spacing marks", "বাংলা ".repeat(8) + "END", 51],

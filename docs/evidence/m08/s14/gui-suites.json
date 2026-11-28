@@ -1,35 +1,35 @@
 {
  "slice": "S14",
  "label": "newly executed",
- "round": "S14 review round 3 regression (2026-11-28), replacing the round-2 results",
+ "round": "S14 review round 4 regression (2026-11-28), replacing the round-3 results",
  "what": "the S8 and S10 GUI suites (real release desktop on Xvfb, real connector = the verified default copy, sandbox Hub)",
  "runs": [
   {
    "name": "verify-bins-gui",
    "label": "newly executed",
-   "command": "RUSTUP_TOOLCHAIN=1.95.0 CARGO_INCREMENTAL=0 HEAVY_WAIT_LOCK=14400 scripts/heavy.sh 5400 <scratchpad>/s14/r3/reg/gui.sh",
+   "command": "RUSTUP_TOOLCHAIN=1.95.0 CARGO_INCREMENTAL=0 HEAVY_WAIT_LOCK=14400 scripts/heavy.sh 5400 <scratchpad>/s14/r4/reg/gui.sh",
    "runner_step": "bash \"$REG/verify-bins.sh\" \"$OUT/bins.jsonl\" || exit 1",
-   "start": "2026-11-28T01:09:45+05:30",
-   "end": "2026-11-28T01:09:46+05:30",
+   "start": "2026-11-28T04:35:25+05:30",
+   "end": "2026-11-28T04:35:25+05:30",
    "exit_code": 0
   },
   {
    "name": "s8-e2e",
    "label": "newly executed",
-   "command": "RUSTUP_TOOLCHAIN=1.95.0 CARGO_INCREMENTAL=0 HEAVY_WAIT_LOCK=14400 scripts/heavy.sh 5400 <scratchpad>/s14/r3/reg/gui.sh",
+   "command": "RUSTUP_TOOLCHAIN=1.95.0 CARGO_INCREMENTAL=0 HEAVY_WAIT_LOCK=14400 scripts/heavy.sh 5400 <scratchpad>/s14/r4/reg/gui.sh",
    "runner_step": "env M08_SANDBOX_ROOT=$R/.tools/m08/s8 GUI_CONNECTOR=$D node scripts/m08/s8-workspace-e2e.mjs 47921 212 $OUT/s8-e2e.json $OUT/s8-shot.png",
-   "start": "2026-11-28T01:09:46+05:30",
-   "end": "2026-11-28T01:14:53+05:30",
+   "start": "2026-11-28T04:35:25+05:30",
+   "end": "2026-11-28T04:40:58+05:30",
    "exit_code": 0,
    "passed": 18,
    "failed": 0,
    "failed_checks": [],
-   "host_snapshot_identical": false,
+   "host_snapshot_identical": true,
    "person_core_sockets_and_state_unchanged": true,
    "leftover_processes": 0,
    "connector": "<GUI_CONNECTOR> (copied into the sandbox)",
    "connector_build": {
-    "sha256": "6f41a1560cb48f507fd70bb16ad978c6cf653a5e92c5e5f99964c299c278b4ea",
+    "sha256": "7fcac360b9550208480e7b463ebd9b0c485e95d94e6f7ae5edeeaa8694016243",
     "test_adapter_strings": 0,
     "feature_set": "default"
    },
@@ -47,19 +47,19 @@
      "misses": 0,
      "event_ms": {
       "p50": 124,
-      "p95": 127,
-      "max": 130
+      "p95": 128,
+      "max": 151
      },
      "visible_ms": {
       "p50": 129,
       "p95": 135,
-      "max": 141
+      "max": 157
      }
     },
-    "web_rename_to_desktop_ms": 513,
-    "web_new_space_to_desktop_ms": 422,
-    "web_new_tab_to_desktop_ms": 550,
-    "web_split_to_desktop_ms": 454,
+    "web_rename_to_desktop_ms": 516,
+    "web_new_space_to_desktop_ms": 482,
+    "web_new_tab_to_desktop_ms": 433,
+    "web_split_to_desktop_ms": 523,
     "after_web_edits": [
      {
       "what": "web rename",
@@ -68,17 +68,17 @@
      },
      {
       "what": "web new space",
-      "toasts_within_2s": 0,
+      "toasts_within_2s": 1,
       "layout_writes_after_reply": 0
      },
      {
       "what": "web new tab",
-      "toasts_within_2s": 1,
+      "toasts_within_2s": 2,
       "layout_writes_after_reply": 0
      },
      {
       "what": "web split",
-      "toasts_within_2s": 1,
+      "toasts_within_2s": 3,
       "layout_writes_after_reply": 0
      }
     ],
@@ -102,19 +102,19 @@
      "toast_evidence": "count+log",
      "other_layout_toasts_logged": 0,
      "outcomes": {
-      "both_applied": 64,
-      "desktop_conflict_shown": 36
+      "both_applied": 59,
+      "desktop_conflict_shown": 41
      },
-     "conflict_rate": 0.36,
+     "conflict_rate": 0.41,
      "web_conflicts": 0,
-     "desktop_conflicts_shown": 36,
+     "desktop_conflicts_shown": 41,
      "silent_losses": 0,
      "desktop_core_mismatch_after_settle": 0,
      "desktop_core_agree_ms_max": 5
     },
     "unknown_node": {
-     "written_version": 221,
-     "version_3s_later": 221,
+     "written_version": 216,
+     "version_3s_later": 216,
      "same_value": true,
      "same_text": false
     }
@@ -123,10 +123,10 @@
   {
    "name": "s10-e2e",
    "label": "newly executed",
-   "command": "RUSTUP_TOOLCHAIN=1.95.0 CARGO_INCREMENTAL=0 HEAVY_WAIT_LOCK=14400 scripts/heavy.sh 5400 <scratchpad>/s14/r3/reg/gui.sh",
+   "command": "RUSTUP_TOOLCHAIN=1.95.0 CARGO_INCREMENTAL=0 HEAVY_WAIT_LOCK=14400 scripts/heavy.sh 5400 <scratchpad>/s14/r4/reg/gui.sh",
    "runner_step": "env M08_SANDBOX_ROOT=$R/.tools/m08/s10 GUI_CONNECTOR=$D node scripts/m08/s10-control-e2e.mjs 47931 213 $OUT/s10-e2e.json",
-   "start": "2026-11-28T01:14:53+05:30",
-   "end": "2026-11-28T01:16:57+05:30",
+   "start": "2026-11-28T04:40:58+05:30",
+   "end": "2026-11-28T04:43:01+05:30",
    "exit_code": 0,
    "passed": 20,
    "failed": 0,
@@ -136,7 +136,7 @@
    "leftover_processes": 0,
    "connector": "<GUI_CONNECTOR> (copied into the sandbox)",
    "connector_build": {
-    "sha256": "6f41a1560cb48f507fd70bb16ad978c6cf653a5e92c5e5f99964c299c278b4ea",
+    "sha256": "7fcac360b9550208480e7b463ebd9b0c485e95d94e6f7ae5edeeaa8694016243",
     "test_adapter_strings": 0,
     "feature_set": "default"
    },
@@ -149,11 +149,11 @@
     "identity": {
      "core_id": true,
      "address": "t1",
-     "pid": 260266,
-     "created_ms": 1795808701813,
-     "foreground_pid_core": 260266,
-     "foreground_pid_hub": 260266,
-     "foreground_samples": 2
+     "pid": 2739323,
+     "created_ms": 1795821065300,
+     "foreground_pid_core": 2739410,
+     "foreground_pid_hub": 2739410,
+     "foreground_samples": 3
     },
     "demoted_desktop": {
      "paste_answer": "Watching · controlled by Node: run terminal.take_control to type here",
@@ -171,44 +171,44 @@
      "client_input_on_screen": false,
      "paste_after": "ok",
      "desktop_paste_on_screen": false,
-     "pty_now": "33x32"
+     "pty_now": "53x32"
     },
     "settle": {
      "rounds": 50,
      "web_take_to_desktop_watching_ms": {
       "n": 50,
       "min": 147,
-      "p50": 177,
-      "p95": 207,
-      "p99": 379,
-      "max": 379,
-      "mean": 181.7
+      "p50": 179,
+      "p95": 209,
+      "p99": 459,
+      "max": 459,
+      "mean": 183.2
      },
      "web_take_granted_ms": {
       "n": 50,
       "min": 4,
       "p50": 6,
       "p95": 7,
-      "p99": 7,
-      "max": 7,
-      "mean": 5.6
+      "p99": 8,
+      "max": 8,
+      "mean": 5.7
      },
      "desktop_take_to_web_demoted_ms": {
       "n": 50,
       "min": 2,
       "p50": 3,
-      "p95": 5,
-      "p99": 7,
-      "max": 7,
-      "mean": 3.5
+      "p95": 13,
+      "p99": 17,
+      "max": 17,
+      "mean": 4.1
      },
      "desktop_take_to_desktop_mine_ms": {
       "n": 50,
       "min": 11,
-      "p50": 21,
-      "p95": 33,
-      "p99": 36,
-      "max": 36,
+      "p50": 22,
+      "p95": 35,
+      "p99": 41,
+      "max": 41,
       "mean": 20.3
      },
      "observer_saw_headless_size": false,
@@ -226,18 +226,18 @@
     },
     "over_budget": {
      "frames_sent": 1600,
-     "input_dropped": 592,
+     "input_dropped": 589,
      "told": 1,
      "link_online": true,
      "still_control": true
     },
     "holder_gone": {
      "pty_kept_after_close": true,
-     "expiry_ms": 30609,
+     "expiry_ms": 31205,
      "desktop_mine_after_expiry": true,
      "observer_sizes_after_close": [],
      "observer_saw_headless": false,
-     "epoch_before": 1795808765965
+     "epoch_before": 1795821129810
     },
     "window_closed": {
      "app_exited": true,
@@ -269,28 +269,28 @@
      {
       "cols": 112,
       "rows": 32,
-      "at": 1795808705836
+      "at": 1795821069843
      },
      {
-      "cols": 33,
+      "cols": 53,
       "rows": 32,
-      "at": 1795808710748
+      "at": 1795821074647
      },
      {
       "phase": "N5",
-      "at": 1795808740037
+      "at": 1795821103987
      },
      {
       "phase": "N6",
-      "at": 1795808765970
+      "at": 1795821129857
      },
      {
       "phase": "N7",
-      "at": 1795808769544
+      "at": 1795821133450
      },
      {
       "phase": "G9",
-      "at": 1795808801973
+      "at": 1795821166410
      }
     ]
    }

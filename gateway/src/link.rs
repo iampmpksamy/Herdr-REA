@@ -407,6 +407,8 @@ impl LinkError {
                     ErrorCode::ReadOnly => (StatusCode::LOCKED, "read_only"),
                     // `result` turns it into Timeout; kept for a caller that builds one itself.
                     ErrorCode::OutcomeUnknown => (StatusCode::GATEWAY_TIMEOUT, "unknown"),
+                    // S14 narrowing: a Files write named a dotfile or dot-folder.
+                    ErrorCode::ProtectedPath => (StatusCode::UNPROCESSABLE_ENTITY, "protected_path"),
                 };
                 (status, code.into(), e.message.clone(), Value::Object(extra))
             }
@@ -2291,7 +2293,7 @@ pub(crate) mod tests {
             core_id: core_id.into(),
             device_nonce: "nonce".into(),
             held: Mutex::new(held.map(str::to_owned)),
-            policy: Mutex::new(Policy { remote_access: true, capabilities: Capabilities::default(), roots: vec![], start_roots: vec![] }),
+            policy: Mutex::new(Policy { remote_access: true, capabilities: Capabilities::default(), roots: vec![], start_roots: vec![], read_only: Default::default() }),
             enforced: true,
             hello: HelloFacts::default(),
             out,

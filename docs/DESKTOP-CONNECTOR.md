@@ -66,7 +66,7 @@ Every command accepts `--json` and returns within 15 s, so a mod can call it thr
 | `run [--home <app home>] [--session <session>]` | runs the daemon in the foreground (used by autostart units) |
 | `stop` | graceful shutdown |
 | `enable`, `disable` | set `remote_access` |
-| `policy get`, `policy set <key>=<value>` | read or change `policy.json` |
+| `policy get`, `policy set [--allow-home-root] <key>=<value>` | read or change `policy.json`; both answer `warnings` about the shared folders (home, configuration and data folders, the app home: Git not offered there; S14 review round 4; since the S14 narrowing review also every shared folder that is read-only from the Hub and why: in a dot-folder of the home folder, in AppData on Windows, or under the home folder while more than 4096 dotfile links could not all be looked at); `set` refuses a shared folder inside the app home, and a newly added one that is or holds the home folder unless `--allow-home-root` |
 | `rotate` | two-phase key rotation now |
 | `forget` | self-revoke (best effort), delete keys and `device.json` |
 | `sync-now` | request a fresh snapshot |
@@ -162,9 +162,10 @@ topics; no autostart.
 | `control` | control streams and `lease.take` | off |
 | `start` | `terminal.start` (cwd under `start_roots`) | off |
 | `end` | `terminal.end`, and `workspace.edit` with `terminals:'end'` | off |
-| `files` | `files.*` inside `roots` | off |
-| `git` | `git.*` inside `roots` | off |
+| `files` | `files.*` inside `roots` (never the app home, git's own settings and the files they include, startup files, `~/.ssh` or a trash folder: S14 review rounds 3 and 4; S14 narrowing: no write names a dotfile, dot-folder or short name, `protected_path`; its review: nor the files a startup file sources, the targets of the home folder's dotfile links, AppData, the Startup folder or the PowerShell profile folders on Windows; a shared folder in a home dot-folder or AppData, or under the home folder while the dotfile links are past 4096, is read-only, and the hello's `policy.read_only` names it for the Hub) | off |
+| `git` | the git reads `git.status`, `git.diff`, `git.branch`, `git.worktree_list` inside `roots` (not for a root in or holding the app home: S14 review round 4); the writes need `git_write` too | off |
 | `agent_answer` | `agent.answer` (also needs `control`) | off |
+| `git_write` | `git.stage`, `git.unstage`, `git.commit`, `git.worktree_add` (also needs `git`; S14 narrowing 2026-11-28: a policy without the key is off, and the hello leaves it out while off; the Hub sends no git write to a desktop that reports it off; a submodule, or a folder holding one, is never staged, nor unstaged before the first commit) | off |
 
 | Other key | Meaning |
 |---|---|
@@ -252,7 +253,7 @@ mod ever reads key material.
 | Machines | read-only Hub registry from `registry.json`; "This computer" marked by `machine_id`; "Open in browser" deep links |
 | Synchronization | toggles for prefs, theme, fonts, terminal look (`policy set sync.*`); last sync, pending, conflicts with "Use server" / "Use this computer" (`prefs resolve`); versions; Sync now (`sync-now`); Repair (`repair --dry-run`, then without) |
 | Shared preferences | the allow-listed keys and their synced values |
-| Security | remote access on/off (`enable`, `disable`); capability checkboxes with control, start, end, files, git and answers off by default and explained; roots and start roots via `pickFolder`; "Keep remote access after sign-in" (`autostart`); the text "Local programs on this computer can still type" |
+| Security | remote access on/off (`enable`, `disable`); capability checkboxes with control, start, end, files, git and answers off by default and explained; roots and start roots via `pickFolder`, with the connector's warnings about the shared folders under the roots (from `policy get` and every `policy set`; S14 review round 4) and its refusal of a home folder as a root shown as the message; "Keep remote access after sign-in" (`autostart`); the text "Local programs on this computer can still type" |
 | Audit history | `audit tail --n 200 --json` |
 | Connection diagnostics | `status.json`, RTT, protocol and core versions, last error, `connector.log` tail |
 | Privacy | what never syncs |

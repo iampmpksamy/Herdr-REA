@@ -2,7 +2,7 @@ import { ChangeDetectionStrategy, Component, computed, effect, inject, input, si
 import { FormsModule } from '@angular/forms';
 import { ApiError } from '../core/api';
 import { DisplayTextPipe } from '../core/display';
-import { FilesService, FsEntry, FsRoot, GitFile, Outcome, badName } from '../core/files';
+import { FilesService, FsEntry, FsRoot, GitFile, Outcome, PROTECTED_TEXT, badName, gitWriteHelp, isProtectedName, protectedPath } from '../core/files';
 import { errorText } from '../core/notices';
 import { Capabilities, Machine } from '../core/wire';
 import { Autofocus } from './autofocus';
@@ -12,7 +12,7 @@ import { Autofocus } from './autofocus';
 export function panelKey(m: Machine): string {
   const c: Partial<Capabilities> = m.capabilities ?? {};
   const roots = (m.roots ?? []).map((r) => r.id).join(',');
-  return `${m.machine_id}|${m.route}|${m.state === 'online' ? 'online' : 'off'}|${c.files ? 'f' : '-'}${c.git ? 'g' : '-'}|${roots}`;
+  return `${m.machine_id}|${m.route}|${m.state === 'online' ? 'online' : 'off'}|${c.files ? 'f' : '-'}${c.git ? 'g' : '-'}${c.git_write ? 'w' : '-'}|${roots}`;
 }
 
 /** What a change whose answer was lost tells the person (it is never sent again by itself). */
@@ -35,10 +35,10 @@ export const UNKNOWN = 'The outcome is unknown: refresh and look before you try 
       <h3>Files</h3>
       <span class="spacer"></span>
       @if (root()?.files) {
-        <button class="btn ghost sm" type="button" (click)="ask('new-file')">New file</button>
-        <button class="btn ghost sm" type="button" (click)="ask('new-folder')">New folder</button>
+        <button class="btn ghost sm" type="button" [disabled]="inProtected()" [attr.title]="inProtected() ? protectedText : null" (click)="ask('new-file')">New file</button>
+        <button class="btn ghost sm" type="button" [disabled]="inProtected()" [attr.title]="inProtected() ? protectedText : null" (click)="ask('new-folder')">New folder</button>
         @if (root()?.transfers) {
-          <button class="btn ghost sm" type="button" (click)="picker.click()">Upload</button>
+          <button class="btn ghost sm" type="button" [disabled]="inProtected()" [attr.title]="inProtected() ? protectedText : null" (click)="picker.click()">Upload</button>
           <input #picker type="file" hidden aria-label="File to upload" (change)="upload(picker)" />
         }
         <button class="icon-btn" type="button" aria-label="Refresh" (click)="load()">↻</button>
@@ -61,6 +61,8 @@ export const UNKNOWN = 'The outcome is unknown: refresh and look before you try 
         </nav>
         @if (error()) { <div class="error pad" role="alert">{{ error() }}</div> }
         @if (note()) { <div class="dim pad" role="status">{{ note() }}</div> }
+        @if (root()?.readOnly) { <p class="hint pad read-only-root" role="note">This shared folder is read-only from the Hub: {{ root()!.readOnly! | displayText: 400 }}</p> }
+        @else if (inProtected()) { <p class="hint pad" role="note">This folder is read-only from the Hub. {{ protectedText }}</p> }
         <ul class="list" role="listbox" aria-label="Files">
           @for (e of entries(); track e.name) {
             <li [class.sel]="selected() === e.name" (click)="open(e)" role="option" [attr.aria-selected]="selected() === e.name">
@@ -71,10 +73,11 @@ export const UNKNOWN = 'The outcome is unknown: refresh and look before you try 
                   @if (e.kind === 'file' && root()?.transfers) {
                     <a class="btn ghost sm" [href]="downloadUrl(e)" download>Download</a>
                   }
-                  <button class="btn ghost sm" type="button" (click)="ask('rename', e)">Rename</button>
-                  <button class="btn ghost sm" type="button" (click)="change('duplicate', e)">Duplicate</button>
-                  <button class="btn danger sm" type="button" (click)="ask('delete', e)">Delete</button>
+                  <button class="btn ghost sm" type="button" [disabled]="locked(e)" [attr.title]="locked(e) ? protectedText : null" (click)="ask('rename', e)">Rename</button>
+                  <button class="btn ghost sm" type="button" [disabled]="locked(e)" [attr.title]="locked(e) ? protectedText : null" (click)="change('duplicate', e)">Duplicate</button>
+                  <button class="btn danger sm" type="button" [disabled]="locked(e)" [attr.title]="locked(e) ? protectedText : null" (click)="ask('delete', e)">Delete</button>
                 </span>
+                @if (locked(e) && !root()?.readOnly) { <span class="hint protected" role="note">Read-only from the Hub: names starting with '.' are changed on the machine itself.</span> }
               }
             </li>
           } @empty { <li class="dim">Empty folder</li> }
@@ -123,6 +126,15 @@ export class FilesPanel {
   protected previewName = signal('');
   protected note = signal('');
   protected dialog = signal<{ op: string; title: string; name: string; entry?: FsEntry; error?: string } | null>(null);
+  /** S14 narrowing: the open folder lies in a dot-folder (every write there is refused), or (its
+   *  review, F9) the shared folder itself is read-only on the desktop (the Hub says why). */
+  protected inProtected = computed(() => !!this.root()?.readOnly || protectedPath(this.rel()));
+  protected get protectedText(): string {
+    const why = this.root()?.readOnly;
+    return why ? `This shared folder is read-only from the Hub: ${why}` : PROTECTED_TEXT;
+  }
+  /** S14 narrowing: no write names a dotfile or dot-folder (or anything in one). */
+  protected locked = (e: FsEntry) => this.inProtected() || isProtectedName(e.name);
 
   /** What the roots depend on. A machines upsert or a resync snapshot hands a new object with
    *  the same values: that must not reset the place in the folder tree (review S16 F16). */
@@ -289,20 +301,21 @@ export class FilesPanel {
         </select>
       }
       @if (error()) { <div class="error pad" role="alert">{{ error() }}</div> }
+      @if (root() && !root()!.gitWrite) { <p class="hint pad git-write-off" role="note">{{ gitWriteHelp(root()!, machine().display_name) }}</p> }
       <ul class="list" aria-label="Changed files">
         @for (f of files(); track f.path) {
           <li [class.sel]="file() === f.path" (click)="diff(f)">
             <span [class]="badge(f)" [attr.title]="f.unmerged ? 'Conflict: resolve it, then + marks it resolved' : null">{{ letter(f) }}</span>
             <span class="name">{{ f.path | displayText: 200 }}</span>
-            <button class="btn ghost sm" type="button" [attr.aria-label]="(staged(f) ? 'Unstage ' : 'Stage ') + f.path" (click)="$event.stopPropagation(); stage(f)">{{ staged(f) ? '−' : '+' }}</button>
+            <button class="btn ghost sm" type="button" [disabled]="!root()?.gitWrite" [attr.title]="root()?.gitWrite ? null : 'Commits are off on this machine'" [attr.aria-label]="(staged(f) ? 'Unstage ' : 'Stage ') + f.path" (click)="$event.stopPropagation(); stage(f)">{{ staged(f) ? '−' : '+' }}</button>
           </li>
         } @empty { @if (!error() && root()) { <li class="dim">No uncommitted changes</li> } }
       </ul>
       @if (diffText() !== null) { <pre class="diff">@for (l of diffLines(); track $index) {<span [class]="l.cls">{{ l.text }}
 </span>}</pre> }
       <footer>
-        <input [(ngModel)]="message" placeholder="Commit message" aria-label="Commit message" />
-        <button class="btn primary sm" type="button" [disabled]="!message.trim() || !anyStaged() || committing()" (click)="commit()">Commit</button>
+        <input [(ngModel)]="message" placeholder="Commit message" aria-label="Commit message" [disabled]="!root()?.gitWrite" />
+        <button class="btn primary sm" type="button" [disabled]="!root()?.gitWrite || !message.trim() || !anyStaged() || committing()" (click)="commit()">Commit</button>
       </footer>
       @if (done()) { <div class="dim pad">{{ done() }}</div> }
     }
@@ -354,6 +367,7 @@ export class ChangesPanel {
   }
 
   protected staged = (f: GitFile) => !f.unmerged && f.index !== '.' && f.index !== '?';
+  protected readonly gitWriteHelp = gitWriteHelp;
   protected letter = (f: GitFile) => (f.unmerged ? 'C' : f.index === '?' ? 'U' : this.staged(f) ? f.index : f.worktree);
   protected badge = (f: GitFile) => 'badge ' + (f.unmerged || this.letter(f) === 'D' ? 'del' : f.index === '?' || this.letter(f) === 'A' ? 'add' : 'mod');
 

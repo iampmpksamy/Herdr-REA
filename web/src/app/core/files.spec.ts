@@ -1,10 +1,10 @@
 import { TestBed } from '@angular/core/testing';
 import { beforeEach, describe, expect, it } from 'vitest';
 import { Api, ApiError, V2Raw } from './api';
-import { CHUNK, FilesService, FsRoot, b64u, badName, inGitDir, writeRefusal } from './files';
+import { CHUNK, FilesService, FsRoot, PROTECTED_TEXT, b64u, badName, gitWriteHelp, inGitDir, isProtectedName, protectedPath, writeRefusal } from './files';
 import { Machine } from './wire';
 
-const root: FsRoot = { key: 'v2:r1', label: 'Work', machineId: 'mc_01hzx4p0a8m3k6r9t2w5y7z1c6', root: 'r1', files: true, git: true, transfers: true };
+const root: FsRoot = { key: 'v2:r1', label: 'Work', machineId: 'mc_01hzx4p0a8m3k6r9t2w5y7z1c6', root: 'r1', files: true, git: true, gitWrite: true, transfers: true, route: 'connector' };
 const hubError = (status: number, code: string) => new ApiError(status, code, `${code} message`, { error: { code, message: `${code} message` } });
 
 /** S14: Files and Changes use /api/v2 for every machine; every change is sent once with its own
@@ -36,7 +36,7 @@ describe('FilesService (S14)', () => {
     const m = { machine_id: root.machineId, route: 'hub-core', display_name: 'Hub' } as Machine;
     const r = await fs.roots(m);
     expect(calls[0].path).toBe(`/machines/${root.machineId}/files/roots`);
-    expect(r).toEqual([{ ...root, git: false }]);
+    expect(r).toEqual([{ ...root, git: false, gitWrite: false }]);
     reply = async () => ({ status: 200, body: { roots: [{ id: 'm07-1', label: '/srv/w' }], files: true, git: true, route: 'hub-core' }, etag: null });
     expect((await fs.roots(m))[0].transfers).toBe(false);
   });
@@ -99,13 +99,13 @@ describe('FilesService (S14)', () => {
   });
 
   it('names follow the Hub path rules on every machine', () => {
-    for (const ok of ['a.txt', 'naïve', '.env', 'console', 'COM10']) expect(badName(ok)).toBeNull();
-    for (const bad of ['', '.', '..', 'a/b', 'a\\b', 'a:b', 'CON', 'nul.txt', 'com1', 'x.', 'x ', 'a\u0001']) expect(badName(bad), bad).not.toBeNull();
+    for (const ok of ['a.txt', 'naïve', 'console', 'COM10']) expect(badName(ok)).toBeNull();
+    for (const bad of ['', '.', '..', 'a/b', 'a\\b', 'a:b', 'CON', 'nul.txt', 'com1', 'x.', 'x ', 'a\u0001', '.env']) expect(badName(bad), bad).not.toBeNull();
   });
 
   it('nothing in .git is written: named, changed, moved or uploaded, before anything is sent (S14 review)', async () => {
     for (const bad of ['.git', '.GIT', '.Git', 'git~1', 'GIT~1', '.g\u200cit']) expect(badName(bad), bad).not.toBeNull();
-    for (const ok of ['.gitignore', '.gitattributes', '.github', 'git', 'x.git']) expect(badName(ok), ok).toBeNull();
+    for (const ok of ['gitignore', 'github', 'git', 'x.git']) expect(badName(ok), ok).toBeNull();
     expect(inGitDir('.git/config') && inGitDir('a/.GIT/x') && inGitDir('a\\git~1\\b')).toBe(true);
     expect(inGitDir('a/.github/x') || inGitDir('.gitignore') || inGitDir('')).toBe(false);
     reply = async () => ({ status: 200, body: {}, etag: null });
@@ -115,7 +115,7 @@ describe('FilesService (S14)', () => {
     await expect(fs.change(root, 'duplicate', 'sub/.GIT')).rejects.toThrow('.git');
     await expect(fs.upload(root, '.git/config', new Blob([new Uint8Array(3)]))).rejects.toThrow('.git');
     expect(calls).toHaveLength(0);
-    await fs.change(root, 'new-file', '.gitignore');
+    await fs.change(root, 'new-file', 'gitignore');
     expect(calls).toHaveLength(1);
   });
 
@@ -129,7 +129,7 @@ describe('FilesService (S14)', () => {
     reply = async () => ({ status: 200, body: {}, etag: null });
     await expect(fs.change(root, 'new-file', 'sub/HEAD')).rejects.toThrow('HEAD');
     await expect(fs.change(root, 'rename', 'a.txt', 'head')).rejects.toThrow('HEAD');
-    await expect(fs.change(root, 'rename', 'thesis.docx', '.f.rea-upload-tr_0a')).rejects.toThrow('reserved');
+    await expect(fs.change(root, 'rename', 'thesis.docx', 'f.rea-upload-tr_0a')).rejects.toThrow('reserved');
     await expect(fs.upload(root, 'HEAD', new Blob([new Uint8Array(3)]))).rejects.toThrow('HEAD');
     expect(calls).toHaveLength(0);
   });
@@ -142,9 +142,64 @@ describe('FilesService (S14)', () => {
     expect(writeRefusal('a/.b.rea-dup-00/c')).not.toBeNull();
     reply = async () => ({ status: 200, body: {}, etag: null });
     await expect(fs.change(root, 'new-file', 'sub/commondir')).rejects.toThrow('commondir');
-    await expect(fs.change(root, 'rename', 'a.txt', '.a.rea-dup-1')).rejects.toThrow('reserved');
+    await expect(fs.change(root, 'rename', 'a.txt', 'a.rea-dup-1')).rejects.toThrow('reserved');
     await expect(fs.upload(root, 'x/Commondir', new Blob([new Uint8Array(3)]))).rejects.toThrow('commondir');
     expect(calls).toHaveLength(0);
+  });
+
+  it('S14 narrowing: no dotfile, dot-folder or short name is written, before anything is sent (protected_path)', async () => {
+    for (const bad of ['.gitattributes', '.gitmodules', '.gitignore', '.config', '.ssh', '.bashrc', '.env', '.\u200cbashrc', '\u200c.git', 'GIT~1', 'GITIGN~1', 'ab~12.txt', '~LOCKX~1.ODT', 'A~B~1', '~1']) {
+      expect(isProtectedName(bad), bad).toBe(true);
+      expect(badName(bad), bad).not.toBeNull();
+    }
+    for (const ok of ['bashrc', 'dot-bashrc', 'a.b', 'a~b', 'foo~', 'abcdefg~1', 'a~1.long', 'abcd~ef~1', '~$report.docx', 'notes v1.2.md']) expect(isProtectedName(ok), ok).toBe(false);
+    expect(protectedPath('a/.config/x') && protectedPath('.ssh') && protectedPath('dotfiles\\.vimrc')).toBe(true);
+    expect(protectedPath('a/b.txt') || protectedPath('') || protectedPath('./a')).toBe(false);
+    expect(writeRefusal('.gitattributes')).toBe(PROTECTED_TEXT);
+    reply = async () => ({ status: 200, body: {}, etag: null });
+    const tries: [string, string, string?][] = [
+      ['new-file', '.gitattributes'],
+      ['new-folder', 'sub/.config'],
+      ['rename', 'a.txt', '.bashrc'],
+      ['rename', '.bashrc', 'bashrc'],
+      ['move', 'a.txt', 'x/.ssh/a.txt'],
+      ['move', '.ssh/id', 'id'],
+      ['duplicate', '.config'],
+      ['delete', '.gitmodules'],
+      ['new-file', 'GITIGN~1'],
+    ];
+    for (const [op, rel, to] of tries) {
+      const e = await fs.change(root, op, rel, to).then(() => null, (x) => x as ApiError);
+      expect(e?.code, `${op} ${rel}`).toBe('protected_path');
+      expect(e?.status).toBe(422);
+    }
+    await expect(fs.upload(root, '.config/fish/config.fish', new Blob([new Uint8Array(3)]))).rejects.toThrow("starting with '.'");
+    expect(calls).toHaveLength(0);
+    // Reads may name them.
+    reply = async () => ({ status: 200, body: { entries: [{ name: '.gitattributes', kind: 'file', size: 1 }] }, etag: null });
+    expect((await fs.list(root, '.config')).length).toBe(1);
+  });
+
+  it('S14 narrowing: git writes are off unless the Hub says git_write, and the panel says how to turn them on', async () => {
+    const m = { machine_id: root.machineId, route: 'connector', display_name: 'Desk' } as Machine;
+    reply = async () => ({ status: 200, body: { roots: [{ id: 'r1', label: 'Work' }], files: true, git: true, route: 'connector' }, etag: null });
+    expect((await fs.roots(m))[0].gitWrite, 'absent: off').toBe(false);
+    reply = async () => ({ status: 200, body: { roots: [{ id: 'r1', label: 'Work' }], files: true, git: true, git_write: true, route: 'connector' }, etag: null });
+    expect((await fs.roots(m))[0].gitWrite).toBe(true);
+    reply = async () => ({ status: 200, body: { roots: [{ id: 'r1', label: 'Work' }], files: true, git: false, git_write: true, route: 'connector' }, etag: null });
+    expect((await fs.roots(m))[0].gitWrite, 'never without git').toBe(false);
+    expect(gitWriteHelp({ route: 'connector' }, 'Desk')).toContain('Commits are off on Desk');
+    expect(gitWriteHelp({ route: 'connector' }, 'Desk')).toContain('Settings › Ecosystem');
+    expect(gitWriteHelp({ route: 'hub-core' }, 'Hub')).toContain('REA_GW_GIT_WRITE');
+    expect(gitWriteHelp({ route: 'hub-ssh' }, 'nas')).toContain('its SSH alias');
+  });
+
+  it('S14 narrowing review F9: a root the Hub says is read-only carries why; others none', async () => {
+    const m = { machine_id: root.machineId, route: 'connector', display_name: 'Desk' } as Machine;
+    reply = async () => ({ status: 200, body: { roots: [{ id: 'r1', label: 'Work' }, { id: 'r2', label: 'Cfg', read_only: 'it is in AppData' }, { id: 'r3', label: 'X', read_only: 7 }], files: true, git: true, route: 'connector' }, etag: null });
+    const r = await fs.roots(m);
+    expect(r.map((x) => x.readOnly)).toEqual([undefined, 'it is in AppData', undefined]);
+    expect('readOnly' in r[0]).toBe(false);
   });
 
   it('b64u is base64url without padding', () => {

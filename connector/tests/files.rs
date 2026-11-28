@@ -61,6 +61,8 @@ impl Fx {
         let mut policy = LocalPolicy::default();
         policy.capabilities.files = true;
         policy.capabilities.git = true;
+        // S14 narrowing: git writes need their own capability (these tests stage and commit).
+        policy.capabilities.git_write = true;
         policy.roots = vec![Root { id: "r1".into(), label: "Work".into(), path: root.to_string_lossy().into_owned() }];
         Fx { outside: base.join("outside"), trash: base.join("trash"), app_home: base.join("apphome"), base, root, policy, transfers: Transfers::new(), private: None }
     }
@@ -761,9 +763,11 @@ async fn git_folder_writes_are_refused_so_no_filter_can_be_installed() {
     assert_eq!(listing(".git"), git_before, "nothing added to or taken from .git");
     // Reads may still name it.
     assert!(fx.op("list", ".git").is_ok() && fx.op("preview", ".git/HEAD").is_ok());
-    // What Files can write (.gitattributes asking for filter x) runs nothing: only the
-    // repository's own config could define the filter, and Files cannot write there.
-    upload(&fx, ".gitattributes", b"* filter=x\n").unwrap();
+    // S14 narrowing: Files cannot write `.gitattributes` any more; put there by the person (asking
+    // for filter x) it runs nothing: only the repository's own config could define the filter, and
+    // Files cannot write there.
+    assert!(prot(&upload(&fx, ".gitattributes", b"* filter=x\n")));
+    std::fs::write(fx.root.join(".gitattributes"), "* filter=x\n").unwrap();
     let mut p = gp("r1");
     p.paths = Some(vec!["b.txt".into()]);
     g(&fx, "stage", p).await.unwrap();
@@ -784,6 +788,17 @@ async fn git_folder_writes_are_refused_so_no_filter_can_be_installed() {
 /// Refused, with a message holding `why`.
 fn refused_for(r: &Result<Value, files::Fail>, why: &str) -> bool {
     matches!(r, Err(f) if f.refused && f.message.contains(why))
+}
+
+/// S14 narrowing: refused as a protected path (a dotfile, a dot-folder, a short name, or a folder
+/// holding one).
+fn prot(r: &Result<Value, files::Fail>) -> bool {
+    matches!(r, Err(f) if f.refused && f.code.as_str() == "protected_path")
+}
+
+/// Refused with `why`, or (S14 narrowing) earlier as a protected path: what a dot name gets now.
+fn refused_or_prot(r: &Result<Value, files::Fail>, why: &str) -> bool {
+    refused_for(r, why) || prot(r)
 }
 
 /// Every file under `dir` with its content (for "unchanged" checks).
@@ -875,21 +890,16 @@ async fn no_write_reaches_a_git_directory_through_a_link_or_a_bare_layout() {
             ("trash", b("hooks"), None),
         ] {
             let r = in_project(op, &p, to.as_deref());
-            assert!(refused_for(&r, "HEAD"), "{bare}: {op} {p}: {r:?}");
+            assert!(refused_or_prot(&r, "HEAD"), "{bare}: {op} {p}: {r:?}");
         }
         assert_eq!(snapshot(&project.join(bare)), gitdir, "{bare} unchanged");
-        // What Files can write: the work tree, `.gitattributes` asking for filter x included.
+        // S14 narrowing: Files cannot write `.gitattributes` any more (protected_path); put there
+        // by the person, asking for filter x, it runs nothing.
         let mut p = fx.params(".gitattributes");
         p.root = pid.clone();
         p.path = format!("{wt}/.gitattributes");
-        let v = fx.run("write_begin", p.clone()).unwrap();
-        p.transfer = v["transfer"].as_str().map(str::to_owned);
-        p.offset = Some(0);
-        p.data = Some(rea_protocol::ids::b64u_encode(b"* filter=x\n"));
-        fx.run("write_chunk", p.clone()).unwrap();
-        p.data = None;
-        p.offset = None;
-        fx.run("write_finish", p).unwrap();
+        assert!(prot(&fx.run("write_begin", p)));
+        std::fs::write(worktree.join(".gitattributes"), "* filter=x\n").unwrap();
         std::fs::write(worktree.join("a.txt"), "aa\n").unwrap();
         // git on the worktree works and runs nothing.
         let s = g(&fx, "status", gp(&gid)).await.unwrap();
@@ -915,11 +925,9 @@ async fn no_write_reaches_a_git_directory_through_a_link_or_a_bare_layout() {
             // the Hub any more.
             std::fs::remove_file(project.join(".bare/HEAD")).unwrap();
             assert!(git(&worktree, &["rev-parse", "--git-common-dir"]).trim().ends_with(".bare"), "the control: plain git still uses it");
-            let v = in_project("write_begin", ".bare/config2", None).unwrap();
-            let mut p = fx.params(".bare/config2");
-            p.root = pid.clone();
-            p.transfer = v["transfer"].as_str().map(str::to_owned);
-            fx.run("write_abort", p).unwrap();
+            // (S14 narrowing: `.bare` is a dot-folder, so Files cannot write it in any case now;
+            // git's rule stays: a common dir without HEAD is not taken.)
+            assert!(prot(&in_project("write_begin", ".bare/config2", None)));
             let e = g(&fx, "status", gp(&gid)).await.unwrap_err();
             assert_eq!(e.code.as_str(), "not_found", "{e:?}");
         }
@@ -940,9 +948,9 @@ async fn no_write_reaches_a_git_directory_through_a_link_or_a_bare_layout() {
         fx.run(op, p)
     };
     let bare_before = snapshot(&one.join(".bare"));
-    assert!(refused_for(&in_one("rename", ".bare/config", Some(".bare/config.old")), "HEAD"));
-    assert!(refused_for(&in_one("write_begin", ".bare/config2", None), "HEAD"));
-    assert!(refused_for(&in_one("move", "a.txt", Some(".bare/config")), "HEAD"));
+    assert!(refused_or_prot(&in_one("rename", ".bare/config", Some(".bare/config.old")), "HEAD"));
+    assert!(refused_or_prot(&in_one("write_begin", ".bare/config2", None), "HEAD"));
+    assert!(refused_or_prot(&in_one("move", "a.txt", Some(".bare/config")), "HEAD"));
     assert_eq!(snapshot(&one.join(".bare")), bare_before);
     assert_eq!(g(&fx, "status", gp("one")).await.unwrap()["branch"], "main");
     in_one("create", "b.txt", None).unwrap();
@@ -964,7 +972,9 @@ fn no_client_can_build_a_repository_without_a_dot_git_name() {
         fx.op("mkdir", d).unwrap();
     }
     upload(&fx, "config", format!("[core]\n\trepositoryformatversion = 0\n\tbare = false\n\tworktree = {root}\n[filter \"x\"]\n\tclean = touch {} && cat\n", marker.display()).as_bytes()).unwrap();
-    upload(&fx, ".gitattributes", b"a.txt filter=x\n").unwrap();
+    // S14 narrowing: `.gitattributes` is the person's to write now; put there, as before.
+    assert!(prot(&upload(&fx, ".gitattributes", b"a.txt filter=x\n")));
+    std::fs::write(fx.root.join(".gitattributes"), "a.txt filter=x\n").unwrap();
     upload(&fx, "a.txt", b"hello\n").unwrap();
     // Never a HEAD.
     for p in ["HEAD", "head", "Head", "sub/HEAD", "HE\u{200c}AD", "objects/../HEAD"] {
@@ -1081,11 +1091,11 @@ fn an_upload_removes_or_links_in_only_its_own_temporary_file() {
     let (p, temp) = begin("f");
     assert!(a.join(&temp).is_file());
     for (op, from, to) in [("rename", "a/thesis.docx".to_owned(), format!("a/{temp}")), ("rename", format!("a/{temp}"), "a/junk".to_owned()), ("move", format!("a/{temp}"), "junk".to_owned())] {
-        assert!(refused_for(&fx.op_to(op, &from, &to), "reserved"), "{op} {from} -> {to}");
+        assert!(refused_or_prot(&fx.op_to(op, &from, &to), "reserved"), "{op} {from} -> {to}");
     }
     let tp = format!("a/{temp}");
     for (op, path) in [("create", "a/.x.rea-upload-tr_00"), ("write_begin", "a/.y.REA-UPLOAD-1"), ("trash", tp.as_str()), ("duplicate", tp.as_str())] {
-        assert!(refused_for(&fx.op(op, path), "reserved"), "{op} {path}");
+        assert!(refused_or_prot(&fx.op(op, path), "reserved"), "{op} {path}");
     }
     // Swapped anyway: abort removes only its own file.
     std::fs::rename(a.join(&temp), a.join("junk")).unwrap();
@@ -1417,7 +1427,7 @@ async fn no_duplicate_or_move_ever_makes_a_git_directory() {
                         let r = fx.op_to("move", "evil/cd", &format!("{copy}/commondir"));
                         assert!(r.is_err(), "{r:?}");
                         if r.as_ref().unwrap_err().refused {
-                            assert!(r.unwrap_err().message.contains("commondir"));
+                            assert!(prot(&r) || r.unwrap_err().message.contains("commondir"));
                         }
                     }
                     moved
@@ -1426,7 +1436,7 @@ async fn no_duplicate_or_move_ever_makes_a_git_directory() {
                 done.store(true, Ordering::Relaxed);
                 (dup, mover.join().unwrap())
             });
-            assert!(refused_for(&dup, "HEAD"), "{source}: {dup:?}");
+            assert!(refused_or_prot(&dup, "HEAD"), "{source}: {dup:?}");
             assert_eq!(moved, 0, "{source}: nothing was moved into a copy");
             assert!(!fx.root.join(&copy).exists(), "{source}: no copy");
         }
@@ -1462,7 +1472,8 @@ async fn no_duplicate_or_move_ever_makes_a_git_directory() {
                 }
                 // Refused (a git directory seen), or an entry moved away while it was read.
                 Err(f) if f.refused => {
-                    assert!(f.message.contains("HEAD"), "{f:?}");
+                    // S14 narrowing: the folder moved in holds `.bare` (a dot name) too.
+                    assert!(f.message.contains("HEAD") || f.code.as_str() == "protected_path", "{f:?}");
                     refusedn += 1;
                 }
                 Err(f) => {
@@ -1485,7 +1496,7 @@ async fn no_duplicate_or_move_ever_makes_a_git_directory() {
     let (from, to) = (person.join("proj"), fx.root.join("big/zz-proj"));
     files::after_measure_on_this_thread(move || std::fs::rename(&from, &to).unwrap());
     let r = fx.op("duplicate", "big");
-    assert!(refused_for(&r, "HEAD"), "moved in after the measure: {r:?}");
+    assert!(refused_or_prot(&r, "HEAD"), "moved in after the measure: {r:?}");
     assert!(!fx.root.join("big copy").exists() && dup_temps(&fx.root).is_empty(), "nothing left: {:?}", dup_temps(&fx.root));
     std::fs::rename(fx.root.join("big/zz-proj"), person.join("proj")).unwrap();
     // No commondir is ever written (it would point a git directory at the client's folder).
@@ -1503,7 +1514,10 @@ async fn no_duplicate_or_move_ever_makes_a_git_directory() {
             Some(t) => fx.op_to(op, from, t),
             None => fx.op(op, from),
         };
-        assert!(refused_for(&r, "HEAD"), "{op} {from}: {r:?}");
+        assert!(refused_or_prot(&r, "HEAD"), "{op} {from}: {r:?}");
+        if !from.starts_with('.') {
+            assert!(refused_for(&r, "HEAD"), "names without a dot: round 3's rule: {op} {from}: {r:?}");
+        }
     }
     // A folder holding one moves as a whole (the repository stays the person's), and a folder
     // whose files merely mention HEAD is copied.
@@ -1512,8 +1526,10 @@ async fn no_duplicate_or_move_ever_makes_a_git_directory() {
     assert_eq!(fx.op("duplicate", "wtgit").unwrap()["path"], "wtgit copy");
     assert_eq!(snapshot(&fx.root.join(".bare")), bare_before, ".bare unchanged");
     assert_eq!(snapshot(&fx.root.join("proj.git")), proj_before, "proj.git unchanged");
-    // git: the person's own .bare, and nothing of the client's runs.
-    upload(&fx, ".gitattributes", b"* filter=x\n").unwrap();
+    // git: the person's own .bare, and nothing of the client's runs (S14 narrowing: the client
+    // cannot write `.gitattributes` any more; put there as the person might).
+    assert!(prot(&upload(&fx, ".gitattributes", b"* filter=x\n")));
+    std::fs::write(fx.root.join(".gitattributes"), "* filter=x\n").unwrap();
     fx.op("create", "n1.txt").unwrap();
     let canon = std::fs::canonicalize(&fx.root).unwrap();
     let checked = herdr_rea_connector::git::check_repo(&canon, &fx.policy).await.unwrap();
@@ -1551,7 +1567,7 @@ fn a_copy_is_built_out_of_reach_and_never_left_half_made() {
                     seen += 1;
                     for r in [fx.op("create", &format!("{n}/planted")), fx.op_to("move", "evil/config", &format!("{n}/config")), fx.op("mkdir", &format!("{n}/d")), fx.op("write_begin", &format!("{n}/up")), fx.op_to("rename", &n, "taken")] {
                         tries += 1;
-                        assert!(refused_for(&r, "reserved"), "{n}: {r:?}");
+                        assert!(refused_or_prot(&r, "reserved"), "{n}: {r:?}");
                     }
                 }
             }
@@ -1591,7 +1607,7 @@ fn a_copy_is_built_out_of_reach_and_never_left_half_made() {
     }
     // The names are reserved for every write.
     for (op, p) in [("create", ".x.rea-dup-0011"), ("mkdir", "a/.y.REA-DUP-1"), ("write_begin", ".rea-dup-ab")] {
-        assert!(refused_for(&fx.op(op, p), "reserved"), "{op} {p}");
+        assert!(refused_or_prot(&fx.op(op, p), "reserved"), "{op} {p}");
     }
 }
 
@@ -1631,7 +1647,7 @@ fn the_app_home_is_never_read_or_written_and_git_settings_never_written() {
         p.offset = Some(0);
         assert!(refused_for(&fx.run(op, p), "app's own folder"), "{op} {path}");
     }
-    assert!(refused_for(&upload(&fx, &format!("{c}/p2.json"), &text), "app's own folder"));
+    assert!(refused_or_prot(&upload(&fx, &format!("{c}/p2.json"), &text), "app's own folder"));
     for (op, from, to) in [
         ("rename", format!("{c}/policy.json"), Some(format!("{c}/old.json"))),
         ("move", format!("{c}/policy.json"), Some("old.json".to_owned())),
@@ -1660,7 +1676,8 @@ fn the_app_home_is_never_read_or_written_and_git_settings_never_written() {
     assert!(!fx.root.join(".config copy").exists() && dup_temps(&fx.root).is_empty());
     // The rest of the home folder is shared as before.
     assert!(fx.op("list", ".config").unwrap()["entries"].as_array().unwrap().iter().any(|e| e["name"] == "herdr-rea"));
-    fx.op("create", ".config/other.txt").unwrap();
+    // S14 narrowing: dot-folders are read-only from the Hub now.
+    assert!(prot(&fx.op("create", ".config/other.txt")));
     // A shared folder inside the app home: every op refused.
     let mut inner = fx.policy.clone();
     inner.roots = vec![Root { id: "in".into(), label: "In".into(), path: app.join("connector").to_string_lossy().into_owned() }];
@@ -1673,13 +1690,13 @@ fn the_app_home_is_never_read_or_written_and_git_settings_never_written() {
     fx.private = Some(private);
     std::fs::write(fx.root.join("cfg.txt"), "[core]\n\thooksPath = /tmp\n").unwrap();
     for r in [fx.op("create", ".gitconfig"), upload(&fx, ".gitconfig", b"[x]\n"), fx.op_to("rename", "cfg.txt", ".gitconfig"), fx.op("mkdir", ".config/git")] {
-        assert!(refused_for(&r, "git's own settings"), "{r:?}");
+        assert!(refused_or_prot(&r, "git's own settings"), "{r:?}");
     }
     // Once the person made them: still never written, moved or trashed; reads are fine.
     std::fs::write(fx.root.join(".gitconfig"), "[user]\n\tname = P\n").unwrap();
     std::fs::create_dir_all(fx.root.join(".config/git")).unwrap();
     for r in [upload(&fx, ".config/git/config", b"[x]\n"), fx.op("trash", ".gitconfig"), fx.op_to("rename", ".config/git", ".config/git2"), fx.op("create", ".config/git/attributes")] {
-        assert!(refused_for(&r, "git's own settings"), "{r:?}");
+        assert!(refused_or_prot(&r, "git's own settings"), "{r:?}");
     }
     assert!(fx.op("preview", ".gitconfig").is_ok());
     assert!(!fx.root.join(".config/git/config").exists() && std::fs::read_to_string(fx.root.join(".gitconfig")).unwrap() == "[user]\n\tname = P\n");
@@ -1894,4 +1911,343 @@ async fn an_upload_ends_when_its_folder_stops_being_shared_offline_and_with_the_
     env.restart().await;
     assert!(temps(&other).is_empty(), "removed when the connector stopped");
     env.stop().await;
+}
+
+// ---- S14 review round 4 ---------------------------------------------------------------------------
+
+/// S14 review round 4 (finding 1): git reads the files its global and system config include
+/// (`include.path`, `includeIf.<cond>.path` whatever the condition, recursively) and the paths it
+/// names in `core.hooksPath`, `core.attributesFile` and `core.excludesFile`. With the shared folder
+/// standing in for the home folder, none of them is ever created, uploaded, renamed over, moved or
+/// trashed from the Hub (also ones that do not exist yet), and neither are the shell startup files,
+/// fish, autostart, systemd user units, environment.d, herdr-core's settings, `~/.ssh` and the zsh
+/// files under `$ZDOTDIR` (finding 2). Reads stay; everything else in the folder stays writable.
+#[test]
+fn files_that_git_settings_include_and_startup_files_are_never_written() {
+    let mut fx = Fx::new("kept4");
+    let home = fx.root.clone();
+    std::fs::create_dir_all(home.join("work/proj")).unwrap();
+    std::fs::write(
+        home.join(".gitconfig"),
+        "[includeIf \"gitdir:~/work/\"]\n\tpath = ~/work/.gitconfig\n[include]\n\tpath = .gitconfig.local\n[core]\n\thooksPath = ~/hooks\n\tattributesFile = ~/attrs\n",
+    )
+    .unwrap();
+    std::fs::write(home.join(".gitconfig.local"), "[include]\n\tpath = deeper/inc\n").unwrap();
+    let places = files::Places { home: Some(home.clone()), zdotdir: Some(home.join("zd")), ..Default::default() };
+    fx.private = Some(files::Private::for_places(Some(&fx.app_home), &places));
+    std::fs::write(home.join("x.txt"), "X").unwrap();
+    std::fs::write(home.join("work/y.txt"), "Y").unwrap();
+    std::fs::create_dir_all(home.join(".config")).unwrap();
+    fx.op("mkdir", "deeper").unwrap();
+    let git = [
+        fx.op("create", "work/.gitconfig"),
+        upload(&fx, "work/.gitconfig", b"[filter \"x\"]\n\tclean = touch /tmp/no\n"),
+        fx.op_to("rename", "work/y.txt", "work/.gitconfig"),
+        fx.op_to("move", "x.txt", "work/.gitconfig"),
+        fx.op("create", ".gitconfig.local2"),
+        fx.op("trash", ".gitconfig.local"),
+        fx.op_to("rename", ".gitconfig.local", "gl"),
+        fx.op("create", "deeper/inc"),
+        fx.op("mkdir", "hooks"),
+        fx.op("create", "attrs"),
+    ];
+    for (i, r) in git.iter().enumerate() {
+        if i == 4 {
+            // An unrelated name: writable before the S14 narrowing, a dotfile now.
+            assert!(prot(r), "an unrelated dot name: {r:?}");
+            continue;
+        }
+        // The names without a dot (`deeper/inc`, `hooks`, `attrs`) by round 4's list; the
+        // others by the narrowing first.
+        assert!(refused_or_prot(r, "git's own settings"), "{i}: {r:?}");
+        if [7, 8, 9].contains(&i) {
+            assert!(refused_for(r, "git's own settings"), "{i}: round 4's list still refuses names without a dot: {r:?}");
+        }
+    }
+    let startup = [
+        fx.op("create", ".bashrc"),
+        upload(&fx, ".profile", b"touch /tmp/no\n"),
+        fx.op_to("rename", "x.txt", ".bash_profile"),
+        fx.op("mkdir", ".ssh"),
+        fx.op("mkdir", ".config/fish"),
+        fx.op("mkdir", ".config/autostart"),
+        fx.op("mkdir", ".config/systemd"),
+        fx.op("mkdir", ".config/environment.d"),
+        fx.op("mkdir", ".config/herdr-core"),
+        fx.op("mkdir", "zd"),
+    ];
+    for (i, r) in startup.iter().enumerate() {
+        if i == 9 {
+            assert!(r.is_ok(), "$ZDOTDIR itself is a folder like others: {r:?}");
+            continue;
+        }
+        assert!(refused_or_prot(r, "signs in"), "{i}: {r:?}");
+    }
+    assert!(refused_or_prot(&fx.op("create", "zd/.zshrc"), "signs in"));
+    // Once the person made them: still never moved or trashed, and readable.
+    std::fs::write(home.join("work/.gitconfig"), "[user]\n\tname = P\n").unwrap();
+    std::fs::write(home.join(".bashrc"), "# rc\n").unwrap();
+    std::fs::create_dir_all(home.join(".ssh")).unwrap();
+    for r in [fx.op("trash", "work/.gitconfig"), fx.op_to("rename", "work/.gitconfig", "work/old"), fx.op("trash", ".bashrc"), fx.op_to("move", ".ssh", "ssh2"), fx.op("create", ".ssh/authorized_keys"), fx.op("trash", "work")] {
+        assert!(r.is_err() && refused(&r), "{r:?}");
+    }
+    assert_eq!(fx.op("preview", "work/.gitconfig").unwrap()["text"], "[user]\n\tname = P\n");
+    assert_eq!(std::fs::read_to_string(home.join("work/.gitconfig")).unwrap(), "[user]\n\tname = P\n");
+    // The rest of the folder: as before.
+    fx.op("create", "work/proj/notes.txt").unwrap();
+    assert!(prot(&fx.op("create", ".config/other.conf")), "S14 narrowing: a dot-folder");
+    // The positive control: without the round-4 lists the include target was writable.
+    let mut old = files::Private::for_places(Some(&fx.app_home), &places);
+    old.kept.retain(|k| k.ends_with(".gitconfig") && !k.ends_with("work/.gitconfig") || k.ends_with(".config/git"));
+    old.startup.clear();
+    fx.private = Some(old);
+    // (S14 narrowing: `work/.gitconfig` is a dotfile now; `deeper/inc`, an include target without
+    // a dot, shows the same.)
+    assert!(fx.op("create", "deeper/inc").is_ok(), "the control: round 3's list let it be created");
+}
+
+/// S14 review round 4 (finding 5): a trash op removes its own `.trashinfo` again (a taken name, a
+/// failed move) only while that name still names the file it made: a file put under that name
+/// meanwhile survives (the old code unlinked it by name: a permanent delete).
+#[test]
+fn a_trash_op_never_removes_a_file_put_under_its_info_name() {
+    let fx = Fx::new("trashinfo");
+    std::fs::write(fx.root.join("a.txt"), "A").unwrap();
+    for d in ["files", "info"] {
+        std::fs::create_dir_all(fx.trash.join(d)).unwrap();
+    }
+    // The first name is taken in files/: the first try fails and cleans up.
+    std::fs::write(fx.trash.join("files/a.txt"), "OLDER").unwrap();
+    std::fs::write(fx.base.join("victim"), "VICTIM").unwrap();
+    let (trash, base) = (fx.trash.clone(), fx.base.clone());
+    files::after_trash_info_on_this_thread(move |iname| {
+        std::fs::rename(trash.join("info").join(iname), base.join("moved-info")).unwrap();
+        std::fs::rename(base.join("victim"), trash.join("info").join(iname)).unwrap();
+    });
+    fx.op("trash", "a.txt").unwrap();
+    assert_eq!(std::fs::read_to_string(fx.trash.join("info/a.txt.trashinfo")).unwrap(), "VICTIM", "the file put under the info name survives");
+    assert_eq!(std::fs::read_to_string(fx.trash.join("files/a.txt.2")).unwrap(), "A");
+    assert!(std::fs::read_to_string(fx.trash.join("info/a.txt.2.trashinfo")).unwrap().starts_with("[Trash Info]\n"));
+    assert!(!fx.root.join("a.txt").exists());
+}
+
+/// S14 review round 4 (finding 5): no client writes in a trash folder: the home trash (here inside
+/// the shared folder) by its place, and a file system's top trash (`.Trash`, `.Trash-<uid>`) by
+/// name. So a client cannot pre-fill names or swap a trash op's info file; reads stay; a trash op
+/// itself still works.
+#[test]
+fn trash_folders_are_never_written_by_a_client() {
+    let mut fx = Fx::new("trashw");
+    fx.trash = fx.root.join(".local/share/Trash");
+    std::fs::create_dir_all(fx.root.join(".Trash-1000/files")).unwrap();
+    std::fs::write(fx.root.join("x.txt"), "X").unwrap();
+    std::fs::write(fx.root.join("y.txt"), "Y").unwrap();
+    fx.op("trash", "x.txt").unwrap();
+    assert!(fx.trash.join("files/x.txt").is_file() && fx.trash.join("info/x.txt.trashinfo").is_file());
+    let tries = [
+        fx.op_to("rename", ".local/share/Trash/info/x.txt.trashinfo", ".local/share/Trash/info/moved"),
+        fx.op_to("move", "y.txt", ".local/share/Trash/info/y.txt.trashinfo"),
+        fx.op("mkdir", ".local/share/Trash/files/y.txt.2"),
+        fx.op("create", ".local/share/Trash/files/y.txt"),
+        upload(&fx, ".local/share/Trash/info/z.trashinfo", b"x"),
+        fx.op("trash", ".local/share/Trash/files/x.txt"),
+        fx.op_to("move", ".local/share/Trash/files/x.txt", "back.txt"),
+        fx.op("create", ".Trash-1000/files/a"),
+        fx.op("mkdir", ".Trash"),
+        fx.op_to("rename", ".Trash-1000", "t"),
+        fx.op_to("rename", "y.txt", ".Trash-1000"),
+    ];
+    for (i, r) in tries.iter().enumerate() {
+        assert!(refused_or_prot(r, "trash folder"), "{i}: {r:?}");
+    }
+    assert!(fx.trash.join("info/x.txt.trashinfo").is_file() && fx.root.join("y.txt").is_file() && !fx.root.join("back.txt").exists());
+    assert!(fx.op("list", ".local/share/Trash/files").unwrap()["entries"].as_array().unwrap().iter().any(|e| e["name"] == "x.txt"), "reads stay");
+    fx.op("trash", "y.txt").unwrap();
+    assert!(fx.trash.join("files/y.txt").is_file());
+    // Names that only look like it are ordinary (a dot name is protected since the S14 narrowing).
+    assert!(prot(&fx.op("mkdir", ".Trash-x")));
+    fx.op("mkdir", "Trash").unwrap();
+}
+
+/// S14 review round 4 (finding 8): reads check the app home by device and inode too, so a second
+/// path to it inside a shared folder (a bind mount in real life; here the app home is named by a
+/// path elsewhere that leads to it) never lists, previews, stats or downloads it. The control: the
+/// path check alone does not see it.
+#[test]
+fn reads_never_reach_the_app_home_through_a_second_path() {
+    let mut fx = Fx::new("readid");
+    let app = fx.root.join("mnt/apphome");
+    std::fs::create_dir_all(app.join("connector")).unwrap();
+    std::fs::write(app.join("connector/policy.json"), "{\"secret\":1}").unwrap();
+    // The app home as the connector knows it: a path outside the shared folder that leads here.
+    let named = fx.base.join("apphome-elsewhere");
+    std::os::unix::fs::symlink(&app, &named).unwrap();
+    fx.private = Some(files::Private { hidden: vec![named.clone()], ..Default::default() });
+    let reads = [fx.op("list", "mnt/apphome"), fx.op("list", "mnt/apphome/connector"), fx.op("preview", "mnt/apphome/connector/policy.json"), fx.op("read_chunk", "mnt/apphome/connector/policy.json"), fx.op("stat", "mnt/apphome/connector"), fx.op("stat", "mnt/apphome")];
+    for (i, r) in reads.iter().enumerate() {
+        assert!(refused_for(r, "app's own folder"), "{i}: {r:?}");
+    }
+    assert!(fx.op("list", "mnt").is_ok(), "its parent is listed");
+    // The control: the same Private without the identities (its path only) reads it.
+    let plain = files::Private { hidden: vec![fx.base.join("no-such-apphome")], ..Default::default() };
+    fx.private = Some(plain);
+    assert_eq!(fx.op("preview", "mnt/apphome/connector/policy.json").unwrap()["text"], "{\"secret\":1}");
+}
+
+/// S14 review round 4 (finding 3): a repository at a stand-in `~/.config` that holds the app home:
+/// Git is not offered for it at all (status, a path-less diff, a stage of the app home or of a
+/// file in it, a commit), nothing is staged, and a shared folder inside the app home is refused
+/// too. The control: with the app home elsewhere, a stage and then a staged diff show the key
+/// store's content (any non-ignored work-tree file is readable through Git).
+#[tokio::test]
+async fn git_is_never_offered_for_a_folder_holding_the_app_home() {
+    let mut fx = Fx::new("gitapp");
+    repo(&fx.root);
+    std::fs::write(fx.root.join("settings.conf"), "x\n").unwrap();
+    git(&fx.root, &["add", "settings.conf"]);
+    git(&fx.root, &["commit", "-q", "-m", "dotfiles"]);
+    let app = fx.root.join("herdr-rea");
+    std::fs::create_dir_all(app.join("connector")).unwrap();
+    std::fs::write(app.join("connector/device.key"), "{\"slots\":{\"current\":\"SEED\"}}\n").unwrap();
+    fx.app_home = app.clone();
+    let mut stage = gp("r1");
+    stage.paths = Some(vec!["herdr-rea/connector/device.key".into()]);
+    let mut stage_dir = gp("r1");
+    stage_dir.paths = Some(vec!["herdr-rea".into()]);
+    let mut commit = gp("r1");
+    commit.message = Some("m".into());
+    let mut staged = gp("r1");
+    staged.staged = Some(true);
+    for (op, p) in [("status", gp("r1")), ("diff", gp("r1")), ("diff", staged.clone()), ("stage", stage.clone()), ("stage", stage_dir), ("commit", commit), ("branch", gp("r1"))] {
+        let r = g(&fx, op, p).await;
+        assert!(refused_for(&r, "Git is not offered"), "{op}: {r:?}");
+    }
+    assert_eq!(git(&fx.root, &["diff", "--cached", "--name-only"]), "", "nothing staged");
+    // A shared folder inside the app home: refused for Git too.
+    fx.policy.roots.push(Root { id: "in".into(), label: "In".into(), path: app.join("connector").to_string_lossy().into_owned() });
+    assert!(refused_for(&g(&fx, "status", gp("in")).await, "Git is not offered"));
+    // The control: the app home elsewhere, the same stage and staged diff read the file.
+    fx.app_home = fx.base.join("apphome");
+    g(&fx, "stage", stage).await.unwrap();
+    let d = g(&fx, "diff", staged).await.unwrap();
+    assert!(d["diff"].as_str().unwrap().contains("SEED"), "the control: Git reads any work-tree file: {d}");
+}
+
+// ---- S14 narrowing review F4: the older rules alone (names without a dot) ---------------------
+
+/// S14 narrowing review F4: the denylist refuses every dot name first, so the round-3 app-home
+/// rule needs a fixture without one: an app home at `cfg/herdr-rea` inside the shared folder. Every
+/// read and write in it is refused by that rule (`APP_HOME`, not `protected_path`), no folder
+/// holding it moves, and the rest of `cfg` stays readable and writable (the positive control).
+#[test]
+fn the_app_home_without_a_dot_is_never_read_or_written() {
+    let mut fx = Fx::new("appnd");
+    let app = fx.root.join("cfg/herdr-rea");
+    let home = herdr_rea_connector::paths::Home::resolve(Some(&app));
+    home.ensure().unwrap();
+    herdr_rea_connector::policy::save(&home, &fx.policy).unwrap();
+    std::fs::write(home.device_key(), "dummy-not-a-key\n").unwrap();
+    std::fs::write(fx.root.join("evil.json"), "{}").unwrap();
+    fx.app_home = app.clone();
+    let before = snapshot(&app);
+    let c = "cfg/herdr-rea/connector";
+    for (op, path) in [("preview", format!("{c}/policy.json")), ("read_chunk", format!("{c}/device.key")), ("list", c.to_owned()), ("stat", format!("{c}/device.key"))] {
+        let mut p = fx.params(&path);
+        p.offset = Some(0);
+        let r = fx.run(op, p);
+        assert!(refused_for(&r, "app's own folder") && !prot(&r), "{op} {path}: {r:?}");
+    }
+    let writes = [
+        fx.op("create", "cfg/herdr-rea/settings2.json"),
+        upload(&fx, &format!("{c}/policy2.json"), b"{}"),
+        fx.op_to("rename", &format!("{c}/policy.json"), &format!("{c}/old.json")),
+        fx.op_to("move", "evil.json", &format!("{c}/policy.json")),
+        fx.op("mkdir", "cfg/herdr-rea/mods"),
+        fx.op("trash", c),
+        fx.op("trash", "cfg"),
+        fx.op_to("rename", "cfg", "cfg2"),
+        fx.op("duplicate", "cfg"),
+    ];
+    for (i, r) in writes.iter().enumerate() {
+        assert!(refused_for(r, "app's own folder"), "{i}: round 3's rule alone: {r:?}");
+        assert!(!prot(r), "{i}: no dot name, so not the denylist: {r:?}");
+    }
+    assert_eq!(snapshot(&app), before, "the app home is unchanged");
+    assert!(!fx.root.join("cfg copy").exists() && dup_temps(&fx.root).is_empty());
+    // The positive control: the rest of cfg is read and written as before.
+    assert!(fx.op("list", "cfg").unwrap()["entries"].as_array().unwrap().iter().any(|e| e["name"] == "herdr-rea"));
+    fx.op("create", "cfg/other.txt").unwrap();
+    fx.op("mkdir", "cfg/editor").unwrap();
+    assert!(fx.root.join("cfg/other.txt").is_file());
+}
+
+/// S14 narrowing review F4: round 4's startup list alone: with `$XDG_CONFIG_HOME` a folder without
+/// a dot (`cfg`), fish, autostart entries, KDE's scripts, systemd user units, environment.d and
+/// herdr-core's settings there are refused by that list (`STARTUP`), not by the denylist; the rest
+/// of `cfg` stays writable, and the positive control (the list emptied) writes them.
+#[test]
+fn startup_folders_without_a_dot_are_never_written() {
+    let mut fx = Fx::new("startnd");
+    let home = fx.root.clone();
+    let places = files::Places { home: Some(home.clone()), xdg_config: Some(home.join("cfg")), ..Default::default() };
+    fx.private = Some(files::Private::for_places(Some(&fx.app_home), &places));
+    std::fs::create_dir_all(home.join("cfg/fish")).unwrap();
+    std::fs::write(home.join("cfg/fish/config.fish"), "# fish\n").unwrap();
+    std::fs::write(home.join("x.txt"), "X").unwrap();
+    let tries = [
+        fx.op("create", "cfg/fish/functions.fish"),
+        upload(&fx, "cfg/fish/more.fish", b"echo planted\n"),
+        fx.op_to("move", "x.txt", "cfg/fish/x.fish"),
+        fx.op("trash", "cfg/fish/config.fish"),
+        fx.op_to("rename", "cfg/fish", "cfg/fish2"),
+        fx.op("mkdir", "cfg/autostart"),
+        fx.op("mkdir", "cfg/autostart-scripts"),
+        fx.op("mkdir", "cfg/systemd"),
+        fx.op("mkdir", "cfg/environment.d"),
+        fx.op("mkdir", "cfg/plasma-workspace"),
+        fx.op("mkdir", "cfg/herdr-core"),
+    ];
+    for (i, r) in tries.iter().enumerate() {
+        assert!(refused_for(r, "signs in"), "{i}: round 4's list alone: {r:?}");
+        assert!(!prot(r), "{i}: no dot name, so not the denylist: {r:?}");
+    }
+    assert_eq!(std::fs::read_to_string(home.join("cfg/fish/config.fish")).unwrap(), "# fish\n");
+    fx.op("mkdir", "cfg/editor").unwrap();
+    // The positive control: without the list the same writes go through.
+    let mut old = files::Private::for_places(Some(&fx.app_home), &places);
+    old.startup.clear();
+    fx.private = Some(old);
+    fx.op("mkdir", "cfg/autostart").unwrap();
+    fx.op("create", "cfg/fish/functions.fish").unwrap();
+}
+
+/// S14 narrowing review F4: round 4's trash rule alone: the home trash at `data/Trash` (no dot,
+/// as `$XDG_DATA_HOME=<shared>/data` gives) is never written by a client (`TRASH`, not
+/// `protected_path`); reads stay, a trash op itself still works, and a neighbour is writable.
+#[test]
+fn a_trash_folder_without_a_dot_is_never_written_by_a_client() {
+    let mut fx = Fx::new("trashnd");
+    fx.trash = fx.root.join("data/Trash");
+    std::fs::write(fx.root.join("x.txt"), "X").unwrap();
+    std::fs::write(fx.root.join("y.txt"), "Y").unwrap();
+    fx.op("trash", "x.txt").unwrap();
+    assert!(fx.trash.join("files/x.txt").is_file() && fx.trash.join("info/x.txt.trashinfo").is_file());
+    let tries = [
+        fx.op_to("rename", "data/Trash/info/x.txt.trashinfo", "data/Trash/info/moved"),
+        fx.op_to("move", "y.txt", "data/Trash/info/y.txt.trashinfo"),
+        fx.op("mkdir", "data/Trash/files/y.txt.2"),
+        fx.op("create", "data/Trash/files/y.txt"),
+        upload(&fx, "data/Trash/info/z.trashinfo", b"x"),
+        fx.op("trash", "data/Trash/files/x.txt"),
+        fx.op_to("move", "data/Trash/files/x.txt", "back.txt"),
+        fx.op_to("rename", "data/Trash", "data/T2"),
+    ];
+    for (i, r) in tries.iter().enumerate() {
+        assert!(refused_for(r, "trash folder"), "{i}: round 4's rule alone: {r:?}");
+        assert!(!prot(r), "{i}: no dot name, so not the denylist: {r:?}");
+    }
+    assert!(fx.trash.join("info/x.txt.trashinfo").is_file() && fx.root.join("y.txt").is_file() && !fx.root.join("back.txt").exists());
+    assert!(fx.op("list", "data/Trash/files").unwrap()["entries"].as_array().unwrap().iter().any(|e| e["name"] == "x.txt"), "reads stay");
+    fx.op("trash", "y.txt").unwrap();
+    fx.op("mkdir", "data/other").unwrap();
 }

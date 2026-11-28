@@ -177,8 +177,23 @@ fn sh(script: &str, args: &[&str]) -> Vec<String> {
     v
 }
 
+/// A script that exited with a status other than 0: the status and its last message line.
+#[derive(Debug)]
+pub struct ScriptExit {
+    pub code: i64,
+    pub message: String,
+}
+
+impl std::fmt::Display for ScriptExit {
+    fn fmt(&self, f: &mut std::fmt::Formatter<'_>) -> std::fmt::Result {
+        f.write_str(&self.message)
+    }
+}
+
+impl std::error::Error for ScriptExit {}
+
 fn failed(code: i64, stderr: &str) -> anyhow::Error {
-    anyhow!("{}", stderr.lines().last().filter(|l| !l.is_empty()).map(str::to_owned).unwrap_or_else(|| format!("failed ({code})")))
+    anyhow::Error::new(ScriptExit { code, message: stderr.lines().last().filter(|l| !l.is_empty()).map(str::to_owned).unwrap_or_else(|| format!("failed ({code})")) })
 }
 
 /// A folder's entries, and whether the listing was cut (the core keeps 8 MB of output).
@@ -213,13 +228,33 @@ fn rel_to<'a>(root: &Root, path: &'a str) -> &'a str {
     path.strip_prefix(base).unwrap_or(path).trim_start_matches('/')
 }
 
-/// The crate's rules for a write's path below the root (`rea_protocol::paths::check_write_path`:
-/// no `.git` component in any spelling, no `HEAD` as its last name, no upload temporary mark).
+/// A write that names a protected path (S14 narrowing 2026-11-28: a dotfile or dot-folder below
+/// the root, `git~1`, an 8.3 short name, or a duplicate of a folder holding one): the routes answer
+/// it `422 protected_path`.
+#[derive(Debug)]
+pub struct Protected(pub String);
+
+impl std::fmt::Display for Protected {
+    fn fmt(&self, f: &mut std::fmt::Formatter<'_>) -> std::fmt::Result {
+        write!(f, "refused: {}", self.0)
+    }
+}
+
+impl std::error::Error for Protected {}
+
+/// The exit status [`GUARD`] uses for a protected path (S14 narrowing); other refusals exit 3.
+pub const PROTECTED_EXIT: i64 = 4;
+
+/// The crate's rules for a write's path below the root: first the denylist
+/// (`rea_protocol::paths::check_protected_path`, S14 narrowing: [`Protected`]), then
+/// `rea_protocol::paths::check_write_path` (no `.git` component in any spelling, no `HEAD` as its
+/// last name, no upload temporary mark).
 pub fn check_write(root: &Root, path: &str) -> Result<()> {
     let rel = rel_to(root, path);
     if rel.is_empty() {
         return Ok(());
     }
+    rea_protocol::paths::check_protected_path(rel).map_err(Protected)?;
     rea_protocol::paths::check_write_path(rel).map_err(|e| anyhow!("refused: {e}"))
 }
 
@@ -236,10 +271,28 @@ pub fn check_write(root: &Root, path: &str) -> Result<()> {
 ///   not following links, any case): REMOTE's `cp -R` builds the copy at its final name, so a
 ///   copy of the person's `.bare` could be given a client's `config` before its `HEAD` arrived.
 ///
+/// - S14 review round 4: a rename, move or delete never takes a link (the connector refuses it
+///   too); REMOTE's check-then-act steps never overwrite: its `mv` and `cp` resolve to the
+///   functions here (a shell function comes before a utility), a no-clobber rename (GNU `mv -n -T`,
+///   `renameat2(RENAME_NOREPLACE)`, then the source must be gone; elsewhere a check right before a
+///   plain `mv`), and a copy built under a reserved hidden name (`.<name>.rea-dup-<hex>`, which no
+///   client can name) then renamed so; `set -C` keeps the trash's `.trashinfo` from replacing a
+///   file. The gateway runs one change at a time per machine ([`change`]).
+///
+/// - S14 narrowing (2026-11-28): no folder from the root down to the physical parent of the path
+///   (and of `to`) has a name starting with '.' (an in-root link into `.config` is caught: the
+///   chain is physical), a duplicate never copies a folder that holds a name starting with '.'
+///   (`find`, not following links), and no path written (the path, `to`) is, or lies in, what a
+///   link among the home folder's dot entries (three levels: `~/.vimrc`, `~/.config/nvim`,
+///   `~/.config/tmux/tmux.conf`; not `~/.cache`, `~/.ssh`) points to (GNU stow, a dotfiles
+///   folder), and the workspace folder is not, and does not lie in, a dot-folder directly in the
+///   home folder (`~/.config`, `~/.local`): exit 4 ([`PROTECTED_EXIT`]) with "refused: ..." on
+///   stderr.
+///
 /// Exit 3 with "refused: ..." on stderr. REMOTE's own checks (inside the root, physical parent,
 /// never overwrite) follow. Hub machines have no content-writing route, and these checks and the
-/// change run one after the other in one script: a concurrent rename that swaps a folder for a
-/// person's link between them is a residual risk there (open item 27).
+/// change run one after the other in one script: a rename by another program of that machine that
+/// swaps a folder for a link between them is a residual risk there (open item 27 (e)).
 pub const GUARD: &str = r#"
 gdie() { printf '%s\n' "$*" >&2; exit 3; }
 gphys() { (cd -P -- "$1" 2>/dev/null && pwd -P); }
@@ -253,6 +306,11 @@ while :; do
   [ "$ga" = / ] && break
   ga=${ga%/*}; [ -n "$ga" ] || ga=/
 done
+gprot="refused: names starting with '.' (dotfiles and dot-folders) are never created, changed, moved, copied or deleted from the Hub; change them on the machine itself"
+gpdie() { printf '%s\n' "$*" >&2; exit 4; }
+if [ -n "${HOME:-}" ] && gh=$(gphys "$HOME"); then
+  case "$grt" in "$gh"/*) case "${grt#"$gh"/}" in .*) gpdie "refused: this workspace folder is or lies in a dot-folder of the home folder (~/.config, ~/.local and the like): nothing in it is created, changed, moved or deleted from the Hub" ;; esac ;; esac
+fi
 gchk() {
   [ -n "$1" ] || return 0
   gd=$(gphys "${1%/*}") || return 0
@@ -260,6 +318,7 @@ gchk() {
   while [ "$gd" != "$grt" ]; do
     gdot "$gd" && gdie "$gin"
     gmark "$gd" && gdie "$gin"
+    case "${gd##*/}" in .*) gpdie "$gprot" ;; esac
     gd=${gd%/*}; [ -n "$gd" ] || gd=/
   done
 }
@@ -277,13 +336,99 @@ gtake() {
 }
 case "$1" in rename|move|delete) if [ ! -L "$3" ] && gt=$(gphys "$3"); then gtake "$gt" "$@"; fi ;; esac
 gholds() { [ -n "$(find "$1" \( -name '[Hh][Ee][Aa][Dd]' -o -name '[Cc][Oo][Mm][Mm][Oo][Nn][Dd][Ii][Rr]' \) -print 2>/dev/null | head -n 1)" ]; }
+gdots() { [ -n "$(find "$1" -mindepth 1 -name '.*' -print 2>/dev/null | head -n 1)" ]; }
 if [ ! -L "$3" ] && [ -d "$3" ]; then
   case "$1" in
     rename|move|delete) gmark "$3" && gdie "refused: it is a git repository's own folder (it holds HEAD): it is never renamed, moved or deleted from the Hub" ;;
-    duplicate) gholds "$3" && gdie "refused: it is, or holds, a git repository's own folder (one that holds HEAD): it is never duplicated from the Hub; copy it on that machine" ;;
+    duplicate)
+      gdots "$3" && gpdie "refused: the folder holds a name starting with '.' (a dotfile or dot-folder such as .git, .gitattributes or .config): it is never duplicated from the Hub; copy it on the machine itself"
+      gholds "$3" && gdie "refused: it is, or holds, a git repository's own folder (one that holds HEAD): it is never duplicated from the Hub; copy it on that machine" ;;
   esac
 fi
+case "${3##*/}" in .*) gpdie "$gprot" ;; esac
+case "$1" in rename|move) case "${4##*/}" in .*) gpdie "$gprot" ;; esac ;; esac
+glinked="refused: one of this machine's dotfiles links here (a GNU stow or dotfiles folder): nothing there is created, changed, moved or deleted from the Hub"
+gcapped="refused: this machine's home folder has more dotfile links than the Hub checks (4096), so a link here could be missed: nothing is created, changed, moved or deleted from the Hub there"
+gnohome="refused: this machine's home folder is unknown (HOME is not set, or not a folder), so its dotfile links cannot be checked: nothing is created, changed, moved or deleted from the Hub there"
+gmissing() {  # gmissing <absolute path>: physical as far as it exists, the missing rest kept
+  gm=$1; gr=
+  while [ -n "$gm" ] && [ "$gm" != / ] && ! [ -d "$gm" ]; do gr=/${gm##*/}$gr; gm=${gm%/*}; done
+  [ -n "$gm" ] || gm=/
+  gm=$(gphys "$gm") || return 1
+  if [ "$gm" = / ]; then gm=; fi
+  printf '%s%s\n' "$gm" "$gr"
+}
+gtarget() {  # gtarget <link>: where it points, followed, also when its target (or a folder of it) is missing
+  gt=$(readlink -m -- "$1" 2>/dev/null) && [ -n "$gt" ] && { printf '%s\n' "$gt"; return 0; }
+  gt=$(readlink -f -- "$1" 2>/dev/null) && [ -n "$gt" ] && { printf '%s\n' "$gt"; return 0; }
+  gl2=$(readlink -- "$1" 2>/dev/null) || return 1
+  case "$gl2" in /*) ;; *) gl2=${1%/*}/$gl2 ;; esac
+  gmissing "$gl2"
+}
+gkeep() {
+  [ -n "$1" ] || return 0
+  [ -n "${HOME:-}" ] && [ -d "$HOME" ] || gpdie "$gnohome"
+  gkp=$(gphys "${1%/*}") || return 0
+  gkp=$gkp/${1##*/}
+  ghm=$(gphys "$HOME") || gpdie "$gnohome"
+  gres=$(find "$HOME" -mindepth 1 -maxdepth 3 \( -path "$HOME/[!.]*" -o -path "$HOME/.cache" -o -path "$HOME/.ssh" \) -prune -o -type l -print 2>/dev/null | head -n 4097 | {
+    gn=0
+    while IFS= read -r gl; do
+      gn=$((gn+1))
+      if [ "$gn" -gt 4096 ]; then printf 'c\n'; break; fi
+      gt=$(gtarget "$gl") || continue
+      [ -n "$gt" ] && [ "$gt" != / ] || continue
+      case "$ghm/" in "$gt"/*) continue ;; esac
+      case "$gkp" in "$gt"|"$gt"/*) printf 'x\n'; break ;; esac
+      case "$gt" in "$gkp"/*) case "$G_OP" in rename|move|delete) printf 'x\n'; break ;; esac ;; esac
+    done
+  })
+  case "$gres" in *x*) gpdie "$glinked" ;; *c*) gpdie "$gcapped" ;; esac
+  return 0
+}
+G_OP=$1
+gkeep "$3"
+case "$1" in rename|move) gkeep "$4" ;; esac
+case "$1" in rename|move|delete) [ -L "${3%/}" ] && gdie "refused: a link is never written through or changed from the Hub" ;; esac
+gnoclob=
+if command mv --version 2>/dev/null | grep -q 'GNU coreutils'; then gnoclob=1; fi
+gmv() {
+  if [ -e "$2" ] || [ -L "$2" ]; then return 1; fi
+  if [ -n "$gnoclob" ]; then
+    command mv -n -T -- "$1" "$2" 2>/dev/null || return 1
+    if [ -e "$1" ] || [ -L "$1" ]; then return 1; fi
+  else
+    command mv -- "$1" "$2" || return 1
+  fi
+  return 0
+}
+mv() {
+  if [ "$1" = -- ]; then shift; fi
+  [ $# -eq 2 ] || gdie "refused: an unexpected move"
+  gmv "$1" "$2" || gdie "${2##*/} already exists, or it could not be moved; nothing was overwritten"
+}
+cp() {
+  while [ $# -gt 0 ] && [ "$1" != -- ]; do shift; done
+  [ $# -gt 0 ] && shift
+  [ $# -eq 2 ] || gdie "refused: an unexpected copy"
+  gtmp=${2%/*}/.${2##*/}.rea-dup-$(od -An -N8 -tx1 /dev/urandom | tr -d ' \n')
+  if [ -e "$gtmp" ] || [ -L "$gtmp" ]; then gdie "the copy's reserved name is taken; nothing was copied"; fi
+  command cp -R -P -p -- "$1" "$gtmp" || { rm -rf -- "$gtmp"; gdie "it could not be copied; nothing was copied"; }
+  gmv "$gtmp" "$2" || { rm -rf -- "$gtmp"; gdie "${2##*/} already exists; nothing was overwritten"; }
+}
+set -C
 "#;
+
+/// One machine's change lock.
+type ChangeLock = std::sync::Arc<tokio::sync::Mutex<()>>;
+
+/// Files changes run one at a time per Hub machine (`None`: the Hub core's own), S14 review round 4.
+static MACHINE_LOCKS: LazyLock<std::sync::Mutex<std::collections::HashMap<Option<String>, ChangeLock>>> = LazyLock::new(Default::default);
+
+/// The change lock of `machine` ([`MACHINE_LOCKS`]).
+fn machine_lock(machine: Option<&str>) -> ChangeLock {
+    MACHINE_LOCKS.lock().unwrap_or_else(|p| p.into_inner()).entry(machine.map(str::to_owned)).or_default().clone()
+}
 
 /// [`GUARD`] then the desktop's REMOTE script, in one `sh`.
 static GUARDED_REMOTE: LazyLock<String> = LazyLock::new(|| format!("set -eu\n{GUARD}\n{}", *REMOTE));
@@ -295,6 +440,10 @@ static GUARDED_REMOTE: LazyLock<String> = LazyLock::new(|| format!("set -eu\n{GU
 /// git would trust a planted config or gitdir file, and a folder with `HEAD` is a repository),
 /// and no workspace root of the machine (`roots`: every configured root, the machine's are used)
 /// is moved or deleted ([`GUARD`]).
+///
+/// S14 review round 4: one change at a time per machine (the v1 and v2 routes share it): REMOTE
+/// checks then acts on names, so two changes racing for one free name (two moves, a move and a
+/// duplicate's copy, a link renamed onto a duplicate's chosen name) could replace a file.
 pub async fn change<C: CoreCalls>(core: &C, root: &Root, roots: &[Root], op: &str, path: &str, to: Option<&str>) -> Result<String> {
     if !["new-file", "new-folder", "rename", "move", "duplicate", "delete"].contains(&op) {
         bail!("unknown file operation");
@@ -314,7 +463,15 @@ pub async fn change<C: CoreCalls>(core: &C, root: &Root, roots: &[Root], op: &st
     let n = same.len().to_string();
     args.push(&n);
     args.extend(same.iter().map(String::as_str));
-    let out = script(core, root.machine.as_deref(), sh(&GUARDED_REMOTE, &args), 60).await?;
+    let one = machine_lock(root.machine.as_deref());
+    let _one = one.lock().await;
+    let out = script(core, root.machine.as_deref(), sh(&GUARDED_REMOTE, &args), 60).await.map_err(|e| {
+        // The guard's protected-path refusal (exit 4, S14 narrowing) keeps its own code.
+        match e.downcast_ref::<ScriptExit>() {
+            Some(x) if x.code == PROTECTED_EXIT => anyhow::Error::new(Protected(x.message.trim_start_matches("refused: ").to_owned())),
+            _ => e,
+        }
+    })?;
     Ok(match op {
         "duplicate" => String::from_utf8_lossy(&out).trim().to_owned(),
         _ => to.unwrap_or(path).to_owned(),
@@ -375,7 +532,7 @@ else
 fi
 GIT_DIR=$g GIT_WORK_TREE=$r
 export GIT_DIR GIT_WORK_TREE
-exec git -C "$r" -c core.fsmonitor=false -c core.pager=cat -c diff.external= -c core.quotePath=false -c color.ui=false -c safe.bareRepository=explicit --no-pager --literal-pathspecs "$@"
+exec git -C "$r" -c core.fsmonitor=false -c core.pager=cat -c diff.external= -c core.quotePath=false -c color.ui=false -c safe.bareRepository=explicit -c diff.submodule=short -c diff.ignoreSubmodules=dirty -c status.submoduleSummary=false -c submodule.recurse=false -c fetch.recurseSubmodules=false --no-pager --literal-pathspecs "$@"
 "#;
 
 /// The wrapper's argv: the root, the mode, the workspace roots of the same machine, git's args.
@@ -407,7 +564,7 @@ async fn run_git<C: CoreCalls>(core: &C, root: &Root, roots: &[Root], read_only:
 
 /// `roots`: every configured workspace root (the wrapper keeps those of `root`'s machine).
 pub async fn git_status<C: CoreCalls>(core: &C, root: &Root, roots: &[Root]) -> Result<Value> {
-    let (out, cut) = run_git_cut(core, root, roots, true, &["status", "--porcelain=v2", "--branch", "-z", "--untracked-files=all"]).await?;
+    let (out, cut) = run_git_cut(core, root, roots, true, &["status", "--porcelain=v2", "--branch", "-z", "--untracked-files=all", "--ignore-submodules=dirty"]).await?;
     Ok(parse_status(&out, cut))
 }
 
@@ -450,7 +607,7 @@ fn parse_status(out: &[u8], cut: bool) -> Value {
 /// A diff and whether the core cut it (8 MB).
 pub async fn git_diff<C: CoreCalls>(core: &C, root: &Root, roots: &[Root], path: &str, staged: bool) -> Result<(String, bool)> {
     let p = repo_path(path)?;
-    let mut args = vec!["diff", "--no-color", "--no-ext-diff", "--no-textconv"];
+    let mut args = vec!["diff", "--no-color", "--no-ext-diff", "--no-textconv", "--submodule=short", "--ignore-submodules=dirty"];
     if staged {
         args.push("--cached");
     }
@@ -459,9 +616,25 @@ pub async fn git_diff<C: CoreCalls>(core: &C, root: &Root, roots: &[Root], path:
     Ok((String::from_utf8_lossy(&out).into_owned(), cut))
 }
 
+/// The refusal for staging a submodule or a folder holding one (S14 narrowing review B4).
+pub const SUBMODULE_STAGE: &str = "refused: it is, or holds, a submodule: git would look inside the submodule (and run what its settings name), so a submodule is never staged from the Hub; stage the files around it one by one, or the submodule on the machine itself";
+
+/// The paths of the mode-160000 (gitlink) records of `git ls-files -s -z` output.
+fn gitlinks(out: &[u8]) -> Vec<String> {
+    String::from_utf8_lossy(out).split('\0').filter_map(|r| r.strip_prefix("160000 ")).filter_map(|r| r.split_once('\t').map(|(_, p)| p.to_owned())).collect()
+}
+
+/// A stage (`add`) or an unstage (`restore --staged`). S14 narrowing review B4: a path that is, or
+/// holds, a submodule (an index entry of mode 160000, `ls-files -s`, which runs nothing) is never
+/// staged: `git add` of one runs `git status` inside it, so its clean filter, when its work tree
+/// changed and its HEAD did not.
 pub async fn git_stage<C: CoreCalls>(core: &C, root: &Root, roots: &[Root], path: &str, stage: bool) -> Result<()> {
     let p = repo_path(path)?;
     if stage {
+        let (out, _) = run_git_cut(core, root, roots, true, &["ls-files", "-s", "-z", "--", p]).await?;
+        if !gitlinks(&out).is_empty() {
+            bail!(SUBMODULE_STAGE);
+        }
         run_git(core, root, roots, false, &["add", "--", p]).await?;
     } else {
         run_git(core, root, roots, false, &["restore", "--staged", "--", p]).await?;
@@ -706,14 +879,179 @@ mod tests {
         assert_eq!((v["truncated"].as_bool(), v["files"].as_array().unwrap().len()), (Some(false), 2));
     }
 
+    /// A stand-in `$HOME` next to a test's trash folder (made on first use).
+    #[cfg(unix)]
+    fn test_home(trash: &std::path::Path) -> std::path::PathBuf {
+        let home = trash.parent().unwrap_or(trash).join("home");
+        std::fs::create_dir_all(&home).unwrap();
+        home
+    }
+
     /// Runs [`GUARDED_REMOTE`] (or REMOTE alone, the control) with sh, as machine.exec does:
     /// op, root, path, to, url, then the machine's roots.
     #[cfg(unix)]
     fn guarded(script: &str, op: &str, root: &std::path::Path, path: &std::path::Path, to: Option<&std::path::Path>, roots: &[&std::path::Path], trash: &std::path::Path) -> std::process::Output {
         let mut c = std::process::Command::new("sh");
         let to = to.map(|t| t.to_string_lossy().into_owned()).unwrap_or_default();
-        c.args(["-c", script, "sh", op]).arg(root).arg(path).arg(&to).arg(path).arg(roots.len().to_string()).args(roots).env("XDG_DATA_HOME", trash);
+        // S14 narrowing: the guard looks at $HOME's dot entries; never the person's in a test.
+        let home = test_home(trash);
+        c.args(["-c", script, "sh", op]).arg(root).arg(path).arg(&to).arg(path).arg(roots.len().to_string()).args(roots).env("XDG_DATA_HOME", trash).env("HOME", &home);
         c.output().unwrap()
+    }
+
+    /// S14 narrowing on Hub machines: the guard refuses (exit 4, protected) a write whose physical
+    /// folder chain below the root holds a dot-folder (an in-root link into `.config`), a dotfile
+    /// named last (`to` too), a duplicate of a folder holding a dot name, a write where a dotfile of
+    /// `$HOME` links to (GNU stow `--dotfiles`), and every write in a workspace folder inside a
+    /// dot-folder directly in `$HOME`. Each with its control: the desktop's REMOTE script alone
+    /// does it, and plain names still work.
+    #[cfg(unix)]
+    #[test]
+    fn the_guard_keeps_changes_out_of_dot_folders_and_dotfile_link_targets() {
+        let base = std::env::temp_dir().join(format!("rea-gw-dots-{}", std::process::id()));
+        let _ = std::fs::remove_dir_all(&base);
+        std::fs::create_dir_all(&base).unwrap();
+        let base = std::fs::canonicalize(&base).unwrap();
+        let (home, trash) = (base.join("home"), base.join("data"));
+        let ws = home.join("work");
+        std::fs::create_dir_all(&trash).unwrap();
+        std::fs::create_dir_all(ws.join("cfg/.config")).unwrap();
+        std::fs::create_dir_all(ws.join("holds/deep")).unwrap();
+        std::fs::create_dir_all(ws.join("dotfiles/vim")).unwrap();
+        std::fs::create_dir_all(ws.join("plain")).unwrap();
+        std::fs::write(ws.join("holds/deep/.envrc"), "x\n").unwrap();
+        std::fs::write(ws.join("dotfiles/vim/dot-vimrc"), "set nu\n").unwrap();
+        std::fs::write(ws.join("a.txt"), "a\n").unwrap();
+        std::os::unix::fs::symlink("cfg/.config", ws.join("cl")).unwrap();
+        // What stow makes: ~/.vimrc -> work/dotfiles/vim/dot-vimrc.
+        std::os::unix::fs::symlink("work/dotfiles/vim/dot-vimrc", home.join(".vimrc")).unwrap();
+        let roots = [ws.as_path()];
+        let g = |op: &str, path: &str, to: Option<&str>| guarded(&GUARDED_REMOTE, op, &ws, &ws.join(path), to.map(|t| ws.join(t)).as_deref(), &roots, &trash);
+        let prot = |o: &std::process::Output| o.status.code() == Some(PROTECTED_EXIT as i32) && String::from_utf8_lossy(&o.stderr).starts_with("refused: ");
+        for (op, path, to) in [
+            ("new-file", "cl/planted", None),
+            ("new-folder", "cl/x", None),
+            ("move", "a.txt", Some("cl/a.txt")),
+            ("new-file", ".bashrc", None),
+            ("rename", "a.txt", Some(".gitattributes")),
+            ("duplicate", "holds", None),
+            ("delete", "dotfiles/vim/dot-vimrc", None),
+            ("rename", "dotfiles/vim/dot-vimrc", Some("dotfiles/vim/old")),
+            ("delete", "dotfiles/vim", None),
+        ] {
+            let o = g(op, path, to);
+            assert!(prot(&o), "{op} {path}: {:?} {}", o.status.code(), String::from_utf8_lossy(&o.stderr));
+        }
+        assert!(!ws.join("cfg/.config/planted").exists() && ws.join("a.txt").exists() && !ws.join("holds copy").exists() && ws.join("dotfiles/vim/dot-vimrc").is_file());
+        // The controls: plain names work; REMOTE alone writes through the link and copies the folder.
+        assert!(g("new-file", "plain/new.txt", None).status.success());
+        assert!(g("duplicate", "plain", None).status.success());
+        let plain = |op: &str, path: &str, to: Option<&str>| guarded(&REMOTE, op, &ws, &ws.join(path), to.map(|t| ws.join(t)).as_deref(), &roots, &trash);
+        assert!(plain("new-file", "cl/planted", None).status.success() && ws.join("cfg/.config/planted").exists(), "the route is real");
+        assert!(plain("duplicate", "holds", None).status.success() && ws.join("holds copy/deep/.envrc").exists(), "the copy route is real");
+        // A workspace folder inside a dot-folder directly in $HOME: every write refused.
+        let dot = home.join(".config/proj");
+        std::fs::create_dir_all(&dot).unwrap();
+        let droots = [dot.as_path()];
+        let o = guarded(&GUARDED_REMOTE, "new-file", &dot, &dot.join("x.txt"), None, &droots, &trash);
+        assert!(prot(&o) && String::from_utf8_lossy(&o.stderr).contains("dot-folder of the home folder"), "{}", String::from_utf8_lossy(&o.stderr));
+        assert!(!dot.join("x.txt").exists());
+        let _ = std::fs::remove_dir_all(&base);
+    }
+
+    /// S14 narrowing review B5: a dotfile link whose target folder does not exist yet (stow's package
+    /// folder missing) is resolved all the same (`readlink -m`, or the fallback where GNU readlink
+    /// is missing), so a client cannot build the target under another name and rename its folder
+    /// into place; the control: with `readlink -f` (the guard before the fix) the rename went
+    /// through and the dotfile then read the client's file. B9: with `HOME` unset, or not a
+    /// folder, every change is refused (exit 4); the control: with `HOME` the change goes through.
+    /// And past 4096 links among the home folder's dot entries every change is refused (fail
+    /// closed, as the connector's walk).
+    #[cfg(unix)]
+    #[test]
+    fn the_guard_resolves_dangling_dotfile_links_and_needs_home() {
+        let base = std::env::temp_dir().join(format!("rea-gw-dangle-{}", std::process::id()));
+        let _ = std::fs::remove_dir_all(&base);
+        std::fs::create_dir_all(base.join("data")).unwrap();
+        let base = std::fs::canonicalize(&base).unwrap();
+        let (home, data) = (base.join("home"), base.join("data"));
+        let ws = home.join("dotfiles");
+        std::fs::create_dir_all(ws.join("src")).unwrap();
+        std::fs::write(ws.join("src/content"), "\" the client's\n").unwrap();
+        // ~/.vimrc -> dotfiles/vim/dot-vimrc, the package folder vim/ not there (yet).
+        std::os::unix::fs::symlink("dotfiles/vim/dot-vimrc", home.join(".vimrc")).unwrap();
+        // A readlink without -m and -f (as where GNU coreutils is missing).
+        let bin = base.join("bin");
+        std::fs::create_dir_all(&bin).unwrap();
+        std::fs::write(bin.join("readlink"), "#!/bin/sh\ncase \"$1\" in -m|-f) exit 1;; esac\nexec /usr/bin/readlink \"$@\"\n").unwrap();
+        assert!(std::process::Command::new("chmod").arg("755").arg(bin.join("readlink")).status().unwrap().success());
+        let fake_path = format!("{}:{}", bin.display(), std::env::var("PATH").unwrap_or_default());
+        let run = |script: &str, path_env: Option<&str>, op: &str, path: &str, to: Option<&str>| -> std::process::Output {
+            let mut c = std::process::Command::new("sh");
+            let to = to.map(|t| ws.join(t).to_string_lossy().into_owned()).unwrap_or_default();
+            let p = ws.join(path);
+            c.args(["-c", script, "sh", op]).arg(&ws).arg(&p).arg(&to).arg(&p).arg("1").arg(&ws).env("XDG_DATA_HOME", &data).env("HOME", &home);
+            if let Some(v) = path_env {
+                c.env("PATH", v);
+            }
+            c.output().unwrap()
+        };
+        // The reviewer's chain: a staging folder, the content moved in under the target's name,
+        // then the folder renamed to the missing package folder.
+        let chain = |script: &str, path_env: Option<&str>| -> std::process::Output {
+            assert!(run(script, path_env, "new-folder", "staging", None).status.success());
+            assert!(run(script, path_env, "move", "src/content", Some("staging/dot-vimrc")).status.success());
+            run(script, path_env, "rename", "staging", Some("vim"))
+        };
+        let reset = || {
+            let _ = std::fs::remove_dir_all(ws.join("vim"));
+            if ws.join("staging/dot-vimrc").exists() {
+                std::fs::rename(ws.join("staging/dot-vimrc"), ws.join("src/content")).unwrap();
+            }
+            let _ = std::fs::remove_dir_all(ws.join("staging"));
+        };
+        let prot = |o: &std::process::Output| o.status.code() == Some(PROTECTED_EXIT as i32) && String::from_utf8_lossy(&o.stderr).contains("dotfiles links here");
+        let o = chain(&GUARDED_REMOTE, None);
+        assert!(prot(&o), "{:?} {}", o.status.code(), String::from_utf8_lossy(&o.stderr));
+        assert!(!ws.join("vim").exists() && std::fs::read(home.join(".vimrc")).is_err(), "the dotfile still dangles");
+        reset();
+        let o = chain(&GUARDED_REMOTE, Some(&fake_path));
+        assert!(prot(&o), "the fallback without GNU readlink: {:?} {}", o.status.code(), String::from_utf8_lossy(&o.stderr));
+        reset();
+        // The control: the guard as it was (readlink -f skips a link whose target folder is
+        // missing) let the rename through.
+        let old = GUARDED_REMOTE.replace(r#"gt=$(gtarget "$gl") || continue"#, r#"gt=$(readlink -f -- "$gl" 2>/dev/null) || continue"#);
+        assert_ne!(old, *GUARDED_REMOTE);
+        let o = chain(&old, None);
+        assert!(o.status.success(), "the control: {}", String::from_utf8_lossy(&o.stderr));
+        assert_eq!(std::fs::read_to_string(home.join(".vimrc")).unwrap(), "\" the client's\n", "the control: the dotfile reads the client's file");
+        reset();
+        // B9: no HOME, or one that is no folder: refused, nothing made; the control with HOME.
+        for home_env in [None, Some(base.join("no-such-home"))] {
+            let mut c = std::process::Command::new("sh");
+            let p = ws.join("x.txt");
+            c.args(["-c", &GUARDED_REMOTE, "sh", "new-file"]).arg(&ws).arg(&p).arg("").arg(&p).arg("1").arg(&ws).env("XDG_DATA_HOME", &data).env_remove("HOME");
+            if let Some(h) = &home_env {
+                c.env("HOME", h);
+            }
+            let o = c.output().unwrap();
+            assert!(o.status.code() == Some(PROTECTED_EXIT as i32) && String::from_utf8_lossy(&o.stderr).contains("home folder is unknown"), "{home_env:?}: {:?} {}", o.status.code(), String::from_utf8_lossy(&o.stderr));
+            assert!(!p.exists());
+        }
+        assert!(run(&GUARDED_REMOTE, None, "new-file", "x.txt", None).status.success() && ws.join("x.txt").is_file(), "the control: with HOME");
+        // S14 narrowing review (B2 on Hub machines): past 4096 links among the home folder's dot
+        // entries the guard refuses (fail closed) instead of looking at the first 4096 only.
+        let many = home.join(".many");
+        std::fs::create_dir_all(&many).unwrap();
+        for i in 0..=4096 {
+            std::os::unix::fs::symlink(format!("/nonexistent/m{i}"), many.join(format!("l{i}"))).unwrap();
+        }
+        let o = run(&GUARDED_REMOTE, None, "new-file", "y.txt", None);
+        assert!(o.status.code() == Some(PROTECTED_EXIT as i32) && String::from_utf8_lossy(&o.stderr).contains("more dotfile links"), "{:?} {}", o.status.code(), String::from_utf8_lossy(&o.stderr));
+        assert!(!ws.join("y.txt").exists());
+        std::fs::remove_dir_all(&many).unwrap();
+        assert!(run(&GUARDED_REMOTE, None, "new-file", "y.txt", None).status.success(), "fewer links: written");
+        let _ = std::fs::remove_dir_all(&base);
     }
 
     /// S14 review round 2: on Hub machines too, no change reaches a git directory: not through an
@@ -865,7 +1203,12 @@ mod tests {
         for bad in ["/srv/work/.git", "/srv/work/.git/config", "/srv/work/a/.GIT/x", "/srv/work/git~1", "/srv/work/HEAD", "/srv/work/a/head", "/srv/work/.x.rea-upload-tr_1", "/srv/work/commondir", "/srv/work/a/CommonDir", "/srv/work/.y.rea-dup-0a/z"] {
             assert!(check_write(&root, bad).is_err(), "{bad}");
         }
-        for ok in ["/srv/work", "/srv/work/.gitignore", "/srv/work/a/.github/x", "/srv/work/HEAD/x", "/srv/work/heads"] {
+        // S14 narrowing: every dot name below the root is protected now (it was allowed before).
+        for bad in ["/srv/work/.gitignore", "/srv/work/a/.github/x", "/srv/work/.config", "/srv/work/GITIGN~1"] {
+            let e = check_write(&root, bad).unwrap_err();
+            assert!(e.downcast_ref::<Protected>().is_some(), "{bad}: {e}");
+        }
+        for ok in ["/srv/work", "/srv/work/HEAD/x", "/srv/work/heads", "/srv/work/gitignore"] {
             assert!(check_write(&root, ok).is_ok(), "{ok}");
         }
         assert!(check_write(&Root { machine: None, path: "/home/u/.git-stuff/w".into() }, "/home/u/.git-stuff/w/a").is_ok());
@@ -903,5 +1246,300 @@ mod tests {
         assert_eq!(read.status.code(), Some(3));
         assert!(read.stdout.is_empty());
         let _ = std::fs::remove_dir_all(base);
+    }
+
+    /// A folder of `mv` and `cp` shims that wait `secs` before running the real program (a race
+    /// window made wide; `--version` answers at once; S14 review round 4).
+    #[cfg(unix)]
+    fn slow_bin(dir: &std::path::Path, secs: &str) -> std::path::PathBuf {
+        use std::os::unix::fs::PermissionsExt;
+        let bin = dir.join("slowbin");
+        std::fs::create_dir_all(&bin).unwrap();
+        for p in ["mv", "cp"] {
+            let real = ["/usr/bin", "/bin"].iter().map(|d| std::path::Path::new(d).join(p)).find(|x| x.exists()).unwrap();
+            std::fs::write(bin.join(p), format!("#!/bin/sh\ncase \"$1\" in --version) ;; *) sleep {secs} ;; esac\nexec {} \"$@\"\n", real.display())).unwrap();
+            std::fs::set_permissions(bin.join(p), std::fs::Permissions::from_mode(0o755)).unwrap();
+        }
+        bin
+    }
+
+    /// [`guarded`] started in the background with `bin` first on PATH.
+    #[cfg(unix)]
+    fn guarded_bg(script: &str, bin: &std::path::Path, op: &str, root: &std::path::Path, path: &std::path::Path, to: Option<&std::path::Path>, trash: &std::path::Path) -> std::process::Child {
+        let to = to.map(|t| t.to_string_lossy().into_owned()).unwrap_or_default();
+        let path_var = format!("{}:{}", bin.display(), std::env::var("PATH").unwrap_or_default());
+        std::process::Command::new("sh")
+            .args(["-c", script, "sh", op])
+            .arg(root)
+            .arg(path)
+            .arg(&to)
+            .arg(path)
+            .arg("1")
+            .arg(root)
+            .env("XDG_DATA_HOME", trash)
+            // S14 narrowing: the guard looks at $HOME's dot entries; never the person's in a test
+            // (and a temporary folder under ~/.tmp would be a home dot-folder).
+            .env("HOME", test_home(trash))
+            .env("PATH", path_var)
+            .stdout(std::process::Stdio::piped())
+            .stderr(std::process::Stdio::piped())
+            .spawn()
+            .unwrap()
+    }
+
+    /// S14 review round 4 (finding 4): REMOTE checks a name, then acts on it. Under the guard, no
+    /// step overwrites: two moves racing for one free name keep both files (one fails, "already
+    /// exists"), a duplicate raced by a rename onto its chosen copy name keeps the renamed file (the
+    /// copy is built under a reserved name, then renamed without replacing), and a link is never
+    /// renamed, moved or deleted (a link renamed onto a copy name would have carried the copy
+    /// outside the root). Each with its control: REMOTE alone, with the same slow `mv`/`cp`, loses
+    /// the file.
+    #[cfg(unix)]
+    #[test]
+    fn the_guard_never_overwrites_under_racing_changes() {
+        let base = std::env::temp_dir().join(format!("rea-gw-race-{}", std::process::id()));
+        let _ = std::fs::remove_dir_all(&base);
+        std::fs::create_dir_all(&base).unwrap();
+        let base = std::fs::canonicalize(&base).unwrap();
+        let (ws, trash, outside) = (base.join("ws"), base.join("data"), base.join("outside"));
+        for d in [&ws, &trash, &outside] {
+            std::fs::create_dir_all(d).unwrap();
+        }
+        let bin = slow_bin(&base, "0.4");
+        let wait = |c: std::process::Child| c.wait_with_output().unwrap();
+        // Two moves to one free name, both started before either acts.
+        let race_moves = |script: &str| -> (bool, bool, String, String) {
+            for (n, t) in [("a.txt", "A"), ("b.txt", "B")] {
+                std::fs::write(ws.join(n), t).unwrap();
+            }
+            let _ = std::fs::remove_file(ws.join("t.txt"));
+            let a = guarded_bg(script, &bin, "move", &ws, &ws.join("a.txt"), Some(&ws.join("t.txt")), &trash);
+            let b = guarded_bg(script, &bin, "move", &ws, &ws.join("b.txt"), Some(&ws.join("t.txt")), &trash);
+            let (oa, ob) = (wait(a), wait(b));
+            let mut texts: Vec<String> = ["a.txt", "b.txt", "t.txt"].iter().filter_map(|n| std::fs::read_to_string(ws.join(n)).ok()).collect();
+            texts.sort();
+            (oa.status.success(), ob.status.success(), texts.join(""), String::from_utf8_lossy(&ob.stderr).into_owned() + &String::from_utf8_lossy(&oa.stderr))
+        };
+        let (a, b, texts, err) = race_moves(&GUARDED_REMOTE);
+        assert!(a ^ b, "one move wins, the other fails: {a} {b} {err}");
+        assert_eq!(texts, "AB", "both files are still there: {err}");
+        assert!(err.contains("already exists"), "{err}");
+        let (a, b, texts, _) = race_moves(&REMOTE);
+        assert!(a && b && texts.len() == 1, "the control: REMOTE alone answers both and loses a file ({a} {b} {texts:?})");
+        // A duplicate raced by a rename onto the copy name it chose.
+        let race_dup = |script: &str| -> (bool, String) {
+            for n in ["e.txt", "x.txt", "e copy.txt"] {
+                let _ = std::fs::remove_file(ws.join(n));
+            }
+            std::fs::write(ws.join("e.txt"), "E").unwrap();
+            std::fs::write(ws.join("x.txt"), "PERSON").unwrap();
+            let d = guarded_bg(script, &bin, "duplicate", &ws, &ws.join("e.txt"), None, &trash);
+            std::thread::sleep(std::time::Duration::from_millis(150));
+            // The rename runs at full speed (no slow mv) while the copy waits.
+            assert!(guarded(script, "rename", &ws, &ws.join("x.txt"), Some(&ws.join("e copy.txt")), &[&ws], &trash).status.success());
+            let od = wait(d);
+            (od.status.success(), std::fs::read_to_string(ws.join("e copy.txt")).unwrap_or_default())
+        };
+        let (ok, copy) = race_dup(&GUARDED_REMOTE);
+        assert!(!ok && copy == "PERSON", "the renamed file is kept, the duplicate fails: {ok} {copy:?}");
+        assert!(!std::fs::read_dir(&ws).unwrap().flatten().any(|e| e.file_name().to_string_lossy().contains(".rea-dup-")), "no reserved copy left");
+        let (ok, copy) = race_dup(&REMOTE);
+        assert!(ok && copy == "E", "the control: REMOTE alone copies over the person's file ({ok} {copy:?})");
+        // A link is never renamed, moved or deleted (the duplicate's copy would follow one).
+        std::fs::write(outside.join("settings.conf"), "SETTINGS").unwrap();
+        std::os::unix::fs::symlink(outside.join("settings.conf"), ws.join("l")).unwrap();
+        for (op, to) in [("rename", Some("l2")), ("move", Some("e copy 2.txt")), ("delete", None)] {
+            let o = guarded(&GUARDED_REMOTE, op, &ws, &ws.join("l"), to.map(|t| ws.join(t)).as_deref(), &[&ws], &trash);
+            assert!(o.status.code() == Some(3) && String::from_utf8_lossy(&o.stderr).contains("a link is never"), "{op}: {}", String::from_utf8_lossy(&o.stderr));
+        }
+        assert!(ws.join("l").is_symlink() && std::fs::read_to_string(outside.join("settings.conf")).unwrap() == "SETTINGS");
+        assert!(guarded(&REMOTE, "rename", &ws, &ws.join("l"), Some(&ws.join("l2")), &[&ws], &trash).status.success(), "the control: REMOTE alone renames a link");
+        // The trash's info file never replaces one (noclobber): a delete still works.
+        std::fs::write(ws.join("d.txt"), "D").unwrap();
+        assert!(guarded(&GUARDED_REMOTE, "delete", &ws, &ws.join("d.txt"), None, &[&ws], &trash).status.success() && trash.join("Trash/files/d.txt").is_file());
+        let _ = std::fs::remove_dir_all(&base);
+    }
+
+    /// A core that runs `machine.exec` here with sh, `delay` before each run, and counts the runs in
+    /// flight per machine (the per-machine lock of [`change`], S14 review round 4).
+    /// Runs in flight per machine, and the most at once.
+    #[cfg(unix)]
+    type InFlight = std::sync::Arc<std::sync::Mutex<(std::collections::HashMap<Option<String>, usize>, usize)>>;
+
+    #[cfg(unix)]
+    struct LocalExec {
+        trash: std::path::PathBuf,
+        delay: Duration,
+        inflight: InFlight,
+    }
+
+    #[cfg(unix)]
+    impl CoreCalls for LocalExec {
+        fn rpc(&self, _method: &str, params: Value, _timeout: Duration) -> impl std::future::Future<Output = anyhow::Result<Value>> + Send {
+            let argv: Vec<String> = serde_json::from_value(params["argv"].clone()).unwrap_or_default();
+            let on = params["on"].as_str().map(str::to_owned);
+            let (trash, delay, inflight) = (self.trash.clone(), self.delay, self.inflight.clone());
+            async move {
+                {
+                    let mut f = inflight.lock().unwrap();
+                    let n = f.0.entry(on.clone()).or_default();
+                    *n += 1;
+                    let total: usize = f.0.values().sum();
+                    f.1 = f.1.max(total);
+                }
+                tokio::time::sleep(delay).await;
+                let o = tokio::process::Command::new(&argv[0]).args(&argv[1..]).env("XDG_DATA_HOME", &trash).env("HOME", test_home(&trash)).output().await?;
+                *inflight.lock().unwrap().0.get_mut(&on).unwrap() -= 1;
+                let b = |v: &[u8]| base64::engine::general_purpose::STANDARD.encode(v);
+                Ok(json!({"code": o.status.code(), "stdout": b(&o.stdout), "stderr": b(&o.stderr), "timed_out": false, "truncated": false}))
+            }
+        }
+    }
+
+    /// S14 narrowing: the M07 git path never runs anything inside a submodule. A dirty submodule
+    /// whose attributes ask for a textconv driver, a filter and an external diff that a hostile
+    /// global config (a throwaway `$HOME`) defines, with `diff.submodule=diff`,
+    /// `submodule.recurse=true`, `status.submoduleSummary=true` and `diff.ignoreSubmodules=none`:
+    /// status, diffs, stage and commit through the wrapper run none of them. The positive control:
+    /// plain git with the same home runs them.
+    #[cfg(unix)]
+    #[tokio::test]
+    async fn the_git_wrapper_never_runs_anything_in_a_submodule() {
+        let base = std::env::temp_dir().join(format!("rea-gw-sub-{}", std::process::id()));
+        let _ = std::fs::remove_dir_all(&base);
+        std::fs::create_dir_all(base.join("data")).unwrap();
+        let base = std::fs::canonicalize(&base).unwrap();
+        let home = test_home(&base.join("data"));
+        let marks = base.join("marks");
+        std::fs::create_dir_all(&marks).unwrap();
+        let fx = |dir: &std::path::Path, args: &[&str]| {
+            let o = std::process::Command::new("git").arg("-C").arg(dir).args(args).env("HOME", &home).env("GIT_CONFIG_NOSYSTEM", "1").env("XDG_CONFIG_HOME", home.join(".config")).output().unwrap();
+            assert!(o.status.success(), "{args:?}: {}", String::from_utf8_lossy(&o.stderr));
+        };
+        let ident = ["-c", "user.name=S14N", "-c", "user.email=s14n@example.invalid", "-c", "commit.gpgsign=false", "-c", "core.hooksPath=/dev/null"];
+        let script = |name: &str, body: &str| {
+            let p = base.join(format!("{name}.sh"));
+            std::fs::write(&p, format!("#!/bin/sh\ntouch {}/{name}\n{body}\n", marks.display())).unwrap();
+            assert!(std::process::Command::new("chmod").arg("755").arg(&p).status().unwrap().success());
+            p
+        };
+        let (ext, textconv, clean, smudge) = (script("external", ""), script("textconv", "cat \"$1\""), script("clean", "cat"), script("smudge", "cat"));
+        let sub_src = base.join("sub-src");
+        std::fs::create_dir_all(&sub_src).unwrap();
+        fx(&sub_src, &["init", "-q", "-b", "main"]);
+        std::fs::write(sub_src.join(".gitattributes"), "* diff=evil filter=evil\n").unwrap();
+        std::fs::write(sub_src.join("s.txt"), "one\n").unwrap();
+        fx(&sub_src, &["add", "."]);
+        fx(&sub_src, &[&ident[..], &["commit", "-q", "-m", "sub"]].concat());
+        let ws = base.join("ws");
+        std::fs::create_dir_all(&ws).unwrap();
+        fx(&ws, &["init", "-q", "-b", "main"]);
+        std::fs::write(ws.join("top.txt"), "top\n").unwrap();
+        fx(&ws, &["add", "top.txt"]);
+        fx(&ws, &["-c", "protocol.file.allow=always", "submodule", "add", "-q", &sub_src.to_string_lossy(), "sub"]);
+        fx(&ws, &[&ident[..], &["commit", "-q", "-m", "with sub"]].concat());
+        std::fs::write(
+            home.join(".gitconfig"),
+            format!(
+                "[diff \"evil\"]\n\ttextconv = {}\n\tcommand = {e}\n[filter \"evil\"]\n\tclean = {}\n\tsmudge = {}\n[diff]\n\texternal = {e}\n\tsubmodule = diff\n\tignoreSubmodules = none\n[status]\n\tsubmoduleSummary = true\n[submodule]\n\trecurse = true\n[core]\n\tfsmonitor = {e}\n[user]\n\tname = S14N\n\temail = s14n@example.invalid\n[commit]\n\tgpgsign = false\n",
+                textconv.display(),
+                clean.display(),
+                smudge.display(),
+                e = ext.display()
+            ),
+        )
+        .unwrap();
+        std::fs::write(ws.join("sub/s.txt"), "two\n").unwrap();
+        std::fs::write(ws.join("sub/n.txt"), "new\n").unwrap();
+        let ran = || -> Vec<String> { std::fs::read_dir(&marks).unwrap().flatten().map(|e| e.file_name().to_string_lossy().into_owned()).collect() };
+        let core = LocalExec { trash: base.join("data"), delay: Duration::ZERO, inflight: Default::default() };
+        let root = Root { machine: None, path: ws.to_string_lossy().into_owned() };
+        let roots = vec![root.clone()];
+        let st = git_status(&core, &root, &roots).await.unwrap();
+        assert!(ran().is_empty(), "status ran {:?}", ran());
+        assert!(!st.to_string().contains("sub/s.txt"), "never looks inside: {st}");
+        let (d, _) = git_diff(&core, &root, &roots, "sub", false).await.unwrap();
+        assert!(ran().is_empty() && !d.contains("two"), "diff ran {:?}: {d}", ran());
+        // S14 narrowing review B4: dirty, not moved on: a stage of the submodule is refused before
+        // git looks inside (`git add` checks its work tree with a status there, which runs its
+        // clean filter); a plain file next to it stages. The control: the wrapper's own
+        // `add -- sub` runs the driver.
+        let e = git_stage(&core, &root, &roots, "sub", true).await.unwrap_err();
+        assert!(format!("{e:#}").contains("submodule"), "{e:#}");
+        assert!(ran().is_empty(), "the stage of a dirty submodule ran {:?}", ran());
+        std::fs::write(ws.join("top.txt"), "top 2\n").unwrap();
+        git_stage(&core, &root, &roots, "top.txt", true).await.unwrap();
+        git_stage(&core, &root, &roots, "top.txt", false).await.unwrap();
+        assert!(ran().is_empty(), "a plain stage and unstage ran {:?}", ran());
+        let (h, t) = (home.to_string_lossy().into_owned(), base.join("data").to_string_lossy().into_owned());
+        let o = wrapped(&ws, "rw", &[ws.as_path()], &["add", "--", "sub"], &[("HOME", h.as_str()), ("XDG_DATA_HOME", t.as_str())]);
+        let control = ran();
+        assert!(!control.is_empty(), "the control: the wrapper's `git add -- sub` runs the submodule's drivers ({control:?}; {})", String::from_utf8_lossy(&o.stderr));
+        let _ = std::fs::remove_dir_all(&marks);
+        std::fs::create_dir_all(&marks).unwrap();
+        // Moved on: the submodule's new commit is still never staged from the Hub; staged by the
+        // person (update-index reads no work tree), it is diffed and committed, short.
+        std::fs::write(ws.join("sub/s.txt"), "one\n").unwrap();
+        std::fs::remove_file(ws.join("sub/n.txt")).unwrap();
+        std::fs::write(ws.join("sub/m.txt"), "m\n").unwrap();
+        let o = std::process::Command::new("git").arg("-C").arg(ws.join("sub")).args(["-c", "core.fsmonitor=false", "-c", "filter.evil.clean=cat", "add", "m.txt"]).env("HOME", &home).env("GIT_CONFIG_NOSYSTEM", "1").output().unwrap();
+        assert!(o.status.success());
+        let o = std::process::Command::new("git").arg("-C").arg(ws.join("sub")).args(["-c", "core.fsmonitor=false", "-c", "core.hooksPath=/dev/null", "commit", "-q", "-m", "moved"]).env("HOME", &home).env("GIT_CONFIG_NOSYSTEM", "1").output().unwrap();
+        assert!(o.status.success(), "{}", String::from_utf8_lossy(&o.stderr));
+        let _ = std::fs::remove_dir_all(&marks);
+        std::fs::create_dir_all(&marks).unwrap();
+        git_status(&core, &root, &roots).await.unwrap();
+        assert!(format!("{:#}", git_stage(&core, &root, &roots, "sub", true).await.unwrap_err()).contains("submodule"));
+        let moved = std::process::Command::new("git").arg("-C").arg(ws.join("sub")).args(["-c", "core.fsmonitor=false", "rev-parse", "HEAD"]).env("HOME", &home).env("GIT_CONFIG_NOSYSTEM", "1").output().unwrap();
+        let moved = String::from_utf8_lossy(&moved.stdout).trim().to_owned();
+        fx(&ws, &["-c", "core.fsmonitor=false", "update-index", "--cacheinfo", &format!("160000,{moved},sub")]);
+        let (d, _) = git_diff(&core, &root, &roots, "sub", true).await.unwrap();
+        assert!(d.contains("Subproject commit") || d.contains("Submodule sub"), "the submodule's commit, short: {d}");
+        git_commit(&core, &root, &roots, "bump sub").await.unwrap();
+        assert!(ran().is_empty(), "the wrapper's git ran a program: {:?}", ran());
+        // The positive control: plain git with the same home looks inside and runs the drivers.
+        std::fs::write(ws.join("sub/s.txt"), "three\n").unwrap();
+        let _ = std::process::Command::new("git").arg("-C").arg(&ws).args(["-c", "core.fsmonitor=false", "-c", "diff.external=", "diff", "--no-ext-diff"]).env("HOME", &home).env("GIT_CONFIG_NOSYSTEM", "1").output().unwrap();
+        let control = ran();
+        assert!(control.iter().any(|c| c == "textconv" || c == "clean" || c == "smudge"), "the control: plain git runs the submodule's drivers ({control:?})");
+        let _ = std::fs::remove_dir_all(&base);
+    }
+
+    /// S14 review round 4 (finding 4): the gateway runs one Files change at a time per machine
+    /// (v1 and v2 both go through [`change`]): two moves to one free name on one machine never run
+    /// side by side, and the second sees the first's result ("already exists"); changes on two
+    /// machines still overlap (the control that the count sees overlap).
+    #[cfg(unix)]
+    #[tokio::test(flavor = "multi_thread", worker_threads = 4)]
+    async fn files_changes_run_one_at_a_time_per_machine() {
+        let base = std::env::temp_dir().join(format!("rea-gw-lock-{}", std::process::id()));
+        let _ = std::fs::remove_dir_all(&base);
+        std::fs::create_dir_all(base.join("data")).unwrap();
+        let base = std::fs::canonicalize(&base).unwrap();
+        let core = LocalExec { trash: base.join("data"), delay: Duration::from_millis(300), inflight: Default::default() };
+        let mk = |machine: Option<&str>, name: &str| -> Root {
+            let ws = base.join(name);
+            std::fs::create_dir_all(&ws).unwrap();
+            std::fs::write(ws.join("a.txt"), "A").unwrap();
+            std::fs::write(ws.join("b.txt"), "B").unwrap();
+            Root { machine: machine.map(str::to_owned), path: ws.to_string_lossy().into_owned() }
+        };
+        let one = mk(Some("box"), "one");
+        let roots = vec![one.clone()];
+        let (pa, pb, pt) = (format!("{}/a.txt", one.path), format!("{}/b.txt", one.path), format!("{}/t.txt", one.path));
+        let (a, b) = tokio::join!(change(&core, &one, &roots, "move", &pa, Some(&pt)), change(&core, &one, &roots, "move", &pb, Some(&pt)));
+        assert_eq!(core.inflight.lock().unwrap().1, 1, "never two at once on one machine");
+        assert!(a.is_ok() ^ b.is_ok(), "{a:?} {b:?}");
+        assert!(format!("{:#}", a.err().or(b.err()).unwrap()).contains("already exists"));
+        let names = |r: &Root| -> usize { ["a.txt", "b.txt", "t.txt"].iter().filter(|n| std::path::Path::new(&r.path).join(n).exists()).count() };
+        assert_eq!(names(&one), 2, "both files are kept");
+        // Two machines: side by side.
+        let (x, y) = (mk(Some("m1"), "x"), mk(Some("m2"), "y"));
+        let roots = vec![x.clone(), y.clone()];
+        let (nx, ny) = (format!("{}/n.txt", x.path), format!("{}/n.txt", y.path));
+        let (r1, r2) = tokio::join!(change(&core, &x, &roots, "new-file", &nx, None), change(&core, &y, &roots, "new-file", &ny, None));
+        assert!(r1.is_ok() && r2.is_ok(), "{r1:?} {r2:?}");
+        assert_eq!(core.inflight.lock().unwrap().1, 2, "the control: changes of two machines overlap");
+        let _ = std::fs::remove_dir_all(&base);
     }
 }

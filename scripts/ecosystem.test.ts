@@ -772,6 +772,16 @@ test("security: remote access, capabilities, roots, sign-in, and the local-typin
   let text = s.text();
   expect(text).toContain("Local programs on this computer can still type");
   for (const k of ["control", "start", "end", "files", "git", "agent_answer"]) expect(text).toContain("Off until you turn it on");
+  // S14 narrowing: git writes are their own switch, off in a policy without the key.
+  expect(s.fake.policy.capabilities.git_write).toBeUndefined();
+  expect(text).toContain("Git: commits and branches");
+  expect(text).toContain("Read-only.");
+  expect(text).toContain("whose names start with '.'");
+  await s.click("eco-cap-git_write");
+  expect(s.fake.calls.filter((c) => c.args[3] === "set").at(-1)!.args.slice(2)).toEqual(["policy", "set", "capabilities.git_write=true", "--json"]);
+  expect(s.fake.policy.capabilities.git_write).toBe(true);
+  await s.click("eco-cap-git_write");
+  expect(s.fake.policy.capabilities.git_write).toBe(false);
   await s.click("eco-cap-control");
   expect(s.fake.policy.capabilities.control).toBe(true);
   await s.click("eco-cap-view");
@@ -799,22 +809,42 @@ test("security: remote access, capabilities, roots, sign-in, and the local-typin
   expect(s.fake.words()).toContain("enable");
 });
 
-test("security: a shared folder holding the home folder shows the connector's warning (S14 review round 3)", async () => {
-  const s = await pairedSetup();
+test("security: the connector's warnings about the shared folders stay next to the roots, as warnings (S14 review rounds 3 and 4)", async () => {
+  const warning = "/home/me holds your home folder: with Files on, a client of the Hub can read everything in it and change your other dotfiles.";
+  const gitWarning = "/home/me/.config holds this app's own folder (/home/me/.config/herdr-rea): nothing in that folder is read or written from the Hub, and Git is not offered for /home/me/.config.";
+  // An existing policy: its warnings show when the page loads (policy get), not only after a change.
+  const s = await pairedSetup({}, (f) => {
+    f.policy.roots = [{ id: "r1", label: "me", path: "/home/me" }];
+    f.answers["policy get"] = () => ({ ok: true, exists: true, policy: f.policy, warnings: [warning] });
+  });
   await s.click("eco-p-security");
-  const warning = "/home/me holds your home folder: with Files on, a client of the Hub can read and change everything in it, your dotfiles included.";
-  s.fake.answers["policy set"] = () => {
-    s.fake.policy.roots = [{ id: "r1", label: "me", path: "/home/me" }];
-    return { ok: true, policy: s.fake.policy, warnings: [warning] };
+  const shown = () => [0, 1, 2].map((i) => s.find(`eco-root-warning-${i}`)).filter(Boolean).map((n) => textOf(n!));
+  // The real connector answers the same warnings to policy set and to the next policy get.
+  const warn = (list: string[]) => {
+    s.fake.answers["policy set"] = () => ({ ok: true, policy: s.fake.policy, warnings: list });
+    s.fake.answers["policy get"] = () => ({ ok: true, exists: true, policy: s.fake.policy, warnings: list });
   };
+  expect(shown()).toEqual([warning]);
+  expect(s.find("eco-message")).toBeUndefined();
+  // A capability change answers the warnings again (Git on: the app home's folder is not offered).
+  warn([warning, gitWarning]);
+  await s.click("eco-cap-git");
+  expect(shown()).toEqual([warning, gitWarning]);
+  expect(s.find("eco-message")).toBeUndefined();
+  // A root added: still next to the roots, and no passing "ok" message.
+  s.picks.push("/home/me/.config");
+  await s.click("eco-root-add");
+  expect(shown()).toEqual([warning, gitWarning]);
+  expect(s.find("eco-message")).toBeUndefined();
+  // No warnings any more: none shown.
+  warn([]);
+  await s.click("eco-root-rm-r1");
+  expect(shown()).toEqual([]);
+  // A refused root (the connector's default for a home folder): the refusal is the message.
+  s.fake.answers["policy set"] = () => ({ ok: false, error: { code: "invalid", message: "/home/me is your home folder or holds it, which is not shared by default" } });
   s.picks.push("/home/me");
   await s.click("eco-root-add");
-  expect(s.text()).toContain("me · /home/me");
-  expect(s.text()).toContain("your dotfiles included");
-  // No warning: no message.
-  s.fake.answers["policy set"] = () => ({ ok: true, policy: s.fake.policy, warnings: [] });
-  await s.click("eco-root-rm-r1");
-  expect(s.text()).not.toContain("your dotfiles included");
+  expect(textOf(s.find("eco-message")!)).toContain("not shared by default");
 });
 
 test("forget asks first; Esc closes the question; confirming returns to Local mode", async () => {

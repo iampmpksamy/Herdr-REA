@@ -106,6 +106,11 @@ pub struct Watch {
     /// Aliases the Hub added and could not remove again (the undo's `machine.rm` failed): a row
     /// made of one waits for the owner's review. Dropped once the alias leaves `machine.list`.
     held_aliases: Mutex<BTreeSet<String>>,
+    /// S14 review round 4: every alias the Hub core lists, with the core it answers with, whatever
+    /// the watcher made of the line (a row's alias, a held one, another route's core, a second
+    /// alias of one core): what the M07 routes check an alias against
+    /// ([`crate::endpoint::alias_route`]). A settled poll replaces it; another adds to it.
+    listed_aliases: Mutex<BTreeMap<String, String>>,
 }
 
 /// An alias change on the Hub core under way ([`Watch::alias_change`]); it ends when dropped.
@@ -339,6 +344,22 @@ impl Watch {
 
     pub fn alias_held(&self, alias: &str) -> bool {
         self.held_aliases.lock().unwrap_or_else(|p| p.into_inner()).contains(alias)
+    }
+
+    /// The core the Hub core last listed `alias` with ([`Watch::listed_aliases`]).
+    pub fn listed_core(&self, alias: &str) -> Option<String> {
+        self.listed_aliases.lock().unwrap_or_else(|p| p.into_inner()).get(alias).cloned()
+    }
+
+    /// Records the aliases of one `machine.list`: `settled`, they are all of them.
+    fn set_listed(&self, lines: &[SshLine], settled: bool) {
+        let mut m = self.listed_aliases.lock().unwrap_or_else(|p| p.into_inner());
+        if settled {
+            m.clear();
+        }
+        for l in lines {
+            m.insert(l.alias.clone(), l.core_id.clone());
+        }
     }
 
     /// Held aliases the Hub core no longer lists are dropped.
@@ -1010,6 +1031,7 @@ pub(crate) fn apply_lines(st: &AppState, lines: &[SshLine], now: u64, settled: b
     let known: BTreeMap<&str, Option<&str>> = rows_before.iter().filter(|m| m.route == "hub-ssh").filter_map(|m| m.hub_alias.as_deref().map(|a| (a, m.core_id.as_deref()))).collect();
     let applied = one_alias_per_core(&st.db.lock(), lines);
     st.watch.keep_held_aliases(&lines.iter().map(|l| l.alias.as_str()).collect());
+    st.watch.set_listed(lines, settled);
     for line in applied {
         if !settled && known.get(line.alias.as_str()) != Some(&Some(line.core_id.as_str())) {
             continue;

@@ -38,7 +38,17 @@ fn internal(e: anyhow::Error) -> ApiError {
 }
 /// Failures the person should read (a refused path, a git message): shown as they are.
 fn refused(e: anyhow::Error) -> ApiError {
+    // S14 narrowing: a dotfile or dot-folder write keeps its own code.
+    if e.downcast_ref::<workspace::Protected>().is_some() {
+        return err(StatusCode::UNPROCESSABLE_ENTITY, "protected_path", format!("{e}"));
+    }
     err(StatusCode::UNPROCESSABLE_ENTITY, "refused", format!("{e}"))
+}
+
+/// S14 narrowing: git writes on a Hub-owned machine only when `REA_GW_GIT_WRITE` names it.
+fn git_write_on(st: &AppState, machine: &Option<String>) -> R<()> {
+    let m = machine_of(machine);
+    if st.cfg.git_write_allowed(m) { Ok(()) } else { Err(err(StatusCode::FORBIDDEN, "capability_disabled", crate::config::Config::git_write_off_message(m))) }
 }
 fn core_down(e: anyhow::Error) -> ApiError {
     tracing::warn!("core unavailable: {e:#}");
@@ -467,7 +477,9 @@ async fn start_terminal(State(st): State<AppState>, ConnectInfo(peer): ConnectIn
 
 /// The registry machine an `/api/v1` request names (a Hub-core alias, or none for the Hub's own
 /// core): its id when the registry has one (for the audit), and the hold `/api/v2` answers when
-/// the registry holds it (S11-S14 integration review; [`crate::endpoint::alias_route`]).
+/// the registry holds it (S11-S14 integration review; [`crate::endpoint::alias_route`]). S14
+/// review round 4: the reads (files list and preview, git status, diff and worktrees, the agents
+/// check that runs the machine's login shell) check it too, before anything runs there.
 fn v1_machine(st: &AppState, machine: Option<&str>) -> (Option<String>, R<()>) {
     match machine {
         None => (st.watch.hub().map(|(_, m)| m), Ok(())),
@@ -526,6 +538,8 @@ async fn agents(State(st): State<AppState>, headers: HeaderMap, Query(q): Query<
     if machine.as_deref().is_some_and(|m| !valid_name(m)) {
         return Err(bad("Unknown machine"));
     }
+    // S14 review round 4: a held machine's login shell is never run (as the writes).
+    v1_machine(&st, machine.as_deref()).1?;
     let c = st.core.get().await.map_err(core_down)?;
     let cmds: Vec<&str> = registry::AGENTS.iter().map(|a| a.run[0].as_str()).collect();
     // The desktop's check: that machine's login+interactive shell; names are arguments, not code.
@@ -566,6 +580,7 @@ fn machine_of(m: &Option<String>) -> Option<&str> {
 
 async fn list(State(st): State<AppState>, headers: HeaderMap, Query(q): Query<PathQ>) -> R<Json<Value>> {
     session(&st, &headers)?;
+    v1_machine(&st, machine_of(&q.machine)).1?;
     let root = workspace::root_for(&st.cfg.roots, machine_of(&q.machine), &q.path).map_err(refused)?.clone();
     let c = st.core.get().await.map_err(core_down)?;
     let (entries, truncated) = workspace::list(&c, &root, &q.path).await.map_err(refused)?;
@@ -574,6 +589,7 @@ async fn list(State(st): State<AppState>, headers: HeaderMap, Query(q): Query<Pa
 
 async fn preview(State(st): State<AppState>, headers: HeaderMap, Query(q): Query<PathQ>) -> R<Json<Value>> {
     session(&st, &headers)?;
+    v1_machine(&st, machine_of(&q.machine)).1?;
     let root = workspace::root_for(&st.cfg.roots, machine_of(&q.machine), &q.path).map_err(refused)?.clone();
     let c = st.core.get().await.map_err(core_down)?;
     let bytes = workspace::preview(&c, &root, &q.path).await.map_err(refused)?;
@@ -601,6 +617,12 @@ async fn change(State(st): State<AppState>, ConnectInfo(peer): ConnectInfo<Socke
         Ok(()) => {
             async {
                 let root = workspace::root_for(&st.cfg.roots, machine_of(&b.machine), &b.path).map_err(refused)?.clone();
+                // S14 narrowing: a dotfile or dot-folder is refused before the core is asked
+                // (`workspace::change` checks again).
+                workspace::check_write(&root, &b.path).map_err(refused)?;
+                if let Some(t) = b.to.as_deref().filter(|t| workspace::root_for(std::slice::from_ref(&root), root.machine.as_deref(), t).is_ok()) {
+                    workspace::check_write(&root, t).map_err(refused)?;
+                }
                 let c = st.core.get().await.map_err(core_down)?;
                 let path = workspace::change(&c, &root, &st.cfg.roots, &b.op, &b.path, b.to.as_deref()).await.map_err(refused)?;
                 Ok::<_, ApiError>(Json(json!({"path": path})))
@@ -616,6 +638,7 @@ async fn change(State(st): State<AppState>, ConnectInfo(peer): ConnectInfo<Socke
 
 async fn git_status(State(st): State<AppState>, headers: HeaderMap, Query(q): Query<PathQ>) -> R<Json<Value>> {
     session(&st, &headers)?;
+    v1_machine(&st, machine_of(&q.machine)).1?;
     let root = git_root(&st, &q.machine, &q.path)?;
     let c = st.core.get().await.map_err(core_down)?;
     Ok(Json(workspace::git_status(&c, &root, &st.cfg.roots).await.map_err(refused)?))
@@ -632,6 +655,7 @@ fn git_root(st: &AppState, machine: &Option<String>, path: &str) -> R<crate::con
 
 async fn git_diff(State(st): State<AppState>, headers: HeaderMap, Query(q): Query<PathQ>) -> R<Json<Value>> {
     session(&st, &headers)?;
+    v1_machine(&st, machine_of(&q.machine)).1?;
     let root = git_root(&st, &q.machine, &q.path)?;
     let file = q.file.ok_or_else(|| bad("Which file?"))?;
     let c = st.core.get().await.map_err(core_down)?;
@@ -654,6 +678,7 @@ async fn git_stage(State(st): State<AppState>, ConnectInfo(peer): ConnectInfo<So
     let r = match held {
         Ok(()) => {
             async {
+                git_write_on(&st, &b.machine)?;
                 let root = git_root(&st, &b.machine, &b.root)?;
                 let c = st.core.get().await.map_err(core_down)?;
                 workspace::git_stage(&c, &root, &st.cfg.roots, &b.file, b.stage).await.map_err(refused)?;
@@ -681,6 +706,7 @@ async fn git_commit(State(st): State<AppState>, ConnectInfo(peer): ConnectInfo<S
     let r = match held {
         Ok(()) => {
             async {
+                git_write_on(&st, &b.machine)?;
                 let root = git_root(&st, &b.machine, &b.root)?;
                 let c = st.core.get().await.map_err(core_down)?;
                 let commit = workspace::git_commit(&c, &root, &st.cfg.roots, &b.message).await.map_err(refused)?;
@@ -696,6 +722,7 @@ async fn git_commit(State(st): State<AppState>, ConnectInfo(peer): ConnectInfo<S
 
 async fn git_worktrees(State(st): State<AppState>, headers: HeaderMap, Query(q): Query<PathQ>) -> R<Json<Value>> {
     session(&st, &headers)?;
+    v1_machine(&st, machine_of(&q.machine)).1?;
     let root = git_root(&st, &q.machine, &q.path)?;
     let c = st.core.get().await.map_err(core_down)?;
     Ok(Json(json!({"worktrees": workspace::worktrees(&c, &root, &st.cfg.roots).await.map_err(refused)?})))
@@ -825,12 +852,26 @@ mod tests {
         let _ = std::fs::remove_dir_all(dir);
     }
 
-    /// The registry's holds on the M07 routes (S11-S14 integration review findings 1 and 3): a
-    /// Hub-SSH machine held for review, revoked, not reviewed or in an identity conflict, an alias
-    /// that answers with another core, an alias the Hub could not remove again, and an alias that
-    /// leads to a desktop's core are never started on or written to through `/api/v1`; every write
+    async fn get(st: &AppState, cookie: &str, path: &str) -> (StatusCode, Value) {
+        use tower::ServiceExt;
+        let mut req = axum::http::Request::builder().method("GET").uri(path).header("cookie", cookie).body(axum::body::Body::empty()).unwrap();
+        req.extensions_mut().insert(ConnectInfo(SocketAddr::from(([127, 0, 0, 1], 40000))));
+        let res = crate::app(st.clone()).oneshot(req).await.unwrap();
+        let status = res.status();
+        let bytes = axum::body::to_bytes(res.into_body(), 1 << 20).await.unwrap();
+        (status, serde_json::from_slice(&bytes).unwrap_or(Value::Null))
+    }
+
+    /// The registry's holds on the M07 routes (S11-S14 integration review findings 1 and 3; S14
+    /// review round 4): a Hub-SSH machine held for review, revoked, not reviewed or in an identity
+    /// conflict (through its own alias, and through a second alias of its core that the Hub core
+    /// lists but the watcher never applies), an alias that answers with another core, an alias the
+    /// Hub could not remove again, and an alias whose core is a desktop's (the watcher only records
+    /// it as a sighting) are never started on, read or written to through `/api/v1`: every route,
+    /// the reads and the agents check included, answers 409 before anything runs. Every write
     /// request is audited (`file_changed`, `git_changed`: `v1 <op> <status>`, the machine when the
-    /// registry has it), never with its path, name or message.
+    /// registry has it), never with its path, name or message. The lines come from the watcher
+    /// itself (`corewatch::apply_lines`), as on a running Hub.
     #[tokio::test]
     async fn the_m07_routes_honour_the_registrys_holds_and_audit_their_writes() {
         use crate::machines::{SshLine, SshUpsert, upsert_hub_ssh};
@@ -843,6 +884,11 @@ mod tests {
         let line = |alias: &str, core: &str| SshLine { alias: alias.into(), core_id: core.into(), host: alias.into(), target: format!("rea@{alias}"), version: "0.1.22".into(), state: "connected".into(), why: None };
         let SshUpsert::Row(id, _) = upsert_hub_ssh(&mut st.db.lock(), &line("nas", C2), 1).unwrap() else { panic!() };
         st.watch.set_core(C2, &id, Some("nas"), false);
+        // A desktop's machine (its connector route) whose core the Hub core also lists as `dk`.
+        let SshUpsert::Row(desk, _) = upsert_hub_ssh(&mut st.db.lock(), &line("deskline", C4), 1).unwrap() else { panic!() };
+        st.db.lock().execute("UPDATE machines SET route = 'connector', hub_alias = NULL WHERE id = ?1", [&desk]).unwrap();
+        // The Hub core's machine.list: nas, a second alias of nas's core, and the desktop's core.
+        let listed = || [line("nas", C2), line("nas2", C2), line("dk", C4)];
         let writes = |m: &str| {
             [
                 ("/api/v1/terminals", json!({"kind": "shell", "machine": m})),
@@ -852,59 +898,143 @@ mod tests {
                 ("/api/v1/git/commit", json!({"machine": m, "root": "/srv", "message": "secret message"})),
             ]
         };
-        for (state, reviewed, code) in [("pending_review", 1, "pending_review"), ("revoked", 1, "pending_review"), ("online", 0, "pending_review"), ("identity_conflict", 1, "identity_conflict")] {
-            st.db.lock().execute("UPDATE machines SET state = ?1, reviewed = ?2 WHERE id = ?3", rusqlite::params![state, reviewed, id]).unwrap();
-            for (path, body) in writes("nas") {
-                let (status, v) = post(&st, &cookie, &csrf, path, body).await;
-                assert_eq!((status, v["error"]["code"].as_str()), (StatusCode::CONFLICT, Some(code)), "{state} reviewed={reviewed} {path}: {v}");
+        let reads = |m: &str| {
+            [
+                format!("/api/v1/files/list?machine={m}&path=/srv"),
+                format!("/api/v1/files/preview?machine={m}&path=/srv/secret-name.txt"),
+                format!("/api/v1/git/status?machine={m}&path=/srv"),
+                format!("/api/v1/git/diff?machine={m}&path=/srv&file=secret-name.txt"),
+                format!("/api/v1/git/worktrees?machine={m}&path=/srv"),
+                format!("/api/v1/agents?machine={m}"),
+            ]
+        };
+        let all_answer = |alias: &'static str, code: &'static str| {
+            let (st, cookie, csrf) = (st.clone(), cookie.clone(), csrf.clone());
+            async move {
+                for (path, body) in writes(alias) {
+                    let (status, v) = post(&st, &cookie, &csrf, path, body).await;
+                    assert_eq!((status, v["error"]["code"].as_str()), (StatusCode::CONFLICT, Some(code)), "{alias} {path}: {v}");
+                }
+                for path in reads(alias) {
+                    let (status, v) = get(&st, &cookie, &path).await;
+                    assert_eq!((status, v["error"]["code"].as_str()), (StatusCode::CONFLICT, Some(code)), "{alias} {path}: {v}");
+                }
             }
+        };
+        let mut now = 10;
+        for (state, reviewed, code) in [("pending_review", 1, "pending_review"), ("revoked", 1, "pending_review"), ("online", 0, "pending_review"), ("identity_conflict", 1, "identity_conflict")] {
+            // The watcher's poll, then the hold (a poll in which nas's own core answers would end an
+            // identity conflict that names no other core).
+            now += 1;
+            crate::corewatch::apply_lines(&st, &listed(), now, true);
+            assert_eq!(st.watch.alias_core("nas2"), None, "the watcher never applies a second alias of one core");
+            st.db.lock().execute("UPDATE machines SET state = ?1, reviewed = ?2 WHERE id = ?3", rusqlite::params![state, reviewed, id]).unwrap();
+            all_answer("nas", code).await;
+            all_answer("nas2", code).await;
         }
-        // Accepted: the hold no longer applies (the route goes on: no core or root in unit tests).
+        // Accepted: the hold no longer applies (the route goes on: no core or root in unit tests),
+        // through either alias of its core.
         st.db.lock().execute("UPDATE machines SET state = 'online', reviewed = 1 WHERE id = ?1", [&id]).unwrap();
-        let (status, v) = post(&st, &cookie, &csrf, "/api/v1/terminals", json!({"kind": "shell", "machine": "nas"})).await;
-        assert_eq!((status, v["error"]["code"].as_str()), (StatusCode::SERVICE_UNAVAILABLE, Some("core_unavailable")), "{v}");
+        now += 1;
+        crate::corewatch::apply_lines(&st, &listed(), now, true);
+        for m in ["nas", "nas2"] {
+            let (status, v) = post(&st, &cookie, &csrf, "/api/v1/terminals", json!({"kind": "shell", "machine": m})).await;
+            assert_eq!((status, v["error"]["code"].as_str()), (StatusCode::SERVICE_UNAVAILABLE, Some("core_unavailable")), "{m}: {v}");
+            let (status, v) = get(&st, &cookie, &format!("/api/v1/files/list?machine={m}&path=/srv")).await;
+            assert_eq!((status, v["error"]["code"].as_str()), (StatusCode::UNPROCESSABLE_ENTITY, Some("refused")), "no such root here: {m} {v}");
+        }
         let (status, v) = post(&st, &cookie, &csrf, "/api/v1/files/change", json!({"machine": "nas", "op": "delete", "path": "/srv/secret-name.txt"})).await;
         assert_eq!((status, v["error"]["code"].as_str()), (StatusCode::UNPROCESSABLE_ENTITY, Some("refused")), "no such root here: {v}");
         // The alias answers with another core than its row's: identity_conflict at once, before the
         // watcher's next poll holds the row.
         st.watch.set_core(C3, &id, Some("nas"), false);
-        for (path, body) in writes("nas") {
-            let (status, v) = post(&st, &cookie, &csrf, path, body).await;
-            assert_eq!((status, v["error"]["code"].as_str()), (StatusCode::CONFLICT, Some("identity_conflict")), "{path}: {v}");
-        }
+        all_answer("nas", "identity_conflict").await;
         st.watch.set_core(C2, &id, Some("nas"), false);
         // An alias the Hub could not remove again (alias_left), held in memory only.
         st.watch.hold_alias("left");
-        for (path, body) in writes("left") {
-            let (status, v) = post(&st, &cookie, &csrf, path, body).await;
-            assert_eq!((status, v["error"]["code"].as_str()), (StatusCode::CONFLICT, Some("pending_review")), "{path}: {v}");
-        }
+        all_answer("left", "pending_review").await;
         // An alias on the Hub core that leads to a desktop's core (its own hc session added as a
-        // machine): a desktop is reached through its connector only.
-        let SshUpsert::Row(desk, _) = upsert_hub_ssh(&mut st.db.lock(), &line("deskline", C4), 1).unwrap() else { panic!() };
-        st.db.lock().execute("UPDATE machines SET route = 'connector', hub_alias = NULL WHERE id = ?1", [&desk]).unwrap();
-        st.watch.set_core(C4, &desk, Some("dk"), false);
-        for (path, body) in writes("dk") {
-            let (status, v) = post(&st, &cookie, &csrf, path, body).await;
-            assert_eq!((status, v["error"]["code"].as_str()), (StatusCode::CONFLICT, Some("identity_conflict")), "{path}: {v}");
-        }
-        // An alias the registry has no row for yet: the M07 behaviour (on to the core).
+        // machine): the watcher records a sighting only, and a desktop is reached through its
+        // connector alone.
+        assert_eq!(st.watch.alias_core("dk"), None, "never applied");
+        all_answer("dk", "identity_conflict").await;
+        // An alias the Hub core has not listed: the M07 behaviour (on to the core).
         let (status, v) = post(&st, &cookie, &csrf, "/api/v1/terminals", json!({"kind": "shell", "machine": "fresh"})).await;
         assert_eq!((status, v["error"]["code"].as_str()), (StatusCode::SERVICE_UNAVAILABLE, Some("core_unavailable")), "{v}");
         // The audit: one row per write request, refused ones included, without paths or messages.
         let files = audit_rows(&st, "file_changed");
         let git = audit_rows(&st, "git_changed");
-        assert_eq!(files.len(), 4 + 1 + 1 + 1 + 1, "{files:?}");
-        assert_eq!(git.len(), 2 * (4 + 1 + 1 + 1), "{git:?}");
-        assert!(files.iter().filter(|(d, _)| d == "v1 files.delete 409").count() == 7 && files.iter().any(|(d, _)| d == "v1 files.delete 422"), "{files:?}");
+        // Holds: 4 states x 2 aliases; accepted: 1; another core: 1; alias_left: 1; desktop: 1.
+        assert_eq!(files.len(), 8 + 1 + 1 + 1 + 1, "{files:?}");
+        assert_eq!(git.len(), 2 * (8 + 1 + 1 + 1), "{git:?}");
+        assert!(files.iter().filter(|(d, _)| d == "v1 files.delete 409").count() == 11 && files.iter().any(|(d, _)| d == "v1 files.delete 422"), "{files:?}");
         assert!(git.iter().any(|(d, _)| d == "v1 git.stage 409") && git.iter().any(|(d, _)| d == "v1 git.commit 409"), "{git:?}");
         assert!(files.iter().chain(&git).all(|(d, _)| !d.contains("secret") && !d.contains("/srv")), "never a path or a message");
-        assert!(files.iter().take(5).all(|(_, m)| m.as_deref() == Some(id.as_str())), "the registry machine is named: {files:?}");
-        assert!(files.iter().skip(6).all(|(_, m)| m.is_none()), "an alias without a Hub-SSH row names no machine: {files:?}");
+        // nas's own requests name it; nas2 (a second alias, no row of its own) names none.
+        assert!(files.iter().step_by(2).take(4).all(|(_, m)| m.as_deref() == Some(id.as_str())), "the registry machine is named: {files:?}");
+        assert!(files.iter().skip(10).all(|(_, m)| m.is_none()), "an alias without a Hub-SSH row names no machine: {files:?}");
         // An op outside the M07 list is audited as invalid, never as the string sent.
         let (status, _) = post(&st, &cookie, &csrf, "/api/v1/files/change", json!({"op": "rm -rf", "path": "/srv/x"})).await;
         assert_eq!(status, StatusCode::UNPROCESSABLE_ENTITY);
         assert_eq!(audit_rows(&st, "file_changed").last().map(|r| r.0.clone()).as_deref(), Some("v1 files.invalid 422"));
         let _ = std::fs::remove_dir_all(dir);
+    }
+
+    /// S14 narrowing (2026-11-28) on the M07 routes: Git is read-only on Hub-owned machines unless
+    /// `REA_GW_GIT_WRITE` names them (stage and commit answer 403 capability_disabled before the
+    /// core is asked), and a Files change naming a dotfile, a dot-folder or a short name below a
+    /// root answers 422 protected_path before the core is asked; the controls go on to the core.
+    #[tokio::test]
+    async fn v1_git_writes_are_off_by_default_and_dotfile_changes_are_protected() {
+        let roots = || vec![crate::config::Root { machine: None, path: "/srv/work".into() }];
+        let dir = crate::db::tests::temp("v1-narrow");
+        let st = crate::State::for_tests_with(&dir, false, |c| c.roots = roots());
+        let (cookie, csrf) = owner(&st);
+        for (path, body) in [("/api/v1/git/stage", json!({"root": "/srv/work", "file": "a.txt", "stage": true})), ("/api/v1/git/stage", json!({"root": "/srv/work", "file": "a.txt", "stage": false})), ("/api/v1/git/commit", json!({"root": "/srv/work", "message": "m"}))] {
+            let (status, v) = post(&st, &cookie, &csrf, path, body).await;
+            assert_eq!((status, v["error"]["code"].as_str()), (StatusCode::FORBIDDEN, Some("capability_disabled")), "{path}: {v}");
+            assert!(v["error"]["message"].as_str().unwrap().contains("REA_GW_GIT_WRITE"), "{v}");
+        }
+        for (op, path, to) in [
+            ("new-file", "/srv/work/.bashrc", None),
+            ("new-folder", "/srv/work/.config", None),
+            ("new-file", "/srv/work/sub/.gitattributes", None),
+            ("rename", "/srv/work/a.txt", Some("/srv/work/.gitmodules")),
+            ("move", "/srv/work/.ssh", Some("/srv/work/keys")),
+            ("duplicate", "/srv/work/.git", None),
+            ("delete", "/srv/work/GITIGN~1", None),
+        ] {
+            let mut b = json!({"op": op, "path": path});
+            if let Some(t) = to {
+                b["to"] = json!(t);
+            }
+            let (status, v) = post(&st, &cookie, &csrf, "/api/v1/files/change", b).await;
+            assert_eq!((status, v["error"]["code"].as_str()), (StatusCode::UNPROCESSABLE_ENTITY, Some("protected_path")), "{op} {path}: {v}");
+        }
+        // The controls: a plain name and a read go on to the core (none in unit tests).
+        let (status, v) = post(&st, &cookie, &csrf, "/api/v1/files/change", json!({"op": "new-file", "path": "/srv/work/notes.txt"})).await;
+        assert_eq!((status, v["error"]["code"].as_str()), (StatusCode::SERVICE_UNAVAILABLE, Some("core_unavailable")), "{v}");
+        let (status, _) = get(&st, &cookie, "/api/v1/git/status?path=/srv/work").await;
+        assert_eq!(status, StatusCode::SERVICE_UNAVAILABLE, "reads are not gated");
+        let git = audit_rows(&st, "git_changed");
+        assert!(git.iter().filter(|(d, _)| d.ends_with(" 403")).count() == 3, "{git:?}");
+        let files = audit_rows(&st, "file_changed");
+        assert_eq!(files.iter().filter(|(d, _)| d.ends_with(" 422")).count(), 7, "{files:?}");
+        // Named in REA_GW_GIT_WRITE (`@hub`): stage and commit pass the gate (on to the core).
+        let dir2 = crate::db::tests::temp("v1-narrow-on");
+        let st = crate::State::for_tests_with(&dir2, false, |c| {
+            c.roots = roots();
+            c.git_write = vec![None];
+        });
+        let (cookie, csrf) = owner(&st);
+        for (path, body) in [("/api/v1/git/stage", json!({"root": "/srv/work", "file": "a.txt", "stage": true})), ("/api/v1/git/commit", json!({"root": "/srv/work", "message": "m"}))] {
+            let (status, v) = post(&st, &cookie, &csrf, path, body).await;
+            assert_eq!((status, v["error"]["code"].as_str()), (StatusCode::SERVICE_UNAVAILABLE, Some("core_unavailable")), "{path}: {v}");
+        }
+        // A Hub-SSH alias not named stays off.
+        let (status, v) = post(&st, &cookie, &csrf, "/api/v1/git/commit", json!({"machine": "box-1", "root": "/srv/work", "message": "m"})).await;
+        assert_eq!((status, v["error"]["code"].as_str()), (StatusCode::FORBIDDEN, Some("capability_disabled")), "{v}");
+        let _ = std::fs::remove_dir_all(dir);
+        let _ = std::fs::remove_dir_all(dir2);
     }
 }

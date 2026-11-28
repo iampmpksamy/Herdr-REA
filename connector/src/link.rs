@@ -31,7 +31,7 @@ use futures_util::{FutureExt, SinkExt, StreamExt};
 use rea_protocol::auth::{self, KeyPair};
 use rea_protocol::lease::{self, ControlDoc};
 use rea_protocol::wire_connector::{
-    ConnectorMsg, CoreEvent, CoreLine, CoreLinkState, CoreState, DeviceRotate, Empty, ErrorBody, ErrorCode, Hello, HelloCore, HubMsg, KeyStore, LocalPolicy, Op, OpDedupe, Os, PolicyChanged, Reason, Request, Response,
+    ConnectorMsg, CoreEvent, CoreLine, CoreLinkState, CoreState, DeviceRotate, Empty, ErrorBody, ErrorCode, Hello, HelloCore, HubMsg, KeyStore, LocalPolicy, Op, OpDedupe, Os, Policy, PolicyChanged, Reason, Request, Response,
     SnapshotReason, SnapshotStarted, Ts, WireError, close, decode_data, doc_messages, parse_text, project_event, reason,
 };
 use rea_protocol::{CasStep, HERDR_APP_DOC, REA_CONTROL_DOC, cas_update, limits};
@@ -419,8 +419,9 @@ fn hostname() -> String {
     }
 }
 
-/// The hello for this core and policy (sanitized).
-pub fn hello<C: CoreApi>(core: &LocalCore<C>, policy: &LocalPolicy, session: &str, device: &DeviceFile) -> Hello {
+/// The hello for this core and policy (sanitized). `view`: the policy as the Hub sees it
+/// ([`crate::policy::hub_view`]: with the read-only shared folders, S14 narrowing review F9).
+pub fn hello<C: CoreApi>(core: &LocalCore<C>, view: Policy, session: &str, device: &DeviceFile) -> Hello {
     let h = core.hello();
     let mut hello = Hello {
         protocol: rea_protocol::CONNECTOR_PROTOCOL.into(),
@@ -440,7 +441,7 @@ pub fn hello<C: CoreApi>(core: &LocalCore<C>, policy: &LocalPolicy, session: &st
             features: h.get("features").and_then(Value::as_array).into_iter().flatten().filter_map(|f| f.as_str().map(str::to_owned)).collect(),
             keeps_running_after_logout: h.get("keeps_running_after_logout").and_then(Value::as_bool),
         },
-        policy: policy.wire(),
+        policy: view,
         agents: agents::detect(),
         adapters: crate::answers::adapters(),
         key_store: device.key_store,
@@ -711,7 +712,8 @@ async fn run_session<C: CoreApi>(ctx: &mut SessionCtx<'_, C>, held_ctl: &mut Vec
         close_with(&mut ws, close::NORMAL, reason::BYE_REMOTE_ACCESS_OFF).await;
         return Ended::Shutdown(reason::BYE_REMOTE_ACCESS_OFF);
     }
-    let hello_msg = ConnectorMsg::Hello(Box::new(hello(&core, ctx.policy, &ctx.settings.session, ctx.device)));
+    let view = crate::policy::hub_view_async(ctx.policy, &ctx.home.app_home).await;
+    let hello_msg = ConnectorMsg::Hello(Box::new(hello(&core, view, &ctx.settings.session, ctx.device)));
     match race(ctx.control, held_ctl, None, send_direct(&mut ws, &hello_msg)).await {
         Err(why) => {
             close_with(&mut ws, close::NORMAL, why).await;
@@ -1417,14 +1419,17 @@ impl Session {
                 ctx.files.policy_changed(ctx.policy, &p);
                 let was_view = ctx.policy.capabilities.view;
                 let was_control = ctx.policy.capabilities.control;
-                let changed = p.wire() != ctx.policy.wire();
+                // S14 narrowing review F9: the view the Hub gets says which shared folders are
+                // read-only; a change of those is sent too.
+                let (old_view, new_view) = (crate::policy::hub_view_async(ctx.policy, &ctx.home.app_home).await, crate::policy::hub_view_async(&p, &ctx.home.app_home).await);
+                let changed = new_view != old_view;
                 *ctx.policy = *p;
                 // An answer between its first checks and its key sees this at once (review S11
                 // round 3: turning agent_answer off alone changes neither the leases nor streams).
                 ctx.answered.set_live(Some(ctx.policy));
                 if changed {
                     self.pacer.always(Instant::now(), 1);
-                    self.send(&ConnectorMsg::PolicyChanged(PolicyChanged { policy: ctx.policy.wire() }))?;
+                    self.send(&ConnectorMsg::PolicyChanged(PolicyChanged { policy: new_view }))?;
                 }
                 match (was_view, ctx.policy.capabilities.view) {
                     // view off: stop projecting at once, and every stream ends.

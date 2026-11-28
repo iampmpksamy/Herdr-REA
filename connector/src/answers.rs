@@ -187,7 +187,7 @@ impl Answered {
         let Some((remote_access, capabilities)) = live else {
             return Err(err(ErrorCode::CapabilityDisabled, "this machine is not online with the Hub now; nothing was sent"));
         };
-        let policy = Policy { remote_access, capabilities, roots: Vec::new(), start_roots: Vec::new() };
+        let policy = Policy { remote_access, capabilities, roots: Vec::new(), start_roots: Vec::new(), read_only: Default::default() };
         allowed_by(&policy, &Op::AgentAnswer(p.clone())).map_err(|e| err(e.code, format!("{} now; nothing was sent", e.message)))
     }
 

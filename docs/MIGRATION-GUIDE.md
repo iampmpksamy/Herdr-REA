@@ -36,6 +36,7 @@ change it") and changes nothing. A rollback therefore always restores a schema-1
 | `REA_HUB_NAME` | empty | the Hub's name on paired desktops (1-64 characters); empty keeps the stored name (first start: the container's host name) |
 | `REA_GW_TRUSTED_PROXIES` | empty | comma-separated CIDRs (a bare address is one host) of the proxies allowed to report the client address; empty trusts no one |
 | `REA_GW_CLIENT_IP_HEADER` | `x-forwarded-for` | the header those proxies set: `x-forwarded-for` (Caddy, nginx, Traefik) or `cf-connecting-ip` (only with Cloudflare in front) |
+| `REA_GW_GIT_WRITE` | empty | S14 narrowing: Git is read-only on Hub-owned machines unless named here: a comma list of `@hub` (the Hub's own machine) and Hub-SSH aliases. Read at start-up. See "Upgrading to 0.8.0: Files and Git" below |
 | `REA_PROJECT` (self-host Compose) | `herdr-rea` in `.env.example`; **required** | the Compose project name (containers, volumes, network). An installation made before 0.8.0 keeps its volumes only under the name it used (`herdr-rea` unless you set another; `docker compose ls`) |
 | `REA_VERSION` (self-host Compose) | `0.8.0` | the image tag `herdr-rea-gateway:<REA_VERSION>-uid<REA_UID>`. `install.sh` builds only this tree's version and never over a tag it did not build from it; a rollback sets `0.7.0` in `.env` and starts with `./install.sh --no-build` |
 
@@ -65,6 +66,29 @@ Sessions and the audit log. This is not threat TM-30 (same-user processes on a d
 a core): here it is every local user of the Hub's host. On a single-person host it is accepted;
 on a shared host, leave `REA_GW_TRUSTED_PROXIES` empty (everyone then shares one address for the
 limits) or keep other accounts off that host.
+
+### Upgrading to 0.8.0: Files and Git
+
+0.8.0 narrows what the browser can change in shared folders (S14 narrowing, approved
+2026-11-28; the owner kept it strict for 0.8.0):
+
+- **Dotfiles and dot-folders are read-only from the browser** on every machine: no file or folder
+  whose name (or a folder above it) starts with `.` is created, changed, renamed, moved, copied,
+  duplicated or deleted, and neither are Windows short names such as `GITIGN~1`. That includes
+  project files such as `.env`, `.gitignore`, `.github/` and `.vscode/`: change them on the
+  machine itself. Reading, previewing and downloading them is unchanged. The answer is
+  `422 protected_path`, on `/api/v1/files/change` as well.
+- **Git is read-only on the Hub's own machine and its SSH machines by default**: status and diffs
+  work; stage, unstage and commit answer `403 capability_disabled` until `REA_GW_GIT_WRITE` names
+  the machine (`@hub` for the Hub's own machine, an SSH alias for another; comma separated), on
+  `/api/v1/git/stage|commit` too. The CasaOS tile and the self-host Compose file leave it empty;
+  to turn commits on, set it (for example `REA_GW_GIT_WRITE=@hub`) and restart. A commit runs the
+  repository's hooks on that machine.
+- **Desktops decide for themselves**: a paired desktop's Git writes need its own "Git: commits and
+  branches" setting (`git_write`, off by default); the Hub answers `403` without asking a desktop
+  that reports it off.
+- **Submodules**: a submodule (or a folder holding one) is never staged from the browser, and a
+  submodule whose files changed but whose commit did not no longer shows as changed in Changes.
 
 ## Before you start
 

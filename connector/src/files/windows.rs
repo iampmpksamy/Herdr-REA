@@ -37,7 +37,7 @@
 //! Windows runner.
 #![allow(unsafe_code)]
 
-use super::{APP_HOME, DUP_MAX_BYTES, DUP_MAX_DEPTH, DUP_MAX_ENTRIES, Entry, Fail, GIT_DIR_MARKERS, GIT_SETTINGS, HOLDS_GIT_DIR, IN_GIT_DIR, IS_GIT_DIR, LINK, LIST_READ_MAX, OUTSIDE, Private, R, Read, SHARED_FOLDER, copy_name, dup_temp_name, exists, invalid, not_found, refused, shown};
+use super::{APP_HOME, DUP_MAX_BYTES, DUP_MAX_DEPTH, DUP_MAX_ENTRIES, Entry, Fail, GIT_DIR_MARKERS, HOLDS_GIT_DIR, HOLDS_PROTECTED, IN_GIT_DIR, IS_GIT_DIR, LINK, LIST_READ_MAX, OUTSIDE, Private, R, Read, SHARED_FOLDER, copy_name, dup_temp_name, exists, invalid, not_found, protected, protected_name, refused, shown};
 use rea_protocol::wire_connector::ErrorCode;
 use std::ffi::OsString;
 use std::io::{Read as _, Seek, SeekFrom, Write as _};
@@ -51,6 +51,36 @@ use windows_sys::Win32::Storage::FileSystem::{
     SetFileInformationByHandle,
 };
 use windows_sys::Win32::UI::Shell::{FO_DELETE, FOF_ALLOWUNDO, FOF_NOCONFIRMATION, FOF_NOERRORUI, FOF_SILENT, FOF_WANTNUKEWARNING, SHFILEOPSTRUCTW, SHFileOperationW, SHQUERYRBINFO, SHQueryRecycleBinW};
+
+/// A known folder's path (`SHGetKnownFolderPath`, not created or verified), or None.
+fn known_folder(id: &windows_sys::core::GUID) -> Option<PathBuf> {
+    use windows_sys::Win32::System::Com::CoTaskMemFree;
+    use windows_sys::Win32::UI::Shell::{KF_FLAG_DONT_VERIFY, SHGetKnownFolderPath};
+    let mut p: windows_sys::core::PWSTR = std::ptr::null_mut();
+    // SAFETY: `id` is a valid GUID for the call; `p` receives a CoTaskMemAlloc'd NUL-terminated
+    // string (or null), read before it is freed once with CoTaskMemFree (null is fine there).
+    let hr = unsafe { SHGetKnownFolderPath(id, KF_FLAG_DONT_VERIFY as u32, std::ptr::null_mut(), &mut p) };
+    let out = if hr >= 0 && !p.is_null() {
+        // SAFETY: `p` points to a NUL-terminated UTF-16 string owned by the call's allocation.
+        let len = (0..).take_while(|&i| unsafe { *p.add(i) } != 0).count();
+        // SAFETY: `len` UTF-16 units before the NUL are readable.
+        Some(PathBuf::from(OsString::from_wide(unsafe { std::slice::from_raw_parts(p, len) })))
+    } else {
+        None
+    };
+    // SAFETY: freed once; null is allowed.
+    unsafe { CoTaskMemFree(p as *const core::ffi::c_void) };
+    out.filter(|p| p.is_absolute())
+}
+
+/// This user's AppData and Startup/PowerShell places (S14 narrowing review B1), from the known
+/// folders RoamingAppData, LocalAppData, Documents (OneDrive can move it) and Startup; Documents
+/// falls back to `<home>\Documents`.
+pub fn known_places(home: Option<&Path>) -> (Vec<PathBuf>, Vec<PathBuf>) {
+    use windows_sys::Win32::UI::Shell::{FOLDERID_Documents, FOLDERID_LocalAppData, FOLDERID_RoamingAppData, FOLDERID_Startup};
+    let documents = known_folder(&FOLDERID_Documents).or_else(|| home.map(|h| h.join("Documents")));
+    super::Places::windows_places(known_folder(&FOLDERID_RoamingAppData).as_deref(), known_folder(&FOLDERID_LocalAppData).as_deref(), documents.as_deref(), known_folder(&FOLDERID_Startup).as_deref())
+}
 
 fn io(e: std::io::Error, name: &str) -> Fail {
     use std::io::ErrorKind::*;
@@ -194,8 +224,8 @@ impl Protected {
     /// `roots`: canonical folders.
     pub fn new(roots: &[PathBuf], private: &Private) -> Protected {
         let mut v: Vec<(PathBuf, &'static str)> = roots.iter().flat_map(|r| r.ancestors().map(|a| (a.to_path_buf(), SHARED_FOLDER))).collect();
-        for (list, why) in [(&private.hidden, APP_HOME), (&private.kept, GIT_SETTINGS)] {
-            v.extend(list.iter().flat_map(|p| p.ancestors().map(move |a| (a.to_path_buf(), why))));
+        for (p, why) in private.hidden.iter().map(|p| (p, APP_HOME)).chain(private.kept_all()) {
+            v.extend(p.ancestors().map(|a| (a.to_path_buf(), why)));
         }
         Protected(v)
     }
@@ -636,6 +666,10 @@ impl Root {
         let _dst = self.new_dir(to, &name)?;
         for e in std::fs::read_dir(from).map_err(|e| io(e, ""))? {
             let Ok(e) = e else { continue };
+            // S14 narrowing: again while copying (one put in after `measure`).
+            if protected_name(&e.file_name().to_string_lossy()) {
+                return Err(protected(HOLDS_PROTECTED));
+            }
             let Ok(m) = std::fs::symlink_metadata(e.path()) else { continue };
             if reparse(&m) {
                 continue;
@@ -667,6 +701,10 @@ impl Root {
         }
         for e in std::fs::read_dir(dir).map_err(|e| io(e, ""))? {
             let Ok(e) = e else { continue };
+            // S14 narrowing: a folder holding a dotfile or dot-folder is never copied.
+            if protected_name(&e.file_name().to_string_lossy()) {
+                return Err(protected(HOLDS_PROTECTED));
+            }
             let Ok(m) = std::fs::symlink_metadata(e.path()) else { continue };
             budget.0 += 1;
             if m.is_file() {

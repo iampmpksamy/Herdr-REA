@@ -89,7 +89,12 @@ impl State {
     /// `http://127.0.0.1:8787`, plain cookies (`rea_session`); `connectors` sets both the
     /// environment flag and the owner toggle. Slices that add `State` fields extend this.
     pub fn for_tests(data_dir: &std::path::Path, connectors: bool) -> AppState {
-        let cfg = config::Config {
+        State::for_tests_with(data_dir, connectors, |_| {})
+    }
+
+    /// [`State::for_tests`] with the configuration changed by `f` first (roots, `REA_GW_GIT_WRITE`).
+    pub fn for_tests_with(data_dir: &std::path::Path, connectors: bool, f: impl FnOnce(&mut config::Config)) -> AppState {
+        let mut cfg = config::Config {
             bind: "127.0.0.1:8787".parse().unwrap(),
             data_dir: data_dir.to_owned(),
             web_dir: None,
@@ -99,6 +104,7 @@ impl State {
             core_session: "rea-m08-unit-hub".into(),
             origins: vec!["http://127.0.0.1:8787".into()],
             roots: vec![],
+            git_write: vec![],
             cookie_secure: false,
             session_max: 3600,
             session_idle: 600,
@@ -108,6 +114,7 @@ impl State {
             trusted_proxies: vec![],
             client_ip_header: proxy::ClientIpHeader::default(),
         };
+        f(&mut cfg);
         let opened = db::open(data_dir, None).unwrap();
         let auth = auth::Auth::new(opened.db.clone(), data_dir, cfg.session_max, cfg.session_idle).unwrap();
         let core = Arc::new(core::CoreHandle::new(cfg.hc.clone(), cfg.core_session.clone(), core::OPTIONS).unwrap());

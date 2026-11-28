@@ -18,8 +18,17 @@ export interface FsRoot {
   /** The machine's policy lets the Hub use its files / its git (a desktop can turn them off). */
   files: boolean;
   git: boolean;
+  /** S14 narrowing: Git writes (stage, unstage, commit) are on there; off when the Hub does not
+   *  say so (a desktop's `git_write`, a Hub-owned machine named in the Hub's REA_GW_GIT_WRITE). */
+  gitWrite: boolean;
   /** Uploads and downloads (desktops reached through their connector). */
   transfers: boolean;
+  /** How the Hub reaches the machine: `connector`, `hub-core` or `hub-ssh`. */
+  route?: string;
+  /** S14 narrowing review F9: why no Files write goes into this shared folder (the desktop keeps it
+   *  read-only: it lies in a dot-folder of the home folder, in AppData, or the desktop could not
+   *  look at every dotfile link); absent when it is writable. */
+  readOnly?: string;
 }
 
 export interface FsEntry {
@@ -66,6 +75,36 @@ export function isGitDirName(component: string): boolean {
   return s === '.git' || s === 'git~1';
 }
 
+/** Whether `s` (a name, the code points HFS+ ignores removed) has the shape of an NTFS 8.3 short
+ *  name (the crate's `is_short_name`: a stem of 0 to 6 characters, the last `~`, digits, 8 at most,
+ *  an extension of 3 or fewer): Windows opens a long name through it (`GITIGN~1` is `.gitignore`
+ *  there; `~LOCKX~1.ODT` and `A~B~1` too, S14 narrowing review B8). */
+function isShortName(s: string): boolean {
+  const i = s.lastIndexOf('.');
+  const [base, ext] = i > 0 ? [s.slice(0, i), s.slice(i + 1)] : [s, ''];
+  const t = base.lastIndexOf('~');
+  if (t < 0) return false;
+  const digits = base.slice(t + 1);
+  return [...base.slice(0, t)].length <= 6 && /^[0-9]+$/.test(digits) && base.length <= 8 && [...ext].length <= 3 && !ext.includes('~');
+}
+
+/** Whether a path component is protected from every Files write (S14 narrowing, the crate's
+ *  `is_protected_component`): it starts with '.' (dotfiles and dot-folders: .git, .gitattributes,
+ *  .config, .ssh, .bashrc...), is git's own folder in any spelling, or is an 8.3 short name. */
+export function isProtectedName(component: string): boolean {
+  const s = component.replace(/[\u200c-\u200f\u202a-\u202e\u206a-\u206f\ufeff]/g, '');
+  return s.startsWith('.') || isGitDirName(component) || isShortName(s);
+}
+
+/** What the Files panel says about a protected name (the Hub answers `protected_path`). */
+export const PROTECTED_TEXT = "Names starting with '.' (dotfiles and dot-folders such as .git, .gitattributes, .config, .ssh, .bashrc) are never created, changed, moved, copied or deleted from the Hub: change them on the machine itself";
+
+/** Whether a relative path names a protected component anywhere (the crate's
+ *  `check_protected_path`): every write naming it is refused. */
+export function protectedPath(rel: string): boolean {
+  return rel.split(/[\\/]/).filter((c) => c !== '' && c !== '.').some(isProtectedName);
+}
+
 /** Whether a relative path names something in git's own folder: the Hub and the machines refuse
  *  every write there (S14 review: git would trust a planted config or gitdir file). */
 export function inGitDir(rel: string): boolean {
@@ -101,6 +140,7 @@ export function isDupTempName(component: string): boolean {
  *  name. */
 export function writeRefusal(rel: string): string | null {
   const comps = rel.split(/[\\/]/).filter((c) => c !== '' && c !== '.');
+  if (comps.some(isProtectedName)) return PROTECTED_TEXT;
   if (comps.some(isGitDirName)) return "Nothing in .git is created, changed, moved or deleted from here (it is git's own folder)";
   if (comps.length && isHeadName(comps[comps.length - 1])) return 'A file or folder named HEAD would make a folder a git repository: not from here';
   if (comps.length && isCommondirName(comps[comps.length - 1])) return 'A file or folder named commondir would point a git repository elsewhere: not from here';
@@ -121,6 +161,7 @@ export function badName(name: string): string | null {
   if (/[. ]$/.test(name)) return 'A name cannot end with a dot or a space';
   const base = n.split('.')[0].replace(/[ .]+$/, '');
   if (/^(con|prn|aux|nul|com[0-9¹²³]|lpt[0-9¹²³]|conin\$|conout\$)$/i.test(base)) return 'That name is reserved on Windows';
+  if (isProtectedName(n)) return "Names starting with '.' (and Windows short names such as GIT~1) are never written from the Hub: make them on the machine itself";
   if (isGitDirName(n)) return "That name is git's own folder";
   if (isHeadName(n)) return 'HEAD would make this folder a git repository';
   if (isCommondirName(n)) return 'commondir would point a git repository elsewhere';
@@ -129,9 +170,17 @@ export function badName(name: string): string | null {
   return null;
 }
 
-/** A write the Hub would refuse, before anything is sent. */
+/** A write the Hub would refuse, before anything is sent (`protected_path` for a protected name,
+ *  as the Hub answers it). */
 function refusal(message: string): ApiError {
-  return new ApiError(422, 'invalid', message);
+  return new ApiError(422, message === PROTECTED_TEXT ? 'protected_path' : 'invalid', message);
+}
+
+/** How Git writes are turned on for a machine (the Changes panel says so while they are off). */
+export function gitWriteHelp(root: Pick<FsRoot, 'route'>, machineName: string): string {
+  return root.route === 'hub-core' || root.route === 'hub-ssh'
+    ? `Commits are off on ${machineName}: Git is read-only there until the Hub's REA_GW_GIT_WRITE names this machine (${root.route === 'hub-core' ? '@hub' : 'its SSH alias'}) and the Hub restarts.`
+    : `Commits are off on ${machineName}: its owner can turn on "Git: commits and branches" in the desktop's Settings › Ecosystem (or run herdr-rea-connector policy set capabilities.git_write=true).`;
 }
 
 /** A definite refusal by the Hub or the machine (its JSON error, nothing ran). */
@@ -154,8 +203,15 @@ export class FilesService {
     const list: any[] = Array.isArray(r) ? r : (r?.roots ?? []);
     const files = r?.files !== false;
     const git = r?.git !== false;
-    const transfers = (r?.route ?? m.route) === 'connector';
-    return list.map((x) => ({ key: `v2:${x.id}`, label: x.label ?? x.id, machineId: m.machine_id, root: x.id, files, git, transfers }));
+    // S14 narrowing: off unless the Hub says it is on.
+    const gitWrite = git && r?.git_write === true;
+    const route: string = r?.route ?? m.route;
+    const transfers = route === 'connector';
+    return list.map((x) => {
+      const root: FsRoot = { key: `v2:${x.id}`, label: x.label ?? x.id, machineId: m.machine_id, root: x.id, files, git, gitWrite, transfers, route };
+      if (typeof x.read_only === 'string' && x.read_only) root.readOnly = x.read_only;
+      return root;
+    });
   }
 
   async list(root: FsRoot, rel: string): Promise<FsEntry[]> {

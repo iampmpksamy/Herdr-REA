@@ -22,7 +22,8 @@
 #     `wrapper` make one). Otherwise it refuses to run (exit 2); the spec itself skips unless this
 #     check passed (REA_SSH_ISOLATED=1). REA_SSH_CHECK_ONLY=1 runs this check alone (exit 0 or 2).
 # Start the sandbox Hub with SHELL=<repo>/scripts/m08/neutral-shell.sh so no shell files of the person
-# are read. Default specs: m08-sync m08-lease m08-inbox m08-answer m08-pair m08-prefs m08-files m08-machines m08-mobile workspace.
+# are read, and with REA_GW_GIT_WRITE=@hub (S14 narrowing: Git is read-only on the Hub's own machine
+# otherwise, and workspace.spec commits there). Default specs: m08-sync m08-lease m08-inbox m08-answer m08-pair m08-prefs m08-files m08-machines m08-mobile workspace.
 set -euo pipefail
 cd "$(dirname "$0")/.."
 ROOT=$(cd .. && pwd)

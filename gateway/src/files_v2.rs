@@ -14,8 +14,13 @@
 //!   listing, a status or a diff the core cut at 8 MB says `truncated` (S14 review round 2).
 //!
 //! Paths are relative to a root and follow the crate's one rule set
-//! ([`rea_protocol::paths::check_path`]) on every route; a write's paths also
-//! [`rea_protocol::paths::check_write_path`] (never into `.git`: S14 review, TM-19). Reads are
+//! ([`rea_protocol::paths::check_path`]) on every route; a write's paths also the denylist
+//! [`rea_protocol::paths::check_protected_path`] (S14 narrowing 2026-11-28: no dotfile or
+//! dot-folder, `git~1` or 8.3 short name: `422 protected_path`) and
+//! [`rea_protocol::paths::check_write_path`] (never into `.git`: S14 review, TM-19). Git writes
+//! (stage, unstage, commit, new worktrees) need the desktop's `git_write` capability, and on
+//! Hub-owned machines the Hub's `REA_GW_GIT_WRITE` naming that machine (`403
+//! capability_disabled` otherwise; S14 narrowing); `files/roots` answers `git_write`. Reads are
 //! owner GETs. Every write is a POST through the change guard (exact Origin, CSRF token) with an
 //! `op_id` and an `issued_at`: the op log answers a repeat with the stored answer and never runs
 //! it twice (a commit included); an op whose reply is lost answers `202 {status:'unknown',
@@ -96,9 +101,17 @@ fn checked(root: &str, path: &str) -> R<()> {
     paths::check_path(path, false).map_err(invalid)
 }
 
-/// A path a write names: the crate's rules and never `.git` (S14 review).
+/// A path a write names: first the denylist (S14 narrowing 2026-11-28: no dotfile or dot-folder,
+/// `git~1` or 8.3 short name: `422 protected_path`), then the crate's rules (never `.git`, `HEAD`,
+/// `commondir`, a temporary mark: `422 invalid`).
 fn write_path(path: &str) -> R<()> {
+    paths::check_protected_path(path).map_err(|e| fail(StatusCode::UNPROCESSABLE_ENTITY, "protected_path", format!("refused: {e}"), Value::Null))?;
     paths::check_write_path(path).map_err(|e| fail(StatusCode::UNPROCESSABLE_ENTITY, "invalid", format!("refused: {e}"), Value::Null))
+}
+
+/// The answer to a git write on a Hub-owned machine whose git writes are off (S14 narrowing).
+fn git_write_off(machine: Option<&str>) -> (StatusCode, Value) {
+    (StatusCode::FORBIDDEN, json!({"error": {"code": "capability_disabled", "message": config::Config::git_write_off_message(machine)}}))
 }
 
 /// The stable id of an `REA_GW_ROOTS` root.
@@ -134,6 +147,9 @@ fn hub_rel(root: &config::Root, abs: &str) -> String {
 /// that is not a repository answers as a desktop's does (404 not_found).
 fn refused(e: anyhow::Error) -> Response {
     let m = format!("{e}");
+    if e.downcast_ref::<workspace::Protected>().is_some() {
+        return fail(StatusCode::UNPROCESSABLE_ENTITY, "protected_path", m, Value::Null);
+    }
     if m.contains("not a git repository") {
         return fail(StatusCode::NOT_FOUND, "not_found", m, Value::Null);
     }
@@ -177,6 +193,9 @@ pub fn hub_write_err(e: anyhow::Error, op_id: &str) -> (StatusCode, Value) {
         return (StatusCode::SERVICE_UNAVAILABLE, json!({"error": {"code": "machine_offline", "message": "The machine is not reachable now; nothing was queued"}}));
     }
     let m = format!("{e}");
+    if e.downcast_ref::<workspace::Protected>().is_some() {
+        return (StatusCode::UNPROCESSABLE_ENTITY, json!({"error": {"code": "protected_path", "message": m}}));
+    }
     if m.contains("not a git repository") {
         return (StatusCode::NOT_FOUND, json!({"error": {"code": "not_found", "message": m}}));
     }
@@ -213,7 +232,8 @@ pub struct RootQ {
     root: String,
 }
 
-/// `GET .../files/roots`: `{roots:[{id, label}], files, git, route}`.
+/// `GET .../files/roots`: `{roots:[{id, label, read_only?}], files, git, git_write, route}`
+/// (`read_only`: why no Files write goes into that shared folder, S14 narrowing review F9).
 pub async fn roots(State(st): State<AppState>, headers: HeaderMap, Path(id): Path<String>) -> Response {
     if let Err(r) = owner(&st, &headers) {
         return r;
@@ -221,12 +241,23 @@ pub async fn roots(State(st): State<AppState>, headers: HeaderMap, Path(id): Pat
     match target(&st, &id).await {
         Ok(Target::Desk(link)) => {
             let p = link.policy();
-            let roots: Vec<Value> = p.roots.iter().map(|r| json!({"id": r.id, "label": r.label})).collect();
-            Json(json!({"roots": roots, "files": p.remote_access && p.capabilities.files, "git": p.remote_access && p.capabilities.git, "route": "connector"})).into_response()
+            // S14 narrowing review F9: a shared folder the desktop keeps read-only says why.
+            let roots: Vec<Value> = p
+                .roots
+                .iter()
+                .map(|r| match p.read_only.get(&r.id) {
+                    Some(why) => json!({"id": r.id, "label": r.label, "read_only": why}),
+                    None => json!({"id": r.id, "label": r.label}),
+                })
+                .collect();
+            // S14 narrowing: `git_write` (stage, unstage, commit, new worktrees) apart from `git`.
+            let git = p.remote_access && p.capabilities.git;
+            Json(json!({"roots": roots, "files": p.remote_access && p.capabilities.files, "git": git, "git_write": git && p.capabilities.git_write, "route": "connector"})).into_response()
         }
         Ok(Target::Hub(ep)) => {
             let roots: Vec<Value> = hub_roots(&st, &ep).iter().map(|r| json!({"id": hub_root_id(r.machine.as_deref(), &r.path), "label": r.path})).collect();
-            Json(json!({"roots": roots, "files": true, "git": true, "route": if ep.on.is_some() { "hub-ssh" } else { "hub-core" }})).into_response()
+            let git_write = st.cfg.git_write_allowed(ep.on.as_deref());
+            Json(json!({"roots": roots, "files": true, "git": true, "git_write": git_write, "route": if ep.on.is_some() { "hub-ssh" } else { "hub-core" }})).into_response()
         }
         Err(r) => r,
     }
@@ -497,9 +528,7 @@ impl Interactive for GitReq {
 /// the op log or the audit under an owner-chosen string (S11-S14 integration review).
 async fn begin_write<T: serde::de::DeserializeOwned + Interactive>(st: &AppState, peer: SocketAddr, headers: &HeaderMap, id: &str, body: Body, max: usize, kind: &str) -> R<(Write, T, Result<(), Response>)> {
     let s = crate::api_v2::change(st, headers)?;
-    if !ids::is_id(ids::IdKind::Machine, id) {
-        return Err(fail(StatusCode::NOT_FOUND, "not_found", "No such machine", Value::Null));
-    }
+    crate::workspace_ops::machine_path(id)?;
     let body = read_body(headers, body, max).await?;
     let req: T = parse(&body)?;
     let (op_id, issued_at) = req.op();
@@ -752,15 +781,38 @@ async fn git_write(st: AppState, peer: SocketAddr, headers: HeaderMap, id: Strin
         }
     }
     let (status, body) = match target(&st, &id).await {
+        // S14 narrowing review B7: a desktop whose reported policy has git_write off is answered
+        // here; nothing is sent (its connector would refuse too, and one from before the
+        // narrowing would not).
+        Ok(Target::Desk(link)) if !link.policy().capabilities.git_write => desk_git_write_off(),
         Ok(Target::Desk(link)) => w.desk(&link, &format!("git.{op}"), &req.op_id, req.issued_at, params).await,
-        Ok(Target::Hub(ep)) => match hub_root(&st, &ep, &req.root) {
-            Ok(root) => hub_git_write(&*ep.core, &root, &st.cfg.roots, &req, op, &paths).await,
-            Err(r) => pair(r).await,
-        },
+        Ok(Target::Hub(ep)) => hub_git_route(&st.cfg, ep.on.as_deref(), &*ep.core, &req, op, &paths).await,
         Err(r) => pair(r).await,
     };
     w.audit("git_changed", &format!("{} git.{op} {}", req.op_id, status.as_u16()));
     w.finish(&req.op_id, status, body)
+}
+
+/// The answer to a git write for a desktop whose reported policy has `git_write` off (S14
+/// narrowing review B7): `403 capability_disabled`, the connector's own words.
+fn desk_git_write_off() -> (StatusCode, Value) {
+    (StatusCode::FORBIDDEN, json!({"error": {"code": "capability_disabled", "message": rea_protocol::wire_connector::GIT_WRITE_OFF}}))
+}
+
+/// The Hub-owned arm of the git write routes (S14 narrowing): Git is read-only on a Hub-owned
+/// machine unless `REA_GW_GIT_WRITE` names it (`on`: its Hub-SSH alias, None the Hub core's own
+/// machine), and then nothing reaches the machine; otherwise the write runs through the hardened
+/// wrapper on `core`. Its own function so the route's guard is tested with a scripted core (review
+/// F8).
+async fn hub_git_route<C: CoreCalls>(cfg: &config::Config, on: Option<&str>, core: &C, req: &GitReq, op: &str, paths: &[String]) -> (StatusCode, Value) {
+    if !cfg.git_write_allowed(on) {
+        return git_write_off(on);
+    }
+    let root = cfg.roots.iter().filter(|r| r.machine.as_deref() == on).find(|r| hub_root_id(r.machine.as_deref(), &r.path) == req.root).cloned();
+    match root {
+        Some(root) => hub_git_write(core, &root, &cfg.roots, req, op, paths).await,
+        None => pair(fail(StatusCode::NOT_FOUND, "not_found", "no such shared folder on this machine", Value::Null)).await,
+    }
 }
 
 /// A git write on a Hub-owned machine through the hardened wrapper (any [`CoreCalls`]). A reply
@@ -861,9 +913,12 @@ mod tests {
                 ("git/commit", json!({"op_id": op(), "issued_at": db::now_ms(), "root": "r1", "message": "m"})),
             ]
         };
+        // S14 review round 4: the workspace ops and terminal start routes too (answered before
+        // their body is read, so any body).
+        let others = || [("workspace/ops", json!({"op_id": op(), "issued_at": db::now_ms(), "base_version": null, "edits": []})), ("terminals", json!({"op_id": op(), "issued_at": db::now_ms()}))];
         let ops_before: i64 = d.st.db.lock().query_row("SELECT COUNT(*) FROM op_log", [], |r| r.get(0)).unwrap();
         for bad in ["evil%20name", "mc_short", "MC_00000000000000000000000000", "dv_00000000000000000000000000"] {
-            for (route, body) in bodies() {
+            for (route, body) in bodies().into_iter().chain(others()) {
                 let (status, _, v) = d.send("POST", format!("/api/v2/machines/{bad}/{route}"), vec![], Some(body)).await.unwrap();
                 assert_eq!((status, v["error"]["code"].as_str()), (StatusCode::NOT_FOUND, Some("not_found")), "{bad} {route}: {v}");
             }
@@ -901,6 +956,12 @@ mod tests {
     #[tokio::test]
     async fn a_commit_is_never_replayed_or_retried() {
         let mut d = desk("files-commit");
+        // S14 narrowing review B7: the Hub forwards git writes only while the desktop reports
+        // git_write on.
+        let mut p = d.link.policy();
+        p.capabilities.git = true;
+        p.capabilities.git_write = true;
+        d.link.set_policy_for_tests(p);
         let path = format!("/api/v2/machines/{}/git/commit", d.mid);
         let o = op();
         let body = json!({"op_id": o, "issued_at": db::now_ms(), "root": "r1", "message": "fix it"});
@@ -1094,6 +1155,9 @@ mod tests {
         for (answers, op, want) in [
             (vec![lost()], "stage", 202),
             (vec![timed_out()], "stage", 202),
+            // S14 narrowing review B4: the stage's `ls-files` step answered, its `add` lost.
+            (vec![exited(0, ""), lost()], "stage", 202),
+            (vec![exited(0, ""), timed_out()], "stage", 202),
             (vec![lost()], "commit", 202),
             (vec![timed_out()], "commit", 202),
             (vec![core_err("machine_unknown")], "commit", 503),
@@ -1111,6 +1175,12 @@ mod tests {
                 assert!(body.get("commit").is_some(), "{body}");
             }
         }
+        // B4: a path that is (or holds) a submodule (a mode-160000 entry) is refused; `add` never runs.
+        let core = ScriptedCore::with(vec![exited(0, "160000 0123456789abcdef0123456789abcdef01234567 0\tsub\0"), exited(0, "")]);
+        let (status, body) = hub_git_write(&core, &root, &roots, &git_req(None), "stage", &["sub".to_owned()]).await;
+        assert_eq!((status.as_u16(), body["error"]["code"].as_str()), (422, Some("refused")), "{body}");
+        assert!(body["error"]["message"].as_str().unwrap().contains("submodule"), "{body}");
+        assert_eq!(core.calls.lock().unwrap().len(), 1, "only ls-files ran");
         let core = ScriptedCore::with(vec![exited(0, ""), lost()]);
         let (_, body) = hub_git_write(&core, &root, &roots, &git_req(Some("m")), "commit", &[]).await;
         assert_eq!(body, json!({"commit": null}), "committed; its hash unknown");
@@ -1179,7 +1249,8 @@ mod tests {
                 b["to"] = json!(t);
             }
             let (status, _, v) = d.send("POST", format!("{base}/files/change"), vec![], Some(b)).await.unwrap();
-            assert_eq!((status, v["error"]["code"].as_str()), (StatusCode::UNPROCESSABLE_ENTITY, Some("invalid")), "{op} {path}: {v}");
+            // S14 narrowing: `.git` is a dot name, refused first as a protected path.
+            assert_eq!((status, v["error"]["code"].as_str()), (StatusCode::UNPROCESSABLE_ENTITY, Some("protected_path")), "{op} {path}: {v}");
         }
         let (status, _, _) = d.send("POST", format!("{base}/files/upload"), vec![], Some(json!({"op_id": op_(), "issued_at": db::now_ms(), "step": "begin", "root": "r1", "path": ".git/hooks/pre-commit"}))).await.unwrap();
         assert_eq!(status, StatusCode::UNPROCESSABLE_ENTITY);
@@ -1195,6 +1266,200 @@ mod tests {
 
     fn op_() -> String {
         op()
+    }
+
+    /// S14 narrowing (2026-11-28) on the v2 routes: a write naming a dotfile, a dot-folder, `git~1`
+    /// or an 8.3 short name (change by path and `to`, upload begin) is `422 protected_path` before
+    /// anything is sent, and stored in the op log (a repeat gets that answer); reads may name them;
+    /// the desktop's own `protected_path` (a duplicate of a folder holding one) and its
+    /// `capability_disabled` for git writes pass through; the roots answer says `git_write`.
+    #[tokio::test]
+    async fn protected_writes_never_leave_the_hub_and_git_write_is_its_own_switch() {
+        let mut d = desk("files-prot");
+        let base = format!("/api/v2/machines/{}", d.mid);
+        for (kind, path, to) in [
+            ("create", ".gitattributes", None),
+            ("create", "sub/.gitmodules", None),
+            ("mkdir", ".config", None),
+            ("mkdir", "a/.hidden/b", None),
+            ("rename", "a.txt", Some(".bashrc")),
+            ("move", ".ssh/authorized_keys", Some("k")),
+            ("move", "a.txt", Some("x/.profile")),
+            ("duplicate", "sub/.envrc", None),
+            ("trash", ".gitignore", None),
+            ("create", "GITIGN~1", None),
+            ("trash", "git~1", None),
+        ] {
+            let mut b = json!({"op_id": op(), "issued_at": db::now_ms(), "op": kind, "root": "r1", "path": path});
+            if let Some(t) = to {
+                b["to"] = json!(t);
+            }
+            let (status, _, v) = d.send("POST", format!("{base}/files/change"), vec![], Some(b.clone())).await.unwrap();
+            assert_eq!((status, v["error"]["code"].as_str()), (StatusCode::UNPROCESSABLE_ENTITY, Some("protected_path")), "{kind} {path}: {v}");
+            let (status, _, again) = d.send("POST", format!("{base}/files/change"), vec![], Some(b)).await.unwrap();
+            assert_eq!((status, again), (StatusCode::UNPROCESSABLE_ENTITY, v), "the stored answer");
+        }
+        let (status, _, v) = d.send("POST", format!("{base}/files/upload"), vec![], Some(json!({"op_id": op(), "issued_at": db::now_ms(), "step": "begin", "root": "r1", "path": ".config/fish/config.fish"}))).await.unwrap();
+        assert_eq!((status, v["error"]["code"].as_str()), (StatusCode::UNPROCESSABLE_ENTITY, Some("protected_path")), "{v}");
+        assert!(d.nothing_sent(), "nothing protected reached the desktop");
+        // The desktop's own protected_path (a folder holding a dotfile) passes through.
+        let call = d.send("POST", format!("{base}/files/change"), vec![], Some(json!({"op_id": op(), "issued_at": db::now_ms(), "op": "duplicate", "root": "r1", "path": "holds"})));
+        let r = d.next().await;
+        assert_eq!(r.op, "files.duplicate");
+        d.link.answer_for_tests(Res::err(r.id, ErrorCode::ProtectedPath, "refused: the folder holds a name starting with '.'"));
+        let (status, _, v) = call.await.unwrap();
+        assert_eq!((status, v["error"]["code"].as_str()), (StatusCode::UNPROCESSABLE_ENTITY, Some("protected_path")), "{v}");
+        // Reads may name them.
+        let call = d.send("GET", format!("{base}/files/preview?root=r1&path=.gitattributes"), vec![], None);
+        let r = d.next().await;
+        assert_eq!(r.op, "files.preview");
+        d.link.answer_for_tests(Res::ok(r.id, json!({"path": ".gitattributes", "size": 1, "mtime_ms": 1, "binary": false, "truncated": false, "text": "x"})));
+        assert_eq!(call.await.unwrap().0, StatusCode::OK);
+        // The roots answer: git_write is its own switch (off by default).
+        let mut p = d.link.policy();
+        p.capabilities.files = true;
+        p.capabilities.git = true;
+        d.link.set_policy_for_tests(p.clone());
+        let (_, _, v) = d.send("GET", format!("{base}/files/roots"), vec![], None).await.unwrap();
+        assert_eq!((v["git"].as_bool(), v["git_write"].as_bool()), (Some(true), Some(false)), "{v}");
+        p.capabilities.git_write = true;
+        d.link.set_policy_for_tests(p);
+        let (_, _, v) = d.send("GET", format!("{base}/files/roots"), vec![], None).await.unwrap();
+        assert_eq!((v["git"].as_bool(), v["git_write"].as_bool()), (Some(true), Some(true)), "{v}");
+        // The desktop's refusal of a git write (git_write off there): 403 capability_disabled.
+        let call = d.send("POST", format!("{base}/git/stage"), vec![], Some(json!({"op_id": op(), "issued_at": db::now_ms(), "root": "r1", "paths": ["a.txt"]})));
+        let r = d.next().await;
+        d.link.answer_for_tests(Res::err(r.id, ErrorCode::CapabilityDisabled, rea_protocol::wire_connector::GIT_WRITE_OFF));
+        let (status, _, v) = call.await.unwrap();
+        assert_eq!((status, v["error"]["code"].as_str()), (StatusCode::FORBIDDEN, Some("capability_disabled")), "{v}");
+        assert!(v["error"]["message"].as_str().unwrap().starts_with("Commits are off"));
+        let _ = std::fs::remove_dir_all(&d.dir);
+    }
+
+    /// S14 narrowing on Hub-owned machines: a protected path never reaches the machine (422
+    /// protected_path), the guard's own protected refusal (exit 4: a link into a dot-folder, a
+    /// folder holding a dotfile, a dotfile's link target) keeps that code, its other refusals stay
+    /// `refused`; git writes are off unless REA_GW_GIT_WRITE names the machine.
+    #[tokio::test]
+    async fn hub_changes_refuse_protected_paths_and_git_writes_are_off_by_default() {
+        use base64::Engine;
+        let root = config::Root { machine: None, path: "/srv/work".into() };
+        let roots = vec![root.clone()];
+        let change = |op: &str, path: &str, to: Option<&str>| ChangeReq { op_id: "op_1".into(), issued_at: 1, op: op.into(), root: "m07-x".into(), path: path.into(), to: to.map(str::to_owned) };
+        for (op, path, to) in [("create", ".bashrc", None), ("mkdir", "a/.config", None), ("rename", "a.txt", Some(".gitattributes")), ("move", ".ssh", Some("k")), ("duplicate", ".git", None), ("trash", "BASHRC~1", None)] {
+            let core = ScriptedCore::with(vec![]);
+            let (status, body) = hub_change(&core, &root, &roots, &change(op, path, to)).await;
+            assert_eq!((status.as_u16(), body["error"]["code"].as_str()), (422, Some("protected_path")), "{op} {path}: {body}");
+            assert!(core.calls.lock().unwrap().is_empty(), "nothing reached the machine");
+        }
+        let exit = |code: i64, msg: &str| -> anyhow::Result<Value> { Ok(json!({"code": code, "stdout": "", "stderr": base64::engine::general_purpose::STANDARD.encode(msg), "truncated": false, "timed_out": false, "ms": 1})) };
+        let core = ScriptedCore::with(vec![exit(4, "refused: names starting with '.' (dotfiles and dot-folders) are never created\n")]);
+        let (status, body) = hub_change(&core, &root, &roots, &change("create", "linked/x.txt", None)).await;
+        assert_eq!((status.as_u16(), body["error"]["code"].as_str()), (422, Some("protected_path")), "{body}");
+        assert!(body["error"]["message"].as_str().unwrap().starts_with("refused: names starting with '.'"), "{body}");
+        let core = ScriptedCore::with(vec![exit(3, "refused: outside\n")]);
+        let (_, body) = hub_change(&core, &root, &roots, &change("create", "x.txt", None)).await;
+        assert_eq!(body["error"]["code"], "refused");
+        let (status, body) = git_write_off(Some("box-1"));
+        assert_eq!((status, body["error"]["code"].as_str()), (StatusCode::FORBIDDEN, Some("capability_disabled")));
+        assert!(body["error"]["message"].as_str().unwrap().contains("REA_GW_GIT_WRITE") && body["error"]["message"].as_str().unwrap().contains("box-1"));
+        let cfg_off = config::parse_git_write("").unwrap();
+        assert!(cfg_off.is_empty());
+    }
+
+    /// S14 narrowing review B7 (and F9): a desktop whose reported policy has `git_write` off gets
+    /// `403 capability_disabled` (the connector's own `GIT_WRITE_OFF`) from the Hub on every git
+    /// write route, and nothing is sent (a connector from before the narrowing would not refuse);
+    /// `files/roots` names a read-only shared folder with why. The control: with `git_write` on,
+    /// the stage goes to the desktop.
+    #[tokio::test]
+    async fn git_writes_to_a_desktop_with_git_write_off_never_leave_the_hub() {
+        let mut d = desk("files-gwoff");
+        let base = format!("/api/v2/machines/{}", d.mid);
+        let mut p = d.link.policy();
+        p.capabilities.files = true;
+        p.capabilities.git = true;
+        p.roots = vec![
+            rea_protocol::wire_connector::Root { id: "r1".into(), label: "Work".into(), path: "/home/u/work".into() },
+            rea_protocol::wire_connector::Root { id: "r2".into(), label: "Cfg".into(), path: "/home/u/.config/x".into() },
+        ];
+        p.read_only.insert("r2".into(), "this shared folder is or lies in a dot-folder of the home folder".into());
+        d.link.set_policy_for_tests(p.clone());
+        for (route, body) in [
+            ("git/stage", json!({"op_id": op(), "issued_at": db::now_ms(), "root": "r1", "paths": ["a.txt"]})),
+            ("git/unstage", json!({"op_id": op(), "issued_at": db::now_ms(), "root": "r1", "paths": ["a.txt"]})),
+            ("git/commit", json!({"op_id": op(), "issued_at": db::now_ms(), "root": "r1", "message": "m"})),
+            ("git/worktrees", json!({"op_id": op(), "issued_at": db::now_ms(), "root": "r1", "name": "feature"})),
+        ] {
+            let (status, _, v) = d.send("POST", format!("{base}/{route}"), vec![], Some(body)).await.unwrap();
+            assert_eq!((status, v["error"]["code"].as_str()), (StatusCode::FORBIDDEN, Some("capability_disabled")), "{route}: {v}");
+            assert_eq!(v["error"]["message"].as_str(), Some(rea_protocol::wire_connector::GIT_WRITE_OFF), "{route}");
+        }
+        assert!(d.nothing_sent(), "no git write reached the desktop");
+        let (_, _, v) = d.send("GET", format!("{base}/files/roots"), vec![], None).await.unwrap();
+        assert!(v["roots"][0].get("read_only").is_none() && v["roots"][1]["read_only"].as_str().is_some_and(|w| w.contains("dot-folder")), "{v}");
+        assert_eq!(v["git_write"], false, "{v}");
+        // The control: git_write on, the stage goes to the desktop.
+        p.capabilities.git_write = true;
+        d.link.set_policy_for_tests(p);
+        let call = d.send("POST", format!("{base}/git/stage"), vec![], Some(json!({"op_id": op(), "issued_at": db::now_ms(), "root": "r1", "paths": ["a.txt"]})));
+        let r = d.next().await;
+        assert_eq!(r.op, "git.stage");
+        d.link.answer_for_tests(Res::ok(r.id, json!({"staged": ["a.txt"]})));
+        assert_eq!(call.await.unwrap().0, StatusCode::OK);
+        let _ = std::fs::remove_dir_all(&d.dir);
+    }
+
+    /// S14 narrowing review F8: the Hub-owned arm of the git write routes ([`hub_git_route`], what
+    /// `git_write` calls for a Hub core or Hub-SSH machine): with `REA_GW_GIT_WRITE` not naming the
+    /// machine, stage, unstage and commit are `403 capability_disabled` and the core is never
+    /// called; named, the write runs there; a Hub-SSH alias not named stays off. Without the guard
+    /// this test fails (the scripted core would be called).
+    #[tokio::test]
+    async fn the_hub_git_write_route_guard_keeps_writes_off_unless_named() {
+        let roots = vec![config::Root { machine: None, path: "/srv/work".into() }, config::Root { machine: Some("box-1".into()), path: "/home/rea/work".into() }];
+        let req = |machine: Option<&str>, path: &str, message: Option<&str>| GitReq {
+            op_id: "op_3".into(),
+            issued_at: 1,
+            root: hub_root_id(machine, path),
+            paths: Some(vec!["a.txt".into()]),
+            message: message.map(str::to_owned),
+            name: None,
+            base: None,
+        };
+        let exit0 = || -> anyhow::Result<Value> { Ok(json!({"code": 0, "stdout": "", "stderr": "", "truncated": false, "timed_out": false, "ms": 1})) };
+        let dir = crate::db::tests::temp("hub-gw-off");
+        let off = crate::State::for_tests_with(&dir, false, |c| c.roots = roots.clone());
+        for (op, message) in [("stage", None), ("unstage", None), ("commit", Some("m"))] {
+            for (machine, path) in [(None, "/srv/work"), (Some("box-1"), "/home/rea/work")] {
+                let core = ScriptedCore::with(vec![exit0(), exit0(), exit0()]);
+                let (status, body) = hub_git_route(&off.cfg, machine, &core, &req(machine, path, message), op, &["a.txt".to_owned()]).await;
+                assert_eq!((status, body["error"]["code"].as_str()), (StatusCode::FORBIDDEN, Some("capability_disabled")), "{op} {machine:?}: {body}");
+                assert!(body["error"]["message"].as_str().unwrap().contains("REA_GW_GIT_WRITE"), "{body}");
+                assert!(core.calls.lock().unwrap().is_empty(), "{op} {machine:?}: nothing reached the machine");
+            }
+        }
+        // Named (@hub): the Hub core's writes run there; box-1 not named stays off.
+        let dir2 = crate::db::tests::temp("hub-gw-on");
+        let on = crate::State::for_tests_with(&dir2, false, |c| {
+            c.roots = roots.clone();
+            c.git_write = vec![None];
+        });
+        let core = ScriptedCore::with(vec![exit0(), exit0(), exit0()]);
+        let (status, body) = hub_git_route(&on.cfg, None, &core, &req(None, "/srv/work", None), "stage", &["a.txt".to_owned()]).await;
+        assert_eq!(status, StatusCode::OK, "{body}");
+        assert!(!core.calls.lock().unwrap().is_empty(), "the control: named, the stage reached the core");
+        let core = ScriptedCore::with(vec![exit0()]);
+        let (status, _) = hub_git_route(&on.cfg, Some("box-1"), &core, &req(Some("box-1"), "/home/rea/work", None), "stage", &["a.txt".to_owned()]).await;
+        assert_eq!(status, StatusCode::FORBIDDEN);
+        assert!(core.calls.lock().unwrap().is_empty());
+        // A root of another machine is no root here.
+        let core = ScriptedCore::with(vec![exit0()]);
+        let (status, _) = hub_git_route(&on.cfg, None, &core, &req(Some("box-1"), "/home/rea/work", None), "stage", &["a.txt".to_owned()]).await;
+        assert_eq!(status, StatusCode::NOT_FOUND);
+        assert!(core.calls.lock().unwrap().is_empty());
+        let _ = std::fs::remove_dir_all(dir);
+        let _ = std::fs::remove_dir_all(dir2);
     }
 
     #[test]

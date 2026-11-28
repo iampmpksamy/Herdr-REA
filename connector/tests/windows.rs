@@ -407,3 +407,69 @@ fn the_default_homes_autostarted_daemon_finds_its_run_value() {
     assert_eq!(r["value"].as_str(), Some("HerdrREAConnector"));
     assert!(found, "the autostarted daemon does not see its own value: {text}");
 }
+
+// ---- S14 narrowing review B1: AppData, the Startup folder, PowerShell profiles, hooks -----------
+
+/// This runner's known folders are found: RoamingAppData and LocalAppData (with the AppData
+/// folder holding them), the Startup folder and the PowerShell profile folders in Documents.
+#[test]
+fn the_known_folders_are_found() {
+    let p = herdr_rea_connector::files::Places::current();
+    assert!(p.app_data.iter().any(|a| a.ends_with("Roaming")) && p.app_data.iter().any(|a| a.ends_with("Local")), "{:?}", p.app_data);
+    assert!(p.win_startup.iter().any(|s| s.ends_with("Startup")), "{:?}", p.win_startup);
+    assert!(p.win_startup.iter().any(|s| s.ends_with("PowerShell")) && p.win_startup.iter().any(|s| s.ends_with("WindowsPowerShell")), "{:?}", p.win_startup);
+}
+
+/// A stand-in user folder under %TEMP% (its own AppData, Startup and Documents): nothing in
+/// AppData, the Startup folder or the PowerShell profile folders is ever written (a shared user
+/// folder included), a shared folder in AppData is read-only (refused before any file is touched),
+/// `policy set` warns about it, the Hub's view of the policy says so; Documents stays writable;
+/// and a hooks folder without a dot that git's global settings name (`core.hooksPath`; git on
+/// Windows runs any `#!` file there) is never written.
+#[test]
+fn startup_profiles_and_app_data_are_never_written() {
+    use herdr_rea_connector::files::{self, Places, Private, Transfers};
+    use rea_protocol::wire_connector::{FilesParams, Root};
+    let base = std::fs::canonicalize(scratch("b1")).unwrap();
+    let home = base.join("home");
+    let (roaming, local, docs) = (home.join("AppData").join("Roaming"), home.join("AppData").join("Local"), home.join("Documents"));
+    let startup = roaming.join(r"Microsoft\Windows\Start Menu\Programs\Startup");
+    for d in [&startup, &local.join("app"), &docs.join("PowerShell"), &docs.join("WindowsPowerShell"), &roaming.join("tool")] {
+        std::fs::create_dir_all(d).unwrap();
+    }
+    let hooks = base.join("myhooks");
+    // git config values take '\\' as an escape: the path with forward slashes, without \\?\.
+    std::fs::write(home.join(".gitconfig"), format!("[core]\n\thooksPath = {}\n", plain(&hooks).replace('\\', "/"))).unwrap();
+    let (app_data, win_startup) = Places::windows_places(Some(&roaming), Some(&local), Some(&docs), Some(&startup));
+    let places = Places { home: Some(home.clone()), app_data, win_startup, ..Default::default() };
+    let app_home = base.join("apphome");
+    let private = Private::for_places(Some(&app_home), &places);
+    let planned = |p: &Path| files::planned(p);
+    for p in [
+        startup.join("evil.bat"),
+        docs.join(r"PowerShell\Microsoft.PowerShell_profile.ps1"),
+        docs.join(r"WindowsPowerShell\profile.ps1"),
+        docs.join(r"WindowsPowerShell\Modules\m\m.psm1"),
+        local.join(r"app\settings.json"),
+        roaming.join(r"tool\config.ini"),
+        hooks.join("pre-commit"),
+    ] {
+        assert!(private.keeps(&planned(&p)).is_some(), "{p:?} is never written");
+    }
+    assert!(private.keeps(&planned(&docs.join("notes.txt"))).is_none(), "the control: Documents stays writable");
+    // A shared folder in AppData: read-only, refused before anything is touched; reads stay.
+    let mut policy = LocalPolicy::default();
+    policy.capabilities.files = true;
+    policy.roots = vec![Root { id: "roam".into(), label: "Roaming tool".into(), path: s(&std::fs::canonicalize(roaming.join("tool")).unwrap()) }, Root { id: "docs".into(), label: "Documents".into(), path: s(&std::fs::canonicalize(&docs).unwrap()) }];
+    let transfers = Transfers::new();
+    let fp = |root: &str, path: &str| FilesParams { root: root.into(), path: path.into(), to: None, transfer: None, offset: None, data: None };
+    let trash = base.join("trash");
+    let r = files::run_guarded("create", &fp("roam", "x.txt"), &policy, &transfers, "cl_01hzx4mmq2k7d9f3b8c6v5n4r2", Some(&trash), &private);
+    assert!(matches!(&r, Err(f) if f.code.as_str() == "protected_path" && f.message.contains("AppData")), "{r:?}");
+    assert!(!roaming.join(r"tool\x.txt").exists());
+    assert!(private.read_only_root(&std::fs::canonicalize(&docs).unwrap()).is_none(), "Documents is not read-only");
+    // `policy set` warns, and the Hub's view names the read-only folder.
+    let w = policy::root_warnings_for(&policy, &app_home, &places);
+    assert!(w.iter().any(|w| w.contains("read-only from the Hub") && w.contains("AppData")), "{w:?}");
+    let _ = std::fs::remove_dir_all(&base);
+}

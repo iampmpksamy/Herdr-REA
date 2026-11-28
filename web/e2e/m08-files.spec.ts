@@ -4,10 +4,11 @@
 // the desktop's own policy allows them (the panels say so); then the folder lists, a file previews,
 // a link out of the folder is refused, a file uploads and downloads byte for byte, a new folder is
 // made, and deletion goes to the desktop's trash; Changes stages and commits only on the click
-// (one commit). Needs REA_FILES_CMD; skipped without it.
+// (one commit) once the desktop turns git_write on (S14 narrowing: off by default, the panel says
+// so); a dotfile's actions are disabled. Needs REA_FILES_CMD; skipped without it.
 import { expect, test } from '@playwright/test';
 import { execFileSync } from 'node:child_process';
-import { readFileSync } from 'node:fs';
+import { readFileSync, writeFileSync } from 'node:fs';
 import { PASSWORD, RUN, SHOTS, hub, signIn, snap } from './m08-helpers';
 
 const CMD = process.env.REA_FILES_CMD ?? '';
@@ -104,11 +105,25 @@ test('Files and Changes on a desktop: off until it allows them, then confined, w
     expect(JSON.parse(cmd('trash'))).toContain(`up-${browserName}.bin`);
     await snap(page, `${SHOTS}/Web-Files-desktop-${browserName}.png`);
 
-    // Changes: stage, then commit only on the click.
+    // S14 narrowing: a dotfile is read-only from the Hub (its actions disabled, saying why).
+    writeFileSync(`${work}/.envrc`, 'echo hi\n');
+    await files.getByRole('button', { name: 'Refresh' }).click();
+    await entry('.envrc').click();
+    await expect(files.getByRole('button', { name: 'Rename' })).toBeDisabled();
+    await expect(files.getByRole('button', { name: 'Delete' })).toBeDisabled();
+    await expect(files.getByText(/Read-only from the Hub/)).toBeVisible();
+
+    // Changes: Git is read-only until the desktop turns git_write on; then stage, and commit
+    // only on the click.
     const count = Number(cmd('git', 'rev-list', '--count', 'HEAD'));
     await page.getByRole('button', { name: 'Changes', exact: true }).click();
     const row = changes.locator('li', { hasText: 'notes.txt' });
     await expect(row).toBeVisible({ timeout: 15000 });
+    await expect(changes.getByText(/Commits are off on /)).toBeVisible();
+    await expect(row.getByRole('button')).toBeDisabled();
+    expect(JSON.parse(cmd('policy', 'capabilities.git_write=true')).ok).toBe(true);
+    await expect(changes.getByText(/Commits are off on /)).toHaveCount(0, { timeout: 15000 });
+    await expect(row.getByRole('button')).toBeEnabled();
     await row.getByRole('button').click();
     await expect(row.locator('.badge')).toHaveText('A');
     await changes.getByLabel('Commit message').fill(`commit from ${browserName}`);

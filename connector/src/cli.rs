@@ -25,7 +25,7 @@ commands:
   probe --hub <url> [--ca-file <pem>] [--allow-insecure-loopback]
   pair --hub <url> --code <code> --name <name> [--ca-file <pem>] [--key-store file] [--allow-insecure-loopback]
   status | ensure-running | run | stop | enable | disable | version
-  policy get | policy set <key>=<value>...
+  policy get | policy set [--allow-home-root] <key>=<value>...
   rotate | forget | sync-now | repair [--dry-run]
   audit tail [--n <count>]
   autostart enable|disable|status
@@ -35,7 +35,7 @@ commands:
 // The Access secret is read from stdin only: an argv value is readable by every local user
 // through /proc/<pid>/cmdline (TM-26).
 const VALUE_FLAGS: [&str; 12] = ["--home", "--session", "--hc", "--hub", "--code", "--name", "--ca-file", "--key-store", "--n", "--client-id", "--key", "--use"];
-const BOOL_FLAGS: [&str; 4] = ["--json", "--allow-insecure-loopback", "--dry-run", "--client-secret-stdin"];
+const BOOL_FLAGS: [&str; 5] = ["--json", "--allow-insecure-loopback", "--dry-run", "--client-secret-stdin", "--allow-home-root"];
 
 /// Parsed arguments.
 #[derive(Debug, Default)]
@@ -331,7 +331,13 @@ async fn command(args: &Args) -> Result<Value> {
             Ok(json!({"ok": true, "remote_access": false, "running": !stopped}))
         }
         "policy" => match args.word(1) {
-            Some("get") => Ok(json!({"ok": true, "exists": home.policy_json().exists(), "policy": policy::effective(&home)})),
+            Some("get") => {
+                // S14 review round 4: the warnings about the shared folders, also for a policy
+                // that was set before (the Ecosystem page shows them next to its roots).
+                let p = policy::effective(&home);
+                let warnings = policy::root_warnings(&p, &home.app_home);
+                Ok(json!({"ok": true, "exists": home.policy_json().exists(), "policy": p, "warnings": warnings}))
+            }
             Some("set") => {
                 let sets = &args.words[2..];
                 if sets.is_empty() {
@@ -339,13 +345,15 @@ async fn command(args: &Args) -> Result<Value> {
                 }
                 home.ensure()?;
                 let mut p = load_policy_for_edit(&home)?;
+                let before = p.clone();
                 for s in sets {
                     policy::set(&mut p, s).map_err(|e| coded("invalid", format!("{e:#}")))?;
                 }
-                // S14 review round 3: no shared folder inside the app's own folder; a warning for
-                // one that holds the home folder (Files can write its dotfiles).
+                // S14 review rounds 3 and 4: no shared folder inside the app's own folder; a new one
+                // that is or holds the home folder only with --allow-home-root (the person's
+                // opt-in); warnings about every shared folder, whatever key was set.
                 let touches = |k: &str| sets.iter().any(|s| s.split_once('=').is_some_and(|(key, _)| key.trim() == k));
-                let warnings = if touches("roots") || touches("capabilities.files") { policy::root_warnings(&p, &home.app_home, touches("roots")).map_err(|e| coded("invalid", format!("{e:#}")))? } else { Vec::new() };
+                let warnings = policy::check_roots(&p, &before, &home.app_home, touches("roots"), args.has("--allow-home-root")).map_err(|e| coded("invalid", format!("{e:#}")))?;
                 policy::save(&home, &p)?;
                 Audit::new(&home).write(&Line::new("policy_changed", "ok").detail(sets.iter().filter_map(|s| s.split_once('=').map(|(k, _)| k)).collect::<Vec<_>>().join(",")));
                 Ok(json!({"ok": true, "policy": p, "warnings": warnings}))

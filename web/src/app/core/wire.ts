@@ -36,6 +36,8 @@ export interface Capabilities {
   files?: boolean;
   git?: boolean;
   agent_answer?: boolean;
+  /** S14 narrowing: git writes (stage, unstage, commit, new worktrees); off when absent. */
+  git_write?: boolean;
   [k: string]: unknown;
 }
 

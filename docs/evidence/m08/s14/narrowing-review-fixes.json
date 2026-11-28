@@ -1,0 +1,924 @@
+{
+ "slice": "S14",
+ "what": "S14 narrowing review fixes (2026-11-28): B1-B9, open item 27 (k), F1-F11 of the bypass and regression reviews; the full regression after them, the mutation checks and the reproductions",
+ "label": "newly executed",
+ "owner_decisions": [
+  "strict dotfiles stay for 0.8.0: no allowlist (.env, .gitignore, .github, .vscode stay read-only from Files)",
+  "live Hub git writes stay off: REA_GW_GIT_WRITE is empty in deployment/casaos and deployment/self-host (documented how to turn it on)"
+ ],
+ "host_safety": "every heavy command through scripts/heavy.sh (HEAVY_WAIT_LOCK=14400), cargo -j 2, RUSTUP_TOOLCHAIN=1.95.0, CARGO_INCREMENTAL=0; sandbox Hubs and cores only through scripts/m08-sandbox.sh under <repo>/.tools/m08/s14f (HC_SESSION rea-m08-*, the vendored core), listeners on 127.0.0.1; one sshd fixture container at a time (rea-m06-s13 on 127.0.0.1:22313) with an isolated ssh wrapper under <repo>/.tools/m08/s13/ssh, removed with its volume and the restored .tools/ssh-test/config at the end; ~/.ssh compared by metadata only (stat, never read); git config tests in throwaway HOMEs with GIT_CONFIG_NOSYSTEM=1; no sudo, no VM, no Docker socket mount; the person's herdr-core, ~/.config/herdr-rea, keyring, ~/.ssh, ~/.gitconfig and the production container herdr-rea-gateway, /DATA/AppData/herdr-rea, CasaOS and cloudflared untouched; src/ (desktop Rust) unchanged",
+ "reproductions": [
+  {
+   "finding": "B4",
+   "label": "newly executed",
+   "command": "sh <scratchpad>/m08/nr-bypass/sub_stage.sh <scratchpad>/s14f/b4a; sh <scratchpad>/m08/nr-bypass/sub_more.sh <scratchpad>/s14f/b4b (throwaway HOME, GIT_CONFIG_NOSYSTEM=1, git 2.43.0, before the fix)",
+   "observed": "the connector's exact argv: status, diff -- sub, add -- top.txt ran no filter; add -- sub ran the clean filter 5 times inside the submodule; add -- libs (holding libs/sub) 5 times; restore --staged and commit none; rm --cached -r -q -- sub (no HEAD) refused ('staged content different') and still ran it 5 times"
+  },
+  {
+   "finding": "B4 (the fix's assumptions)",
+   "label": "newly executed",
+   "command": "the same fixture: ls-files -s -z -- sub top.txt; add -- sub/s.txt; restore --staged -- sub; rm --cached -r -q -f -- sub",
+   "observed": "ls-files listed '160000 ... sub' and ran nothing; add of a path inside the submodule failed ('is in submodule') before running anything; restore --staged none; rm -f rc 0 and ran nothing"
+  },
+  {
+   "finding": "B5",
+   "label": "newly executed",
+   "command": "sh <scratchpad>/m08/nr-bypass/hub_dangling2.sh and hub_dangling2_fixed.sh (the reviewer's copies of GUARD+REMOTE)",
+   "observed": "unfixed (readlink -f): new-folder staging, move into staging/dot-vimrc and rename staging -> vim all exit 0, ~/.vimrc then read the client's content; fixed (readlink -m): the rename refused, exit 4, ~/.vimrc still dangling"
+  },
+  {
+   "finding": "B2",
+   "label": "newly executed",
+   "command": "python3 -I <scratchpad>/m08/nr-bypass/bfs_emulate.py (the old walk; names and link types only, ~/.config/herdr-rea skipped) and an emulation of the new walk (same skips)",
+   "observed": "old: 6,483 entries walked, 44 links looked at, 18 links past the 4096-entry cap never protected (~/.local/bin/*, ~/.cargo/bin/*); new: 159 folders, 980 entries, 62 links, not capped"
+  },
+  {
+   "finding": "27 (k)",
+   "label": "newly executed",
+   "command": "a throwaway HOME (GIT_CONFIG_NOSYSTEM=1): a repository whose .gitattributes asks for filter cl and diff conv, the person's global config defining both (scripts that leave a mark); the desktop panels' exact argv",
+   "observed": "a same-size change: the panel's status poll ran the clean filter 3 times; diff HEAD --numstat ran clean (2 times, no textconv); the per-file preview diff (--no-ext-diff --no-textconv) ran clean (2 times): both need the person's own filter config (open item 27 (h))"
+  },
+  {
+   "finding": "scripts/changes.test.ts (a stale harness)",
+   "label": "newly executed",
+   "command": "the HEAD versions of scripts/changes.test.ts and defaults/mods/{changes,files}/main.js copied to <scratchpad>/s14f/headcheck; bun test",
+   "observed": "1 pass, 11 fail at HEAD ('checking is not defined': the harness predates the mods' imports); with stand-ins for checking, nextCommand, theme, settings, props, openOverlay, shared: 13 pass, 0 fail (the new submodule-flags test included)"
+  }
+ ],
+ "not_run": [
+  "the Windows runner tests (connector/tests/windows.rs, including the two new B1 tests): there is no Windows machine here; a cross check and cross clippy for x86_64-pc-windows-msvc ran (xwin-* below)",
+  "GitHub CI itself (ci-web.yml with REA_GW_GIT_WRITE=@hub): the same gateway start and the M07 e2e and Playwright ran locally on sandbox Hubs with REA_GW_GIT_WRITE=@hub"
+ ],
+ "deviations": [
+  "scripts/changes.test.ts: its harness was already failing at HEAD (11 of 12); repaired with stand-ins for the mods' newer imports so the new 27 (k) test can run",
+  "the Hub GUARD's dotfile-link look-up failed open past 4096 links too (head -n 4096); made fail closed like the connector's walk (not named in the review, same pattern as B2)",
+  "27 (k): the reviewer's own list of the 'two further routes' was not in the review scratch folders; the two routes recorded were found and reproduced while fixing",
+  "gateway/src/workspace.rs tests: the narrowing had put `test_home` between `guarded`'s `#[cfg(unix)]` and `guarded`, so the gateway's Windows test build failed (E0425, found by this run's xwin-gateway: the narrowing's own Windows cross-check covered the connector only); the attribute was put back on both (test code only), then the gateway's tests, clippy and Windows check and clippy ran again (job A2)",
+  "the first protocol clippy of job A failed on this round's new test (clippy::field_reassign_with_default); fixed and re-run in job A2 with the protocol tests",
+  "the S8 and S10 GUI suites accept only their own sandbox roots (<repo>/.tools/m08/s8 and .../s10, a guard in each script): the first try with the s14f root refused to start (exit 2, nothing started); they ran as documented in docs/evidence/m08/s8|s10/e2e-gui.json with those roots (job c2-gui), every other Hub and core under .tools/m08/s14f"
+ ],
+ "snapshots": {
+  "job a (Rust, builds, cross-check)": "snap-before-a == snap-after-a (SNAPSHOTS-MATCH)",
+  "job b (node suites, Hub-SSH leg, web, Playwright)": "snap-before-b == snap-after-b (SNAPSHOTS-MATCH); .tools/ssh-test files byte-identical (sha256); ~/.ssh metadata identical before, mid and after (never read)",
+  "job c (GUI refused to start)": "snap-before-c == snap-after-c (SNAPSHOTS-MATCH)",
+  "job c2 (GUI suites)": "differs only in ~/.local/share/keyrings and login.keyring mtime/ctime (inode unchanged): rewritten at 08:30:11+05:30, exactly 3,300 s after its previous write at 07:35:11, the periodic rewrite by another program on the host recorded in earlier M08 evidence (narrowing.json); the person's herdr-core sockets and state ('strict', person_core_runtime, person_core_state) unchanged; no step used the login keyring (connectors used the file key store, keystore.rs its own sandbox keyring). S8 reports host_snapshot_identical false for the same keyring write, S10 true; both person_core_sockets_and_state_unchanged true, leftover_processes 0",
+  "job b leftovers": "the sandbox-left step listed run s6 (connector/tests/gateway_pairing.mjs's run, left for the job's exit trap); the trap stopped and destroyed every run name of the job (s7 s6 sy fl m7 pw w3 q6) and took the fixture down; checked afterwards: <repo>/.tools/m08/s14f held only bin/, no rea-m08-* process, no rea-m06 container or volume, .tools/m08/s13/ssh removed"
+ },
+ "playwright_note": "web-playwright's 4 skipped are m08-machines' SSH specs without REA_SSH_TARGET (by design); they ran in web-machines against the fixture: 4 expected, 0 unexpected",
+ "runs": [
+  {
+   "name": "snap-before-a",
+   "label": "newly executed",
+   "command": "RUSTUP_TOOLCHAIN=1.95.0 CARGO_INCREMENTAL=0 HEAVY_WAIT_LOCK=14400 scripts/heavy.sh 5400 <scratchpad>/s14f/reg/a-rust.sh",
+   "runner_step": "bash -c \"$SBX snapshot > $OUT/snap-before-a.json\"",
+   "start": "2026-11-28T07:53:22+05:30",
+   "end": "2026-11-28T07:53:22+05:30",
+   "exit_code": 0,
+   "output": ""
+  },
+  {
+   "name": "protocol-test",
+   "label": "newly executed",
+   "command": "RUSTUP_TOOLCHAIN=1.95.0 CARGO_INCREMENTAL=0 HEAVY_WAIT_LOCK=14400 scripts/heavy.sh 5400 <scratchpad>/s14f/reg/a-rust.sh",
+   "runner_step": "bash -c 'cd protocol/rea-protocol && cargo test --offline --all-features -j 2 --no-fail-fast'",
+   "start": "2026-11-28T07:53:22+05:30",
+   "end": "2026-11-28T07:53:39+05:30",
+   "exit_code": 0,
+   "passed": 161,
+   "failed": 0,
+   "ignored": 1,
+   "filtered_out": 0,
+   "failed_tests": []
+  },
+  {
+   "name": "protocol-clippy",
+   "label": "newly executed",
+   "command": "RUSTUP_TOOLCHAIN=1.95.0 CARGO_INCREMENTAL=0 HEAVY_WAIT_LOCK=14400 scripts/heavy.sh 5400 <scratchpad>/s14f/reg/a-rust.sh",
+   "runner_step": "bash -c 'cd protocol/rea-protocol && cargo clippy --offline --all-features --all-targets -j 2 -- -D warnings'",
+   "start": "2026-11-28T07:53:39+05:30",
+   "end": "2026-11-28T07:53:46+05:30",
+   "exit_code": 101,
+   "warnings": 1,
+   "errors": 2,
+   "warnings_at": [
+    "src/wire_connector.rs:2614:9",
+    "src/wire_connector.rs:2615:9"
+   ]
+  },
+  {
+   "name": "connector-clippy",
+   "label": "newly executed",
+   "command": "RUSTUP_TOOLCHAIN=1.95.0 CARGO_INCREMENTAL=0 HEAVY_WAIT_LOCK=14400 scripts/heavy.sh 5400 <scratchpad>/s14f/reg/a-rust.sh",
+   "runner_step": "bash -c 'cd connector && cargo clippy --offline --all-targets -j 2 -- -D warnings'",
+   "start": "2026-11-28T07:53:46+05:30",
+   "end": "2026-11-28T07:54:00+05:30",
+   "exit_code": 0,
+   "warnings": 0,
+   "errors": 0,
+   "warnings_at": []
+  },
+  {
+   "name": "connector-clippy-adapters",
+   "label": "newly executed",
+   "command": "RUSTUP_TOOLCHAIN=1.95.0 CARGO_INCREMENTAL=0 HEAVY_WAIT_LOCK=14400 scripts/heavy.sh 5400 <scratchpad>/s14f/reg/a-rust.sh",
+   "runner_step": "bash -c 'cd connector && cargo clippy --offline --all-targets --features test-adapters -j 2 -- -D warnings'",
+   "start": "2026-11-28T07:54:00+05:30",
+   "end": "2026-11-28T07:54:13+05:30",
+   "exit_code": 0,
+   "warnings": 0,
+   "errors": 0,
+   "warnings_at": []
+  },
+  {
+   "name": "connector-test",
+   "label": "newly executed",
+   "command": "RUSTUP_TOOLCHAIN=1.95.0 CARGO_INCREMENTAL=0 HEAVY_WAIT_LOCK=14400 scripts/heavy.sh 5400 <scratchpad>/s14f/reg/a-rust.sh",
+   "runner_step": "bash -c 'cd connector && cargo test --offline -j 2 --no-fail-fast'",
+   "start": "2026-11-28T07:54:13+05:30",
+   "end": "2026-11-28T08:01:06+05:30",
+   "exit_code": 0,
+   "passed": 195,
+   "failed": 0,
+   "ignored": 4,
+   "filtered_out": 0,
+   "failed_tests": []
+  },
+  {
+   "name": "connector-test-adapters",
+   "label": "newly executed",
+   "command": "RUSTUP_TOOLCHAIN=1.95.0 CARGO_INCREMENTAL=0 HEAVY_WAIT_LOCK=14400 scripts/heavy.sh 5400 <scratchpad>/s14f/reg/a-rust.sh",
+   "runner_step": "bash -c 'cd connector && cargo test --offline -j 2 --no-fail-fast --features test-adapters'",
+   "start": "2026-11-28T08:01:06+05:30",
+   "end": "2026-11-28T08:08:10+05:30",
+   "exit_code": 0,
+   "passed": 201,
+   "failed": 0,
+   "ignored": 4,
+   "filtered_out": 0,
+   "failed_tests": []
+  },
+  {
+   "name": "gateway-test",
+   "label": "newly executed",
+   "command": "RUSTUP_TOOLCHAIN=1.95.0 CARGO_INCREMENTAL=0 HEAVY_WAIT_LOCK=14400 scripts/heavy.sh 5400 <scratchpad>/s14f/reg/a-rust.sh",
+   "runner_step": "bash -c 'cd gateway && cargo test --offline -j 2 --no-fail-fast'",
+   "start": "2026-11-28T08:08:10+05:30",
+   "end": "2026-11-28T08:09:06+05:30",
+   "exit_code": 0,
+   "passed": 206,
+   "failed": 0,
+   "ignored": 0,
+   "filtered_out": 0,
+   "failed_tests": []
+  },
+  {
+   "name": "gateway-clippy",
+   "label": "newly executed",
+   "command": "RUSTUP_TOOLCHAIN=1.95.0 CARGO_INCREMENTAL=0 HEAVY_WAIT_LOCK=14400 scripts/heavy.sh 5400 <scratchpad>/s14f/reg/a-rust.sh",
+   "runner_step": "bash -c 'cd gateway && cargo clippy --offline --all-targets -j 2 -- -D warnings'",
+   "start": "2026-11-28T08:09:06+05:30",
+   "end": "2026-11-28T08:09:20+05:30",
+   "exit_code": 0,
+   "warnings": 0,
+   "errors": 0,
+   "warnings_at": []
+  },
+  {
+   "name": "gateway-build",
+   "label": "newly executed",
+   "command": "RUSTUP_TOOLCHAIN=1.95.0 CARGO_INCREMENTAL=0 HEAVY_WAIT_LOCK=14400 scripts/heavy.sh 5400 <scratchpad>/s14f/reg/a-rust.sh",
+   "runner_step": "bash -c 'cd gateway && cargo build --offline -j 2'",
+   "start": "2026-11-28T08:09:20+05:30",
+   "end": "2026-11-28T08:09:36+05:30",
+   "exit_code": 0,
+   "output_tail": [
+    "Compiling herdr-rea-gateway v0.7.0 (<repo>/gateway)",
+    "    Finished `dev` profile [unoptimized + debuginfo] target(s) in 15.75s"
+   ]
+  },
+  {
+   "name": "connector-builds",
+   "label": "newly executed",
+   "command": "RUSTUP_TOOLCHAIN=1.95.0 CARGO_INCREMENTAL=0 HEAVY_WAIT_LOCK=14400 scripts/heavy.sh 5400 <scratchpad>/s14f/reg/a-rust.sh",
+   "runner_step": "bash -c \"cd connector && cargo build --offline -j 2 --features test-adapters && cp target/debug/herdr-rea-connector $B/herdr-rea-connector-test-adapters && cargo build --offline -j 2 && cp target/debug/herdr-rea-connector $B/herdr-rea-connector-default\"",
+   "start": "2026-11-28T08:09:36+05:30",
+   "end": "2026-11-28T08:09:59+05:30",
+   "exit_code": 0,
+   "output_tail": [
+    "Compiling rea-protocol v0.8.0 (<repo>/protocol/rea-protocol)",
+    "   Compiling herdr-rea-connector v0.8.0 (<repo>/connector)",
+    "    Finished `dev` profile [unoptimized + debuginfo] target(s) in 13.86s",
+    "   Compiling herdr-rea-connector v0.8.0 (<repo>/connector)",
+    "    Finished `dev` profile [unoptimized + debuginfo] target(s) in 8.50s"
+   ]
+  },
+  {
+   "name": "verify-bins",
+   "label": "newly executed",
+   "command": "RUSTUP_TOOLCHAIN=1.95.0 CARGO_INCREMENTAL=0 HEAVY_WAIT_LOCK=14400 scripts/heavy.sh 5400 <scratchpad>/s14f/reg/a-rust.sh",
+   "runner_step": "bash -c \"d=\\$(grep -c -a rea-fake-agentpermission $B/herdr-rea-connector-default); a=\\$(grep -c -a rea-fake-agentpermission $B/herdr-rea-connector-test-adapters); echo default=\\$d adapters=\\$a; sha256sum $B/herdr-rea-connector-default $B/herdr-rea-connector-test-adapters | sed 's#$R#<repo>#'; [ \\\"\\$d\\\" = 0 ] && [ \\\"\\$a\\\" -ge 1 ]\"",
+   "start": "2026-11-28T08:09:59+05:30",
+   "end": "2026-11-28T08:09:59+05:30",
+   "exit_code": 0,
+   "output_tail": [
+    "default=0 adapters=1",
+    "41b764ed0046f6c7962eca5fac25f35c05d74e03f2f868c7467b88fef35310b0  <repo>/.tools/m08/s14f/bin/herdr-rea-connector-default",
+    "83dd60f0a205fe0e632b43aa6f11f2dcb8be767bd06a03d958f77d1a5eecfe15  <repo>/.tools/m08/s14f/bin/herdr-rea-connector-test-adapters"
+   ]
+  },
+  {
+   "name": "xwin-protocol",
+   "label": "newly executed",
+   "command": "RUSTUP_TOOLCHAIN=1.95.0 CARGO_INCREMENTAL=0 HEAVY_WAIT_LOCK=14400 scripts/heavy.sh 5400 <scratchpad>/s14f/reg/a-rust.sh",
+   "runner_step": "bash -c \"cd protocol/rea-protocol && env $XENV cargo check --offline --locked -j 2 --target $T --all-features --all-targets\"",
+   "start": "2026-11-28T08:09:59+05:30",
+   "end": "2026-11-28T08:10:19+05:30",
+   "exit_code": 0,
+   "warnings": 0,
+   "errors": 0,
+   "warnings_at": []
+  },
+  {
+   "name": "xwin-connector",
+   "label": "newly executed",
+   "command": "RUSTUP_TOOLCHAIN=1.95.0 CARGO_INCREMENTAL=0 HEAVY_WAIT_LOCK=14400 scripts/heavy.sh 5400 <scratchpad>/s14f/reg/a-rust.sh",
+   "runner_step": "bash -c \"cd connector && env $XENV cargo check --offline --locked -j 2 --target $T --all-targets\"",
+   "start": "2026-11-28T08:10:19+05:30",
+   "end": "2026-11-28T08:10:53+05:30",
+   "exit_code": 0,
+   "warnings": 4,
+   "errors": 0,
+   "warnings_at": [
+    "src/autostart.rs:16:23",
+    "src/autostart.rs:18:4",
+    "src/autostart.rs:28:4",
+    "src/autostart.rs:33:4"
+   ]
+  },
+  {
+   "name": "xwin-connector-clippy",
+   "label": "newly executed",
+   "command": "RUSTUP_TOOLCHAIN=1.95.0 CARGO_INCREMENTAL=0 HEAVY_WAIT_LOCK=14400 scripts/heavy.sh 5400 <scratchpad>/s14f/reg/a-rust.sh",
+   "runner_step": "bash -c \"cd connector && env $XENV cargo clippy --offline --locked -j 2 --target $T --all-targets\"",
+   "start": "2026-11-28T08:10:53+05:30",
+   "end": "2026-11-28T08:11:01+05:30",
+   "exit_code": 0,
+   "warnings": 4,
+   "errors": 0,
+   "warnings_at": [
+    "src/autostart.rs:16:23",
+    "src/autostart.rs:18:4",
+    "src/autostart.rs:28:4",
+    "src/autostart.rs:33:4"
+   ]
+  },
+  {
+   "name": "xwin-gateway",
+   "label": "newly executed",
+   "command": "RUSTUP_TOOLCHAIN=1.95.0 CARGO_INCREMENTAL=0 HEAVY_WAIT_LOCK=14400 scripts/heavy.sh 5400 <scratchpad>/s14f/reg/a-rust.sh",
+   "runner_step": "bash -c \"cd gateway && env $XENV cargo check --offline --locked -j 2 --target $T --all-targets\"",
+   "start": "2026-11-28T08:11:01+05:30",
+   "end": "2026-11-28T08:11:41+05:30",
+   "exit_code": 101,
+   "warnings": 0,
+   "errors": 2,
+   "warnings_at": [
+    "src/workspace.rs:896:20"
+   ]
+  },
+  {
+   "name": "xwin-gateway-clippy",
+   "label": "newly executed",
+   "command": "RUSTUP_TOOLCHAIN=1.95.0 CARGO_INCREMENTAL=0 HEAVY_WAIT_LOCK=14400 scripts/heavy.sh 5400 <scratchpad>/s14f/reg/a-rust.sh",
+   "runner_step": "bash -c \"cd gateway && env $XENV cargo clippy --offline --locked -j 2 --target $T --all-targets\"",
+   "start": "2026-11-28T08:11:41+05:30",
+   "end": "2026-11-28T08:11:48+05:30",
+   "exit_code": 101,
+   "warnings": 0,
+   "errors": 2,
+   "warnings_at": [
+    "src/workspace.rs:896:20"
+   ]
+  },
+  {
+   "name": "snap-after-a",
+   "label": "newly executed",
+   "command": "RUSTUP_TOOLCHAIN=1.95.0 CARGO_INCREMENTAL=0 HEAVY_WAIT_LOCK=14400 scripts/heavy.sh 5400 <scratchpad>/s14f/reg/a-rust.sh",
+   "runner_step": "bash -c \"$SBX snapshot > $OUT/snap-after-a.json; cmp $OUT/snap-before-a.json $OUT/snap-after-a.json && echo SNAPSHOTS-MATCH\"",
+   "start": "2026-11-28T08:11:49+05:30",
+   "end": "2026-11-28T08:11:49+05:30",
+   "exit_code": 0,
+   "output": "SNAPSHOTS-MATCH"
+  },
+  {
+   "name": "protocol-test",
+   "label": "newly executed",
+   "command": "RUSTUP_TOOLCHAIN=1.95.0 CARGO_INCREMENTAL=0 HEAVY_WAIT_LOCK=14400 scripts/heavy.sh 2400 <scratchpad>/s14f/reg/a2-rerun.sh",
+   "runner_step": "bash -c 'cd protocol/rea-protocol && cargo test --offline --all-features -j 2 --no-fail-fast'",
+   "start": "2026-11-28T08:12:39+05:30",
+   "end": "2026-11-28T08:12:57+05:30",
+   "exit_code": 0,
+   "passed": 161,
+   "failed": 0,
+   "ignored": 1,
+   "filtered_out": 0,
+   "failed_tests": []
+  },
+  {
+   "name": "protocol-clippy",
+   "label": "newly executed",
+   "command": "RUSTUP_TOOLCHAIN=1.95.0 CARGO_INCREMENTAL=0 HEAVY_WAIT_LOCK=14400 scripts/heavy.sh 2400 <scratchpad>/s14f/reg/a2-rerun.sh",
+   "runner_step": "bash -c 'cd protocol/rea-protocol && cargo clippy --offline --all-features --all-targets -j 2 -- -D warnings'",
+   "start": "2026-11-28T08:12:57+05:30",
+   "end": "2026-11-28T08:13:05+05:30",
+   "exit_code": 0,
+   "warnings": 0,
+   "errors": 0,
+   "warnings_at": []
+  },
+  {
+   "name": "gateway-test",
+   "label": "newly executed",
+   "command": "RUSTUP_TOOLCHAIN=1.95.0 CARGO_INCREMENTAL=0 HEAVY_WAIT_LOCK=14400 scripts/heavy.sh 2400 <scratchpad>/s14f/reg/a2-rerun.sh",
+   "runner_step": "bash -c 'cd gateway && cargo test --offline -j 2 --no-fail-fast'",
+   "start": "2026-11-28T08:13:05+05:30",
+   "end": "2026-11-28T08:13:56+05:30",
+   "exit_code": 0,
+   "passed": 206,
+   "failed": 0,
+   "ignored": 0,
+   "filtered_out": 0,
+   "failed_tests": []
+  },
+  {
+   "name": "gateway-clippy",
+   "label": "newly executed",
+   "command": "RUSTUP_TOOLCHAIN=1.95.0 CARGO_INCREMENTAL=0 HEAVY_WAIT_LOCK=14400 scripts/heavy.sh 2400 <scratchpad>/s14f/reg/a2-rerun.sh",
+   "runner_step": "bash -c 'cd gateway && cargo clippy --offline --all-targets -j 2 -- -D warnings'",
+   "start": "2026-11-28T08:13:56+05:30",
+   "end": "2026-11-28T08:14:06+05:30",
+   "exit_code": 0,
+   "warnings": 0,
+   "errors": 0,
+   "warnings_at": []
+  },
+  {
+   "name": "gateway-build",
+   "label": "newly executed",
+   "command": "RUSTUP_TOOLCHAIN=1.95.0 CARGO_INCREMENTAL=0 HEAVY_WAIT_LOCK=14400 scripts/heavy.sh 2400 <scratchpad>/s14f/reg/a2-rerun.sh",
+   "runner_step": "bash -c 'cd gateway && cargo build --offline -j 2'",
+   "start": "2026-11-28T08:14:06+05:30",
+   "end": "2026-11-28T08:14:23+05:30",
+   "exit_code": 0,
+   "output_tail": [
+    "Compiling herdr-rea-gateway v0.7.0 (<repo>/gateway)",
+    "    Finished `dev` profile [unoptimized + debuginfo] target(s) in 16.37s"
+   ]
+  },
+  {
+   "name": "xwin-protocol",
+   "label": "newly executed",
+   "command": "RUSTUP_TOOLCHAIN=1.95.0 CARGO_INCREMENTAL=0 HEAVY_WAIT_LOCK=14400 scripts/heavy.sh 2400 <scratchpad>/s14f/reg/a2-rerun.sh",
+   "runner_step": "bash -c \"cd protocol/rea-protocol && env $XENV cargo check --offline --locked -j 2 --target $T --all-features --all-targets\"",
+   "start": "2026-11-28T08:14:23+05:30",
+   "end": "2026-11-28T08:14:43+05:30",
+   "exit_code": 0,
+   "warnings": 0,
+   "errors": 0,
+   "warnings_at": []
+  },
+  {
+   "name": "xwin-gateway",
+   "label": "newly executed",
+   "command": "RUSTUP_TOOLCHAIN=1.95.0 CARGO_INCREMENTAL=0 HEAVY_WAIT_LOCK=14400 scripts/heavy.sh 2400 <scratchpad>/s14f/reg/a2-rerun.sh",
+   "runner_step": "bash -c \"cd gateway && env $XENV cargo check --offline --locked -j 2 --target $T --all-targets\"",
+   "start": "2026-11-28T08:14:43+05:30",
+   "end": "2026-11-28T08:15:23+05:30",
+   "exit_code": 0,
+   "warnings": 0,
+   "errors": 0,
+   "warnings_at": []
+  },
+  {
+   "name": "xwin-gateway-clippy",
+   "label": "newly executed",
+   "command": "RUSTUP_TOOLCHAIN=1.95.0 CARGO_INCREMENTAL=0 HEAVY_WAIT_LOCK=14400 scripts/heavy.sh 2400 <scratchpad>/s14f/reg/a2-rerun.sh",
+   "runner_step": "bash -c \"cd gateway && env $XENV cargo clippy --offline --locked -j 2 --target $T --all-targets\"",
+   "start": "2026-11-28T08:15:23+05:30",
+   "end": "2026-11-28T08:15:32+05:30",
+   "exit_code": 0,
+   "warnings": 0,
+   "errors": 0,
+   "warnings_at": []
+  },
+  {
+   "name": "snap-before-b",
+   "label": "newly executed",
+   "command": "RUSTUP_TOOLCHAIN=1.95.0 CARGO_INCREMENTAL=0 HEAVY_WAIT_LOCK=14400 scripts/heavy.sh 5400 <scratchpad>/s14f/reg/b-suites.sh",
+   "runner_step": "bash -c \"$SBX snapshot > $OUT/snap-before-b.json\"",
+   "start": "2026-11-28T08:15:39+05:30",
+   "end": "2026-11-28T08:15:39+05:30",
+   "exit_code": 0,
+   "output": ""
+  },
+  {
+   "name": "m08-connector",
+   "label": "newly executed",
+   "command": "RUSTUP_TOOLCHAIN=1.95.0 CARGO_INCREMENTAL=0 HEAVY_WAIT_LOCK=14400 scripts/heavy.sh 5400 <scratchpad>/s14f/reg/b-suites.sh",
+   "runner_step": "node gateway/tests/m08-connector.mjs 47961 \"$OUT/m08-connector.json\"",
+   "start": "2026-11-28T08:15:39+05:30",
+   "end": "2026-11-28T08:17:00+05:30",
+   "exit_code": 0,
+   "passed": 54,
+   "failed": 0,
+   "failed_checks": []
+  },
+  {
+   "name": "gateway-pairing",
+   "label": "newly executed",
+   "command": "RUSTUP_TOOLCHAIN=1.95.0 CARGO_INCREMENTAL=0 HEAVY_WAIT_LOCK=14400 scripts/heavy.sh 5400 <scratchpad>/s14f/reg/b-suites.sh",
+   "runner_step": "node connector/tests/gateway_pairing.mjs 47962 \"$OUT/gateway-pairing.json\"",
+   "start": "2026-11-28T08:17:00+05:30",
+   "end": "2026-11-28T08:17:06+05:30",
+   "exit_code": 0,
+   "passed": 18,
+   "failed": 0,
+   "failed_checks": []
+  },
+  {
+   "name": "m08-pairing",
+   "label": "newly executed",
+   "command": "RUSTUP_TOOLCHAIN=1.95.0 CARGO_INCREMENTAL=0 HEAVY_WAIT_LOCK=14400 scripts/heavy.sh 5400 <scratchpad>/s14f/reg/b-suites.sh",
+   "runner_step": "node gateway/tests/m08-pairing.mjs 47963 47964 \"$OUT/m08-pairing.json\"",
+   "start": "2026-11-28T08:17:06+05:30",
+   "end": "2026-11-28T08:17:38+05:30",
+   "exit_code": 0,
+   "passed": 72,
+   "failed": 0,
+   "failed_checks": []
+  },
+  {
+   "name": "m08-sync",
+   "label": "newly executed",
+   "command": "RUSTUP_TOOLCHAIN=1.95.0 CARGO_INCREMENTAL=0 HEAVY_WAIT_LOCK=14400 scripts/heavy.sh 5400 <scratchpad>/s14f/reg/b-suites.sh",
+   "runner_step": "node gateway/tests/m08-sync.mjs 47965 \"$OUT/m08-sync.json\"",
+   "start": "2026-11-28T08:17:38+05:30",
+   "end": "2026-11-28T08:18:40+05:30",
+   "exit_code": 0,
+   "passed": 47,
+   "failed": 0,
+   "failed_checks": []
+  },
+  {
+   "name": "m08-files-ssh",
+   "label": "newly executed",
+   "command": "RUSTUP_TOOLCHAIN=1.95.0 CARGO_INCREMENTAL=0 HEAVY_WAIT_LOCK=14400 scripts/heavy.sh 5400 <scratchpad>/s14f/reg/b-suites.sh",
+   "runner_step": "files_ssh",
+   "start": "2026-11-28T08:18:40+05:30",
+   "end": "2026-11-28T08:19:20+05:30",
+   "exit_code": 0,
+   "passed": 50,
+   "failed": 0,
+   "failed_checks": []
+  },
+  {
+   "name": "m08-migrate",
+   "label": "newly executed",
+   "command": "RUSTUP_TOOLCHAIN=1.95.0 CARGO_INCREMENTAL=0 HEAVY_WAIT_LOCK=14400 scripts/heavy.sh 5400 <scratchpad>/s14f/reg/b-suites.sh",
+   "runner_step": "bash -c \"rm -rf $SB/mig && mkdir -p $SB/mig && node gateway/tests/m08-migrate.mjs 47967 $R/.tools/m08/s4/bin/herdr-rea-gateway-0.7.0 $R/gateway/target/debug/herdr-rea-gateway $SB/mig $OUT/m08-migrate.json; rc=\\$?; rm -rf $SB/mig; exit \\$rc\"",
+   "start": "2026-11-28T08:19:20+05:30",
+   "end": "2026-11-28T08:19:29+05:30",
+   "exit_code": 0,
+   "passed": 14,
+   "failed": 0,
+   "failed_checks": []
+  },
+  {
+   "name": "m07-e2e",
+   "label": "newly executed",
+   "command": "RUSTUP_TOOLCHAIN=1.95.0 CARGO_INCREMENTAL=0 HEAVY_WAIT_LOCK=14400 scripts/heavy.sh 5400 <scratchpad>/s14f/reg/b-suites.sh",
+   "runner_step": "bash -c \"$SBX destroy m7 >/dev/null 2>&1; info=\\$(REA_GW_GIT_WRITE=@hub SHELL=$R/scripts/m08/neutral-shell.sh $SBX hub-start m7 47968 | tail -1) || exit 9; \\",
+   "start": "2026-11-28T08:19:29+05:30",
+   "end": "2026-11-28T08:20:36+05:30",
+   "exit_code": 0,
+   "passed": 53,
+   "failed": 0,
+   "failed_checks": []
+  },
+  {
+   "name": "sandbox_core",
+   "label": "newly executed",
+   "command": "RUSTUP_TOOLCHAIN=1.95.0 CARGO_INCREMENTAL=0 HEAVY_WAIT_LOCK=14400 scripts/heavy.sh 5400 <scratchpad>/s14f/reg/b-suites.sh",
+   "runner_step": "bash -c \"$SBX exec q6 c1 cargo test --offline -j 2 --manifest-path connector/Cargo.toml --test sandbox_core -- --ignored --test-threads=1; rc=\\$?; $SBX core-stop q6 c1; exit \\$rc\"",
+   "start": "2026-11-28T08:20:36+05:30",
+   "end": "2026-11-28T08:20:46+05:30",
+   "exit_code": 0,
+   "passed": 1,
+   "failed": 0,
+   "ignored": 0,
+   "filtered_out": 0,
+   "failed_tests": []
+  },
+  {
+   "name": "tls_hub",
+   "label": "newly executed",
+   "command": "RUSTUP_TOOLCHAIN=1.95.0 CARGO_INCREMENTAL=0 HEAVY_WAIT_LOCK=14400 scripts/heavy.sh 5400 <scratchpad>/s14f/reg/b-suites.sh",
+   "runner_step": "bash -c \"$SBX ca-init q6 > $OUT/ca.json && M08_CA_JSON=$OUT/ca.json cargo test --offline -j 2 --manifest-path connector/Cargo.toml --test tls_hub -- --ignored --nocapture; rc=\\$?; rm -f $OUT/ca.json; exit \\$rc\"",
+   "start": "2026-11-28T08:20:46+05:30",
+   "end": "2026-11-28T08:20:48+05:30",
+   "exit_code": 0,
+   "passed": 1,
+   "failed": 0,
+   "ignored": 0,
+   "filtered_out": 0,
+   "failed_tests": []
+  },
+  {
+   "name": "keystore",
+   "label": "newly executed",
+   "command": "RUSTUP_TOOLCHAIN=1.95.0 CARGO_INCREMENTAL=0 HEAVY_WAIT_LOCK=14400 scripts/heavy.sh 5400 <scratchpad>/s14f/reg/b-suites.sh",
+   "runner_step": "$SBX keyring q6 k1 cargo test --offline -j 2 --manifest-path connector/Cargo.toml --test keystore -- --ignored --test-threads=1",
+   "start": "2026-11-28T08:20:48+05:30",
+   "end": "2026-11-28T08:20:53+05:30",
+   "exit_code": 0,
+   "passed": 2,
+   "failed": 0,
+   "ignored": 0,
+   "filtered_out": 0,
+   "failed_tests": []
+  },
+  {
+   "name": "q6-destroy",
+   "label": "newly executed",
+   "command": "RUSTUP_TOOLCHAIN=1.95.0 CARGO_INCREMENTAL=0 HEAVY_WAIT_LOCK=14400 scripts/heavy.sh 5400 <scratchpad>/s14f/reg/b-suites.sh",
+   "runner_step": "$SBX destroy q6",
+   "start": "2026-11-28T08:20:53+05:30",
+   "end": "2026-11-28T08:20:53+05:30",
+   "exit_code": 0,
+   "output_tail": [
+    "destroyed q6"
+   ]
+  },
+  {
+   "name": "web-unit",
+   "label": "newly executed",
+   "command": "RUSTUP_TOOLCHAIN=1.95.0 CARGO_INCREMENTAL=0 HEAVY_WAIT_LOCK=14400 scripts/heavy.sh 5400 <scratchpad>/s14f/reg/b-suites.sh",
+   "runner_step": "bash -c 'cd web && npx ng test --watch=false'",
+   "start": "2026-11-28T08:20:53+05:30",
+   "end": "2026-11-28T08:21:00+05:30",
+   "exit_code": 0,
+   "test_files_passed": 18,
+   "tests_passed": 126,
+   "tests_failed": 0
+  },
+  {
+   "name": "web-build",
+   "label": "newly executed",
+   "command": "RUSTUP_TOOLCHAIN=1.95.0 CARGO_INCREMENTAL=0 HEAVY_WAIT_LOCK=14400 scripts/heavy.sh 5400 <scratchpad>/s14f/reg/b-suites.sh",
+   "runner_step": "bash -c 'cd web && npx ng build --configuration production'",
+   "start": "2026-11-28T08:21:00+05:30",
+   "end": "2026-11-28T08:21:06+05:30",
+   "exit_code": 0,
+   "output_tail": [
+    "chunk-lpU1Wa4v.js   | terminal-link |   7.20 kB |                 2.59 kB",
+    "chunk-Bm_r9lBc.js   | -             |   1.13 kB |               524 bytes",
+    "",
+    "Application bundle generation complete. [5.381 seconds] - 2026-11-28T02:51:06.193Z",
+    "",
+    "Output location: <repo>/web/dist/web"
+   ]
+  },
+  {
+   "name": "eco-unit",
+   "label": "newly executed",
+   "command": "RUSTUP_TOOLCHAIN=1.95.0 CARGO_INCREMENTAL=0 HEAVY_WAIT_LOCK=14400 scripts/heavy.sh 5400 <scratchpad>/s14f/reg/b-suites.sh",
+   "runner_step": "bash -c \"mkdir -p $SB/tmp && TMPDIR=$SB/tmp .tools/bun/bin/bun test scripts/ecosystem.test.ts; rc=\\$?; rm -rf $SB/tmp; exit \\$rc\"",
+   "start": "2026-11-28T08:21:06+05:30",
+   "end": "2026-11-28T08:21:07+05:30",
+   "exit_code": 0,
+   "passed": 31,
+   "failed": 0
+  },
+  {
+   "name": "bun-mods",
+   "label": "newly executed",
+   "command": "RUSTUP_TOOLCHAIN=1.95.0 CARGO_INCREMENTAL=0 HEAVY_WAIT_LOCK=14400 scripts/heavy.sh 5400 <scratchpad>/s14f/reg/b-suites.sh",
+   "runner_step": "bash -c \"mkdir -p $SB/tmp && TMPDIR=$SB/tmp .tools/bun/bin/bun test scripts/changes.test.ts scripts/files.test.ts; rc=\\$?; rm -rf $SB/tmp; exit \\$rc\"",
+   "start": "2026-11-28T08:21:07+05:30",
+   "end": "2026-11-28T08:21:08+05:30",
+   "exit_code": 0,
+   "passed": 19,
+   "failed": 0
+  },
+  {
+   "name": "web-playwright",
+   "label": "newly executed",
+   "command": "RUSTUP_TOOLCHAIN=1.95.0 CARGO_INCREMENTAL=0 HEAVY_WAIT_LOCK=14400 scripts/heavy.sh 5400 <scratchpad>/s14f/reg/b-suites.sh",
+   "runner_step": "bash -c \"$SBX destroy pw >/dev/null 2>&1; REA_GW_GIT_WRITE=@hub REA_GW_WEB=$R/web/dist/web/browser REA_HUB_CONNECTORS=1 SHELL=$R/scripts/m08/neutral-shell.sh $SBX hub-start pw 47969 | tail -1 || exit 9; \\",
+   "start": "2026-11-28T08:21:08+05:30",
+   "end": "2026-11-28T08:22:59+05:30",
+   "exit_code": 0,
+   "expected": 17,
+   "unexpected": 0,
+   "skipped": 4,
+   "flaky": 0,
+   "not_passed": [
+    {
+     "file": "m08-machines.spec.ts",
+     "title": "add an SSH machine: the host key as a 4x4 grid, confirmed only once shown, then step-up",
+     "status": "skipped",
+     "result": "skipped"
+    },
+    {
+     "file": "m08-machines.spec.ts",
+     "title": "merge refusals, forget through the dialog, and the same server back for review: preview and Accept",
+     "status": "skipped",
+     "result": "skipped"
+    },
+    {
+     "file": "m08-machines.spec.ts",
+     "title": "import: nothing is picked for the owner, Add to the Hub needs a shown and confirmed host key, per-item results",
+     "status": "skipped",
+     "result": "skipped"
+    },
+    {
+     "file": "m08-machines.spec.ts",
+     "title": "the add dialog on a phone: the host key grid fits, no sideways scrolling",
+     "status": "skipped",
+     "result": "skipped"
+    }
+   ],
+   "tests_total": 21
+  },
+  {
+   "name": "web-machines",
+   "label": "newly executed",
+   "command": "RUSTUP_TOOLCHAIN=1.95.0 CARGO_INCREMENTAL=0 HEAVY_WAIT_LOCK=14400 scripts/heavy.sh 5400 <scratchpad>/s14f/reg/b-suites.sh",
+   "runner_step": "env REA_SHOTS=\"$OUT/shots-machines\" REA_PW_JSON=\"$OUT/playwright-machines.json\" WEB_PORT=47982 bash scripts/m08/s13-machines-e2e.sh web",
+   "start": "2026-11-28T08:22:59+05:30",
+   "end": "2026-11-28T08:23:18+05:30",
+   "exit_code": 0,
+   "expected": 4,
+   "unexpected": 0,
+   "skipped": 0,
+   "flaky": 0,
+   "not_passed": [],
+   "tests_total": 4
+  },
+  {
+   "name": "sshtest-diff",
+   "label": "newly executed",
+   "command": "RUSTUP_TOOLCHAIN=1.95.0 CARGO_INCREMENTAL=0 HEAVY_WAIT_LOCK=14400 scripts/heavy.sh 5400 <scratchpad>/s14f/reg/b-suites.sh",
+   "runner_step": "diff \"$OUT/sshtest-before.sha\" \"$OUT/sshtest-after.sha\"",
+   "start": "2026-11-28T08:23:18+05:30",
+   "end": "2026-11-28T08:23:18+05:30",
+   "exit_code": 0
+  },
+  {
+   "name": "fixture-left",
+   "label": "newly executed",
+   "command": "RUSTUP_TOOLCHAIN=1.95.0 CARGO_INCREMENTAL=0 HEAVY_WAIT_LOCK=14400 scripts/heavy.sh 5400 <scratchpad>/s14f/reg/b-suites.sh",
+   "runner_step": "bash -c \"docker ps -a --format '{{.Names}}' | grep -x rea-m06-s13 && exit 1; docker volume ls -q | grep -x rea-m06-s13-keys && exit 1; ls -d .tools/m08/s13/ssh .tools/m08/s13/ssh-test-config.before 2>/dev/null && exit 1; exit 0\"",
+   "start": "2026-11-28T08:23:18+05:30",
+   "end": "2026-11-28T08:23:19+05:30",
+   "exit_code": 0
+  },
+  {
+   "name": "home-ssh-diff",
+   "label": "newly executed",
+   "command": "RUSTUP_TOOLCHAIN=1.95.0 CARGO_INCREMENTAL=0 HEAVY_WAIT_LOCK=14400 scripts/heavy.sh 5400 <scratchpad>/s14f/reg/b-suites.sh",
+   "runner_step": "diff \"$OUT/home-ssh-before.txt\" \"$OUT/home-ssh-after.txt\"",
+   "start": "2026-11-28T08:23:19+05:30",
+   "end": "2026-11-28T08:23:19+05:30",
+   "exit_code": 0
+  },
+  {
+   "name": "sandbox-left",
+   "label": "newly executed",
+   "command": "RUSTUP_TOOLCHAIN=1.95.0 CARGO_INCREMENTAL=0 HEAVY_WAIT_LOCK=14400 scripts/heavy.sh 5400 <scratchpad>/s14f/reg/b-suites.sh",
+   "runner_step": "bash -c \"ls $SB; for r in s7 s6 sy fl m7 pw w3 q6; do [ -e $SB/\\$r ] && echo \\\"left: \\$r\\\"; done; pgrep -af 'rea-m08-(s7|s6|sy|fl|m7|pw|w3|q6)-' | grep -v -e pgrep -e b-suites.sh || true\"",
+   "start": "2026-11-28T08:23:19+05:30",
+   "end": "2026-11-28T08:23:19+05:30",
+   "exit_code": 0,
+   "output_tail": [
+    "bin",
+    "s6",
+    "left: s6"
+   ]
+  },
+  {
+   "name": "snap-after-b",
+   "label": "newly executed",
+   "command": "RUSTUP_TOOLCHAIN=1.95.0 CARGO_INCREMENTAL=0 HEAVY_WAIT_LOCK=14400 scripts/heavy.sh 5400 <scratchpad>/s14f/reg/b-suites.sh",
+   "runner_step": "bash -c \"$SBX snapshot > $OUT/snap-after-b.json; cmp $OUT/snap-before-b.json $OUT/snap-after-b.json && echo SNAPSHOTS-MATCH\"",
+   "start": "2026-11-28T08:23:19+05:30",
+   "end": "2026-11-28T08:23:19+05:30",
+   "exit_code": 0,
+   "output": "SNAPSHOTS-MATCH"
+  },
+  {
+   "name": "snap-before-c",
+   "label": "newly executed",
+   "command": "RUSTUP_TOOLCHAIN=1.95.0 CARGO_INCREMENTAL=0 HEAVY_WAIT_LOCK=14400 scripts/heavy.sh 3000 <scratchpad>/s14f/reg/c-gui.sh",
+   "runner_step": "bash -c \"$SBX snapshot > $OUT/snap-before-c.json\"",
+   "start": "2026-11-28T08:23:57+05:30",
+   "end": "2026-11-28T08:23:57+05:30",
+   "exit_code": 0,
+   "output": ""
+  },
+  {
+   "name": "s8-e2e",
+   "label": "newly executed",
+   "command": "RUSTUP_TOOLCHAIN=1.95.0 CARGO_INCREMENTAL=0 HEAVY_WAIT_LOCK=14400 scripts/heavy.sh 3000 <scratchpad>/s14f/reg/c-gui.sh",
+   "runner_step": "env GUI_CONNECTOR=$D node scripts/m08/s8-workspace-e2e.mjs 47921 212 $OUT/s8-e2e.json $OUT/s8-shot.png",
+   "start": "2026-11-28T08:23:57+05:30",
+   "end": "2026-11-28T08:23:57+05:30",
+   "exit_code": 2,
+   "output": "M08_SANDBOX_ROOT must be <repo>/.tools/m08/s8",
+   "note": "refused to start (exit 2, nothing started): the suite accepts only its own sandbox root; run again with it (job c2-gui)"
+  },
+  {
+   "name": "s10-e2e",
+   "label": "newly executed",
+   "command": "RUSTUP_TOOLCHAIN=1.95.0 CARGO_INCREMENTAL=0 HEAVY_WAIT_LOCK=14400 scripts/heavy.sh 3000 <scratchpad>/s14f/reg/c-gui.sh",
+   "runner_step": "env GUI_CONNECTOR=$D node scripts/m08/s10-control-e2e.mjs 47931 213 $OUT/s10-e2e.json",
+   "start": "2026-11-28T08:23:57+05:30",
+   "end": "2026-11-28T08:23:57+05:30",
+   "exit_code": 2,
+   "output": "M08_SANDBOX_ROOT must be <repo>/.tools/m08/s10",
+   "note": "refused to start (exit 2, nothing started): the suite accepts only its own sandbox root; run again with it (job c2-gui)"
+  },
+  {
+   "name": "gui-leftovers",
+   "label": "newly executed",
+   "command": "RUSTUP_TOOLCHAIN=1.95.0 CARGO_INCREMENTAL=0 HEAVY_WAIT_LOCK=14400 scripts/heavy.sh 3000 <scratchpad>/s14f/reg/c-gui.sh",
+   "runner_step": "bash -c \"pgrep -af 'rea-m08-(s8|ga)-|Xvfb :21[23]' | grep -v -e pgrep -e c-gui.sh || true\"",
+   "start": "2026-11-28T08:23:57+05:30",
+   "end": "2026-11-28T08:23:58+05:30",
+   "exit_code": 0
+  },
+  {
+   "name": "snap-after-c",
+   "label": "newly executed",
+   "command": "RUSTUP_TOOLCHAIN=1.95.0 CARGO_INCREMENTAL=0 HEAVY_WAIT_LOCK=14400 scripts/heavy.sh 3000 <scratchpad>/s14f/reg/c-gui.sh",
+   "runner_step": "bash -c \"$SBX snapshot > $OUT/snap-after-c.json; cmp $OUT/snap-before-c.json $OUT/snap-after-c.json && echo SNAPSHOTS-MATCH\"",
+   "start": "2026-11-28T08:23:58+05:30",
+   "end": "2026-11-28T08:23:58+05:30",
+   "exit_code": 0,
+   "output": "SNAPSHOTS-MATCH"
+  },
+  {
+   "name": "snap-before-c2",
+   "label": "newly executed",
+   "command": "RUSTUP_TOOLCHAIN=1.95.0 CARGO_INCREMENTAL=0 HEAVY_WAIT_LOCK=14400 scripts/heavy.sh 3000 <scratchpad>/s14f/reg/c2-gui.sh",
+   "runner_step": "bash -c \"$SBX snapshot > $OUT/snap-before-c2.json\"",
+   "start": "2026-11-28T08:24:31+05:30",
+   "end": "2026-11-28T08:24:31+05:30",
+   "exit_code": 0,
+   "output": ""
+  },
+  {
+   "name": "s8-e2e",
+   "label": "newly executed",
+   "command": "RUSTUP_TOOLCHAIN=1.95.0 CARGO_INCREMENTAL=0 HEAVY_WAIT_LOCK=14400 scripts/heavy.sh 3000 <scratchpad>/s14f/reg/c2-gui.sh",
+   "runner_step": "env M08_SANDBOX_ROOT=$R/.tools/m08/s8 GUI_CONNECTOR=$D node scripts/m08/s8-workspace-e2e.mjs 47921 212 $OUT/s8-e2e.json $OUT/s8-shot.png",
+   "start": "2026-11-28T08:24:31+05:30",
+   "end": "2026-11-28T08:30:57+05:30",
+   "exit_code": 0,
+   "passed": 18,
+   "failed": 0,
+   "failed_checks": [],
+   "host_snapshot_identical": false,
+   "person_core_sockets_and_state_unchanged": true,
+   "leftover_processes": 0
+  },
+  {
+   "name": "s10-e2e",
+   "label": "newly executed",
+   "command": "RUSTUP_TOOLCHAIN=1.95.0 CARGO_INCREMENTAL=0 HEAVY_WAIT_LOCK=14400 scripts/heavy.sh 3000 <scratchpad>/s14f/reg/c2-gui.sh",
+   "runner_step": "env M08_SANDBOX_ROOT=$R/.tools/m08/s10 GUI_CONNECTOR=$D node scripts/m08/s10-control-e2e.mjs 47931 213 $OUT/s10-e2e.json",
+   "start": "2026-11-28T08:30:57+05:30",
+   "end": "2026-11-28T08:33:01+05:30",
+   "exit_code": 0,
+   "passed": 20,
+   "failed": 0,
+   "failed_checks": [],
+   "host_snapshot_identical": true,
+   "person_core_sockets_and_state_unchanged": true,
+   "leftover_processes": 0
+  },
+  {
+   "name": "gui-leftovers",
+   "label": "newly executed",
+   "command": "RUSTUP_TOOLCHAIN=1.95.0 CARGO_INCREMENTAL=0 HEAVY_WAIT_LOCK=14400 scripts/heavy.sh 3000 <scratchpad>/s14f/reg/c2-gui.sh",
+   "runner_step": "bash -c \"pgrep -af 'rea-m08-(s8|ga)-|Xvfb :21[23]' | grep -v -e pgrep -e c2-gui.sh || true; ls $R/.tools/m08/s8 $R/.tools/m08/s10\"",
+   "start": "2026-11-28T08:33:01+05:30",
+   "end": "2026-11-28T08:33:01+05:30",
+   "exit_code": 0,
+   "output_tail": [
+    "",
+    "<repo>/.tools/m08/s8:",
+    "app",
+    "bin",
+    "desktop-adoption-race.patch",
+    "desktop-notice-titles.patch"
+   ]
+  },
+  {
+   "name": "snap-after-c2",
+   "label": "newly executed",
+   "command": "RUSTUP_TOOLCHAIN=1.95.0 CARGO_INCREMENTAL=0 HEAVY_WAIT_LOCK=14400 scripts/heavy.sh 3000 <scratchpad>/s14f/reg/c2-gui.sh",
+   "runner_step": "bash -c \"$SBX snapshot > $OUT/snap-after-c2.json; cmp $OUT/snap-before-c2.json $OUT/snap-after-c2.json && echo SNAPSHOTS-MATCH\"",
+   "start": "2026-11-28T08:33:01+05:30",
+   "end": "2026-11-28T08:33:01+05:30",
+   "exit_code": 1,
+   "output": "p-before-c2.json <scratchpad>/s14f/reg/out/snap-after-c2.json differ: byte 30, line 1"
+  }
+ ],
+ "host_safety_records": {
+  "home-ssh-before.txt": "~/.ssh inode=11403269 size=4096 mtime=1793044991\n~/.ssh/known_hosts inode=11415346 size=4196 mtime=1793044991\nstat: cannot statx '~/.ssh/config': No such file or directory",
+  "home-ssh-mid.txt": "~/.ssh inode=11403269 size=4096 mtime=1793044991\n~/.ssh/known_hosts inode=11415346 size=4196 mtime=1793044991\nstat: cannot statx '~/.ssh/config': No such file or directory",
+  "home-ssh-after.txt": "~/.ssh inode=11403269 size=4096 mtime=1793044991\n~/.ssh/known_hosts inode=11415346 size=4196 mtime=1793044991\nstat: cannot statx '~/.ssh/config': No such file or directory",
+  "xwin-size.txt": "773M\t<repo>/.tools/m08/s14f/xwin",
+  "mutation_checks": [
+   {
+    "mutation": "B4 connector: no submodule check before stage",
+    "file": "connector/src/git.rs",
+    "test": "cargo test --offline -j 2 --test narrowing",
+    "rc": 101,
+    "caught": true,
+    "evidence": [
+     "test the_narrowing_holds_end_to_end ... FAILED",
+     "thread 'the_narrowing_holds_end_to_end' (819854) panicked at tests/narrowing.rs:447:9:"
+    ],
+    "seconds": 13,
+    "restored_sha256_matches": true
+   },
+   {
+    "mutation": "B2 connector: links_capped ignored by read_only_root",
+    "file": "connector/src/files/mod.rs",
+    "test": "cargo test --offline -j 2 --test narrowing",
+    "rc": 101,
+    "caught": true,
+    "evidence": [
+     "test the_narrowing_holds_end_to_end ... FAILED",
+     "thread 'the_narrowing_holds_end_to_end' (822427) panicked at tests/narrowing.rs:600:5:"
+    ],
+    "seconds": 10,
+    "restored_sha256_matches": true
+   },
+   {
+    "mutation": "B3 connector: sourced files not added to the startup set",
+    "file": "connector/src/files/mod.rs",
+    "test": "cargo test --offline -j 2 --test narrowing",
+    "rc": 101,
+    "caught": true,
+    "evidence": [
+     "test the_narrowing_holds_end_to_end ... FAILED",
+     "thread 'the_narrowing_holds_end_to_end' (824392) panicked at tests/narrowing.rs:532:9:"
+    ],
+    "seconds": 10,
+    "restored_sha256_matches": true
+   },
+   {
+    "mutation": "F8 gateway: no REA_GW_GIT_WRITE guard in hub_git_route",
+    "file": "gateway/src/files_v2.rs",
+    "test": "cargo test --offline -j 2 -- the_hub_git_write_route_guard",
+    "rc": 101,
+    "caught": true,
+    "evidence": [
+     "test files_v2::tests::the_hub_git_write_route_guard_keeps_writes_off_unless_named ... FAILED",
+     "thread 'files_v2::tests::the_hub_git_write_route_guard_keeps_writes_off_unless_named' (828230) panicked at src/files_v2.rs:1434:17:"
+    ],
+    "seconds": 20,
+    "restored_sha256_matches": true
+   },
+   {
+    "mutation": "B7 gateway: desktop git writes forwarded with git_write off",
+    "file": "gateway/src/files_v2.rs",
+    "test": "cargo test --offline -j 2 -- git_writes_to_a_desktop_with_git_write_off",
+    "rc": 101,
+    "caught": true,
+    "evidence": [
+     "test files_v2::tests::git_writes_to_a_desktop_with_git_write_off_never_leave_the_hub ... FAILED",
+     "thread 'files_v2::tests::git_writes_to_a_desktop_with_git_write_off_never_leave_the_hub' (832440) panicked at src/files_v2.rs:1394:13:"
+    ],
+    "seconds": 85,
+    "restored_sha256_matches": true
+   },
+   {
+    "mutation": "B4 gateway: no ls-files check before add",
+    "file": "gateway/src/workspace.rs",
+    "test": "cargo test --offline -j 2 -- the_git_wrapper_never_runs_anything_in_a_submodule",
+    "rc": 101,
+    "caught": true,
+    "evidence": [
+     "test workspace::tests::the_git_wrapper_never_runs_anything_in_a_submodule ... FAILED",
+     "thread 'workspace::tests::the_git_wrapper_never_runs_anything_in_a_submodule' (849925) panicked at src/workspace.rs:1443:68:"
+    ],
+    "seconds": 25,
+    "restored_sha256_matches": true
+   }
+  ]
+ }
+}
