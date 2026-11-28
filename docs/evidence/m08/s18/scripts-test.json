@@ -1,0 +1,43 @@
+{
+ "slice": "s18",
+ "label": "newly executed",
+ "command": "scripts/m08-migrate-drill.sh scripts-test",
+ "started": "2026-11-27T01:39:44+05:30",
+ "ended": "2026-11-27T01:39:45+05:30",
+ "summary": {
+  "pass": 28,
+  "fail": 0
+ },
+ "what": "backup.sh/restore.sh/install.sh refusals, the same-project-name guard, install.sh version and rollback-image checks, --no-build, backup root mode and caller-relative paths, against a fake docker (no Docker call made)",
+ "lines": [
+  "PASS  restore.sh without arguments: usage (rc 2, forbidden docker calls 0)",
+  "PASS  restore.sh: unknown option refused (rc 2, forbidden docker calls 0)",
+  "PASS  restore.sh: folder without SHA256SUMS refused (rc 1, forbidden docker calls 0)",
+  "PASS  restore.sh: tampered gateway.db refused before any docker call (rc 1, forbidden docker calls 0)",
+  "PASS  restore.sh: schema-2 backup without hub.key refused (rc 1, forbidden docker calls 0)",
+  "PASS  restore.sh: hub.key of the wrong size refused (rc 1, forbidden docker calls 0)",
+  "PASS  restore.sh: hub.key missing from SHA256SUMS refused (rc 1, forbidden docker calls 0)",
+  "PASS  restore.sh --workspace without workspace.tar.gz refused (rc 1, forbidden docker calls 0)",
+  "PASS  restore.sh: another folder's container (CasaOS app, same project name) is not touched (rc 1, forbidden docker calls 0)",
+  "PASS  backup.sh: another folder's container is not touched (rc 1, forbidden docker calls 0)",
+  "PASS  backup.sh: unknown option refused (rc 2, forbidden docker calls 0)",
+  "PASS  install.sh: another folder's container is not touched (no build, no up) (rc 1, forbidden docker calls 0)",
+  "PASS  install.sh: unknown option refused (rc 2, forbidden docker calls 0)",
+  "PASS  backup.sh: this folder's own container passes the guard (next call: exec) (rc 99, forbidden docker calls 2, first refused call: compose exec -T gateway /opt/herdr-rea/herdr-rea-gateway bac)",
+  "PASS  restore.sh: explicit COMPOSE_PROJECT_NAME passes the guard (next call: stop) (rc 99, forbidden docker calls 1, first refused call: compose stop gateway)",
+  "PASS  install.sh: REA_VERSION 0.8.0 on a 0.7.0 tree: nothing is built (rc 1, forbidden docker calls 0)",
+  "PASS  install.sh: REA_VERSION 0.7.0 on that tree, the unlabelled 0.7.0 rollback image exists: not rebuilt (rc 1, forbidden docker calls 0)",
+  "PASS  install.sh: REA_VERSION 0.7.0 on a 0.8.0 tree (rollback setting kept in .env): nothing is built (rc 1, forbidden docker calls 0)",
+  "PASS  install.sh: an existing 0.8.0 tag labelled for another version is not rebuilt (rc 1, forbidden docker calls 0)",
+  "PASS  install.sh: the tree's version passes (next: backup.sh, since 0.7.0 runs) (rc 99, forbidden docker calls 2, first refused call: compose exec -T gateway /opt/herdr-rea/herdr-rea-gateway bac)",
+  "PASS  install.sh: rebuilding its own 0.8.0 tag is allowed (gateway stopped: next call is up --build) (rc 99, forbidden docker calls 1, first refused call: compose up -d --build)",
+  "PASS  install.sh --no-build: a missing image is refused (rc 1, forbidden docker calls 0)",
+  "PASS  install.sh --no-build: starts the existing 0.7.0 image without building (rollback) (rc 99, forbidden docker calls 1, first refused call: compose up -d --no-build)",
+  "PASS  backup.sh: relative REA_BACKUP_DIR (existing, 0755) from the caller's folder (rc 99, forbidden docker calls 2, first refused call: compose exec -T gateway /opt/herdr-rea/herdr-rea-gateway bac)",
+  "PASS  backup.sh: the existing backup root keeps mode 0755, nothing created beside the script, no empty <UTC time> folder left",
+  "PASS  backup.sh: a new relative REA_BACKUP_DIR (rc 99, forbidden docker calls 2, first refused call: compose exec -T gateway /opt/herdr-rea/herdr-rea-gateway bac)",
+  "PASS  backup.sh: a missing backup root is created 0700 in the caller's folder",
+  "PASS  restore.sh: a relative backup folder is taken from the caller's folder (rc 99, forbidden docker calls 1, first refused call: compose stop gateway)",
+  "scripts tests: 28 PASS, 0 FAIL"
+ ]
+}

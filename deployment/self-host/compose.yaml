@@ -1,7 +1,14 @@
-# HERDR REA M07 self-hosted gateway. Private by default: published on 127.0.0.1 only.
-# Start: docker compose up -d --build   (from this folder; settings in .env, see .env.example)
-# HTTPS on a private LAN: docker compose --profile https up -d   (see docs/SELF-HOST-DEPLOYMENT.md)
-name: ${REA_PROJECT:-herdr-rea}
+# HERDR REA self-hosted Hub (the M07 web gateway, M08 Hub). Private by default: published on
+# 127.0.0.1 only.
+# Start, upgrade or apply .env changes: ./install.sh   (from this folder; settings in .env, see
+# .env.example). HTTPS on a private LAN: COMPOSE_PROFILES=https in .env, then ./install.sh
+# (docs/SELF-HOST-DEPLOYMENT.md). Upgrading from 0.7.0: docs/MIGRATION-GUIDE.md (back up first;
+# the database moves to schema 2).
+# The project name is required (REA_PROJECT in .env, or -p / COMPOSE_PROJECT_NAME): a plain
+# `docker compose` command acts on every container of that project, and on a host that runs the
+# CasaOS app the name herdr-rea is that app. install.sh, backup.sh and restore.sh refuse a
+# container created from another folder; plain `docker compose` commands do not.
+name: ${REA_PROJECT:-${COMPOSE_PROJECT_NAME:?set REA_PROJECT in .env (see .env.example)}}
 
 services:
   gateway:
@@ -10,9 +17,15 @@ services:
       dockerfile: deployment/self-host/Dockerfile
       args:
         REA_UID: ${REA_UID:-10001}
-    # The tag names the uid baked into the image: /run/rea below is made for REA_UID, so an
-    # image built for another uid must never be reused (herdr-core: "Permission denied").
-    image: herdr-rea-gateway:0.7.0-uid${REA_UID:-10001}
+      # install.sh sets these: it builds only when REA_VERSION is this tree's version and never
+      # rebuilds an existing tag whose version label differs (e.g. the 0.7.0 rollback image).
+      labels:
+        org.opencontainers.image.version: ${REA_TREE_VERSION:-unknown}
+        org.opencontainers.image.revision: ${REA_TREE_REVISION:-unknown}
+    # The tag names the version and the uid baked into the image: /run/rea below is made for
+    # REA_UID, so an image built for another uid must never be reused (herdr-core: "Permission
+    # denied"). An upgrade builds a new tag and leaves the previous one in place for a rollback.
+    image: herdr-rea-gateway:${REA_VERSION:-0.8.0}-uid${REA_UID:-10001}
     restart: unless-stopped
     ports:
       - "127.0.0.1:${REA_PORT:-8787}:8787"
@@ -24,8 +37,22 @@ services:
       REA_GW_IDLE_MINUTES: ${REA_GW_IDLE_MINUTES:-120}
       REA_GW_LOG_SETUP_TOKEN: ${REA_GW_LOG_SETUP_TOKEN:-0}
       REA_GW_CORE_SESSION: herdr-rea-web
+      # M08 Hub. Desktop connections need REA_HUB_CONNECTORS=1 here AND the owner's toggle in
+      # Settings; off (0), the device routes (connector socket, pairing requests and polls,
+      # self-revoke) answer 404. GET /api/v2/hub is always public.
+      REA_HUB_CONNECTORS: ${REA_HUB_CONNECTORS:-0}
+      # Empty: the name stored in the database (first start: the container's host name, i.e.
+      # its random id; set a name here or rename the Hub in Settings).
+      REA_HUB_NAME: ${REA_HUB_NAME:-}
+      # Client addresses behind a proxy (rate limits, sessions, audit). Empty trusts no one.
+      REA_GW_TRUSTED_PROXIES: ${REA_GW_TRUSTED_PROXIES:-}
+      REA_GW_CLIENT_IP_HEADER: ${REA_GW_CLIENT_IP_HEADER:-x-forwarded-for}
+      # Git writes (stage, unstage, commit) on the Hub's own machine and its SSH machines: off
+      # while empty (S14 narrowing). A comma list: @hub for this container's machine, SSH aliases
+      # for the others, e.g. REA_GW_GIT_WRITE=@hub. A commit runs the repository's hooks there.
+      REA_GW_GIT_WRITE: ${REA_GW_GIT_WRITE:-}
     volumes:
-      - data:/data                 # gateway.db (owner account, sessions, audit)
+      - data:/data                 # gateway.db, hub.key (the Hub identity), backups/ (migration copies)
       - home:/home/rea             # the terminals' home: shell history, herdr-core state
       - ${REA_WORKSPACE:-workspace}:/workspace   # the only folder Files/Git may touch
     tmpfs:
@@ -46,7 +73,7 @@ services:
     restart: unless-stopped
     depends_on: [gateway]
     ports:
-      - "${REA_LAN_IP:-127.0.0.1}:443:443"
+      - "${REA_LAN_IP:-127.0.0.1}:${REA_HTTPS_PORT:-443}:443"
     volumes:
       - ./Caddyfile:/etc/caddy/Caddyfile:ro
       - caddy:/data

@@ -1,0 +1,25 @@
+{
+ "schema": "rea-m08-s4-evidence.v1",
+ "slice": "S4",
+ "label": "newly executed",
+ "command": "scripts/m08-sandbox.sh snapshot before and after the e2e runs",
+ "strict_paths_unchanged": true,
+ "person_core_runtime_unchanged": true,
+ "person_core_state_unchanged": true,
+ "keyring_info_unchanged": true,
+ "strict_paths_checked": 2,
+ "sandbox_runs_destroyed": [
+  "p1",
+  "p2",
+  "e7"
+ ],
+ "listeners": "127.0.0.1:18471-18474 only, during the runs",
+ "never_touched": [
+  "herdr-rea-gateway container",
+  "/DATA/AppData/herdr-rea",
+  "the default, herdr-rea and herdr-rea-web core sessions",
+  "~/.config/herdr-rea",
+  "the login keyring",
+  "~/.ssh"
+ ]
+}

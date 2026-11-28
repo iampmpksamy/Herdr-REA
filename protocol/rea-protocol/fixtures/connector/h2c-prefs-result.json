@@ -1,0 +1,21 @@
+{
+  "t": "prefs.result",
+  "results": [
+    {
+      "key": "theme",
+      "ok": false,
+      "rev": 4,
+      "current": "ink"
+    },
+    {
+      "key": "terminal_line_height",
+      "ok": true,
+      "rev": 1
+    },
+    {
+      "key": "font",
+      "ok": false,
+      "rev": 3
+    }
+  ]
+}

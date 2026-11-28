@@ -1,0 +1,265 @@
+{
+  "results": [
+    {
+      "check": "sandbox Hub up, owner set up, three sessions",
+      "result": "PASS",
+      "detail": ""
+    },
+    {
+      "check": "registry: the Hub container core is a machine keyed by its core_id (route hub-core, online, lease enforced)",
+      "result": "PASS",
+      "detail": "{\"machine_id\":\"mc_17fzkz9zjmw572djy6zdhfgtv5\",\"display_name\":\"S5 Sync Hub\",\"role\":\"hub-container\",\"route\":\"hub-core\",\"core_id\":\"e2d0a05aa31dd117107c2dfcd8ecea79\",\"core_name\":\"<host>\",\"core_version\":\"0.1.22\",\"os\":\"linux\",\"arch\":\"x86_64\",\"hostname\":\"<host>\",\"owner_device\":nul"
+    },
+    {
+      "check": "registry: PATCH is CAS on rev (409 rev_mismatch with current) and needs CSRF",
+      "result": "PASS",
+      "detail": "200 409 403"
+    },
+    {
+      "check": "rea-sync.v1 refuses another Origin and a missing session",
+      "result": "PASS",
+      "detail": "evil null anon null"
+    },
+    {
+      "check": "rea-sync.v1 snapshot: schema 1, string epoch, seq, hub, the Hub machine, workspaces, terminals, leases, pairing",
+      "result": "PASS",
+      "detail": "{\"epoch\":\"eAe5DS4e5tHQK5v1f\",\"seq\":4,\"machines\":1}"
+    },
+    {
+      "check": "terminal lifecycle: created and ended events reach a sync client within 1 s (5 + 5 terminals)",
+      "result": "PASS",
+      "detail": "created 23,4,5,6,5 ms; ended 262,208,171,8,82 ms"
+    },
+    {
+      "check": "terminal events carry a TerminalView: ref, machine_id, core_id, canonical address, pid, lease",
+      "result": "PASS",
+      "detail": "{\"ref\":\"e2d0a05aa31dd117107c2dfcd8ecea79/t1\",\"machine_id\":\"mc_17fzkz9zjmw572djy6zdhfgtv5\",\"core_id\":\"e2d0a05aa31dd117107c2dfcd8ecea79\",\"address\":\"t1\",\"name\":\"s5life0\",\"state\":\"live\",\"pid\":578535,\"created_ms\":1795852730039,\"cwd\":\"<repo>/.tools/m08/s19s/sy/hub/hub/ws\",\"titl"
+    },
+    {
+      "check": "events are totally ordered: seq increases by 1 per event on one socket",
+      "result": "PASS",
+      "detail": "5..20"
+    },
+    {
+      "check": "resume with since {epoch, seq} in the ring: exactly the missed events, no snapshot, no resync, no duplicate",
+      "result": "PASS",
+      "detail": "cursor 20 first event 21"
+    },
+    {
+      "check": "ping gets a heartbeat {epoch, seq}",
+      "result": "PASS",
+      "detail": "{\"type\":\"heartbeat\",\"epoch\":\"eAe5DS4e5tHQK5v1f\",\"seq\":23,\"_at\":12753.019853}"
+    },
+    {
+      "check": "a cursor this Hub never sent gets resync gap and a snapshot",
+      "result": "PASS",
+      "detail": ""
+    },
+    {
+      "check": "v1: /attach/tN controls; /attach/<its name> is the same terminal and only watches (alias bypass closed)",
+      "result": "PASS",
+      "detail": "control / observe file=false"
+    },
+    {
+      "check": "v1: the controller types; take by name moves control off /attach/tN (control message, close 4001)",
+      "result": "PASS",
+      "detail": "closed 4001"
+    },
+    {
+      "check": "v1 leases live in the core's rea.control, keyed by the canonical address",
+      "result": "PASS",
+      "detail": "[\"t7\"]"
+    },
+    {
+      "check": "v1: closing the controller releases its lease (the next viewer controls, as in M07)",
+      "result": "PASS",
+      "detail": ""
+    },
+    {
+      "check": "v2 hello: protocol, terminal {core_id, canonical address, machine_id, cols, rows, pid, created_ms}, mode, lease, fit",
+      "result": "PASS",
+      "detail": "{\"type\":\"hello\",\"protocol\":\"rea-terminal.v2\",\"terminal\":{\"core_id\":\"e2d0a05aa31dd117107c2dfcd8ecea79\",\"address\":\"t8\",\"machine_id\":\"mc_17fzkz9zjmw572djy6zdhfgtv5\",\"cols\":120,\"rows\":32,\"state\":\"live\",\"pid\":579168,\"created_ms\":1795852732926},\"mode\":\"observe\",\"lease\":{\"holder\":null,\"epoch\":null,\"enforce"
+    },
+    {
+      "check": "two observing Node clients take at once, 50 rounds: both takes write, exactly one holds after every round",
+      "result": "PASS",
+      "detail": "50/50 single holder; both wrote in 50/50; settle p50 51 ms p95 52 ms"
+    },
+    {
+      "check": "…epochs strictly increase every round and the core's rea.control names exactly that holder and epoch",
+      "result": "PASS",
+      "detail": "increasing 50/50, doc 50/50"
+    },
+    {
+      "check": "…demotion and promotion stay in place: neither socket closed",
+      "result": "PASS",
+      "detail": ""
+    },
+    {
+      "check": "v2: an observer's input never runs (dropped at the Hub, and the core attaches it observe-only); the holder's input arrives",
+      "result": "PASS",
+      "detail": ""
+    },
+    {
+      "check": "REST lease take: {epoch}; the client's observing stream is promoted, the holder demoted, in place",
+      "result": "PASS",
+      "detail": "200 {\"epoch\":1795852736861}"
+    },
+    {
+      "check": "release by the holder: demoted in place, the entry removed from rea.control",
+      "result": "PASS",
+      "detail": ""
+    },
+    {
+      "check": "lease route: a stale issued_at is 409 expired; no CSRF is 403",
+      "result": "PASS",
+      "detail": "409 403"
+    },
+    {
+      "check": "v1 and v2 share one LeaseBook: a v2 holder makes a v1 viewer watch",
+      "result": "PASS",
+      "detail": "control / observe"
+    },
+    {
+      "check": "v2 refuses a name instead of the canonical tN, and another Origin (the upgrade never happens)",
+      "result": "PASS",
+      "detail": "name opened=false, origin opened=false"
+    },
+    {
+      "check": "a stale controller (REST take by another client, not announced yet) still holds its core channel, but its input and resize are dropped by the Hub",
+      "result": "PASS",
+      "detail": "take 200; size 100x30 -> 100x30 in the window; control then: true; file=false"
+    },
+    {
+      "check": "…a take whose client has no stream is announced after the 2 s grace (the holder then demotes, reason taken)",
+      "result": "PASS",
+      "detail": "2393 ms"
+    },
+    {
+      "check": "web space create (POST /machines/{id}/terminals, place new_space) lands in the core's herdr-app (doc.get)",
+      "result": "PASS",
+      "detail": "200 {\"ref\":\"e2d0a05aa31dd117107c2dfcd8ecea79/t10\",\"pid\":581927,\"created_ms\":1795852748222,\"placed\":true,\"space_id\":\"spfbb71f91603f213f1f92f1b899ef865f\",\"tab_id\":\"tb506ef6e55dad276d3b9449a643f7cdbd\"} space=true"
+    },
+    {
+      "check": "the started terminal is labelled (rea.client hub, rea.op, rea.by, herdr.space/tab) and its view is placed",
+      "result": "PASS",
+      "detail": "{\"herdr.seen\":\"0\",\"herdr.space\":\"spfbb71f91603f213f1f92f1b899ef865f\",\"herdr.tab\":\"tb506ef6e55dad276d3b9449a643f7cdbd\",\"rea.by\":\"cl_b09xfk3f926m29fhekeb6gwja7\",\"rea.client\":\"hub\",\"rea.op\":\"op_6tpr2ehy86da365jdb1bjkj0h7\"}"
+    },
+    {
+      "check": "a workspaces event {machine_id, core_id, version, stale, editable} follows the write",
+      "result": "PASS",
+      "detail": "version 1, 123 ms after the request"
+    },
+    {
+      "check": "a repeated op_id gets the stored answer and starts nothing; the same op_id with another body is 422",
+      "result": "PASS",
+      "detail": "200 422 1"
+    },
+    {
+      "check": "GET workspace: live document, editable, ETag \"<core_id>:<version>\", If-None-Match → 304",
+      "result": "PASS",
+      "detail": "200 \"e2d0a05aa31dd117107c2dfcd8ecea79:1\" 304"
+    },
+    {
+      "check": "web rename (workspace/ops space.rename) round-trips through doc.get",
+      "result": "PASS",
+      "detail": "200 {\"applied_version\":2,\"results\":[{\"edit_index\":0,\"outcome\":\"applied\"}]}"
+    },
+    {
+      "check": "…and a workspaces event with the new version reaches the sync client",
+      "result": "PASS",
+      "detail": "145 ms"
+    },
+    {
+      "check": "a repeated op_id returns the stored result and writes nothing",
+      "result": "PASS",
+      "detail": ""
+    },
+    {
+      "check": "workspace ops refusals: name_changed 409 (current_version), stale issued_at 409 expired, target_missing 409, folder outside roots 403, a whole document 400; nothing written",
+      "result": "PASS",
+      "detail": "409/name_changed 409/expired 409/target_missing 403 400"
+    },
+    {
+      "check": "space.remove with detach: the space is gone, the terminal runs on unplaced (labels cleared, keep=false)",
+      "result": "PASS",
+      "detail": "200 state=live keep=false"
+    },
+    {
+      "check": "v1 across a graceful Hub restart: the closed controller's lease is released before the Hub exits (nothing left for the next process to remove); the M07 client reconnecting (resumed=true, auto) controls again",
+      "result": "PASS",
+      "detail": "before control; entry left: false; orphan removals logged 0; after control"
+    },
+    {
+      "check": "Hub restart: the old socket closes (1001); resuming with the old cursor gives resync epoch and a snapshot with a new epoch",
+      "result": "PASS",
+      "detail": "close 1001; eAe5DS4e5tHQK5v1f -> ezI7i9fw-OhO1AijY"
+    },
+    {
+      "check": "after the restart the same terminal (same pid) is in the new snapshot or follows at once",
+      "result": "PASS",
+      "detail": "pid 579168"
+    },
+    {
+      "check": "v1 across a Hub crash (SIGKILL): the orphaned v1 entry is removed on the next Hub's first read; the reconnecting M07 client controls",
+      "result": "PASS",
+      "detail": "orphan true (Node (v1)); removals logged 1; reconnect control 765 ms after the kill"
+    },
+    {
+      "check": "rea-sync.v1: of nine sockets of one session exactly one closes with 4429; eight stay open",
+      "result": "PASS",
+      "detail": "closed 4429; open 8/9"
+    },
+    {
+      "check": "rea-sync.v1: 40 messages at once close the socket with 4429 (rate)",
+      "result": "PASS",
+      "detail": "close 4429"
+    },
+    {
+      "check": "TM-20: a 65 KiB sync message closes with 4413; a 70 KiB rea-terminal.v2 frame closes with 4413",
+      "result": "PASS",
+      "detail": "sync 4413; v2 4413"
+    },
+    {
+      "check": "TM-20: 1.25 MiB + 1 to workspace/ops, 256 KiB + 1 to the lease and terminal routes are 413 too_large, PATCH machines 413; no session is 401 before the body is read",
+      "result": "PASS",
+      "detail": "ops 413/too_large lease 413/too_large start 413/too_large patch 413 anon 401"
+    },
+    {
+      "check": "TM-12: revoking a session closes its rea-sync.v1 and rea-terminal.v2 sockets with 4401 within 30 s",
+      "result": "PASS",
+      "detail": "sync 4401, v2 4401 after 30089 ms"
+    },
+    {
+      "check": "op_log: the identical body sent again more than 15 s after issued_at gets the stored answer (one terminal); a new op_id that late is 409 expired",
+      "result": "PASS",
+      "detail": "200 -> 200 after 30129 ms; terminals 1; new op 409"
+    }
+  ],
+  "metrics": {
+    "created_ms": [
+      23,
+      4,
+      5,
+      6,
+      5
+    ],
+    "ended_ms": [
+      262,
+      208,
+      171,
+      8,
+      82
+    ],
+    "take_race": {
+      "rounds": 50,
+      "settle_p50_ms": 51,
+      "settle_p95_ms": 52,
+      "both_wrote_rounds": 50
+    },
+    "rest_take_without_stream_demoted_ms": 2393,
+    "workspace_event_after_create_ms": 123,
+    "workspace_event_after_rename_ms": 145,
+    "revoked_sockets_closed_ms": 30089
+  }
+}

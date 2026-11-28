@@ -1,0 +1,345 @@
+<div class="page">
+  <div class="set" [class.menu-only]="menuOnly()">
+    <nav class="snav" aria-label="Settings">
+      <div class="owner card">
+        <span class="av" aria-hidden="true">{{ (api.me()?.username ?? '?').slice(0, 1).toUpperCase() }}</span>
+        <span class="grow"><b>{{ api.me()?.username | displayText: 40 }}</b><span class="muted small">Owner · {{ sync.hub()?.name | displayText: 40 }}</span></span>
+        <rea-status-chip [status]="chip()" />
+      </div>
+      <div class="slist card">
+        @for (s of sections; track s.id) {
+          <a [routerLink]="['/settings', s.id]" [class.on]="s.id === section()" [attr.aria-current]="s.id === section() ? 'page' : null">
+            <rea-icon [name]="s.icon" /><span class="grow">{{ s.label }}</span>
+            @switch (s.id) {
+              @case ('server') { <span class="muted small">{{ sync.state() === 'offline' ? 'Offline' : 'Connected' }}</span> }
+              @case ('devices') { <span class="muted small">{{ paired().length }}</span> }
+              @case ('sync') { <span class="muted small">{{ chipText[chip()].label }}</span> }
+            }
+            <rea-icon name="next" class="chev" />
+          </a>
+        }
+        <a routerLink="/pair"><rea-icon name="plus" /><span class="grow">Pair a device</span><rea-icon name="next" class="chev" /></a>
+      </div>
+      <button type="button" class="btn danger signout" (click)="api.logout()">Sign out</button>
+      <p class="hint center">Signing out of this browser keeps every terminal running.</p>
+    </nav>
+
+    <section class="sbody" [attr.aria-label]="current()?.label ?? 'Settings'">
+      @if (current(); as c) {
+        <div class="shead">
+          <a routerLink="/settings/menu" class="icon-btn back" aria-label="Back to settings"><rea-icon name="back" [size]="20" /></a>
+          <h1>{{ c.label }}</h1>
+        </div>
+        @if (sectionError()) { <div class="notice-box bad" role="alert">{{ sectionError() }}</div> }
+
+        @switch (section()) {
+          @case ('account') {
+            <div class="card box">
+              <h2>Owner</h2>
+              <dl class="facts">
+                <dt>Signed in as</dt><dd>{{ api.me()?.username | displayText: 40 }} · Owner</dd>
+                <dt>Hub</dt><dd>{{ sync.hub()?.name | displayText: 40 }}</dd>
+              </dl>
+              <p class="hint">This Hub has one owner. Every paired desktop and every signed-in browser acts as the owner.</p>
+            </div>
+            <div class="card box">
+              <h2>Password</h2>
+              <form class="pwf" (ngSubmit)="changePassword()">
+                <label class="field"><span>Current password</span><input type="password" name="cur" [(ngModel)]="pw.current" autocomplete="current-password" /></label>
+                <label class="field"><span>New password (12 characters or more)</span><input type="password" name="new" [(ngModel)]="pw.next" autocomplete="new-password" /></label>
+                <div><button class="btn primary" type="submit" [disabled]="!pw.current || pw.next.length < 12">Change password</button></div>
+              </form>
+              @if (pwMsg()) { <p class="hint" role="status">{{ pwMsg() }}</p> }
+            </div>
+            <div class="card box">
+              <h2>Signed-in browsers</h2>
+              <div class="table-box">
+                <table class="list">
+                  <thead><tr><th>Browser</th><th>Address</th><th>Last active</th><th><span class="sr-only">Actions</span></th></tr></thead>
+                  <tbody>
+                    @for (s of sessions(); track s.id) {
+                      <tr>
+                        <td class="ua" [title]="s.user_agent">{{ s.user_agent || 'Unknown browser' | displayText: 90 }}</td>
+                        <td class="mono">{{ s.address | displayText: 45 }}</td>
+                        <td>{{ s.last_seen * 1000 | date: 'short' }}</td>
+                        <td class="right">@if (s.current) { <span class="muted">This browser</span> } @else { <button type="button" class="btn danger sm" (click)="endSession(s.id)">End session</button> }</td>
+                      </tr>
+                    }
+                  </tbody>
+                </table>
+              </div>
+            </div>
+          }
+
+          @case ('server') {
+            <div class="card box">
+              <h2>This Hub</h2>
+              @if (eco(); as e) {
+                <dl class="facts">
+                  <dt>Name</dt><dd>{{ e.hub_name | displayText: 40 }}</dd>
+                  <dt>Identity</dt><dd class="mono">{{ e.hub_fpr }}</dd>
+                  <dt>Hub id</dt><dd class="mono">{{ e.hub_id }}</dd>
+                  <dt>Version</dt><dd>{{ e.version }}</dd>
+                  <dt>Connection</dt><dd>{{ chipText[chip()].label }} · rea-sync.v1</dd>
+                </dl>
+                <form class="row wrap" (ngSubmit)="saveHubName()">
+                  <input name="hn" [(ngModel)]="hubName" maxlength="64" aria-label="Hub name" [disabled]="e.hub_name_from_env" />
+                  <button class="btn" type="submit" [disabled]="e.hub_name_from_env || !hubName.trim()">Rename</button>
+                  @if (e.hub_name_from_env) { <span class="hint">Set by REA_HUB_NAME on the server.</span> }
+                </form>
+              } @else if (ecoError()) { <div class="notice-box bad">{{ ecoError() }}</div> }
+            </div>
+            <div class="card box">
+              <div class="row"><h2 class="grow">Allow desktop connections</h2>
+                @if (eco(); as e) {
+                  <label class="switch"><input type="checkbox" role="switch" [checked]="e.connectors_enabled" [disabled]="!e.connectors_env" (change)="setConnectors($any($event.target).checked)" aria-label="Allow desktop connections" /><span></span></label>
+                }
+              </div>
+              <p class="hint">Paired desktops connect out to the Hub; nothing on them listens. Off: the connector endpoint answers 404, open pairing windows close and pending requests are denied.</p>
+              @if (eco(); as e) {
+                @if (!e.connectors_env) { <div class="notice-box attn">The server was started without REA_HUB_CONNECTORS=1, so desktops cannot connect whatever this switch says.</div> }
+                <p class="hint">Endpoint: <span class="mono">{{ e.connectors_active ? 'accepting' : 'answers 404' }}</span></p>
+              }
+            </div>
+          }
+
+          @case ('devices') {
+            <div class="row wrap">
+              <p class="hint grow">Desktops paired with this Hub. Each holds its own key, kept by the device. Browsers sign in with the owner's password (Account).</p>
+              <a routerLink="/pair" class="btn primary"><rea-icon name="plus" [size]="14" />Pair a computer</a>
+            </div>
+            <div class="table-box">
+              <table class="list">
+                <thead><tr><th>Device</th><th>Type</th><th>Version</th><th>Key storage</th><th>Last seen</th><th>Status</th><th><span class="sr-only">Actions</span></th></tr></thead>
+                <tbody>
+                  @for (d of paired(); track d.device_id) {
+                    <tr>
+                      <td><span class="dv"><rea-icon [name]="deviceIcon(d)" /><span><b>{{ d.name | displayText: 40 }}</b><br /><span class="muted small">Paired {{ ago(d.approved) }}@if (d.key_rotated) { · key rotated {{ ago(d.key_rotated) }} }</span></span></span></td>
+                      <td>{{ d.os | displayText: 20 }} {{ d.kind | displayText: 20 }}</td>
+                      <td class="mono">{{ d.app_version | displayText: 20 }}</td>
+                      <td>{{ keyStore(d.key_store) }}</td>
+                      <td>{{ d.online ? 'now' : ago(d.last_seen) }}</td>
+                      <td>@if (d.online) { <span class="chip ok"><span class="dot ok"></span>Online</span> } @else { <span class="chip off"><span class="dot off"></span>Offline</span> }</td>
+                      <td class="right nowrap">
+                        <button type="button" class="btn sm" (click)="renaming.set({ d, name: d.name, error: '' })">Rename</button>
+                        <button type="button" class="btn danger sm" (click)="revoking.set(d)">Revoke</button>
+                      </td>
+                    </tr>
+                  } @empty { <tr><td colspan="7" class="muted">No paired desktops yet.</td></tr> }
+                  @for (d of revoked(); track d.device_id) {
+                    <tr class="rev"><td><b>{{ d.name | displayText: 40 }}</b></td><td>{{ d.kind | displayText: 20 }}</td><td class="mono">{{ d.app_version | displayText: 20 }}</td><td>—</td><td>{{ ago(d.revoked) }}</td>
+                      <td><span class="chip bad">Revoked</span></td><td></td></tr>
+                  }
+                </tbody>
+              </table>
+            </div>
+            <div class="facts3">
+              <div class="card box"><h2>Revoking a device</h2><p class="hint">It loses access at once. Its terminals keep running on its machine.</p></div>
+              <div class="card box"><h2>Rotating a key</h2><p class="hint">A desktop makes a new key on its own schedule; the old one stops working. It stays paired.</p></div>
+              <div class="card box"><h2>Where keys live</h2><p class="hint">Keys never leave the device. Desktops keep theirs in the system keychain.</p></div>
+            </div>
+          }
+
+          @case ('machines') {
+            <div class="list-box card">
+              @for (m of sync.machines(); track m.machine_id) {
+                <a class="lrow" [routerLink]="['/machines', m.machine_id]">
+                  <span class="dot" [class]="'dot ' + machineDot(m)"></span>
+                  <span class="grow"><b>{{ m.display_name | displayText: 40 }}</b><br /><span class="muted small">{{ roleLabel(m) }} · {{ routeName(m) }}</span></span>
+                  <span class="muted small">{{ m.state.replace('_', ' ') }}</span><rea-icon name="next" />
+                </a>
+              } @empty { <div class="empty">No machines yet.</div> }
+            </div>
+            <a routerLink="/machines" class="btn">Manage machines</a>
+          }
+
+          @case ('sync') {
+            <div class="row wrap">
+              <span class="grow"><rea-status-chip [status]="chip()" /> <span class="muted small">Last message {{ ago(sync.lastMessageAt()) }}</span></span>
+              <button type="button" class="btn" (click)="syncNow()">Sync now</button>
+              <button type="button" class="btn" (click)="repair()">Repair (dry run)</button>
+              <button type="button" class="btn" (click)="exportHub()">Export</button>
+            </div>
+            @if (statusNote()) { <p class="hint">{{ statusNote() }}</p> }
+            @if (repairOut()) { <pre class="out mono">{{ repairOut() }}</pre> }
+            <div class="table-box">
+              <table class="list">
+                <thead><tr><th>Machine</th><th>Route</th><th>State</th><th>Layout</th><th>RTT</th><th>Last snapshot</th><th>Conflicts (24 h)</th><th>Versions</th></tr></thead>
+                <tbody>
+                  @for (m of sync.machines(); track m.machine_id) {
+                    @let s = syncRow(m.machine_id);
+                    <tr>
+                      <td><b>{{ m.display_name | displayText: 40 }}</b></td>
+                      <td>{{ routeName(m) }}</td>
+                      <td><span class="dot" [class]="'dot ' + machineDot(m)"></span> {{ m.state.replace('_', ' ') }}</td>
+                      <td class="mono">@if (sync.workspaces()[m.machine_id]; as w) { v{{ w.version }}{{ w.stale ? ' · stale' : '' }} } @else { — }</td>
+                      <td>{{ s?.rtt_ms ?? '—' }}{{ s?.rtt_ms != null ? ' ms' : '' }}</td>
+                      <td>{{ s?.last_snapshot_ms ? ago(s?.last_snapshot_ms) : '—' }}</td>
+                      <td>{{ s?.conflicts_24h ?? '—' }}</td>
+                      <td class="mono small">{{ (s?.protocol ?? '') | displayText: 30 }} {{ (s?.core_version ?? m.core_version ?? '') | displayText: 30 }}</td>
+                    </tr>
+                  }
+                </tbody>
+              </table>
+            </div>
+            <p class="hint">Space names, tabs and layout sync through the Hub. Each machine's own document is the authority; a change made elsewhere first is shown, never overwritten. Nothing you type is queued or replayed.</p>
+          }
+
+          @case ('prefs') {
+            <p class="hint">These settings follow you to every paired desktop that shares them; each desktop chooses which under Settings › Ecosystem › Synchronization. Everything else (zoom, font size, sounds, keys, window layout) stays on each device. Each setting keeps its own revision: a change made elsewhere first is shown, never overwritten.</p>
+            @if (prefsNote()) { <div class="notice-box attn" role="alert">{{ prefsNote() }}</div> }
+            @for (g of prefRows(); track g.id) {
+              <div class="card box" [attr.data-pref-group]="g.id">
+                <h2>{{ g.title }}</h2>
+                <p class="hint">{{ g.about }}</p>
+                <div class="list-box">
+                  @for (r of g.rows; track r.info.key) {
+                    <div class="lrow prow" [attr.data-pref]="r.info.key">
+                      <span class="grow"><b>{{ r.info.label }}</b><br /><span class="mono small muted pval">{{ prefText(r.info.key, r.value) }}@if (r.rev) { · rev {{ r.rev }} }</span></span>
+                      @switch (r.info.kind) {
+                        @case ('bool') {
+                          <select class="pv" [ngModel]="prefDraft(r.info, r.value)" (ngModelChange)="prefEdit(r.info.key, $event)" [attr.aria-label]="'New value for ' + r.info.label">
+                            <option value="">Not set</option><option value="true">On</option><option value="false">Off</option>
+                          </select>
+                        }
+                        @case ('appearance') {
+                          <select class="pv" [ngModel]="prefDraft(r.info, r.value)" (ngModelChange)="prefEdit(r.info.key, $event)" [attr.aria-label]="'New value for ' + r.info.label">
+                            <option value="">Not set</option><option value="system">System</option><option value="light">Light</option><option value="dark">Dark</option>
+                          </select>
+                        }
+                        @default {
+                          <input class="pv" [class.wide]="r.info.kind === 'json'" [attr.list]="r.info.kind === 'theme' ? 'pref-themes' : null" [attr.inputmode]="r.info.kind === 'number' || r.info.kind === 'weight' ? 'decimal' : null"
+                            [ngModel]="prefDraft(r.info, r.value)" (ngModelChange)="prefEdit(r.info.key, $event)" [placeholder]="r.info.hint" [title]="r.info.hint" [attr.aria-label]="'New value for ' + r.info.label" />
+                        }
+                      }
+                      <button type="button" class="btn sm" [disabled]="prefEdits[r.info.key] === undefined || prefSaving() === r.info.key" (click)="savePref(r.info.key)" [attr.aria-label]="'Save ' + r.info.label">Save</button>
+                    </div>
+                    @if (prefConflicts()[r.info.key]; as c) {
+                      <div class="notice-box attn pconf" role="alert" [attr.data-conflict]="r.info.key">
+                        Changed elsewhere: the Hub now has {{ prefText(r.info.key, c.current) }} (rev {{ c.rev }}); yours is {{ prefText(r.info.key, c.mine) }}.
+                        <div class="row wrap">
+                          <button type="button" class="btn sm primary" (click)="useMine(r.info.key)">Use mine</button>
+                          <button type="button" class="btn sm" (click)="keepServer(r.info.key)">Keep server</button>
+                        </div>
+                      </div>
+                    }
+                  }
+                </div>
+              </div>
+            }
+            <datalist id="pref-themes">@for (t of presetThemes; track t) { <option [value]="t"></option> }</datalist>
+          }
+
+          @case ('security') {
+            <div class="card box">
+              <h2>Pairing</h2>
+              <p class="hint">Desktops pair only while a window is open. Each window shows one 10-character code here on the Hub; both screens show the same fingerprint; approving asks for your password.</p>
+              <div class="row wrap">
+                <span class="chip" [class.ok]="sync.pairing().window?.open">{{ sync.pairing().window?.open ? 'Window open' : 'Window closed' }}</span>
+                <a routerLink="/pair" class="btn sm">Pair a device</a>
+              </div>
+            </div>
+            <div class="card box">
+              <h2>Desktop connectors</h2>
+              @if (eco(); as e) {
+                <p class="hint">{{ e.connectors_active ? 'Accepting connections from paired desktops.' : 'Off: the connector endpoint answers 404.' }} Change it in <a routerLink="/settings/server">Server connection</a>.</p>
+              }
+              <p class="hint">A paired desktop decides what the web may do on it (view, edit layout, control, start, end, files, git, answers). The Hub cannot change that.</p>
+            </div>
+            <div class="card box">
+              <h2>Sign-in</h2>
+              <ul class="plain">
+                <li>Approving devices, revoking them, ending terminals from a phone and exporting ask for your password again (valid 10 minutes).</li>
+                <li>Repeated failed sign-ins pause sign-in from that address for ten minutes.</li>
+                <li>Cookies are HttpOnly and SameSite=Strict; changes need this page's origin and its CSRF token.</li>
+                <li>Terminal text, passwords, codes and keys are never written to the audit log.</li>
+              </ul>
+            </div>
+            <div class="card box">
+              <h2>Recommended</h2>
+              <p class="hint">Put Cloudflare Access with MFA in front of the Hub, so visitors pass a second sign-in before they reach it.</p>
+            </div>
+          }
+
+          @case ('audit') {
+            <div class="row wrap">
+              <input class="grow" type="search" [(ngModel)]="auditFilter" placeholder="Search events" aria-label="Search events" />
+            </div>
+            @if (audit()?.legacy) { <p class="hint">This Hub only keeps a short M07 summary here; the full audit log arrives with a later update.</p> }
+            <div class="table-box">
+              <table class="list">
+                <thead><tr><th>Time</th><th>Action</th><th>Actor</th><th>Details</th></tr></thead>
+                <tbody>
+                  @for (r of auditRows(); track $index) {
+                    <tr><td class="nowrap">{{ ms(r.ts) | date: 'short' }}</td><td class="mono">{{ r.event | displayText: 60 }}</td><td>{{ r.actor || '—' | displayText: 40 }}</td><td class="mono small">{{ r.detail | displayText: 160 }}</td></tr>
+                  } @empty { <tr><td colspan="4" class="muted">No events.</td></tr> }
+                </tbody>
+              </table>
+            </div>
+            <p class="hint">Terminal text, passwords and keys are never written to the audit log.</p>
+          }
+
+          @case ('diagnostics') {
+            <div class="card box">
+              <h2>This browser</h2>
+              <dl class="facts">
+                <dt>Sync</dt><dd>{{ chipText[chip()].label }} · rea-sync.v1</dd>
+                <dt>Position</dt><dd class="mono">{{ sync.model.epoch ?? '—' }} · seq {{ sync.model.seq }}</dd>
+                <dt>Last message</dt><dd>{{ ago(sync.lastMessageAt()) }}</dd>
+                <dt>Last close code</dt><dd class="mono">{{ sync.lastClose() ?? '—' }}</dd>
+                <dt>Clock offset</dt><dd class="mono">{{ api.clockOffset }} ms</dd>
+                <dt>Offline app</dt><dd>{{ swState() }}</dd>
+              </dl>
+            </div>
+            @if (diag(); as d) {
+              <div class="card box">
+                <h2>{{ d.legacy ? 'Hub (M07 summary)' : 'Hub' }}</h2>
+                <pre class="out mono">{{ json(d.data) }}</pre>
+              </div>
+            }
+          }
+
+          @case ('privacy') {
+            <div class="card box">
+              <h2>What this browser keeps</h2>
+              <ul class="plain">
+                <li>The sign-in cookie (HttpOnly: scripts cannot read it).</li>
+                <li>View state only: the last space, focused and zoomed panes. Never terminal text, passwords or tokens.</li>
+                <li>The app's own files for offline start. API answers and terminal output are never cached.</li>
+                <li>Everything synced (machines, spaces, agents) lives in memory and is dropped on sign-out.</li>
+              </ul>
+              <div><button type="button" class="btn" (click)="clearView()">Forget view state</button></div>
+            </div>
+            <div class="card box">
+              <h2>What the Hub keeps</h2>
+              <ul class="plain">
+                <li>Machines, devices and their public keys, layout copies for offline display, and the audit log.</li>
+                <li>Files stay on their machines; the Hub only passes them through when you open them.</li>
+              </ul>
+            </div>
+          }
+        }
+      }
+    </section>
+  </div>
+</div>
+
+@if (renaming(); as r) {
+  <div class="dialog-backdrop" (click)="renaming.set(null)">
+    <form class="dialog" role="dialog" aria-label="Rename device" (click)="$event.stopPropagation()" (ngSubmit)="renameDevice()">
+      <h3>Rename device</h3>
+      <label class="field"><span>Name</span><input name="dn" [(ngModel)]="r.name" maxlength="64" aria-label="Device name" /></label>
+      @if (r.error) { <div class="notice-box attn" role="alert">{{ r.error }}</div> }
+      <div class="actions"><button type="button" class="btn" (click)="renaming.set(null)">Cancel</button><button type="submit" class="btn primary">Save</button></div>
+    </form>
+  </div>
+}
+@if (revoking(); as d) {
+  <div class="dialog-backdrop" (click)="revoking.set(null)">
+    <div class="dialog" role="dialog" aria-label="Revoke device" (click)="$event.stopPropagation()">
+      <h3>Revoke {{ d.name | displayText: 40 }}?</h3>
+      <div class="notice-box bad">It loses access to this Hub at once and must pair again to come back. Its terminals keep running on its machine.</div>
+      <div class="actions"><button type="button" class="btn" (click)="revoking.set(null)">Cancel</button><button type="button" class="btn danger-fill" (click)="revoke()">Revoke</button></div>
+    </div>
+  </div>
+}

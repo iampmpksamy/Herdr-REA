@@ -1,0 +1,9 @@
+{
+  "t": "res",
+  "id": 13,
+  "ok": false,
+  "error": {
+    "code": "name_changed",
+    "message": "the name changed since it was shown"
+  }
+}

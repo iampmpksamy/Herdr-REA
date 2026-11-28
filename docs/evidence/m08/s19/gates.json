@@ -1,0 +1,1740 @@
+{
+ "slice": "S19",
+ "part": "gates",
+ "label": "reconciliation: statuses from three independent assessments, cross-checked by spot checks newly executed by this part; no suite, build, sandbox, Hub, core or GUI was run",
+ "written": "2026-11-28T17:45:40+05:30",
+ "tree": "HEAD f6b4de8 = origin/feature/m08-unified-ecosystem = PR #62 head, plus the uncommitted S19 working tree (28 modified tracked files, 7 untracked paths; nothing committed by this part)",
+ "method": "Each gate's three assessments were compared. They agree on all 30 statuses, so no tie-break was needed. The evidence behind every PASS and a sample of the rest was re-read here (raw S19 outputs recounted, CI and release state re-read with read-only gh and git). Assessors' CI-log readings that were not re-read here are labelled cited with the assessors' fetch time. A gate is PASS only when its target evidence exists and holds; anything that needs Windows hardware, a real device or the person is BLOCKED or PARTIAL.",
+ "allowed_statuses": [
+  "PASS",
+  "PARTIAL",
+  "FAILED",
+  "BLOCKED",
+  "NOT STARTED"
+ ],
+ "summary": {
+  "PASS": 10,
+  "PARTIAL": 19,
+  "BLOCKED": 1,
+  "FAILED": 0,
+  "NOT STARTED": 0,
+  "of": 30,
+  "pass_gates": [
+   4,
+   8,
+   9,
+   10,
+   12,
+   18,
+   19,
+   20,
+   27,
+   29
+  ],
+  "partial_gates": [
+   2,
+   3,
+   5,
+   6,
+   7,
+   11,
+   13,
+   14,
+   15,
+   16,
+   17,
+   21,
+   22,
+   23,
+   24,
+   25,
+   26,
+   28,
+   30
+  ],
+  "blocked_gates": [
+   1
+  ],
+  "disagreements": [],
+  "previous_plan_table": "PASS 0/30; PARTIAL 3 (gates 1, 2, 3); NOT STARTED 27",
+  "changed_from_previous": "gate 1 PARTIAL -> BLOCKED (documentation is not target evidence); gates 4-30 NOT STARTED -> their evidenced statuses",
+  "post_s19": {
+   "PASS": 13,
+   "PARTIAL": 16,
+   "BLOCKED": 1,
+   "of": 30,
+   "pass_gates": [
+    4,
+    8,
+    9,
+    10,
+    12,
+    13,
+    18,
+    19,
+    20,
+    21,
+    22,
+    27,
+    29
+   ],
+   "partial_gates": [
+    2,
+    3,
+    5,
+    6,
+    7,
+    11,
+    14,
+    15,
+    16,
+    17,
+    23,
+    24,
+    25,
+    26,
+    28,
+    30
+   ],
+   "blocked_gates": [
+    1
+   ],
+   "changed": "gates 13, 21, 22 PARTIAL -> PASS (post-S19, 2026-11-28)"
+  }
+ },
+ "caveats_on_pass": [
+  "Gates 4, 8, 9, 10, 12, 18, 19 and 20 rest on the S19 security run (2026-11-28T13:11:24 to 13:50:31+05:30) and its review round (14:10:02 to 14:19:39), on f6b4de8 plus the S19 tree as it was then. Three uncommitted changes came after them: S19-PERF-1 (gateway/src/main.rs and machines.rs, about 15:00), S19-PERF-2 (web/src/app/core/workspace-store.ts, about 15:20) and the 0.8.0 bump (16:32). After S19-PERF-1 and S19-PERF-2 but before the bump: web unit 129/129 (15:20:39-15:20:52); Playwright m08-sync, m08-lease, m08-inbox, m08-mobile and workspace with the fixed web build, 13/13 in Chrome and 13/13 in Firefox (15:27:47-15:30:02); the performance runs full-run-fixed (15:30:28-15:40:01) and full-run-review (16:09:46-16:21:18); gateway 208/0 and web unit 129/129 (16:21:47-16:22:48). After all three: protocol 145/161, gateway 208/0, web unit 129/129 and the production build, connector 210/216, clippy (16:34:56-16:48:39); the desktop headless suite 617 passed, 5 known failures, 3 ignored (16:49:47-16:52:53); the Linux packages; the drills (on an image with the bump only). Not re-run after any of the three: every Hub end-to-end suite (m08-security, m08-connector, gateway_pairing, m08-pairing, m08-sync, m08-files, m08-machines, m08-migrate, the M07 e2e, the connector harness), every GUI suite (s8, s10, s11, s12) and Playwright m08-answer, m08-machines, m08-pair, m08-prefs, m08-files and m08-security. Re-run the suites at the release commit.",
+  "Gate 27's drill image is f6b4de8 plus the version bump, without the other uncommitted gateway changes; repeat with herdr-rea-gateway:0.8.0-uid1000 at the release commit.",
+  "Gate 29 holds for f6b4de8; no CI has seen the S19 tree. Re-check after the lead pushes.",
+  "Gate 9's TM-08 check failed once in the official run. The check was then relaxed from running:true to started:true; the follow-up (13:49:11-13:50:31) and all five review runs (14:12:30-14:19:09) used the relaxed check. Under the original predicate review run 4 failed too (ensure-running running=false, every other condition true), so the original check failed in 2 of the 8 runs where its value is known (the official run and review run 4; it held in the two dev runs and review runs 1, 2, 3 and 5; the follow-up did not print it). That the official failure was the test race shown in review run 4 is an inference, and gate 9's PASS rests on it.",
+  "Gate 12's S19 desktop screenshot was only in the session scratchpad. The S19 reports review copied it, with both shell prompts painted over (they showed the login and the host name), to docs/evidence/m08/shots/s19-s8-web-space-on-desktop.png (uncommitted); the s8-e2e raw output points at the copy."
+ ],
+ "commands_newly_executed": {
+  "c1": {
+   "command": "date -Is; git log --oneline -5; git status --short; git rev-parse HEAD origin/feature/m08-unified-ecosystem",
+   "start": "2026-11-28T17:38:35+05:30",
+   "end": "2026-11-28T17:38:35+05:30",
+   "observed": "HEAD f6b4de8 = origin/feature/m08-unified-ecosystem; 28 modified tracked files and 7 untracked paths (the uncommitted S19 tree)"
+  },
+  "c2": {
+   "command": "python3 -I reads of docs/evidence/m08/s19/security/raw/{official,review}/out/*.json, findings.json, runs.json, release/rerun/drill-*.json; git diff gateway/tests/m08-connector.mjs; grep web/e2e/m08-inbox.spec.ts",
+   "start": "2026-11-28T17:38:35+05:30",
+   "end": "2026-11-28T17:39:55+05:30",
+   "observed": "recounted: m07-e2e 53 PASS; m08-pairing 72; m08-security 35 PASS 1 OBSERVED 1 INFO (official and review); m08-connector official 53 PASS 1 FAIL (4409 hijack check, detail 'identity_conflict ...'); followup-m08-connector 54/0; review m08-connector-1..5 54/0 each (run 4 detail: ensure-running running=false, started/state/coreB/onlineA all true); m08-sync 47; m08-files 50; m08-machines 40; m08-migrate 14; gateway-pairing 18; harness 31 PASS 1 INFO; s8-e2e 18/0; s10-e2e 20/0; s11-e2e 15/0; s12-e2e 25/0; playwright-chrome expected 19 skipped 4 unexpected 0; playwright-machines 4/4; review playwright-chrome 6/6; drill-casaos rerun 44 PASS 0 FAIL 1 NOTE exit 0; drill-selfhost rerun 42 PASS 0 FAIL 1 NOTE exit 0"
+  },
+  "c3": {
+   "command": "gh -R iampmpksamy/Herdr-REA pr checks 62; gh run list --branch feature/m08-unified-ecosystem --limit 8; gh pr view 62 --json headRefOid,isDraft,state",
+   "start": "2026-11-28T17:39:55+05:30",
+   "end": "2026-11-28T17:39:57+05:30",
+   "observed": "8 of 8 checks pass; security-check 46117738428, ci-connector 46117738375, ci-web 46117738327, ci-linux 46117738364, ci-windows 46117738352 all completed success on f6b4de8; PR #62 head f6b4de8, draft, open"
+  },
+  "c4": {
+   "command": "gh release list; gh pr view 2 --json state,mergedAt; git ls-remote --tags origin; git ls-remote --heads origin fix/desktop-security-deps; git -C ~/herdr-rea-linux/deps-wt status -sb; git branch -r --contains e996580 / 7e23a20; sed -n 19p docs/GATEWAY-SECURITY.md",
+   "start": "2026-11-28T17:40:02+05:30",
+   "end": "2026-11-28T17:40:05+05:30",
+   "observed": "v0.6.0 Draft, v0.5.0 Latest; PR #2 OPEN, mergedAt null; tags v0.3.0..v0.6.0 only; fix/desktop-security-deps not on origin (0 lines); deps-wt ' M Cargo.lock'; e996580 on origin/feature/m07-web-gateway, origin/feature/m08-unified-ecosystem, origin/evidence/m08-s14-bugs; 7e23a20 on origin/feature/m08-unified-ecosystem, origin/evidence/m08-s14-bugs; GATEWAY-SECURITY.md:19 documents the REA_GW_LOG_SETUP_TOKEN=1 exception"
+  },
+  "c5": {
+   "command": "grep -c -i connector design/herdr-rea-architecture.html; git log -1 -- design/; grep 'not signed|AR-7' docs/ECOSYSTEM-SECURITY.md; grep -rl docs-check docs/evidence/m08; grep direction scripts/m08/s8-workspace-e2e.mjs; grep -rl 'm06-gui|m06_terminal_test|m06_lifetime' docs/evidence/m08; ls docs; gh run list --workflow release-windows.yml; ls docs/evidence/m08/shots | wc -l",
+   "start": "2026-11-28T17:40:11+05:30",
+   "end": "2026-11-28T17:40:12+05:30",
+   "observed": "connector 0 times in the architecture HTML; design/ last committed 3b273a2 (2026-11-27T03:45:54+05:30); AR-1..AR-6 '☐ not signed', AR-7 only proposed in prose (line 129); docs-check only in docs/evidence/m08/s9; the S8 web split uses direction 'right' only (line 365); m06 suite names only in s8/host-safety.json; docs/ has MILESTONE-08-PLAN.md only (no TEST-REPORT, SECURITY-REPORT, RELEASE, HANDOFF); release-windows only run 45485693819 on d6b308c (2026-11-24); 72 shots"
+  },
+  "c6": {
+   "command": "python3 -I reads of performance/full-run-review/run.json, security/tm-results.json, security/runs.json, release/tests.json; grep core-stop / restarted over scripts/m08 and gateway/tests/m08-*.mjs; ls of the S19 S8 screenshot",
+   "start": "2026-11-28T17:40:12+05:30",
+   "end": "2026-11-28T17:41:30+05:30",
+   "observed": "full-run-review: 22 passed 1 failed; phase_p_reconnect_5s target 5000 ms: link and client-path resets within, the 10 s outage leg over; tm-results.json (mtime 14:21:45): 31 rows, 14 PASS, 1 PASS with a flaky history (TM-08), 14 PARTIAL, 2 ACCEPTED RISK not signed; 'restarted' appears in no M08 suite; the S19 s8 screenshot exists in the session scratchpad (122745 bytes, 13:37), not in the repository"
+  }
+ },
+ "gates": [
+  {
+   "n": 1,
+   "gate": "M06 and M07 mandatory release dependencies reconciled.",
+   "target_evidence": "v0.6.0 published with the Linux set from `release/v0.6.0/linux`; PR #2 merged; v0.7.0 tagged; the `deps-wt` lockfile committed, built and tested with Linux and Windows CI; person-gated items done or explicitly accepted as open",
+   "ceiling": "BLOCKED on the person",
+   "final_status": "BLOCKED",
+   "agreement": "unanimous (3 of 3)",
+   "evidence": [
+    {
+     "label": "newly executed (this reconciliation)",
+     "command": "c4",
+     "observed": "v0.6.0 Draft; PR #2 open; no v0.7.0 tag; deps-wt Cargo.lock uncommitted; fix/desktop-security-deps not on origin"
+    },
+    {
+     "label": "cited",
+     "source": "security-check 46117738428 dependencies job log (f6b4de8), read by the assessors",
+     "source_timestamp": "fetched 2026-11-28T17:31:36+05:30",
+     "observed": "desktop Cargo.lock: 19 vulnerabilities, reported as a warning"
+    },
+    {
+     "label": "cited",
+     "source": "docs/MILESTONE-06-07-CLOSURE.md section 9",
+     "source_timestamp": "committed earlier (S0)",
+     "observed": "every dependency identified with its owner (documentation, not target evidence)"
+    }
+   ],
+   "why": "All three assessors: BLOCKED. Re-read here: none of the five target items is done and each needs the person (publish, merge, tag, push approval). The previous PARTIAL rested only on documentation.",
+   "assessments": [
+    {
+     "assessor": 1,
+     "status": "BLOCKED",
+     "reason": "None of the target items is done, and each one needs the person (publish, merge, tag, push approval). The plan table's PARTIAL rests only on documentation, so BLOCKED is the honest status.",
+     "missing": "All five target items: v0.6.0 published with the release/v0.6.0/linux set; PR #2 merged; v0.7.0 tagged; the deps-wt lockfile committed, built and tested in Linux and Windows CI; the person-gated M06/M07 items done or explicitly accepted as open.",
+     "s19_can_do": "Re-check these read-only at report time, and list the person's decisions in HANDOFF."
+    },
+    {
+     "assessor": 2,
+     "status": "BLOCKED",
+     "reason": "No target evidence exists. The only work done is the list of dependencies, which is documentation. Every remaining item needs the person: publishing, merging, tagging, approving a push, or a decision. The plan table's 'PARTIAL' overstates this; by the honesty rule the status is BLOCKED on the person.",
+     "missing": "None of the five target items is done: v0.6.0 published with the release/v0.6.0/linux set; PR #2 merged; v0.7.0 tagged; the deps-wt lockfile committed, built and tested in Linux and Windows CI (with the RSA advisory decision); every person-gated M06/M07 item done or explicitly accepted as open.",
+     "s19_can_do": "List the five person decisions in HANDOFF. Optionally, build and test the deps-wt lockfile locally (headless desktop tests, through heavy.sh, not committed) so the person has evidence before approving."
+    },
+    {
+     "assessor": 3,
+     "status": "BLOCKED",
+     "reason": "No target item is done, and each needs the person's approval (publish, merge, tag, push). The plan table's 'PARTIAL' counts only the identification work in MILESTONE-06-07-CLOSURE.md §9, which is documentation, not target evidence.",
+     "missing": "All five target items: v0.6.0 published with the release/v0.6.0/linux set; PR #2 merged; v0.7.0 tagged; the deps-wt lockfile committed, pushed, and built and tested in Linux and Windows CI (plus the decision on the RSA advisory path); each person-gated M06/M07 item done or explicitly accepted as open.",
+     "s19_can_do": "Re-check releases, PR #2, tags and deps-wt read-only at report time. Optionally build and run the desktop headless tests on the deps-wt lockfile locally (heavy.sh, -j 2, nothing committed). List the person's decisions in HANDOFF (#55, #57)."
+    }
+   ],
+   "post_s19": {
+    "written": "2026-11-28T20:20+05:30",
+    "label": "newly executed",
+    "status": "BLOCKED",
+    "note": "v0.6.0 check (newly executed 19:05-19:23): the release/v0.6.0/linux app (db05e48b) has the test-only symbol VisualTestContext::simulate_close; a clean locked release build of b787985 (8b573f2e) has none. Repackaged with b787985's packager into .tools/m08/v060-check/out (deb abc19b2e, tar.gz 39ef67d4, manifest 2af5ad53); release/v0.6.0/linux not overwritten. Swap-in steps in docs/evidence/m08/s19/v060-check.json. Still BLOCKED on the person (publish, merge, tag, deps push)."
+   }
+  },
+  {
+   "n": 2,
+   "gate": "Existing local source and deployment fixes preserved.",
+   "target_evidence": "the 7 deployment fixes (`e996580`) and Phase A docs (`7e23a20`) in the branch and on origin; `GATEWAY-SECURITY.md:19` drift fixed; the `deps-wt` lockfile committed on its branch and pushed after approval",
+   "ceiling": "PARTIAL (the push of the deps-wt lockfile needs the person's approval: MILESTONE-08-PLAN.md 'What needs the person', gates 1 and 2; PASS once the person approves the push or confirms that an earlier push approval covers fix/desktop-security-deps)",
+   "final_status": "PARTIAL",
+   "agreement": "unanimous (3 of 3)",
+   "evidence": [
+    {
+     "label": "newly executed (this reconciliation)",
+     "command": "c4",
+     "observed": "e996580 and 7e23a20 are on origin; GATEWAY-SECURITY.md:19 documents the REA_GW_LOG_SETUP_TOKEN=1 exception (drift fixed, commit 2243bd1 2026-11-26T09:51:54+05:30 per the assessors); deps-wt Cargo.lock uncommitted, branch not on origin"
+    }
+   ],
+   "why": "Unanimous PARTIAL. Three of four target items hold (re-read here); the deps-wt lockfile commit and push are not done and the push needs the person's approval.",
+   "assessments": [
+    {
+     "assessor": 1,
+     "status": "PARTIAL",
+     "reason": "Three of the four target items hold. The lockfile commit and push are not done, and the push needs approval.",
+     "missing": "The lead must commit the deps-wt lockfile on fix/desktop-security-deps and push it after the person approves.",
+     "s19_can_do": ""
+    },
+    {
+     "assessor": 2,
+     "status": "PARTIAL",
+     "reason": "Three of the four target items hold. The lockfile commit and push are not done; the push needs the person's approval.",
+     "missing": "The deps-wt Cargo.lock commit on fix/desktop-security-deps, and its push after the person approves.",
+     "s19_can_do": "Correct the plan table text (the drift fix is done)."
+    },
+    {
+     "assessor": 3,
+     "status": "PARTIAL",
+     "reason": "Three of the four target items hold. The fourth needs a commit by the lead and the person's push approval.",
+     "missing": "The deps-wt lockfile still has to be committed on fix/desktop-security-deps (by the lead) and pushed after the person approves.",
+     "s19_can_do": "Correct the stale plan-table text on the drift fix."
+    }
+   ]
+  },
+  {
+   "n": 3,
+   "gate": "Ecosystem architecture and threat model documented.",
+   "target_evidence": "ADR-11 to ADR-20; the S2 document set; a threat table in which every row maps to a test id or an accepted risk; docs check run; documents reconciled with the S1 spike results; the architecture HTML/PDF in `design/` updated",
+   "ceiling": "PASS",
+   "final_status": "PARTIAL",
+   "agreement": "unanimous (3 of 3)",
+   "evidence": [
+    {
+     "label": "newly executed (this reconciliation)",
+     "command": "c5",
+     "observed": "design/herdr-rea-architecture.html mentions 'connector' 0 times, design/ unchanged since 3b273a2; AR-1..AR-6 not signed, AR-7 not in the table; no docs-check run in S19 evidence"
+    },
+    {
+     "label": "cited",
+     "source": "docs/ARCHITECTURE-DECISIONS.md, docs/ECOSYSTEM-SECURITY.md (working tree, uncommitted S19 pointer fixes)",
+     "source_timestamp": "read by the assessors 2026-11-28T17:28 to 17:35+05:30",
+     "observed": "ADR-11..ADR-20 present; threat table rows TM-01..TM-31 point at existing tests or accepted risks; heading still 'Test catalogue (planned)'"
+    },
+    {
+     "label": "cited",
+     "source": "docs/evidence/m08/open-items.md items 7 and 15; docs/evidence/m08/spike.json",
+     "source_timestamp": "open-items mtime 2026-11-28T12:09; spike 2026-11-26",
+     "observed": "folding the S1-S18 amendments into the design docs is still open"
+    },
+    {
+     "label": "newly executed (S19 reports review fixes, 2026-11-28T18:30:11 and 18:30:32+05:30)",
+     "command": "M08_SANDBOX_ROOT=<repo>/.tools/m08/s19-rp RUSTUP_TOOLCHAIN=1.95.0 CARGO_INCREMENTAL=0 HEAVY_WAIT_LOCK=14400 scripts/heavy.sh 900 scripts/m08-sandbox.sh exec rp d bash -c '.tools/bun/bin/bun test scripts/docs.test.ts; .tools/bun/bin/bun scripts/docs.ts check .tools/m08/s19-release/bin/herdr-app'",
+     "observed": "docs.test.ts 4 pass, 0 fail (both runs). docs.ts check against the S19 release build of herdr-app 0.8.0 (instead of just docs-check's debug build): first run 11 errors, one in docs/MILESTONE-08-TEST-REPORT.md:394 (fixed); second run 10 errors, all in documents S19 did not touch (ECOSYSTEM-GAP-AUDIT.md:89, LINUX-PRODUCT-IDENTITY.md:12, MILESTONE-02-TEST-REPORT.md:117, MILESTONE-04-RELEASE.md:14, MILESTONE-04-TEST-REPORT.md:11, MILESTONE-05-RELEASE.md:14, MILESTONE-06-DEVELOPER-REPORT.md:62 and :99, MILESTONE-06-TEST-REPORT.md:24, UPSTREAM-SYNC.md:29); the generated docs/commands.md is not stale; exit 1. The docs check is run but does not pass; gate 3 stays PARTIAL."
+    }
+   ],
+   "why": "Unanimous PARTIAL. Documents, ADRs and the threat table exist; the reconciliation with the amendments, the design/ HTML/PDF update, the docs check and the AR sign-off are not done.",
+   "assessments": [
+    {
+     "assessor": 1,
+     "status": "PARTIAL",
+     "reason": "The documents and the threat table exist, and the pointers are now correct in the working tree. Reconciliation, the design/ update, the docs check and the risk sign-off are not done.",
+     "missing": "Fold the S1-S18 amendments into the design docs (open items 7 and 15; 27(c) and the others listed); put AR-7 in the table; update the architecture HTML and PDF in design/; run `just docs-check`; get the person's sign-off on AR-1 to AR-6 (and AR-7); commit the ECOSYSTEM-SECURITY.md pointer fixes.",
+     "s19_can_do": "Reconcile the docs, add AR-7, update design/ (HTML and PDF), run docs-check through heavy.sh, and prepare the AR sign-off sheet."
+    },
+    {
+     "assessor": 2,
+     "status": "PARTIAL",
+     "reason": "The documents, the ADRs and a threat table whose every row now maps to a test or an accepted risk exist. The reconciliation, the design/ update and the docs check are not done, and the risk sign-off belongs to the person.",
+     "missing": "Reconcile the design docs with the S1-S18 amendments; add AR-7 to the AR table and drop '(planned)'; update the ADR status line; update design/herdr-rea-architecture.html and the PDF; run `just docs-check`; the person's sign-off on AR-1 to AR-7.",
+     "s19_can_do": "Fold the amendments into the docs, add AR-7, update the design HTML and PDF, and run `just docs-check` through heavy.sh. Prepare an AR sign-off sheet for the person."
+    },
+    {
+     "assessor": 3,
+     "status": "PARTIAL",
+     "reason": "The documents and the threat table exist and the spike ran. The reconciliation, the design/ update and the docs check are not done, and the AR sign-off is the person's.",
+     "missing": "Fold contract-amendments S1-S18 into the design docs. Add AR-7 to the AR table and drop '(planned)' from the catalogue. Update design/herdr-rea-architecture.html and the PDF. Run `just docs-check` (bun test scripts/docs.test.ts plus docs.ts check). The person must sign off AR-1 to AR-7.",
+     "s19_can_do": "Do the docs reconciliation, add AR-7, update the design HTML/PDF, run `just docs-check` through heavy.sh, and prepare an AR sign-off sheet."
+    }
+   ]
+  },
+  {
+   "n": 4,
+   "gate": "Hub account authentication verified.",
+   "target_evidence": "M07 owner-auth regression (`gateway/tests/e2e.mjs`, 52 checks) still passes; step-up gives 403 `reauth_required` without reauth; trusted-proxy unit and e2e (TM-28); device credentials rejected on client APIs (TM-10)",
+   "ceiling": "PASS",
+   "final_status": "PASS",
+   "agreement": "unanimous (3 of 3)",
+   "evidence": [
+    {
+     "label": "newly executed (this reconciliation)",
+     "command": "c2",
+     "observed": "m07-e2e 53 PASS 0 FAIL (incl. 'login rate limited', revoked session refused); m08-pairing 72 PASS incl. 'settings change without step-up gives 403 reauth_required', 'approve without step-up gives 403 reauth_required (TM-05)', 'device credentials are refused on client APIs, even next to a valid cookie (401 device_credential_refused)', TM-28 trusted-proxy lockout per address, cf-connecting-ip mode, untrusted headers ignored"
+    },
+    {
+     "label": "cited",
+     "source": "docs/evidence/m08/s19/security/raw/official/out/m07-e2e.json, m08-pairing.json, m08-security.json",
+     "source_timestamp": "S19 security official run 2026-11-28T13:11:24 to 13:50:31+05:30 (runs.json), label 'newly executed' by the S19 security part; steps m08-pairing 13:28:10-13:28:39, m07-e2e 13:32:20-13:33:27",
+     "observed": "suite results as recounted above; m08-security TM-12 (10 step-up routes 403) and TM-10"
+    },
+    {
+     "label": "cited",
+     "source": "docs/evidence/m08/s19/security/runs.json cargo_totals gateway-test; docs/evidence/m08/s19/release/tests.json",
+     "source_timestamp": "gateway-test 13:23:34-13:23:58+05:30; release re-run 16:34:56-16:48:39+05:30",
+     "observed": "gateway cargo test 207/0 (incl. proxy.rs unit tests), 208/0 on the tree with the 0.8.0 bump"
+    },
+    {
+     "label": "newly executed (this reconciliation)",
+     "command": "c3",
+     "observed": "ci-web 46117738327 success on f6b4de8 (gateway tests and M07 e2e inside it; per the assessors' log reads: 206 passed, M07 e2e 53 pass)"
+    }
+   ],
+   "why": "Unanimous PASS, confirmed by the recount: every target item (M07 regression, step-up 403, trusted-proxy unit and e2e, device credentials refused) passes in the S19 run and ci-web is green on HEAD. Caveat: the e2e suites ran before the later uncommitted gateway changes (S19-PERF-1, 0.8.0 bump); re-run at the release commit.",
+   "assessments": [
+    {
+     "assessor": 1,
+     "status": "PASS",
+     "reason": "All four target items (M07 regression, step-up 403, trusted proxy in unit and e2e tests, device credentials refused) have passing newly executed S19 evidence and matching green CI on HEAD.",
+     "missing": "Nothing in the target. Caveat: the e2e suites ran on f6b4de8 plus the security part's working tree, before the later uncommitted S19-PERF-1 gateway change (main.rs and machines.rs startup write) and the 0.8.0 bump. Only cargo tests re-ran on the full tree, and no CI has seen the S19 tree.",
+     "s19_can_do": "After the lead's commit, confirm in ci-web that the M07 e2e and the gateway tests are green."
+    },
+    {
+     "assessor": 2,
+     "status": "PASS",
+     "reason": "All four target items have passing evidence: the M07 regression, step-up 403, the trusted-proxy unit and e2e tests, and device credentials refused. It was newly executed in S19 on HEAD plus the working tree, and is green in CI on HEAD.",
+     "missing": "Nothing in the target. Caveat: the local runs used the uncommitted S19 tree; CI has seen only f6b4de8.",
+     "s19_can_do": ""
+    },
+    {
+     "assessor": 3,
+     "status": "PASS",
+     "reason": "All four target items (M07 regression, step-up 403, trusted-proxy unit and e2e, device credentials refused) passed in S19's newly executed run and in CI on HEAD.",
+     "missing": "Nothing in the target. Caveat: the gateway changed after this run (main.rs S19-PERF-1 at 14:50, version bump at 16:32). On that tree only gateway cargo test (208/0) has run. The e2e suites and CI have to run again at the release commit.",
+     "s19_can_do": "Re-run m07 e2e and m08-pairing on the final tree before the lead commits."
+    }
+   ]
+  },
+  {
+   "n": 5,
+   "gate": "Windows device pairing verified.",
+   "target_evidence": "windows-latest runner: connector pairing, Credential Manager storage, rotation and revocation against a Windows-built Hub with `hc.exe` 0.1.22; GUI pairing on a logged-in Windows PC",
+   "ceiling": "PARTIAL (runner evidence only)",
+   "final_status": "PARTIAL",
+   "agreement": "unanimous (3 of 3)",
+   "evidence": [
+    {
+     "label": "newly executed (this reconciliation)",
+     "command": "c3",
+     "observed": "ci-connector 46117738375 Windows job passes on f6b4de8"
+    },
+    {
+     "label": "cited",
+     "source": "ci-connector 46117738375 Windows job 140895218704 log (f6b4de8), read by the assessors",
+     "source_timestamp": "fetched 2026-11-28T17:29 to 17:30+05:30",
+     "observed": "harness {PASS:39, INFO:2}: pairing a and b, owner approval, key store credman, revocation 4403 after 11 ms, credential deleted, 0 Credential Manager items left; rotation.rs 3 passed against a FakeHub; the harness has no rotation phase"
+    }
+   ],
+   "why": "Unanimous PARTIAL (also the ceiling). Runner pairing, Credential Manager storage and revocation are evidenced; rotation against the Windows-built Hub is missing; the GUI leg needs Windows hardware and the person.",
+   "assessments": [
+    {
+     "assessor": 1,
+     "status": "PARTIAL",
+     "reason": "Runner pairing, Credential Manager storage and revocation are evidenced. Rotation against the real Windows Hub is missing, and the GUI leg needs Windows hardware and the person, so the ceiling is PARTIAL.",
+     "missing": "Rotation against the Windows-built Hub (the harness has no rotation phase). GUI pairing on a logged-in Windows PC. The person accepting runner evidence.",
+     "s19_can_do": "Draft a rotation phase for scripts/ci/connector-harness.mjs; the lead runs it in CI."
+    },
+    {
+     "assessor": 2,
+     "status": "PARTIAL",
+     "reason": "Pairing, Credential Manager storage and revocation are shown on the runner. Rotation on the runner is missing, and the GUI leg needs Windows hardware and the person. The ceiling is PARTIAL in any case.",
+     "missing": "Rotation against the Windows-built Hub with hc.exe 0.1.22 on the runner: the harness has no rotation phase, and rotation.rs uses a FakeHub. GUI pairing on a logged-in Windows PC (person and hardware).",
+     "s19_can_do": "Add a rotation phase (device.rotate, then the old key refused) to scripts/ci/connector-harness.mjs for the lead to push. The GUI leg is the person's."
+    },
+    {
+     "assessor": 3,
+     "status": "PARTIAL",
+     "reason": "The runner leg has pairing, Credential Manager storage and revocation, but not rotation against the real Hub. The GUI leg is blocked on Windows hardware and the person. The ceiling is PARTIAL.",
+     "missing": "Rotation against the Windows-built Hub: the harness has no rotation phase, and rotation.rs uses a FakeHub. GUI pairing on a logged-in Windows PC needs Windows hardware and the person. The person also has to accept runner evidence.",
+     "s19_can_do": "None in S19, because a workflow change would need a CI run. The lead could add a rotation phase to the Windows harness."
+    }
+   ]
+  },
+  {
+   "n": 6,
+   "gate": "Linux device pairing verified.",
+   "target_evidence": "real connector, Secret Service in dbus-run-session, the desktop Ecosystem mod in the sandbox, approval through Playwright; pairing negatives TM-04, TM-05",
+   "ceiling": "PASS",
+   "final_status": "PARTIAL",
+   "agreement": "unanimous (3 of 3)",
+   "evidence": [
+    {
+     "label": "newly executed (this reconciliation)",
+     "command": "c2",
+     "observed": "playwright-chrome: m08-pair 'pair a computer: window, code, fingerprint, step-up, approve, revoke' passed; m08-pairing 72 PASS"
+    },
+    {
+     "label": "cited",
+     "source": "docs/evidence/m08/s19/security/runs.json step keystore; connector/tests/keystore.rs",
+     "source_timestamp": "13:33:52-13:33:55+05:30",
+     "observed": "keystore 2/0 (Secret Service round trip in a private bus, TM-01) against a FakeHub"
+    },
+    {
+     "label": "cited",
+     "source": "scripts/m08/pair-cmd.sh (read by the assessors)",
+     "source_timestamp": "working tree",
+     "observed": "the Playwright pairing uses --key-store file, not Secret Service"
+    },
+    {
+     "label": "cited",
+     "source": "docs/evidence/m08/s15/review-gui-run.json",
+     "source_timestamp": "2026-11-26T13:16:19Z",
+     "observed": "the desktop Ecosystem mod paired only through 'Pair with a key file', approval through the API"
+    }
+   ],
+   "why": "Unanimous PARTIAL. Each ingredient passes separately; the target combination (real connector or mod, Secret Service in dbus-run-session, real Hub, approval through Playwright) has never run. Reachable without the person.",
+   "assessments": [
+    {
+     "assessor": 1,
+     "status": "PARTIAL",
+     "reason": "Each part is evidenced separately, but the target scenario never ran as a whole. The mod has paired only through a key file.",
+     "missing": "One run in which the real connector or the desktop Ecosystem mod pairs using Secret Service (inside `m08-sandbox.sh keyring`) against a real sandbox Hub, with approval through Playwright.",
+     "s19_can_do": "Run connector `pair --key-store os` inside `scripts/m08-sandbox.sh keyring` against a sandbox Hub, approve with Playwright, then forget and check that no keyring item is left."
+    },
+    {
+     "assessor": 2,
+     "status": "PARTIAL",
+     "reason": "Each ingredient has evidence, but the target combination has never run. The Secret Service test uses a FakeHub. Every real-Hub and Playwright pairing used the file key store, and the mod pairing used a key file with API approval.",
+     "missing": "One run of the target scenario: the real connector or desktop Ecosystem mod pairs with the Secret Service in dbus-run-session (scripts/m08-sandbox.sh keyring) against a real sandbox Hub, and the approval is done in Playwright.",
+     "s19_can_do": "In one sandbox: m08-sandbox.sh keyring, then the connector `pair --key-store os` (or the mod under Xvfb with the bus) against a sandbox Hub, approval in Playwright (m08-pair spec with REA_PAIR_CMD using the os key store), then forget, and check no keyring item is left."
+    },
+    {
+     "assessor": 3,
+     "status": "PARTIAL",
+     "reason": "Every part has passing evidence, but separately. The combined scenario has never run, and nothing in it needs the person.",
+     "missing": "One run combining all four parts of the target: the real connector or the desktop Ecosystem mod, Secret Service inside `m08-sandbox.sh keyring`, a real Hub, and approval through Playwright. The desktop fingerprint check also needs a fresh run.",
+     "s19_can_do": "Run connector `pair --key-store os` (or the mod under Xvfb) inside `scripts/m08-sandbox.sh keyring` against a sandbox Hub, approve with Playwright and step-up, then forget and confirm no keyring item is left."
+    }
+   ]
+  },
+  {
+   "n": 7,
+   "gate": "Secure device credential storage verified.",
+   "target_evidence": "Linux keystore integration test under gnome-keyring; `device.json` copied without the keystore item cannot authenticate (TM-01); secrets scan TM-26; Windows Credential Manager round trip on the runner",
+   "ceiling": "PARTIAL (Windows leg runner-only)",
+   "final_status": "PARTIAL",
+   "agreement": "unanimous (3 of 3)",
+   "evidence": [
+    {
+     "label": "newly executed (this reconciliation)",
+     "command": "c2",
+     "observed": "m08-security 35 PASS 1 OBSERVED 1 INFO 0 FAIL in both the official and review outputs (TM-26 scan included)"
+    },
+    {
+     "label": "cited",
+     "source": "docs/evidence/m08/s19/security/runs.json step keystore",
+     "source_timestamp": "13:33:52-13:33:55+05:30",
+     "observed": "Secret Service round trip and TM-01 a_copied_device_json_cannot_authenticate, 2/2"
+    },
+    {
+     "label": "cited",
+     "source": "docs/evidence/m08/s19/security/tm-results.json TM-26",
+     "source_timestamp": "written 2026-11-28T14:21:45+05:30",
+     "observed": "PARTIAL: QR codes and 'mods never handle the seed' untested; live-tile REA_GW_LOG_SETUP_TOKEN is the person's"
+    },
+    {
+     "label": "cited",
+     "source": "ci-connector 46117738375 Windows log, read by the assessors",
+     "source_timestamp": "fetched 2026-11-28T17:29+05:30",
+     "observed": "credential_manager_round_trip ok on the runner"
+    }
+   ],
+   "why": "Unanimous PARTIAL, which is this gate's ceiling (the Windows leg is runner-only). The TM-26 sub-items are not tested.",
+   "assessments": [
+    {
+     "assessor": 1,
+     "status": "PARTIAL",
+     "reason": "All four target items have evidence, and the plan's ceiling for this gate is PARTIAL because the Windows leg is runner-only.",
+     "missing": "Nothing more is reachable here. The Windows leg can only be runner evidence (ceiling PARTIAL). The TM-26 sub-items (QR, mods) are not tested.",
+     "s19_can_do": ""
+    },
+    {
+     "assessor": 2,
+     "status": "PARTIAL",
+     "reason": "The Linux keystore, TM-01 and the TM-26 scan have passing, newly executed evidence. The Windows Credential Manager round trip is shown on the runner. That reaches the PARTIAL ceiling, because the Windows leg is runner-only.",
+     "missing": "The Windows leg exists only on the runner (the gate's ceiling). The TM-26 extras ('mods never handle the seed') are untested.",
+     "s19_can_do": ""
+    },
+    {
+     "assessor": 3,
+     "status": "PARTIAL",
+     "reason": "The Linux parts hold with newly executed S19 evidence. The gate is at its PARTIAL ceiling.",
+     "missing": "The Windows leg can only be runner evidence (the ceiling). Parts of TM-26 are not tested: no QR feature exists to test, 'mods never handle the seed' has no test, and REA_GW_LOG_SETUP_TOKEN on the live tile needs the person.",
+     "s19_can_do": "Add a test that mods never receive the device seed."
+    }
+   ]
+  },
+  {
+   "n": 8,
+   "gate": "Device revocation verified.",
+   "target_evidence": "TM-07: link cut within 1 s; `pid` and `created_ms` unchanged; marker continues; reconnect gets 4403; audit row",
+   "ceiling": "PASS",
+   "final_status": "PASS",
+   "agreement": "unanimous (3 of 3)",
+   "evidence": [
+    {
+     "label": "newly executed (this reconciliation)",
+     "command": "c2",
+     "observed": "followup-m08-connector 54/0: 'revocation cuts the link within 1 s' (4403 in 3 ms), same pid and created_ms (836798/836798), marker 186 -> 193, re-authentication after revocation 4403, 'the revocation is audited (device_revoked)', credential deleted; review runs 1-5 54/0 each (4403 in 4-13 ms, same pid each run)"
+    },
+    {
+     "label": "cited",
+     "source": "docs/evidence/m08/s19/security/raw/official/out/followup-m08-connector.json; docs/evidence/m08/s19/security/raw/review/out/m08-connector-1..5.json",
+     "source_timestamp": "followup 13:49:11-13:50:31+05:30; review 14:12:30-14:19:09+05:30",
+     "observed": "as recounted"
+    },
+    {
+     "label": "cited",
+     "source": "ci-connector 46117738375 Windows harness log, read by the assessors",
+     "source_timestamp": "fetched 2026-11-28T17:29+05:30",
+     "observed": "revocation 4403 after 11 ms, terminal still runs with the same pid and created_ms"
+    }
+   ],
+   "why": "Unanimous PASS, confirmed by the recount: every TM-07 target assertion passed in 6 consecutive newly executed S19 runs and on the Windows runner at HEAD. The official run's one failure was the TM-08 check, not revocation. Re-run at the release commit.",
+   "assessments": [
+    {
+     "assessor": 1,
+     "status": "PASS",
+     "reason": "Every TM-07 target assertion passed in newly executed S19 runs and in HEAD CI on Windows.",
+     "missing": "Caveats only: the official run (13:26:42 to 13:28:03) was 53/1, and the failure was the TM-08 check, not revocation. These runs predate the uncommitted S19-PERF-1 gateway change and the 0.8.0 bump.",
+     "s19_can_do": ""
+    },
+    {
+     "assessor": 2,
+     "status": "PASS",
+     "reason": "Every TM-07 assertion passed in fresh S19 runs on HEAD plus the working tree, and in the HEAD CI harness on Windows.",
+     "missing": "Nothing in the target. The TM-07 'cancel an op in flight at the revoke' case has no dedicated check, but it is outside the row's target.",
+     "s19_can_do": ""
+    },
+    {
+     "assessor": 3,
+     "status": "PASS",
+     "reason": "Every TM-07 assertion passed in newly executed S19 runs and on the Windows runner at HEAD.",
+     "missing": "Nothing in the target. Caveats: the gateway changed after these runs (main.rs at 14:50 and later). The TM-07 catalogue pointer fix is uncommitted. The suite needs a re-run at the release commit.",
+     "s19_can_do": "Re-run m08-connector on the final tree."
+    }
+   ]
+  },
+  {
+   "n": 9,
+   "gate": "Central machine registry operational.",
+   "target_evidence": "registry rows for the Hub container, Hub-SSH machines and connector desktops keyed through `machine_cores`; states pushed on `rea-sync.v1`; TM-08",
+   "ceiling": "PASS",
+   "final_status": "PASS",
+   "agreement": "unanimous (3 of 3)",
+   "evidence": [
+    {
+     "label": "newly executed (this reconciliation)",
+     "command": "c2",
+     "observed": "m08-sync 47/0; m08-machines 40/0; m08-connector official 53/1 (the 4409 hijack check failed with detail 'identity_conflict ...', i.e. the product answered identity_conflict), follow-up 54/0 with the relaxed started:true predicate (its detail did not print ensure-running's answer), review 1-5 54/0 with started:true; review run 4 printed running=false with started, state=identity_conflict, B's own core id and A online all true, which reproduces the suspected test race"
+    },
+    {
+     "label": "cited",
+     "source": "docs/evidence/m08/s19/security/findings.json S19-SEC-3, S19-SEC-1; docs/evidence/m08/s19/security/tm-results.json TM-08",
+     "source_timestamp": "tm-results 2026-11-28T14:21:45+05:30",
+     "observed": "TM-08 'PASS with a flaky history'; the official failure's cause is an inference; S19-SEC-1 lease_enforced fix uncommitted"
+    },
+    {
+     "label": "cited",
+     "source": "docs/evidence/m08/s19/performance/fixes.json (S19-PERF-1), full-run-fixed and full-run-review",
+     "source_timestamp": "full-run-review 2026-11-28T16:09:46-16:21:18+05:30",
+     "observed": "after a Hub restart HEAD reported desktops online before their links returned; fixed in the uncommitted tree; the fixed runs passed the check"
+    }
+   ],
+   "why": "Unanimous PASS, kept after checking the TM-08 failure: the follow-up run and the five review runs passed with the relaxed started:true predicate, not the original running:true one (under the original, review run 4 would have failed too), and review run 4 shows the test-side race directly. The PASS rests on the inference that the official failure was that race. Registry rows for all three machine kinds and rea-sync.v1 pushes pass. Caveats: the flake's cause in the official run is an inference; S19-PERF-1 and S19-SEC-1 are uncommitted, and the three suites did not re-run after S19-PERF-1.",
+   "assessments": [
+    {
+     "assessor": 1,
+     "status": "PASS",
+     "reason": "Registry rows for all three machine kinds, state pushes on rea-sync.v1 and the TM-08 behaviour passed in 6 consecutive newly executed runs. Even in the failing run the product answered identity_conflict.",
+     "missing": "The TM-08 flake's cause is inferred, not proven, and the check was relaxed from running:true to started:true. The m08-connector and machines.rs changes are uncommitted and have not run in CI.",
+     "s19_can_do": "After the commit, run m08-connector a few more times in CI or locally to show the flake is gone."
+    },
+    {
+     "assessor": 2,
+     "status": "PASS",
+     "reason": "Registry rows for the Hub core, Hub-SSH machines and connector desktops, keyed by core, state pushes on rea-sync.v1, and TM-08 all have fresh passing evidence. The one TM-08 failure has a demonstrated test-side race and 6 later passes.",
+     "missing": "Nothing in the target. Caveat: the two registry-state fixes (S19-PERF-1, S19-SEC-1) are uncommitted and have not run in CI. Until they land, HEAD still reports stale 'online' after a Hub restart.",
+     "s19_can_do": ""
+    },
+    {
+     "assessor": 3,
+     "status": "PASS",
+     "reason": "Registry rows, sync pushes and TM-08 hold on f6b4de8 plus the working tree.",
+     "missing": "The cause of TM-08's one official failure is an inference. m08-connector, m08-sync and m08-machines were not re-run after S19-PERF-1, which changes registry state at Hub start (connectors_offline_at_start, main.rs 14:50). No CI has run these changes.",
+     "s19_can_do": "Re-run the three suites on the final tree."
+    }
+   ]
+  },
+  {
+   "n": 10,
+   "gate": "Existing machine import and duplicate handling verified.",
+   "target_evidence": "with the sshd fixtures one at a time: `certain` by `core_id`; `possible` never merged automatically; changed host key refused; forgotten machine returns `pending_review`",
+   "ceiling": "PASS",
+   "final_status": "PASS",
+   "agreement": "unanimous (3 of 3)",
+   "evidence": [
+    {
+     "label": "newly executed (this reconciliation)",
+     "command": "c2",
+     "observed": "m08-machines 40/0: 'the same core is `certain`'; 'same host name with another core is only `possible`'; 'a `possible` sighting is never linked or merged: link is 422 not_certain ... registry is unchanged'; 'adding with the new key confirmed is refused (409 host_key_changed) ... known_hosts still unchanged'; 'added again, the forgotten core comes back as a NEW row in pending_review'; playwright-machines 4/4"
+    },
+    {
+     "label": "cited",
+     "source": "docs/evidence/m08/s19/security/raw/official/out/m08-machines.json, playwright-machines.json",
+     "source_timestamp": "step m08-machines 13:30:21-13:32:12+05:30 (sshd fixture, one container); web-machines 13:36:09-13:36:28+05:30",
+     "observed": "as recounted"
+    }
+   ],
+   "why": "Unanimous PASS, confirmed by the recount: all four target cases passed with the sshd fixture in a newly executed S19 run.",
+   "assessments": [
+    {
+     "assessor": 1,
+     "status": "PASS",
+     "reason": "All four target cases passed in a newly executed S19 run with the sshd fixture.",
+     "missing": "Nothing in the target. Lead decisions 26(f) and 26(g) are outside it.",
+     "s19_can_do": ""
+    },
+    {
+     "assessor": 2,
+     "status": "PASS",
+     "reason": "All four target cases passed with the sshd fixture, newly executed in S19 on HEAD plus the working tree.",
+     "missing": "Nothing in the target. Lead decisions are still open outside it: 26(f) (the M07 v1 machine routes skip step-up and host-key confirmation) and 26(c) (no explicit StrictHostKeyChecking in the image).",
+     "s19_can_do": ""
+    },
+    {
+     "assessor": 3,
+     "status": "PASS",
+     "reason": "All four target cases passed with the sshd fixture in a newly executed S19 run.",
+     "missing": "Nothing in the target. Lead decisions 26(f) and 26(g) are outside it.",
+     "s19_can_do": ""
+    }
+   ]
+  },
+  {
+   "n": 11,
+   "gate": "Shared workspace discovery verified.",
+   "target_evidence": "after review, each machine's `herdr-app` spaces appear in Home and Spaces, grouped by document ids, not the `where` text",
+   "ceiling": "PASS",
+   "final_status": "PARTIAL",
+   "agreement": "unanimous (3 of 3)",
+   "evidence": [
+    {
+     "label": "newly executed (this reconciliation)",
+     "command": "c2",
+     "observed": "s8-e2e: 'its new space is in its core and in the Hub's live workspace (editable)' (API level)"
+    },
+    {
+     "label": "cited",
+     "source": "web/e2e/*.spec.ts grep by the assessors; web/src/app/core/workspace-store.ts:112; workspace-doc.spec.ts",
+     "source_timestamp": "read 2026-11-28T17:28 to 17:35+05:30",
+     "observed": "no Playwright spec shows two machines' spaces in Home and Spaces grouped by document ids; grouping is unit-tested at model level (web unit 126/126 in ci-web, 129/129 locally)"
+    }
+   ],
+   "why": "Unanimous PARTIAL. Discovery is shown at API and model level only; the target is the Home and Spaces UI with more than one machine.",
+   "assessments": [
+    {
+     "assessor": 1,
+     "status": "PARTIAL",
+     "reason": "Discovery is shown at the API and model level. The target is the Home and Spaces UI, so the evidence is indirect.",
+     "missing": "A browser-level check: after review, the Hub core and a paired desktop with same-named spaces appear in Home and Spaces grouped by document ids, not by the 'where' text.",
+     "s19_can_do": "Add a Playwright check on a sandbox Hub with a reviewed desktop that has a same-named space."
+    },
+    {
+     "assessor": 2,
+     "status": "PARTIAL",
+     "reason": "Discovery is shown at the API and model level. The target is the Home and Spaces UI with more than one machine, and that is untested.",
+     "missing": "A browser-level check after review: two machines (the Hub core and a paired desktop), for example with same-named spaces, appear in Home and Spaces grouped by document ids, not by the 'where' text.",
+     "s19_can_do": "Add a Playwright check on a sandbox Hub with a reviewed connector desktop and the Hub core, both with a space of the same name: assert two separate entries in Home and Spaces, keyed by machine and space id."
+    },
+    {
+     "assessor": 3,
+     "status": "PARTIAL",
+     "reason": "Discovery is shown at the API and model level only. The target is the Home and Spaces UI. Nothing here needs the person.",
+     "missing": "A browser-level check that, after review, each machine's herdr-app spaces (Hub core plus a desktop with a same-named space) appear in Home and Spaces grouped by document ids, not by the 'where' text.",
+     "s19_can_do": "Write and run a Playwright check against a sandbox Hub with a reviewed desktop and same-named spaces."
+    }
+   ]
+  },
+  {
+   "n": 12,
+   "gate": "Bidirectional workspace metadata synchronization verified.",
+   "target_evidence": "desktop rename reaches the web under 1 s at p95 over 50 runs; web rename and new space appear on the desktop (`herdr-app ls` plus a shot); web remove with `detach` not resurrected within 10 s; 100 concurrent edits with nothing lost silently and the conflict rate recorded",
+   "ceiling": "PASS",
+   "final_status": "PASS",
+   "agreement": "unanimous (3 of 3)",
+   "evidence": [
+    {
+     "label": "newly executed (this reconciliation)",
+     "command": "c2",
+     "observed": "s8-e2e 18/0: desktop rename runs 50, misses 0, event p50/p95/max 124/128/133 ms, visible 130/134/140 ms; 2a web rename on the desktop 514 ms (herdr-app ls); 2b web new space with its live terminal; 2f screenshot taken; 3 detach removal gone after 506 ms, re-created []; 4 100 rounds, both_applied 61, desktop_conflict_shown 39, conflict_rate 0.39"
+    },
+    {
+     "label": "cited",
+     "source": "docs/evidence/m08/s19/security/raw/official/out/s8-e2e.json and s8-e2e.json.rounds.json",
+     "source_timestamp": "step s8-e2e 13:36:31-13:41:54+05:30",
+     "observed": "as recounted; the S19 screenshot is in the session scratchpad (c6), the repository has docs/evidence/m08/shots/s8-web-layout-on-desktop.png from S8 (committed f7c789e)"
+    }
+   ],
+   "why": "Unanimous PASS, confirmed by the recount: every quantitative target met in a newly executed S19 run. Note: copy the S19 screenshot into docs/evidence/m08/shots before the scratchpad is cleared.",
+   "assessments": [
+    {
+     "assessor": 1,
+     "status": "PASS",
+     "reason": "Every quantitative target is met in a newly executed S19 run.",
+     "missing": "Nothing in the target. Open items 19 and 20 (spurious and inferred toasts) remain; their desktop patches are untested because src/ is frozen.",
+     "s19_can_do": ""
+    },
+    {
+     "assessor": 2,
+     "status": "PASS",
+     "reason": "Every quantitative target is met with margin, in a fresh S19 run with the real release desktop, connector and Hub.",
+     "missing": "Nothing in the target. Open items 19 and 20 (a spurious 'Layout changed elsewhere' toast and an inferred toast) are desktop issues with untested patches; src/ is frozen. The S19 run logged 0 such toasts.",
+     "s19_can_do": ""
+    },
+    {
+     "assessor": 3,
+     "status": "PASS",
+     "reason": "Every quantitative target is met in a newly executed S19 run.",
+     "missing": "Nothing in the target. Caveats: open items 19 and 20, and src/ is frozen. GUI-suite outputs record the desktop path but no sha256, and `cargo test --release` can re-link the release herdr-app. The suite was not re-run after the 0.8.0 bump.",
+     "s19_can_do": "Re-run s8-workspace-e2e.mjs at the release commit and record the desktop's sha256."
+    }
+   ]
+  },
+  {
+   "n": 13,
+   "gate": "Shared tabs and pane layout synchronization verified.",
+   "target_evidence": "web new tab, split right and split down appear on the desktop; desktop tab and pane changes appear on the web; an unknown node makes the workspace read-only",
+   "ceiling": "PASS",
+   "final_status": "PASS",
+   "agreement": "unanimous (3 of 3)",
+   "evidence": [
+    {
+     "label": "newly executed (this reconciliation)",
+     "command": "c2",
+     "observed": "s8-e2e 2c web new tab on the desktop 519 ms; 2d web split on the desktop 422 ms; 5/5b unknown node editable:false, 423 read_only"
+    },
+    {
+     "label": "newly executed (this reconciliation)",
+     "command": "c5",
+     "observed": "scripts/m08/s8-workspace-e2e.mjs:365 splits with direction 'right' only"
+    }
+   ],
+   "why": "Unanimous PARTIAL. New tab, split right and the unknown-node read-only case are verified; split down and the desktop-to-web tab and pane direction are not tested.",
+   "assessments": [
+    {
+     "assessor": 1,
+     "status": "PARTIAL",
+     "reason": "New tab, split right and read-only on an unknown node are verified. Split down and the desktop-to-web direction are not.",
+     "missing": "Split down from the web appearing on the desktop. Desktop tab and pane changes (new tab, split) appearing on the web.",
+     "s19_can_do": "Add `herdr-app do tab.new` and a split down on the sandbox desktop with a web GET and sync event check, and a web split down checked with `herdr-app ls`."
+    },
+    {
+     "assessor": 2,
+     "status": "PARTIAL",
+     "reason": "Web new tab, split right and read-only on an unknown node are verified. Split down and the whole desktop-to-web tab and pane direction are untested.",
+     "missing": "A web split down shown on the desktop. Desktop tab and pane changes (new tab, split) shown on the web.",
+     "s19_can_do": "Add to the S8 suite: a web split with direction down, then `herdr-app ls`; desktop `herdr-app do tab.new` and `pane.split --direction down`, then the workspaces event on rea-sync.v1 and the new tab and pane in GET workspace."
+    },
+    {
+     "assessor": 3,
+     "status": "PARTIAL",
+     "reason": "Two of the three web-to-desktop layout cases and the read-only case are verified. Split down and the desktop-to-web direction are not.",
+     "missing": "A web split down landing on the desktop. Desktop tab and pane changes (new tab, split) appearing on the web.",
+     "s19_can_do": "Add sandbox checks: `herdr-app do tab.new` and `pane.split --direction down` on the desktop, then the web GET and the sync event; and a web split down, then `herdr-app ls`."
+    }
+   ],
+   "post_s19": {
+    "written": "2026-11-28T20:20+05:30",
+    "label": "newly executed",
+    "status": "PASS",
+    "note": "post-S19 e2e runs 5 and 6 (27/0 each, 14:09:59-14:11:36Z): web split down appears on the desktop as a column (kept after a desktop write); desktop new tab, split down, split right, tab rename, pane close, tab close, new space reach the web (sync event + GET workspace) in 124-173 ms. With S19's new tab/split right/unknown-node evidence the target is covered. Caveat: 'the web' is the Hub API the web renders, not a browser screenshot. Evidence: docs/evidence/m08/s19/post-s19/README.md"
+   }
+  },
+  {
+   "n": 14,
+   "gate": "Windows-to-web live terminal continuity verified.",
+   "target_evidence": "runner: connector-level continuity (pid and output marker); the 10-step scenario on a Windows desktop and closing the Windows viewer",
+   "ceiling": "PARTIAL (runner); GUI scenario BLOCKED",
+   "final_status": "PARTIAL",
+   "agreement": "unanimous (3 of 3)",
+   "evidence": [
+    {
+     "label": "newly executed (this reconciliation)",
+     "command": "c3",
+     "observed": "ci-connector 46117738375 Windows job passes on f6b4de8"
+    },
+    {
+     "label": "cited",
+     "source": "ci-connector 46117738375 Windows harness log, read by the assessors",
+     "source_timestamp": "fetched 2026-11-28T17:29+05:30",
+     "observed": "attach through Hub and connector with equal pid and created_ms, marker counts, take control, terminal survives revoke, detached daemon survives its launcher and still relays"
+    }
+   ],
+   "why": "Unanimous PARTIAL (the ceiling): runner connector-level continuity is evidenced; the Windows GUI scenario is BLOCKED on hardware and the person.",
+   "assessments": [
+    {
+     "assessor": 1,
+     "status": "PARTIAL",
+     "reason": "Connector-level continuity on the runner reaches the PARTIAL ceiling. The GUI part is BLOCKED.",
+     "missing": "The 10-step GUI scenario on a Windows desktop, including closing the Windows viewer. This needs Windows hardware and the person.",
+     "s19_can_do": ""
+    },
+    {
+     "assessor": 2,
+     "status": "PARTIAL",
+     "reason": "Connector-level continuity on the runner reaches the PARTIAL ceiling. The GUI part is BLOCKED on hardware and the person.",
+     "missing": "The 10-step GUI scenario on a Windows desktop, and closing the Windows viewer. Both need Windows hardware and the person.",
+     "s19_can_do": ""
+    },
+    {
+     "assessor": 3,
+     "status": "PARTIAL",
+     "reason": "The runner leg is at the PARTIAL ceiling. The GUI part is blocked.",
+     "missing": "The 10-step GUI scenario on a Windows desktop, including closing the Windows viewer. This is blocked on Windows hardware and the person.",
+     "s19_can_do": ""
+    }
+   ]
+  },
+  {
+   "n": 15,
+   "gate": "Linux-to-web live terminal continuity verified.",
+   "target_evidence": "the 10-step scenario ([SESSION-CONTINUITY.md](SESSION-CONTINUITY.md#gate-15-scenario-linux-to-web-automated-in-s10)) with `core_id`, address, `pid`, `created_ms`, `foreground.pid` and an output marker, including closing the window",
+   "ceiling": "PASS",
+   "final_status": "PARTIAL",
+   "agreement": "unanimous (3 of 3)",
+   "evidence": [
+    {
+     "label": "newly executed (this reconciliation)",
+     "command": "c2",
+     "observed": "s10-e2e 20/0 (G1-G9 with core_id, address, pid, created_ms, foreground.pid and marker; window close with core and connector running)"
+    },
+    {
+     "label": "cited",
+     "source": "docs/evidence/m08/s19/security/raw/official/out/s10-e2e.json; docs/SESSION-CONTINUITY.md gate-15 scenario",
+     "source_timestamp": "step s10-e2e 13:41:54-13:43:57+05:30",
+     "observed": "G2 is 'a second client discovers it over the Hub (GET /api/v2/terminals?machine=)': a Node client on the browser API, while the scenario says 'from a second browser (Home or Spaces)'; no amendment accepts the substitution"
+    }
+   ],
+   "why": "Unanimous PARTIAL. Identity fields, marker and window-close continuity hold on the real Linux desktop, but the browser leg is a Node stand-in. A Playwright leg or the lead's explicit acceptance would make it PASS; nothing needs the person.",
+   "assessments": [
+    {
+     "assessor": 1,
+     "status": "PARTIAL",
+     "reason": "All 10 steps and the identity fields hold on the real Linux desktop, but the browser leg is emulated at the API level. That is indirect evidence for the target scenario.",
+     "missing": "Steps 2-3, 6-7 and 9 driven from a real browser (Home or Spaces), or the lead explicitly accepting the Node-client stand-in. Open item 21: desktop typing after a take is not visible under Xvfb.",
+     "s19_can_do": "Run a Playwright variant of steps 2-3, 6-7 and 9 against the sandbox desktop."
+    },
+    {
+     "assessor": 2,
+     "status": "PARTIAL",
+     "reason": "Every identity field, the marker and the window-close continuity hold on the real desktop, connector and core in a fresh S19 run. However, the scenario as written requires a second browser through Home or Spaces, and the evidence uses a Node client on the API. Strictly, the 'to web' leg is emulated.",
+     "missing": "Steps 2, 3, 6, 7 and 9 driven by a real browser (Playwright) against the sandbox desktop. Alternatively, the lead explicitly accepts the Node stand-in as a documented deviation.",
+     "s19_can_do": "Write a Playwright leg against the S10 sandbox: open Spaces, attach to the desktop's loop terminal, rename the space, take control, close the desktop window and keep typing, then check pid and created_ms through the API."
+    },
+    {
+     "assessor": 3,
+     "status": "PARTIAL",
+     "reason": "Every continuity and identity assertion holds on the real desktop, connector and core in a newly executed S19 run. The browser leg named by the target is emulated. With a Playwright leg or the lead's acceptance this becomes PASS, and nothing here needs the person.",
+     "missing": "A browser (Playwright) leg for steps 2-3, 7 and 9 against the sandbox desktop's terminal, or the lead's explicit acceptance of the Node stand-in. Open item 21 is also open.",
+     "s19_can_do": "A Playwright variant of steps 2-3, 7 and 9 against the sandbox desktop (one GUI at a time)."
+    }
+   ]
+  },
+  {
+   "n": 16,
+   "gate": "Web-to-desktop interaction verified.",
+   "target_evidence": "Linux: a terminal started from the web lands in a desktop space; typing from the web as holder reaches the desktop's terminal; Windows leg (brief matrix row 3)",
+   "ceiling": "PARTIAL (Windows leg BLOCKED)",
+   "final_status": "PARTIAL",
+   "agreement": "unanimous (3 of 3)",
+   "evidence": [
+    {
+     "label": "newly executed (this reconciliation)",
+     "command": "c2",
+     "observed": "s8-e2e 2b web new space with its live terminal on the desktop; s10-e2e G8 the client in control types and the bytes reach the terminal; playwright-chrome m08-answer passed (a browser holding control of a desktop-core terminal sends Approve once)"
+    }
+   ],
+   "why": "Unanimous PARTIAL (the ceiling): the Linux leg is verified in S19; the Windows leg is BLOCKED on a Windows desktop and the person.",
+   "assessments": [
+    {
+     "assessor": 1,
+     "status": "PARTIAL",
+     "reason": "The Linux leg is verified in newly executed S19 runs. The Windows leg is BLOCKED, so the ceiling is PARTIAL.",
+     "missing": "The Windows leg (brief matrix row 3) needs a Windows desktop and the person.",
+     "s19_can_do": ""
+    },
+    {
+     "assessor": 2,
+     "status": "PARTIAL",
+     "reason": "The Linux leg holds in fresh S19 runs, including a real-browser typing path. The Windows leg is BLOCKED, so the gate is at its PARTIAL ceiling.",
+     "missing": "The Windows leg (brief matrix row 3) needs a Windows desktop and the person.",
+     "s19_can_do": ""
+    },
+    {
+     "assessor": 3,
+     "status": "PARTIAL",
+     "reason": "The Linux leg is verified with newly executed S19 evidence. The Windows leg is blocked, so the ceiling is PARTIAL.",
+     "missing": "The Windows leg (brief matrix row 3) needs a Windows desktop and the person.",
+     "s19_can_do": ""
+    }
+   ]
+  },
+  {
+   "n": 17,
+   "gate": "Cross-client controller/observer enforcement verified.",
+   "target_evidence": "desktop plus two browsers: observer input dropped (counter plus marker); a demoted desktop cannot type or resize; settle time p95 over 50; desktop take demotes the web in place; 50-round take race; the same-user bypass stated (AR-2). Depends on S1 (b)",
+   "ceiling": "PASS (PARTIAL if S1 (b) fails)",
+   "final_status": "PARTIAL",
+   "agreement": "unanimous (3 of 3)",
+   "evidence": [
+    {
+     "label": "newly executed (this reconciliation)",
+     "command": "c2",
+     "observed": "s10-e2e 20/0 (N1 observer input dropped, N2 demoted desktop cannot type or resize, N3 in-place demotion 4 ms, N4 settle p95 203 ms over 50, N5 50/50 single holder); playwright-chrome m08-lease 2 passed (Hub-core terminals)"
+    },
+    {
+     "label": "cited",
+     "source": "docs/evidence/m08/s19/security/tm-results.json TM-23, TM-30; docs/ECOSYSTEM-SECURITY.md AR-2; docs/evidence/m08/spike.json",
+     "source_timestamp": "tm-results 2026-11-28T14:21:45+05:30; spike S1 2026-11-26",
+     "observed": "the desktop scenario's two clients are Node clients, not browsers; AR-2 stated; S1(b) observe semantics confirmed"
+    }
+   ],
+   "why": "Unanimous PARTIAL. Every enforcement assertion and bound passes, but the target names 'desktop plus two browsers' and on desktop terminals the clients are Node stand-ins (the S19 security part classified TM-23 the same way).",
+   "assessments": [
+    {
+     "assessor": 1,
+     "status": "PARTIAL",
+     "reason": "Every enforcement assertion and measured bound passes, but the two browsers in the desktop scenario are emulated. That is indirect evidence for the stated target.",
+     "missing": "'Desktop plus two browsers': in the desktop scenario both clients are Node clients. The 50-round race never ran with two browsers.",
+     "s19_can_do": "Run a Playwright two-browser variant (observer drop, demotion, race) against the sandbox desktop."
+    },
+    {
+     "assessor": 2,
+     "status": "PARTIAL",
+     "reason": "The enforcement itself is fully shown in a fresh S19 run. But the target names 'desktop plus two browsers', and on desktop terminals the clients are Node stand-ins. Playwright covers two browsers only on Hub-core leases. This matches the S19 security part's own TM-23 classification.",
+     "missing": "The desktop scenario with two real browsers: observer input dropped, the desktop take demoting the web UI in place, and the 50-round take race between two browsers. Alternatively, the lead accepts the Node clients on the browser API as a documented deviation.",
+     "s19_can_do": "Add a Playwright variant of N1, N3 and N5 on the S10 sandbox desktop with two browser contexts."
+    },
+    {
+     "assessor": 3,
+     "status": "PARTIAL",
+     "reason": "Every enforcement assertion and both bounds hold. The browsers in the desktop scenario are protocol stand-ins. This is the same principle as gate 15, and nothing here needs the person.",
+     "missing": "The target says 'desktop plus two browsers'. The desktop scenario and the 50-round race use two Node clients. Real browsers are tested only on Hub-core terminals. Missing: a two-browser Playwright leg against the desktop terminal, or the lead's acceptance.",
+     "s19_can_do": "A Playwright two-browser take race and in-place demotion against the sandbox desktop terminal."
+    }
+   ]
+  },
+  {
+   "n": 18,
+   "gate": "Real-time coding-agent status synchronization verified.",
+   "target_evidence": "20 fake-agent terminals across two sandbox desktops: status propagation 1 s or less at p95",
+   "ceiling": "PASS",
+   "final_status": "PASS",
+   "agreement": "unanimous (3 of 3)",
+   "evidence": [
+    {
+     "label": "newly executed (this reconciliation)",
+     "command": "c2",
+     "observed": "s11-e2e 15/0: '20 fake agents run: 10 on desktop A ..., 10 on desktop B; the Hub lists all 20'; A1 n=160, p50 3 ms, p95 27 ms, max 69 ms, missing 0"
+    },
+    {
+     "label": "cited",
+     "source": "docs/evidence/m08/s19/security/raw/official/out/s11-e2e.json and s11-e2e.json.propagation.json",
+     "source_timestamp": "step s11-e2e 13:43:57-13:44:48+05:30",
+     "observed": "as recounted; desktop B runs core and connector without a window (open item 22(b))"
+    }
+   ],
+   "why": "Unanimous PASS, confirmed by the recount: p95 27 ms against the 1 s target over 20 fake-agent terminals on two sandbox desktops.",
+   "assessments": [
+    {
+     "assessor": 1,
+     "status": "PASS",
+     "reason": "The target (20 fake-agent terminals across two sandbox desktops, p95 at or under 1 s) is met with a large margin in a newly executed S19 run.",
+     "missing": "Caveats outside the target: desktop B runs a core and connector with no window (open item 22(b)), and the real Claude Code check needs the person (22(a)).",
+     "s19_can_do": ""
+    },
+    {
+     "assessor": 2,
+     "status": "PASS",
+     "reason": "20 fake-agent terminals across two sandbox desktops propagate status with p95 of 27 ms (target 1 s or less), newly executed in S19.",
+     "missing": "Nothing in the target. Deviation: desktop B has no window (open item 22(b)). A real Claude Code status check (22(a)) needs the person.",
+     "s19_can_do": ""
+    },
+    {
+     "assessor": 3,
+     "status": "PASS",
+     "reason": "p95 is far under the 1 s target in a newly executed run.",
+     "missing": "Nothing in the target. Desktop B has no window (open item 22(b), accepted). The real Claude Code check (22(a)) needs the person and is outside the target.",
+     "s19_can_do": ""
+    }
+   ]
+  },
+  {
+   "n": 19,
+   "gate": "Needs You inbox and safe prompt interaction verified.",
+   "target_evidence": "Open and Mark seen both ways; one answer delivered through the test-only adapter; `stale_prompt`, non-holder and stale `issued_at` refused; offline gives 503 with nothing queued; no Always (TM-24). Real providers show Open only",
+   "ceiling": "PASS",
+   "final_status": "PASS",
+   "agreement": "unanimous (3 of 3)",
+   "evidence": [
+    {
+     "label": "newly executed (this reconciliation)",
+     "command": "c2",
+     "observed": "s11-e2e 15/0: A3 Mark seen on the web clears desktop A (258 ms); A4 the desktop looking clears the Hub item (58 ms); A5 one key delivered, replayed op_id gets the stored answer; A6 403 not_holder, 409 expired, 'always' 400, 409 stale_prompt; A7 503 machine_offline, no key later; A9 Hub core actions ['open'] only; playwright-chrome m08-answer ('never an Always') and m08-inbox passed; web/e2e/m08-inbox.spec.ts clicks 'Open terminal' and expects ['Open terminal'] only for the real provider card"
+    },
+    {
+     "label": "cited",
+     "source": "docs/evidence/m08/s19/security/runs.json connector-test-adapters",
+     "source_timestamp": "13:17:13-13:23:34+05:30",
+     "observed": "216/0 including tests/answers.rs"
+    }
+   ],
+   "why": "Unanimous PASS, confirmed by the recount: every target assertion, including Open both ways and Open only for real providers, passed in S19. Outside the target: CI does not run the answer paths (open item 24); the person's ADR-18 acknowledgement is listed under 'What needs the person'.",
+   "assessments": [
+    {
+     "assessor": 1,
+     "status": "PASS",
+     "reason": "Every target assertion passed in newly executed S19 runs with two desktops. The plan's ceiling for this gate is PASS without new approvals.",
+     "missing": "Outside the target text: the person's acknowledgement of ADR-18. CI never runs the answer paths (open item 24). The Windows answer path has not run (TM-24 PARTIAL).",
+     "s19_can_do": ""
+    },
+    {
+     "assessor": 2,
+     "status": "PASS",
+     "reason": "Every target assertion passed in a fresh S19 run with two sandbox desktops and a real browser.",
+     "missing": "Nothing in the target on this host. CI does not run the answer paths (open item 24). The person's acknowledgement of ADR-18 is listed under 'What needs the person' but is not in this gate's target evidence.",
+     "s19_can_do": ""
+    },
+    {
+     "assessor": 3,
+     "status": "PASS",
+     "reason": "Every target assertion passed in a newly executed S19 run with two desktops.",
+     "missing": "Nothing in the target. CI never runs the answer paths (open item 24). The person's ADR-18 acknowledgement is not part of this gate's target. TM-24 is PARTIAL only for Windows.",
+     "s19_can_do": ""
+    }
+   ]
+  },
+  {
+   "n": 20,
+   "gate": "Shared settings synchronization verified.",
+   "target_evidence": "a web theme change reaches the sandbox desktop's `settings.json` within 2 s when opted in, not when opted out; device-local keys never sync; an offline conflict is listed; a non-allow-listed key gives 422",
+   "ceiling": "PASS",
+   "final_status": "PASS",
+   "agreement": "unanimous (3 of 3)",
+   "evidence": [
+    {
+     "label": "newly executed (this reconciliation)",
+     "command": "c2",
+     "observed": "s12-e2e 25/0: 1a theme on d within 2 s 20/20 (p50 12, p95 14, max 19 ms); 1c b never changed; 3a device-local keys and other names 422; 3b zoom and font size never leave d; 5a/5b offline conflict listed and resolved both ways; 6 unknown key keeps its bytes; playwright-chrome m08-prefs passed"
+    },
+    {
+     "label": "cited",
+     "source": "docs/evidence/m08/s19/security/raw/official/out/s12-e2e.json",
+     "source_timestamp": "step s12-e2e 13:44:48-13:45:45+05:30",
+     "observed": "as recounted"
+    }
+   ],
+   "why": "Unanimous PASS, confirmed by the recount: all four target assertions passed in a newly executed S19 run with the real desktop, connector and Hub.",
+   "assessments": [
+    {
+     "assessor": 1,
+     "status": "PASS",
+     "reason": "All four target assertions passed in a newly executed S19 run with the real desktop, connector and Hub.",
+     "missing": "Nothing in the target. Open item 25(a) (the desktop rewrite race, now listed as a conflict) is the desktop owner's.",
+     "s19_can_do": ""
+    },
+    {
+     "assessor": 2,
+     "status": "PASS",
+     "reason": "All four target assertions passed in a fresh S19 run with the real desktop, connector and Hub, plus a browser check.",
+     "missing": "Nothing in the target. Open item 25(a) belongs to the desktop owner. m08-prefs is skipped in CI.",
+     "s19_can_do": ""
+    },
+    {
+     "assessor": 3,
+     "status": "PASS",
+     "reason": "All four target assertions passed in a newly executed S19 run with the real desktop, connector and Hub.",
+     "missing": "Nothing in the target. Open item 25(a) belongs to the desktop owner. m08-prefs skips in CI (25(f)).",
+     "s19_can_do": ""
+    }
+   ]
+  },
+  {
+   "n": 21,
+   "gate": "Offline recovery and conflict handling verified.",
+   "target_evidence": "proxy pause, Hub restart (resync), core restart (lost/restarted), offline desktop edits, concurrent edits",
+   "ceiling": "PASS",
+   "final_status": "PASS",
+   "agreement": "unanimous (3 of 3)",
+   "evidence": [
+    {
+     "label": "newly executed (this reconciliation)",
+     "command": "c6",
+     "observed": "full-run-review run.json: 22 passed, 1 failed; Phase P 5 s reconnection target missed on the 10 s outage leg; 'restarted' appears in no M08 suite (no core restart lost/restarted check)"
+    },
+    {
+     "label": "newly executed (this reconciliation)",
+     "command": "c2",
+     "observed": "s10-e2e N8 (proxy pause, no replay, same epoch); m08-sync 47/0 (Hub restart resync); s12 5a/5b offline preference conflicts; s8 4 (100 concurrent rounds) and 6 (offline cache, 503)"
+    },
+    {
+     "label": "cited",
+     "source": "docs/evidence/m08/s19/performance/README.md, fixes.json (S19-PERF-1)",
+     "source_timestamp": "README mtime 2026-11-28T16:27:09+05:30; full-run-review 16:09:46-16:21:18+05:30",
+     "observed": "streams back 5.53-5.55 s after a 10 s outage; S19-PERF-1 (desktops online before their links after a Hub restart) fixed, uncommitted"
+    }
+   ],
+   "why": "Unanimous PARTIAL. Proxy pause, Hub restart, offline preference edits and concurrent edits are evidenced; core restart and offline layout edits are untested, and the S19 performance run measured a missed 5 s reconnection target after an outage (a Phase P target, not this gate's text, so PARTIAL rather than FAILED).",
+   "assessments": [
+    {
+     "assessor": 1,
+     "status": "PARTIAL",
+     "reason": "Four of the five situations are evidenced, and S19 found and fixed a restart bug. The core restart and offline layout edits are not tested.",
+     "missing": "A core restart check (lost/restarted and the registry state). Offline desktop layout edits followed by reconnect. The fix for streams that wait out their backoff after an outage (5 s target missed). S19-PERF-1 committed and run in CI.",
+     "s19_can_do": "Add sandbox checks: core-stop and core-start of a device core, then the web sees lost/restarted; offline layout edits followed by reconnect."
+    },
+    {
+     "assessor": 2,
+     "status": "PARTIAL",
+     "reason": "Proxy pause, Hub restart, offline preference edits and concurrent edits have fresh evidence. Core restart and offline layout edits are untested, and the S19 performance run measured a missed 5 s reconnection target after an outage.",
+     "missing": "A core restart test (a device core stopped and started; the web and registry report lost/restarted and the state accurately). Offline desktop layout edits followed by reconnect. The streams-after-outage reconnection (5.5 s against the 5 s target) and the grown-backoff Hub restart case are measured defects, not fixed.",
+     "s19_can_do": "Add a sandbox core-stop/core-start check and an offline desktop layout edit, then reconnect. For the lead: retry waiting streams on a 'machine online' sync event."
+    },
+    {
+     "assessor": 3,
+     "status": "PARTIAL",
+     "reason": "Four of the five situations have newly executed evidence. Core restart is missing, and recovery after an outage is slower than the brief's 5 s.",
+     "missing": "A core restart test (lost/restarted on the web, registry state) on the M08 routes. Offline desktop layout edits followed by reconnect. The fix for streams that wait out their backoff after an outage (Phase P target).",
+     "s19_can_do": "Add sandbox checks for core-stop/core-start of a device core (same id) and for offline desktop layout edits followed by reconnect. Report the 5 s miss as a missed target."
+    }
+   ],
+   "post_s19": {
+    "written": "2026-11-28T20:20+05:30",
+    "label": "newly executed",
+    "status": "PASS",
+    "note": "post-S19 e2e runs 5 and 6: offline desktop layout edits (connector stopped, web edit 503 not queued, desktop edits, cache stale; snapshot replaces cache on reconnect, refused edit never applied) and core restart (core_lost 1011 to the browser stream, 503 while down, same core id, kept terminal back with a new pid, nothing re-run). Found and fixed a connector bug: a stopping core's CLOSE was reported as the program's exit (browser stream 4000 ended, no re-attach); connector/src/streams.rs + regression test in connector/tests/streams.rs (fails without the fix). Open, outside the gate text: the Phase P 5 s stream reconnection after a 10 s outage (5.53-5.55 s). Evidence: docs/evidence/m08/s19/post-s19/README.md"
+   }
+  },
+  {
+   "n": 22,
+   "gate": "No terminal command or agent prompt replay verified.",
+   "target_evidence": "negative tests at the browser, Hub and connector: TM-23 marker count with zero duplicates; stale `issued_at` gives `expired`; a duplicate `op_id` returns the original result; `terminal.start` never auto-retried",
+   "ceiling": "PASS",
+   "final_status": "PASS",
+   "agreement": "unanimous (3 of 3)",
+   "evidence": [
+    {
+     "label": "newly executed (this reconciliation)",
+     "command": "c2",
+     "observed": "m08-sync 47/0 (repeated op_id gets the stored answer, stale issued_at 409 expired, op_log replay after 15 s gets the stored answer); s10-e2e N8; s11 A5; playwright-chrome m08-sync 'reload keeps the program, nothing replayed' and m08-lease 'nothing typed while watching is sent' passed"
+    },
+    {
+     "label": "cited",
+     "source": "docs/evidence/m08/s19/security/tm-results.json TM-23",
+     "source_timestamp": "2026-11-28T14:21:45+05:30",
+     "observed": "PARTIAL: the count-equality form (marker count equals keystrokes delivered before the cut, zero duplicates) is not tested"
+    }
+   ],
+   "why": "Unanimous PARTIAL. No-replay is shown at browser, Hub and connector, but the target's TM-23 counted marker form has not run.",
+   "assessments": [
+    {
+     "assessor": 1,
+     "status": "PARTIAL",
+     "reason": "No-replay behaviour is shown at all three layers, but the target's TM-23 marker-count form has not run.",
+     "missing": "TM-23 in its counted form: with cutproxy, the marker count equals the keystrokes delivered before the cut, with zero duplicates.",
+     "s19_can_do": "Write and run the counted TM-23 check with cutproxy on the connector link."
+    },
+    {
+     "assessor": 2,
+     "status": "PARTIAL",
+     "reason": "Stale issued_at, duplicate op_id and no auto-retry of terminal.start are verified at the browser, Hub and connector in fresh S19 runs. The gate names the TM-23 marker count with zero duplicates, and that form has not run.",
+     "missing": "TM-23 in its counted form: with cutproxy, a counted marker typed across a cut, after which the count equals the keystrokes delivered before the cut, with zero duplicates.",
+     "s19_can_do": "Add a counted-marker phase to the S10 N8 cutproxy check."
+    },
+    {
+     "assessor": 3,
+     "status": "PARTIAL",
+     "reason": "No-replay behaviour is shown at all three layers, but the target's TM-23 counted form has not run.",
+     "missing": "TM-23 in its counted form (tm-results TM-23 PARTIAL). 'terminal.start never auto-retried' is shown only indirectly, by a re-send from the test.",
+     "s19_can_do": "Run TM-23 in its counted form with cutproxy on the connector link."
+    }
+   ],
+   "post_s19": {
+    "written": "2026-11-28T20:20+05:30",
+    "label": "newly executed",
+    "status": "PASS",
+    "note": "TM-23 counted form newly executed: browser layer web/e2e/m08-replay.spec.ts Chrome 1/1 and Firefox 1/1 (19:41:44-19:42:25, cut stream via routeWebSocket, typing while cut, reload: marker once, nothing re-sent); Hub and connector layers in post-S19 e2e runs 5 and 6 (cutproxy pause+cut, Hub restart with persisted op_log stored answer, stale issued_at 409 expired, paused terminal.start never run, resumed and fresh clients): marker exactly once after every leg. Evidence: docs/evidence/m08/s19/post-s19/README.md"
+   }
+  },
+  {
+   "n": 23,
+   "gate": "Files and Git operations against authorized owning machines verified.",
+   "target_evidence": "Linux and Hub-SSH: TM-19 Linux cases, e2e on sandbox roots, `files=off` gives `capability_disabled`, commit only on explicit request; Windows junction/ADS/device-name cases on the runner",
+   "ceiling": "PARTIAL (Windows leg runner-only)",
+   "final_status": "PARTIAL",
+   "agreement": "unanimous (3 of 3)",
+   "evidence": [
+    {
+     "label": "newly executed (this reconciliation)",
+     "command": "c2",
+     "observed": "m08-files 50/0 (Hub core, Hub-SSH, sandbox desktop: files and git off 403 capability_disabled, TM-19 cases, commit only for its request); playwright-chrome m08-files passed"
+    },
+    {
+     "label": "cited",
+     "source": "docs/evidence/m08/s19/security/runs.json connector-test; docs/evidence/m08/open-items.md 27(a)",
+     "source_timestamp": "connector-test 13:11:28-13:17:13+05:30",
+     "observed": "connector tests 210/0 (Linux); the Windows TM-19 Files-op cases are not written"
+    },
+    {
+     "label": "cited",
+     "source": "ci-connector 46117738375 Windows log, read by the assessors",
+     "source_timestamp": "fetched 2026-11-28T17:29+05:30",
+     "observed": "windows.rs junction, ADS, device-name and \\\\?\\ cases ok at start-root/policy level only; tests\\files.rs ran 0 tests on Windows"
+    }
+   ],
+   "why": "Unanimous PARTIAL. Linux and Hub-SSH legs pass in S19; the Windows Files-op cases have not reached the runner.",
+   "assessments": [
+    {
+     "assessor": 1,
+     "status": "PARTIAL",
+     "reason": "The Linux and Hub-SSH legs pass in newly executed S19 runs. The Windows Files leg has not reached the runner, so the gate is at most PARTIAL.",
+     "missing": "The Windows TM-19 Files cases (open item 27(a)): a junction swapped in during a write or a listing, ADS, CON and \\\\?\\ through the Files ops, and the Recycle Bin. The runner leg is not written.",
+     "s19_can_do": "Draft the Windows Files cases as a patch for the connector track; CI runs them."
+    },
+    {
+     "assessor": 2,
+     "status": "PARTIAL",
+     "reason": "Linux and Hub-SSH pass every target item in a fresh S19 run. The Windows Files leg has not reached the runner, so the gate stays below even its PARTIAL ceiling's runner part.",
+     "missing": "The Windows junction, ADS and device-name cases for Files operations on the runner (not written, open item 27(a)). Lead decisions 27(h) and 27(k) are open.",
+     "s19_can_do": "Draft the Windows TM-19 Files cases (connector/tests/windows.rs additions) as a patch in .tools/m08/s19-<part>/ for the lead to push to ci-connector."
+    },
+    {
+     "assessor": 3,
+     "status": "PARTIAL",
+     "reason": "Linux and Hub-SSH pass with newly executed evidence. The Windows Files leg has not reached the runner, so the gate is below its PARTIAL ceiling.",
+     "missing": "The Windows TM-19 Files-op cases are not written (open item 27(a)). Lead decision 27(h) is open. m08-files skips in CI (27(b)).",
+     "s19_can_do": "Draft the Windows Files TM-19 cases as a patch for the connector track or the lead."
+    }
+   ]
+  },
+  {
+   "n": 24,
+   "gate": "Familiar native-style web workspace and Figcraft design parity reviewed.",
+   "target_evidence": "screenshots in `docs/evidence/m08/shots` against the 7 FigCraft frames, a written comparison, the person's review of fonts and tokens",
+   "ceiling": "PARTIAL until the person reviews",
+   "final_status": "PARTIAL",
+   "agreement": "unanimous (3 of 3)",
+   "evidence": [
+    {
+     "label": "newly executed (this reconciliation)",
+     "command": "c5",
+     "observed": "docs/evidence/m08/shots has 72 files; no M08 written comparison against the 7 FigCraft frames in docs/ (only MILESTONE-08-PLAN.md among MILESTONE-08 files)"
+    },
+    {
+     "label": "cited",
+     "source": "docs/UI-UX-PARITY-REPORT.md; docs/DESIGN-SYSTEM.md 'Web (M08)'",
+     "source_timestamp": "UI-UX-PARITY-REPORT last commit e3fe533 (2026-11-24)",
+     "observed": "the parity report is the M02 desktop report; the font and token question is open"
+    }
+   ],
+   "why": "Unanimous PARTIAL. Screenshots exist; the written comparison is not produced and the person's review is pending (ceiling PARTIAL until then).",
+   "assessments": [
+    {
+     "assessor": 1,
+     "status": "PARTIAL",
+     "reason": "Screenshots exist. The comparison is not written, and the person has not reviewed it; the ceiling is PARTIAL until they do.",
+     "missing": "A written frame-by-frame comparison against the 7 FigCraft frames. The person's review of fonts and tokens. The person's acknowledgement of ADR-18.",
+     "s19_can_do": "Take fresh shots of the 7 frames on a sandbox Hub and write the comparison."
+    },
+    {
+     "assessor": 2,
+     "status": "PARTIAL",
+     "reason": "Screenshots exist, but the written comparison has not been produced, and the review needs the person. The ceiling is PARTIAL until the person reviews.",
+     "missing": "A frame-by-frame written comparison of the screenshots against the 7 FigCraft frames. The person's review of fonts and tokens. The person's acknowledgement of the ADR-18 deviation.",
+     "s19_can_do": "Write the frame-by-frame comparison (FigCraft frame, matching shot, differences) for the person's review."
+    },
+    {
+     "assessor": 3,
+     "status": "PARTIAL",
+     "reason": "Screenshots exist, but there is no written comparison and no review by the person.",
+     "missing": "A written frame-by-frame comparison against the 7 FigCraft frames (doable now). The person's review of fonts and tokens and acknowledgement of the ADR-18 deviation are blocked on the person.",
+     "s19_can_do": "Take fresh Playwright screenshots of the 7 frames on a sandbox Hub and write the comparison for the person."
+    }
+   ],
+   "post_s19": {
+    "written": "2026-11-28T20:20+05:30",
+    "label": "newly executed",
+    "status": "PARTIAL",
+    "note": "Written comparison now exists: docs/evidence/m08/s19/figcraft-comparison.md (the 7 frames plus Approve a device, side by side). Remains: the person's review of the screenshots, fonts (Inter/Liberation Mono vs Geist/JetBrains Mono) and tokens, and the ADR-18 acknowledgement."
+   }
+  },
+  {
+   "n": 25,
+   "gate": "Mobile and tablet responsive web layouts verified.",
+   "target_evidence": "Playwright at 390x844, 768x1024, 1180x820 and 1440x900 in Chromium, Firefox and WebKit; real Android, tablet and iPhone Safari",
+   "ceiling": "PARTIAL (no real devices)",
+   "final_status": "PARTIAL",
+   "agreement": "unanimous (3 of 3)",
+   "evidence": [
+    {
+     "label": "newly executed (this reconciliation)",
+     "command": "c3",
+     "observed": "ci-web 46117738327 success on f6b4de8"
+    },
+    {
+     "label": "cited",
+     "source": "ci-web 46117738327 log (f6b4de8), read by the assessors",
+     "source_timestamp": "fetched 2026-11-28T17:32:12+05:30",
+     "observed": "m08-mobile at 390x844, 768x1024, 1180x820, 1440x900 and workspace.spec responsive layouts passed in chrome, firefox and webkit (39 passed, 24 skipped)"
+    },
+    {
+     "label": "newly executed (this reconciliation)",
+     "command": "c2",
+     "observed": "S19 playwright-chrome: the 4 m08-mobile tests passed"
+    }
+   ],
+   "why": "Unanimous PARTIAL (the ceiling): emulation passes in all three engines; real Android, tablet, iPhone Safari and an installed PWA need the person. WebKit has not re-run on the uncommitted web change.",
+   "assessments": [
+    {
+     "assessor": 1,
+     "status": "PARTIAL",
+     "reason": "Emulation passes in all three engines. Real devices need the person, so the ceiling is PARTIAL.",
+     "missing": "Real Android, tablet and iPhone Safari, and an installed PWA (the person). WebKit has not re-run on the uncommitted web change.",
+     "s19_can_do": ""
+    },
+    {
+     "assessor": 2,
+     "status": "PARTIAL",
+     "reason": "The Playwright emulation target passes in all three engines. Real devices need the person, so this is the PARTIAL ceiling.",
+     "missing": "Real Android, tablet and iPhone Safari, and an installed PWA (person and hardware).",
+     "s19_can_do": ""
+    },
+    {
+     "assessor": 3,
+     "status": "PARTIAL",
+     "reason": "Emulation passes in all three engines. The real-device part is blocked, so the ceiling is PARTIAL.",
+     "missing": "Real Android, tablet and iPhone Safari, and an installed PWA. These need the person (issue #58 is open).",
+     "s19_can_do": ""
+    }
+   ]
+  },
+  {
+   "n": 26,
+   "gate": "Existing standalone Windows/Linux mode preserved.",
+   "target_evidence": "byte-identical attach JSON unit test; sandbox M06 suite with no connector; `ci-windows` regression; a manual Windows check",
+   "ceiling": "PARTIAL (Windows manual check)",
+   "final_status": "PARTIAL",
+   "agreement": "unanimous (3 of 3)",
+   "evidence": [
+    {
+     "label": "newly executed (this reconciliation)",
+     "command": "c3",
+     "observed": "ci-linux 46117738364 and ci-windows 46117738352 success on f6b4de8"
+    },
+    {
+     "label": "cited",
+     "source": "ci-linux job 140895218333 and ci-windows job 140895218161 logs, read by the assessors",
+     "source_timestamp": "fetched 2026-11-28T17:32+05:30",
+     "observed": "standalone_attach_requests_are_byte_identical_to_0_6_0 ok, standalone_never_applies_the_lease ok; 5 of 5 known headless failures allow-listed"
+    },
+    {
+     "label": "newly executed (this reconciliation)",
+     "command": "c5",
+     "observed": "m06-gui / m06_terminal_test / m06_lifetime appear only in docs/evidence/m08/s8/host-safety.json: the M06 sandbox suite has not run on the M08 tree"
+    }
+   ],
+   "why": "Unanimous PARTIAL. The byte-identical test and the ci-windows regression are green on HEAD; the M06 sandbox suite without a connector has not run on the M08 tree; the manual Windows check needs the person.",
+   "assessments": [
+    {
+     "assessor": 1,
+     "status": "PARTIAL",
+     "reason": "The byte-identical test and the ci-windows regression are green on HEAD. The M06 sandbox suite has not run on M08, and the manual Windows check is the person's.",
+     "missing": "The M06 sandbox suite with no connector on the M08 tree (scripts/m06-gui.sh, m06_terminal_test.py, m06_lifetime_test.py). The manual Windows check (the person).",
+     "s19_can_do": "Run the M06 sandbox suite without a connector, one GUI at a time, through heavy.sh."
+    },
+    {
+     "assessor": 2,
+     "status": "PARTIAL",
+     "reason": "The byte-identical unit test and the ci-windows regression are green on HEAD. The M06 sandbox suite has not run on the M08 tree, and the Windows manual check needs the person.",
+     "missing": "The sandbox M06 suite with no connector on the M08 tree. A manual Windows check (person).",
+     "s19_can_do": "Run the M06 sandbox GUI suite without a connector (one GUI, through heavy.sh, sandbox-only core) on the current tree."
+    },
+    {
+     "assessor": 3,
+     "status": "PARTIAL",
+     "reason": "The byte-identical test and the ci-windows regression are green on HEAD. The M06 sandbox suite and the manual Windows check are missing.",
+     "missing": "The M06 sandbox GUI suite without a connector has no M08 run. The manual Windows check needs the person.",
+     "s19_can_do": "Run the M06 sandbox GUI suite without a connector, one GUI at a time, through heavy.sh."
+    }
+   ],
+   "post_s19": {
+    "written": "2026-11-28T20:20+05:30",
+    "label": "newly executed",
+    "status": "PARTIAL",
+    "note": "M06 sandbox suite run on the M08 tree with no connector (scripts/m08/m06-standalone.sh, 19:42-19:52): m06_terminal_test 7 pass 12 fail, m06_lifetime_test aborted at its precondition; the clean 0.6.0 build in the same harness (19:53-20:03) gives identical results, so no standalone regression is visible, but the suite is not green in this harness (HC_SESSION naming expectation; Ctrl+C via hc keys not delivered with the window attached, cascading timeouts). Remains: a green M06 run (harness cause not found) and the manual Windows check. Evidence: docs/evidence/m08/s19/post-s19/README.md"
+   }
+  },
+  {
+   "n": 27,
+   "gate": "Database migration, backup, restore and deployment rollback verified.",
+   "target_evidence": "the S18 drill with database checksums before and after; the live CasaOS upgrade is a separate person-authorized step",
+   "ceiling": "PASS",
+   "final_status": "PASS",
+   "agreement": "unanimous (3 of 3)",
+   "evidence": [
+    {
+     "label": "newly executed (this reconciliation)",
+     "command": "c2",
+     "observed": "release/rerun/drill-casaos.json 44 PASS 0 FAIL 1 NOTE, exit 0; drill-selfhost.json 42 PASS 0 FAIL 1 NOTE, exit 0; db_checksums recorded at each point (v1 at rest, backup.sh v1 copy, v2 after upgrade, pre-migration backup, v2 backup, before 0.7.0 on schema 2, ...); new image herdr-rea-gateway:0.8.0-s19-uid1000 revision f6b4de8, prev image 0.7.0-uid1000-prev"
+    },
+    {
+     "label": "cited",
+     "source": "docs/evidence/m08/s19/release/rerun/drill-casaos.json, drill-selfhost.json (label 'newly executed' by the S19 release part)",
+     "source_timestamp": "2026-11-28T17:21:21 to 17:21:59+05:30",
+     "observed": "as recounted"
+    },
+    {
+     "label": "cited",
+     "source": "docs/evidence/m08/s18/summary.json",
+     "source_timestamp": "2026-11-26T18:46:47+05:30",
+     "observed": "the original S18 drills passed with database checksums"
+    }
+   ],
+   "why": "Unanimous PASS, confirmed by the recount: the drill with database checksums, backup, restore and rollback to the -prev image passes in both shapes. Caveat: the image is f6b4de8 plus the version bump only, without the uncommitted gateway changes (including the new start-up write); repeat with herdr-rea-gateway:0.8.0-uid1000 at the release commit. The live CasaOS upgrade is the person's separate step.",
+   "assessments": [
+    {
+     "assessor": 1,
+     "status": "PASS",
+     "reason": "The drill with database checksums, restore and rollback passed in newly executed runs from a 0.8.0 image of HEAD.",
+     "missing": "Repeat at the release commit with herdr-rea-gateway:0.8.0-uid1000. The S19 image lacks the uncommitted gateway changes, including the new startup database write in main.rs and machines.rs (this overlaps gate 30). The live CasaOS upgrade is the person's separate step, outside the target.",
+     "s19_can_do": ""
+    },
+    {
+     "assessor": 2,
+     "status": "PASS",
+     "reason": "The drill with database checksums before and after, backup, restore and rollback to the -prev image passed in S18 and again in S19 with a 0.8.0 image, with 0 failures in both shapes.",
+     "missing": "Nothing in the target. Caveat: the drill image is f6b4de8 plus the bump only and lacks the uncommitted gateway changes. The drill must be repeated with herdr-rea-gateway:0.8.0-uid1000 at the release commit. The live CasaOS upgrade is the person's separate step.",
+     "s19_can_do": ""
+    },
+    {
+     "assessor": 3,
+     "status": "PASS",
+     "reason": "The drill with database checksums, restore and rollback passes. db.rs, the schema code, is unchanged.",
+     "missing": "Nothing in the target. Caveat: the drill image is f6b4de8 plus the version bump, not the release commit, and it lacks the S19 gateway changes. Repeat the drill at the release commit (open item 14, MIGRATION-GUIDE step 2). The live CasaOS upgrade is a separate step for the person (#54).",
+     "s19_can_do": ""
+    }
+   ]
+  },
+  {
+   "n": 28,
+   "gate": "Security and negative testing completed.",
+   "target_evidence": "every TM test in [ECOSYSTEM-SECURITY.md](ECOSYSTEM-SECURITY.md) run, labelled \"newly executed\"; accepted risks AR-1 to AR-6 signed off",
+   "ceiling": "PASS (sign-off needs the person)",
+   "final_status": "PARTIAL",
+   "agreement": "unanimous (3 of 3)",
+   "evidence": [
+    {
+     "label": "newly executed (this reconciliation)",
+     "command": "c6",
+     "observed": "tm-results.json: 31 rows; PASS 14 (TM-02, 04, 06, 07, 09, 10, 12, 13, 14, 15, 16, 20, 27, 28), PASS with a flaky history 1 (TM-08), PARTIAL 14 (TM-01, 05, 11, 17, 18, 19, 21, 22, 23, 24, 25, 26, 29, 31), ACCEPTED RISK not signed 2 (TM-03, TM-30)"
+    },
+    {
+     "label": "newly executed (this reconciliation)",
+     "command": "c5",
+     "observed": "docs/ECOSYSTEM-SECURITY.md AR-1..AR-6 '☐ not signed'; AR-7 not in the table"
+    },
+    {
+     "label": "cited",
+     "source": "docs/evidence/m08/s19/security/tm-results.json, findings.json, runs.json",
+     "source_timestamp": "S19 security official run 2026-11-28T13:11:24 to 13:50:31+05:30 (runs.json), label 'newly executed' by the S19 security part; S19 security review round 2026-11-28T14:10:02 to 14:19:39+05:30 (runs.json review_round), label 'newly executed' by the S19 security part",
+     "observed": "m08-security 35 PASS 1 OBSERVED 1 INFO 0 FAIL in both runs; S19-SEC-1..4 findings"
+    },
+    {
+     "label": "re-evaluated (S19 reports review fixes (newly executed edit, 2026-11-28T18:23:51+05:30))",
+     "source": "docs/evidence/m08/s19/security/tm-results.json reevaluations[0]; docs/evidence/m08/s19/release/linux-artifacts.json run1 desktop-test tm17_decode_test",
+     "source_timestamp": "desktop-test run 2026-11-28T16:49:47-16:52:53+05:30 (newly executed by the S19 release part)",
+     "observed": "TM-17 PARTIAL -> PASS: its only gap (the desktop decode test mirror::tests::every_protocol_fixture_decodes_and_keeps_unknown_fields cited from CI) ran on this host in the release part's desktop run and passed; the Windows leg is ci-windows 46117738352, which the row's target names. Rows now: PASS 15 (TM-02, 04, 06, 07, 09, 10, 12, 13, 14, 15, 16, 17, 20, 27, 28), PASS with a flaky history 1 (TM-08), PARTIAL 13 (TM-01, 05, 11, 18, 19, 21, 22, 23, 24, 25, 26, 29, 31), ACCEPTED RISK not signed 2 (TM-03, TM-30). The c6 observation above is kept as it was read at 17:4x."
+    }
+   ],
+   "why": "Unanimous PARTIAL. A full newly executed S19 security pass exists, but 13 TM rows are PARTIAL (14 when this reconciliation read tm-results; TM-17 was re-evaluated to PASS in the S19 reports review) (Windows parts, cited parts, unwritten tests such as the TM-31 banner and TM-23 counted form, TM-25 on the Hub core) and the AR-1..AR-6 sign-off needs the person.",
+   "assessments": [
+    {
+     "assessor": 1,
+     "status": "PARTIAL",
+     "reason": "A full S19 pass ran and labels every row, but 14 rows are PARTIAL and the accepted-risk sign-off needs the person.",
+     "missing": "Rows that are not fully newly executed: the Windows parts, the cited parts, the TM-23 counted form, the TM-31 Playwright banner (not written), TM-25 on the Hub core (open item 23), TM-21 desktop responsiveness, and TM-26 QR codes and mods. The AR-1 to AR-6 (and AR-7) sign-off by the person. web/e2e/m08-security.spec.ts has not run in CI.",
+     "s19_can_do": "Write the TM-31 banner and TM-23 counted checks, and prepare the AR sign-off sheet."
+    },
+    {
+     "assessor": 2,
+     "status": "PARTIAL",
+     "reason": "A full, newly executed S19 security pass exists and every executed check passed, apart from one test-side flake. But several rows' targets are not fully tested, one row's target text is not met (TM-25 on the Hub core), and the AR sign-off belongs to the person.",
+     "missing": "Tests for TM-23 (counted form, two browsers), TM-31 (Playwright banner), TM-21 (desktop responsiveness) and TM-19 (Windows Files cases). Either a fix for TM-25 on the Hub core or a reworded row. Windows legs (runner or PC). The person's sign-off on AR-1 to AR-6 (and AR-7).",
+     "s19_can_do": "Write the TM-23 counted check and the TM-31 banner Playwright check. Correct the TM-25 wording or implement the Hub-core check. Prepare the AR sign-off sheet."
+    },
+    {
+     "assessor": 3,
+     "status": "PARTIAL",
+     "reason": "The S19 security pass ran and was labelled newly executed, but not every TM test was newly executed or fully covered. The AR sign-off is blocked on the person.",
+     "missing": "Windows parts of TM-01, 11, 19, 22, 24 and 25. Cited tests (desktop mirror decode, S15 fingerprint GUI, ssh-e2e, CI secrets scan). Tests not written or not run (TM-31 banner, TM-23 counted form and two-browser race, TM-21 desktop responsiveness, TM-26/TM-30 'mods never handle the seed'). Open items 23, 26(c)/(f), 27(a)/(h). m08-security.spec has never run in CI. The suite was not re-run after S19-PERF-1. The person must sign off AR-1 to AR-6 (and AR-7), and be told about S19-SEC-4 (test lines appended to ~/.bash_history).",
+     "s19_can_do": "Write the TM-31 banner and TM-23 counted-form tests, re-run m08-security on the final tree, and prepare the AR sign-off sheet."
+    }
+   ]
+  },
+  {
+   "n": 29,
+   "gate": "Required cross-platform builds and CI acceptance completed.",
+   "target_evidence": "`ci-connector` (Linux and Windows), `ci-web`, `ci-windows`, `ci-linux`, `security-check` green on the M08 branch; blocking `cargo audit` on the gateway, connector and protocol lockfiles",
+   "ceiling": "PASS (the 5 known headless GPUI tests are allow-listed on Linux since 8d82d32; observed in CI on this branch: ci-linux 46117738364 on f6b4de8, 'Known upstream headless failures (if any): 5 of 5 allow-listed.', test-report/ci-pr62.json)",
+   "final_status": "PASS",
+   "agreement": "unanimous (3 of 3)",
+   "evidence": [
+    {
+     "label": "newly executed (this reconciliation)",
+     "command": "c3",
+     "observed": "gh pr checks 62: 8 of 8 pass; security-check 46117738428, ci-connector 46117738375, ci-web 46117738327, ci-linux 46117738364, ci-windows 46117738352 completed success on f6b4de8, which is PR #62's head and origin/feature/m08-unified-ecosystem"
+    },
+    {
+     "label": "cited",
+     "source": "security-check 46117738428 dependencies job log, read by the assessors",
+     "source_timestamp": "fetched 2026-11-28T17:31:36+05:30",
+     "observed": "blocking cargo audit on gateway (155 crates), connector (196) and protocol/rea-protocol (55) clean; desktop lockfile 19 advisories as a warning; npm 0 vulnerabilities"
+    }
+   ],
+   "why": "Unanimous PASS, re-checked here with gh at 17:39:55-17:39:57 (ci-linux and ci-windows, still running when S19 started, are both success). Caveat: holds for f6b4de8 only; the S19 working tree has not been through CI and must be re-confirmed after the lead pushes. Non-gating: the ci-connector Windows Hub unit step had 188 passed, 5 failed.",
+   "assessments": [
+    {
+     "assessor": 1,
+     "status": "PASS",
+     "reason": "All required workflows are green on the M08 branch head, and the three blocking audits are clean.",
+     "missing": "Caveats outside the required checks. The non-gating Windows Hub unit step had 188 passed and 5 failed; S19-SEC-2 fixes one of them, uncommitted. ci-web skips 24 m08 tests. No CI has seen the S19 tree yet: this must be re-confirmed after the lead pushes.",
+     "s19_can_do": "After the push, re-read the run results and record the run ids in TEST-REPORT."
+    },
+    {
+     "assessor": 2,
+     "status": "PASS",
+     "reason": "All five required workflows are green on the M08 branch head, and the three blocking audits are clean. The re-check must be repeated after the lead pushes the S19 tree.",
+     "missing": "Caveats; none is a required check. The ci-connector 'Hub unit tests on Windows' step (non-gating) gave 188 passed, 5 failed. The S19 working tree has not been through CI. ci-connector does not run --features test-adapters.",
+     "s19_can_do": "Add the 4 remaining Windows Hub unit-test failures to open-items, and re-check CI read-only after the push."
+    },
+    {
+     "assessor": 3,
+     "status": "PASS",
+     "reason": "All required workflows are green on the M08 branch head, and the three blocking audits are clean.",
+     "missing": "This holds for f6b4de8 only. No CI has run the uncommitted S19 changes. CI must be checked again after the lead commits. Non-gating notes: ci-connector Windows Hub unit tests 188 passed and 5 failed; ci-web skips 24 specs; Firefox failed once in ci-web attempt 1 on 92ecf24.",
+     "s19_can_do": "Record these run ids in TEST-REPORT, and add the 4 remaining Windows Hub-unit failures to open-items."
+    }
+   ]
+  },
+  {
+   "n": 30,
+   "gate": "Versioned release artifacts and documentation prepared and verified.",
+   "target_evidence": "MSI, ZIP, DEB, TAR.GZ, image and SHA-256 sums built from the verified commit, with the connector; MSI install and uninstall on real Windows; publication",
+   "ceiling": "PARTIAL (real-Windows install and publication need the person)",
+   "final_status": "PARTIAL",
+   "agreement": "unanimous (3 of 3)",
+   "evidence": [
+    {
+     "label": "newly executed (this reconciliation)",
+     "command": "c5",
+     "observed": "release-windows has only run 45485693819 on d6b308c (v0.6.0, 2026-11-24): no 0.8.0 MSI or ZIP; docs/ has no MILESTONE-08 TEST-REPORT, SECURITY-REPORT, RELEASE or HANDOFF"
+    },
+    {
+     "label": "cited",
+     "source": "docs/evidence/m08/s19/release/summary.json, linux-artifacts.json, image.json",
+     "source_timestamp": "summary written 2026-11-28T17:25:46+05:30; run 2 17:18:27-17:19:03+05:30",
+     "observed": "0.8.0 DEB and TAR.GZ with the connector built from f6b4de8 plus the uncommitted bump (source_dirty true); image tagged 0.8.0-s19-uid1000, not the release tag"
+    }
+   ],
+   "why": "Unanimous PARTIAL. The Linux packaging pipeline works at 0.8.0 on the working tree, but nothing is built from a verified release commit, there is no 0.8.0 MSI or ZIP, the release documents were not written at 17:45 (they were written 17:53-17:59 and are uncommitted), and install and publication need the person.",
+   "assessments": [
+    {
+     "assessor": 1,
+     "status": "PARTIAL",
+     "reason": "The Linux pipeline with the connector, and the 0.8.0 bump, work in the working tree. No artifact comes from a verified commit, there is no Windows artifact, and the install and publication steps need the person.",
+     "missing": "MSI, ZIP, DEB, TAR.GZ and the image, with SHA-256 sums, built from the verified 0.8.0 release commit. A release-windows dispatch (needs approval). MSI install and uninstall on real Windows. Publication (the person). The M08 release documentation.",
+     "s19_can_do": "Write TEST-REPORT, SECURITY-REPORT, RELEASE and HANDOFF. After the lead commits, rebuild the DEB, TAR.GZ and 0.8.0-uid1000 image at the release commit and re-run both drill shapes."
+    },
+    {
+     "assessor": 2,
+     "status": "PARTIAL",
+     "reason": "The Linux packaging and image pipeline works at 0.8.0 on the working tree. But no artifact comes from a verified commit, there is no 0.8.0 MSI or ZIP, the release documents are not written, and install and publication need the person.",
+     "missing": "MSI, ZIP, DEB, TAR.GZ and the image (herdr-rea-gateway:0.8.0-uid1000) with SHA-256 sums built from the committed and verified release commit; the release-windows dispatch (needs approval); MSI install and uninstall on real Windows (person); publication (person); the RELEASE, TEST-REPORT, SECURITY-REPORT and HANDOFF documents.",
+     "s19_can_do": "Write TEST-REPORT, SECURITY-REPORT, RELEASE and HANDOFF. After the lead commits: rebuild the DEB and TAR.GZ, build the image at the release commit, and re-run the drill."
+    },
+    {
+     "assessor": 3,
+     "status": "PARTIAL",
+     "reason": "The Linux packaging groundwork is done on a dirty tree. The Windows artifacts, the real-Windows install and publication are blocked on approval and the person.",
+     "missing": "A release commit. MSI, ZIP, DEB, TAR.GZ, the image and SHA-256 sums built from that verified commit. MSI and ZIP need a release-windows dispatch, which needs approval. MSI install and uninstall on real Windows, and publication, need the person. The M08 RELEASE, TEST-REPORT, SECURITY-REPORT and HANDOFF docs are not written. A clean-container install test of the 0.8.0 DEB has not run.",
+     "s19_can_do": "Write RELEASE, TEST-REPORT, SECURITY-REPORT and HANDOFF, and run a clean-container install test of the 0.8.0 DEB."
+    }
+   ]
+  }
+ ],
+ "corrections": [
+  {
+   "at": "2026-11-28T18:23:51+05:30",
+   "by": "S19 reports review fixes (newly executed edit, 2026-11-28T18:23:51+05:30)",
+   "where": "caveats_on_pass[0]",
+   "before": "Gates 4, 8, 9, 10, 12, 18, 19 and 20 rest on the S19 security run (2026-11-28T13:11:24 to 13:50:31+05:30) and its review round, on f6b4de8 plus the S19 tree as it was then; later uncommitted changes (S19-PERF-1 in gateway/src/main.rs and machines.rs, the 0.8.0 bump) were covered by gateway cargo test 208/0 and the performance runs only. Re-run the suites at the release commit.",
+   "after": "Gates 4, 8, 9, 10, 12, 18, 19 and 20 rest on the S19 security run (2026-11-28T13:11:24 to 13:50:31+05:30) and its review round (14:10:02 to 14:19:39), on f6b4de8 plus the S19 tree as it was then. Three uncommitted changes came after them: S19-PERF-1 (gateway/src/main.rs and machines.rs, about 15:00), S19-PERF-2 (web/src/app/core/workspace-store.ts, about 15:20) and the 0.8.0 bump (16:32). After S19-PERF-1 and S19-PERF-2 but before the bump: web unit 129/129 (15:20:39-15:20:52); Playwright m08-sync, m08-lease, m08-inbox, m08-mobile and workspace with the fixed web build, 13/13 in Chrome and 13/13 in Firefox (15:27:47-15:30:02); the performance runs full-run-fixed (15:30:28-15:40:01) and full-run-review (16:09:46-16:21:18); gateway 208/0 and web unit 129/129 (16:21:47-16:22:48). After all three: protocol 145/161, gateway 208/0, web unit 129/129 and the production build, connector 210/216, clippy (16:34:56-16:48:39); the desktop headless suite 617 passed, 5 known failures, 3 ignored (16:49:47-16:52:53); the Linux packages; the drills (on an image with the bump only). Not re-run after any of the three: every Hub end-to-end suite (m08-security, m08-connector, gateway_pairing, m08-pairing, m08-sync, m08-files, m08-machines, m08-migrate, the M07 e2e, the connector harness), every GUI suite (s8, s10, s11, s12) and Playwright m08-answer, m08-machines, m08-pair, m08-prefs, m08-files and m08-security. Re-run the suites at the release commit.",
+   "why": "named two of the three later changes and said only the gateway unit tests and the performance runs re-ran; omitted S19-PERF-2 and the re-runs and non-re-runs listed now (sources: performance/runs.json, release/tests.json, release/linux-artifacts.json, security/runs.json)",
+   "finding": [
+    4,
+    19
+   ]
+  },
+  {
+   "at": "2026-11-28T18:23:51+05:30",
+   "by": "S19 reports review fixes (newly executed edit, 2026-11-28T18:23:51+05:30)",
+   "where": "caveats_on_pass[3]",
+   "before": "Gate 9's TM-08 check failed once in the official run; the cause (a test race shown in review run 4) is an inference for that run, and the check was changed from running:true to started:true.",
+   "after": "Gate 9's TM-08 check failed once in the official run. The check was then relaxed from running:true to started:true; the follow-up (13:49:11-13:50:31) and all five review runs (14:12:30-14:19:09) used the relaxed check. Under the original predicate review run 4 failed too (ensure-running running=false, every other condition true), so the original check failed in 2 of the 8 runs where its value is known (the official run and review run 4; it held in the two dev runs and review runs 1, 2, 3 and 5; the follow-up did not print it). That the official failure was the test race shown in review run 4 is an inference, and gate 9's PASS rests on it.",
+   "why": "the first text did not say that every later pass used the relaxed check (security/findings.json S19-SEC-3 follow_up: 'm08-connector.mjs with started=true')",
+   "finding": [
+    2
+   ]
+  },
+  {
+   "at": "2026-11-28T18:23:51+05:30",
+   "by": "S19 reports review fixes (newly executed edit, 2026-11-28T18:23:51+05:30)",
+   "where": "caveats_on_pass[4]",
+   "before": "Gate 12's S19 desktop screenshot is only in the session scratchpad; copy it into docs/evidence/m08/shots if it should be kept.",
+   "after": "Gate 12's S19 desktop screenshot was only in the session scratchpad. The S19 reports review copied it, with both shell prompts painted over (they showed the login and the host name), to docs/evidence/m08/shots/s19-s8-web-space-on-desktop.png (uncommitted); the s8-e2e raw output points at the copy.",
+   "why": "the screenshot is now in the repository folder",
+   "finding": [
+    23
+   ]
+  },
+  {
+   "at": "2026-11-28T18:23:51+05:30",
+   "by": "S19 reports review fixes (newly executed edit, 2026-11-28T18:23:51+05:30)",
+   "where": "gates[9].evidence[0].observed",
+   "before": "m08-sync 47/0; m08-machines 40/0; m08-connector official 53/1 (the 4409 hijack check failed with detail 'identity_conflict ...', i.e. the product answered identity_conflict), follow-up 54/0 with the original running:true predicate, review 1-5 54/0 with started:true; review run 4 printed running=false with started, state=identity_conflict, B's own core id and A online all true, which reproduces the suspected test race",
+   "after": "m08-sync 47/0; m08-machines 40/0; m08-connector official 53/1 (the 4409 hijack check failed with detail 'identity_conflict ...', i.e. the product answered identity_conflict), follow-up 54/0 with the relaxed started:true predicate (its detail did not print ensure-running's answer), review 1-5 54/0 with started:true; review run 4 printed running=false with started, state=identity_conflict, B's own core id and A online all true, which reproduces the suspected test race",
+   "why": "the follow-up ran m08-connector.mjs with started=true (security/findings.json S19-SEC-3 follow_up; security/runs.json tree.note); 'the original running:true predicate' was wrong",
+   "finding": [
+    2
+   ]
+  },
+  {
+   "at": "2026-11-28T18:23:51+05:30",
+   "by": "S19 reports review fixes (newly executed edit, 2026-11-28T18:23:51+05:30)",
+   "where": "gates[9].why",
+   "before": "Unanimous PASS, kept after checking the TM-08 failure myself: the follow-up run passed the original strict predicate, the five review runs passed, and review run 4 shows the test-side race directly. Registry rows for all three machine kinds and rea-sync.v1 pushes pass. Caveats: the flake's cause in the official run is an inference; S19-PERF-1 and S19-SEC-1 are uncommitted, and the three suites did not re-run after S19-PERF-1.",
+   "after": "Unanimous PASS, kept after checking the TM-08 failure: the follow-up run and the five review runs passed with the relaxed started:true predicate, not the original running:true one (under the original, review run 4 would have failed too), and review run 4 shows the test-side race directly. The PASS rests on the inference that the official failure was that race. Registry rows for all three machine kinds and rea-sync.v1 pushes pass. Caveats: the flake's cause in the official run is an inference; S19-PERF-1 and S19-SEC-1 are uncommitted, and the three suites did not re-run after S19-PERF-1.",
+   "why": "same as the evidence correction above",
+   "finding": [
+    2
+   ]
+  },
+  {
+   "at": "2026-11-28T18:23:51+05:30",
+   "by": "S19 reports review fixes (newly executed edit, 2026-11-28T18:23:51+05:30)",
+   "where": "gates[2].ceiling",
+   "before": "PASS",
+   "after": "PARTIAL (the push of the deps-wt lockfile needs the person's approval: MILESTONE-08-PLAN.md 'What needs the person', gates 1 and 2; PASS once the person approves the push or confirms that an earlier push approval covers fix/desktop-security-deps)",
+   "why": "the plan defines the ceiling as the best status without new approvals from the person, and its own 'What needs the person' table lists the push approval for gates 1 and 2",
+   "finding": [
+    33
+   ]
+  },
+  {
+   "at": "2026-11-28T18:23:51+05:30",
+   "by": "S19 reports review fixes (newly executed edit, 2026-11-28T18:23:51+05:30)",
+   "where": "gates[29].ceiling",
+   "before": "PASS once pushed (the 5 known headless GPUI tests are allow-listed on Linux since `8d82d32`; not yet observed on this branch in CI)",
+   "after": "PASS (the 5 known headless GPUI tests are allow-listed on Linux since 8d82d32; observed in CI on this branch: ci-linux 46117738364 on f6b4de8, 'Known upstream headless failures (if any): 5 of 5 allow-listed.', test-report/ci-pr62.json)",
+   "why": "the old text said the allow-list was not yet observed on this branch in CI; ci-pr62.json records it",
+   "finding": [
+    15,
+    25
+   ]
+  },
+  {
+   "at": "2026-11-28T18:23:51+05:30",
+   "by": "S19 reports review fixes (newly executed edit, 2026-11-28T18:23:51+05:30)",
+   "where": "gates[28].why",
+   "before": "Unanimous PARTIAL. A full newly executed S19 security pass exists, but 14 TM rows are PARTIAL (Windows parts, cited parts, unwritten tests such as the TM-31 banner and TM-23 counted form, TM-25 on the Hub core) and the AR-1..AR-6 sign-off needs the person.",
+   "after": "Unanimous PARTIAL. A full newly executed S19 security pass exists, but 13 TM rows are PARTIAL (14 when this reconciliation read tm-results; TM-17 was re-evaluated to PASS in the S19 reports review) (Windows parts, cited parts, unwritten tests such as the TM-31 banner and TM-23 counted form, TM-25 on the Hub core) and the AR-1..AR-6 sign-off needs the person.",
+   "why": "TM-17 re-evaluated (finding 6 of the S19 reports review)",
+   "finding": [
+    6
+   ]
+  },
+  {
+   "at": "2026-11-28T18:23:51+05:30",
+   "by": "S19 reports review fixes (newly executed edit, 2026-11-28T18:23:51+05:30)",
+   "where": "gates[30].why",
+   "before": "Unanimous PARTIAL. The Linux packaging pipeline works at 0.8.0 on the working tree, but nothing is built from a verified release commit, there is no 0.8.0 MSI or ZIP, the release documents are not written, and install and publication need the person.",
+   "after": "Unanimous PARTIAL. The Linux packaging pipeline works at 0.8.0 on the working tree, but nothing is built from a verified release commit, there is no 0.8.0 MSI or ZIP, the release documents were not written at 17:45 (they were written 17:53-17:59 and are uncommitted), and install and publication need the person.",
+   "why": "the four M08 reports now exist, uncommitted (c5's observation at 17:4x stays as read)",
+   "finding": [
+    3,
+    18
+   ]
+  },
+  {
+   "at": "2026-11-28T18:31:55+05:30",
+   "by": "S19 reports review fixes",
+   "where": "gates[3].evidence (appended)",
+   "before": null,
+   "after": "the docs-check evidence entry above",
+   "why": "a docs check was run for the report fixes; gate 3's 'no docs check' became 'the docs check fails on older documents'",
+   "finding": []
+  }
+ ]
+}

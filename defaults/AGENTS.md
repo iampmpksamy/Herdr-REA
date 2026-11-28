@@ -694,6 +694,14 @@ The main ones:
   so output doesn't move an existing position unless history is pruned or reflowed.
   Selection endpoints are inclusive: start is the anchor, end is the moving end, even when reversed.
   Selection is null when absent or when no terminal view is attached.
+  `terminal.take_control {terminal?}` (paired with remote access on: takes a terminal,
+  default the focused one, back from the device that controls it remotely; that device
+  then only watches. It answers `{pending: true}` at once and finishes in the background;
+  a failure shows only as a notice, so poll `herdr-app ls` until that terminal's `control`
+  is "mine" before typing ("switching" meanwhile, "theirs" while another device controls
+  it, "unknown" while its lease cannot be read, "free" where the lease does not apply).
+  While a pane only watches, typing, pasting and dropping are dropped, never sent later,
+  and `terminal.paste` fails. Otherwise this computer always controls its terminals),
   `terminal.pin {terminal, pinned}` (pins an agent to the top of the agent lists;
   kept on the terminal as `herdr.pinned`, so every Herdr client shows it, and
   gone when the terminal ends; read it as `agents()` `pinned`). Copy, paste, paste-image and implicit

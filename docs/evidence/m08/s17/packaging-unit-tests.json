@@ -1,0 +1,13 @@
+{
+  "slice": "s17",
+  "label": "newly executed",
+  "command": "python3 scripts/test_linux_packaging.py",
+  "start": "2026-11-27T02:38:09+05:30",
+  "end": "2026-11-27T02:38:09+05:30",
+  "rc": 0,
+  "ran": 6,
+  "passed": 5,
+  "skipped": 1,
+  "skipped_why": "test_packaging_on_windows_is_blocked_before_any_output is Windows-only",
+  "new_tests": ["test_connector_ships_beside_the_app_under_the_desktop_name", "test_connector_version_probe_needs_its_json_answer"]
+}

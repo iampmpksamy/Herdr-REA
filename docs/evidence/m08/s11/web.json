@@ -1,0 +1,151 @@
+{
+ "slice": "S11",
+ "round": "review-fix-3",
+ "label": "newly executed",
+ "command": "RUSTUP_TOOLCHAIN=1.95.0 CARGO_INCREMENTAL=0 HEAVY_WAIT_LOCK=14400 scripts/heavy.sh 5400 <scratchpad>/s11r3/final.sh: M08_SANDBOX_ROOT=<repo>/.tools/m08/s11 REA_GW_WEB=<repo>/web/dist/web/browser REA_HUB_CONNECTORS=1 SHELL=<repo>/scripts/m08/neutral-shell.sh scripts/m08-sandbox.sh hub-start w1 18931; core-start w1 dv; REA_PAIR_CONNECTOR=<copy of the verified default build (0 adapter strings)> REA_ANSWER_CONNECTOR=<copy of the test-adapters build> REA_SHOTS=<repo>/.tools/m08/s11/shots bash web/e2e/run-m08.sh w1 18931 chrome (no spec arguments: its default list; 1 worker); pair-cmd.sh stop; answer-cmd.sh stop; hub-stop w1; core-stop w1 dv; core-stop w1 da; destroy w1",
+ "connectors": [
+  {
+   "at": "2026-11-27T10:07:52+05:30",
+   "conn_default_test_adapter_strings": 0,
+   "conn_adapters_test_adapter_strings": 1
+  }
+ ],
+ "unit": {
+  "exit_code": 0,
+  "start": "2026-11-27T10:07:39+05:30",
+  "end": "2026-11-27T10:07:45+05:30",
+  "test_files_passed": 14,
+  "tests_passed": 94,
+  "tests_failed": 0,
+  "command": "RUSTUP_TOOLCHAIN=1.95.0 CARGO_INCREMENTAL=0 HEAVY_WAIT_LOCK=14400 scripts/heavy.sh 5400 <scratchpad>/s11r3/final.sh: cd web && npx ng test --watch=false"
+ },
+ "production_build": {
+  "exit_code": 0,
+  "start": "2026-11-27T10:07:45+05:30",
+  "end": "2026-11-27T10:07:52+05:30",
+  "command": "RUSTUP_TOOLCHAIN=1.95.0 CARGO_INCREMENTAL=0 HEAVY_WAIT_LOCK=14400 scripts/heavy.sh 5400 <scratchpad>/s11r3/final.sh: cd web && npx ng build --configuration production"
+ },
+ "playwright_chrome": {
+  "exit_code": 0,
+  "start": "2026-11-27T10:07:52+05:30",
+  "end": "2026-11-27T10:09:16+05:30",
+  "expected": 15,
+  "unexpected": 0,
+  "skipped": 0,
+  "flaky": 0,
+  "tests": [
+   {
+    "file": "m08-answer.spec.ts",
+    "title": "Take control & answer: Approve goes once from the terminal, never an Always",
+    "status": "expected",
+    "result": "passed",
+    "duration_ms": 9425
+   },
+   {
+    "file": "m08-inbox.spec.ts",
+    "title": "a blocked agent shows as Needs you everywhere; answered in its terminal",
+    "status": "expected",
+    "result": "passed",
+    "duration_ms": 6639
+   },
+   {
+    "file": "m08-lease.spec.ts",
+    "title": "observe, take control in place, demotion, release; nothing typed while watching is sent",
+    "status": "expected",
+    "result": "passed",
+    "duration_ms": 5801
+   },
+   {
+    "file": "m08-lease.spec.ts",
+    "title": "a phone observer: the banner, take control, fit=keep by default with \"Fit to this screen\"",
+    "status": "expected",
+    "result": "passed",
+    "duration_ms": 4082
+   },
+   {
+    "file": "m08-mobile.spec.ts",
+    "title": "390x844 touch phone: bottom tabs, Spaces first, 44 px targets on every screen",
+    "status": "expected",
+    "result": "passed",
+    "duration_ms": 7010
+   },
+   {
+    "file": "m08-mobile.spec.ts",
+    "title": "768x1024 touch tablet: the docked 300 px sidebar, no top nav, no drawer, 44 px targets",
+    "status": "expected",
+    "result": "passed",
+    "duration_ms": 2939
+   },
+   {
+    "file": "m08-mobile.spec.ts",
+    "title": "1180x820 touch tablet: the docked 300 px sidebar, no top nav, no drawer, 44 px targets",
+    "status": "expected",
+    "result": "passed",
+    "duration_ms": 3016
+   },
+   {
+    "file": "m08-mobile.spec.ts",
+    "title": "1440x900 web: the top nav, home, workspace, machines, settings",
+    "status": "expected",
+    "result": "passed",
+    "duration_ms": 3616
+   },
+   {
+    "file": "m08-pair.spec.ts",
+    "title": "pair a computer: window, code, fingerprint, step-up, approve, revoke",
+    "status": "expected",
+    "result": "passed",
+    "duration_ms": 6387
+   },
+   {
+    "file": "m08-sync.spec.ts",
+    "title": "setup, a real terminal by keyboard, reload keeps the program, nothing replayed",
+    "status": "expected",
+    "result": "passed",
+    "duration_ms": 3758
+   },
+   {
+    "file": "m08-sync.spec.ts",
+    "title": "a second browser sees a new space, a rename, a split and an unplaced terminal live",
+    "status": "expected",
+    "result": "passed",
+    "duration_ms": 4803
+   },
+   {
+    "file": "m08-sync.spec.ts",
+    "title": "the palette opens spaces and commands with the keyboard",
+    "status": "expected",
+    "result": "passed",
+    "duration_ms": 1778
+   },
+   {
+    "file": "workspace.spec.ts",
+    "title": "files, changes with an explicit commit, palette",
+    "status": "expected",
+    "result": "passed",
+    "duration_ms": 2580
+   },
+   {
+    "file": "workspace.spec.ts",
+    "title": "settings, sessions, sign out leaves nothing cached",
+    "status": "expected",
+    "result": "passed",
+    "duration_ms": 2015
+   },
+   {
+    "file": "workspace.spec.ts",
+    "title": "responsive layouts at the M07 sizes",
+    "status": "expected",
+    "result": "passed",
+    "duration_ms": 16096
+   }
+  ]
+ },
+ "previous_round": {
+  "round": "review-fix-2",
+  "unit": 94,
+  "playwright_expected": 15,
+  "command": "RUSTUP_TOOLCHAIN=1.95.0 CARGO_INCREMENTAL=0 HEAVY_WAIT_LOCK=14400 scripts/heavy.sh 5400 <scratchpad>/s11r2/final.sh: M08_SANDBOX_ROOT=<repo>/.tools/m08/s11 REA_GW_WEB=<repo>/web/dist/web/browser REA_HUB_CONNECTORS=1 SHELL=<repo>/scripts/m08/neutral-shell.sh scripts/m08-sandbox.sh hub-start w1 18931; core-start w1 dv; REA_PAIR_CONNECTOR=<copy of connector/target/debug/herdr-rea-connector made at 09:14:27: the --features test-adapters build, not a default one (corrected in review round 3, finding 3; see review-2-runs.json corrections)> REA_ANSWER_CONNECTOR=<test-adapters connector copy> REA_SHOTS=<repo>/.tools/m08/s11/shots bash web/e2e/run-m08.sh w1 18931 chrome (no spec arguments: its default list; 1 worker); pair-cmd.sh stop; answer-cmd.sh stop; hub-stop w1; core-stop w1 dv; destroy w1",
+  "connector_correction": "round 2's m08-pair leg used a copy of connector/target/debug/herdr-rea-connector that held the --features test-adapters build, not a default one (review round 3, finding 3; review-2-runs.json corrections)"
+ }
+}

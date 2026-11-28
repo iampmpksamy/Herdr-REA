@@ -1,0 +1,443 @@
+{
+ "slice": "S6",
+ "what": "Outcome of the S6 review findings (29 entries, 4 of them duplicates), fixed in connector/ and the connector-owned files of protocol/rea-protocol",
+ "date": "2026-11-26",
+ "counts": {
+  "fixed": 28,
+  "partly_fixed_deferred": 1,
+  "not_a_bug": 0
+ },
+ "findings": [
+  {
+   "id": "S6R-01",
+   "severity": "high",
+   "file": "connector/src/daemon.rs",
+   "line": 482,
+   "finding": "TM-02: a close 4403 (or 4401/4409/4426) before the welcome verified wipes or stops the device",
+   "outcome": "fixed",
+   "verified": "confirmed by reading the code before the change; the reported scenario is now a regression test",
+   "change": "link.rs: a close before the welcome is Ended::PreAuthClosed (auth_next knows whether the welcome verified); daemon.rs: a pre-welcome 4403 stops with state revoked + error revoked_unconfirmed, audit revocation_unconfirmed, keys and device.json kept, exit 3; keys are deleted only for {t:'revoked'} or 4403 after the welcome, or a pre-welcome revoked signed over this handshake's device_nonce (additive amendment: auth::sign_revoked/verify_revoked, HubMsg::Revoked(RevokedMsg{sig?})); a 4401 never deletes 'next'; pre-welcome 4409/4426 back off instead of stopping",
+   "tests": [
+    "impostor_hub::a_4403_before_the_welcome_keeps_the_keys_and_device_json (before the challenge and after the proof)",
+    "impostor_hub::a_signed_revocation_before_the_welcome_deletes_an_unsigned_one_does_not",
+    "impostor_hub::an_unproven_4401_never_deletes_next",
+    "impostor_hub::conflict_or_upgrade_before_the_welcome_backs_off",
+    "rea-protocol auth::tests::a_signed_revocation_is_bound_to_the_hub_device_and_nonce"
+   ],
+   "notes": "Contract amendment proposed (S7 must adopt): the Hub answers the proof of a revoked device with {t:'revoked', sig: sign_revoked(hub_key, hub_id, device_id, device_nonce)} then close 4403; a bare pre-welcome 4403 only stops the connector. Challenge verification alone is not treated as proof: a TLS-valid relay can forward a fresh challenge from the real Hub."
+  },
+  {
+   "id": "S6R-02",
+   "severity": "medium",
+   "file": "connector/src/link.rs",
+   "line": 387,
+   "finding": "TM-06: rotation crash recovery overwrites the key the Hub holds and promotes an unacknowledged key",
+   "outcome": "fixed",
+   "verified": "confirmed by reading the code before the change; the reported scenario is now a regression test",
+   "change": "link.rs: when 'next' authenticated, it is promoted right after the welcome verifies (only if the slot holds that exact key), key_created_at reset, device.json saved, rotate.done sent after hello.ack; no rotation starts in a session that still uses an unpromoted 'next'; start_rotation never overwrites 'next' (an existing key is offered again); daemon.rs: no promotion at session end, 'next' is never deleted on a 4401 (the daemon tries 'current', whose session re-offers 'next' and promotes it on rotate.ack)",
+   "tests": [
+    "rotation::a_lost_ack_is_recovered_without_losing_the_hubs_key (Hub took K1, ack lost, stale clock, drop after hello: next proof is K1's, K0 unused, no second rotation)",
+    "rotation::after_a_crash_between_steps_next_is_tried_first_then_current (updated: 'next' kept and re-offered, promoted on ack)",
+    "rotation::rotation_promotes_the_new_key_only_after_the_ack"
+   ]
+  },
+  {
+   "id": "S6R-03",
+   "severity": "medium",
+   "file": "connector/src/link.rs",
+   "line": 153,
+   "finding": "TM-11: a Hub that stops reading blocks the session, so the kill switch, stop and the dead-link check never run",
+   "outcome": "fixed",
+   "verified": "confirmed by reading the code before the change; the reported scenario is now a regression test",
+   "change": "link.rs: once online, the socket's sink belongs to a writer task with a byte-counted queue (8 MiB: events dropped for a missed snapshot above it, anything else ends the link); every write in the session is a non-blocking enqueue; a single write stalled 45 s ends the writer; graceful shutdown queues bye and close 1000, then drops the write half after at most 1.5 s (link gone within 2 s of the policy change), the whole shutdown within 3 s",
+   "tests": [
+    "malicious_hub::the_kill_switch_works_while_the_hub_stops_reading (Hub receive buffer 64 KiB, 40 sync.snapshot + 6 local snapshots of a 900 KB document, writer blocked, session still online: daemon ended 1661 ms after the policy write, state disabled)"
+   ]
+  },
+  {
+   "id": "S6R-04",
+   "severity": "medium",
+   "file": "connector/src/ops.rs",
+   "line": 40,
+   "finding": "TM-27/TM-11: the Hub can fill and rotate away the endpoint audit and write attacker text into it",
+   "outcome": "fixed",
+   "verified": "confirmed by reading the code before the change; the reported scenario is now a regression test",
+   "change": "audit.rs: op_id and client_id are recorded only when well-formed ids (else null, and the result becomes invalid_client); address capped and sanitized; label and detail already capped; kinds a Hub can trigger at will (op_refused, op_replayed, hub_protocol_error, workspace_op, workspace_base_stale, workspace_op_steps_failed, input_refused) get the first line per kind per minute, then share 10 lines per minute daemon-wide, the rest counted into one {kind, result:'suppressed', detail:<count>} line per kind and minute; security kinds (device_revoked, remote_access_off, terminal_started/ended, lease_cleared, device_rotated) are never budgeted",
+   "tests": [
+    "audit::tests::hub_supplied_fields_are_checked_and_noisy_kinds_cannot_flood (1000 refusals with a 1,000,000-character client id: longest line < 400 bytes, 11 lines, a 'suppressed 989' line, the earlier device_revoked line kept, file < 10 KB)",
+    "malicious_hub::forbidden_ops_addresses_argv_and_paths_never_reach_the_core (refusals audited within the budget)"
+   ],
+   "notes": "Not done: a separate unrotated file for security kinds; with the budget, refusals add at most about 24 lines a minute, so earlier security lines survive for days instead of seconds."
+  },
+  {
+   "id": "S6R-05",
+   "severity": "medium",
+   "file": "connector/src/link.rs",
+   "line": 651,
+   "finding": "No inbound rate limit; sync.snapshot bypasses the in-flight cap; registry.json rewritten on every push",
+   "outcome": "fixed",
+   "verified": "confirmed by reading the code before the change; the reported scenario is now a regression test",
+   "change": "link.rs: token buckets on inbound frames (300/s, burst 2000) and requests (20/s, burst 50), over the limit closes 4429 (audited hub_protocol_error 4429, the daemon backs off); sync.snapshot answers {snap} at once and requests closer than 1 s share the next snapshot (at most one a second); registry.json is written only when a push changed it, at most once a second",
+   "tests": [
+    "malicious_hub::a_request_flood_closes_4429"
+   ]
+  },
+  {
+   "id": "S6R-06",
+   "severity": "low",
+   "file": "connector/src/policy.rs",
+   "line": 336,
+   "finding": "Start-roots check is an existence/type oracle for any absolute path",
+   "outcome": "fixed",
+   "verified": "confirmed by reading the code before the change; the reported scenario is now a regression test",
+   "change": "policy.rs: missing, not a folder and outside the roots all answer 'the folder is not under this machine's start roots' (NOT_UNDER_START_ROOTS)",
+   "tests": [
+    "policy::tests::set_parses_keys_and_refuses_unknown_ones (missing, a file, an executable, outside: one answer)",
+    "malicious_hub::forbidden_ops_addresses_argv_and_paths_never_reach_the_core (three different paths, identical messages)"
+   ],
+   "notes": "The optional lexical pre-check was not added: space folders written by the desktop may reach a canonical root through a symlink and would be refused; with one answer the oracle is gone."
+  },
+  {
+   "id": "S6R-07",
+   "severity": "low",
+   "file": "connector/src/cli.rs",
+   "line": 231,
+   "finding": "Editing an unreadable policy.json resets it to the permissive default (remote access on)",
+   "outcome": "fixed",
+   "verified": "confirmed by reading the code before the change; the reported scenario is now a regression test",
+   "change": "cli.rs: load_policy_for_edit refuses an existing but unreadable policy.json with invalid_policy (policy set, autostart enable); autostart disable removes the entry and leaves such a file as it is; disable starts from policy::denied(); only enable starts from the defaults; a missing file still starts from the defaults (approval's policy)",
+   "tests": [
+    "cli::every_command_answers_json_within_15s_and_the_daemon_lives_as_a_process (unreadable policy: policy set and autostart enable refused, autostart disable ok and the file untouched, disable writes everything off)"
+   ]
+  },
+  {
+   "id": "S6R-08",
+   "severity": "low",
+   "file": "connector/src/agents.rs",
+   "line": 181,
+   "finding": "TM-25: a one-word task selects an agent subcommand (claude update)",
+   "outcome": "fixed",
+   "verified": "confirmed by reading the code before the change; the reported scenario is now a regression test",
+   "change": "agents.rs: check_task refuses a single identifier-like word for agents whose registry entry has no task flag (the task is a bare positional); workspace::start calls it before anything runs",
+   "tests": [
+    "agents::tests::a_one_word_task_cannot_name_a_subcommand",
+    "malicious_hub::forbidden_ops_addresses_argv_and_paths_never_reach_the_core (claude task 'update' refused, no core call)"
+   ],
+   "notes": "programs.json (desktop-owned) was not changed; a per-agent prompt flag there would allow one-word prompts later."
+  },
+  {
+   "id": "S6R-09",
+   "severity": "low",
+   "file": "connector/src/cli.rs",
+   "line": 388,
+   "finding": "TM-26: access set --client-secret puts the Access secret in argv",
+   "outcome": "fixed",
+   "verified": "confirmed by reading the code before the change; the reported scenario is now a regression test",
+   "change": "cli.rs: --client-secret removed from the value flags (now an unknown option, exit 2); the secret is read only with --client-secret-stdin; usage text updated",
+   "tests": [
+    "cli::every_command_answers_json_within_15s_and_the_daemon_lives_as_a_process"
+   ],
+   "notes": "S9 (desktop mod) must pipe the secret to --client-secret-stdin."
+  },
+  {
+   "id": "S6R-10",
+   "severity": "low",
+   "file": "connector/src/link.rs",
+   "line": 117,
+   "finding": "PR-31: pre-auth messages are buffered up to 1 MiB before the 4 KiB check",
+   "outcome": "fixed",
+   "verified": "confirmed by reading the code before the change; the reported scenario is now a regression test",
+   "change": "link.rs: the Hub stream is wrapped in Capped, a reader with a 32 KiB byte budget for everything before hello.ack (upgrade response, challenge, welcome, hello.ack, pings); lifted after hello.ack; the per-message 4 KiB check stays",
+   "tests": [
+    "all handshake tests (impostor_hub, malicious_hub, rotation) run through it; tls_hub dials through it"
+   ],
+   "notes": "tokio-tungstenite 0.29 has no set_config on WebSocketStream, so the cap is a byte budget on the stream rather than a smaller max_message_size raised later."
+  },
+  {
+   "id": "S6R-11",
+   "severity": "low",
+   "file": "connector/src/pairing.rs",
+   "line": 238,
+   "finding": "Pairing poll answers are not authenticated (approved with foreign ids, or 410, from an impostor)",
+   "outcome": "partly fixed; signed approval deferred",
+   "verified": "confirmed by reading the code before the change; the reported scenario is now a regression test",
+   "change": "pairing.rs: an unsigned final answer (410, denied, expired, claimed) only stops polling; the pending key and pairing.json stay until the request expires (the next start cleans up) or the user pairs again or forgets",
+   "tests": [
+    "pairing::a_denied_request_stops_polling_and_keeps_the_request_until_it_expires"
+   ],
+   "notes": "Deferred: a Hub-signed approval needs a wire change in wire_pairing.rs and the gateway, both S4's. Proposed amendment: the Hub signs 'rea-pair-approved.v1'+hub_id+request_id+device_pubkey+device_id+machine_id with hub_pubkey; the connector verifies it against pairing.json's pinned key before promoting. Impact today is denial of service only (a forged approval makes every link fail with server_identity_changed)."
+  },
+  {
+   "id": "S6R-12",
+   "severity": "high",
+   "file": "connector/src/daemon.rs",
+   "line": 482,
+   "finding": "Duplicate of S6R-01 (unauthenticated close 4403 deletes the keys; unauthenticated 4401 deletes 'next')",
+   "outcome": "fixed (see S6R-01)",
+   "verified": "confirmed by reading the code before the change; the reported scenario is now a regression test",
+   "change": "same change as S6R-01 (Ended::PreAuthClosed; destructive only after the welcome or with a signed revoked)",
+   "tests": [
+    "see S6R-01"
+   ]
+  },
+  {
+   "id": "S6R-13",
+   "severity": "high",
+   "file": "connector/src/daemon.rs",
+   "line": 467,
+   "finding": "Duplicate of S6R-02 (rotation crash recovery destroys the only key the Hub accepts)",
+   "outcome": "fixed (see S6R-02)",
+   "verified": "confirmed by reading the code before the change; the reported scenario is now a regression test",
+   "change": "same change as S6R-02",
+   "tests": [
+    "see S6R-02"
+   ]
+  },
+  {
+   "id": "S6R-14",
+   "severity": "medium",
+   "file": "connector/src/link.rs",
+   "line": 324,
+   "finding": "Kill switch, stop and SIGTERM not observed while connecting; hello carries a stale policy; slow core and key-store steps inline",
+   "outcome": "fixed",
+   "verified": "confirmed by reading the code before the change; the reported scenario is now a regression test",
+   "change": "link.rs: dial, authentication, the 'next' promote, hello and the hello.ack wait race the local commands (race(): Shutdown or remote access off ends the wait at once, other commands are kept in order); policy.json is re-read at session start and right before hello; inside the session the snapshot build, the doc re-read, the status stamp and every key-store step (rotation) race them too",
+   "tests": [
+    "malicious_hub::the_kill_switch_acts_during_the_handshake (policy off right after the upgrade: the connector closes within 2 s, no proof, hello or snapshot, zero core calls)"
+   ]
+  },
+  {
+   "id": "S6R-15",
+   "severity": "medium",
+   "file": "connector/src/link.rs",
+   "line": 384,
+   "finding": "capabilities.view=false does not stop the snapshot, documents, sightings and events",
+   "outcome": "fixed",
+   "verified": "confirmed by reading the code before the change; the reported scenario is now a regression test",
+   "change": "link.rs: with view off no snapshot, terminals, doc, doc.part, sightings or ev is sent (hello, policy.changed, core.state and replies only); view turned on sends a snapshot; view turned off clears pending events and documents at once",
+   "tests": [
+    "malicious_hub::view_off_projects_nothing"
+   ],
+   "notes": "The Hub (S7) must accept a machine with no snapshot after hello when hello.policy.capabilities.view is false."
+  },
+  {
+   "id": "S6R-16",
+   "severity": "medium",
+   "file": "connector/src/link.rs",
+   "line": 651,
+   "finding": "Duplicate of S6R-04/S6R-05 (no inbound limits; a refusal flood rotates the audit away)",
+   "outcome": "fixed (see S6R-04, S6R-05)",
+   "verified": "confirmed by reading the code before the change; the reported scenario is now a regression test",
+   "change": "same changes as S6R-04 and S6R-05",
+   "tests": [
+    "see S6R-04, S6R-05"
+   ]
+  },
+  {
+   "id": "S6R-17",
+   "severity": "medium",
+   "file": "connector/src/autostart.rs",
+   "line": 65,
+   "finding": "systemd Restart=on-failure restarts deliberate permanent stops every 10 s",
+   "outcome": "fixed",
+   "verified": "confirmed by reading the code before the change; the reported scenario is now a regression test",
+   "change": "daemon.rs: EXIT_STOPPED = 3 for stops that need the user (auth_required, server_identity_changed, identity_conflict, update_needed, revoked_unconfirmed, no_key, bad_device, bad_url, no_core); 0 for normal stops; 1 only for unexpected failures; autostart.rs: the unit gets RestartPreventExitStatus=3",
+   "tests": [
+    "impostor_hub (exit 3 asserted for identity, auth_required, expired, conflict, upgrade, unconfirmed revoke)",
+    "keystore::a_copied_device_json_cannot_authenticate (exit 3)"
+   ],
+   "notes": "S9/S15: `run` exits 0, 3 (stopped, needs the user; status.json says why) or 1."
+  },
+  {
+   "id": "S6R-18",
+   "severity": "medium",
+   "file": "connector/src/cli.rs",
+   "line": 415,
+   "finding": "forget cannot finish when the Secret Service is slow or locked",
+   "outcome": "fixed",
+   "verified": "confirmed by reading the code before the change; the reported scenario is now a regression test",
+   "change": "cli.rs: forget keeps its own 12.5 s budget: stops the daemon, removes device.json, pairing.json, registry.json, autostart and writes status local first, then self-revokes (at most 5 s, leaving 3 s), then deletes the keys within what is left and reports keys_deleted:false with key_error instead of failing; keystore: Secret Service delete_all opens the collection once and deletes everything of this Hub and home with one search",
+   "tests": [
+    "cli::every_command_answers_json_within_15s_and_the_daemon_lives_as_a_process (forget)",
+    "keystore::secret_service_slots_round_trip_per_home (one-search delete_all; another home's item stays) in the private sandbox keyring",
+    "gateway_pairing.mjs (forget against the real Hub: self-revoke 200, keys deleted, 460 ms)"
+   ],
+   "notes": "A slow or locked keyring itself was not simulated."
+  },
+  {
+   "id": "S6R-19",
+   "severity": "medium",
+   "file": "connector/src/cli.rs",
+   "line": 241,
+   "finding": "pair while a request is pending silently breaks pairing (old daemon polls the old request, cleanup deletes the new key)",
+   "outcome": "fixed",
+   "verified": "confirmed by reading the code before the change; the reported scenario is now a regression test",
+   "change": "cli.rs: pair stops a pending request's daemon first; pairing.rs: collect re-reads pairing.json on every poll and ends (Collected::Stopped, nothing touched) when it names another request; cleanup deletes the pending key and pairing.json only while pairing.json still names its own request",
+   "tests": [
+    "pairing::a_newer_pair_ends_the_old_wait_without_touching_the_new_request"
+   ]
+  },
+  {
+   "id": "S6R-20",
+   "severity": "medium",
+   "file": "connector/src/link.rs",
+   "line": 677,
+   "finding": "Op timeouts abort multi-step workspace edits that are not cancel-safe",
+   "outcome": "fixed",
+   "verified": "confirmed by reading the code before the change; the reported scenario is now a regression test",
+   "change": "link.rs: ops are never aborted; at the deadline the Hub gets 'outcome unknown' (internal) while the op task runs to the end and records its real result for op_id replays; a panic is caught and answered; the in-flight slot is held until the op really ends",
+   "tests": [
+    "malicious_hub::a_timed_out_edit_still_finishes_and_a_replay_gets_its_result (doc.set slowed to 16 s: reply 'unknown' at 15 s, the write and keep=false still happen, the replay gets duplicate with the original ok result, no second run)"
+   ]
+  },
+  {
+   "id": "S6R-21",
+   "severity": "medium",
+   "file": "connector/tests/sandbox_core.rs",
+   "line": 1,
+   "finding": "The required run against the real Hub (pair, approve through the API, online, restart, rotate) was not done and not listed as a deviation",
+   "outcome": "fixed for pairing; online/restart/snapshot/rotate blocked on S7",
+   "verified": "confirmed: no test used the S4 gateway",
+   "change": "connector/tests/gateway_pairing.mjs: the connector CLI and daemon against the real S4 Hub on sandbox device s6/hub (gateway binary used as built by S4): probe, pair (signed request), the owner's approval through the step-up API, the daemon's signed poll writing device.json (about 3 s), the device listed with the connector's fingerprint, the link answering 501 and the daemon backing off, forget with a self-revoke the Hub accepts (200) and the device shown revoked, no pairing code in any connector file",
+   "tests": [
+    "gateway_pairing.mjs: 17 passed, 0 failed (docs/evidence/m08/s6/gateway-pairing.json)"
+   ],
+   "notes": "Deviation recorded: online, restart and snapshot again, and rotation against the real Hub are blocked on S7 (/api/v2/connector answers 501)."
+  },
+  {
+   "id": "S6R-22",
+   "severity": "low",
+   "file": "connector/src/link.rs",
+   "line": 392,
+   "finding": "When a session ends, op results are lost and their dedupe entries stay Running for 24 h",
+   "outcome": "fixed",
+   "verified": "confirmed by reading the code before the change; the reported scenario is now a regression test",
+   "change": "link.rs/daemon.rs: OpDedupe is daemon-level Arc<Mutex<..>> shared with the op tasks; each task records its own result, so a replay after a reconnect gets duplicate with the original",
+   "tests": [
+    "malicious_hub::a_timed_out_edit_still_finishes_and_a_replay_gets_its_result",
+    "malicious_hub::a_replayed_op_id_runs_once_and_stale_ones_expire"
+   ]
+  },
+  {
+   "id": "S6R-23",
+   "severity": "low",
+   "file": "connector/src/pairing.rs",
+   "line": 241,
+   "finding": "An approval is lost when the key promote fails (the Hub answers approved once)",
+   "outcome": "fixed",
+   "verified": "confirmed by reading the code before the change; the reported scenario is now a regression test",
+   "change": "pairing.rs: device.json is written first, then the pending key is promoted (3 tries), then pairing.json is removed; daemon.rs: when 'current' is missing but 'pending' holds a key, the next start promotes it; 'claimed' gets its own error (state error, code claimed)",
+   "tests": [
+    "pairing::an_approval_whose_key_promote_failed_is_finished_at_the_next_start",
+    "pairing::pair_wait_for_approval_then_forget"
+   ]
+  },
+  {
+   "id": "S6R-24",
+   "severity": "low",
+   "file": "connector/src/link.rs",
+   "line": 156,
+   "finding": "Replies over the size limit are dropped silently (the Hub waits 15 s)",
+   "outcome": "fixed",
+   "verified": "confirmed by reading the code before the change; the reported scenario is now a regression test",
+   "change": "link.rs: a res over 1 MiB becomes {ok:false, error:{code:'too_large'}}; an ev over it is dropped for a missed snapshot; anything else over it is logged and dropped",
+   "tests": [
+    "malicious_hub::a_reply_over_the_limit_is_answered_too_large"
+   ]
+  },
+  {
+   "id": "S6R-25",
+   "severity": "low",
+   "file": "protocol/rea-protocol/src/sanitize.rs",
+   "line": 21,
+   "finding": "The PR-22 fix strips U+200C ZERO WIDTH NON-JOINER (Persian, Kurdish, Indic spelling), so such names render wrong and folders are refused",
+   "outcome": "fixed",
+   "verified": "confirmed by reading the code before the change; the reported scenario is now a regression test",
+   "change": "sanitize.rs: U+200C removed from is_invisible (U+200D was already kept); U+00AD soft hyphen stays stripped",
+   "tests": [
+    "rea-protocol sanitize::tests::the_zero_width_non_joiner_of_persian_and_indic_text_stays (a Persian word and a folder holding it pass display and paths::check_path)"
+   ],
+   "notes": "Behaviour change for every crate user (gateway, desktop): ZWNJ now survives sanitize and is accepted in paths."
+  },
+  {
+   "id": "S6R-26",
+   "severity": "low",
+   "file": "connector/src/cli.rs",
+   "line": 231,
+   "finding": "Duplicate of S6R-07 (editing an unreadable policy resets it to the permissive default)",
+   "outcome": "fixed (see S6R-07)",
+   "verified": "confirmed by reading the code before the change; the reported scenario is now a regression test",
+   "change": "same change as S6R-07",
+   "tests": [
+    "see S6R-07"
+   ]
+  },
+  {
+   "id": "S6R-27",
+   "severity": "low",
+   "file": "connector/src/daemon.rs",
+   "line": 500,
+   "finding": "4401 retry count is one short (3 attempts = 2 retries)",
+   "outcome": "fixed",
+   "verified": "confirmed by reading the code before the change; the reported scenario is now a regression test",
+   "change": "daemon.rs: stops when auth_failures > AUTH_RETRIES (the first try plus 3 retries); a refusal of 'next' is not counted",
+   "tests": [
+    "impostor_hub::a_refused_credential_is_retried_three_times_then_auth_required (4 attempts, then auth_required, key kept)"
+   ]
+  },
+  {
+   "id": "S6R-28",
+   "severity": "low",
+   "file": "connector/src/core_link.rs",
+   "line": 342,
+   "finding": "`hc --version` has no timeout",
+   "outcome": "fixed",
+   "verified": "confirmed by reading the code before the change; the reported scenario is now a regression test",
+   "change": "core_link.rs: the candidate is spawned with piped stdout and polled; after 5 s it is killed and skipped",
+   "tests": [
+    "core_link::tests::a_hanging_hc_is_killed_after_5s (a hanging script is skipped within 7 s; 'hc 0.1.22' accepted; 'hc 0.1.18' refused)"
+   ]
+  },
+  {
+   "id": "S6R-29",
+   "severity": "low",
+   "file": "connector/src/daemon.rs",
+   "line": 57,
+   "finding": "Lock::holder's probe can make a starting daemon believe another runs",
+   "outcome": "fixed",
+   "verified": "confirmed by reading the code before the change; the reported scenario is now a regression test",
+   "change": "daemon.rs: Lock::acquire retries a busy lock for 250 ms before giving up",
+   "tests": [
+    "daemon::tests::the_lock_admits_one_daemon_per_home",
+    "cli (ensure-running, second run turned away)"
+   ]
+  }
+ ],
+ "protocol_crate_changes_connector_owned": [
+  "src/auth.rs: revoked(), sign_revoked(), verify_revoked() and their test (additive)",
+  "src/wire_connector.rs: RevokedMsg {sig?}; HubMsg::Revoked now carries RevokedMsg instead of Empty ({t:'revoked'} still parses)",
+  "src/sanitize.rs: U+200C kept, with a test"
+ ],
+ "other_slices_must_adopt": {
+  "S7": [
+   "A bare close before the welcome is unproven: to revoke during authentication send {t:'revoked', sig: auth::sign_revoked(hub_key, hub_id, device_id, device_nonce)} then close 4403; otherwise the connector stops as revoked_unconfirmed and keeps its keys",
+   "Send 4409 and 4426 after hello (post-welcome); before the welcome the connector backs off and retries",
+   "device.rotate may re-offer a key the Hub already holds (a lost rotate.ack): acknowledge it idempotently",
+   "After authenticating with 'next' the connector sends rotate.done right after hello.ack, before the snapshot",
+   "capabilities.view=false: no snapshot follows hello; the machine is not projected",
+   "Inbound limits are enforced by the connector: over 20 ops/s (burst 50) or 300 messages/s (burst 2000) closes 4429",
+   "sync.snapshot answers {snap} at once; requests within 1 s of the last snapshot share the next one",
+   "An op past its deadline is answered internal 'outcome unknown' while it still runs; a replay of its op_id returns duplicate with the final result",
+   "A reply over 1 MiB arrives as too_large",
+   "HubMsg::Revoked takes RevokedMsg { sig: None } after the welcome"
+  ],
+  "S9_S15": [
+   "`run` exit status: 0 normal, 3 stopped and needs the user (status.json says why), 1 failure; the systemd unit has RestartPreventExitStatus=3",
+   "access set reads the secret only from stdin (--client-secret-stdin); --client-secret is now a usage error",
+   "policy set / autostart enable answer invalid_policy for an unreadable policy.json; disable and enable replace it",
+   "forget can answer ok with keys_deleted:false and key_error (files are removed first)",
+   "New status values: state revoked with error.code revoked_unconfirmed; state error with code claimed; denied/expired keep pairing.json until it expires",
+   "A refused start folder has one message whatever the reason; a one-word agent task is refused for agents without a task flag"
+  ]
+ }
+}

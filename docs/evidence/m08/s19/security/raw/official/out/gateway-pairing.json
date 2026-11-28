@@ -1,0 +1,130 @@
+{
+ "suite": "S6 connector against the real S4 Hub (gateway) in the M08 sandbox",
+ "label": "newly executed",
+ "started": "2026-11-28T07:58:03.990Z",
+ "ended": "2026-11-28T07:58:10.460Z",
+ "passed": 18,
+ "failed": 0,
+ "results": [
+  {
+   "check": "owner setup, step-up, connectors on, a pairing window open (real S4 Hub)",
+   "result": "PASS",
+   "detail": "200 200 200 200 201"
+  },
+  {
+   "check": "probe: the Hub's id, key fingerprint and protocols, compatible, pairing open",
+   "result": "PASS",
+   "detail": "{\"ok\":true,\"hub\":{\"hub_id\":\"hb_1aft9fk33e3fvae68wex2t9dje\",\"name\":\"S6 Sandbox Hub\",\"version\":\"0.7.0\",\"hub_fpr\":\"CCDB-7FEC-8C8B-CC48\",\"protocols\":[\"rea-connector.v1\",\"rea-sync.v1\",\"rea-terminal.v2\"],\"connectors_enabled\":true,\"pairing_open\":true},\"tls\":{\"verified\":false,\"plain_http_loopback\":true},\"co"
+  },
+  {
+   "check": "pair: the signed request is accepted (201): request id, key fingerprint, the daemon started",
+   "result": "PASS",
+   "detail": "{\"ok\":true,\"request_id\":\"pr_3kpygasxgb8sdwbqxvx74ahzqj\",\"fingerprint\":\"5ED6-7FE0-EF24-DD77\",\"expires_at\":1795853286446,\"key_store\":\"file\",\"daemon_running\":true}"
+  },
+  {
+   "check": "the owner's page lists it: same fingerprint, name, key store, the device core's id",
+   "result": "PASS",
+   "detail": "{\"request_id\":\"pr_3kpygasxgb8sdwbqxvx74ahzqj\",\"name\":\"S6 Sandbox PC\",\"kind\":\"desktop\",\"os\":\"linux\",\"arch\":\"x86_64\",\"app_version\":\"0.8.0\",\"connector_version\":\"0.8.0\",\"key_store\":\"file\",\"core_id\":\"12c1e51ce2bd3a7dd6adc7778b3435f4\",\"core_id_short\":\"12c1e51c\",\"core_name\":\"<host>\",\"core_vers"
+  },
+  {
+   "check": "status while pending: pairing_pending with the fingerprint and the Hub's fpr",
+   "result": "PASS",
+   "detail": "pairing_pending 5ED6-7FE0-EF24-DD77"
+  },
+  {
+   "check": "pairing.json pins the Hub key from GET /api/v2/hub",
+   "result": "PASS",
+   "detail": ""
+  },
+  {
+   "check": "the owner approves (fingerprint confirmed, step-up)",
+   "result": "PASS",
+   "detail": "{\"request_id\":\"pr_3kpygasxgb8sdwbqxvx74ahzqj\",\"state\":\"approved\",\"device_id\":\"dv_06js55gxw7kq5d4dv792tzvyxs\",\"machine_id\":\"mc_0ah210hbhm60j2xnbm9h8j71sg\"}"
+  },
+  {
+   "check": "the daemon's signed poll collects the approval: device.json within 15 s (polls every 3 s)",
+   "result": "PASS",
+   "detail": "3014 ms {\"v\":1,\"hub_url\":\"http://127.0.0.1:47962\",\"hub_id\":\"hb_1aft9fk33e3fvae68wex2t9dje\",\"hub_pubkey\":\"<b64u-key>\",\"hub_name\":\"S6 Sandbox Hub\",\"device_id\":\"dv_06js55gxw7kq5d4dv792tzvyxs\",\"machine_id\":\"mc_0ah210hbhm60j2xnbm9h8j71sg\",\"key_store\":\"file\",\"paired_at\":1795852689505,\"device_name\":\"S6 San"
+  },
+  {
+   "check": "pairing.json removed; the default policy written (remote access, view, layout_edit on; the rest off)",
+   "result": "PASS",
+   "detail": ""
+  },
+  {
+   "check": "the device key is in the 0600 file store, slot current only",
+   "result": "PASS",
+   "detail": ""
+  },
+  {
+   "check": "GET /api/v2/devices lists it with the connector's key fingerprint",
+   "result": "PASS",
+   "detail": "{\"device_id\":\"dv_06js55gxw7kq5d4dv792tzvyxs\",\"kind\":\"desktop\",\"name\":\"S6 Sandbox PC\",\"os\":\"linux\",\"arch\":\"x86_64\",\"app_version\":\"0.8.0\",\"connector_version\":\"0.8.0\",\"key_store\":\"file\",\"pubkey_fpr\":\"5ED6-7FE0-EF24-DD77\",\"scopes\":[\"connector\"],\"created\":1795852686566,\"approved\":1795852686566,\"last_seen"
+  },
+  {
+   "check": "after approval the daemon dials the link (S7) and goes online: running, paired, its machine",
+   "result": "PASS",
+   "detail": "online null"
+  },
+  {
+   "check": "the Hub lists the device online",
+   "result": "PASS",
+   "detail": "true"
+  },
+  {
+   "check": "forget: daemon stopped, the Hub accepts the signed self-revoke (200), keys and device.json deleted",
+   "result": "PASS",
+   "detail": "{\"ok\":true,\"daemon_stopped\":true,\"hub\":{\"revoked\":true,\"status\":200},\"keys_deleted\":true,\"key_error\":null}"
+  },
+  {
+   "check": "the Hub shows the device revoked",
+   "result": "PASS",
+   "detail": "{\"device_id\":\"dv_06js55gxw7kq5d4dv792tzvyxs\",\"kind\":\"desktop\",\"name\":\"S6 Sandbox PC\",\"os\":\"linux\",\"arch\":\"x86_64\",\"app_version\":\"0.8.0\",\"connector_version\":\"0.8.0\",\"key_store\":\"file\",\"pubkey_fpr\":\"5ED6-7FE0-EF24-DD77\",\"scopes\":[\"connector\"],\"created\":1795852686566,\"approved\":1795852686566,\"last_seen"
+  },
+  {
+   "check": "status after forget: local, not paired, not running",
+   "result": "PASS",
+   "detail": "local"
+  },
+  {
+   "check": "the pairing code is in none of the connector's files (status, audit, log, policy)",
+   "result": "PASS",
+   "detail": ""
+  },
+  {
+   "check": "every connector command answered within the 15 s CLI budget",
+   "result": "PASS",
+   "detail": "[{\"cmd\":\"probe\",\"ms\":53},{\"cmd\":\"pair\",\"ms\":128},{\"cmd\":\"status\",\"ms\":50},{\"cmd\":\"status\",\"ms\":25},{\"cmd\":\"forget\",\"ms\":459},{\"cmd\":\"status\",\"ms\":27}]"
+  }
+ ],
+ "timings": [
+  {
+   "cmd": "probe",
+   "ms": 53
+  },
+  {
+   "cmd": "pair",
+   "ms": 128
+  },
+  {
+   "cmd": "status",
+   "ms": 50
+  },
+  {
+   "cmd": "status",
+   "ms": 25
+  },
+  {
+   "cmd": "forget",
+   "ms": 459
+  },
+  {
+   "cmd": "status",
+   "ms": 27
+  },
+  {
+   "cmd": "stop",
+   "ms": 32
+  }
+ ]
+}

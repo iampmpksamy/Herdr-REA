@@ -1,0 +1,97 @@
+{
+  "spaces": [
+    {
+      "id": "sp2b2b2b2b2b2b2b2b2b2b2b2b2b2b2b2b",
+      "name": "looks éè 😀",
+      "folder": "C:\\Users\\me\\work",
+      "tabs": [
+        {
+          "id": "tb5e5e5e5e5e5e5e5e5e5e5e5e5e5e5e5e",
+          "name": "styled",
+          "root": {
+            "id": "tb5e5e5e5e5e5e5e5e5e5e5e5e5e5e5e5e",
+            "type": "row",
+            "gap": 4,
+            "divider": {
+              "width": 1,
+              "color": "border",
+              "hover": "accent"
+            },
+            "children": [
+              {
+                "id": "p6f6f6f6f6f6f6f6f6f6f6f6f6f6f6f6f",
+                "type": "block",
+                "content": {
+                  "terminal": "t9"
+                },
+                "size": {
+                  "px": 320
+                },
+                "min": 120,
+                "title": "build",
+                "background": "surface",
+                "border": {
+                  "width": 1,
+                  "color": "#ff0000"
+                },
+                "radius": 6,
+                "shadow": "md",
+                "padding": [
+                  4,
+                  8
+                ],
+                "focus": {
+                  "background": "accent"
+                },
+                "theme": {
+                  "light": "paper",
+                  "dark": "ink"
+                },
+                "font": "Berkeley Mono",
+                "font_size": 13,
+                "font_weight": 400,
+                "terminal_opacity": 0.9,
+                "floating": [
+                  {
+                    "id": "fl1",
+                    "content": {
+                      "mod": "team"
+                    },
+                    "edge": "left",
+                    "align": "start",
+                    "peek": 24
+                  }
+                ]
+              },
+              {
+                "id": "st1",
+                "type": "stack",
+                "active": "p70707070707070707070707070707070",
+                "children": [
+                  {
+                    "id": "p70707070707070707070707070707070",
+                    "type": "block",
+                    "content": {
+                      "terminal": "t10"
+                    }
+                  },
+                  {
+                    "id": "p81818181818181818181818181818181",
+                    "type": "block",
+                    "content": {
+                      "agent": "focused"
+                    }
+                  }
+                ],
+                "header": {
+                  "content": "tabs",
+                  "reveal": "hover"
+                }
+              }
+            ]
+          }
+        }
+      ]
+    }
+  ]
+}

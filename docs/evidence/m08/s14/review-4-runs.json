@@ -1,0 +1,631 @@
+{
+ "slice": "S14",
+ "round": "S14 review round 4 (2026-11-28): development runs and the mutation check",
+ "label": "newly executed",
+ "note": "development runs before the full regression (some steps ran again after later edits; the final counts are in unit-and-clippy.json and the other regression files). Each mutation re-introduces a fixed bug in the working tree, runs the test that must catch it through heavy.sh, and restores the files byte for byte (restored: true; git diff of the working tree checked equal to the one saved before the check).",
+ "runs": [
+  {
+   "name": "dev-connector-clippy",
+   "label": "newly executed",
+   "command": "RUSTUP_TOOLCHAIN=1.95.0 CARGO_INCREMENTAL=0 HEAVY_WAIT_LOCK=14400 scripts/heavy.sh <t> bash <scratchpad>/s14/r4/dev1.sh",
+   "runner_step": "bash -c 'cd connector && cargo clippy --offline --all-targets -j 2 -- -D warnings'",
+   "start": "2026-11-28T04:02:56+05:30",
+   "end": "2026-11-28T04:03:01+05:30",
+   "exit_code": 101,
+   "warnings": 1,
+   "errors": 3,
+   "note": "clippy::type_complexity on a new type (a test hook, the per-machine lock map, a test counter): factored into a type alias (gateway run 1 also: the new tests' temporaries in tokio::join!, bound to variables); the last run is clean"
+  },
+  {
+   "name": "dev-connector-unit",
+   "label": "newly executed",
+   "command": "RUSTUP_TOOLCHAIN=1.95.0 CARGO_INCREMENTAL=0 HEAVY_WAIT_LOCK=14400 scripts/heavy.sh <t> bash <scratchpad>/s14/r4/dev1.sh",
+   "runner_step": "bash -c 'cd connector && cargo test --offline -j 2 --lib'",
+   "start": "2026-11-28T04:03:01+05:30",
+   "end": "2026-11-28T04:03:15+05:30",
+   "exit_code": 101,
+   "passed": 89,
+   "failed": 1,
+   "ignored": 0,
+   "failed_tests": [
+    "files::tests::a_cleared_upload_is_never_put_back"
+   ],
+   "note": "a_cleared_upload_is_never_put_back used the shared folder itself as the home trash, which round 4 keeps from client writes; the test was given its own trash folder"
+  },
+  {
+   "name": "dev-connector-files",
+   "label": "newly executed",
+   "command": "RUSTUP_TOOLCHAIN=1.95.0 CARGO_INCREMENTAL=0 HEAVY_WAIT_LOCK=14400 scripts/heavy.sh <t> bash <scratchpad>/s14/r4/dev1.sh",
+   "runner_step": "bash -c 'cd connector && cargo test --offline -j 2 --test files'",
+   "start": "2026-11-28T04:03:15+05:30",
+   "end": "2026-11-28T04:08:07+05:30",
+   "exit_code": 0,
+   "passed": 28,
+   "failed": 0,
+   "ignored": 0,
+   "failed_tests": []
+  },
+  {
+   "name": "dev-connector-person-home",
+   "label": "newly executed",
+   "command": "RUSTUP_TOOLCHAIN=1.95.0 CARGO_INCREMENTAL=0 HEAVY_WAIT_LOCK=14400 scripts/heavy.sh <t> bash <scratchpad>/s14/r4/dev1.sh",
+   "runner_step": "bash -c 'cd connector && cargo test --offline -j 2 --test person_home -- --nocapture'",
+   "start": "2026-11-28T04:08:07+05:30",
+   "end": "2026-11-28T04:08:17+05:30",
+   "exit_code": 101,
+   "passed": 0,
+   "failed": 1,
+   "ignored": 0,
+   "failed_tests": [
+    "shared_folders_never_plant_what_git_or_a_login_shell_runs"
+   ],
+   "note": "the positive control changed the file's size, so git status did not read it through the clean filter; the control now rewrites it with the same size (git compares the content) and passed in the next run"
+  },
+  {
+   "name": "dev-connector-workspace",
+   "label": "newly executed",
+   "command": "RUSTUP_TOOLCHAIN=1.95.0 CARGO_INCREMENTAL=0 HEAVY_WAIT_LOCK=14400 scripts/heavy.sh <t> bash <scratchpad>/s14/r4/dev1.sh",
+   "runner_step": "bash -c 'cd connector && cargo test --offline -j 2 --test workspace'",
+   "start": "2026-11-28T04:08:17+05:30",
+   "end": "2026-11-28T04:08:20+05:30",
+   "exit_code": 0,
+   "passed": 4,
+   "failed": 0,
+   "ignored": 0,
+   "failed_tests": []
+  },
+  {
+   "name": "dev-gateway-clippy",
+   "label": "newly executed",
+   "command": "RUSTUP_TOOLCHAIN=1.95.0 CARGO_INCREMENTAL=0 HEAVY_WAIT_LOCK=14400 scripts/heavy.sh <t> bash <scratchpad>/s14/r4/dev1.sh",
+   "runner_step": "bash -c 'cd gateway && cargo clippy --offline --all-targets -j 2 -- -D warnings'",
+   "start": "2026-11-28T04:08:20+05:30",
+   "end": "2026-11-28T04:08:27+05:30",
+   "exit_code": 101,
+   "warnings": 1,
+   "errors": 9,
+   "note": "clippy::type_complexity on a new type (a test hook, the per-machine lock map, a test counter): factored into a type alias (gateway run 1 also: the new tests' temporaries in tokio::join!, bound to variables); the last run is clean"
+  },
+  {
+   "name": "dev-gateway-unit",
+   "label": "newly executed",
+   "command": "RUSTUP_TOOLCHAIN=1.95.0 CARGO_INCREMENTAL=0 HEAVY_WAIT_LOCK=14400 scripts/heavy.sh <t> bash <scratchpad>/s14/r4/dev1.sh",
+   "runner_step": "bash -c 'cd gateway && cargo test --offline -j 2 --no-fail-fast -- workspace:: api:: files_v2:: endpoint:: corewatch:: workspace_ops::'",
+   "start": "2026-11-28T04:08:27+05:30",
+   "end": "2026-11-28T04:08:33+05:30",
+   "exit_code": 101,
+   "passed": 0,
+   "failed": 0,
+   "ignored": 0,
+   "failed_tests": [],
+   "note": "run 1: the new tests did not compile (temporaries in tokio::join!); run 2: the rewritten v1 holds test applied the identity_conflict state before the watcher's poll, which ends a conflict that names no other core; the state is now set after the poll"
+  },
+  {
+   "name": "dev-eco",
+   "label": "newly executed",
+   "command": "RUSTUP_TOOLCHAIN=1.95.0 CARGO_INCREMENTAL=0 HEAVY_WAIT_LOCK=14400 scripts/heavy.sh <t> bash <scratchpad>/s14/r4/dev1.sh",
+   "runner_step": "bash -c \"mkdir -p $R/.tools/m08/s14/tmp && TMPDIR=$R/.tools/m08/s14/tmp .tools/bun/bin/bun test scripts/ecosystem.test.ts; rc=\\$?; rm -rf $R/.tools/m08/s14/tmp; exit \\$rc\"",
+   "start": "2026-11-28T04:08:33+05:30",
+   "end": "2026-11-28T04:08:35+05:30",
+   "exit_code": 1,
+   "passed": 30,
+   "failed": 1,
+   "note": "the new test's fake answered the new warnings to policy set but the old ones to the page's next policy get; it now answers both alike, as the connector does"
+  },
+  {
+   "name": "dev-connector-clippy",
+   "label": "newly executed",
+   "command": "RUSTUP_TOOLCHAIN=1.95.0 CARGO_INCREMENTAL=0 HEAVY_WAIT_LOCK=14400 scripts/heavy.sh <t> bash <scratchpad>/s14/r4/dev2.sh",
+   "runner_step": "bash -c 'cd connector && cargo clippy --offline --all-targets -j 2 -- -D warnings'",
+   "start": "2026-11-28T04:09:17+05:30",
+   "end": "2026-11-28T04:09:26+05:30",
+   "exit_code": 0,
+   "warnings": 0,
+   "errors": 0
+  },
+  {
+   "name": "dev-connector-unit",
+   "label": "newly executed",
+   "command": "RUSTUP_TOOLCHAIN=1.95.0 CARGO_INCREMENTAL=0 HEAVY_WAIT_LOCK=14400 scripts/heavy.sh <t> bash <scratchpad>/s14/r4/dev2.sh",
+   "runner_step": "bash -c 'cd connector && cargo test --offline -j 2 --lib'",
+   "start": "2026-11-28T04:09:26+05:30",
+   "end": "2026-11-28T04:09:40+05:30",
+   "exit_code": 0,
+   "passed": 90,
+   "failed": 0,
+   "ignored": 0,
+   "failed_tests": []
+  },
+  {
+   "name": "dev-connector-person-home",
+   "label": "newly executed",
+   "command": "RUSTUP_TOOLCHAIN=1.95.0 CARGO_INCREMENTAL=0 HEAVY_WAIT_LOCK=14400 scripts/heavy.sh <t> bash <scratchpad>/s14/r4/dev2.sh",
+   "runner_step": "bash -c 'cd connector && cargo test --offline -j 2 --test person_home -- --nocapture'",
+   "start": "2026-11-28T04:09:40+05:30",
+   "end": "2026-11-28T04:09:43+05:30",
+   "exit_code": 0,
+   "passed": 1,
+   "failed": 0,
+   "ignored": 0,
+   "failed_tests": []
+  },
+  {
+   "name": "dev-connector-files-r4",
+   "label": "newly executed",
+   "command": "RUSTUP_TOOLCHAIN=1.95.0 CARGO_INCREMENTAL=0 HEAVY_WAIT_LOCK=14400 scripts/heavy.sh <t> bash <scratchpad>/s14/r4/dev2.sh",
+   "runner_step": "bash -c 'cd connector && cargo test --offline -j 2 --test files -- git_is_never_offered files_that_git trash_ reads_never'",
+   "start": "2026-11-28T04:09:43+05:30",
+   "end": "2026-11-28T04:09:46+05:30",
+   "exit_code": 0,
+   "passed": 5,
+   "failed": 0,
+   "ignored": 0,
+   "failed_tests": []
+  },
+  {
+   "name": "dev-gateway-clippy",
+   "label": "newly executed",
+   "command": "RUSTUP_TOOLCHAIN=1.95.0 CARGO_INCREMENTAL=0 HEAVY_WAIT_LOCK=14400 scripts/heavy.sh <t> bash <scratchpad>/s14/r4/dev2.sh",
+   "runner_step": "bash -c 'cd gateway && cargo clippy --offline --all-targets -j 2 -- -D warnings'",
+   "start": "2026-11-28T04:09:46+05:30",
+   "end": "2026-11-28T04:09:55+05:30",
+   "exit_code": 101,
+   "warnings": 0,
+   "errors": 2,
+   "note": "clippy::type_complexity on a new type (a test hook, the per-machine lock map, a test counter): factored into a type alias (gateway run 1 also: the new tests' temporaries in tokio::join!, bound to variables); the last run is clean"
+  },
+  {
+   "name": "dev-gateway-unit",
+   "label": "newly executed",
+   "command": "RUSTUP_TOOLCHAIN=1.95.0 CARGO_INCREMENTAL=0 HEAVY_WAIT_LOCK=14400 scripts/heavy.sh <t> bash <scratchpad>/s14/r4/dev2.sh",
+   "runner_step": "bash -c 'cd gateway && cargo test --offline -j 2 --no-fail-fast'",
+   "start": "2026-11-28T04:09:55+05:30",
+   "end": "2026-11-28T04:10:34+05:30",
+   "exit_code": 101,
+   "passed": 196,
+   "failed": 1,
+   "ignored": 0,
+   "failed_tests": [
+    "api::tests::the_m07_routes_honour_the_registrys_holds_and_audit_their_writes"
+   ],
+   "note": "run 1: the new tests did not compile (temporaries in tokio::join!); run 2: the rewritten v1 holds test applied the identity_conflict state before the watcher's poll, which ends a conflict that names no other core; the state is now set after the poll"
+  },
+  {
+   "name": "dev-eco",
+   "label": "newly executed",
+   "command": "RUSTUP_TOOLCHAIN=1.95.0 CARGO_INCREMENTAL=0 HEAVY_WAIT_LOCK=14400 scripts/heavy.sh <t> bash <scratchpad>/s14/r4/dev2.sh",
+   "runner_step": "bash -c \"mkdir -p $R/.tools/m08/s14/tmp && TMPDIR=$R/.tools/m08/s14/tmp .tools/bun/bin/bun test scripts/ecosystem.test.ts; rc=\\$?; rm -rf $R/.tools/m08/s14/tmp; exit \\$rc\"",
+   "start": "2026-11-28T04:10:34+05:30",
+   "end": "2026-11-28T04:10:36+05:30",
+   "exit_code": 0,
+   "passed": 31,
+   "failed": 0
+  },
+  {
+   "name": "dev-gateway-clippy",
+   "label": "newly executed",
+   "command": "RUSTUP_TOOLCHAIN=1.95.0 CARGO_INCREMENTAL=0 HEAVY_WAIT_LOCK=14400 scripts/heavy.sh <t> bash <scratchpad>/s14/r4/dev3.sh",
+   "runner_step": "bash -c 'cd gateway && cargo clippy --offline --all-targets -j 2 -- -D warnings'",
+   "start": "2026-11-28T04:10:58+05:30",
+   "end": "2026-11-28T04:11:07+05:30",
+   "exit_code": 0,
+   "warnings": 0,
+   "errors": 0
+  },
+  {
+   "name": "dev-gateway-unit",
+   "label": "newly executed",
+   "command": "RUSTUP_TOOLCHAIN=1.95.0 CARGO_INCREMENTAL=0 HEAVY_WAIT_LOCK=14400 scripts/heavy.sh <t> bash <scratchpad>/s14/r4/dev3.sh",
+   "runner_step": "bash -c 'cd gateway && cargo test --offline -j 2 --no-fail-fast'",
+   "start": "2026-11-28T04:11:07+05:30",
+   "end": "2026-11-28T04:11:49+05:30",
+   "exit_code": 0,
+   "passed": 197,
+   "failed": 0,
+   "ignored": 0,
+   "failed_tests": []
+  },
+  {
+   "name": "mutations",
+   "label": "newly executed",
+   "command": "RUSTUP_TOOLCHAIN=1.95.0 CARGO_INCREMENTAL=0 HEAVY_WAIT_LOCK=14400 scripts/heavy.sh <t> bash <scratchpad>/s14/r4/?.sh",
+   "runner_step": "?",
+   "start": "2026-11-28T04:12:25+05:30",
+   "end": "2026-11-28T04:16:15+05:30",
+   "exit_code": 0
+  }
+ ],
+ "mutations": [
+  {
+   "id": "K1",
+   "what": "finding 1: git's own settings back to round 3's fixed paths (no include targets, no core paths)",
+   "files": [
+    "connector/src/files/mod.rs"
+   ],
+   "cmd": "cargo test --offline -j 2 --test files files_that_git_settings_include_and_startup_files_are_never_written",
+   "start": "2026-11-28T04:12:25+05:30",
+   "exit_code": 101,
+   "compiled": true,
+   "results": [
+    [
+     "0",
+     "1"
+    ]
+   ],
+   "failed": [
+    "test files_that_git_settings_include_and_startup_files_are_never_written ... FAILED",
+    "thread 'files_that_git_settings_include_and_startup_files_are_never_written' (2383810) panicked at tests/files.rs:1942:9:"
+   ],
+   "result": "CAUGHT",
+   "restored": true,
+   "end": "2026-11-28T04:12:36+05:30"
+  },
+  {
+   "id": "K2",
+   "what": "finding 1, end to end: the same, through the stand-in HOME (git.status/stage after a planted include)",
+   "files": [
+    "connector/src/files/mod.rs"
+   ],
+   "cmd": "cargo test --offline -j 2 --test person_home",
+   "start": "2026-11-28T04:12:36+05:30",
+   "exit_code": 101,
+   "compiled": true,
+   "results": [
+    [
+     "0",
+     "1"
+    ]
+   ],
+   "failed": [
+    "test shared_folders_never_plant_what_git_or_a_login_shell_runs ... FAILED",
+    "thread 'shared_folders_never_plant_what_git_or_a_login_shell_runs' (2385922) panicked at tests/person_home.rs:100:9:"
+   ],
+   "result": "CAUGHT",
+   "restored": true,
+   "end": "2026-11-28T04:12:47+05:30"
+  },
+  {
+   "id": "S1",
+   "what": "finding 2: agents.detect asks the login shell with View only (as before)",
+   "files": [
+    "connector/src/ops.rs"
+   ],
+   "cmd": "cargo test --offline -j 2 --test person_home",
+   "start": "2026-11-28T04:12:47+05:30",
+   "exit_code": 101,
+   "compiled": true,
+   "results": [
+    [
+     "0",
+     "1"
+    ]
+   ],
+   "failed": [
+    "test shared_folders_never_plant_what_git_or_a_login_shell_runs ... FAILED",
+    "thread 'shared_folders_never_plant_what_git_or_a_login_shell_runs' (2388163) panicked at tests/person_home.rs:155:5:"
+   ],
+   "result": "CAUGHT",
+   "restored": true,
+   "end": "2026-11-28T04:12:58+05:30"
+  },
+  {
+   "id": "S2",
+   "what": "finding 2: the startup files are not kept",
+   "files": [
+    "connector/src/files/mod.rs"
+   ],
+   "cmd": "cargo test --offline -j 2 --test files files_that_git_settings_include_and_startup_files_are_never_written",
+   "start": "2026-11-28T04:12:58+05:30",
+   "exit_code": 101,
+   "compiled": true,
+   "results": [
+    [
+     "0",
+     "1"
+    ]
+   ],
+   "failed": [
+    "test files_that_git_settings_include_and_startup_files_are_never_written ... FAILED",
+    "thread 'files_that_git_settings_include_and_startup_files_are_never_written' (2390929) panicked at tests/files.rs:1961:9:"
+   ],
+   "result": "CAUGHT",
+   "restored": true,
+   "end": "2026-11-28T04:13:10+05:30"
+  },
+  {
+   "id": "G1",
+   "what": "finding 3: Git offered for a folder holding the app home",
+   "files": [
+    "connector/src/git.rs"
+   ],
+   "cmd": "cargo test --offline -j 2 --test files git_is_never_offered_for_a_folder_holding_the_app_home",
+   "start": "2026-11-28T04:13:10+05:30",
+   "exit_code": 101,
+   "compiled": true,
+   "results": [
+    [
+     "0",
+     "1"
+    ]
+   ],
+   "failed": [
+    "test git_is_never_offered_for_a_folder_holding_the_app_home ... FAILED",
+    "thread 'git_is_never_offered_for_a_folder_holding_the_app_home' (2393451) panicked at tests/files.rs:2099:9:"
+   ],
+   "result": "CAUGHT",
+   "restored": true,
+   "end": "2026-11-28T04:13:22+05:30"
+  },
+  {
+   "id": "H1",
+   "what": "finding 4: the guard's no-clobber mv/cp and set -C removed (REMOTE's own steps again)",
+   "files": [
+    "gateway/src/workspace.rs"
+   ],
+   "cmd": "cargo test --offline -j 2 workspace::tests::the_guard_never_overwrites_under_racing_changes",
+   "start": "2026-11-28T04:13:22+05:30",
+   "exit_code": 101,
+   "compiled": true,
+   "results": [
+    [
+     "0",
+     "1"
+    ]
+   ],
+   "failed": [
+    "test workspace::tests::the_guard_never_overwrites_under_racing_changes ... FAILED",
+    "thread 'workspace::tests::the_guard_never_overwrites_under_racing_changes' (2397304) panicked at src/workspace.rs:1030:9:"
+   ],
+   "result": "CAUGHT",
+   "restored": true,
+   "end": "2026-11-28T04:13:43+05:30"
+  },
+  {
+   "id": "H2",
+   "what": "finding 4: a link may be renamed, moved or deleted on Hub machines",
+   "files": [
+    "gateway/src/workspace.rs"
+   ],
+   "cmd": "cargo test --offline -j 2 workspace::tests::the_guard_never_overwrites_under_racing_changes",
+   "start": "2026-11-28T04:13:43+05:30",
+   "exit_code": 101,
+   "compiled": true,
+   "results": [
+    [
+     "0",
+     "1"
+    ]
+   ],
+   "failed": [
+    "test workspace::tests::the_guard_never_overwrites_under_racing_changes ... FAILED",
+    "thread 'workspace::tests::the_guard_never_overwrites_under_racing_changes' (2401459) panicked at src/workspace.rs:1060:13:"
+   ],
+   "result": "CAUGHT",
+   "restored": true,
+   "end": "2026-11-28T04:14:05+05:30"
+  },
+  {
+   "id": "H3",
+   "what": "finding 4: no per-machine lock in the gateway",
+   "files": [
+    "gateway/src/workspace.rs"
+   ],
+   "cmd": "cargo test --offline -j 2 workspace::tests::files_changes_run_one_at_a_time_per_machine",
+   "start": "2026-11-28T04:14:05+05:30",
+   "exit_code": 101,
+   "compiled": true,
+   "results": [
+    [
+     "0",
+     "1"
+    ]
+   ],
+   "failed": [
+    "test workspace::tests::files_changes_run_one_at_a_time_per_machine ... FAILED",
+    "thread 'workspace::tests::files_changes_run_one_at_a_time_per_machine' (2405929) panicked at src/workspace.rs:1127:9:"
+   ],
+   "result": "CAUGHT",
+   "restored": true,
+   "end": "2026-11-28T04:14:26+05:30"
+  },
+  {
+   "id": "T1",
+   "what": "finding 5: the trash cleanup unlinks its info file by name (as before)",
+   "files": [
+    "connector/src/files/linux.rs"
+   ],
+   "cmd": "cargo test --offline -j 2 --test files a_trash_op_never_removes_a_file_put_under_its_info_name",
+   "start": "2026-11-28T04:14:26+05:30",
+   "exit_code": 101,
+   "compiled": true,
+   "results": [
+    [
+     "0",
+     "1"
+    ]
+   ],
+   "failed": [
+    "test a_trash_op_never_removes_a_file_put_under_its_info_name ... FAILED",
+    "thread 'a_trash_op_never_removes_a_file_put_under_its_info_name' (2408092) panicked at tests/files.rs:2004:79:"
+   ],
+   "result": "CAUGHT",
+   "restored": true,
+   "end": "2026-11-28T04:14:37+05:30"
+  },
+  {
+   "id": "T2",
+   "what": "finding 5: clients may write in trash folders (no name rule, home trash not kept)",
+   "files": [
+    "connector/src/files/mod.rs"
+   ],
+   "cmd": "cargo test --offline -j 2 --test files trash_folders_are_never_written_by_a_client",
+   "start": "2026-11-28T04:14:37+05:30",
+   "exit_code": 101,
+   "compiled": true,
+   "results": [
+    [
+     "0",
+     "1"
+    ]
+   ],
+   "failed": [
+    "test trash_folders_are_never_written_by_a_client ... FAILED",
+    "thread 'trash_folders_are_never_written_by_a_client' (2409961) panicked at tests/files.rs:2037:9:"
+   ],
+   "result": "CAUGHT",
+   "restored": true,
+   "end": "2026-11-28T04:14:47+05:30"
+  },
+  {
+   "id": "A1",
+   "what": "findings 6 and 9: alias_route ignores the listed aliases (the applied ones only, as before)",
+   "files": [
+    "gateway/src/endpoint.rs"
+   ],
+   "cmd": "cargo test --offline -j 2 api::tests::the_m07_routes_honour",
+   "start": "2026-11-28T04:14:47+05:30",
+   "exit_code": 101,
+   "compiled": true,
+   "results": [
+    [
+     "0",
+     "1"
+    ]
+   ],
+   "failed": [
+    "test api::tests::the_m07_routes_honour_the_registrys_holds_and_audit_their_writes ... FAILED",
+    "thread 'api::tests::the_m07_routes_honour_the_registrys_holds_and_audit_their_writes' (2413312) panicked at src/api.rs:898:21:"
+   ],
+   "result": "CAUGHT",
+   "restored": true,
+   "end": "2026-11-28T04:15:07+05:30"
+  },
+  {
+   "id": "A2",
+   "what": "finding 9: the v1 file list read checks no hold",
+   "files": [
+    "gateway/src/api.rs"
+   ],
+   "cmd": "cargo test --offline -j 2 api::tests::the_m07_routes_honour",
+   "start": "2026-11-28T04:15:07+05:30",
+   "exit_code": 101,
+   "compiled": true,
+   "results": [
+    [
+     "0",
+     "1"
+    ]
+   ],
+   "failed": [
+    "test api::tests::the_m07_routes_honour_the_registrys_holds_and_audit_their_writes ... FAILED",
+    "thread 'api::tests::the_m07_routes_honour_the_registrys_holds_and_audit_their_writes' (2417152) panicked at src/api.rs:901:21:"
+   ],
+   "result": "CAUGHT",
+   "restored": true,
+   "end": "2026-11-28T04:15:27+05:30"
+  },
+  {
+   "id": "P1",
+   "what": "finding 7: a shared folder holding the home folder accepted without the opt-in",
+   "files": [
+    "connector/src/policy.rs"
+   ],
+   "cmd": "cargo test --offline -j 2 --lib policy::tests::shared_folders_around",
+   "start": "2026-11-28T04:15:27+05:30",
+   "exit_code": 101,
+   "compiled": true,
+   "results": [
+    [
+     "0",
+     "1"
+    ]
+   ],
+   "failed": [
+    "test policy::tests::shared_folders_around_the_app_home_and_the_home_folder_are_refused_or_warned_about ... FAILED",
+    "thread 'policy::tests::shared_folders_around_the_app_home_and_the_home_folder_are_refused_or_warned_about' (2419021) panicked at src/policy.rs:326:61:"
+   ],
+   "result": "CAUGHT",
+   "restored": true,
+   "end": "2026-11-28T04:15:36+05:30"
+  },
+  {
+   "id": "P2",
+   "what": "finding 7: no warning for configuration and data folders",
+   "files": [
+    "connector/src/policy.rs"
+   ],
+   "cmd": "cargo test --offline -j 2 --lib policy::tests::shared_folders_around",
+   "start": "2026-11-28T04:15:36+05:30",
+   "exit_code": 101,
+   "compiled": true,
+   "results": [
+    [
+     "0",
+     "1"
+    ]
+   ],
+   "failed": [
+    "test policy::tests::shared_folders_around_the_app_home_and_the_home_folder_are_refused_or_warned_about ... FAILED",
+    "thread 'policy::tests::shared_folders_around_the_app_home_and_the_home_folder_are_refused_or_warned_about' (2421119) panicked at src/policy.rs:336:13:"
+   ],
+   "result": "CAUGHT",
+   "restored": true,
+   "end": "2026-11-28T04:15:45+05:30"
+  },
+  {
+   "id": "R1",
+   "what": "finding 8: reads checked by path only",
+   "files": [
+    "connector/src/files/linux.rs"
+   ],
+   "cmd": "cargo test --offline -j 2 --test files reads_never_reach_the_app_home_through_a_second_path",
+   "start": "2026-11-28T04:15:45+05:30",
+   "exit_code": 101,
+   "compiled": true,
+   "results": [
+    [
+     "0",
+     "1"
+    ]
+   ],
+   "failed": [
+    "test reads_never_reach_the_app_home_through_a_second_path ... FAILED",
+    "thread 'reads_never_reach_the_app_home_through_a_second_path' (2423278) panicked at tests/files.rs:2064:9:"
+   ],
+   "result": "CAUGHT",
+   "restored": true,
+   "end": "2026-11-28T04:15:55+05:30"
+  },
+  {
+   "id": "W1",
+   "what": "finding 10: workspace ops store a non-id segment",
+   "files": [
+    "gateway/src/workspace_ops.rs"
+   ],
+   "cmd": "cargo test --offline -j 2 files_v2::tests::writes_to_a_path_that_names_no_machine",
+   "start": "2026-11-28T04:15:55+05:30",
+   "exit_code": 101,
+   "compiled": true,
+   "results": [
+    [
+     "0",
+     "1"
+    ]
+   ],
+   "failed": [
+    "test files_v2::tests::writes_to_a_path_that_names_no_machine_store_nothing_under_it ... FAILED",
+    "thread 'files_v2::tests::writes_to_a_path_that_names_no_machine_store_nothing_under_it' (2426696) panicked at src/files_v2.rs:869:17:"
+   ],
+   "result": "CAUGHT",
+   "restored": true,
+   "end": "2026-11-28T04:16:15+05:30"
+  }
+ ],
+ "mutation_summary": {
+  "mutations": 16,
+  "caught": 16,
+  "not_caught": [],
+  "all_restored": true,
+  "note": "see each entry"
+ }
+}

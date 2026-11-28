@@ -1,0 +1,35 @@
+.grow { flex: 1 1 auto; min-width: 0; }
+.sub { margin-top: 6px; }
+.small { font-size: 12.5px; }
+.t2 { color: var(--text2); }
+.attn-t { color: var(--attn-text); }
+.needs-text { flex: 1 1 320px; min-width: 0; }
+.nt { font-weight: 600; color: var(--attn-text); }
+.nt .more { font-weight: 400; color: var(--attn-soft); }
+.nm { margin-top: 2px; overflow: hidden; text-overflow: ellipsis; }
+.grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(min(230px, 100%), 1fr)); gap: 12px; }
+.mcard, .dcard { padding: 14px 16px; display: flex; flex-direction: column; gap: 10px; color: var(--text); }
+.mcard:hover { border-color: var(--line2); color: var(--text); }
+.mcard.offline { background: var(--bg); }
+.mcard.offline .mname { color: var(--text2); }
+.mrow { display: flex; align-items: center; gap: 8px; }
+.mname { flex: 1 1 auto; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; font-weight: 600; }
+.route { display: inline-flex; align-items: center; gap: 4px; font-size: 12px; color: var(--muted); white-space: nowrap; }
+.honest { color: var(--text2); }
+.counts { display: flex; gap: 16px; font-size: 13px; align-items: center; }
+.dicon { width: 32px; height: 32px; border-radius: 8px; background: var(--control); color: var(--text2); display: inline-flex; align-items: center; justify-content: center; flex: 0 0 auto; }
+.cols { display: flex; gap: 16px; flex-wrap: wrap; align-items: flex-start; }
+.recent { flex: 999 1 640px; min-width: 0; }
+.health { flex: 1 1 280px; min-width: 0; }
+.sp { display: inline-flex; align-items: center; gap: 10px; }
+.sp b { font-weight: 500; }
+.ag { display: inline-flex; align-items: center; gap: 6px; white-space: nowrap; }
+.right { text-align: right; }
+table.list { min-width: 640px; }
+.hcard { padding: 16px; display: flex; flex-direction: column; gap: 12px; }
+.hcard dl { margin: 0; display: flex; flex-direction: column; font-size: 13px; }
+.hcard dl div { display: flex; justify-content: space-between; gap: 12px; padding: 9px 0; border-top: 1px solid var(--line); }
+.hcard dt { color: var(--muted); }
+.hcard dd { margin: 0; }
+/* Touch screens: the table's Open links are 44 px targets too. */
+@media (pointer: coarse), (max-width: 760px) { td a { display: inline-flex; align-items: center; min-height: 44px; } }

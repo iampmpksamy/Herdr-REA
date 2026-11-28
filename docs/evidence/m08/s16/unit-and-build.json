@@ -1,0 +1,73 @@
+{
+ "schema": "rea-m08-s16-evidence.v1",
+ "slice": "S16",
+ "label": "newly executed",
+ "runs": [
+  {
+   "kind": "vitest (Angular unit-test builder)",
+   "context": "after the S16 review fixes (review.json)",
+   "command": "HEAVY_WAIT_LOCK=14400 scripts/heavy.sh 2400 bash <scratchpad>/s16fix/final.sh (cd web && npx ng test --watch=false; npx ng build --configuration production; then the Playwright run)",
+   "started": "2026-11-26T19:55:00+05:30",
+   "finished": "2026-11-26T19:55:06+05:30",
+   "test_files": 12,
+   "tests": 80,
+   "passed": 80,
+   "failed": 0,
+   "new_files": {
+    "src/app/core/workspace-store.spec.ts": "a version event during a pending layout read is read again when it ends; no extra read when current; at most CATCH_UP_READS more reads (review F2)",
+    "src/app/core/ids.spec.ts": "duplicated tab: a stored client id claimed by another live document is replaced; reload keeps it; stale/malformed claims dropped; pagehide gives the claim back (review F4)",
+    "src/app/ui/lease-banner.spec.ts": "'Local programs on <machine> can still type' at every width for a desktop, never for the Hub container core (review F9)",
+    "src/app/ui/panels.spec.ts": "Files panel keeps root and folder when the machine object is replaced with the same id/route/state; reloads roots on offline->online (review F16)"
+   },
+   "changed_files": {
+    "src/app/core/sync.spec.ts": "+ wake-up while a retry socket is connecting closes it, one live socket, stop() closes it (review F1); + a prefs delete reaches the prefs signal as a new object (review F14)"
+   }
+  },
+  {
+   "kind": "ng build --configuration production",
+   "started": "2026-11-26T19:55:06+05:30",
+   "finished": "2026-11-26T19:55:12+05:30",
+   "result": "complete, no budget warnings or errors",
+   "initial_total_raw_kb": 424.53,
+   "initial_total_transfer_kb": 109.4,
+   "budget_initial_warning_kb": 900
+  }
+ ],
+ "earlier_runs": [
+  {
+   "started": "2026-11-26T19:39:19+05:30",
+   "test_files": 12,
+   "tests": 80,
+   "passed": 80,
+   "note": "review fixes, before the last CSS-only touch-target changes"
+  },
+  {
+   "started": "2026-11-26T19:35:03+05:30",
+   "test_files": 12,
+   "tests": 80,
+   "passed": 79,
+   "failed": 1,
+   "note": "the new F1 spec counted a server-dropped fake socket as live (test bug, fixed)"
+  },
+  {
+   "started": "2026-11-26T18:55:07+05:30",
+   "test_files": 8,
+   "tests": 64,
+   "passed": 64,
+   "note": "before the review fixes"
+  },
+  {
+   "started": "2026-11-26T18:52:40+05:30",
+   "test_files": 8,
+   "tests": 64,
+   "passed": 64
+  },
+  {
+   "started": "2026-11-26T18:34:37+05:30",
+   "test_files": 7,
+   "tests": 59,
+   "passed": 59,
+   "note": "before sync.spec.ts was added"
+  }
+ ]
+}

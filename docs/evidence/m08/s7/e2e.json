@@ -1,0 +1,86 @@
+{
+ "slice": "S7",
+ "what": "every e2e suite on the final S7 build, one after the other, in one scripts/heavy.sh job (HEAVY_WAIT_LOCK=14400 scripts/heavy.sh 2400 bash <scratchpad>/s7-e2e-all.sh)",
+ "host": "the Linux homelab host; sandbox root <repo>/.tools/m08/s7; vendored herdr-core 0.1.22; HC_SESSION rea-m08-* only; every run destroyed at its end",
+ "binaries": [
+  "<repo>/gateway/target/debug/herdr-rea-gateway (S7 build)",
+  "<repo>/connector/target/debug/herdr-rea-connector (S7 build)"
+ ],
+ "runs": [
+  {
+   "name": "m08-connector",
+   "label": "newly executed",
+   "command": "M08_SANDBOX_ROOT=<repo>/.tools/m08/s7 node gateway/tests/m08-connector.mjs 47713 <out>",
+   "start": "2026-11-26T18:41:18+05:30",
+   "end": "2026-11-26T18:42:05+05:30",
+   "exit_code": 0,
+   "passed": 46,
+   "failed": 0,
+   "output": "docs/evidence/m08/s7/m08-connector.json"
+  },
+  {
+   "name": "gateway-pairing",
+   "label": "newly executed",
+   "command": "M08_SANDBOX_ROOT=<repo>/.tools/m08/s7 node connector/tests/gateway_pairing.mjs 47714 <out>  (S6 suite, updated for the S7 link: device core started, online expected)",
+   "start": "2026-11-26T18:42:05+05:30",
+   "end": "2026-11-26T18:42:12+05:30",
+   "exit_code": 0,
+   "passed": 18,
+   "failed": 0,
+   "output": "docs/evidence/m08/s7/gateway-pairing.json"
+  },
+  {
+   "name": "m08-pairing",
+   "label": "newly executed",
+   "command": "M08_SANDBOX_ROOT=<repo>/.tools/m08/s7 node gateway/tests/m08-pairing.mjs 47715 47716 <out>  (S4 suite, unchanged)",
+   "start": "2026-11-26T18:42:13+05:30",
+   "end": "2026-11-26T18:42:42+05:30",
+   "exit_code": 0,
+   "passed": 72,
+   "failed": 0,
+   "output": "docs/evidence/m08/s7/m08-pairing.json"
+  },
+  {
+   "name": "m08-sync",
+   "label": "newly executed",
+   "command": "M08_SANDBOX_ROOT=<repo>/.tools/m08/s7 node gateway/tests/m08-sync.mjs 47717 <out>  (S5 suite, unchanged)",
+   "start": "2026-11-26T18:42:42+05:30",
+   "end": "2026-11-26T18:43:45+05:30",
+   "exit_code": 0,
+   "passed": 47,
+   "failed": 0,
+   "output": "docs/evidence/m08/s7/m08-sync.json"
+  },
+  {
+   "name": "m07-e2e",
+   "label": "newly executed",
+   "command": "M08_SANDBOX_ROOT=<repo>/.tools/m08/s7 scripts/m08-sandbox.sh hub-start e7 47718; node gateway/tests/e2e.mjs http://127.0.0.1:47718 <setup-token-file> <workspace> <out>; destroy e7  (M07 suite, unchanged)",
+   "start": "2026-11-26T18:43:45+05:30",
+   "end": "2026-11-26T18:44:53+05:30",
+   "exit_code": 0,
+   "passed": 52,
+   "failed": 0,
+   "output": "docs/evidence/m08/s7/m07-e2e.json"
+  },
+  {
+   "name": "m08-migrate",
+   "label": "newly executed",
+   "command": "node gateway/tests/m08-migrate.mjs 47719 <repo>/.tools/m08/s4/bin/herdr-rea-gateway-0.7.0 <repo>/gateway/target/debug/herdr-rea-gateway <repo>/.tools/m08/s7/migrate <out>  (S4 suite, unchanged)",
+   "start": "2026-11-26T18:44:53+05:30",
+   "end": "2026-11-26T18:45:02+05:30",
+   "exit_code": 0,
+   "passed": 14,
+   "failed": 0,
+   "output": "docs/evidence/m08/s7/m08-migrate.json"
+  }
+ ],
+ "earlier_run": "the same batch ran once before (2026-11-26T18:30:32..18:34:16+05:30) on the build before the last two link.rs changes (sync/status pending_core_id; a held link does not record its core's name and version): all suites passed (m08-connector 45/45, gateway-pairing 18/18, m08-pairing 72/72, m08-sync 47/47, m07-e2e 52/52, m08-migrate 14/14)",
+ "m08_connector_metrics": {
+  "pair_to_online_ms": 3488,
+  "created_event_ms": 14,
+  "burst_ms": 2113,
+  "burst_bytes": 3060296,
+  "preauth_timeout_ms": 10003,
+  "revoke_cut_ms": 5
+ }
+}

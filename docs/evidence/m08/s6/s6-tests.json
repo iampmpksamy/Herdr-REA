@@ -1,0 +1,482 @@
+{
+ "slice": "S6",
+ "component": "herdr-rea-connector (connector/)",
+ "host": "the Linux homelab host, every cargo job through scripts/heavy.sh (one heavy job at a time, -j 2)",
+ "toolchain": "rust 1.95.0",
+ "core": "vendored herdr-core 0.1.22 (<repo>/.tools/vendor-core-linux/0.1.22), session rea-m08-s6-c1 only",
+ "runs": [
+  {
+   "name": "connector_clippy",
+   "label": "newly executed",
+   "command": "cd <repo>/connector && cargo clippy -j 2 --all-targets -- -D warnings",
+   "what": "clippy, warnings denied, lib + bin + every test target",
+   "start": "2026-11-26T13:12:07+05:30",
+   "end": "2026-11-26T13:12:08+05:30",
+   "exit_code": 0,
+   "result": "clean"
+  },
+  {
+   "name": "connector_test",
+   "label": "newly executed",
+   "command": "cd <repo>/connector && cargo test -j 2 --no-fail-fast",
+   "what": "unit tests; malicious-Hub harness with a core-call recorder (forbidden ops, '/' and name addresses, argv/env/line, start roots, files/git paths, oversized 4413, bad frames 4400, replayed op_id, stale issued_at, requests before hello.ack, capabilities, input without streams); impostor Hub (wrong pinned key, other hub_id, stale challenge, unbound welcome, 4401 x3, expired, revocation, close codes); events (local only, sanitized, status stamped via terminal.get, title storm coalesced, docs debounced); workspace.edit CAS conflict re-apply; kill switch; registry/status.json without secrets; pairing (signed request, polls, approve, deny, forget); two-phase rotation and crash recovery; backoff; CLI binary (every command --json within 15 s, setsid detach, single instance, SIGTERM, stop, disable/enable, forget)",
+   "start": "2026-11-26T13:10:12+05:30",
+   "end": "2026-11-26T13:10:31+05:30",
+   "exit_code": 0,
+   "passed": 46,
+   "failed": 0,
+   "ignored_in_this_run": 4,
+   "binaries": 11,
+   "all_ok": true
+  },
+  {
+   "name": "connector_cli",
+   "label": "newly executed",
+   "command": "cd <repo>/connector && cargo test -j 2 --test cli -- --nocapture",
+   "what": "the real binary: each command's wall time, detach, SIGTERM, stop, disable",
+   "start": "2026-11-26T13:12:08+05:30",
+   "end": "2026-11-26T13:12:11+05:30",
+   "exit_code": 0,
+   "passed": 1,
+   "failed": 0,
+   "ignored_in_this_run": 0,
+   "binaries": 1,
+   "all_ok": true,
+   "measured": [
+    {
+     "commands_run": 37,
+     "slowest_command_ms": 533,
+     "stop_ms": 509,
+     "sigterm_exit_ms": 20,
+     "disable_ms": 510,
+     "setsid_session_leader": true,
+     "single_instance": true,
+     "timings": [
+      {
+       "cmd": "version",
+       "ms": 2
+      },
+      {
+       "cmd": "status",
+       "ms": 2
+      },
+      {
+       "cmd": "policy get",
+       "ms": 2
+      },
+      {
+       "cmd": "policy set capabilities.control=true sync.theme=on",
+       "ms": 3
+      },
+      {
+       "cmd": "policy set capabilities.root=true",
+       "ms": 2
+      },
+      {
+       "cmd": "status --evil",
+       "ms": 1
+      },
+      {
+       "cmd": "ensure-running",
+       "ms": 1
+      },
+      {
+       "cmd": "rotate",
+       "ms": 1
+      },
+      {
+       "cmd": "sync-now",
+       "ms": 1
+      },
+      {
+       "cmd": "repair --dry-run",
+       "ms": 1
+      },
+      {
+       "cmd": "access set --client-id x.access --client-secret s",
+       "ms": 1
+      },
+      {
+       "cmd": "probe --hub http://192.0.2.1",
+       "ms": 1
+      },
+      {
+       "cmd": "pair --hub https://h.example --code short --name PC",
+       "ms": 2
+      },
+      {
+       "cmd": "autostart enable",
+       "ms": 4
+      },
+      {
+       "cmd": "autostart status",
+       "ms": 2
+      },
+      {
+       "cmd": "policy get",
+       "ms": 2
+      },
+      {
+       "cmd": "autostart disable",
+       "ms": 3
+      },
+      {
+       "cmd": "autostart status",
+       "ms": 2
+      },
+      {
+       "cmd": "audit tail --n 10",
+       "ms": 2
+      },
+      {
+       "cmd": "ensure-running",
+       "ms": 53
+      },
+      {
+       "cmd": "ensure-running",
+       "ms": 2
+      },
+      {
+       "cmd": "status",
+       "ms": 2
+      },
+      {
+       "cmd": "status",
+       "ms": 2
+      },
+      {
+       "cmd": "sync-now",
+       "ms": 3
+      },
+      {
+       "cmd": "repair",
+       "ms": 2
+      },
+      {
+       "cmd": "stop",
+       "ms": 509
+      },
+      {
+       "cmd": "status",
+       "ms": 2
+      },
+      {
+       "cmd": "status",
+       "ms": 2
+      },
+      {
+       "cmd": "status",
+       "ms": 2
+      },
+      {
+       "cmd": "ensure-running",
+       "ms": 53
+      },
+      {
+       "cmd": "disable",
+       "ms": 510
+      },
+      {
+       "cmd": "status",
+       "ms": 2
+      },
+      {
+       "cmd": "ensure-running",
+       "ms": 2
+      },
+      {
+       "cmd": "enable",
+       "ms": 54
+      },
+      {
+       "cmd": "forget",
+       "ms": 533
+      },
+      {
+       "cmd": "status",
+       "ms": 2
+      },
+      {
+       "cmd": "audit tail --n 50",
+       "ms": 2
+      }
+     ]
+    }
+   ]
+  },
+  {
+   "name": "protocol_test",
+   "label": "newly executed",
+   "command": "cd <repo>/protocol/rea-protocol && cargo test -j 2 --all-features --no-fail-fast",
+   "what": "rea-protocol with features hc,crypto (S6 fixes PR-11/12/14/21/22/25/28/29/30/31 included)",
+   "start": "2026-11-26T13:07:38+05:30",
+   "end": "2026-11-26T13:07:41+05:30",
+   "exit_code": 0,
+   "passed": 132,
+   "failed": 0,
+   "ignored_in_this_run": 1,
+   "binaries": 7,
+   "all_ok": true
+  },
+  {
+   "name": "protocol_clippy",
+   "label": "newly executed",
+   "command": "cd <repo>/protocol/rea-protocol && cargo clippy -j 2 --all-features --all-targets -- -D warnings",
+   "what": "rea-protocol clippy, warnings denied",
+   "start": "2026-11-26T13:07:41+05:30",
+   "end": "2026-11-26T13:07:41+05:30",
+   "exit_code": 0,
+   "result": "clean"
+  },
+  {
+   "name": "sandbox_core",
+   "label": "newly executed",
+   "command": "M08_SANDBOX_ROOT=<repo>/.tools/m08/s6 scripts/m08-sandbox.sh exec s6 c1 cargo test --manifest-path connector/Cargo.toml --test sandbox_core -- --ignored --test-threads=1 --nocapture",
+   "what": "connector daemon on the vendored herdr-core 0.1.22 (session rea-m08-s6-c1) with the in-process fake Hub: connect, hello, snapshot, label and created events, workspace.edit with a stale base (CAS re-apply), name_changed refusal, kill switch",
+   "start": "2026-11-26T13:07:41+05:30",
+   "end": "2026-11-26T13:07:41+05:30",
+   "exit_code": 0,
+   "passed": 1,
+   "failed": 0,
+   "ignored_in_this_run": 0,
+   "binaries": 1,
+   "all_ok": true,
+   "measured": [
+    {
+     "connect_to_snapshot_end_ms": 29,
+     "workspace_edit_ms": 2,
+     "kill_switch_ms": 101,
+     "core_version": "0.1.22",
+     "terminal_pid_unchanged": true,
+     "leases_cleared": true,
+     "cas_written_version": 7,
+     "cas_base_version": 5
+    }
+   ]
+  },
+  {
+   "name": "keystore",
+   "label": "newly executed",
+   "command": "M08_SANDBOX_ROOT=<repo>/.tools/m08/s6 scripts/m08-sandbox.sh keyring s6 k1 cargo test --manifest-path connector/Cargo.toml --test keystore -- --ignored --test-threads=1",
+   "what": "Secret Service slots in a private dbus-run-session + gnome-keyring (never the login keyring); a copied device.json cannot authenticate",
+   "start": "2026-11-26T13:07:42+05:30",
+   "end": "2026-11-26T13:07:45+05:30",
+   "exit_code": 0,
+   "passed": 2,
+   "failed": 0,
+   "ignored_in_this_run": 0,
+   "binaries": 1,
+   "all_ok": true
+  },
+  {
+   "name": "tls",
+   "label": "newly executed",
+   "command": "scripts/m08-sandbox.sh ca-init s6 > ca.json; M08_CA_JSON=ca.json cargo test --manifest-path connector/Cargo.toml --test tls_hub -- --ignored --nocapture",
+   "what": "HTTPS + WSS Hub on 127.0.0.1 with the sandbox internal CA leaf: verified with --ca-file by IP and by name; refused by the platform verifier, by another CA bundle and for a name outside the SANs",
+   "start": "2026-11-26T13:09:39+05:30",
+   "end": "2026-11-26T13:09:40+05:30",
+   "exit_code": 0,
+   "passed": 1,
+   "failed": 0,
+   "ignored_in_this_run": 0,
+   "binaries": 1,
+   "all_ok": true,
+   "measured": [
+    {
+     "tls_ca_file_verified": true,
+     "by_ip_and_name": true,
+     "platform_verifier_refused": true,
+     "other_bundle_refused": true,
+     "san_mismatch_refused": true,
+     "wss_dial_verified": true
+    }
+   ]
+  }
+ ],
+ "earlier_runs_superseded_by_a_rerun": [
+  {
+   "name": "connector_clippy",
+   "label": "newly executed",
+   "command": "cd <repo>/connector && cargo clippy -j 2 --all-targets -- -D warnings",
+   "what": "clippy, warnings denied, lib + bin + every test target",
+   "start": "2026-11-26T13:07:19+05:30",
+   "end": "2026-11-26T13:07:21+05:30",
+   "exit_code": 101,
+   "result": "errors: called `.err().expect()` on a `Result` value; could not compile `herdr-rea-connector` (test \"tls_hub\") due to 1 previous error"
+  },
+  {
+   "name": "connector_clippy",
+   "label": "newly executed",
+   "command": "cd <repo>/connector && cargo clippy -j 2 --all-targets -- -D warnings",
+   "what": "clippy, warnings denied, lib + bin + every test target",
+   "start": "2026-11-26T13:09:38+05:30",
+   "end": "2026-11-26T13:09:39+05:30",
+   "exit_code": 0,
+   "result": "clean"
+  },
+  {
+   "name": "connector_clippy",
+   "label": "newly executed",
+   "command": "cd <repo>/connector && cargo clippy -j 2 --all-targets -- -D warnings",
+   "what": "clippy, warnings denied, lib + bin + every test target",
+   "start": "2026-11-26T13:10:10+05:30",
+   "end": "2026-11-26T13:10:12+05:30",
+   "exit_code": 0,
+   "result": "clean"
+  },
+  {
+   "name": "connector_test",
+   "label": "newly executed",
+   "command": "cd <repo>/connector && cargo test -j 2 --no-fail-fast",
+   "what": "unit tests; malicious-Hub harness with a core-call recorder (forbidden ops, '/' and name addresses, argv/env/line, start roots, files/git paths, oversized 4413, bad frames 4400, replayed op_id, stale issued_at, requests before hello.ack, capabilities, input without streams); impostor Hub (wrong pinned key, other hub_id, stale challenge, unbound welcome, 4401 x3, expired, revocation, close codes); events (local only, sanitized, status stamped via terminal.get, title storm coalesced, docs debounced); workspace.edit CAS conflict re-apply; kill switch; registry/status.json without secrets; pairing (signed request, polls, approve, deny, forget); two-phase rotation and crash recovery; backoff; CLI binary (every command --json within 15 s, setsid detach, single instance, SIGTERM, stop, disable/enable, forget)",
+   "start": "2026-11-26T13:07:21+05:30",
+   "end": "2026-11-26T13:07:36+05:30",
+   "exit_code": 0,
+   "passed": 46,
+   "failed": 0,
+   "ignored_in_this_run": 4,
+   "binaries": 11,
+   "all_ok": true
+  },
+  {
+   "name": "connector_cli",
+   "label": "newly executed",
+   "command": "cd <repo>/connector && cargo test -j 2 --test cli -- --nocapture",
+   "what": "the real binary: each command's wall time, detach, SIGTERM, stop, disable",
+   "start": "2026-11-26T13:07:36+05:30",
+   "end": "2026-11-26T13:07:38+05:30",
+   "exit_code": 0,
+   "passed": 1,
+   "failed": 0,
+   "ignored_in_this_run": 0,
+   "binaries": 1,
+   "all_ok": true,
+   "measured": [
+    {
+     "commands_run": 19,
+     "slowest_command_ms": 529,
+     "stop_ms": 510,
+     "sigterm_exit_ms": 20,
+     "disable_ms": 511,
+     "setsid_session_leader": true,
+     "single_instance": true,
+     "timings": [
+      {
+       "cmd": "ensure-running",
+       "ms": 53
+      },
+      {
+       "cmd": "ensure-running",
+       "ms": 1
+      },
+      {
+       "cmd": "status",
+       "ms": 2
+      },
+      {
+       "cmd": "status",
+       "ms": 2
+      },
+      {
+       "cmd": "sync-now",
+       "ms": 3
+      },
+      {
+       "cmd": "repair",
+       "ms": 2
+      },
+      {
+       "cmd": "stop",
+       "ms": 510
+      },
+      {
+       "cmd": "status",
+       "ms": 3
+      },
+      {
+       "cmd": "status",
+       "ms": 2
+      },
+      {
+       "cmd": "status",
+       "ms": 2
+      },
+      {
+       "cmd": "status",
+       "ms": 2
+      },
+      {
+       "cmd": "ensure-running",
+       "ms": 52
+      },
+      {
+       "cmd": "disable",
+       "ms": 511
+      },
+      {
+       "cmd": "status",
+       "ms": 2
+      },
+      {
+       "cmd": "ensure-running",
+       "ms": 2
+      },
+      {
+       "cmd": "enable",
+       "ms": 54
+      },
+      {
+       "cmd": "forget",
+       "ms": 529
+      },
+      {
+       "cmd": "status",
+       "ms": 3
+      },
+      {
+       "cmd": "audit tail --n 50",
+       "ms": 3
+      }
+     ]
+    }
+   ]
+  },
+  {
+   "name": "tls",
+   "label": "newly executed",
+   "command": "scripts/m08-sandbox.sh ca-init s6 > ca.json; M08_CA_JSON=ca.json cargo test --manifest-path connector/Cargo.toml --test tls_hub -- --ignored --nocapture",
+   "what": "HTTPS + WSS Hub on 127.0.0.1 with the sandbox internal CA leaf: verified with --ca-file by IP and by name; refused by the platform verifier, by another CA bundle and for a name outside the SANs",
+   "start": "2026-11-26T13:07:45+05:30",
+   "end": "2026-11-26T13:07:45+05:30",
+   "exit_code": 0,
+   "passed": 1,
+   "failed": 0,
+   "ignored_in_this_run": 0,
+   "binaries": 1,
+   "all_ok": true,
+   "measured": [
+    {
+     "tls_ca_file_verified": true,
+     "by_ip_and_name": true,
+     "platform_verifier_refused": true,
+     "other_bundle_refused": true,
+     "san_mismatch_refused": true,
+     "wss_dial_verified": true
+    }
+   ]
+  }
+ ],
+ "sandbox_core_sockets": {
+  "ok": true,
+  "all_inside": true,
+  "tcp_listen": [],
+  "problems": []
+ },
+ "person_core_unchanged": true,
+ "login_keyring_unchanged": true,
+ "not_run_here": [
+  "Windows build and CredMan round trip (S17 on windows-latest)",
+  "pairing and online against the real Hub (S7)",
+  "cargo audit of connector/Cargo.lock (S17 CI)"
+ ]
+}

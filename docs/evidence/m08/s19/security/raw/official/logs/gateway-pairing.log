@@ -1,0 +1,19 @@
+PASS  owner setup, step-up, connectors on, a pairing window open (real S4 Hub): 200 200 200 200 201
+PASS  probe: the Hub's id, key fingerprint and protocols, compatible, pairing open: {"ok":true,"hub":{"hub_id":"hb_1aft9fk33e3fvae68wex2t9dje","name":"S6 Sandbox Hub","version":"0.7.0","hub_fpr":"CCDB-7FEC-8C8B-CC48","protocols":["rea-connector.v1","rea-sync.v1","rea-terminal.v2"],"c
+PASS  pair: the signed request is accepted (201): request id, key fingerprint, the daemon started: {"ok":true,"request_id":"pr_3kpygasxgb8sdwbqxvx74ahzqj","fingerprint":"5ED6-7FE0-EF24-DD77","expires_at":1795853286446,"key_store":"file","daemon_running":true}
+PASS  the owner's page lists it: same fingerprint, name, key store, the device core's id: {"request_id":"pr_3kpygasxgb8sdwbqxvx74ahzqj","name":"S6 Sandbox PC","kind":"desktop","os":"linux","arch":"x86_64","app_version":"0.8.0","connector_version":"0.8.0","key_store":"file","core_id":"12c1e
+PASS  status while pending: pairing_pending with the fingerprint and the Hub's fpr: pairing_pending 5ED6-7FE0-EF24-DD77
+PASS  pairing.json pins the Hub key from GET /api/v2/hub
+PASS  the owner approves (fingerprint confirmed, step-up): {"request_id":"pr_3kpygasxgb8sdwbqxvx74ahzqj","state":"approved","device_id":"dv_06js55gxw7kq5d4dv792tzvyxs","machine_id":"mc_0ah210hbhm60j2xnbm9h8j71sg"}
+PASS  the daemon's signed poll collects the approval: device.json within 15 s (polls every 3 s): 3014 ms {"v":1,"hub_url":"http://127.0.0.1:47962","hub_id":"hb_1aft9fk33e3fvae68wex2t9dje","hub_pubkey":"<b64u-key>","hub_name":"S6 Sandbox Hub","device_id":"dv_06js55gxw7kq5d4dv792tzvyxs","machine_id
+PASS  pairing.json removed; the default policy written (remote access, view, layout_edit on; the rest off)
+PASS  the device key is in the 0600 file store, slot current only
+PASS  GET /api/v2/devices lists it with the connector's key fingerprint: {"device_id":"dv_06js55gxw7kq5d4dv792tzvyxs","kind":"desktop","name":"S6 Sandbox PC","os":"linux","arch":"x86_64","app_version":"0.8.0","connector_version":"0.8.0","key_store":"file","pubkey_fpr":"5ED
+PASS  after approval the daemon dials the link (S7) and goes online: running, paired, its machine: online null
+PASS  the Hub lists the device online: true
+PASS  forget: daemon stopped, the Hub accepts the signed self-revoke (200), keys and device.json deleted: {"ok":true,"daemon_stopped":true,"hub":{"revoked":true,"status":200},"keys_deleted":true,"key_error":null}
+PASS  the Hub shows the device revoked: {"device_id":"dv_06js55gxw7kq5d4dv792tzvyxs","kind":"desktop","name":"S6 Sandbox PC","os":"linux","arch":"x86_64","app_version":"0.8.0","connector_version":"0.8.0","key_store":"file","pubkey_fpr":"5ED
+PASS  status after forget: local, not paired, not running: local
+PASS  the pairing code is in none of the connector's files (status, audit, log, policy)
+PASS  every connector command answered within the 15 s CLI budget: [{"cmd":"probe","ms":53},{"cmd":"pair","ms":128},{"cmd":"status","ms":50},{"cmd":"status","ms":25},{"cmd":"forget","ms":459},{"cmd":"status","ms":27}]
+18 passed, 0 failed

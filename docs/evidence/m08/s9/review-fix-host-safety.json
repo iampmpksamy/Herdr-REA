@@ -1,0 +1,22 @@
+{
+ "slice": "s9",
+ "what": "host safety of the S9 review-fix runs",
+ "label": "newly executed",
+ "snapshot_before": "2026-11-26T13:25:42+05:30",
+ "snapshot_after": "2026-11-26T13:39:58+05:30",
+ "snapshot_final_after_destroy": "2026-11-26T13:40:11+05:30",
+ "compare": {
+  "info": "same",
+  "person_core_runtime": "same",
+  "person_core_state": "same",
+  "strict": "same"
+ },
+ "heavy_jobs": "every cargo command ran through scripts/heavy.sh (one lock, -j2, nice, watchdog); 5 lock holds 13:25:47-13:39:42 +05:30",
+ "sandbox": "device s9/t under <repo>/.tools/m08/s9; a vendored 0.1.22 core (herdr-core serve, session rea-m08-s9-t) started by the test run was still running afterwards; 'm08-sandbox.sh destroy s9' stopped it and removed the device folder (rc 0); no process of the device remained",
+ "not_touched": [
+  "the person's core sockets and state (snapshot unchanged)",
+  "herdr-rea-gateway container, /DATA/AppData/herdr-rea, CasaOS, cloudflared, ~/.ssh",
+  "the login keyring",
+  "git branches, commits, stashes"
+ ]
+}

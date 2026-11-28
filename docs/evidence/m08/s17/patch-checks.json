@@ -1,0 +1,18 @@
+{
+  "slice": "s17",
+  "label": "newly executed",
+  "what": "The patches S17 hands to other tracks (<repo>/.tools/m08/s17/patches/), checked on the HEAD 250eae9 snapshot through scripts/heavy.sh; git apply --check of all three against the current working tree also passed.",
+  "patches": {
+    "gateway-windows-signal.patch": "Hub track: gateway/src/main.rs waits for SIGTERM only on Unix (tokio::signal::unix does not exist on Windows). Verified by the Windows cross-check (windows-cross-check.json).",
+    "connector-windows-tests.patch": "connector track: new connector/tests/windows.rs (#![cfg(windows)]). Compiled for x86_64-pc-windows-msvc (cross-check and below); runs only in ci-connector on Windows.",
+    "connector-autostart-paths.patch": "connector track, proposed: autostart enable writes the home as given (std::path::absolute, not canonicalize) and, on Windows, the program path without the verbatim \\\\?\\ prefix; the systemd unit gains ConditionFileIsExecutable=<program> so a removed package leaves no unit restarting every 10 s."
+  },
+  "script": "<repo>/.tools/m08/s17/pc-check.sh (connector with connector-autostart-paths.patch and the final tests/windows.rs)",
+  "runs": [
+    {"command": "cargo test --locked --lib", "target": "linux", "start": "2026-11-27T02:53:33+05:30", "end": "2026-11-27T02:54:42+05:30", "rc": 0, "passed": 32, "failed": 0, "includes": "autostart::tests::quoting_keeps_arguments_whole ok"},
+    {"command": "cargo clippy --locked --all-targets", "target": "linux", "start": "2026-11-27T02:54:42+05:30", "end": "2026-11-27T02:55:27+05:30", "rc": 0, "warnings": 0},
+    {"command": "cargo check --locked --target x86_64-pc-windows-msvc --all-targets", "start": "2026-11-27T02:55:27+05:30", "end": "2026-11-27T02:55:59+05:30", "rc": 0, "warnings": ["the same 4 dead-code warnings in autostart.rs as HEAD (unix-only helpers unused on Windows)"]},
+    {"command": "cargo clippy --locked --target x86_64-pc-windows-msvc --all-targets", "start": "2026-11-27T02:55:59+05:30", "end": "2026-11-27T02:56:05+05:30", "rc": 0, "warnings": ["the same 4"]}
+  ],
+  "not_verified": "Behaviour on Windows (Run value, sign-in start) and systemd's handling of ConditionFileIsExecutable= were not run here."
+}

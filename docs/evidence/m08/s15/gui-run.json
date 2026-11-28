@@ -1,0 +1,130 @@
+{
+ "suite": "S15 sandbox GUI run: Settings > Ecosystem in the REAL release desktop with the REAL connector beside a copy of it, against a sandbox Hub (prebuilt gateway, REA_HUB_CONNECTORS=1)",
+ "label": "newly executed",
+ "slice": "S15",
+ "command": "HEAVY_WAIT_LOCK=14400 scripts/heavy.sh 3600 node scripts/ecosystem-gui.mjs hold 47815 217 (background; then node scripts/ecosystem-gui.mjs code|pending|approve <fpr>|deny <fpr>|devices|app do ...|app shot ...|x <xdotool ...>|connector ...|stop)",
+ "started": "2026-11-26T12:30:44Z",
+ "ended": "2026-11-26T12:38:51Z",
+ "exit": 0,
+ "sandbox": {
+  "root": "<repo>/.tools/m08/s15",
+  "run": "e5",
+  "devices": {
+   "d1": "desktop, HC_SESSION rea-m08-e5-d1, Xvfb :217 (1280x800), app home <repo>/.tools/gui/e5-d1/home",
+   "hub": "Hub 127.0.0.1:47815, core session rea-m08-e5-hub, systemd --user scope 200% CPU / 2G"
+  },
+  "programs": {
+   "desktop": "copy of <repo>/target/linux/x86_64-unknown-linux-gnu/release/herdr-app (S9 build, not rebuilt)",
+   "connector": "copy of <repo>/connector/target/debug/herdr-rea-connector beside it (R1 puts that folder on PATH)",
+   "hub": "<repo>/.tools/m08/s16/bin/herdr-rea-gateway (prebuilt)"
+  }
+ },
+ "earlier_attempt": {
+  "at": "2026-11-26T12:30:29Z",
+  "result": "refused by m08-sandbox.sh before anything started: run name 's15' made the Hub's socket path 108 bytes (limit 107); the run was renamed 'e5'. Its teardown ran (exit 0)."
+ },
+ "steps": [
+  {
+   "step": "desktop up",
+   "observed": "control socket after 0.83 s"
+  },
+  {
+   "step": "herdr-app do app.settings --section ecosystem",
+   "observed": "the S9 release build's embedded Settings mod has no Ecosystem section (build.rs embeds defaults/frame at build time; that build predates S15). Copied defaults/frame/settings/{main.js,ecosystem.js} into <app home>/frame/settings (the app reloads it live; it rewrites that folder from its embedded copy at every start). Ecosystem then shows: chip Local mode and the pairing form"
+  },
+  {
+   "step": "Hub URL http://127.0.0.1:47815, 'Allow plain http to this computer' on, Test connection",
+   "observed": "real probe: 'Plain http to this computer · Hub identity C6EE…ED1A', S15 Sandbox Hub 0.7.0, compatible (rea-connector.v1), 'on · pairing not open' and 'Pairing isn't open on the Hub yet'; after the owner opened a pairing window (POST /api/v2/pairing/windows 201) the same test said 'on · pairing open'"
+  },
+  {
+   "step": "code + device name typed, Pair this computer",
+   "observed": "the real connector answered no_secure_store (the sandbox has no session bus); the page kept the code and offered 'Pair with a key file'; the Hub's pending list stayed empty (code not consumed)"
+  },
+  {
+   "step": "Pair with a key file",
+   "observed": "state pairing_pending; fingerprint 80D3-DAC5-6AFF-28DB in four groups, equal to the Hub's pending request; 'Code expires in 09:56' then 09:47 (countdown moves)"
+  },
+  {
+   "step": "owner approves through the Hub API after matching the fingerprint (2026-11-26T12:32:48Z)",
+   "observed": "200 approved; the daemon's poll collected it in about 3 s: device.json and policy.json written; status.json pairing_pending -> offline with error Http(501)"
+  },
+  {
+   "step": "paired page",
+   "observed": "header S15 Sandbox Hub, chip Offline, 'the Hub answered HTTP 501: this Hub version doesn't accept desktop links yet'; 'key in a file' badge. NOT Online: the prebuilt gateway answers 501 at /api/v2/connector (binary contains 'The connector endpoint is not part of this build yet'; S7's link is not in it), so Online/Up to date could not be shown against a real Hub"
+  },
+  {
+   "step": "each page visited",
+   "observed": "Account, Server connection, My devices (no registry.json yet: 'once this computer is online'), Machines, Synchronization (toggles; no conflicts from the real connector), Shared preferences, Security, Audit history (pairing_requested · file, pairing_approved), Diagnostics (offline, Http(501), connector.log tail with local times), Privacy"
+  },
+  {
+   "step": "Disconnect, then Connect again",
+   "observed": "disable: state disabled, running false, policy remote_access false, chip 'Remote access off', desktop log 'remote access off: controller leases no longer apply'; enable: running true, offline (Http(501)) again, desktop log 'remote access on: controller leases apply'"
+  },
+  {
+   "step": "Security: Take control and type on",
+   "observed": "policy.json capabilities.control true; audit.jsonl policy_changed capabilities.control"
+  },
+  {
+   "step": "Forget server, confirm",
+   "observed": "status local, running false, paired false; device.json and keys gone; the Hub's GET /api/v2/devices shows the device revoked (signed self-revoke accepted)"
+  },
+  {
+   "step": "Esc while the Forget question is open",
+   "observed": "Esc closed the whole Settings overlay (nothing was forgotten); the host's 'escape -> overlay.close' binding in the Overlay context wins over the mod's on_key_down (same for main.js's existing picker/rename Esc). The unit test covers the mod's own escape()"
+  },
+  {
+   "step": "second pairing, owner denies through the Hub API",
+   "observed": "200 denied; status denied about 2 s later; card 'The request was denied' with Pair again (one explanation); Pair again shows the form"
+  },
+  {
+   "step": "desktop reopened without the connector beside it",
+   "observed": "chip Local mode, 'The connector (herdr-rea-connector) isn't installed beside Herdr REA, so this computer works in Local mode only'"
+  },
+  {
+   "step": "teardown",
+   "observed": "connector stop (not running), desktop stop, hub-stop, core-stop, destroy e5: all exit 0; no herdr-rea-connector, Xvfb :217 or e5 process left (pgrep)"
+  }
+ ],
+ "desktop_log": "no mod error; only 'a reload stranded script tasks' warnings from the live mod reloads and Xvfb's 'no xinput mouse pointers'",
+ "screenshots": [
+  "docs/evidence/m08/shots/s15-01-probe-pairing-open.png",
+  "docs/evidence/m08/shots/s15-02-no-key-store-offers-key-file.png",
+  "docs/evidence/m08/shots/s15-03-waiting-fingerprint-countdown.png",
+  "docs/evidence/m08/shots/s15-04-paired-offline-account.png",
+  "docs/evidence/m08/shots/s15-05-server-connection.png",
+  "docs/evidence/m08/shots/s15-06-my-devices.png",
+  "docs/evidence/m08/shots/s15-07-machines.png",
+  "docs/evidence/m08/shots/s15-08-synchronization.png",
+  "docs/evidence/m08/shots/s15-09-shared-preferences.png",
+  "docs/evidence/m08/shots/s15-10-security.png",
+  "docs/evidence/m08/shots/s15-11-security-take-control-on.png",
+  "docs/evidence/m08/shots/s15-12-audit-history.png",
+  "docs/evidence/m08/shots/s15-13-diagnostics.png",
+  "docs/evidence/m08/shots/s15-14-privacy.png",
+  "docs/evidence/m08/shots/s15-15-remote-access-off.png",
+  "docs/evidence/m08/shots/s15-16-connect-again.png",
+  "docs/evidence/m08/shots/s15-17-forget-confirm.png",
+  "docs/evidence/m08/shots/s15-18-request-denied.png",
+  "docs/evidence/m08/shots/s15-19-no-connector-local-mode.png"
+ ],
+ "screenshot_notes": [
+  "s15-02 has the one-time pairing code painted over",
+  "the device name was set to 'S15 Sandbox PC'; shots showing this host's name were left out",
+  "shots show the page as it was then; later edits only moved the success message to the top, removed a repeated explanation on final answers, wrapped the audit/devices notes and added refocus()"
+ ],
+ "host_safety": {
+  "snapshot_before": "2026-11-26T12:28Z (scripts/m08-sandbox.sh snapshot)",
+  "snapshot_after": "2026-11-26T12:39Z",
+  "person_core_sockets_strict": "unchanged",
+  "person_core_runtime": "unchanged",
+  "person_core_state": "unchanged",
+  "info_only": "~/.local/share/keyrings/login.keyring mtime changed at 2026-11-26T12:30:11Z, before this slice's first GUI attempt (12:30:29Z); no S15 process had a session bus (the sandbox removes DBUS_SESSION_BUS_ADDRESS; the connector reported no_secure_store), so it is most likely the person's own desktop session",
+  "snapshot_final_after_all_s15_runs": {
+   "at": "2026-11-26T12:44Z",
+   "strict": "unchanged",
+   "person_core_runtime": "unchanged",
+   "person_core_state": "unchanged"
+  }
+ },
+ "version_note": "Recorded against the ecosystem.js of before 2026-11-26T18:12+05:30: the run ended 18:08:51+05:30 and ecosystem.js was edited until 18:12:35 (the later edits only moved the success message to the top, removed a repeated explanation on final answers, wrapped notes and added refocus()). The review fixes were run again in the real desktop: see review-gui-run.json."
+}

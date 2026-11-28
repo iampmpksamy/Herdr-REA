@@ -1,0 +1,45 @@
+{
+ "slice": "S8",
+ "label": "newly executed",
+ "sandbox": "every core, Hub and desktop ran in M08 sandbox root <repo>/.tools/m08/s8 (runs s8, s6, e7) with HC_SESSION rea-m08-*, the vendored core 0.1.22, Xvfb :173 (device d), listeners on 127.0.0.1:47831-47839 only",
+ "gui_e2e_final_run": {
+  "start": "2026-11-27T02:41:45+05:30",
+  "end": "2026-11-27T02:47:33+05:30",
+  "host_snapshot_identical": true,
+  "person_core_sockets_and_state_unchanged": true,
+  "leftover_processes": 0,
+  "teardown": "connector stop, desktop stop (m06-gui.sh), hub-stop, core-stop, destroy, <repo>/.tools/gui/s8-d removed (held the throwaway file-store key)"
+ },
+ "gui_e2e_run_gui3": {
+  "host_snapshot_identical": false,
+  "person_core_sockets_and_state_unchanged": true,
+  "note": "only ~/.local/share/keyrings and login.keyring mtime/ctime changed (same inode), at 02:15:11, 55 min after the previous change at 01:20:11: the periodic rewrite by something on the host that S7 reported. This run used the file key store and no keyring."
+ },
+ "s7_suites_rerun": {
+  "start": "2026-11-27T02:48:15+05:30",
+  "end": "2026-11-27T02:52:40+05:30",
+  "sandbox_snapshot_before_after_identical": true
+ },
+ "after_cleanup": {
+  "sandbox_processes": 0,
+  "listeners_478xx": 0,
+  "left_in_<repo>/.tools/m08/s8": [
+   "desktop-adoption-race.patch"
+  ]
+ },
+ "disk": {
+  "note": "the root file system ran full (136 KiB free, 2026-11-27T02:04+05:30) while S17's release builds and this slice's builds ran; S8's first GUI run could not start (ENOSPC). S8 deleted only its own crates' incremental caches (gateway, connector, protocol target/debug/incremental, about 5.9 GiB) and built with CARGO_INCREMENTAL=0 afterwards; the copied programs in .tools/m08/s8 were removed. Free on / afterwards: about 15 GiB. Several /DATA drives are also at 100 %.",
+  "person_data_touched": false
+ },
+ "never_touched": [
+  "the person's default core and /run/user/1000/herdr-core",
+  "herdr-rea / herdr-rea-web sessions",
+  "~/.config/herdr-rea",
+  "the login keyring and session bus",
+  "the production container herdr-rea-gateway",
+  "/DATA/AppData/herdr-rea",
+  "CasaOS, cloudflared, ~/.ssh"
+ ],
+ "network": "Corrected by the S8 review (2026-11-27): cargo used crates already in the local registry. This REA build has no default update check: scripts/build-linux.sh unsets HERDR_APP_RELEASE, and the app and core update checks run only when HERDR_RELEASES_URL is set (src/update.rs, src/core_bin.rs). Runs gui2 and gui3 therefore made no update check. Runs gui4 and gui5 set HERDR_RELEASES_URL=http://127.0.0.1:9, which turned the update checks ON against a closed loopback port (refused, nothing left the host). Every GUI run (gui2-gui5) started the release desktop with a fresh app home, so at launch it tried to fetch the two release-note media files named in CHANGELOG.md (https://media.herdr.dev/0.1.5/pane-drag.webp and peek.webp, public files, curl from src/update_notes.rs fetch_media): outbound requests beyond crates and npm; whether they succeeded was not recorded. No data of the person was sent. From the review fix on, scripts/m08/s8-workspace-e2e.mjs leaves HERDR_RELEASES_URL unset and pre-seeds placeholder files for every CHANGELOG.md media URL, so the desktop downloads nothing.",
+ "network_corrected_by": "docs/evidence/m08/s8/review.json (finding 10)"
+}

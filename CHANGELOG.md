@@ -1,5 +1,13 @@
 # Herdr changelog
 
+## [0.8.0] - 2026-11-28
+
+### New
+- **Connect this computer to your own Herdr REA Hub.** Settings → Ecosystem pairs this computer with a self-hosted Hub: enter its address and the pairing code it shows, compare the Hub's fingerprint, and the Hub's owner approves the request. The new herdr-rea-connector, installed beside Herdr REA, then dials out to the Hub (nothing listens on this computer), so the Hub's web app can show this computer's spaces and terminals.
+- **You choose what the Hub may do here.** Remote access stays off until you turn it on. Typing into terminals, starting and ending them, files, Git and answering agents each have their own switch, all off at first, and files are limited to the folders you pick. Disconnect or forget the Hub at any time; without a Hub, Herdr REA works as before.
+- **See who controls a terminal.** When the web app takes control of one of your terminals, its pane says "Watching · controlled by …" and your keys, pastes and drops don't reach it; press Take control (or run terminal.take_control) to get it back. `herdr-rea ls` shows each terminal's control state.
+- Settings → Ecosystem also shows the connection status, the preferences you sync and their conflicts (Use server or Use this computer), your devices and machines on the Hub, the connector's audit history and connection diagnostics.
+
 ## [0.6.0] - 2026-11-24
 
 ### New

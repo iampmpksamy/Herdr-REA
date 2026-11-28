@@ -1,0 +1,92 @@
+{
+ "slice": "S7 review fixes",
+ "runs": [
+  {
+   "name": "protocol_test",
+   "label": "newly executed",
+   "command": "cd <repo>/protocol/rea-protocol && cargo test --offline -j 2 --all-features --no-fail-fast  (under scripts/heavy.sh, RUSTUP_TOOLCHAIN=1.95.0)",
+   "start": "2026-11-26T19:56:27+05:30",
+   "end": "2026-11-26T19:56:29+05:30",
+   "exit_code": 0,
+   "passed": 139,
+   "failed": 0,
+   "ignored": 1
+  },
+  {
+   "name": "protocol_clippy",
+   "label": "newly executed",
+   "command": "cd <repo>/protocol/rea-protocol && cargo clippy --offline -j 2 --all-features --all-targets -- -D warnings  (under scripts/heavy.sh, RUSTUP_TOOLCHAIN=1.95.0)",
+   "start": "2026-11-26T19:56:29+05:30",
+   "end": "2026-11-26T19:56:29+05:30",
+   "exit_code": 0,
+   "result": "clean (-D warnings)"
+  },
+  {
+   "name": "gateway_clippy",
+   "label": "newly executed",
+   "command": "cd <repo>/gateway && cargo clippy --offline -j 2 --all-targets -- -D warnings  (under scripts/heavy.sh, RUSTUP_TOOLCHAIN=1.95.0)",
+   "start": "2026-11-26T19:56:29+05:30",
+   "end": "2026-11-26T19:56:32+05:30",
+   "exit_code": 0,
+   "result": "clean (-D warnings)"
+  },
+  {
+   "name": "gateway_test",
+   "label": "newly executed",
+   "command": "cd <repo>/gateway && cargo test --offline -j 2 --no-fail-fast  (under scripts/heavy.sh, RUSTUP_TOOLCHAIN=1.95.0)",
+   "start": "2026-11-26T19:56:32+05:30",
+   "end": "2026-11-26T19:56:49+05:30",
+   "exit_code": 0,
+   "passed": 126,
+   "failed": 0,
+   "ignored": 0
+  },
+  {
+   "name": "gateway_build",
+   "label": "newly executed",
+   "command": "cd <repo>/gateway && cargo build --offline -j 2  (under scripts/heavy.sh, RUSTUP_TOOLCHAIN=1.95.0)",
+   "start": "2026-11-26T19:56:49+05:30",
+   "end": "2026-11-26T19:56:55+05:30",
+   "exit_code": 0
+  },
+  {
+   "name": "connector_clippy",
+   "label": "newly executed",
+   "command": "cd <repo>/connector && cargo clippy --offline -j 2 --all-targets -- -D warnings  (under scripts/heavy.sh, RUSTUP_TOOLCHAIN=1.95.0)",
+   "start": "2026-11-26T19:56:55+05:30",
+   "end": "2026-11-26T19:56:55+05:30",
+   "exit_code": 0,
+   "result": "clean (-D warnings)"
+  },
+  {
+   "name": "connector_test",
+   "label": "newly executed",
+   "command": "cd <repo>/connector && cargo test --offline -j 2 --no-fail-fast  (under scripts/heavy.sh, RUSTUP_TOOLCHAIN=1.95.0)",
+   "start": "2026-11-26T19:56:55+05:30",
+   "end": "2026-11-26T19:57:39+05:30",
+   "exit_code": 0,
+   "passed": 73,
+   "failed": 0,
+   "ignored": 4
+  },
+  {
+   "name": "connector_build",
+   "label": "newly executed",
+   "command": "cd <repo>/connector && cargo build --offline -j 2  (under scripts/heavy.sh, RUSTUP_TOOLCHAIN=1.95.0)",
+   "start": "2026-11-26T19:57:39+05:30",
+   "end": "2026-11-26T19:57:39+05:30",
+   "exit_code": 0
+  }
+ ],
+ "earlier": [
+  {
+   "name": "earlier runs on intermediate builds of this review (kept for honesty)",
+   "label": "newly executed",
+   "notes": [
+    "19:22-19:35 +05:30: gateway test run hung in a new test (machines::tests::revoked_machines_are_never_held_or_rebound locked the test DB twice in one expression; test bug, fixed) and link::tests::credit_is_coalesced_and_kept_within_the_outbound_budget failed (test arithmetic: leftover pending credit; fixed); connector clippy failed (result_large_err on Streams::reserve; allowed); connector streams::tests::queued_output_is_coalesced_up_to_64_kib failed (test expectation; fixed).",
+    "19:40-19:42 +05:30: gateway 125/125, connector one failure: tests/malicious_hub.rs a_request_flood_closes_4429 (the audit line hub_protocol_error 4429 not found at line 462). The same test passed 5 of 5 times run alone right after (19:42) and in every other full run (19:34, 19:48-19:49, and the final run). Not changed; noted as flaky under load.",
+    "19:47-19:49 +05:30 (the build before the last change, Link::deliver): protocol 139 passed 1 ignored, gateway 125, connector 73 passed 4 ignored, all clippy clean; the whole e2e batch, both reviewer probes and the sandbox-only connector tests then passed on that build (19:49-19:55; m08-connector 54/54, gateway-pairing 18/18, m08-pairing 72/72, m08-sync 47/47, m07 e2e 52/52, m08-migrate 14/14). Its busy-stream probe read data_dropped 3 after closing its browser socket: DATA still in flight for the closed stream, which the Hub counted as drops; the final build ignores such late frames (Link::deliver) and everything was run again."
+   ]
+  }
+ ]
+}

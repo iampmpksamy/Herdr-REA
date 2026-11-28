@@ -22,7 +22,7 @@ jobs:
       - uses: dtolnay/rust-toolchain@683b588c487a69d01f6c6ddf40f036ff682cc2c8
         with:
           toolchain: 1.95.0
-      - uses: actions/setup-node@v4 # tag: pin to a commit after verifying it
+      - uses: actions/setup-node@49933ea5288caeca8642d1e84afbd3f7d6820020 # v4.4.0
         with:
           node-version: 22.23.5
       - name: Fetch and verify Linux herdr-core 0.1.22
@@ -37,19 +37,23 @@ jobs:
       - name: Web unit tests and production build
         run: cd web && npm ci --no-audit --no-fund && npx ng test --watch=false && npx ng build
       - name: Gateway end-to-end against a real herdr-core
+        # S14 narrowing: Git is read-only on the Hub's own machine unless REA_GW_GIT_WRITE names it
+        # (@hub); e2e.mjs stages and commits there. launch.sh inherits it.
         run: |
-          REA_GW_BIN=$PWD/gateway/target/release/herdr-rea-gateway bash scripts/m07-gateway-run.sh start ci 18787
+          REA_GW_GIT_WRITE=@hub REA_GW_BIN=$PWD/gateway/target/release/herdr-rea-gateway bash scripts/m07-gateway-run.sh start ci 18787
           node gateway/tests/e2e.mjs http://127.0.0.1:18787 .tools/m07/ci/data/setup-token .tools/m07/ci/ws e2e-results.json
       - name: Browsers (Google Chrome, Firefox)
         run: |
           cd web && npx playwright install --with-deps firefox webkit
-          cd .. && REA_GW_BIN=$PWD/gateway/target/release/herdr-rea-gateway REA_GW_WEB=$PWD/web/dist/web/browser \
-            bash scripts/m07-gateway-run.sh start web 18788
+          # The m08 specs need the Hub's connector routes (pairing, Ecosystem) and read REA_BASE;
+          # workspace.spec commits on the Hub's own machine (REA_GW_GIT_WRITE=@hub, S14 narrowing).
+          cd .. && REA_GW_GIT_WRITE=@hub REA_GW_BIN=$PWD/gateway/target/release/herdr-rea-gateway REA_GW_WEB=$PWD/web/dist/web/browser \
+            REA_HUB_CONNECTORS=1 bash scripts/m07-gateway-run.sh start web 18788
           W=$PWD/.tools/m07/web/ws; git -C $W init -q -b main; git -C $W config user.name CI; git -C $W config user.email ci@example.invalid
           mkdir -p shots; cd web
-          REA_SETUP_TOKEN_FILE=$PWD/../.tools/m07/web/data/setup-token REA_WORKSPACE=$W REA_SHOTS=$PWD/../shots \
+          REA_BASE=http://127.0.0.1:18788 REA_SETUP_TOKEN_FILE=$PWD/../.tools/m07/web/data/setup-token REA_WORKSPACE=$W REA_SHOTS=$PWD/../shots \
             npx playwright test -c e2e
-      - uses: actions/upload-artifact@v4 # tag: pin to a commit after verifying it
+      - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4.6.2
         if: ${{ !cancelled() }}
         with:
           name: web-e2e

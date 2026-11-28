@@ -1,0 +1,336 @@
+    Finished `test` profile [unoptimized + debuginfo] target(s) in 0.12s
+     Running unittests src/lib.rs (target/debug/deps/herdr_rea_connector-753d91ac1a919c8c)
+
+running 106 tests
+test answers::tests::a_prompt_is_claimed_once ... ok
+test agents::tests::the_login_shell_check_is_the_desktops_and_is_read_strictly ... ok
+test answers::tests::answers_follow_the_live_policy ... ok
+test answers::tests::the_registry_is_empty_unless_test_adapters ... ok
+test agents::tests::a_one_word_task_cannot_name_a_subcommand ... ok
+test agents::tests::the_registry_comes_from_programs_json ... ok
+test audit::tests::lines_append_rotate_and_tail ... ok
+test audit::tests::stream_lines_have_their_own_budget ... ok
+test autostart::tests::quoting_keeps_arguments_whole ... ok
+test cli::tests::arguments_parse_anywhere_and_refuse_unknown_options ... ok
+test audit::tests::file_and_git_writes_cannot_flood_the_audit ... ok
+test audit::tests::hub_supplied_fields_are_checked_and_noisy_kinds_cannot_flood ... ok
+test answers::tests::a_released_prompt_can_be_answered_again ... ok
+test cli::tests::probe_of_the_paired_hub_uses_its_ca_file ... ok
+test core_link::tests::sessions_are_explicit_and_never_default ... ok
+test core_link::tests::the_gate_refuses_everything_the_connector_never_sends ... ok
+test daemon::tests::backoff_steps_jitter_and_reset ... ok
+test detach::tests::a_quote_or_nul_is_refused ... ok
+test detach::tests::the_command_line_quotes_as_the_msvc_runtime_splits ... ok
+test detach::tests::the_current_folder_loses_a_verbatim_prefix_only_when_it_reads_the_same ... ok
+test detach::tests::the_environment_block_drops_the_terminals_variables_and_is_sorted ... ok
+test detach::tests::the_runtimes_descriptor_table_is_read_only_when_whole ... ok
+test events::tests::a_storm_owes_a_snapshot_instead_of_hitting_the_hub_limit ... ok
+test events::tests::an_immediate_event_flushes_pending_ones_of_its_terminal_first ... ok
+test events::tests::docs_are_reread_after_100ms_of_quiet ... ok
+test daemon::tests::the_inbox_takes_known_commands_only ... ok
+test files::linux::tests::one_eperm_never_switches_off_openat2 ... ok
+test files::linux::tests::the_fallback_walk_follows_no_link ... ok
+test files::linux::tests::the_rename_fallback_unlinks_only_the_file_it_linked ... ok
+test events::tests::title_size_and_foreground_go_at_most_four_times_a_second ... ok
+test files::tests::a_cleared_upload_is_never_put_back ... ok
+test files::tests::components_drop_empty_and_dot ... ok
+test files::tests::config_text_is_read_conservatively ... ok
+test files::tests::copy_names_follow_the_desktop ... ok
+test files::tests::git_finds_its_home_as_git_for_windows_does ... ok
+test files::tests::git_settings_are_read_even_without_git ... ok
+test files::tests::msys_paths_map_drives_cygdrive_unc_and_the_install_folder ... ok
+test files::tests::listings_put_folders_first_and_fit ... ok
+test files::tests::read_only_roots_cover_app_data_and_capped_links ... ok
+test files::tests::short_names_in_a_missing_kept_path_keep_the_folder_above ... ok
+test files::tests::sourced_targets_take_literal_paths_only ... ok
+test files::tests::strip_within_skips_the_folders_names ... ok
+test files::tests::the_pure_ntfs_fold_is_simple_upper_case ... ok
+test files::tests::trash_urls_escape_everything_but_unreserved ... ok
+test files::tests::windows_places_cover_app_data_startup_and_powershell ... ok
+test files::tests::windows_spellings_compare_as_one_path ... ok
+test daemon::tests::the_lock_admits_one_daemon_per_home ... ok
+test git::tests::status_lists_conflicts_as_unmerged ... ok
+test git::tests::the_argv_is_fixed_and_paths_are_literal ... ok
+test git::tests::the_repository_must_be_the_root_itself ... ok
+test git::tests::worktree_blocks_parse ... ok
+test http::tests::chunked_bodies_decode ... ok
+test http::tests::hub_urls_are_strict ... ok
+test keystore::file::tests::file_slots_round_trip_and_stay_per_home ... ok
+test leases::tests::a_disabled_view_holds_nothing ... ok
+test leases::tests::a_lost_channel_lets_go_once_someone_else_sizes_the_pty ... ok
+test leases::tests::reasons_name_who_ended_a_lease ... ok
+test ops::tests::failed_file_writes_a_hub_repeats_are_budgeted ... ok
+test paths::tests::atomic_writes_are_private_and_complete ... ok
+test policy::tests::a_missing_policy_denies_everything ... ok
+test policy::tests::set_parses_keys_and_refuses_unknown_ones ... ok
+test policy::tests::shared_folders_around_the_app_home_and_the_home_folder_are_refused_or_warned_about ... ok
+test prefs::tests::a_desktop_write_during_the_prepare_is_kept ... ok
+test prefs::tests::a_hub_value_that_could_not_be_written_lands_once_the_file_is_fine ... ok
+test git::tests::a_status_of_long_paths_fits_the_reply ... ok
+test prefs::tests::a_hub_value_the_desktop_refuses_is_never_listed_or_written ... ok
+test prefs::tests::a_missing_settings_json_publishes_nothing ... ok
+test prefs::tests::a_local_edit_is_never_overwritten_and_becomes_a_conflict_when_the_hub_moved ... ok
+test prefs::tests::a_resolve_that_cannot_be_applied_says_why ... ok
+test prefs::tests::a_symlinked_settings_json_keeps_its_links ... ok
+test prefs::tests::an_answer_is_never_matched_to_a_later_send ... ok
+test prefs::tests::an_older_rev_arriving_later_is_never_applied ... ok
+test prefs::tests::an_unshareable_local_value_drops_the_stale_edit_and_is_reported ... ok
+test prefs::tests::editing_the_file_to_the_hubs_value_settles_a_conflict_and_late_edits_are_never_overwritten ... ok
+test prefs::tests::equal_values_need_no_choice_and_defaults_are_not_edits ... ok
+test prefs::tests::only_opted_in_keys_are_applied_and_unknown_bytes_stay ... ok
+test prefs::tests::opting_out_drops_pending_edits_and_an_unreadable_file_is_never_touched ... ok
+test prefs::tests::the_desktops_stale_rewrite_after_an_apply_is_listed_not_published ... ok
+test prefs::tests::the_desktops_stale_rewrite_after_use_server_is_listed_not_published ... ok
+test prefs::tests::the_offer_names_only_shared_keys_with_values_the_hub_takes ... ok
+test prefs::tests::use_local_publishes_again_against_the_hubs_rev ... ok
+test files::tests::previews_fit_the_message_limit ... ok
+test settings_file::tests::a_changed_value_replaces_only_its_own_span ... ok
+test settings_file::tests::a_new_key_follows_the_last_member_with_the_same_lead ... ok
+test settings_file::tests::a_removed_key_takes_its_comma_with_it ... ok
+test settings_file::tests::files_that_cannot_be_edited_safely_are_refused ... ok
+test settings_file::tests::several_edits_at_once_and_the_result_is_verified ... ok
+test streams::tests::a_reserved_stream_is_closed_by_view_off_before_its_attach ... ok
+test streams::tests::a_stale_or_twin_promotion_is_not_installed ... ok
+test streams::tests::an_answer_channel_is_the_holders_own_control_stream ... ok
+test prefs::tests::use_server_on_an_old_listing_never_overwrites_a_newer_edit ... ok
+test streams::tests::close_all_tells_the_hub_only_with_a_reason ... ok
+test streams::tests::credit_is_capped_and_unknown_streams_are_refused ... ok
+test streams::tests::data_frames_share_one_pace ... ok
+test streams::tests::queued_output_is_coalesced_up_to_64_kib ... ok
+test streams::tests::stream_opens_and_ends_are_audited ... ok
+test tls::tests::a_missing_or_empty_ca_file_is_refused ... ok
+test agents::tests::detect_login_asks_the_login_shell ... ok
+test tls::tests::malformed_der_never_panics ... ok
+test prefs::tests::a_push_of_unknown_keys_or_refused_values_keeps_nothing_of_them ... ok
+test tls::tests::handshake_failures_carry_their_code ... ok
+test streams::tests::chunks_wait_for_credit_and_for_the_write ... ok
+test agents::tests::the_login_shell_check_answers_under_a_controlling_terminal ... ok
+test agents::tests::the_gate_and_the_launch_use_the_same_login_shell ... ok
+test answers::tests::answered_prompts_survive_a_restart ... ok
+test core_link::tests::a_hanging_hc_is_killed_after_5s ... ok
+
+test result: ok. 106 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 5.07s
+
+     Running unittests src/main.rs (target/debug/deps/herdr_rea_connector-6bbace501fca69ae)
+
+running 0 tests
+
+test result: ok. 0 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.00s
+
+     Running tests/answers.rs (target/debug/deps/answers-8c639230027f144b)
+
+running 1 test
+test release_builds_answer_nothing ... ok
+
+test result: ok. 1 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.06s
+
+     Running tests/cli.rs (target/debug/deps/cli-d003efc2e5eaf80d)
+
+running 3 tests
+test prefs_resolve_server_on_an_old_listing_answers_changed ... ok
+test prefs_resolve_and_the_prefs_feature ... ok
+test every_command_answers_json_within_15s_and_the_daemon_lives_as_a_process ... ok
+
+test result: ok. 3 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 1.93s
+
+     Running tests/control.rs (target/debug/deps/control-d25017e8cc85b03a)
+
+running 8 tests
+test the_auto_rule_watches_terminals_the_desktop_shows ... ok
+test a_reload_keeps_the_lease_and_the_pty_size_until_the_holder_is_back ... ok
+test a_second_controller_of_the_same_client_demotes_the_first ... ok
+test a_control_stream_types_resizes_and_a_take_demotes_it_in_place ... ok
+test a_stream_closed_during_its_hand_back_keeps_the_pty_until_the_wait_passed ... ok
+test a_desktop_take_demotes_the_web_at_once_and_hands_the_pty_back_after_the_wait ... ok
+test control_off_refuses_input_at_once_and_the_clear_is_retried ... ok
+test concurrent_takes_leave_exactly_one_holder_each_round ... ok
+
+test result: ok. 8 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 8.15s
+
+     Running tests/files.rs (target/debug/deps/files-d5a48451bc3a943f)
+
+running 32 tests
+test a_trash_op_never_removes_a_file_put_under_its_info_name ... ok
+test a_root_inside_a_larger_repository_never_uses_it ... ok
+test a_nested_shared_folder_never_moves_and_git_stays_on_the_checked_repository ... ok
+test a_trash_folder_without_a_dot_is_never_written_by_a_client ... ok
+test files_that_git_settings_include_and_startup_files_are_never_written ... ok
+test an_upload_ends_when_its_folder_stops_being_shared_or_moves ... ok
+test an_upload_removes_or_links_in_only_its_own_temporary_file ... ok
+test git_is_never_offered_for_a_folder_holding_the_app_home ... ok
+test a_gitdir_file_or_a_separator_in_the_parent_never_reaches_another_repository ... ok
+test git_folder_writes_are_refused_so_no_filter_can_be_installed ... ok
+test links_are_followed_only_inside_and_never_written_through ... ok
+test a_copy_is_built_out_of_reach_and_never_left_half_made ... ok
+test git_runs_a_fixed_argv_without_textconv_external_diff_or_pathspec_magic ... ok
+test reads_never_reach_the_app_home_through_a_second_path ... ok
+test startup_folders_without_a_dot_are_never_written ... ok
+test no_client_can_build_a_repository_without_a_dot_git_name ... ok
+test the_app_home_is_never_read_or_written_and_git_settings_never_written ... ok
+test the_app_home_without_a_dot_is_never_read_or_written ... ok
+test trash_folders_are_never_written_by_a_client ... ok
+test traversal_absolute_paths_streams_and_device_names_are_refused ... ok
+test git_output_over_the_cap_is_cut_at_once ... ok
+test upload_temporary_files_never_outlive_the_connector ... ok
+test unmerged_records_and_worktrees_stay_under_the_policy ... ok
+test no_write_reaches_a_git_directory_through_a_link_or_a_bare_layout ... ok
+test writes_never_overwrite_and_deletion_goes_to_the_trash ... ok
+test writes_are_audited_without_paths_and_refusals_as_refused ... ok
+test files_and_git_off_are_capability_disabled_and_a_commit_is_never_replayed ... ok
+test an_upload_ends_when_its_folder_stops_being_shared_offline_and_with_the_connector ... ok
+test uploads_and_downloads_go_in_chunks_within_their_limits ... ok
+test no_duplicate_or_move_ever_makes_a_git_directory ... ok
+test the_rename_fallback_never_loses_a_file ... ok
+test a_folder_swapped_for_a_link_mid_race_never_lets_an_op_out has been running for over 60 seconds
+test a_folder_swapped_for_a_link_mid_race_never_lets_an_op_out ... ok
+
+test result: ok. 32 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 282.69s
+
+     Running tests/impostor_hub.rs (target/debug/deps/impostor_hub-16f0b380bfa12139)
+
+running 13 tests
+test an_expired_credential_stops_at_once ... ok
+test a_welcome_not_bound_to_our_nonce_is_refused ... ok
+test a_challenge_for_another_hub_or_stale_is_refused ... ok
+test a_4403_before_the_welcome_keeps_the_keys_and_device_json ... ok
+test a_signed_revocation_before_the_welcome_deletes_an_unsigned_one_does_not ... ok
+test conflict_and_upgrade_closes_stop_with_their_state ... ok
+test an_unproven_4401_never_deletes_next ... ok
+test conflict_or_upgrade_before_the_welcome_backs_off ... ok
+test a_hub_with_another_key_gets_nothing ... ok
+test a_welcome_for_another_machine_is_refused ... ok
+test revocation_detaches_clears_leases_and_deletes_the_keys ... ok
+test disabled_connectors_wait_and_other_drops_back_off ... ok
+test a_refused_credential_is_retried_three_times_then_auth_required ... ok
+
+test result: ok. 13 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 7.35s
+
+     Running tests/keystore.rs (target/debug/deps/keystore-b9e19d466bef60d6)
+
+running 2 tests
+test a_copied_device_json_cannot_authenticate ... ignored, needs scripts/m08-sandbox.sh keyring (private dbus + gnome-keyring)
+test secret_service_slots_round_trip_per_home ... ignored, needs scripts/m08-sandbox.sh keyring (private dbus + gnome-keyring)
+
+test result: ok. 0 passed; 0 failed; 2 ignored; 0 measured; 0 filtered out; finished in 0.00s
+
+     Running tests/malicious_hub.rs (target/debug/deps/malicious_hub-be233f6435479cfc)
+
+running 18 tests
+test a_reply_over_the_limit_is_answered_too_large ... ok
+test a_replayed_op_id_runs_once_and_stale_ones_expire ... ok
+test a_workspace_edit_rereads_and_reapplies_after_a_cas_conflict ... ok
+test capabilities_are_checked_against_the_local_policy ... ok
+test online_hello_and_snapshot_are_sanitized_and_local_only ... ok
+test registry_pushes_are_sanitized_and_status_json_holds_no_secrets ... ok
+test forbidden_ops_addresses_argv_and_paths_never_reach_the_core ... ok
+test input_for_streams_that_do_not_exist_is_dropped_and_audited ... ok
+test requests_before_hello_ack_run_nothing ... ok
+test a_request_flood_closes_4429 ... ok
+test the_kill_switch_acts_during_the_handshake ... ok
+test events_are_local_sanitized_stamped_coalesced_and_docs_debounced ... ok
+test a_protocol_error_during_authentication_ends_the_connection_in_order ... ok
+test view_off_projects_nothing ... ok
+test the_kill_switch_disconnects_within_2s_and_clears_leases ... ok
+test an_oversized_message_closes_4413_and_bad_frames_close_4400 ... ok
+test the_kill_switch_works_while_the_hub_stops_reading ... ok
+test a_timed_out_edit_still_finishes_and_a_replay_gets_its_result ... ok
+
+test result: ok. 18 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 16.09s
+
+     Running tests/narrowing.rs (target/debug/deps/narrowing-4f098b7bc76cf3ee)
+
+running 1 test
+test the_narrowing_holds_end_to_end ... ok
+
+test result: ok. 1 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 2.65s
+
+     Running tests/pairing.rs (target/debug/deps/pairing-ca3f2e4c090fb2b6)
+
+running 8 tests
+test plain_http_needs_loopback_and_the_flag_and_codes_are_checked ... ok
+test an_approval_whose_key_promote_failed_is_finished_at_the_next_start ... ok
+test the_pairing_wait_reports_why_the_hub_cannot_be_polled ... ok
+test a_newer_pair_ends_the_old_wait_without_touching_the_new_request ... ok
+test a_signed_denial_removes_the_pending_key_and_pairing_json ... ok
+test an_unsigned_denial_stops_polling_and_keeps_the_request_until_it_expires ... ok
+test pair_wait_for_approval_then_forget ... ok
+test an_unsigned_approval_is_ignored_and_the_signed_one_is_collected ... ok
+
+test result: ok. 8 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 6.10s
+
+     Running tests/person_home.rs (target/debug/deps/person_home-b4e87ea76947741d)
+
+running 1 test
+test shared_folders_never_plant_what_git_or_a_login_shell_runs ... ok
+
+test result: ok. 1 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.52s
+
+     Running tests/prefs.rs (target/debug/deps/prefs-63ee43191fe3a7fc)
+
+running 11 tests
+test a_conflict_is_resolved_while_offline ... ok
+test a_topic_turned_off_while_stopped_drops_its_edits_at_start ... ok
+test a_change_that_could_not_be_written_lands_once_the_file_is_fixed ... ok
+test a_resolve_the_daemon_cannot_apply_answers_why ... ok
+test a_failed_write_is_retried_by_the_tick_while_the_file_never_changes ... ok
+test a_resolve_sent_while_dialling_is_not_lost ... ok
+test device_local_keys_never_leave_and_favorites_never_enter_settings_json ... ok
+test a_refusal_carrying_a_value_the_desktop_refuses_is_never_listed_or_written ... ok
+test the_shared_preferences_are_offered_once_after_the_hello_snapshot ... ok
+test local_edits_are_published_offline_edits_wait_and_a_rev_mismatch_is_listed_until_resolved ... ok
+test the_hubs_values_reach_settings_json_within_2_s_only_where_shared ... ok
+
+test result: ok. 11 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 9.63s
+
+     Running tests/rotation.rs (target/debug/deps/rotation-c7c414b652506b8e)
+
+running 3 tests
+test after_a_crash_between_steps_next_is_tried_first_then_current ... ok
+test rotation_promotes_the_new_key_only_after_the_ack ... ok
+test a_lost_ack_is_recovered_without_losing_the_hubs_key ... ok
+
+test result: ok. 3 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 1.27s
+
+     Running tests/sandbox_core.rs (target/debug/deps/sandbox_core-45154eae63298342)
+
+running 1 test
+test connect_snapshot_events_edit_and_kill_switch_on_the_real_core ... ignored, needs an M08 sandbox device (scripts/m08-sandbox.sh exec)
+
+test result: ok. 0 passed; 0 failed; 1 ignored; 0 measured; 0 filtered out; finished in 0.00s
+
+     Running tests/streams.rs (target/debug/deps/streams-c9ccd6f68d6364ce)
+
+running 1 test
+test observe_streams_flow_within_credit_and_detach_on_close ... ok
+
+test result: ok. 1 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 2.71s
+
+     Running tests/tls_hub.rs (target/debug/deps/tls_hub-bebdaa80a261af08)
+
+running 1 test
+test the_hub_certificate_is_verified_with_the_ca_file_and_refused_without_it ... ignored, needs M08_CA_JSON from scripts/m08-sandbox.sh ca-init
+
+test result: ok. 0 passed; 0 failed; 1 ignored; 0 measured; 0 filtered out; finished in 0.00s
+
+     Running tests/windows.rs (target/debug/deps/windows-36deb7176613d43b)
+
+running 0 tests
+
+test result: ok. 0 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.00s
+
+     Running tests/workspace.rs (target/debug/deps/workspace-e0e6bba9c63f5634)
+
+running 4 tests
+test a_removal_that_keeps_conflicting_restores_labels_and_ends_nothing ... ok
+test an_agent_start_is_gated_and_launched_by_the_same_login_shell ... ok
+test a_detach_removal_parks_first_and_unkeeps_only_after_the_write ... ok
+test terminal_start_runs_then_places_then_labels_and_find_resolves_it_by_op_id ... ok
+
+test result: ok. 4 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.84s
+
+   Doc-tests herdr_rea_connector
+
+running 0 tests
+
+test result: ok. 0 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.00s
+

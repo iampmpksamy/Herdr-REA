@@ -1,0 +1,231 @@
+{
+ "slice": "S8",
+ "suite": "scripts/m08/s8-workspace-e2e.mjs",
+ "label": "newly executed",
+ "started": "2026-11-26T21:52:56.521Z",
+ "finished": "2026-11-26T21:57:56.837Z",
+ "command": "M08_SANDBOX_ROOT=<repo>/.tools/m08/s8 node scripts/m08/s8-workspace-e2e.mjs 47831 173 <out>",
+ "desktop": "<repo>/target/linux/x86_64-unknown-linux-gnu/release/herdr-app (copied into the sandbox)",
+ "connector": "<repo>/connector/target/debug/herdr-rea-connector",
+ "gateway": "<repo>/gateway/target/debug/herdr-rea-gateway",
+ "passed": 17,
+ "failed": 0,
+ "results": [
+  {
+   "check": "sandbox Hub up: owner, step-up, desktop connections on",
+   "result": "PASS",
+   "detail": "200 200 200 200"
+  },
+  {
+   "check": "desktop device core up (own session, vendored 0.1.22)",
+   "result": "PASS",
+   "detail": "0.1.22"
+  },
+  {
+   "check": "the real connector pairs with the file key store, goes online, the owner reviews the machine (start and end allowed)",
+   "result": "PASS",
+   "detail": "0 200 online 0 200"
+  },
+  {
+   "check": "the release desktop runs in its device; its new space is in its core and in the Hub's live workspace (editable)",
+   "result": "PASS",
+   "detail": "ok 200 live editable=true"
+  },
+  {
+   "check": "1. a desktop rename reaches the web in under 1 s at p95 over 50 runs (sync event, then GET workspace shows the name)",
+   "result": "PASS",
+   "detail": "{\"runs\":50,\"measured\":50,\"misses\":0,\"event_ms\":{\"p50\":125,\"p95\":127,\"max\":130},\"visible_ms\":{\"p50\":129,\"p95\":133,\"max\":134}}"
+  },
+  {
+   "check": "2a. web rename appears on the desktop (herdr-app ls)",
+   "result": "PASS",
+   "detail": "200 {\"applied_version\":52,\"results\":[{\"edit_index\":0,\"outcome\":\"applied\"}]} 513 ms"
+  },
+  {
+   "check": "2b. web new space (POST /terminals place new_space) appears on the desktop with its live terminal",
+   "result": "PASS",
+   "detail": "200 {\"ref\":\"b1b7565b891976ce22c0bb697f171431/t2\",\"pid\":1614606,\"created_ms\":1795729998989,\"placed\":true,\"space_id\":\"sp5d0550d9eecbea136a78cfa40ae44aa7\",\"tab_id\":\"tb 522 ms"
+  },
+  {
+   "check": "2c. web new tab appears on the desktop",
+   "result": "PASS",
+   "detail": "200 482 ms"
+  },
+  {
+   "check": "2d. web split appears on the desktop (two panes in the tab)",
+   "result": "PASS",
+   "detail": "200 424 ms"
+  },
+  {
+   "check": "2e. web-started terminals carry rea.client=hub, rea.op and their placement labels; keep is on",
+   "result": "PASS",
+   "detail": "{\"herdr.seen\":\"0\",\"herdr.space\":\"sp5d0550d9eecbea136a78cfa40ae44aa7\",\"herdr.tab\":\"tb7d2c54450e692a9d4b8da8fa627f3846\",\"rea.by\":\"cl_68s5zg39dws9tsgh03v1xj4bx6\",\"rea.client\":\"hub\",\"rea.op\":\"op_bd9bvebpsaxr23wgs58dwnxh17\",\"where\":\"s8 web space / web two\"}"
+  },
+  {
+   "check": "3. a web 'detach' removal of a space with live terminals: gone from the desktop and never re-created within 10 s",
+   "result": "PASS",
+   "detail": "200 gone after 503 ms; re-created at []"
+  },
+  {
+   "check": "3b. its terminals still run (same pid), unplaced: labels cleared, keep off; the web lists them with no space",
+   "result": "PASS",
+   "detail": "[{\"a\":\"t2\",\"state\":\"live\",\"same_pid\":true,\"space\":null,\"keep\":false},{\"a\":\"t3\",\"state\":\"live\",\"same_pid\":true,\"space\":null,\"keep\":false},{\"a\":\"t4\",\"state\":\"live\",\"same_pid\":true,\"space\":null,\"keep\":false}]"
+  },
+  {
+   "check": "4. desktop and web edit the same space 100 times concurrently: nothing lost silently, desktop and core agree after each round",
+   "result": "PASS",
+   "detail": "{\"rounds\":100,\"toast_evidence\":\"count+log\",\"other_layout_toasts_logged\":0,\"outcomes\":{\"both_applied\":66,\"desktop_conflict_shown\":34},\"conflict_rate\":0.34,\"web_conflicts\":0,\"desktop_conflicts_shown\":34,\"silent_losses\":0,\"desktop_core_mismatch_after_settle\":0,\"desktop_core_agree_ms_max\":5}"
+  },
+  {
+   "check": "5. a document with an unknown node type: the web API reports editable:false (unknown_node_type), edits answer 423 read_only and nothing is rewritten",
+   "result": "PASS",
+   "detail": "event=true 200 editable=false unknown_node_type op=423 read_only {\"written_version\":223,\"version_3s_later\":223,\"same_value\":true,\"same_text\":false}"
+  },
+  {
+   "check": "5b. put back: editable again on the web, the desktop shows the layout",
+   "result": "PASS",
+   "detail": "true 0 ms"
+  },
+  {
+   "check": "6. connector stopped: the Hub serves its workspace_cache (source cache, stale, read-only, last live version) and an edit answers 503 machine_offline",
+   "result": "PASS",
+   "detail": "0 offline=true 200 cache stale=true v224/224 op=503 machine_offline"
+  },
+  {
+   "check": "the desktop's own spaces are still there (the run removed only the space the web made)",
+   "result": "PASS",
+   "detail": "1 spaces"
+  }
+ ],
+ "metrics": {
+  "network": {
+   "release_note_media_placeholders": 2,
+   "update_check": "off (HERDR_RELEASES_URL unset)",
+   "telemetry": "off"
+  },
+  "overlays_at_start": [],
+  "overlays_after_close": [],
+  "desktop_rename_to_web": {
+   "runs": 50,
+   "measured": 50,
+   "misses": 0,
+   "event_ms": {
+    "p50": 125,
+    "p95": 127,
+    "max": 130
+   },
+   "visible_ms": {
+    "p50": 129,
+    "p95": 133,
+    "max": 134
+   }
+  },
+  "web_rename_to_desktop_ms": 513,
+  "web_new_space_to_desktop_ms": 522,
+  "web_new_tab_to_desktop_ms": 482,
+  "web_split_to_desktop_ms": 424,
+  "after_web_edits": [
+   {
+    "what": "web rename",
+    "toasts_within_2s": 0,
+    "layout_writes_after_reply": 0
+   },
+   {
+    "what": "web new space",
+    "toasts_within_2s": 0,
+    "layout_writes_after_reply": 0
+   },
+   {
+    "what": "web new tab",
+    "toasts_within_2s": 1,
+    "layout_writes_after_reply": 0
+   },
+   {
+    "what": "web split",
+    "toasts_within_2s": 2,
+    "layout_writes_after_reply": 0
+   }
+  ],
+  "desktop_ls_after_web_edits": [
+   {
+    "name": "web one",
+    "terminals": [
+     "t2"
+    ]
+   },
+   {
+    "name": "web two",
+    "terminals": [
+     "t3",
+     "t4"
+    ]
+   }
+  ],
+  "concurrent_edits": {
+   "rounds": 100,
+   "toast_evidence": "count+log",
+   "other_layout_toasts_logged": 0,
+   "outcomes": {
+    "both_applied": 66,
+    "desktop_conflict_shown": 34
+   },
+   "conflict_rate": 0.34,
+   "web_conflicts": 0,
+   "desktop_conflicts_shown": 34,
+   "silent_losses": 0,
+   "desktop_core_mismatch_after_settle": 0,
+   "desktop_core_agree_ms_max": 5
+  },
+  "unknown_node": {
+   "written_version": 223,
+   "version_3s_later": 223,
+   "same_value": true,
+   "same_text": false
+  }
+ },
+ "teardown": [
+  {
+   "step": "connector stop",
+   "exit": 0
+  },
+  {
+   "step": "desktop stop",
+   "exit": 0
+  },
+  {
+   "step": "hub stop",
+   "exit": 0
+  },
+  {
+   "step": "core stop",
+   "exit": 0
+  },
+  {
+   "step": "destroy",
+   "exit": 0
+  },
+  {
+   "step": "gui folder removed",
+   "exit": 0
+  }
+ ],
+ "host_snapshot_identical": true,
+ "person_core_sockets_and_state_unchanged": true,
+ "host_snapshot_diff": null,
+ "leftover_processes": 0,
+ "review_fix_run": {
+  "why": "re-run after the S8 review fixes (findings 1-11): new ETag, cache fallback, labels, toast evidence, no release-note media download",
+  "command": "RUSTUP_TOOLCHAIN=1.95.0 HEAVY_WAIT_LOCK=14400 scripts/heavy.sh 2400 <scratchpad>/s8fix/e2e.sh (cd gateway && cargo build -j 2; M08_SANDBOX_ROOT=<repo>/.tools/m08/s8 node scripts/m08/s8-workspace-e2e.mjs 47831 173 <out>)",
+  "gateway_build": {
+   "start": "2026-11-27T03:22:45+05:30",
+   "end": "2026-11-27T03:22:56+05:30",
+   "exit_code": 0
+  },
+  "gui_e2e": {
+   "start": "2026-11-27T03:22:56+05:30",
+   "end": "2026-11-27T03:27:56+05:30",
+   "exit_code": 0
+  },
+  "note": "run without the screenshot argument, so the screenshot check of the earlier 18-check run is not part of these 17"
+ }
+}

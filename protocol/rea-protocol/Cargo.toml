@@ -1,0 +1,31 @@
+[package]
+name = "rea-protocol"
+version = "0.8.0"
+edition = "2024"
+rust-version = "1.95"
+license = "Apache-2.0"
+publish = false
+description = "Herdr REA M08 shared contract: ids, limits, wire messages, workspace edits, herdr-app validation, rea.control leases, signed strings and the framed hc client"
+
+# Its own workspace and Cargo.lock: the desktop, gateway and connector lockfiles stay separate.
+[workspace]
+
+[features]
+default = []
+# Ed25519 sign/verify of the exact signed strings, key and nonce generation.
+crypto = ["dep:ed25519-dalek", "dep:rand"]
+# The tokio framed `hc connect` client (moved from gateway/src/core.rs).
+hc = ["dep:tokio", "dep:anyhow"]
+
+[dependencies]
+serde = { version = "1.0.229", features = ["derive"] }
+# preserve_order: documents keep the key order the desktop wrote (it builds serde_json with
+# indexmap too), so untouched space/tab fields re-serialize byte-for-byte.
+# float_roundtrip: numbers read from a document are re-emitted exactly.
+serde_json = { version = "1.0.154", features = ["preserve_order", "float_roundtrip"] }
+sha2 = "0.11.1"
+thiserror = "2.0.21"
+ed25519-dalek = { version = "3.0.0", optional = true }
+rand = { version = "0.10.4", optional = true }
+tokio = { version = "1.54.1", optional = true, features = ["process", "io-util", "sync", "time", "rt", "macros"] }
+anyhow = { version = "1.0.105", optional = true }

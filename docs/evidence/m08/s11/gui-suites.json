@@ -1,0 +1,76 @@
+{
+ "slice": "S11",
+ "what": "the S8 and S10 GUI e2e suites (real release desktop on Xvfb, real connector, sandbox Hub) re-run on the S11 build; each script requires its own sandbox root and destroys what it starts",
+ "runs": [
+  {
+   "name": "s8-e2e",
+   "label": "newly executed",
+   "command": "M08_SANDBOX_ROOT=<repo>/.tools/m08/s8 node scripts/m08/s8-workspace-e2e.mjs 47921 212 <out> <shot> (inside <scratchpad>/s11/gui-suites.sh, the same heavy.sh job)",
+   "start": "2026-11-27T06:53:55+05:30",
+   "end": "2026-11-27T06:59:13+05:30",
+   "exit_code": 0,
+   "passed": 18,
+   "failed": 0,
+   "failed_checks": [],
+   "host_snapshot_identical": true,
+   "person_core_unchanged": true,
+   "leftover_processes": 0
+  },
+  {
+   "name": "s10-e2e",
+   "label": "newly executed",
+   "command": "M08_SANDBOX_ROOT=<repo>/.tools/m08/s10 node scripts/m08/s10-control-e2e.mjs 47931 213 <out> (inside <scratchpad>/s11/gui-suites.sh, the same heavy.sh job)",
+   "start": "2026-11-27T06:59:13+05:30",
+   "end": "2026-11-27T07:01:16+05:30",
+   "exit_code": 0,
+   "passed": 20,
+   "failed": 0,
+   "failed_checks": [],
+   "host_snapshot_identical": true,
+   "person_core_unchanged": true,
+   "leftover_processes": 0,
+   "settle": {
+    "rounds": 50,
+    "web_take_to_desktop_watching_ms": {
+     "n": 50,
+     "min": 149,
+     "p50": 179,
+     "p95": 203,
+     "p99": 450,
+     "max": 450,
+     "mean": 183.8
+    },
+    "web_take_granted_ms": {
+     "n": 50,
+     "min": 4,
+     "p50": 5,
+     "p95": 6,
+     "p99": 10,
+     "max": 10,
+     "mean": 5.4
+    },
+    "desktop_take_to_web_demoted_ms": {
+     "n": 50,
+     "min": 2,
+     "p50": 3,
+     "p95": 4,
+     "p99": 11,
+     "max": 11,
+     "mean": 3.6
+    },
+    "desktop_take_to_desktop_mine_ms": {
+     "n": 50,
+     "min": 11,
+     "p50": 20,
+     "p95": 32,
+     "p99": 46,
+     "max": 46,
+     "mean": 20.3
+    },
+    "observer_saw_headless_size": false,
+    "observer_size_frames": 2
+   }
+  }
+ ],
+ "note_review_1": "The pre-review S11 runs. Every suite here was run again on the tree after the review round-1 fixes: review-1-runs.json."
+}

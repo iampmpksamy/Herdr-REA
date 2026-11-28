@@ -1,0 +1,18 @@
+{
+  "t": "req",
+  "id": 99,
+  "op": "files.read_chunk",
+  "op_id": null,
+  "issued_at": 1764000000500,
+  "client": {
+    "client_id": "cl_01hzx4mmq2k7d9f3b8c6v5n4r2",
+    "session": "5be1a0c2",
+    "device_id": null,
+    "label": "x"
+  },
+  "params": {
+    "root": "home",
+    "path": "../../.ssh/id_ed25519",
+    "offset": 0
+  }
+}

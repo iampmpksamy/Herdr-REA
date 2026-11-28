@@ -1,0 +1,224 @@
+{
+ "schema": "rea-m08-s16-review.v1",
+ "slice": "S16",
+ "label": "newly executed",
+ "summary": {
+  "findings": 18,
+  "fixed": 17,
+  "deferred": 1,
+  "not_a_bug": 0
+ },
+ "findings": [
+  {
+   "id": "F1",
+   "severity": "medium",
+   "file": "web/src/app/core/sync.ts",
+   "outcome": "fixed",
+   "verification": "Verified: wake() only checked state 'offline', which stays 'offline' while a retry socket is CONNECTING, and open() replaced this.ws without closing it; the orphan returned early from every handler and never closed.",
+   "change": "open() now first detaches the current socket (handlers cleared, close(1000)); stop() and the 40 s silence path use the same detach(). One live sync socket at any time.",
+   "tests": "sync.spec: drop(1006) -> retry socket -> 'online' event while it connects: the retry socket gets close(1000), opening it late sends nothing, the new one subscribes with since, exactly one live socket, stop() closes it."
+  },
+  {
+   "id": "F2",
+   "severity": "medium",
+   "file": "web/src/app/core/workspace-store.ts",
+   "outcome": "fixed",
+   "verification": "Verified: the effect skips a loading machine and reads docs untracked, and fetch() never compared the answer with the summary, so a version event during a GET was lost until another event.",
+   "change": "refresh() re-reads while the sync summary is ahead of what the read answered (newer version or another core_id), at most CATCH_UP_READS (3) more reads inside the same in-flight promise; a failed read is not repeated there (the next event retries it, as before).",
+   "tests": "new workspace-store.spec: v9 event during the v8 read -> second read -> v9 shown; no extra read when current; bounded at 1+3 reads when the Hub keeps answering an older version."
+  },
+  {
+   "id": "F3",
+   "severity": "medium",
+   "file": "web/src/app/ui/lease-banner.ts (+ styles.css, space.css, space-tree.ts, pane-tree.ts, panels.css, terminal-view.css, settings.css, auth-pages.ts, pair.ts, home.css, shell.css)",
+   "outcome": "fixed",
+   "verification": "Verified all six items (lease banner 36 px, tab chips 36, pane switch 36, .seg 30, .btn.sm 36 beating the coarse rule, space-tree :host(.touch) never set).",
+   "change": "Under (max-width:760px) and (pointer:coarse): 44 px min-height for the lease-banner buttons, .tab, .paneswitch button, .seg button, .btn.sm, space-tree a.sp/a.tb (the dead :host(.touch) rule replaced by a media query), pane-tree stack buttons, Files/Changes rows, the find field, the settings pref field and switch hit area (look unchanged), checkbox labels, a.small links, the login 'Show' and setup links, /pair 'Manage', the home table 'Open' links, breadcrumbs, the space menu and sidebar agent rows, the avatar menu. The new on-screen check (F7) found further misses that the review did not list, all fixed: the login 'First run?' setup link (36 px), /pair 'Manage' (22 px), four home header links (18 px) and the home recent-spaces 'Open' links (17 px).",
+   "tests": "m08-mobile (touch contexts): no control under 44 px on any checked phone/tablet screen; m08-lease phone test measures Take control / Release / Fit to this screen >= 44."
+  },
+  {
+   "id": "F4",
+   "severity": "medium",
+   "file": "web/src/app/core/ids.ts",
+   "outcome": "fixed",
+   "verification": "Plausible and confirmed by reading the code: browsers copy sessionStorage into a duplicated tab; holder.you in sync events is per Hub session (sync_ws.rs for_session), so heldEpoch() resumes with the same client and epoch and lease::auto_decide returns Keep for both tabs.",
+   "change": "Each document has a random owner marker (memory only). localStorage 'rea.tabs.v1' maps client id -> {owner, at}. At start (App constructor) the tab claims its stored id; if another live document already claims it and this is not a reload, the tab takes a fresh id (so it observes and never resumes the other tab's lease). pagehide gives the claim back (a reload keeps its id); pageshow from the back/forward cache claims again. Claims older than 30 days are dropped. Synchronous, so it is decided before any attach; a BroadcastChannel answer would arrive after the first attach could go out. Failure mode is safe: a missed pagehide only costs the lease resume on that reload (navigation type 'reload' is also exempt).",
+   "tests": "new ids.spec (pure resolver: keep, duplicate, reload, pruning; clientId() with a copied id and a live claim regenerates and stores it; pagehide releases only its own claim). workspace.spec localStorage check now allows 'rea.tabs.v1' (random ids and markers only) and asserts its shape. m08-sync reload-resume passes."
+  },
+  {
+   "id": "F5",
+   "severity": "medium",
+   "file": "web/e2e/m08-sync.spec.ts",
+   "outcome": "fixed",
+   "verification": "Verified: '>' overwrite made a replay invisible.",
+   "change": "Appends with '>>' (file removed at start), waits 1 s after the reload and asserts the file is exactly one line ['BROWSER_42'].",
+   "tests": "m08-sync test 1 passed."
+  },
+  {
+   "id": "F6",
+   "severity": "low",
+   "file": "web/e2e/m08-lease.spec.ts",
+   "outcome": "fixed",
+   "verification": "Verified: fB was checked only before the take.",
+   "change": "After B types as controller: fB checked again after a pause, and neither browser's terminal shows the watched line (b-watch-*) nor B's screen A's dropped line.",
+   "tests": "m08-lease test 1 passed."
+  },
+  {
+   "id": "F7",
+   "severity": "low",
+   "file": "web/e2e/m08-mobile.spec.ts",
+   "outcome": "fixed",
+   "verification": "Verified: only bottom-tab links and key-bar buttons were measured; contexts had no hasTouch/isMobile.",
+   "change": "newContext(..., touch) gives hasTouch+isMobile; touchTargets() asserts (pointer: coarse) matches and that every button, link, tab, switch, select, input and textarea on screen is >= 44 px (checkbox by its label; links inside running text exempt). Run on login, spaces, agents, machines, settings menu, three settings sections, pair, the launcher dialog and the space page with the lease banner at 390x844, and on home and the two-pane space at 768x1024 and 1180x820. Soft checks, so one run lists every miss.",
+   "tests": "m08-mobile 4/4 passed after the CSS fixes (iterations recorded in playwright-chrome.json)."
+  },
+  {
+   "id": "F8",
+   "severity": "low",
+   "file": "web/src/app/ui/terminal-view.ts",
+   "outcome": "fixed",
+   "verification": "Verified: the scale used clientWidth-6 / clientHeight-4 while the host pads 10+4 px horizontally and 8+4 px vertically.",
+   "change": "The scale is computed from the host's content box (clientWidth/Height minus computed padding), floored at 0.2, never from a hidden box.",
+   "tests": "Visual: Mobile-Terminal-own-chromium.png re-taken; no unit test (needs layout)."
+  },
+  {
+   "id": "F9",
+   "severity": "low",
+   "file": "web/src/app/ui/lease-banner.ts",
+   "outcome": "fixed",
+   "verification": "Verified: showMine=phone() hid the note on tablet/desktop, and the phone bar showed it for the Hub container.",
+   "change": "New input localTyping (space.html and terminal-link.ts pass route==='connector' || role==='desktop'). The note shows at every width: inside the phone bar, and as a slim note under the header on wider screens; never for the Hub container core.",
+   "tests": "new lease-banner.spec (3 cases); m08-lease phone test asserts no note for the Hub core."
+  },
+  {
+   "id": "F10",
+   "severity": "low",
+   "file": "web/src/app/ui/terminal-view.css",
+   "outcome": "fixed",
+   "verification": "Verified from the screenshots: Split and Aa were off-screen at 390 px.",
+   "change": "The key bar is a role=group with an inner scrolling .keys row (Esc..arrows, Paste, Find); Split and Aa sit after it, always in view.",
+   "tests": "m08-mobile asserts 'Show keyboard' and 'Split' lie fully inside 0..390 px."
+  },
+  {
+   "id": "F11",
+   "severity": "low",
+   "file": "web/e2e/m08-inbox.spec.ts",
+   "outcome": "fixed",
+   "verification": "Verified: /api/v2/inbox does not exist on this gateway, so 'listed' was always [] from the SPA fallback.",
+   "change": "Agent cards carry data-actions, data-you and data-derived from the synced item; the test computes the expected buttons from them (Open, Approve/Deny or 'Take control & answer', Mark seen) and compares the exact list.",
+   "tests": "Passed with the item's real actions [open, mark_seen], you=true: the card showed exactly Open terminal + Mark seen. Not covered end to end: Approve/Deny listed by the Hub (this Hub did not list them for the fake agent); unit-tested in terms.spec."
+  },
+  {
+   "id": "F12",
+   "severity": "low",
+   "file": "web/e2e/m08-pair.spec.ts",
+   "outcome": "fixed",
+   "verification": "Verified: confirmPassword() was optional and the earlier step-up stayed valid.",
+   "change": "The request is approved from a fresh browser session (reauth_until 0), and the step-up dialog must appear (mustConfirmPassword) before the approval completes; Approve stays disabled until the fingerprint box is ticked.",
+   "tests": "m08-pair passed (real connector, signed request, fingerprint matched)."
+  },
+  {
+   "id": "F13",
+   "severity": "low",
+   "file": "web/e2e/m08-mobile.spec.ts + workspace.spec.ts",
+   "outcome": "fixed",
+   "verification": "Verified: body is overflow:hidden and pages scroll inside .page, so documentElement.scrollWidth missed page scrollers.",
+   "change": "sideScrollers() checks the document, the named containers and every element with overflow-x auto/scroll, except the deliberate sideways scrollers (tables, key row, tab/pane chips, terminals, pre). Used on every mobile/tablet screen and at the 8 M07 sizes.",
+   "tests": "All passed; report-chromium.txt lists sideScroll: [] at every size."
+  },
+  {
+   "id": "F14",
+   "severity": "low",
+   "file": "web/src/app/core/sync-model.ts",
+   "outcome": "fixed",
+   "verification": "Verified: the delete mutated values/revs in place and publish() set the same object.",
+   "change": "A delete builds new values and revs objects.",
+   "tests": "sync.spec: the prefs signal is a new object after a delete event, the key is gone, other keys kept."
+  },
+  {
+   "id": "F15",
+   "severity": "low",
+   "file": "web/src/app/pages/machines.ts",
+   "outcome": "deferred",
+   "verification": "Verified: the Add SSH and import dialogs show no fingerprint to compare.",
+   "change": "Not fixed here: there is nothing to show yet. This gateway has no route that scans or previews a host key (no host-key/keyscan code under gateway/src; POST /api/v2/machines itself is not implemented, the web falls back to the M07 /api/v1 add, where the Hub's OpenSSH refuses hosts not already in its known_hosts). Disabling the box now would only block Add.",
+   "tests": "Needs S13: return the scanned host key fingerprint (for example GET /api/v2/machines/host-key?target= or a field on import candidates). Then the web shows it in the 4x4 grid and keeps the box disabled until shown (one HubApi method plus the dialog)."
+  },
+  {
+   "id": "F16",
+   "severity": "low",
+   "file": "web/src/app/ui/panels.ts",
+   "outcome": "fixed",
+   "verification": "Verified: the effect re-ran on every new Machine object and pick() reset rel and the preview.",
+   "change": "Files and Changes key their reload on panelKey(machine) = id|route|online-or-not; with the same machine back they keep the chosen root, the folder and (Changes) the open diff.",
+   "tests": "new panels.spec: same-id objects do not reload or reset; offline->online reloads roots and keeps the folder."
+  },
+  {
+   "id": "F17",
+   "severity": "low",
+   "file": "docs/evidence/m08/shots/*.png",
+   "outcome": "fixed",
+   "verification": "Verified: the prompt showed the user and host, and the Hub machine used the real host name.",
+   "change": "Screenshots re-taken: the sandbox Hub runs with SHELL=a neutral bash (PS1='$ ', no rc files) and REA_HUB_NAME='Sandbox Hub'; typed commands use paths relative to the space folder; snap() replaces the host name, user name and home folder in the page text right before each screenshot (the Machines card shows the core's real hostname). All 44 S16 chromium screenshots and the responsive report were regenerated at 19:55-19:56; spot-checked Mobile-Terminal-own, Web-Workspace-observing, Admin-Overview-machines and Tablet-Split.",
+   "tests": "The s15-* screenshots in the same folder belong to S15 and were not touched."
+  },
+  {
+   "id": "F18",
+   "severity": "low",
+   "file": "web/src/app/pages/home.html, spaces.ts, settings.html",
+   "outcome": "fixed",
+   "verification": "Verified.",
+   "change": "home device line pipes os, kind and app_version through displayText:20; spaces.ts spaceLine/termLine return displayText(..., 120); settings sync table pipes protocol and core_version through displayText:30.",
+   "tests": "Covered by the build and the browser runs (no dedicated unit test)."
+  }
+ ],
+ "runs": [
+  {
+   "what": "unit tests + production build",
+   "command": "HEAVY_WAIT_LOCK=14400 scripts/heavy.sh 2400 bash <scratchpad>/s16fix/final.sh (part 1: cd web && npx ng test --watch=false; npx ng build --configuration production)",
+   "started": "2026-11-26T19:55:00+05:30",
+   "finished": "2026-11-26T19:55:12+05:30",
+   "test_files": 12,
+   "tests": 80,
+   "passed": 80,
+   "failed": 0,
+   "build": "complete, no budget warnings; initial total 424.53 kB"
+  },
+  {
+   "what": "Playwright, Google Chrome, one worker, fresh sandbox Hub",
+   "command": "same final.sh (part 2: e2e.sh -> web/e2e/run-m08.sh w1 18916 chrome)",
+   "started": "2026-11-26T19:55:12+05:30",
+   "finished": "2026-11-26T19:56:27+05:30",
+   "tests": 14,
+   "passed": 14,
+   "failed": 0,
+   "specs": {
+    "m08-inbox": 1,
+    "m08-lease": 2,
+    "m08-mobile": 4,
+    "m08-pair": 1,
+    "m08-sync": 3,
+    "workspace": 3
+   }
+  },
+  {
+   "what": "earlier runs in this fix pass",
+   "items": [
+    "unit 19:35 79/80 (spec bug in the new F1 test, fixed)",
+    "unit+build 19:39 80/80",
+    "Playwright 19:39 10 passed, 1 failed, 3 not run (login setup link 36 px)",
+    "m08-mobile 19:41 / 19:42 / 19:47 failed on further sub-44 px links (fixed each time)",
+    "m08-mobile 19:49 4/4"
+   ]
+  }
+ ],
+ "not_run": {
+  "firefox": "no Playwright Firefox build on this host",
+  "webkit": "no Playwright WebKit build on this host"
+ },
+ "details": {
+  "unit_and_build": "docs/evidence/m08/s16/unit-and-build.json",
+  "playwright": "docs/evidence/m08/s16/playwright-chrome.json",
+  "sandbox": "docs/evidence/m08/s16/sandbox-safety.json"
+ }
+}

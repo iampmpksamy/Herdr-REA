@@ -1,0 +1,20 @@
+{
+  "schema": "rea-m08-s9-safety.v1",
+  "slice": "S9",
+  "label": "newly executed",
+  "snapshot_before": "2026-11-26T09:59:36+05:30",
+  "snapshot_after": "2026-11-26T10:41+05:30",
+  "command": "M08_SANDBOX_ROOT=<repo>/.tools/m08/s9 scripts/m08-sandbox.sh snapshot (before and after)",
+  "person_core_runtime_unchanged": true,
+  "person_core_runtime": ["default.holder.<hex>.sock", "default.sock"],
+  "person_core_state_unchanged": true,
+  "strict_entries_inode_and_mtime_identical": true,
+  "informational": "~/.local/share/keyrings and login.keyring mtimes moved between the snapshots. S9 never used the keyring command and every S9 process ran in a sandbox device with DBUS_SESSION_BUS_ADDRESS removed; the write came from elsewhere on the host (the desktop session or another agent).",
+  "sandbox": {
+    "devices": {"s9/a": "probe core (HC_SESSION rea-m08-s9-a), core-stop then destroyed", "s9/t": "the headless test runs (HC_SESSION rea-m08-s9-t); one herdr-core serve started by the unit tests inside the device, ended by destroy"},
+    "destroy": "scripts/m08-sandbox.sh destroy s9: destroyed s9; no rea-m08-s9 process left; /run/user/1000/herdr-core holds only the person's default sockets",
+    "listeners": "verify at core-start: unix socket inside the device, no TCP listeners"
+  },
+  "heavy_jobs": "every cargo run went through scripts/heavy.sh (HEAVY_WAIT_LOCK=14400, -j2, nice, watchdog): 5 runs, none stopped by the watchdog; one waited for the 1-minute load to fall below 6",
+  "gui": "not launched (S8/S10 do sandbox GUI runs)"
+}

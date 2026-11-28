@@ -1,0 +1,17 @@
+{
+  "slice": "s17",
+  "label": "newly executed",
+  "what": "cargo check --locked --target x86_64-pc-windows-msvc on the Linux host (nothing linked or run; ring and SQLite C sources compiled with zig 0.16.0 cc for windows-gnu headers). Sources: a git-archive snapshot of HEAD 250eae9 (connector, gateway, protocol, plus src/layout.rs, src/remote_shell.rs, defaults/programs.json, defaults/mods/files/ops.js), with connector/tests/windows.rs and the gateway cfg guards and signal patch added.",
+  "script": "<repo>/.tools/m08/s17/xwin-check.sh (run through scripts/heavy.sh)",
+  "toolchain": "rustc 1.95.0, target x86_64-pc-windows-msvc (already installed)",
+  "runs": [
+    {"start": "2026-11-27T01:56:20+05:30", "end": "2026-11-27T01:57:55+05:30", "result": "all four failed: the snapshot lacked files the crates include_str! from outside their folders (src/layout.rs, defaults/programs.json, defaults/mods/files/ops.js, src/remote_shell.rs); ring and SQLite C compiled"},
+    {"start": "2026-11-27T01:58:32+05:30", "end": "2026-11-27T01:59:29+05:30", "checks": [
+      {"command": "cargo check --locked --target x86_64-pc-windows-msvc --all-features --all-targets", "crate": "protocol/rea-protocol", "rc": 0},
+      {"command": "cargo check --locked --target x86_64-pc-windows-msvc --all-targets", "crate": "connector (lib, bin, every test incl. tests/windows.rs)", "rc": 0, "warnings_on_windows": ["autostart.rs:16 unused import PathBuf", "autostart.rs:18 unit_name never used", "autostart.rs:28 systemd_quote never used", "autostart.rs:33 desktop_quote never used"]},
+      {"command": "cargo check --locked --target x86_64-pc-windows-msvc --all-targets", "crate": "gateway with the signal patch and the two cfg(unix) test guards", "rc": 0},
+      {"command": "cargo check --locked --target x86_64-pc-windows-msvc --all-targets", "crate": "gateway with HEAD's main.rs (guards kept)", "rc": 101, "errors": ["E0433 cannot find `unix` in `signal` at src/main.rs:257:43 and :71 (bin and bin test)"]}
+    ]}
+  ],
+  "limits": "A compile check only: link, the Credential Manager, NTFS, the Job object and the HKCU Run value are exercised by ci-connector on the GitHub-hosted Windows runner, not here."
+}

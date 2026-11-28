@@ -1,0 +1,14 @@
+{
+  "type": "subscribe",
+  "since": {
+    "epoch": "e8b1c2d3",
+    "seq": 41
+  },
+  "topics": [
+    "machines",
+    "workspaces",
+    "terminals",
+    "leases",
+    "inbox"
+  ]
+}

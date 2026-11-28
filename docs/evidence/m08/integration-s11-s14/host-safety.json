@@ -1,0 +1,35 @@
+{
+ "review": "M08 S11-S14 integration review fixes (2026-11-28)",
+ "label": "newly executed",
+ "host_snapshots": {
+  "regress.sh": {
+   "identical": true,
+   "strict_identical": true,
+   "person_core_runtime_unchanged": true,
+   "person_core_state_unchanged": true,
+   "differing_keys": []
+  },
+  "gui.sh": {
+   "identical": true,
+   "strict_identical": true,
+   "person_core_runtime_unchanged": true,
+   "person_core_state_unchanged": true,
+   "differing_keys": []
+  },
+  "final.sh": {
+   "identical": true,
+   "strict_identical": true,
+   "person_core_runtime_unchanged": true,
+   "person_core_state_unchanged": true,
+   "differing_keys": []
+  }
+ },
+ "snapshot_pairs_not_taken": [],
+ "leftover_processes": {
+  "leftovers": 0,
+  "gui-leftovers": 0,
+  "final-leftovers": 0
+ },
+ "note": "All three snapshot pairs (regress.sh, gui.sh, final.sh) are fully identical: the person's core runtime and core state unchanged. No leftover rea-m08-*, sandbox or fixture process after any part; no rea-m06-s13 container or volume and no .tools/m08/s13/ssh wrapper left; .tools/ssh-test sha256 unchanged before/after both fixture runs. The sandbox root <repo>/.tools/m08/i14 (connector build copies, the Windows cross-check target dir, Playwright screenshots) was deleted afterwards; the S8/S10 GUI suites keep their standing sandbox copies under .tools/m08/s8 and s10 (present since 2026-11-27, overwritten in place by each run). 37 GB free on / before and after. src/ (desktop) untouched; the release desktop was used as built by S9.",
+ "rules": "every heavy command through scripts/heavy.sh (one lock, nice, -j 2, watchdog); sandbox roots under <repo>/.tools/m08 (i14, and s8/s10 for their own suites); HC_SESSION rea-m08-* only; vendored core 0.1.22; listeners on 127.0.0.1 only; one sshd fixture container (rea-m06-s13, 127.0.0.1:22313) with isolated ssh wrappers, .tools/ssh-test unchanged (sha256 before/after); nothing of the person's core, sessions, app home, keyring or ~/.ssh used; src/ (desktop) untouched"
+}

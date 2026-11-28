@@ -1,0 +1,174 @@
+{
+ "slice": "s9",
+ "findings": [],
+ "fix_rounds": [
+  {
+   "round": "review-fix-1",
+   "date": "2026-11-26",
+   "by": "S9 fixer, 2026-11-26 (+05:30)",
+   "findings": [
+    {
+     "severity": "medium",
+     "file": "src/window.rs",
+     "line": 2366,
+     "short": "stale leases kept for slots without views after missed/resubscribe/reconnect",
+     "verified": "yes: on all=true control_slots is empty, so forget() never ran for known slots without views, and sync() attached new views straight in the old known_mode",
+     "outcome": "fixed",
+     "fix": "New Leases::changed(all, slots, open, now) holds the drain decision: on all (missed, resubscribe, new subscription, remote access turned on) every known slot without an open view is forgotten (a running read reads once more), every slot with views is read as a fresh read. Leases::reconnected(open) drops slots without views on a new core connection. leases_changed() calls changed().",
+     "tests": [
+      "control_lease::tests::slots_without_views_are_forgotten_and_read_fresh",
+      "control_lease::tests::a_new_connection_resets_what_is_known"
+     ],
+     "by": "S9 fixer, 2026-11-26 (+05:30)"
+    },
+    {
+     "severity": "medium",
+     "file": "src/terminal.rs",
+     "line": 648,
+     "short": "PTY never sized after an in-place promotion",
+     "verified": "yes: a resumed:true attach (core doc: 'sets the size only once active again') landed with no RESIZE, and fit() returns early when the view size is unchanged",
+     "outcome": "fixed",
+     "fix": "begin_attach() records attach_in_place (= opts.resumed) beside attach_observe; attached() sends one RESIZE at the view's cols/rows when an in-place non-observe attach lands. resumed:true is kept for both demotion and promotion.",
+     "tests": [
+      "terminal::tests::watching_drops_input_and_never_replays_it (exactly one RESIZE 60x20 on the promoted channel)",
+      "terminal::tests::a_new_view_attaches_in_the_lease_mode (one RESIZE after Checking->Mine, none on the watcher channel)"
+     ],
+     "by": "S9 fixer, 2026-11-26 (+05:30)"
+    },
+    {
+     "severity": "medium",
+     "file": "src/window.rs",
+     "line": 4463,
+     "short": "ls says mine before the desktop can type; paste in that gap succeeds silently",
+     "verified": "yes: world() used leases.mode_for, which turns Mine in taken() while the view is still re-attaching (channel None), and send() drops bytes with no channel",
+     "outcome": "fixed",
+     "fix": "TerminalView::control_word(): 'mine' only when the lease is decided, the channel is attached and the attach is non-observe; 'theirs' while watching a holder; 'unknown' while watching because the lease cannot be read; 'switching' otherwise. world() reports the views' state (worst of the address's views), the lease word for terminals without a view, and 'free' where the lease does not apply. In connected mode terminal.paste / terminal.paste_image now fail with 'not attached for typing yet (its control is switching)' while the focused view is switching; standalone keeps 0.6.0 behaviour.",
+     "tests": [
+      "terminal::tests::watching_drops_input_and_never_replays_it",
+      "terminal::tests::a_new_view_attaches_in_the_lease_mode",
+      "terminal::tests::an_unread_lease_watches_after_the_wait"
+     ],
+     "handoff": "S10/S15: poll `herdr-app ls` until the terminal's control is \"mine\" before pasting; words are mine | theirs | unknown | switching | free",
+     "by": "S9 fixer, 2026-11-26 (+05:30)"
+    },
+    {
+     "severity": "low",
+     "file": "src/control_lease.rs",
+     "line": 228,
+     "short": "version guard survives a new core connection",
+     "verified": "yes: reconnected() kept known and version, so lower versions from the new core were ignored and taken() was filtered",
+     "outcome": "fixed",
+     "fix": "Per-slot 'fresh' flag: the next read counts whatever its version. Set by reconnected() for slots with views, by changed(all) for every slot with views (a read asked for while a fresh read runs is fresh too), and by taken() when the cache holds a newer version. Cleared by an accepted read or an applied take.",
+     "tests": [
+      "control_lease::tests::a_new_connection_resets_what_is_known (version 9 + holder, reconnected(), read at 2 empty -> Mine; then a read at 1 is ignored again)"
+     ],
+     "by": "S9 fixer, 2026-11-26 (+05:30)"
+    },
+    {
+     "severity": "low",
+     "file": "src/terminal.rs",
+     "line": 644,
+     "short": "redo after a lease change mid-attach lost the scrollback",
+     "verified": "yes: the mismatch branch always set in_place = true, so a first attach was redone with history 0 on the fresh Vt",
+     "outcome": "fixed",
+     "fix": "The mismatch branch sets in_place = attach_in_place: a first attach is redone in full (fresh Vt, history 2000), a switch in place again in place.",
+     "tests": [
+      "terminal::tests::a_new_view_attaches_in_the_lease_mode (assertion changed to a full redo)"
+     ],
+     "by": "S9 fixer, 2026-11-26 (+05:30)"
+    },
+    {
+     "severity": "low",
+     "file": "src/window.rs",
+     "line": 2369,
+     "short": "report claim 'on reconnect every slot is read again' was false",
+     "verified": "yes, before the fixes only slots with open views were re-read",
+     "outcome": "fixed (statement corrected)",
+     "fix": "With findings 1, 4 and 8 fixed the corrected statement is: on a reconnect, a missed event or a new subscription, every known slot with an open view is read again as a fresh read (accepted whatever its version) and every known slot without one is forgotten, so the next view on it waits for a fresh read. Given in the fixer's report for the S10 hand-off; the original s9-report.md was not edited.",
+     "by": "S9 fixer, 2026-11-26 (+05:30)"
+    },
+    {
+     "severity": "medium",
+     "file": "src/control_lease.rs",
+     "line": 192,
+     "short": "unreadable lease failed open (Free -> desktop typed)",
+     "verified": "yes: a failed first read, a v!=1 document and LEASE_WAIT expiry all ended in Control::Mine in connected mode",
+     "outcome": "fixed",
+     "fix": "(a) A failed or timed-out read leaves the slot undecided; new views keep waiting, and once a read has failed the slot is Mode::Unknown -> Control::Checking: the view attaches observe:true with the banner 'Watching · checking who controls this terminal… · Take control', ls says 'unknown'. Failed reads are retried on every drain tick when due, backoff 0.5/1/2/4/5 s. (b) v != 1 -> Found::Newer -> Theirs{label:'a newer Herdr REA'} for every terminal of that core (a take still refuses to write). (c) LEASE_WAIT is 6 s, above the read timeouts (3 s local, 5 s machine); on expiry the view attaches as a watcher (Checking), never as the controller. Only doc.get 'needs_update' (that core keeps no documents, so no arbiter can write a lease there) gives Free in connected mode.",
+     "tests": [
+      "control_lease::tests::unreadable_leases_fail_closed",
+      "control_lease::tests::malicious_fixtures_never_make_the_desktop_type_blindly",
+      "terminal::tests::an_unread_lease_watches_after_the_wait",
+      "terminal::tests::a_new_view_attaches_in_the_lease_mode"
+     ],
+     "deviation": "ls gains the words 'unknown' and 'switching' beyond the contract's mine|theirs|free. The TM-31 alternative (connector reports desktop_lease_support=false) was not used: connector files belong to S6.",
+     "by": "S9 fixer, 2026-11-26 (+05:30)"
+    },
+    {
+     "severity": "low",
+     "file": "src/control_lease.rs",
+     "line": 228,
+     "short": "version ordering never resets; take could get stuck",
+     "verified": "yes: finish_read ignored lower versions and taken() was filtered by s.version <= version",
+     "outcome": "fixed (machine.list-based reset deferred)",
+     "fix": "Same 'fresh' mechanism as finding 4. taken(): applied when the slot is fresh or the take's version is not older; otherwise the slot becomes fresh so the read that always follows a take decides whatever its version (covers a removal at a lower version and 'no entry' at a lower version). Deferred: resetting on machine.list changes. Not needed for the stated cases: the core sends 'missed' when a machine line connects (docs/evidence/m08/spike.json missed_on_machine_line_connect), which marks every slot with views fresh and forgets the rest.",
+     "tests": [
+      "control_lease::tests::taking_removes_only_that_entry_with_cas (document started over at 2 and at 1; newer read before the take; fresh after reconnect)",
+      "control_lease::tests::a_new_connection_resets_what_is_known"
+     ],
+     "by": "S9 fixer, 2026-11-26 (+05:30)"
+    },
+    {
+     "severity": "low",
+     "file": "src/control_lease.rs",
+     "line": 59,
+     "short": "policy.json read without size/type checks and looser than the connector",
+     "verified": "yes: std::fs::read with no cap or file-type check on the UI thread, and only remote_access was checked",
+     "outcome": "fixed",
+     "fix": "read_policy(): metadata().is_file() before opening (a FIFO or device is never opened), is_file() again on the open handle, read capped at 256 KiB + 1 and rejected above 256 KiB; connected only with v == 1 (integer) and remote_access == true. device.json stays is_file().",
+     "tests": [
+      "control_lease::tests::connected_mode_needs_a_pairing_and_remote_access_on (no v, v 2, v 1.0, exactly 256 KiB vs one byte over, a folder, a FIFO checked on a thread with a 5 s bound)"
+     ],
+     "residual": "The connector also deserializes LocalPolicy and runs wire().check() (roots/start_roots). The desktop does not repeat that (no rea-protocol dependency), so a policy the connector rejects only for a malformed list still counts as connected on the desktop. That direction is safe for input (the desktop honours entries and watches, and Take control works without the connector).",
+     "by": "S9 fixer, 2026-11-26 (+05:30)"
+    },
+    {
+     "severity": "low",
+     "file": "src/control_lease.rs",
+     "line": 75,
+     "short": "holder-label filter weaker than TM-15",
+     "verified": "yes: char::is_control is only Cc; Hangul fillers, U+00AD, U+180E and the other Cf characters listed passed through",
+     "outcome": "fixed",
+     "fix": "is_bidi_control, is_invisible and is_stripped copied verbatim from protocol/rea-protocol/src/sanitize.rs; the desktop also strips U+200D. A test compares the three function bodies with the crate's (whitespace-normalised), so they cannot drift.",
+     "tests": [
+      "control_lease::tests::labels_are_shown_safely",
+      "control_lease::tests::the_label_rule_is_the_protocol_crates",
+      "control_lease::tests::malicious_fixtures_never_make_the_desktop_type_blindly (every fixtures/malicious/rea-control-*.json: bidi label without U+202E, one-hop gives no holder, v2 watches labelled 'a newer Herdr REA', bad-client and epoch-ahead watch)"
+     ],
+     "by": "S9 fixer, 2026-11-26 (+05:30)"
+    },
+    {
+     "severity": "low",
+     "file": "defaults/AGENTS.md",
+     "line": 697,
+     "short": "guide did not say take_control is asynchronous or describe ls control",
+     "verified": "yes",
+     "outcome": "fixed",
+     "fix": "AGENTS.md entry, the command's about text in src/commands.rs and the docs/commands.md section now say: {pending: true} at once, failures only as a notice, poll `herdr-app ls` until control is \"mine\" (switching / theirs / unknown / free explained). docs/commands.md was edited by hand to match what scripts/docs.ts generates from the about text; just docs-generate / docs-check were not run.",
+     "confirmed": "commands::tests::the_guide_names_every_command passes in the final run (lead's patches plus this change)",
+     "by": "S9 fixer, 2026-11-26 (+05:30)"
+    }
+   ],
+   "summary": {
+    "total": 11,
+    "fixed": 11,
+    "not_a_bug": 0,
+    "deferred_parts": [
+     "finding 8: machine.list-based reset (covered by 'missed' on machine line connect)"
+    ]
+   },
+   "tests": "docs/evidence/m08/s9/review-fix-tests.json",
+   "host_safety": "docs/evidence/m08/s9/review-fix-host-safety.json"
+  }
+ ]
+}

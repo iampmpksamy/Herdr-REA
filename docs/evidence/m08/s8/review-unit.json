@@ -1,0 +1,169 @@
+{
+ "slice": "S8 review fixes",
+ "what": "tests and clippy of the three crates plus the web unit tests after the S8 review fixes",
+ "runs": [
+  {
+   "name": "protocol-test",
+   "label": "newly executed",
+   "run": "run 1 (before the malicious_hub.rs expectation update)",
+   "start": "2026-11-27T03:19:01+05:30",
+   "end": "2026-11-27T03:19:17+05:30",
+   "exit_code": 0,
+   "passed": 144,
+   "failed": 0,
+   "ignored": 1,
+   "failed_tests": [],
+   "command": "RUSTUP_TOOLCHAIN=1.95.0 CARGO_INCREMENTAL=0 HEAVY_WAIT_LOCK=14400 scripts/heavy.sh 3600 <scratchpad>/s8fix/unit.sh (cd protocol/rea-protocol && cargo test --all-features -j 2)"
+  },
+  {
+   "name": "protocol-clippy",
+   "label": "newly executed",
+   "run": "run 1 (before the malicious_hub.rs expectation update)",
+   "start": "2026-11-27T03:19:17+05:30",
+   "end": "2026-11-27T03:19:29+05:30",
+   "exit_code": 0,
+   "errors": 0,
+   "warnings": 0,
+   "command": "RUSTUP_TOOLCHAIN=1.95.0 CARGO_INCREMENTAL=0 HEAVY_WAIT_LOCK=14400 scripts/heavy.sh 3600 <scratchpad>/s8fix/unit.sh (cd protocol/rea-protocol && cargo clippy --all-features --all-targets -j 2 -- -D warnings)"
+  },
+  {
+   "name": "connector-test",
+   "label": "newly executed",
+   "run": "run 1 (before the malicious_hub.rs expectation update)",
+   "start": "2026-11-27T03:19:29+05:30",
+   "end": "2026-11-27T03:20:24+05:30",
+   "exit_code": 101,
+   "passed": 62,
+   "failed": 2,
+   "ignored": 2,
+   "failed_tests": [
+    "a_request_flood_closes_4429",
+    "a_timed_out_edit_still_finishes_and_a_replay_gets_its_result"
+   ],
+   "command": "RUSTUP_TOOLCHAIN=1.95.0 CARGO_INCREMENTAL=0 HEAVY_WAIT_LOCK=14400 scripts/heavy.sh 3600 <scratchpad>/s8fix/unit.sh (cd connector && cargo test -j 2)"
+  },
+  {
+   "name": "connector-clippy",
+   "label": "newly executed",
+   "run": "run 1 (before the malicious_hub.rs expectation update)",
+   "start": "2026-11-27T03:20:24+05:30",
+   "end": "2026-11-27T03:20:33+05:30",
+   "exit_code": 0,
+   "errors": 0,
+   "warnings": 0,
+   "command": "RUSTUP_TOOLCHAIN=1.95.0 CARGO_INCREMENTAL=0 HEAVY_WAIT_LOCK=14400 scripts/heavy.sh 3600 <scratchpad>/s8fix/unit.sh (cd connector && cargo clippy --all-targets -j 2 -- -D warnings)"
+  },
+  {
+   "name": "gateway-test",
+   "label": "newly executed",
+   "run": "run 1 (before the malicious_hub.rs expectation update)",
+   "start": "2026-11-27T03:20:33+05:30",
+   "end": "2026-11-27T03:21:03+05:30",
+   "exit_code": 0,
+   "passed": 130,
+   "failed": 0,
+   "ignored": 0,
+   "failed_tests": [],
+   "command": "RUSTUP_TOOLCHAIN=1.95.0 CARGO_INCREMENTAL=0 HEAVY_WAIT_LOCK=14400 scripts/heavy.sh 3600 <scratchpad>/s8fix/unit.sh (cd gateway && cargo test -j 2)"
+  },
+  {
+   "name": "gateway-clippy",
+   "label": "newly executed",
+   "run": "run 1 (before the malicious_hub.rs expectation update)",
+   "start": "2026-11-27T03:21:03+05:30",
+   "end": "2026-11-27T03:21:12+05:30",
+   "exit_code": 0,
+   "errors": 0,
+   "warnings": 0,
+   "command": "RUSTUP_TOOLCHAIN=1.95.0 CARGO_INCREMENTAL=0 HEAVY_WAIT_LOCK=14400 scripts/heavy.sh 3600 <scratchpad>/s8fix/unit.sh (cd gateway && cargo clippy --all-targets -j 2 -- -D warnings)"
+  },
+  {
+   "name": "protocol-test",
+   "label": "newly executed",
+   "run": "run 2 (final, whole tree)",
+   "start": "2026-11-27T03:21:25+05:30",
+   "end": "2026-11-27T03:21:27+05:30",
+   "exit_code": 0,
+   "passed": 144,
+   "failed": 0,
+   "ignored": 1,
+   "failed_tests": [],
+   "command": "RUSTUP_TOOLCHAIN=1.95.0 CARGO_INCREMENTAL=0 HEAVY_WAIT_LOCK=14400 scripts/heavy.sh 3600 <scratchpad>/s8fix/unit.sh (cd protocol/rea-protocol && cargo test --all-features -j 2)"
+  },
+  {
+   "name": "protocol-clippy",
+   "label": "newly executed",
+   "run": "run 2 (final, whole tree)",
+   "start": "2026-11-27T03:21:27+05:30",
+   "end": "2026-11-27T03:21:27+05:30",
+   "exit_code": 0,
+   "errors": 0,
+   "warnings": 0,
+   "command": "RUSTUP_TOOLCHAIN=1.95.0 CARGO_INCREMENTAL=0 HEAVY_WAIT_LOCK=14400 scripts/heavy.sh 3600 <scratchpad>/s8fix/unit.sh (cd protocol/rea-protocol && cargo clippy --all-features --all-targets -j 2 -- -D warnings)"
+  },
+  {
+   "name": "connector-test",
+   "label": "newly executed",
+   "run": "run 2 (final, whole tree)",
+   "start": "2026-11-27T03:21:27+05:30",
+   "end": "2026-11-27T03:22:11+05:30",
+   "exit_code": 0,
+   "passed": 79,
+   "failed": 0,
+   "ignored": 4,
+   "failed_tests": [],
+   "command": "RUSTUP_TOOLCHAIN=1.95.0 CARGO_INCREMENTAL=0 HEAVY_WAIT_LOCK=14400 scripts/heavy.sh 3600 <scratchpad>/s8fix/unit.sh (cd connector && cargo test -j 2)"
+  },
+  {
+   "name": "connector-clippy",
+   "label": "newly executed",
+   "run": "run 2 (final, whole tree)",
+   "start": "2026-11-27T03:22:11+05:30",
+   "end": "2026-11-27T03:22:12+05:30",
+   "exit_code": 0,
+   "errors": 0,
+   "warnings": 0,
+   "command": "RUSTUP_TOOLCHAIN=1.95.0 CARGO_INCREMENTAL=0 HEAVY_WAIT_LOCK=14400 scripts/heavy.sh 3600 <scratchpad>/s8fix/unit.sh (cd connector && cargo clippy --all-targets -j 2 -- -D warnings)"
+  },
+  {
+   "name": "gateway-test",
+   "label": "newly executed",
+   "run": "run 2 (final, whole tree)",
+   "start": "2026-11-27T03:22:12+05:30",
+   "end": "2026-11-27T03:22:24+05:30",
+   "exit_code": 0,
+   "passed": 130,
+   "failed": 0,
+   "ignored": 0,
+   "failed_tests": [],
+   "command": "RUSTUP_TOOLCHAIN=1.95.0 CARGO_INCREMENTAL=0 HEAVY_WAIT_LOCK=14400 scripts/heavy.sh 3600 <scratchpad>/s8fix/unit.sh (cd gateway && cargo test -j 2)"
+  },
+  {
+   "name": "gateway-clippy",
+   "label": "newly executed",
+   "run": "run 2 (final, whole tree)",
+   "start": "2026-11-27T03:22:24+05:30",
+   "end": "2026-11-27T03:22:24+05:30",
+   "exit_code": 0,
+   "errors": 0,
+   "warnings": 0,
+   "command": "RUSTUP_TOOLCHAIN=1.95.0 CARGO_INCREMENTAL=0 HEAVY_WAIT_LOCK=14400 scripts/heavy.sh 3600 <scratchpad>/s8fix/unit.sh (cd gateway && cargo clippy --all-targets -j 2 -- -D warnings)"
+  },
+  {
+   "name": "web-test",
+   "label": "newly executed",
+   "run": "run 2 (final, whole tree)",
+   "start": "2026-11-27T03:22:24+05:30",
+   "end": "2026-11-27T03:22:31+05:30",
+   "exit_code": 0,
+   "passed": 82,
+   "files_passed": 12,
+   "command": "RUSTUP_TOOLCHAIN=1.95.0 CARGO_INCREMENTAL=0 HEAVY_WAIT_LOCK=14400 scripts/heavy.sh 3600 <scratchpad>/s8fix/unit.sh (cd web && npx ng test --watch=false)",
+   "failed": 0
+  }
+ ],
+ "notes": [
+  "run 1: connector-test failed 2 tests: a_timed_out_edit_still_finishes_and_a_replay_gets_its_result expected the old code 'internal' (updated to 'outcome_unknown', the review fix); a_request_flood_closes_4429 is the known load flake (open item 17, S10) and passed in run 2 unchanged. cargo stopped after that test binary, so run 1 counts only the binaries before it (62 passed).",
+  "run 2: every step exit 0."
+ ]
+}

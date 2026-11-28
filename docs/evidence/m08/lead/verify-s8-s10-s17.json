@@ -1,0 +1,51 @@
+{
+ "what": "Lead verification of S8, S10, S17 (with review fixes) and the three S17 patches on the combined tree, one scripts/heavy.sh job, RUSTUP_TOOLCHAIN=1.95.0, -j 2",
+ "label": "newly executed",
+ "window": "2026-11-27T04:53:06+05:30 to 05:01:15+05:30",
+ "steps_rc": [
+  "== crate-test rc=0 end 2026-11-27T04:53:28+05:30",
+  "== crate-clippy rc=0 end 2026-11-27T04:53:37+05:30",
+  "== gw-clippy rc=0 end 2026-11-27T04:53:48+05:30",
+  "== gw-test rc=0 end 2026-11-27T04:54:28+05:30",
+  "== gw-build rc=0 end 2026-11-27T04:54:44+05:30",
+  "== conn-clippy rc=0 end 2026-11-27T04:54:56+05:30",
+  "== conn-test rc=0 end 2026-11-27T04:56:31+05:30",
+  "== conn-sandbox-core rc=0 end 2026-11-27T04:56:31+05:30",
+  "== conn-keystore rc=0 end 2026-11-27T04:56:35+05:30",
+  "== conn-tls rc=0 end 2026-11-27T04:56:35+05:30",
+  "== conn-gw-pairing rc=0 end 2026-11-27T04:56:42+05:30",
+  "== sync-e2e rc=0 end 2026-11-27T04:57:46+05:30",
+  "== conn-build rc=0 end 2026-11-27T04:57:58+05:30",
+  "== conn-e2e rc=0 end 2026-11-27T04:59:20+05:30",
+  "== m07-e2e rc=0 end 2026-11-27T05:00:27+05:30",
+  "== pairing-e2e rc=0 end 2026-11-27T05:00:58+05:30",
+  "== migrate rc=0 end 2026-11-27T05:01:08+05:30",
+  "== web-unit rc=0 end 2026-11-27T05:01:15+05:30",
+  "== pkg-test rc=0 end 2026-11-27T05:01:15+05:30"
+ ],
+ "results": {
+  "rea-protocol cargo test --all-features": "144 passed, 0 failed, 1 ignored",
+  "rea-protocol clippy -D warnings": "clean",
+  "gateway clippy -D warnings": "clean",
+  "gateway cargo test": "131 passed, 0 failed",
+  "connector clippy -D warnings": "clean",
+  "connector cargo test": "91 passed, 0 failed, 4 ignored (sandbox-only, run below)",
+  "connector sandbox_core (sandbox)": "1/1",
+  "connector keystore (sandbox keyring)": "pass",
+  "connector tls_hub (sandbox CA)": "pass",
+  "gateway_pairing.mjs": "18/18",
+  "m08-sync.mjs": "47/47",
+  "m08-connector.mjs": "54/54",
+  "M07 e2e.mjs": "52/52",
+  "m08-pairing.mjs": "72/72",
+  "m08-migrate.mjs": "14/14",
+  "web ng test": "82/82 in 12 files",
+  "test_linux_packaging.py": "6 tests, 5 passed, 1 skipped (Windows-only)"
+ },
+ "not_run": [
+  "desktop cargo test (desktop src unchanged since the S9 lead verification: 587 passed, 5 known GPUI failures)",
+  "GUI e2e s8/s10 (run by the slice agents: 17/17 and 20/20 after review fixes)",
+  "Windows: nothing ran on Windows; ci-connector windows job runs on GitHub"
+ ],
+ "host_snapshot": "differs only in ~/.local/share/keyrings/login.keyring mtime 04:05:11 -> 05:00:11 (the 55-minute periodic rewrite by something else on the host, seen in S7/S8; no step used the keyring then). Sandbox lv destroyed."
+}

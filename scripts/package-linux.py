@@ -1,9 +1,11 @@
 #!/usr/bin/env python3
 """HERDR REA M06: package existing, verified Linux builds; never install or publish.
 
-Run on Linux after build-linux.sh. Requires a separately reviewed core executable
-SHA-256, not an inferred checksum or a downloaded latest version. Outputs unsigned
-portable tar.gz + genuine dpkg-deb package + manifest and checksums.
+Run on Linux after build-linux.sh and a release build of the connector
+(cargo build --locked --release --manifest-path connector/Cargo.toml). Requires a separately
+reviewed core executable SHA-256, not an inferred checksum or a downloaded latest version.
+Outputs unsigned portable tar.gz + genuine dpkg-deb package + manifest and checksums.
+M08: herdr-rea-connector (0755) sits beside the app, in /opt/herdr-rea and at the tar.gz root.
 """
 import argparse
 import hashlib
@@ -21,6 +23,7 @@ import tomllib
 
 ROOT = Path(__file__).resolve().parent.parent
 APP_ID = "herdr-rea"  # matches src/rea.rs; intentionally separate from herdr-app
+CONNECTOR_ID = "herdr-rea-connector"  # src/rea.rs CONNECTOR: found beside the app's executable
 CORE_VERSION = "0.1.22"
 # Measured on Ubuntu 24.04 (M06): ELF NEEDED entries plus the libraries the running app
 # dlopen()s under X11 and Wayland (/proc/<pid>/maps). fontconfig/freetype/wayland-cursor/egl
@@ -65,14 +68,26 @@ def confined(path):
 def git(*args):
     return subprocess.check_output(['git', *args], cwd=ROOT, text=True).strip()
 
-def package(app, core_dir, expected_core_hash, output):
+def connector_version(connector, scratch):
+    """`herdr-rea-connector version --json` with a scratch app home (it reads and writes nothing
+    there for `version`): {"connector_version", "protocol", ...}."""
+    env = {'PATH': '/usr/bin:/bin', 'HERDR_APP_HOME': str(scratch), 'HOME': str(scratch)}
+    text = subprocess.check_output([str(connector), 'version', '--json'], text=True, timeout=10, env=env)
+    # Empty output, a last line that is not JSON, or JSON that is not an object: all a refusal.
+    lines = text.strip().splitlines()
+    value = json.loads(lines[-1]) if lines else None
+    if not isinstance(value, dict) or value.get('ok') is not True or not isinstance(value.get('connector_version'), str):
+        raise ValueError('herdr-rea-connector version --json did not answer')
+    return value
+
+def package(app, core_dir, expected_core_hash, output, connector='connector/target/release/herdr-rea-connector'):
     if platform.system() != 'Linux' or platform.machine() not in ('x86_64', 'amd64'):
         raise ValueError('Packaging requires native Linux x86-64; no Windows binary substitution')
-    app, core_dir, output = confined(app), confined(core_dir), confined(output)
+    app, core_dir, output, connector = confined(app), confined(core_dir), confined(output), confined(connector)
     if not re.fullmatch('[0-9a-fA-F]{64}', expected_core_hash):
         raise ValueError('Supply the independently reviewed core executable SHA-256')
     core = core_dir / 'herdr-core'
-    for binary in (app, core):
+    for binary in (app, core, connector):
         linux_binary(binary)
     if sha256(core) != expected_core_hash.lower():
         raise ValueError('Core checksum mismatch')
@@ -90,6 +105,7 @@ def package(app, core_dir, expected_core_hash, output):
     app_version = subprocess.check_output([str(app), '--version'], text=True, timeout=10).strip()
     if app_version != f'herdr-app {version} (Herdr REA)':
         raise ValueError('Application version/identity does not match the source manifest')
+    connector_declared = tomllib.loads((ROOT / 'connector/Cargo.toml').read_text())['package']['version']
     name = f'HerdrREA-{version}-linux-x86_64'  # same family as HerdrREA-<v>-x64.msi
     outputs = [output / (name + suffix) for suffix in ('.tar.gz', '.deb', '.manifest.json')] + [output / 'SHA256SUMS.txt']
     if any(p.exists() for p in outputs):
@@ -101,10 +117,18 @@ def package(app, core_dir, expected_core_hash, output):
     scratch.mkdir(parents=True, exist_ok=True)
     with tempfile.TemporaryDirectory(prefix='stage-', dir=scratch) as temporary:
         work = Path(temporary)
+        probe_home = work / 'connector-probe-home'
+        probe_home.mkdir()
+        connector_probe = connector_version(connector, probe_home)
+        if connector_probe['connector_version'] != connector_declared:
+            raise ValueError('Connector version does not match connector/Cargo.toml')
         stage = work / name
         stage.mkdir()
         shutil.copy2(app, stage / APP_ID)
         (stage / APP_ID).chmod(0o755)
+        # Beside the app (src/rea.rs connector_path), so `core/hc` is beside it too.
+        shutil.copy2(connector, stage / CONNECTOR_ID)
+        (stage / CONNECTOR_ID).chmod(0o755)
         (stage / 'core').mkdir()
         for executable in ('herdr-core', 'hc'):
             shutil.copy2(core, stage / 'core' / executable)
@@ -120,7 +144,11 @@ def package(app, core_dir, expected_core_hash, output):
             'Unsigned development package. Portable: extract and run ./herdr-rea.\n'
             'Debian: install the companion .deb using your package manager.\n'
             'Uninstall: apt remove herdr-rea; user settings and core sessions are retained.\n'
-            'Uninstall never terminates programs. Explicitly close terminals when desired.\n')
+            'Uninstall never terminates programs. Explicitly close terminals when desired.\n'
+            'Remote access (optional): herdr-rea-connector, beside herdr-rea, links this computer to\n'
+            'a Herdr REA Hub only after you pair it (Settings > Ecosystem). Nothing is installed to\n'
+            'start it: "Keep remote access after sign-in" writes a per-user entry. Before removing\n'
+            'the package, turn that off (Settings > Ecosystem, or herdr-rea-connector autostart disable).\n')
         manifest = {
             'product': 'Herdr REA', 'version': version, 'target': 'x86_64-unknown-linux-gnu',
             'source_commit': git('rev-parse', 'HEAD'),
@@ -129,6 +157,12 @@ def package(app, core_dir, expected_core_hash, output):
             'cargo_lock_sha256': sha256(ROOT / 'Cargo.lock'),
             'core_version_declared': CORE_VERSION, 'core_sha256': sha256(core),
             'version_probes': {'app': app_version, 'core': core_version},
+            'connector': {
+                'file': CONNECTOR_ID, 'version': connector_probe['connector_version'],
+                'protocol': connector_probe.get('protocol'), 'sha256': sha256(connector),
+                'cargo_lock_sha256': sha256(ROOT / 'connector/Cargo.lock'),
+                'same_version_as_app': connector_probe['connector_version'] == version,
+            },
             'core_trust': 'caller supplied separately reviewed executable checksum',
             'signed': False, 'runtime_acceptance': 'NOT_RUN',
             'files': {str(p.relative_to(stage)): sha256(p) for p in sorted(stage.rglob('*')) if p.is_file()},
@@ -152,6 +186,9 @@ def package(app, core_dir, expected_core_hash, output):
         link = deb / 'usr/bin/herdr-rea'
         link.parent.mkdir(parents=True)
         link.symlink_to('/opt/herdr-rea/herdr-rea')
+        # For the terminal-only connector commands (access set, status); the program resolves
+        # /proc/self/exe, so it still finds /opt/herdr-rea/core/hc.
+        (deb / f'usr/bin/{CONNECTOR_ID}').symlink_to(f'/opt/herdr-rea/{CONNECTOR_ID}')
         installed_kib = (sum(f.lstat().st_size for f in deb.rglob('*') if f.is_file() or f.is_symlink()) + 1023) // 1024
         control = deb / 'DEBIAN'
         control.mkdir()
@@ -163,8 +200,11 @@ def package(app, core_dir, expected_core_hash, output):
             'Homepage: https://github.com/iampmpksamy/Herdr-REA\n'
             'Section: devel\nPriority: optional\n'
             'Description: Native persistent terminal and coding-agent workspace\n'
-            ' Independent Apache-2.0 derivative, not an official Herdr release.\n')
-        # These packages have no maintainer scripts, daemons, autostart or service changes.
+            ' Independent Apache-2.0 derivative, not an official Herdr release.\n'
+            ' Includes herdr-rea-connector (optional remote access through a Herdr REA Hub,\n'
+            ' off until this computer is paired; no service or autostart is installed).\n')
+        # These packages have no maintainer scripts, daemons, autostart or service changes. The
+        # connector's opt-in autostart is a per-user file the connector itself writes.
         subprocess.run(['dpkg-deb', '--root-owner-group', '--build', str(deb), str(outputs[1])], check=True)
         with tarfile.open(outputs[0], 'w:gz') as archive:
             archive.add(stage, arcname=name)
@@ -178,9 +218,10 @@ if __name__ == '__main__':
     parser.add_argument('--core-dir', required=True)
     parser.add_argument('--core-sha256', required=True)
     parser.add_argument('--output', default='dist/linux')
+    parser.add_argument('--connector', default='connector/target/release/herdr-rea-connector')
     args = parser.parse_args()
     try:
-        for result in package(args.app, args.core_dir, args.core_sha256, args.output):
+        for result in package(args.app, args.core_dir, args.core_sha256, args.output, args.connector):
             print(result.relative_to(ROOT))
     except (ValueError, OSError, subprocess.SubprocessError) as e:
         parser.exit(1, f'BLOCKED: {e}\n')

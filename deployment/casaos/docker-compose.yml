@@ -1,12 +1,14 @@
-# Herdr REA web gateway as a single-tile 6DAiNAS-OS / CasaOS app.
-# Install: 6dainas-cli app-management install -f deployment/casaos/docker-compose.yml
+# Herdr REA Hub (web gateway) as a single-tile 6DAiNAS-OS / CasaOS app. Release 0.8.0 (M08).
+# Install or upgrade: sudo 6dainas-cli app-management apply herdr-rea -f deployment/casaos/docker-compose.yml
+# Upgrading a 0.7.0 tile changes live data (database schema 1 -> 2): follow the runbook in
+# docs/MIGRATION-GUIDE.md (backup, the person's approval, checks, rollback). Never apply it unasked.
 # The image is built locally (deployment/self-host/Dockerfile with REA_UID=1000), not pulled.
 # HTTPS comes from the Cloudflare Tunnel (chatagent.6dainas.cloud -> http://127.0.0.1:8792).
 name: herdr-rea
 services:
   gateway:
     container_name: herdr-rea-gateway
-    image: herdr-rea-gateway:0.7.0-uid1000
+    image: herdr-rea-gateway:0.8.0-uid1000
     pull_policy: never
     restart: unless-stopped
     ports:
@@ -14,13 +16,35 @@ services:
         published: "8792"
         host_ip: 127.0.0.1
         protocol: tcp
+    # A network with a fixed subnet: cloudflared on the host reaches 127.0.0.1:8792 through Docker,
+    # so every request arrives from this network's gateway address 172.31.92.1, the only trusted
+    # proxy below. (This host's default Docker address pools are used up, so an unpinned network
+    # could not be created again either.) Keep subnet, gateway and REA_GW_TRUSTED_PROXIES together.
+    networks: [hub]
     environment:
       REA_GW_ORIGINS: https://chatagent.6dainas.cloud
       REA_GW_COOKIE_SECURE: "1"
       REA_GW_SESSION_HOURS: "12"
       REA_GW_IDLE_MINUTES: "120"
       REA_GW_CORE_SESSION: herdr-rea-web
-      REA_GW_LOG_SETUP_TOKEN: "1"
+      # The owner exists on this tile: the setup token is not printed (threat TM-26). A fresh
+      # install sets 1 until the owner account exists, then 0 again.
+      REA_GW_LOG_SETUP_TOKEN: "0"
+      # Desktop connections stay off: the device routes (connector socket, pairing requests and
+      # polls, self-revoke) answer 404. GET /api/v2/hub is always public.
+      REA_HUB_CONNECTORS: "0"
+      REA_HUB_NAME: Herdr REA Hub
+      # Cloudflare Tunnel in front: the client is CF-Connecting-IP, accepted only from
+      # 172.31.92.1 (the hub network's gateway, which docker-proxy connects from).
+      # Accepted risk: every local account and host-network container on this host that can
+      # reach 127.0.0.1:8792 arrives from 172.31.92.1 as well and can choose its reported address
+      # with CF-Connecting-IP (per-address sign-in limit, Sessions and audit); only the global
+      # sign-in limit still applies to them. docs/MIGRATION-GUIDE.md "Client addresses".
+      REA_GW_TRUSTED_PROXIES: 172.31.92.1/32
+      REA_GW_CLIENT_IP_HEADER: cf-connecting-ip
+      # Git writes on this tile's own machine stay off (S14 narrowing; the owner's decision of
+      # 2026-11-28 for 0.8.0): status and diffs only. "@hub" would turn stage and commit on.
+      REA_GW_GIT_WRITE: ""
     volumes:
       - type: bind
         source: /DATA/AppData/herdr-rea/data
@@ -53,7 +77,22 @@ services:
             en_us: 1 = sign-in cookie only over HTTPS. Keep 1.
         - container: REA_GW_LOG_SETUP_TOKEN
           description:
-            en_us: 1 = show the one-time setup token in this app's Logs until the owner account exists.
+            en_us: 1 = show the one-time setup token in this app's Logs until the owner account exists. Set 0 once the owner exists.
+        - container: REA_HUB_CONNECTORS
+          description:
+            en_us: 1 = allow desktop connections (the owner must also turn them on in Settings). 0 = off.
+        - container: REA_HUB_NAME
+          description:
+            en_us: The Hub's name as paired desktops show it.
+        - container: REA_GW_TRUSTED_PROXIES
+          description:
+            en_us: The only address allowed to report the visitor's address (the hub network's gateway). Change it only together with the network's subnet.
+        - container: REA_GW_CLIENT_IP_HEADER
+          description:
+            en_us: cf-connecting-ip while Cloudflare Tunnel is in front.
+        - container: REA_GW_GIT_WRITE
+          description:
+            en_us: Empty = Git is read-only in the browser (status and diffs). @hub = stage and commit allowed on this app's own machine (a commit runs the repository's hooks). Optional.
       ports:
         - container: "8787"
           description:
@@ -61,13 +100,19 @@ services:
       volumes:
         - container: /data
           description:
-            en_us: Owner account, sessions, audit log and the one-time setup token.
+            en_us: Owner account, sessions, audit log, the Hub identity key (hub.key), pre-upgrade database copies (backups/) and the one-time setup token.
         - container: /home/rea
           description:
             en_us: Terminal home (shell history, herdr-core state).
         - container: /workspace
           description:
             en_us: The only folder the Files and Git views may read and change.
+networks:
+  hub:
+    ipam:
+      config:
+        - subnet: 172.31.92.0/24
+          gateway: 172.31.92.1
 x-casaos:
   architectures:
     - amd64
@@ -89,6 +134,6 @@ x-casaos:
   thumbnail: "data:image/svg+xml,%3Csvg%20xmlns%3D%22http%3A%2F%2Fwww.w3.org%2F2000%2Fsvg%22%20width%3D%221024%22%20height%3D%221024%22%20viewBox%3D%220%200%201024%201024%22%3E%3Cdefs%3E%3CclipPath%20id%3D%22tile-clip%22%3E%3Crect%20x%3D%2264%22%20y%3D%2264%22%20width%3D%22896%22%20height%3D%22896%22%20rx%3D%22192%22%20%2F%3E%3C%2FclipPath%3E%3Cpath%20id%3D%22ram%22%20d%3D%22M2794%203710%20c-129%20-33%20-299%20-135%20-359%20-214%20-21%20-28%20-26%20-42%20-21%20-63%209%20-38%20154%20-178%20199%20-192%2032%20-11%2041%20-9%20104%2023%20171%2086%20354%2070%20475%20-43%20150%20-138%20150%20-379%200%20-511%20-107%20-95%20-278%20-94%20-386%202%20l-46%2040%20-11%20-29%20c-16%20-40%20-14%20-122%204%20-164%2060%20-144%20264%20-222%20452%20-174%20360%2092%20559%20494%20430%20868%20-36%20103%20-81%20173%20-175%20267%20-71%2072%20-100%2093%20-180%20132%20-52%2026%20-127%2054%20-167%2062%20-96%2021%20-230%2020%20-319%20-4z%20M2183%203695%20c-116%20-32%20-221%20-108%20-273%20-199%20-17%20-28%20-30%20-54%20-30%20-58%200%20-4%2020%201%2045%2012%2066%2028%20220%2068%20294%2076%2064%207%2065%207%20137%2083%2040%2041%2071%2077%2069%2079%20-2%202%20-21%208%20-42%2013%20-55%2012%20-140%2010%20-200%20-6z%20M2212%203388%20c-159%20-22%20-390%20-122%20-559%20-241%20-299%20-210%20-585%20-600%20-609%20-828%20-12%20-118%2040%20-251%20125%20-318%2096%20-76%20178%20-98%20426%20-116%20110%20-8%20224%20-21%20254%20-29%20125%20-34%20230%20-115%20272%20-211%2011%20-24%2024%20-81%2030%20-127%2020%20-170%2065%20-271%20166%20-374%2034%20-35%2063%20-65%2063%20-67%200%20-1%20-10%20-27%20-22%20-57%20-29%20-76%20-37%20-259%20-14%20-350%2042%20-170%20158%20-318%20311%20-397%2044%20-23%2098%20-46%20120%20-52%2022%20-6%2045%20-14%2051%20-18%205%20-5%2015%20-48%2022%20-96%206%20-48%2014%20-92%2017%20-97%204%20-6%20415%20-10%201131%20-10%20l1124%200%200%201584%200%201585%20-55%20-19%20c-84%20-29%20-143%20-68%20-232%20-154%20l-83%20-78%20-54%2049%20c-111%20102%20-233%20151%20-391%20160%20-113%206%20-199%20-10%20-298%20-54%20l-60%20-27%20-26%2034%20c-37%2051%20-120%20134%20-127%20128%20-3%20-4%200%20-34%207%20-67%2017%20-89%207%20-268%20-21%20-356%20-103%20-328%20-377%20-545%20-688%20-545%20-161%200%20-273%2041%20-373%20137%20-37%2035%20-66%2075%20-85%20116%20-79%20173%20-8%20407%20124%20407%2044%200%2068%20-14%20117%20-66%2074%20-78%20167%20-82%20238%20-9%2060%2062%2072%20147%2033%20231%20-42%2090%20-120%20130%20-238%20122%20-50%20-4%20-85%20-14%20-131%20-37%20-89%20-45%20-122%20-52%20-176%20-40%20-92%2020%20-262%20163%20-302%20253%20-11%2025%20-21%2045%20-22%2045%20-1%20-1%20-30%20-6%20-65%20-11z%20m-256%20-505%20c115%20-88%20129%20-102%20132%20-131%202%20-18%20-2%20-40%20-9%20-49%20-7%20-8%20-69%20-55%20-138%20-105%20-103%20-73%20-130%20-88%20-151%20-83%20-35%208%20-51%2034%20-48%2074%203%2031%2012%2042%2083%2092%2044%2031%2080%2061%2082%2066%201%204%20-30%2031%20-69%2058%20-39%2028%20-77%2056%20-85%2063%20-18%2019%20-16%2072%204%2094%2032%2035%2063%2023%20199%20-79z%20m528%20-88%20c23%20-24%2028%20-52%2014%20-82%20l-13%20-28%20-141%20-3%20c-130%20-2%20-142%20-1%20-158%2017%20-23%2026%20-24%2066%20-1%2091%2016%2018%2032%2020%20151%2020%20105%200%20136%20-3%20148%20-15z%22%20%2F%3E%3C%2Fdefs%3E%3Crect%20x%3D%2264%22%20y%3D%2264%22%20width%3D%22896%22%20height%3D%22896%22%20rx%3D%22192%22%20fill%3D%22%23f4f1e9%22%20%2F%3E%3Crect%20x%3D%2265%22%20y%3D%2265%22%20width%3D%22894%22%20height%3D%22894%22%20rx%3D%22191%22%20fill%3D%22none%22%20stroke%3D%22%23c9c6bd%22%20stroke-width%3D%222%22%20%2F%3E%3Crect%20x%3D%2269%22%20y%3D%2269%22%20width%3D%22886%22%20height%3D%22886%22%20rx%3D%22187%22%20fill%3D%22none%22%20stroke%3D%22%23fffefa%22%20stroke-opacity%3D%220.5%22%20stroke-width%3D%222%22%20%2F%3E%3Cg%20clip-path%3D%22url%28%23tile-clip%29%22%3E%3Cg%3E%3Cuse%20href%3D%22%23ram%22%20transform%3D%22translate%28-80%20967%29%20scale%28.22%20-.22%29%22%20fill%3D%22%23303438%22%20%2F%3E%3C%2Fg%3E%3C%2Fg%3E%3C%2Fsvg%3E%0A"
   tips:
     before_install:
-      en_us: 'After the first start, open the app and enter the one-time setup token from the gateway log (app settings → Logs) to create the owner account. The token stops working once the owner exists. Data lives in /DATA/AppData/herdr-rea on a local Linux disk (not a network share). Copy backups to another machine.'
+      en_us: 'Fresh install: set REA_GW_LOG_SETUP_TOKEN to 1, start the app, open it and enter the one-time setup token from the gateway log (app settings → Logs) to create the owner account, then set REA_GW_LOG_SETUP_TOKEN back to 0. The token stops working once the owner exists. Data lives in /DATA/AppData/herdr-rea on a local Linux disk (not a network share); data/hub.key is the Hub identity: keep backups of that folder private. Copy backups to another machine.'
   title:
     en_us: Herdr REA

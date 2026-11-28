@@ -2,7 +2,9 @@
 
 Every Herdr REA client (Windows today; macOS, Linux, Android later) is a client of herdr-core.
 The protocol belongs to herdr-core (`hc schema` prints it as JSON Schema / OpenRPC); Herdr REA adds
-nothing on the wire.
+nothing on the core wire. From M08 the Hub and its connectors also speak Herdr REA's own protocols
+(`rea-connector.v1`, `rea-sync.v1`, `rea-terminal.v2`); they sit beside the core protocol and never
+replace it — see [SYNC-PROTOCOL.md](SYNC-PROTOCOL.md) (design, M08, not yet implemented).
 
 ## Transport
 
@@ -19,9 +21,9 @@ nothing on the wire.
 | Terminals | run, ls, get, read, send, keys, kill, attach (screen + input streams), labels |
 | Commands | `exec` (argv, cwd, env, timeout; stdout/stderr base64) |
 | Files | `file.read {path, on, cwd, offset, limit}` → text; `file.write {path, data(base64 ≤ 8 MB), on, cwd}` (atomic swap, mode kept, symlinks followed); `file.edit` |
-| Machines | `machine.add / connect / exec / list / rename / rm`, login, update |
-| Layout | the `herdr-app` document per machine (spaces, tabs, splits), last writer wins |
-| Events | `hc events`: terminal, agent status and machine state changes |
+| Machines | `machine.add / connect / exec / list / rename / rm`; `hc machine login` and `hc machine update` are CLI only (login maps to `machine.connect`) |
+| Layout | the `herdr-app` document per machine (spaces, tabs, splits). Versioned compare-and-set, not last writer wins: `doc.set` carries the version that was read and fails with `conflict` when another client wrote first. The desktop then discards its unsent edit, re-reads the core's copy and shows "Layout changed elsewhere" (`src/mirror_sync.rs`) |
+| Events | `hc events` (`events.subscribe`): terminal and agent-status changes, and `doc` events for documents. No machine-state events: clients poll `machine.list` |
 
 Errors are objects `{ error: { kind, message } }` with kinds such as `not_found`, `not_text`, `io`,
 `machine_unknown`, `unavailable`, `needs_update`, `needs_login`, `unreachable`.

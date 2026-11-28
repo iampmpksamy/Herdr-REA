@@ -16,6 +16,7 @@ WORKDIR /src
 COPY defaults/programs.json defaults/programs.json
 COPY defaults/mods/files/ops.js defaults/mods/files/ops.js
 COPY distribution/core-version distribution/core-version
+COPY protocol/rea-protocol/ protocol/rea-protocol/
 COPY gateway/ gateway/
 RUN cd gateway && cargo build --release --locked
 

@@ -1,0 +1,24 @@
+❯ Building...
+✔ Building...
+Initial chunk files | Names         |  Raw size | Estimated transfer size
+main-YY3WDGBL.js    | main          | 413.03 kB |               106.94 kB
+styles-DE4VXBGE.css | styles        |  12.63 kB |                 2.98 kB
+
+                    | Initial total | 425.66 kB |               109.93 kB
+
+Lazy chunk files    | Names         |  Raw size | Estimated transfer size
+chunk-QoDz99TN.js   | -             | 438.56 kB |                86.92 kB
+chunk-CRPoIMfe.js   | space         |  76.26 kB |                17.67 kB
+chunk-2t6f06bI.js   | settings      |  44.73 kB |                12.56 kB
+chunk-DzBaVJ99.js   | machines      |  39.68 kB |                10.64 kB
+chunk-CpoRd6CW.js   | home          |  14.86 kB |                 4.68 kB
+chunk-Bsdvc0G8.js   | pair          |  11.98 kB |                 4.01 kB
+chunk-C4C8J0WJ.js   | agents        |  11.59 kB |                 3.95 kB
+chunk-Caix5Xkt.js   | spaces        |   8.26 kB |                 2.77 kB
+chunk-lpU1Wa4v.js   | terminal-link |   7.20 kB |                 2.59 kB
+chunk-Bm_r9lBc.js   | -             |   1.13 kB |               524 bytes
+
+Application bundle generation complete. [6.122 seconds] - 2026-11-28T07:40:15.973Z
+
+Output location: <repo>/web/dist/web
+

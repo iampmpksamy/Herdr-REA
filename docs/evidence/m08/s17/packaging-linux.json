@@ -1,0 +1,59 @@
+{
+ "slice": "s17",
+ "label": "newly executed",
+ "script": "<repo>/.tools/m08/s17/pkg-test.sh",
+ "start": "2026-11-27T02:41:07+05:30",
+ "end": "2026-11-27T02:41:44+05:30",
+ "command": "python3 scripts/package-linux.py --core-dir .tools/vendor-core-linux/0.1.22 --core-sha256 b8a6ed37...f619f --connector .tools/m08/s17/bin/herdr-rea-connector-release --output .tools/m08/s17/pkg",
+ "inputs": {
+  "app": "target/linux/x86_64-unknown-linux-gnu/release/herdr-app (existing S9 release build, herdr-app 0.6.0)",
+  "core": "vendored herdr-core 0.1.22 (sha256 b8a6ed37...f619f)",
+  "connector": "release build of HEAD 250eae9's connector made here (13136176 bytes)"
+ },
+ "checks": {
+  "package-linux.py": 0,
+  "sha256sum -c": 0,
+  "dpkg-deb --info": 0,
+  "dpkg-deb --contents": 0,
+  "deb has /opt/herdr-rea/herdr-rea-connector": 0,
+  "deb has the /usr/bin link": 0,
+  "tar.gz has the connector at its root": 0,
+  "manifest check": 0
+ },
+ "sha256sums": [
+  "0146df2b10cb20baed3d42e93575ae1e60e94065d602c87ea49cda9802d96280  HerdrREA-0.6.0-linux-x86_64.tar.gz",
+  "cf9307a802105ba048552a5792ceffb17e7d034f8a71770a2e9b5085cbed827d  HerdrREA-0.6.0-linux-x86_64.deb",
+  "7a78e002df82cbea171a2e6d3bad990d81f561e2555673de5a963ce73699c239  HerdrREA-0.6.0-linux-x86_64.manifest.json"
+ ],
+ "manifest": {
+  "manifest_files": 31,
+  "tar_mismatches": [],
+  "deb_mismatches": [],
+  "connector_in_files": true,
+  "connector_sha_matches_files": true,
+  "connector": {
+   "file": "herdr-rea-connector",
+   "version": "0.8.0",
+   "protocol": "rea-connector.v1",
+   "sha256": "e8d163bdbaec77cec0dd7ed7108e65a07e472e49047923c2ed4d932ce0a0ca80",
+   "cargo_lock_sha256": "facb7a19f04eba9524ad0756d30727b033a26896d85415d77e27c9ff52151c00",
+   "same_version_as_app": false
+  },
+  "tar_mode": "0o755",
+  "deb_mode": "0o755",
+  "embedded_manifest_equals_companion": true,
+  "version": "0.6.0",
+  "source_dirty": true
+ },
+ "outputs_bytes": {
+  "HerdrREA-0.6.0-linux-x86_64.deb": 32175926,
+  "HerdrREA-0.6.0-linux-x86_64.manifest.json": 4003,
+  "HerdrREA-0.6.0-linux-x86_64.tar.gz": 46976948,
+  "SHA256SUMS.txt": 307
+ },
+ "notes": [
+  "same_version_as_app false: the connector is 0.8.0, the app still 0.6.0 (version bump is open item 14)",
+  "source_dirty true: other tracks have uncommitted edits in this checkout",
+  "outputs deleted after the check (disk)"
+ ]
+}

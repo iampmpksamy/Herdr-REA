@@ -1,0 +1,32 @@
+{
+ "slice": "S14",
+ "label": "newly executed",
+ "round": "S14 review round 4 regression (2026-11-28), replacing the round-3 results",
+ "host_snapshots": {
+  "regress.sh": {
+   "identical": true,
+   "strict_identical": true,
+   "person_core_runtime_unchanged": true,
+   "person_core_state_unchanged": true
+  },
+  "gui.sh": {
+   "identical": true,
+   "strict_identical": true,
+   "person_core_runtime_unchanged": true,
+   "person_core_state_unchanged": true
+  },
+  "final.sh": {
+   "identical": true,
+   "strict_identical": true,
+   "person_core_runtime_unchanged": true,
+   "person_core_state_unchanged": true
+  }
+ },
+ "leftover_processes": {
+  "leftovers": 0,
+  "gui-leftovers": 0,
+  "final-leftovers": 0
+ },
+ "note": "regress.sh, gui.sh and final.sh snapshot pairs byte-identical (the person's core runtime and state included); no rea-m06-s13 container, volume or wrapper left; .tools/ssh-test sha256 unchanged before/after both fixture runs; no leftover processes; the connector build copies (.tools/m08/s14/build) and the Playwright screenshots (.tools/m08/s14/shots) deleted afterwards; 37 GB free on /. The development runs and the mutation check (16 mutations, each restoring its files byte for byte) also ran through heavy.sh; the working tree after them matched the diff saved before.",
+ "rules": "every heavy command through scripts/heavy.sh (one lock, nice, -j 2, watchdog); sandbox roots under <repo>/.tools/m08 (s14, and s8/s10 for their own suites); HC_SESSION rea-m08-* only; vendored core 0.1.22; listeners on 127.0.0.1 only; one sshd fixture container (rea-m06-s13, 127.0.0.1:22313) with isolated ssh wrappers, its config restored, .tools/ssh-test unchanged (sha256 before/after); trash only in sandbox XDG_DATA_HOME folders and the fixture's own home; nothing of the person's core, sessions, app home, keyring or ~/.ssh used"
+}

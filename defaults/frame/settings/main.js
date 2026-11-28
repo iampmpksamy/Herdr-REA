@@ -3,6 +3,8 @@
 import { View, div, svg, image } from "gpui-kit";
 import { v_flex, h_flex, Scrollbar, InputState, Input, Popup } from "gpui-base";
 import { hc, exec, run, theme, themes, fonts, updates, telemetry, settings, layouts, shared, appHome, readTextFile, writeTextFile, playSound, props, closeOverlay, notify, window, knownAgents, keys } from "herdr";
+// HERDR REA M08: the Hub connection, through herdr-rea-connector.
+import { Ecosystem } from "./ecosystem.js";
 
 const I = (name) => `frame/settings/${name}.svg`;
 
@@ -25,6 +27,8 @@ const SECTIONS = [
   { id: "look", title: "Look", icon: "palette" },
   ...(window()?.platform === "macos" ? [{ id: "keyboard", title: "Keyboard", icon: "keyboard" }] : []),
   { id: "machines", title: "Machines", icon: "server" },
+  // HERDR REA M08: pairing with a Hub, its devices and machines, sync and local consent.
+  { id: "ecosystem", title: "Ecosystem", icon: "server" },
   // HERDR REA: the agents this computer can start, as its own shell finds them.
   { id: "agents", title: "Agents", icon: "bot" },
   { id: "alerts", title: "Alerts", icon: "bell" },
@@ -87,6 +91,12 @@ export default class Settings extends View {
       if (this.section === "agents") await this.loadAgents();
       cx.notify();
     });
+    // HERDR REA M08: Ecosystem reads the connector only while it is shown.
+    this.eco = null;
+    if (this.section === "ecosystem") this.ecosystem().open(cx);
+    cx.timer.every(1000, (cx) => {
+      if (this.section === "ecosystem") this.eco?.tick(cx);
+    });
     // After "Check now": follow the look (the answer comes from the app), then
     // "Up to date" for a moment.
     cx.timer.every(300, (cx) => {
@@ -106,6 +116,12 @@ export default class Settings extends View {
 
   file() {
     return `${appHome()}/settings.json`;
+  }
+
+  // HERDR REA M08: made when the Ecosystem section is first shown.
+  ecosystem() {
+    this.eco ??= new Ecosystem();
+    return this.eco;
   }
 
   // Each layout file may name a picture of itself (`"preview"` on its root).
@@ -1127,12 +1143,15 @@ export default class Settings extends View {
             .bg(on ? t.raised : "#00000000")
             .hover((st) => st.bg(t.raised))
             .on_click((_e, cx) => {
+              if (this.section === "ecosystem" && s.id !== "ecosystem") this.eco?.close();
+              const again = this.section === s.id;
               this.section = s.id;
               this.picking = null;
               this.machineEdit = null;
               this.handle.focus();
               if (s.id === "machines") cx.spawn(async (cx) => { await this.loadMachines(); cx.notify(); });
               if (s.id === "agents") cx.spawn(async (cx) => { await this.loadAgents(); cx.notify(); });
+              if (s.id === "ecosystem" && !again) this.ecosystem().open(cx);
               cx.notify();
             })
             .child(svg(I(s.icon)).size(15).text_color(on ? t.accent : t.dim))
@@ -1145,6 +1164,14 @@ export default class Settings extends View {
       .track_focus(this.handle)
       .when(Boolean(this.picking), (el) => el.on_action("overlay.close", (_e, cx) => {
         this.picking = null;
+        this.handle.focus();
+        cx.stop_propagation();
+        cx.notify();
+      }))
+      // HERDR REA M08: Esc is the host's `overlay.close` (bound in the Overlay context, so it runs
+      // before on_key_down): an open Ecosystem question (Forget, Pair again, the repair plan) takes it first.
+      .when(this.section === "ecosystem" && Boolean(this.eco?.question()), (el) => el.on_action("overlay.close", (_e, cx) => {
+        this.eco.escape(cx);
         this.handle.focus();
         cx.stop_propagation();
         cx.notify();
@@ -1165,6 +1192,7 @@ export default class Settings extends View {
         }
         if (k === "escape") {
           if (this.picking) this.picking = null;
+          else if (this.section === "ecosystem" && this.eco?.escape(cx)) { /* closed its confirmation */ }
           else return this.close();
           this.handle.focus();
         } else return;
@@ -1204,6 +1232,8 @@ export default class Settings extends View {
                         ? this.agents(t)
                       : this.section === "machines"
                         ? this.machines(t)
+                      : this.section === "ecosystem"
+                        ? this.ecosystem().render(t, this, cx)
                       : this.section === "alerts"
                         ? this.alerts(t)
                         : this.section === "privacy"

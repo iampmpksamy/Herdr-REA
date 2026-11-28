@@ -1,0 +1,15 @@
+{
+  "t": "welcome",
+  "session_id": "cs_01hzx4p0a8m3k6r9t2w5y7z1c7",
+  "machine_id": "mc_01hzx4p0a8m3k6r9t2w5y7z1c6",
+  "hub_epoch": "e8b1c2d3",
+  "server_time_ms": 1764000000200,
+  "heartbeat_ms": 15000,
+  "limits": {
+    "max_text": 1048576,
+    "max_binary": 65536,
+    "max_streams": 32,
+    "max_inflight": 32
+  },
+  "hub_sig2": "EEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEE"
+}

@@ -1,0 +1,239 @@
+{
+ "slice": "S14",
+ "label": "newly executed",
+ "round": "S14 review round 4 regression (2026-11-28), replacing the round-3 results",
+ "gate": "MILESTONE-08-PLAN gate 23 (Linux and Hub-SSH legs), ECOSYSTEM-SECURITY TM-19",
+ "what": "gateway/tests/m08-files.mjs through <scratchpad>/s14/r4/files-e2e.sh: a sandbox Hub (its own core, a workspace root inside this repository's checkout), a sandbox desktop core with the real connector (the verified default copy) and sandbox shared folders, and a Hub-SSH machine on the sshd fixture rea-m06-s13 (127.0.0.1:22313, an isolated ssh wrapper, never ~/.ssh)",
+ "run": {
+  "name": "m08-files",
+  "label": "newly executed",
+  "command": "RUSTUP_TOOLCHAIN=1.95.0 CARGO_INCREMENTAL=0 HEAVY_WAIT_LOCK=14400 scripts/heavy.sh 5400 <scratchpad>/s14/r4/reg/regress.sh",
+  "runner_step": "bash $R1/files-e2e.sh $OUT/m08-files.json $B/herdr-rea-connector-default",
+  "start": "2026-11-28T04:34:51+05:30",
+  "end": "2026-11-28T04:35:25+05:30",
+  "exit_code": 0,
+  "passed": 40,
+  "failed": 0,
+  "failed_checks": [],
+  "metrics": {
+   "upload_600k_ms": 418,
+   "download_600k_ms": 234,
+   "files_off_ms": 106
+  }
+ },
+ "result": {
+  "suite": "m08-files (S14)",
+  "label": "newly executed",
+  "started": "2026-11-27T23:04:54.677Z",
+  "ended": "2026-11-27T23:05:24.733Z",
+  "passed": 40,
+  "failed": 0,
+  "metrics": {
+   "upload_600k_ms": 418,
+   "download_600k_ms": 234,
+   "files_off_ms": 106
+  },
+  "results": [
+   {
+    "check": "sandbox Hub up: owner, step-up, connectors on, its own core online",
+    "result": "PASS",
+    "detail": "200 200 200 200"
+   },
+   {
+    "check": "Hub core: v2 roots are its REA_GW_ROOTS (stable ids, route hub-core, files and git on)",
+    "result": "PASS",
+    "detail": "{\"roots\":[{\"id\":\"m07-efe1267c4c615abe\",\"label\":\"<repo>/.tools/m08/s14/fl/hub/hub/ws\"}],\"files\":true,\"git\":true,\"route\":\"hub-core\"}"
+   },
+   {
+    "check": "Hub core: a workspace inside a larger repository is not a repository (GIT_CEILING_DIRECTORIES); plain git finds the larger one",
+    "result": "PASS",
+    "detail": "<repo> 404 not a git repository (only the workspace folder's own repository is used, never one around it or elsewhere)"
+   },
+   {
+    "check": "Hub core: create, mkdir, duplicate, rename, move and trash (to the device's own trash) through v2 with op_ids; listing relative to the root",
+    "result": "PASS",
+    "detail": "200,200,200,200,200,200 [\"dir\",\"hello.txt\"]"
+   },
+   {
+    "check": "Hub core: preview inside the root; '..' refused before anything runs",
+    "result": "PASS",
+    "detail": "200 422"
+   },
+   {
+    "check": "Hub core: uploads and downloads are desktop-only (501 not_available)",
+    "result": "PASS",
+    "detail": "501 501"
+   },
+   {
+    "check": "Hub core: git diff without textconv (the repository's driver never runs; plain git runs it: the control)",
+    "result": "PASS",
+    "detail": "200 control=true"
+   },
+   {
+    "check": "Hub core: no write names .git (create, mkdir .GIT, move into it, rename its config): 422, .git unchanged",
+    "result": "PASS",
+    "detail": "422,422,422,422"
+   },
+   {
+    "check": "Hub core: no write names HEAD, goes through a link into .git or lands in a folder holding HEAD: 422, nothing changed",
+    "result": "PASS",
+    "detail": "422:invalid,422:invalid,422:refused,422:refused,422:refused,422:refused"
+   },
+   {
+    "check": "Hub core: a git directory or a folder holding one is never duplicated, a git directory never renamed or trashed, no commondir: 422, nothing copied or moved",
+    "result": "PASS",
+    "detail": "422:refused,422:refused,422:refused,422:refused,422:invalid"
+   },
+   {
+    "check": "Hub core: stage and commit; the same op_id again gets the stored answer and commits nothing",
+    "result": "PASS",
+    "detail": "200 200 e330f80 e330f80 count=2"
+   },
+   {
+    "check": "Hub-SSH: the fixture added with its host key confirmed; its v2 root is its REA_GW_ROOTS entry (route hub-ssh)",
+    "result": "PASS",
+    "detail": "mc_1yvy686cp21crevp7mjrqrf5n6 true {\"roots\":[{\"id\":\"m07-0f68e2ca7bd0428d\",\"label\":\"/home/rea/work\"}],\"files\":true,\"git\":true,\"route\":\"hub-ssh\"}"
+   },
+   {
+    "check": "Hub-SSH: a root inside a larger repository on the remote machine is not a repository (plain git there finds /home/rea)",
+    "result": "PASS",
+    "detail": "/home/rea 404 not a git repository (only the workspace folder's own repository is used, never one around it or elsewhere)"
+   },
+   {
+    "check": "Hub-SSH: list and preview inside; a link out of the root (to /etc) refused, nothing of it shown",
+    "result": "PASS",
+    "detail": "200 200 422 refused: a linked folder outside the workspace"
+   },
+   {
+    "check": "Hub-SSH: create, trash to the remote user's trash; a create through the link out refused",
+    "result": "PASS",
+    "detail": "200 trashed=true 422"
+   },
+   {
+    "check": "Hub-SSH: diff without textconv (plain git there runs it: the control), stage, commit; the same op_id again commits nothing",
+    "result": "PASS",
+    "detail": "200 control=true 200 200 4ac91e9 4ac91e9 count=2"
+   },
+   {
+    "check": "Hub-SSH: no write names .git: 422, the remote .git unchanged",
+    "result": "PASS",
+    "detail": "422,422"
+   },
+   {
+    "check": "the desktop pairs with three shared folders and is accepted (online)",
+    "result": "PASS",
+    "detail": "0 200 0 200 true"
+   },
+   {
+    "check": "files and git off (the pairing default): roots say so; list, create and git status are 403 capability_disabled; nothing is created",
+    "result": "PASS",
+    "detail": "{\"roots\":[{\"id\":\"work\",\"label\":\"Work\"},{\"id\":\"inner\",\"label\":\"Inner\"},{\"id\":\"gitfile\",\"label\":\"Gitfile\"}],\"files\":false,\"git\":false,\"route\":\"connector\"} 403 403 403"
+   },
+   {
+    "check": "files on: the listing (folders first, links as links) within 8 s of the local policy change",
+    "result": "PASS",
+    "detail": "{\".git\":\"folder\",\"out\":\"link\",\"readme.md\":\"file\",\"rel-secret\":\"link\"}"
+   },
+   {
+    "check": "TM-19: preview inside; a link out (absolute or relative), '..' and an absolute path are refused (422) and never show the content",
+    "result": "PASS",
+    "detail": "[[\"out/secret\",422,\"invalid\",false],[\"rel-secret\",422,\"invalid\",false],[\"..%2Foutside%2Fsecret\",422,\"invalid\",false],[\"%3Crepo%3E%2F.tools%2Fm08%2Fs14%2Ffl%2Fd1-roots%2Foutside%2Fsecret\",422,\"invalid\",false]]"
+   },
+   {
+    "check": "create, mkdir, rename, move, duplicate and trash on the desktop (to its own trash: files/ and a .trashinfo)",
+    "result": "PASS",
+    "detail": "create=200 mkdir=200 rename=200 move=200 duplicate=200 trash=200 overwrite=422 planted=422 trashLink=422"
+   },
+   {
+    "check": "never overwrite; no write through a link out; a link itself is never trashed: 422, the readme and the outside folder unchanged",
+    "result": "PASS",
+    "detail": "{\"overwrite\":[422,\"readme.md already exists; nothing was overwritten\"],\"readme\":\"# work\\n\",\"planted\":422,\"trashLink\":[422,\"refused: a link is never written through or changed from the Hub\"],\"outside\":[\"secret\"],\"before\":\"secret\",\"out\":true}"
+   },
+   {
+    "check": "upload (begin, 3 chunks, finish) and download stream the same bytes (600 KiB, sha256), as an attachment",
+    "result": "PASS",
+    "detail": "200,200,200,200,200 200 614400 418/234 ms"
+   },
+   {
+    "check": "an upload never replaces an existing file; a download through a link out is refused",
+    "result": "PASS",
+    "detail": "422 422"
+   },
+   {
+    "check": "TM-19: no write names .git on the desktop (upload, mkdir, move into it, rename its config, trash it): 422, .git unchanged",
+    "result": "PASS",
+    "detail": "422,422,422,422,422,422"
+   },
+   {
+    "check": "TM-19: no write on the desktop names HEAD or an upload temporary name, goes through a link into .git or lands in a folder holding HEAD: 422, nothing changed",
+    "result": "PASS",
+    "detail": "422,422,422,422,422,422,422"
+   },
+   {
+    "check": "TM-19: on the desktop a git directory or a folder holding one is never duplicated, a git directory never renamed or trashed, commondir and copy names reserved: 422, nothing copied or moved",
+    "result": "PASS",
+    "detail": "422,422,422,422,422,422"
+   },
+   {
+    "check": "TM-11/TM-19: a shared folder holding the desktop's app home is accepted with warnings (the app home, Git not offered, its configuration folders); nothing in the app home is read, listed, uploaded, renamed or trashed from the Hub (422), policy.json unchanged; git status there is refused (422)",
+    "result": "PASS",
+    "detail": "0 warnings=[\"<repo>/.tools/m08/s14/fl/d1 is, holds or lies in your configuration or data folders (~/.config, ~/.local, ~/.ssh and the like): with Files on, a client of the Hub can read them (keys, tokens) and change other programs' settings, some of which run programs. Shell startup files, fish, autostart entries, systemd user units, environment.d, herdr-core's settings, ~/.ssh, git's own settings (and the files they include), the trash and this app's folder are never written from the Hub. Share"
+   },
+   {
+    "check": "git status (porcelain v2) and diff on the desktop; no textconv ran (plain git runs it: the control)",
+    "result": "PASS",
+    "detail": "200 {\"readme.md\":\".M\",\"docs/blob.bin\":\"??\",\"docs/notes.txt\":\"??\",\"out\":\"??\",\"rel-secret\":\"??\"} 200 ctl=200 control=true"
+   },
+   {
+    "check": "TM-19: a desktop root whose .git file names a repository outside the roots is not a repository (404; plain git follows it: the control)",
+    "result": "PASS",
+    "detail": "404 <repo>/.tools/m08/s14/fl/d1-roots/outer/.git"
+   },
+   {
+    "check": "TM-19: a desktop root inside a larger repository is not a repository (404, the larger one never shown)",
+    "result": "PASS",
+    "detail": "404 this shared folder is not a git repository (a repository around it is not used)"
+   },
+   {
+    "check": "stage and unstage",
+    "result": "PASS",
+    "detail": "200 200"
+   },
+   {
+    "check": "a stale issued_at (409 expired) and a request without the CSRF token (403) commit nothing",
+    "result": "PASS",
+    "detail": "409 403"
+   },
+   {
+    "check": "a commit runs only for its request: the same op_id again gets the stored answer and commits nothing (one new commit, the later file still staged)",
+    "result": "PASS",
+    "detail": "200 001f566 001f566 3->4"
+   },
+   {
+    "check": "a merge conflict is an unmerged ('u ') record",
+    "result": "PASS",
+    "detail": "{\"path\":\"readme.md\",\"index\":\"U\",\"worktree\":\"U\",\"unmerged\":true}"
+   },
+   {
+    "check": "branches and worktrees are listed",
+    "result": "PASS",
+    "detail": "200 200"
+   },
+   {
+    "check": "a new worktree outside the desktop's shared and start folders is refused (403 capability_disabled), nothing made",
+    "result": "PASS",
+    "detail": "403 capability_disabled"
+   },
+   {
+    "check": "the desktop's audit records file and git writes (and the refused link) without paths or messages",
+    "result": "PASS",
+    "detail": "32 lines, leaks=0"
+   },
+   {
+    "check": "files turned off on the desktop: 403 capability_disabled within 2 s; git (still on) answers",
+    "result": "PASS",
+    "detail": "106 ms, capability_disabled, git 200"
+   }
+  ]
+ }
+}

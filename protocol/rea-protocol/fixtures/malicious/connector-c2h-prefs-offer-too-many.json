@@ -1,0 +1,20 @@
+{
+ "t": "prefs.offer",
+ "values": {
+  "theme": null,
+  "appearance": null,
+  "colors": null,
+  "font": null,
+  "font_weight": null,
+  "font_weight_bold": null,
+  "font_ligatures": null,
+  "terminal_line_height": null,
+  "terminal_cell_width": null,
+  "ui_font": null,
+  "copy_on_select": null,
+  "pane_scrollbars": null,
+  "minimum_contrast": null,
+  "zoom": null,
+  "favorites": null
+ }
+}

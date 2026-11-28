@@ -1,0 +1,503 @@
+{
+ "review": "M08 S11-S14 integration review: fixes of the eight verified findings (2026-11-28)",
+ "label": "newly executed",
+ "branch": "feature/m08-unified-ecosystem (not committed)",
+ "regression_run": {
+  "command": "bash <scratchpad>/integ/reg/chain.sh (four jobs, each RUSTUP_TOOLCHAIN=1.95.0 CARGO_INCREMENTAL=0 HEAVY_WAIT_LOCK=14400 scripts/heavy.sh <5400|2400> bash <scratchpad>/integ/reg/<regress|gui|final|xwin>.sh)",
+  "start": "2026-11-28T02:29:54+05:30",
+  "end": "2026-11-28T03:01:27+05:30",
+  "label": "newly executed",
+  "result": "every step exit 0; counts in regression_summary and the per-area files"
+ },
+ "findings": [
+  {
+   "n": 1,
+   "severity": "medium",
+   "file": "gateway/src/api.rs",
+   "line": 410,
+   "title": "TM-25 not enforced on the M07 start route POST /api/v1/terminals (no leading '-' or one-word refusal, 8000-byte limit, NUL only, no audit, no registry hold)",
+   "verdict": "confirmed",
+   "outcome": "fixed",
+   "fix": "Option 2 of the finding (the v1 route stays mounted; retiring it is the lead's 26 (f) / 27 (f) decision): one task rule set rea_protocol::wire_connector::check_task (4 KiB, no leading '-', no control characters but newline and tab), used by TerminalStartParams::check and by the v1 route; the agent argv through workspace_ops::agent_argv, shared with the v2 Hub-core start (unknown agent, one-word task for an agent without a task flag); every refused agent start audited terminal_start_refused 'v1 <agent_id|-> <why>' (never the task); the machine alias checked with endpoint::alias_route (409 pending_review / identity_conflict, as v2's endpoint::resolve). ECOSYSTEM-SECURITY row 25 and the task_is_one_word docstring now state what holds.",
+   "files": [
+    "protocol/rea-protocol/src/wire_connector.rs",
+    "gateway/src/workspace_ops.rs",
+    "gateway/src/api.rs",
+    "gateway/src/endpoint.rs",
+    "docs/ECOSYSTEM-SECURITY.md"
+   ],
+   "tests": [
+    "wire_connector::tests::check_task_is_the_start_routes_one_rule_set",
+    "api::tests::the_m07_start_refuses_task_flags_and_one_word_tasks_and_audits_them",
+    "api::tests::the_m07_routes_honour_the_registrys_holds_and_audit_their_writes",
+    "<scratchpad>/integ/v1-live.py over a real sandbox Hub and core (suites.json / v1-live.json)"
+   ],
+   "mutations": [
+    {
+     "id": "M1",
+     "mutation": "v1 start without the shared task rules (check_task)",
+     "file": "gateway/src/api.rs",
+     "test": "cd gateway && cargo test --offline -j 2 -- api::tests::the_m07_start_refuses",
+     "exit_code": 101,
+     "compiled": true,
+     "caught": true,
+     "restored": true
+    },
+    {
+     "id": "M2",
+     "mutation": "v1 start builds the argv as before (no one-word rule)",
+     "file": "gateway/src/api.rs",
+     "test": "cd gateway && cargo test --offline -j 2 -- api::tests::the_m07_start_refuses",
+     "exit_code": 101,
+     "compiled": true,
+     "caught": true,
+     "restored": true
+    },
+    {
+     "id": "M3",
+     "mutation": "v1 start without the registry hold",
+     "file": "gateway/src/api.rs",
+     "test": "cd gateway && cargo test --offline -j 2 -- api::tests::the_m07_routes_honour",
+     "exit_code": 101,
+     "compiled": true,
+     "caught": true,
+     "restored": true
+    }
+   ]
+  },
+  {
+   "n": 2,
+   "severity": "medium",
+   "file": "connector/src/audit.rs",
+   "line": 35,
+   "title": "file_write / git_write connector audit kinds unbudgeted although a Hub can trigger them at will",
+   "verdict": "confirmed",
+   "outcome": "fixed",
+   "fix": "a failed file or git write (result not ok) shares the noisy budget (10 a minute); a successful one has its own budget, FS_WRITE_PER_MIN = 60 a minute; the first line of each op and outcome in a minute is always written; past the budgets they are counted in one {kind, result:'suppressed', detail:<count>} line per kind and minute (TM-27: every write accounted for).",
+   "files": [
+    "connector/src/audit.rs",
+    "connector/src/ops.rs (test)"
+   ],
+   "tests": [
+    "audit::tests::file_and_git_writes_cannot_flood_the_audit (1,000 failed creates: 11 lines; 2,200 successful writes: 63; the suppressed counts add up; device_revoked survives)",
+    "ops::tests::failed_file_writes_a_hub_repeats_are_budgeted (through audit_fs)"
+   ],
+   "mutations": [
+    {
+     "id": "M6",
+     "mutation": "file_write/git_write unbudgeted again",
+     "file": "connector/src/audit.rs",
+     "test": "cd connector && cargo test --offline -j 2 --lib -- audit:: ops::",
+     "exit_code": 101,
+     "compiled": true,
+     "caught": true,
+     "restored": true
+    },
+    {
+     "id": "M7",
+     "mutation": "failed writes in the successful-write budget instead of the noisy one",
+     "file": "connector/src/audit.rs",
+     "test": "cd connector && cargo test --offline -j 2 --lib -- audit:: ops::",
+     "exit_code": 101,
+     "compiled": true,
+     "caught": true,
+     "restored": true
+    }
+   ]
+  },
+  {
+   "n": 3,
+   "severity": "low",
+   "file": "gateway/src/api.rs",
+   "line": 550,
+   "title": "M07 write routes files/change, git/stage, git/commit: no audit, no op_id/issued_at, no registry hold",
+   "verdict": "confirmed (the raw finding's claim that no open-items row records the routes is wrong: row 27 (f) does)",
+   "outcome": "fixed in part; the rest recorded for the lead",
+   "fix": "the three routes honour the registry's holds for a Hub-SSH alias (endpoint::alias_route) and write file_changed / git_changed rows 'v1 <op> <status>' (refusals included; the machine id when the registry has one; never a path, name or message). Not done, because it is the lead's 26 (f) / 27 (f) decision and would change the M07 request shape: unmounting or 410, and op_id/issued_at (replay protection). Open item 27 (f) now lists those gaps (and that v1 reads, /attach, DELETE /terminals and the machine routes check no hold).",
+   "files": [
+    "gateway/src/api.rs",
+    "gateway/src/endpoint.rs",
+    "docs/evidence/m08/open-items.md"
+   ],
+   "tests": [
+    "api::tests::the_m07_routes_honour_the_registrys_holds_and_audit_their_writes",
+    "v1-live.py (a v1 write over a real Hub audited with the Hub core's machine id)"
+   ],
+   "mutations": [
+    {
+     "id": "M4",
+     "mutation": "v1 files/change not audited",
+     "file": "gateway/src/api.rs",
+     "test": "cd gateway && cargo test --offline -j 2 -- api::tests::the_m07_routes_honour",
+     "exit_code": 101,
+     "compiled": true,
+     "caught": true,
+     "restored": true
+    },
+    {
+     "id": "M5",
+     "mutation": "an alias leading to a desktop's core passes (no by_core check)",
+     "file": "gateway/src/endpoint.rs",
+     "test": "cd gateway && cargo test --offline -j 2 -- api::tests::the_m07_routes_honour",
+     "exit_code": 101,
+     "compiled": true,
+     "caught": true,
+     "restored": true
+    }
+   ]
+  },
+  {
+   "n": 4,
+   "severity": "low",
+   "file": "gateway/src/files_v2.rs",
+   "line": 497,
+   "title": "files/git writes store the raw {id} path segment in op_log and the audit before checking it names a machine",
+   "verdict": "confirmed",
+   "outcome": "fixed",
+   "fix": "begin_write answers 404 not_found 'No such machine' for a segment that is no machine id, right after the change guard and before the body is read (nothing stored); Write::audit names the machine only when the registry has the row.",
+   "files": [
+    "gateway/src/files_v2.rs"
+   ],
+   "tests": [
+    "files_v2::tests::writes_to_a_path_that_names_no_machine_store_nothing_under_it"
+   ],
+   "mutations": [
+    {
+     "id": "M8",
+     "mutation": "files_v2 writes take any path segment as the machine",
+     "file": "gateway/src/files_v2.rs",
+     "test": "cd gateway && cargo test --offline -j 2 -- files_v2::tests::writes_to_a_path_that_names_no_machine",
+     "exit_code": 101,
+     "compiled": true,
+     "caught": true,
+     "restored": true
+    },
+    {
+     "id": "M9",
+     "mutation": "files_v2 audit names an unknown machine id",
+     "file": "gateway/src/files_v2.rs",
+     "test": "cd gateway && cargo test --offline -j 2 -- files_v2::tests::writes_to_a_path_that_names_no_machine",
+     "exit_code": 101,
+     "compiled": true,
+     "caught": true,
+     "restored": true
+    }
+   ]
+  },
+  {
+   "n": 5,
+   "severity": "low",
+   "file": "web/src/app/core/hub.ts",
+   "line": 51,
+   "title": "ANSWER_REFUSALS lists 'csrf' (never sent) and misses bad_csrf, bad_origin, device_credential_refused, pending_review, gone",
+   "verdict": "confirmed",
+   "outcome": "fixed",
+   "fix": "the set now holds the change guard's and the route's real codes; the comment names where each comes from.",
+   "files": [
+    "web/src/app/core/hub.ts",
+    "web/src/app/core/hub.spec.ts"
+   ],
+   "tests": [
+    "hub.spec.ts 'every definite Hub refusal throws' with 403 bad_csrf, 403 bad_origin, 401 device_credential_refused, 409 pending_review, 410 gone, 409 identity_conflict",
+    "hub.spec.ts 'the refusal set names the gateway codes, not a code it never sends'"
+   ],
+   "mutations": [],
+   "mutation_note": "no web mutation run (the new spec asserts the set's members directly)"
+  },
+  {
+   "n": 6,
+   "severity": "low",
+   "file": "docs/evidence/m08/s14/host-safety.json",
+   "line": 24,
+   "title": "stale rerun.sh entry and rerun-leftovers: 0 in the S14 round-3 host-safety evidence",
+   "verdict": "confirmed",
+   "outcome": "fixed",
+   "fix": "both keys removed; the note says round 3 had no rerun step. The S14 summariser lived in the scratchpad, not the repository; this run's summariser reports snapshot pairs and leftover checks only for steps that ran (snapshot_pairs_not_taken lists the others) and never fills in a missing one.",
+   "files": [
+    "docs/evidence/m08/s14/host-safety.json"
+   ],
+   "tests": [],
+   "mutations": []
+  },
+  {
+   "n": 7,
+   "severity": "low",
+   "file": "gateway/src/workspace.rs",
+   "line": 333,
+   "title": "S14's git wrapper changed what v1 and Hub-owned v2 routes accept as a repository; production REA_GW_ROOTS not checked before the live upgrade",
+   "verdict": "confirmed (documented behaviour; the open risk is operational)",
+   "outcome": "recorded (not fixed: out of bounds for a development run)",
+   "fix": "open item 27 (j): a read-only pre-upgrade check of every production REA_GW_ROOTS entry used for Changes (exact commands), owner the lead or the person, and the v1 behaviour changes for the release notes (S19).",
+   "files": [
+    "docs/evidence/m08/open-items.md",
+    "docs/evidence/m08/contract-amendments.md"
+   ],
+   "tests": [],
+   "mutations": []
+  },
+  {
+   "n": 8,
+   "severity": "low",
+   "file": "docs/evidence/m08/contract-amendments.md",
+   "line": 251,
+   "title": "connector audit kind answer_refused documented nowhere; doc corrections from findings 1 and 5 need a home",
+   "verdict": "confirmed (only answer_refused was missing; the other kinds are in contract-amendments)",
+   "outcome": "fixed",
+   "fix": "answer_refused recorded in 'From S11' review round 2 next to answer_sent; the ANSWER_REFUSALS text there corrected; open item 22 (d) points S19 at both and at ECOSYSTEM-SECURITY row 25 (corrected); new section 'S11-S14 integration review'.",
+   "files": [
+    "docs/evidence/m08/contract-amendments.md",
+    "docs/evidence/m08/open-items.md"
+   ],
+   "tests": [],
+   "mutations": []
+  }
+ ],
+ "regression_summary": [
+  {
+   "name": "protocol-test",
+   "exit_code": 0,
+   "passed": 158,
+   "failed": 0,
+   "ignored": 1
+  },
+  {
+   "name": "protocol-clippy",
+   "exit_code": 0,
+   "warnings": 0,
+   "errors": 0
+  },
+  {
+   "name": "connector-clippy",
+   "exit_code": 0,
+   "warnings": 0,
+   "errors": 0
+  },
+  {
+   "name": "connector-clippy-adapters",
+   "exit_code": 0,
+   "warnings": 0,
+   "errors": 0
+  },
+  {
+   "name": "connector-test-adapters",
+   "exit_code": 0,
+   "passed": 188,
+   "failed": 0,
+   "ignored": 4
+  },
+  {
+   "name": "connector-test",
+   "exit_code": 0,
+   "passed": 182,
+   "failed": 0,
+   "ignored": 4
+  },
+  {
+   "name": "gateway-test",
+   "exit_code": 0,
+   "passed": 195,
+   "failed": 0,
+   "ignored": 0
+  },
+  {
+   "name": "gateway-clippy",
+   "exit_code": 0,
+   "warnings": 0,
+   "errors": 0
+  },
+  {
+   "name": "gateway-build",
+   "exit_code": 0
+  },
+  {
+   "name": "connector-builds",
+   "exit_code": 0
+  },
+  {
+   "name": "verify-bins",
+   "exit_code": 0
+  },
+  {
+   "name": "m08-connector",
+   "exit_code": 0,
+   "passed": 54,
+   "failed": 0
+  },
+  {
+   "name": "gateway-pairing",
+   "exit_code": 0,
+   "passed": 18,
+   "failed": 0
+  },
+  {
+   "name": "m08-pairing",
+   "exit_code": 0,
+   "passed": 72,
+   "failed": 0
+  },
+  {
+   "name": "m08-sync",
+   "exit_code": 0,
+   "passed": 47,
+   "failed": 0
+  },
+  {
+   "name": "m07-e2e",
+   "exit_code": 0,
+   "passed": 52,
+   "failed": 0
+  },
+  {
+   "name": "v1-live",
+   "exit_code": 0,
+   "passed": 19,
+   "failed": 0
+  },
+  {
+   "name": "m08-migrate",
+   "exit_code": 0,
+   "passed": 14,
+   "failed": 0
+  },
+  {
+   "name": "sandbox_core",
+   "exit_code": 0,
+   "passed": 1,
+   "failed": 0,
+   "ignored": 0
+  },
+  {
+   "name": "tls_hub",
+   "exit_code": 0,
+   "passed": 1,
+   "failed": 0,
+   "ignored": 0
+  },
+  {
+   "name": "keystore",
+   "exit_code": 0,
+   "passed": 2,
+   "failed": 0,
+   "ignored": 0
+  },
+  {
+   "name": "sshtest-before",
+   "exit_code": 0
+  },
+  {
+   "name": "m08-files",
+   "exit_code": 0,
+   "passed": 40,
+   "failed": 0
+  },
+  {
+   "name": "sshtest-after",
+   "exit_code": 0
+  },
+  {
+   "name": "fixture-left",
+   "exit_code": 0
+  },
+  {
+   "name": "verify-bins-gui",
+   "exit_code": 0
+  },
+  {
+   "name": "s8-e2e",
+   "exit_code": 0,
+   "passed": 18,
+   "failed": 0
+  },
+  {
+   "name": "s10-e2e",
+   "exit_code": 0,
+   "passed": 20,
+   "failed": 0
+  },
+  {
+   "name": "sshtest-before-final",
+   "exit_code": 0
+  },
+  {
+   "name": "web-unit",
+   "exit_code": 0,
+   "tests_passed": 119,
+   "tests_failed": 0,
+   "test_files_passed": 18
+  },
+  {
+   "name": "web-build",
+   "exit_code": 0
+  },
+  {
+   "name": "eco-unit",
+   "exit_code": 0,
+   "passed": 31,
+   "failed": 0,
+   "skipped": 0
+  },
+  {
+   "name": "fixture-up",
+   "exit_code": 0
+  },
+  {
+   "name": "web-playwright",
+   "exit_code": 0,
+   "expected": 21,
+   "unexpected": 0,
+   "skipped": 0,
+   "flaky": 0
+  },
+  {
+   "name": "fixture-down",
+   "exit_code": 0
+  },
+  {
+   "name": "sshtest-after-final",
+   "exit_code": 0
+  },
+  {
+   "name": "xwin-protocol",
+   "exit_code": 0,
+   "warnings": 0,
+   "errors": 0
+  },
+  {
+   "name": "xwin-connector",
+   "exit_code": 0,
+   "warnings": 4,
+   "errors": 0
+  },
+  {
+   "name": "xwin-connector-clippy",
+   "exit_code": 0,
+   "warnings": 6,
+   "errors": 0
+  },
+  {
+   "name": "xwin-gateway",
+   "exit_code": 0,
+   "warnings": 0,
+   "errors": 0
+  }
+ ],
+ "evidence": [
+  "dev-runs.json",
+  "unit-and-clippy.json",
+  "suites.json",
+  "v1-live.json",
+  "gui-suites.json",
+  "web.json",
+  "windows-cross-check.json",
+  "host-safety.json"
+ ],
+ "deviations": [
+  "Finding 1 and 3: the v1 routes were hardened, not retired (the finding's option 2): retiring them, and op_id/issued_at on v1 writes, stay the lead's 26 (f) / 27 (f) decision.",
+  "The sandbox root is <repo>/.tools/m08/i14, not .tools/m08/integration-s11-s14: the core's holder socket path must stay within 107 bytes (m08-sandbox.sh refuses longer device paths)."
+ ],
+ "open": [
+  "open item 27 (f): v1 writes still without op_id/issued_at (a retried lost commit reply commits twice); v1 reads, /attach, DELETE /terminals and the v1 machine routes check no hold; the Hub's own core is never held on v1",
+  "open item 27 (j): the production REA_GW_ROOTS check before the live Hub upgrade",
+  "open item 23: a not-installed agent on a Hub-owned machine is not refused before the start (v1 and v2 alike)"
+ ]
+}

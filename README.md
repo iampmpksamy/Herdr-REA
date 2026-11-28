@@ -1,6 +1,8 @@
 # Herdr REA
 
-Linux milestone status (2026-11-24): **M06 IN_PROGRESS; no verified v0.6.0 Linux release yet**.
+Status (2026-11-28): **M08 IN_PROGRESS** (Hub, desktop connector and web client on
+`feature/m08-unified-ecosystem`, [plan and gates](docs/MILESTONE-08-PLAN.md)); 0.8.0 is being
+prepared and is not released. The latest published release is v0.5.0 (Windows); v0.6.0 is a draft.
 The native Rust/GPUI/Ghostty application is being extended from the v0.5.0 Windows baseline.
 See [M05 closure](docs/MILESTONE-05-CLOSURE-REPORT.md),
 [Linux requirements](docs/LINUX-BUILD-REQUIREMENTS.md),

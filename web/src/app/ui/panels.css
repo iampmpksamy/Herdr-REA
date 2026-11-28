@@ -1,11 +1,13 @@
 :host { display: flex; flex-direction: column; min-height: 0; height: 100%; background: var(--surface); }
-header { display: flex; align-items: center; gap: 6px; padding: 10px 12px; border-bottom: 1px solid var(--border); }
+/* Right padding: the space page puts its close-panel button over the header's right end. */
+header { display: flex; align-items: center; gap: 6px; padding: 10px 48px 10px 12px; border-bottom: 1px solid var(--border); }
 header h3 { font-size: 13px; }
 select { margin: 8px 10px 0; }
 .crumbs { display: flex; align-items: center; gap: 6px; padding: 6px 12px; color: var(--dim); font-size: 12px; border-bottom: 1px solid var(--border); }
 .pad { padding: 8px 12px; }
 .list { list-style: none; margin: 0; padding: 4px 6px; overflow: auto; flex: 1; min-height: 80px; }
 .list li { display: flex; align-items: center; gap: 8px; padding: 4px 8px; border-radius: 6px; cursor: pointer; min-height: 28px; flex-wrap: wrap; }
+@media (max-width: 760px), (pointer: coarse) { .list li { min-height: 44px; } }
 .list li:hover { background: var(--hover); }
 .list li.sel { background: var(--active); }
 .icon { width: 12px; color: var(--dim); }

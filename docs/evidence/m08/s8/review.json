@@ -1,0 +1,151 @@
+{
+ "slice": "S8",
+ "review": "S8 implementation review findings, 2026-11-27",
+ "findings": [
+  {
+   "n": 1,
+   "severity": "medium",
+   "file": "gateway/src/workspace_ops.rs",
+   "line": 578,
+   "outcome": "fixed",
+   "verified": "Confirmed: connector/src/link.rs answered the deadline with ErrorCode::Internal, the Hub waits timeout+2 s, so it became LinkError::Remote(Internal) and connector_start/connector_edit stored 500 for the op_id.",
+   "fix": "New wire code ErrorCode::OutcomeUnknown ('outcome_unknown', protocol wire_connector.rs) sent by the connector at the deadline; gateway Link::result maps it to LinkError::Timeout, so start runs terminal.find once then answers 202 unknown, edit and lease answer 202 unknown (all callers that already handle Timeout). LinkError::rest maps it to 504 'unknown' for completeness.",
+   "tests": [
+    "gateway workspace_ops::tests::a_connector_deadline_is_an_unknown_outcome_never_a_stored_failure (202 + one terminal.find, stored 202 replayed with nothing sent, found terminal -> 200, edit -> 202 stored '202')",
+    "gateway link::tests::connector_errors_map_to_rest_answers",
+    "rea-protocol wire_connector tests (serde of outcome_unknown)",
+    "connector tests/malicious_hub.rs a_timed_out_edit... now expects outcome_unknown"
+   ]
+  },
+  {
+   "n": 2,
+   "severity": "medium",
+   "file": "gateway/src/workspace_ops.rs",
+   "line": 520,
+   "outcome": "fixed",
+   "verified": "Confirmed: target fell back to req.place.target(&doc), which returns the requested ids for new_space/new_tab whatever the document holds, and was used even after place_with_retries failed.",
+   "fix": "placement_target(wrote, doc, address): labels only after a successful placement write and only where herdr_app::locate_terminal finds the terminal in the fresh document; otherwise only rea.* labels stay and the answer is placed:false, space_id/tab_id null. placed is now 'located'.",
+   "tests": [
+    "gateway workspace_ops::tests::a_started_terminal_is_labelled_only_where_the_document_holds_it (new_tab into a missing space: apply_place fails, no target, so no terminal.label)"
+   ],
+   "note": "The Hub-owned path has no fake core in the gateway, so the test covers the extracted decision function rather than counting terminal.label calls."
+  },
+  {
+   "n": 3,
+   "severity": "medium",
+   "file": "gateway/src/workspace_ops.rs",
+   "line": 258,
+   "outcome": "fixed",
+   "verified": "Confirmed: ETag was only core:version, so a layout_edit toggle or a live->cache switch answered 304; the web read only on version/core change and ignored summary.editable.",
+   "fix": "WorkspaceResponse::etag() (rea-protocol wire_sync.rs): '\"<core>:<version>\"' for live+editable (documented format kept, m08-sync.mjs unchanged), else '\"<core>:<version>:<live|cache>:<read_only_reason>\"'. Web workspace-store.ts re-reads when the summary's editable/stale differ from the held document (once per summary state, no loop) and ANDs the machine VM's editable with summary.editable.",
+   "tests": [
+    "gateway workspace_ops::tests::read_only_states_change_the_etag_and_a_refusal_is_not_served_from_the_cache (old ETag after layout_edit:false -> 200 editable:false capability_disabled; its own tag -> 304)",
+    "rea-protocol wire_sync request_bodies_refuse_unknown_fields (etag forms)",
+    "web workspace-store.spec.ts 'a summary that turns read-only at the same version is read again, once'"
+   ],
+   "deviation": "The ETag is no longer always '<core_id>:<version>' (contract client_sync_api); it is for the live editable case. S19 to fold into SYNC-PROTOCOL.md."
+  },
+  {
+   "n": 4,
+   "severity": "low",
+   "file": "connector/src/workspace.rs",
+   "line": 111,
+   "outcome": "fixed",
+   "verified": "Confirmed: the layout lock was dropped before the doc read and label call, labels came from p.place.target(&doc) and placed was true for Applied even if the terminal was gone.",
+   "fix": "The fresh doc read and terminal.label run under the layout lock; labels only when locate_terminal finds the terminal (its space_id/tab_id); started.placed = located.is_some(). A desktop-side removal (not through this lock) is still covered by the locate check.",
+   "tests": [
+    "connector tests/workspace.rs terminal_start_runs_then_places_then_labels_and_find_resolves_it_by_op_id (now also asserts no terminal.label for a start into a missing space)"
+   ]
+  },
+  {
+   "n": 5,
+   "severity": "low",
+   "file": "protocol/rea-protocol/src/herdr_app.rs",
+   "line": 411,
+   "outcome": "fixed",
+   "verified": "Confirmed: the empty-root branch never visited 'floating'.",
+   "fix": "The empty-root branch validates its floating blocks with the same Validator::floats used by node() (unknown content, duplicate/bad ids, shape).",
+   "tests": [
+    "rea-protocol herdr_app::tests::tab_roots_follow_the_desktop (unknown_content, duplicate_id, bad_shape, a known float accepted)"
+   ]
+  },
+  {
+   "n": 6,
+   "severity": "low",
+   "file": "protocol/rea-protocol/src/herdr_app.rs",
+   "line": 405,
+   "outcome": "fixed",
+   "verified": "Confirmed: web workspace-doc.ts failed a rootless tab ('a node is not an object') and the empty root's id ''.",
+   "fix": "Small web fix in this track: Decoder.root() decodes a missing root and {id:'',type:'row',children:[]} as an empty split (its floats still read); any other root goes through node() as before.",
+   "tests": [
+    "web workspace-doc.spec.ts \"a tab without a root, and the desktop's empty root, are empty tabs\""
+   ]
+  },
+  {
+   "n": 7,
+   "severity": "low",
+   "file": "protocol/rea-protocol/src/edits.rs",
+   "line": 441,
+   "outcome": "fixed",
+   "verified": "Confirmed: unknown_field_terminals were added with the edit's mode, so 'end' killed terminals no client showed.",
+   "fix": "tab_terminals/space_terminals add unknown-field terminals with Detach and record them in Applied::detach_only; classify() caps them at Detach even when their labels name a tab/space removed with 'end' (unless the same batch removed them from a shown pane with 'end').",
+   "tests": [
+    "rea-protocol tests/edits.rs terminals_in_floats_and_unknown_fields_leave_with_their_tab_and_are_not_placed (t1 End, t2 Detach, removal_plan with both labelled)"
+   ]
+  },
+  {
+   "n": 8,
+   "severity": "low",
+   "file": "connector/src/pairing.rs",
+   "line": 247,
+   "outcome": "fixed",
+   "verified": "Confirmed: one match arm gave bad_url for an unusable CA file; poll errors were dropped.",
+   "fix": "Split as daemon.rs: URL error -> bad_url, TLS config error -> tls. A failed poll sets status.json error tls::failure_code(e) or 'unreachable' and stays pairing_pending; a pending/other answer clears it.",
+   "tests": [
+    "connector tests/pairing.rs the_pairing_wait_reports_why_the_hub_cannot_be_polled (closed port -> pairing_pending + unreachable; CA file gone -> tls)"
+   ],
+   "note": "The 'tls'/'tls_failed' poll codes come from the same tls::failure_code already tested in tls.rs; no handshake-failure poll test here."
+  },
+  {
+   "n": 9,
+   "severity": "low",
+   "file": "gateway/src/workspace_ops.rs",
+   "line": 222,
+   "outcome": "fixed",
+   "verified": "Confirmed: every link error fell back to workspace_cache, including capability_disabled; nothing deleted the row.",
+   "fix": "cache_fallback(): only Offline/Lost/Timeout and Remote(CoreUnavailable) use the cache; other errors pass through (403 capability_disabled). link.rs forget_hidden_cache() deletes the machine's workspace_cache row on policy.changed and at bind when view or remote_access is off; flush_cache writes nothing while view is off.",
+   "tests": [
+    "gateway workspace_ops::tests::read_only_states_change_the_etag_and_a_refusal_is_not_served_from_the_cache (403 not cache; CoreUnavailable -> cache with its tag; forget_hidden_cache deletes only when view is off)"
+   ]
+  },
+  {
+   "n": 10,
+   "severity": "low",
+   "file": "scripts/m08/s8-workspace-e2e.mjs",
+   "line": 245,
+   "outcome": "fixed",
+   "verified": "Confirmed from source: src/update_notes.rs started() -> fetch_media curls CHANGELOG media for a fresh app home; update checks run only with HERDR_RELEASES_URL set (src/update.rs:126/131, build-linux.sh unsets HERDR_APP_RELEASE).",
+   "fix": "The script pre-seeds <APP_HOME>/update-notes-media/<sha256(url)> placeholders for every CHANGELOG.md image URL and starts the desktop with HERDR_RELEASES_URL and HERDR_NOTES_MEDIA_DIR unset. host-safety.json network statement corrected (gui2/gui3 had no update check, gui4/gui5 turned it on against a closed port, all runs tried to fetch the two media files).",
+   "tests": [
+    "GUI e2e re-run 03:22:56-03:27:56: 17/17 PASS, metrics.network {release_note_media_placeholders:2, update_check off}"
+   ]
+  },
+  {
+   "n": 11,
+   "severity": "low",
+   "file": "scripts/m08/s8-workspace-e2e.mjs",
+   "line": 402,
+   "outcome": "fixed (partly; full text check deferred to the desktop owner)",
+   "verified": "Confirmed: toasts() counts overlay kinds only; the release desktop exposes no toast text (status 'overlays' lists mod names) and logs no line for 'Layout changed elsewhere'.",
+   "fix": "Per round the script records toast_text/toast_evidence: it reads status.notices (titles) when the desktop reports them; otherwise a new toast counts as the conflict toast only if the desktop log shows no other layout toast ('layout on ... unavailable') in that round. Desktop patch (untested, src/ frozen): .tools/m08/s8/desktop-notice-titles.patch adds status.notices. Open item 20.",
+   "tests": [
+    "GUI e2e re-run: 100 rounds, 66 both applied, 34 desktop conflicts shown, 0 web conflicts, 0 silent losses, 0 other layout toasts logged, toast_evidence count+log (docs/evidence/m08/s8/review-concurrent-rounds.json)"
+   ]
+  }
+ ],
+ "evidence": [
+  "docs/evidence/m08/s8/review-unit.json",
+  "docs/evidence/m08/s8/review-e2e-gui.json",
+  "docs/evidence/m08/s8/review-concurrent-rounds.json"
+ ]
+}

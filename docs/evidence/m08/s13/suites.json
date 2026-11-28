@@ -1,0 +1,210 @@
+{
+ "slice": "S13",
+ "label": "newly executed",
+ "round": "review round 2 (2026-11-27): the full regression after the round-2 fixes",
+ "what": "the S7/M07/migration suites, the connector sandbox tests and the S13 machines suite (sshd fixture) against sandbox Hubs and sandbox cores (regress.sh)",
+ "runs": [
+  {
+   "name": "m08-connector",
+   "label": "newly executed",
+   "command": "RUSTUP_TOOLCHAIN=1.95.0 CARGO_INCREMENTAL=0 HEAVY_WAIT_LOCK=14400 scripts/heavy.sh 5400 <scratchpad>/s13/r2/regress.sh",
+   "runner_step": "env M08_SANDBOX_ROOT=$R/.tools/m08/s13 node gateway/tests/m08-connector.mjs 47833 $OUT/m08-connector.json",
+   "start": "2026-11-27T18:51:51+05:30",
+   "end": "2026-11-27T18:53:13+05:30",
+   "exit_code": 0,
+   "passed": 54,
+   "failed": 0,
+   "failed_checks": [],
+   "metrics": {
+    "pairing_start_to_online_ms": 3505,
+    "approval_to_online_ms": 3374,
+    "created_event_ms": 15,
+    "burst_ms": 2107,
+    "burst_bytes": 3060296,
+    "busy_streams": {
+     "seconds": 30,
+     "bytes": [
+      236611587,
+      238049612
+     ],
+     "browser_frames": [
+      29887,
+      30128
+     ],
+     "mb_per_s": [
+      7.69,
+      7.74
+     ],
+     "frames_per_s": [
+      995,
+      1003
+     ]
+    },
+    "preauth_timeout_ms": 10003,
+    "revoke_cut_ms": 9
+   }
+  },
+  {
+   "name": "gateway-pairing",
+   "label": "newly executed",
+   "command": "RUSTUP_TOOLCHAIN=1.95.0 CARGO_INCREMENTAL=0 HEAVY_WAIT_LOCK=14400 scripts/heavy.sh 5400 <scratchpad>/s13/r2/regress.sh",
+   "runner_step": "env M08_SANDBOX_ROOT=$R/.tools/m08/s13 node connector/tests/gateway_pairing.mjs 47834 $OUT/gateway-pairing.json",
+   "start": "2026-11-27T18:53:13+05:30",
+   "end": "2026-11-27T18:53:21+05:30",
+   "exit_code": 0,
+   "passed": 18,
+   "failed": 0,
+   "failed_checks": []
+  },
+  {
+   "name": "m08-pairing",
+   "label": "newly executed",
+   "command": "RUSTUP_TOOLCHAIN=1.95.0 CARGO_INCREMENTAL=0 HEAVY_WAIT_LOCK=14400 scripts/heavy.sh 5400 <scratchpad>/s13/r2/regress.sh",
+   "runner_step": "env M08_SANDBOX_ROOT=$R/.tools/m08/s13 node gateway/tests/m08-pairing.mjs 47835 47836 $OUT/m08-pairing.json",
+   "start": "2026-11-27T18:53:21+05:30",
+   "end": "2026-11-27T18:53:54+05:30",
+   "exit_code": 0,
+   "passed": 72,
+   "failed": 0,
+   "failed_checks": []
+  },
+  {
+   "name": "m08-sync",
+   "label": "newly executed",
+   "command": "RUSTUP_TOOLCHAIN=1.95.0 CARGO_INCREMENTAL=0 HEAVY_WAIT_LOCK=14400 scripts/heavy.sh 5400 <scratchpad>/s13/r2/regress.sh",
+   "runner_step": "env M08_SANDBOX_ROOT=$R/.tools/m08/s13 node gateway/tests/m08-sync.mjs 47837 $OUT/m08-sync.json",
+   "start": "2026-11-27T18:53:54+05:30",
+   "end": "2026-11-27T18:54:58+05:30",
+   "exit_code": 0,
+   "passed": 47,
+   "failed": 0,
+   "failed_checks": [],
+   "metrics": {
+    "created_ms": [
+     21,
+     8,
+     7,
+     7,
+     7
+    ],
+    "ended_ms": [
+     268,
+     209,
+     253,
+     8,
+     75
+    ],
+    "take_race": {
+     "rounds": 50,
+     "settle_p50_ms": 52,
+     "settle_p95_ms": 54,
+     "both_wrote_rounds": 50
+    },
+    "rest_take_without_stream_demoted_ms": 2428,
+    "workspace_event_after_create_ms": 135,
+    "workspace_event_after_rename_ms": 143,
+    "revoked_sockets_closed_ms": 30091
+   }
+  },
+  {
+   "name": "m07-e2e",
+   "label": "newly executed",
+   "command": "RUSTUP_TOOLCHAIN=1.95.0 CARGO_INCREMENTAL=0 HEAVY_WAIT_LOCK=14400 scripts/heavy.sh 5400 <scratchpad>/s13/r2/regress.sh",
+   "runner_step": "m07",
+   "start": "2026-11-27T18:54:58+05:30",
+   "end": "2026-11-27T18:56:05+05:30",
+   "exit_code": 0,
+   "passed": 52,
+   "failed": 0,
+   "failed_checks": []
+  },
+  {
+   "name": "m08-migrate",
+   "label": "newly executed",
+   "command": "RUSTUP_TOOLCHAIN=1.95.0 CARGO_INCREMENTAL=0 HEAVY_WAIT_LOCK=14400 scripts/heavy.sh 5400 <scratchpad>/s13/r2/regress.sh",
+   "runner_step": "migrate",
+   "start": "2026-11-27T18:56:05+05:30",
+   "end": "2026-11-27T18:56:15+05:30",
+   "exit_code": 0,
+   "passed": 14,
+   "failed": 0,
+   "failed_checks": []
+  },
+  {
+   "name": "sandbox_core",
+   "label": "newly executed",
+   "command": "RUSTUP_TOOLCHAIN=1.95.0 CARGO_INCREMENTAL=0 HEAVY_WAIT_LOCK=14400 scripts/heavy.sh 5400 <scratchpad>/s13/r2/regress.sh",
+   "runner_step": "bash -c 'scripts/m08-sandbox.sh exec s6 c1 cargo test --offline -j 2 --manifest-path connector/Cargo.toml --test sandbox_core -- --ignored --test-threads=1; rc=$?; scripts/m08-sandbox.sh core-stop s6 c1; exit $rc'",
+   "start": "2026-11-27T18:56:15+05:30",
+   "end": "2026-11-27T18:56:16+05:30",
+   "exit_code": 0,
+   "passed": 1,
+   "failed": 0,
+   "ignored": 0,
+   "filtered_out": 0,
+   "failed_tests": []
+  },
+  {
+   "name": "tls_hub",
+   "label": "newly executed",
+   "command": "RUSTUP_TOOLCHAIN=1.95.0 CARGO_INCREMENTAL=0 HEAVY_WAIT_LOCK=14400 scripts/heavy.sh 5400 <scratchpad>/s13/r2/regress.sh",
+   "runner_step": "bash -c \"scripts/m08-sandbox.sh ca-init s6 > $OUT/ca.json && M08_CA_JSON=$OUT/ca.json cargo test --offline -j 2 --manifest-path connector/Cargo.toml --test tls_hub -- --ignored --nocapture\"",
+   "start": "2026-11-27T18:56:16+05:30",
+   "end": "2026-11-27T18:56:16+05:30",
+   "exit_code": 0,
+   "passed": 1,
+   "failed": 0,
+   "ignored": 0,
+   "filtered_out": 0,
+   "failed_tests": []
+  },
+  {
+   "name": "keystore",
+   "label": "newly executed",
+   "command": "RUSTUP_TOOLCHAIN=1.95.0 CARGO_INCREMENTAL=0 HEAVY_WAIT_LOCK=14400 scripts/heavy.sh 5400 <scratchpad>/s13/r2/regress.sh",
+   "runner_step": "scripts/m08-sandbox.sh keyring s6 k1 cargo test --offline -j 2 --manifest-path connector/Cargo.toml --test keystore -- --ignored --test-threads=1",
+   "start": "2026-11-27T18:56:16+05:30",
+   "end": "2026-11-27T18:56:19+05:30",
+   "exit_code": 0,
+   "passed": 2,
+   "failed": 0,
+   "ignored": 0,
+   "filtered_out": 0,
+   "failed_tests": []
+  },
+  {
+   "name": "m08-machines",
+   "label": "newly executed",
+   "command": "RUSTUP_TOOLCHAIN=1.95.0 CARGO_INCREMENTAL=0 HEAVY_WAIT_LOCK=14400 scripts/heavy.sh 5400 <scratchpad>/s13/r2/regress.sh",
+   "runner_step": "env REA_S13_CONNECTOR=$B/herdr-rea-connector-default bash scripts/m08/s13-machines-e2e.sh suite $OUT/m08-machines.json",
+   "start": "2026-11-27T18:56:20+05:30",
+   "end": "2026-11-27T18:58:13+05:30",
+   "exit_code": 0,
+   "passed": 40,
+   "failed": 0,
+   "failed_checks": [],
+   "metrics": {
+    "add_ms": 358,
+    "possible_add_outcome": "already_added",
+    "possible_add_after_forget": "core_mismatch",
+    "review_to_terminals_ms": 260,
+    "second_spelling_outcome": "already_added",
+    "already_known_outcome": "already_known",
+    "desktop_back_for_review_ms": 1509,
+    "wipe_to_identity_conflict_ms": 3025,
+    "rekey_to_unreachable_ms": 5020,
+    "failed_add_outcome": "refused"
+   }
+  },
+  {
+   "name": "machines-left",
+   "label": "newly executed",
+   "command": "RUSTUP_TOOLCHAIN=1.95.0 CARGO_INCREMENTAL=0 HEAVY_WAIT_LOCK=14400 scripts/heavy.sh 5400 <scratchpad>/s13/r2/regress.sh",
+   "runner_step": "bash -c \"docker ps -a --format '{{.Names}}' | grep -x rea-m06-s13 && exit 1; docker volume ls -q | grep -x rea-m06-s13-keys && exit 1; ls -d .tools/m08/s13/ssh 2>/dev/null && exit 1; exit 0\"",
+   "start": "2026-11-27T18:58:13+05:30",
+   "end": "2026-11-27T18:58:13+05:30",
+   "exit_code": 0,
+   "what": "after `suite` ended: no rea-m06-s13 container, no rea-m06-s13-keys volume, no .tools/m08/s13/ssh wrappers (the suite's own cleanup trap ran `down`)"
+  }
+ ]
+}

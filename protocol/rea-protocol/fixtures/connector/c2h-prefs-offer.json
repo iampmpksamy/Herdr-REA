@@ -1,0 +1,10 @@
+{
+  "t": "prefs.offer",
+  "values": {
+    "theme": "moss",
+    "appearance": null,
+    "font": "JetBrains Mono",
+    "terminal_line_height": 1.2,
+    "copy_on_select": false
+  }
+}

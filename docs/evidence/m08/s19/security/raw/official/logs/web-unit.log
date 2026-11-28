@@ -1,0 +1,13 @@
+❯ Building...
+✔ Building...
+Application bundle generation complete. [3.309 seconds] - 2026-11-28T08:03:59.613Z
+
+
+[1m[30m[46m RUN [49m[39m[22m [36mv5.1.1 [39m[90m<repo>/web[39m
+
+
+[2m Test Files [22m [1m[32m18 passed[39m[22m[90m (18)[39m
+[2m      Tests [22m [1m[32m126 passed[39m[22m[90m (126)[39m
+[2m   Start at [22m 13:33:59
+[2m   Duration [22m 2.20s[2m (environment 75%, setup 15%, tests 5%, import 3%, transform 1%)[22m
+

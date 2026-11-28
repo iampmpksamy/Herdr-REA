@@ -1,0 +1,68 @@
+{
+ "slice": "s19",
+ "part": "release",
+ "label": "newly executed",
+ "what": "herdr-rea-gateway:0.8.0-uid1000, built as docs/MIGRATION-GUIDE.md step 1 / scripts/m08-migrate-drill.sh build do (git archive of HEAD's web, gateway, protocol/rea-protocol, defaults/programs.json, defaults/mods/files/ops.js, distribution/core-version, LICENSE, NOTICE-REA.md, deployment/self-host; capped builder rea-capped (2 CPU, 4 GB); deployment/self-host/Dockerfile; REA_UID=1000), plus ONLY the uncommitted version overlay (gateway/Cargo.toml, gateway/Cargo.lock, web/package.json, web/package-lock.json, each checked by the script to differ from HEAD in nothing but its version lines). Other S19 parts' uncommitted gateway/web changes are NOT in this image.",
+ "command": "HEAVY_WAIT_LOCK=14400 scripts/heavy.sh 3600 .tools/m08/s19-release/build-image.sh",
+ "queued": "2026-11-28T16:48:51+05:30",
+ "started": "2026-11-28T16:56:12+05:30",
+ "ended": "2026-11-28T17:00:56+05:30",
+ "heavy_log": "2026-11-28T11:26:12Z start ... build-image.sh / 2026-11-28T11:30:56Z end rc=0",
+ "exit": 0,
+ "source": {
+  "revision": "f6b4de857a190eaa8a94f6f34dbe5b98c4926d93",
+  "overlay_patch_sha256": "ab2c83c4b41439698f2d20bbf9ef9f786910e1b1c0b6f5a97dc4da350076a9ca",
+  "overlay_lines": "5 added, 5 removed (version lines only)"
+ },
+ "image": {
+  "tag": "herdr-rea-gateway:0.8.0-s19-uid1000",
+  "id": "sha256:7bd94c76fe88e6942ece351ecfb1eef2446f4f4c5a307724ade20fff671f9272",
+  "created": "2026-11-28T11:30:49.059089159Z",
+  "user": "rea",
+  "size_bytes": 325325640,
+  "labels": {
+   "io.herdr-rea.uncommitted": "0.8.0 version bump only (overlay patch sha256 ab2c83c4b41439698f2d20bbf9ef9f786910e1b1c0b6f5a97dc4da350076a9ca)",
+   "org.opencontainers.image.revision": "f6b4de857a190eaa8a94f6f34dbe5b98c4926d93",
+   "org.opencontainers.image.version": "0.8.0"
+  },
+  "tag_history": [
+   {
+    "tag": "herdr-rea-gateway:0.8.0-uid1000",
+    "when": "built 2026-11-28T17:00:49+05:30 (image created 11:30:49Z)",
+    "label": "newly executed (build-image.sh)"
+   },
+   {
+    "tag": "herdr-rea-gateway:0.8.0-s19-uid1000",
+    "when": "2026-11-28T17:19:52+05:30",
+    "label": "newly executed (S19 review finding 2)",
+    "commands": [
+     "docker tag herdr-rea-gateway:0.8.0-uid1000 herdr-rea-gateway:0.8.0-s19-uid1000 (rc 0)",
+     "docker rmi herdr-rea-gateway:0.8.0-uid1000 (rc 0; output 'Untagged: herdr-rea-gateway:0.8.0-uid1000' only: the image keeps its id and the new tag)"
+    ],
+    "checked_before": "0 containers used the image (docker ps -a --filter ancestor=<id>); the s19 tag did not exist",
+    "checked_after": "docker image inspect herdr-rea-gateway:0.8.0-s19-uid1000 -> sha256:7bd94c76fe88...; herdr-rea-gateway:0.8.0-uid1000 no longer exists; 0.7.0-uid1000 (4eb541d363ca), 0.7.0 and 0.7.0-uid1000-prev (13536add8283) unchanged; live container still on 0.7.0-uid1000, same start time"
+   }
+  ]
+ },
+ "reported_version": "herdr-rea-gateway 0.8.0",
+ "untouched_images": {
+  "0.7.0-uid1000": {
+   "id": "sha256:4eb541d363ca48d5abbd8bafe7c4ae3899b3f6170e8664184335bce05dd7226d",
+   "created": "2026-11-24T22:25:19.584115775Z"
+  },
+  "0.7.0-uid1000-prev": {
+   "id": "sha256:13536add8283110e8540e85809462b951dfd3ade2c1b59c3816066c18ec294c2",
+   "created": "2026-11-25T01:14:03.059588293+05:30"
+  }
+ },
+ "untouched_images_note": "same ids as docs/evidence/m08/s18/build.json recorded (4eb541d3..., 13536add...)",
+ "live_container": {
+  "name": "herdr-rea-gateway",
+  "image": "herdr-rea-gateway:0.7.0-uid1000",
+  "started_at": "2026-11-24T22:25:47.790431777Z",
+  "note": "read-only docker inspect; not touched: still on 0.7.0-uid1000, same start time"
+ },
+ "builder_rea_capped_after": "stopped (docker buildx ls)",
+ "not_done": "the image is local only: not pushed, not run by the live app. For gate 30 and open item 14 the release image herdr-rea-gateway:0.8.0-uid1000 must be built from the release commit (MIGRATION-GUIDE step 1) after the lead commits the bump with the other S19 changes, and both drill shapes re-run on it with REA_DRILL_EXPECT_VERSION=0.8.0.",
+ "why_retagged": "S19 review finding 2: 0.8.0-uid1000 is the release tag that deployment/casaos/docker-compose.yml and MIGRATION-GUIDE runbook step 4 use. This image is HEAD f6b4de8 + the version overlay only (without the other uncommitted S19 gateway changes, e.g. gateway/src/main.rs calling machines::connectors_offline_at_start on every start), so it must never be what the live tile starts. Freeing the tag makes a skipped or failed runbook step 1 fail loudly (pull_policy: never) instead of silently using this image. build-image.sh now builds 0.8.0-s19-uid1000 and refuses the release and rollback tags."
+}

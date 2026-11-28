@@ -1,0 +1,151 @@
+{
+ "slice": "s18",
+ "label": "newly executed",
+ "written": "2026-11-26T18:46:47+05:30",
+ "what": "outcome of each review finding on S18 (deployment, migration drill, docs)",
+ "summary": {
+  "findings": 10,
+  "fixed": 10,
+  "not_a_bug": 0,
+  "deferred": 0
+ },
+ "findings": [
+  {
+   "n": 1,
+   "severity": "medium",
+   "file": "docs/MIGRATION-GUIDE.md",
+   "line": 284,
+   "title": "Cloudflare Access guidance would bypass owner pairing routes; false statements about 404s and service tokens",
+   "verified": "Confirmed. gateway/src/api_v2.rs routes(): /pairing/windows (POST), /pairing/windows/current (DELETE), GET /pairing/requests, /pairing/requests/{id}/approve|deny are owner routes under /api/v2/pairing/*; open_window answers 409 connectors_disabled after the step-up check; GET /hub is always public; device_route() gives 404 only for the device routes. HEAD connector has `access set --client-id --client-secret-stdin` (cli.rs) and sends CF-Access headers on the connector dial (link.rs dial), pairing polls and self-revoke (pairing.rs); probe and the first submit send none.",
+   "outcome": "fixed",
+   "fix": "MIGRATION-GUIDE 'Pairing through Cloudflare Access' rewritten: owner routes keep the Access identity layer; what the connector sends today; option 1 (recommended, the contract's 'Access with MFA plus a service token'): one Access app for the whole hostname with the identity policy plus a Service Auth policy for the connector token (`access set`); option 2: a narrow bypass of the device paths only (GET /api/v2/hub, the exact /api/v2/pairing/requests path, */poll, /api/v2/connector, /api/v2/device/self/revoke), stating that Access matches paths not methods (the GET pending list shares the path) and may cover sub-paths, never /pairing/windows*, */approve, */deny, with more specific identity rules and an outside curl check; options 3 (separate hostname) and 4 (LAN). 'What changes' table row corrected (device routes 404, /api/v2/hub always public, owner pairing routes need sign-in, 409 connectors_disabled). Same wording fixed in compose.yaml, .env.example, CasaOS file and SELF-HOST-DEPLOYMENT.md; SELF-HOST Cloudflare section points to the service token. open-items.md row 8 (S18 part) now lists the corrected options."
+  },
+  {
+   "n": 2,
+   "severity": "medium",
+   "file": "deployment/self-host/compose.yaml",
+   "line": 6,
+   "title": "Plain docker compose commands reach the live CasaOS tile (project name herdr-rea)",
+   "verified": "Confirmed read-only: `docker compose ps -a` from a copy of deployment/self-host without .env listed herdr-rea-gateway (gateway, herdr-rea-gateway:0.7.0-uid1000).",
+   "outcome": "fixed",
+   "fix": "compose.yaml: name: ${REA_PROJECT:-${COMPOSE_PROJECT_NAME:?set REA_PROJECT in .env (see .env.example)}}. Deviation from the suggested ${REA_PROJECT:?}: the plain :? form also fails with `-p` (measured: 'required variable REA_PROJECT is missing a value' with -p rea-ci), which would break the CI self-host smoke test (`docker compose -p rea-ci up -d gateway`, .github/workflows/ci-web.yml); the nested form accepts -p / COMPOSE_PROJECT_NAME and fails loudly otherwise (measured: the same copy without .env now answers 'required variable ... missing' and lists nothing). .env.example sets REA_PROJECT=herdr-rea uncommented with the CasaOS warning. Raw docker compose commands removed from the docs where the scripts can do the job: compose.yaml header and .env.example REA_UID now say ./install.sh; SELF-HOST 'docker compose --profile https up -d' became COMPOSE_PROFILES=https in .env + ./install.sh (install.sh now runs `up -d` for all active services; COMPOSE_PROFILES from .env verified with `docker compose config --services`); 'docker compose up -d gateway' became ./install.sh --no-build; the self-host rollback uses ./install.sh --no-build. Warnings next to the remaining read-only commands and a 'Project name' paragraph in SELF-HOST-DEPLOYMENT.md; MIGRATION-GUIDE states plain docker compose has no guard."
+  },
+  {
+   "n": 3,
+   "severity": "medium",
+   "file": "deployment/self-host/install.sh",
+   "line": 34,
+   "title": "Self-host rollback does not persist; builds can overwrite the 0.7.0 rollback image",
+   "verified": "Confirmed by reading: the tag comes from REA_VERSION while the build context is always the current tree; the documented rollback set REA_VERSION=0.7.0 on one command line only; install.sh always ran `up -d --build`. The 0.7.0 images on this host carry no labels (docker image inspect: null).",
+   "outcome": "fixed",
+   "fix": "install.sh: (1) refuses to build unless the tag's version equals gateway/Cargo.toml's version (or that version plus a -suffix); (2) refuses to rebuild an existing tag whose org.opencontainers.image.version label differs from the tree version (unlabelled 0.7.0 images are refused); compose.yaml build labels org.opencontainers.image.version/revision from REA_TREE_VERSION/REA_TREE_REVISION, which install.sh exports; (3) new --no-build mode starts an existing image only. MIGRATION-GUIDE 'Rolling back (self-host)': back up, restore --no-start, set REA_VERSION=0.7.0 in .env (sed), ./install.sh --no-build, keep it set while 0.7.0 runs, never --build from the 0.8.0 tree. Deviation: the refusal keys on the version label, not on a differing revision label, because a revision rule would refuse every routine rebuild after a pull within one version and release tarballs have no git revision; the revision label is recorded for information. Consequence for the release: until gateway/Cargo.toml says 0.8.0, ./install.sh refuses the default REA_VERSION=0.8.0 (by design)."
+  },
+  {
+   "n": 4,
+   "severity": "low",
+   "file": "docs/MIGRATION-GUIDE.md",
+   "line": 272,
+   "title": "CasaOS rollback runbook runs a repo-relative sed from deployment/self-host",
+   "verified": "Confirmed by reading: step 2 did `cd deployment/self-host` and never returned; step 3's sed used deployment/casaos/docker-compose.yml and the redirect would create an empty file that was then applied.",
+   "outcome": "fixed",
+   "fix": "No step changes the working folder any more: backup.sh/restore.sh are called as deployment/self-host/<script> from the repository root with C=(env COMPOSE_PROJECT_NAME=herdr-rea COMPOSE_FILE=$PWD/deployment/casaos/docker-compose.yml) (possible because the scripts now resolve paths against the caller). The fallback writes the file, checks it (test -s and grep for the 0.7.0 image) and applies only then, chained with &&; the saved 0.7.0 file is checked with test -s too. Also: B for a later rollback is the upgrade's folder, and the rollback first backs up the 0.8.0 state if it still runs."
+  },
+  {
+   "n": 5,
+   "severity": "low",
+   "file": "deployment/self-host/backup.sh",
+   "line": 51,
+   "title": "chmod of REA_BACKUP_DIR itself; relative paths resolved beside the script",
+   "verified": "Confirmed by reading: `mkdir -p \"$out\"; chmod 700 \"$root\" \"$out\"` after `cd \"$(dirname \"$0\")\"`; restore.sh also resolved its folder after the cd.",
+   "outcome": "fixed",
+   "fix": "backup.sh resolves REA_BACKUP_DIR (default <script dir>/backups) with realpath against the caller's folder before the cd, creates the root with install -d -m 700 only when missing, makes only the new <UTC> folder 0700 (mkdir -m 700) and removes it again when a failed run leaves it empty. restore.sh resolves its folder argument before the cd. Tested in scripts-test (existing 0755 root kept, nothing created beside the script, new root 0700 in the caller's folder, relative restore folder) and in the drill (backup root mode unchanged)."
+  },
+  {
+   "n": 6,
+   "severity": "low",
+   "file": "deployment/self-host/restore.sh",
+   "line": 87,
+   "title": "restore deletes the WAL before the copy and overwrites the current database without a kept copy",
+   "verified": "Confirmed by reading: rm -f gateway.db-wal/-shm/-journal ran before put gateway.db; the current gateway.db was replaced by mv -f with no copy.",
+   "outcome": "fixed",
+   "fix": "The helper copies the new gateway.db (and hub.key) to .restoring files first (removed by a trap on failure), then moves the current gateway.db with its -wal/-shm/-journal aside as gateway.db.replaced-<UTC>[-n] (0600), then moves the restored file into place; kept names never overwrite an earlier kept file (-n suffix, also for hub.key.replaced-*); restore.sh prints what it kept and a clear message if the helper fails. MIGRATION-GUIDE ('Rolling back', 'Restoring a 0.8.0 backup'), SELF-HOST-DEPLOYMENT and restore.sh's header say to back up first and describe the kept copies. The drill checks both kept databases (schema 2, the right hub_id, 0600)."
+  },
+  {
+   "n": 7,
+   "severity": "low",
+   "file": "docs/MIGRATION-GUIDE.md",
+   "line": 193,
+   "title": "Step 3 called read-only although backup.sh writes into the live /data",
+   "verified": "Confirmed by reading backup.sh: the database copy and the workspace tarball were staged in /data.",
+   "outcome": "fixed",
+   "fix": "backup.sh streams the workspace archive out of the container (docker compose exec -T gateway tar -C /workspace -czf - . > workspace.tar.gz) and checks it with gzip -t; nothing of the workspace is staged in /data. The database (and hub.key) copy still has to pass through /data (docker cp cannot read the tmpfs) and is removed again; step 3 now says so, names docker cp, and adds a df/du check. The drill checks the streamed archive (fixture file inside, listed in SHA256SUMS, nothing left in /data)."
+  },
+  {
+   "n": 8,
+   "severity": "low",
+   "file": "deployment/casaos/docker-compose.yml",
+   "line": 38,
+   "title": "Trust boundary of the trusted proxy on the host described as TM-30",
+   "verified": "Confirmed: TM-30 covers same-user processes on a desktop; on the Hub host every local account and host-network container reaching 127.0.0.1:8792 arrives from 172.31.92.1 and can set CF-Connecting-IP (per-address limit 5, global 30 per 10 min, gateway/src/auth.rs).",
+   "outcome": "fixed",
+   "fix": "Recorded as an accepted deployment risk (not TM-30) in: the CasaOS file comment, the MIGRATION-GUIDE client-address table row and a new 'Accepted risk (deployment)' paragraph, the CasaOS file-differences list, SELF-HOST-DEPLOYMENT.md (Caddy step and Cloudflare section), .env.example, HUB-ARCHITECTURE.md (S18 paragraph) and a bullet in ECOSYSTEM-SECURITY.md 'Deployment security' marked 'proposed AR-7'. The AR table itself is not changed by S18 (shared table; for S19/the lead to add AR-7). The earlier report's risk 4 citing TM-30 was wrong."
+  },
+  {
+   "n": 9,
+   "severity": "low",
+   "file": "docs/SELF-HOST-DEPLOYMENT.md",
+   "line": 70,
+   "title": "Trusted-proxy commands hard-code herdr-rea_default (the live CasaOS network here)",
+   "verified": "Confirmed read-only: herdr-rea_default on this host is the CasaOS network 192.168.208.0/20, gateway 192.168.208.1.",
+   "outcome": "fixed",
+   "fix": "install.sh prints the subnet and gateway of its own (guard-checked) container's network after the start. Docs and .env.example use commands derived from this deployment's gateway container (docker inspect of `docker compose ps -q gateway` -> NetworkID -> network inspect), and say <REA_PROJECT>_default, never another project's. The templates were checked read-only against a running container."
+  },
+  {
+   "n": 10,
+   "severity": "low",
+   "file": "scripts/m08-migrate-drill.sh",
+   "line": 507,
+   "title": "The keep-a-different-key-aside branch of restore.sh was never exercised",
+   "verified": "Confirmed by reading: step 7 deleted gateway.db and hub.key and restored at once, so /data/hub.key did not exist.",
+   "outcome": "fixed",
+   "fix": "Step 7 now deletes the files, starts the new image once (a new database and Hub identity; checked that hub_id and fingerprint differ), then runs restore.sh on the running gateway and asserts: a new hub.key.replaced-* (0600, 32 bytes, the new Hub's key), a new gateway.db.replaced-* (0600, schema 2 with the new Hub's hub_id), hub.key is the backup's, /api/v2/hub shows the original hub_id and fingerprint, owner login and the fixture session work. Step 8 also asserts the original key and schema-2 database are kept aside on the rollback."
+  }
+ ],
+ "tests_after_fixes": [
+  {
+   "command": "HEAVY_WAIT_LOCK=14400 scripts/heavy.sh 1800 scripts/m08-migrate-drill.sh run casaos",
+   "started": "2026-11-26T18:45:02+05:30",
+   "ended": "2026-11-26T18:45:29+05:30",
+   "exit": 0,
+   "pass": 43,
+   "fail": 0,
+   "evidence": "drill-casaos.json"
+  },
+  {
+   "command": "HEAVY_WAIT_LOCK=14400 scripts/heavy.sh 1800 scripts/m08-migrate-drill.sh run selfhost",
+   "started": "2026-11-26T18:45:47+05:30",
+   "ended": "2026-11-26T18:46:17+05:30",
+   "exit": 0,
+   "pass": 41,
+   "fail": 0,
+   "evidence": "drill-selfhost.json"
+  },
+  {
+   "command": "scripts/m08-migrate-drill.sh scripts-test",
+   "started": "2026-11-26T18:46:24+05:30",
+   "ended": "2026-11-26T18:46:25+05:30",
+   "pass": 28,
+   "fail": 0,
+   "evidence": "scripts-test.json"
+  },
+  {
+   "command": "docker compose config checks (self-host and CasaOS files)",
+   "evidence": "summary.json also_checked"
+  }
+ ],
+ "not_changed_here": [
+  "docs/ECOSYSTEM-SECURITY.md AR table: AR-7 proposed in the Deployment security section only (shared table, S19/lead)",
+  ".github/workflows/ci-web.yml: unchanged and still compatible (it uses -p rea-ci)",
+  "gateway/Cargo.toml version bump to 0.8.0: release/Hub track; until then install.sh refuses REA_VERSION=0.8.0 by design"
+ ]
+}

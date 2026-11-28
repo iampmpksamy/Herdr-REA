@@ -1,0 +1,49 @@
+{
+ "slice": "S19",
+ "part": "release-doc",
+ "what": "docs/MILESTONE-08-RELEASE.md (0.8.0 contents, artifacts and sums, upgrade path and the person-gated runbook pointer, compatibility, new settings, known issues). Every other number in that document is cited from the evidence file named beside it; this file lists only the read-only checks newly executed while writing it.",
+ "label": "newly executed (read-only; no build, test, sandbox, Hub, core, GUI, keyring, container start or heavy job; nothing committed, pushed, tagged, dispatched or published)",
+ "written": "2026-11-28T17:55:40+05:30",
+ "tree": "HEAD f6b4de857a190eaa8a94f6f34dbe5b98c4926d93 plus the uncommitted S19 working tree",
+ "checks": [
+  {
+   "id": "d1",
+   "command": "cd <repo>/.tools/m08/s19-release/out && ls -l && sha256sum -c SHA256SUMS.txt",
+   "start": "2026-11-28T17:48:41+05:30",
+   "end": "2026-11-28T17:48:41+05:30",
+   "exit": 0,
+   "observed": "HerdrREA-0.8.0-linux-x86_64.tar.gz: OK, HerdrREA-0.8.0-linux-x86_64.deb: OK, HerdrREA-0.8.0-linux-x86_64.manifest.json: OK (3 of 3); sizes 47547607, 32577870, 4002 and SHA256SUMS.txt 307 bytes, all dated 2026-11-28 17:18-17:19 (run 2 of s19/release/linux-artifacts.json)"
+  },
+  {
+   "id": "d2",
+   "command": "python3 read of <repo>/.tools/m08/s19-release/out/HerdrREA-0.8.0-linux-x86_64.manifest.json; docker image inspect -f '{{.Id}} <version label> <revision label>' herdr-rea-gateway:0.8.0-s19-uid1000; docker image inspect herdr-rea-gateway:0.8.0-uid1000",
+   "start": "2026-11-28T17:48:45+05:30",
+   "end": "2026-11-28T17:48:45+05:30",
+   "exit": "manifest read 0; s19 tag inspect 0; release tag inspect 1 (absent, as intended)",
+   "observed": {
+    "manifest": "version 0.8.0, source_commit f6b4de8, source_dirty true, 31 files, files[herdr-rea] ce6d7dd10ae90c197ae0cdde057e7b09cdd66c6051d70502bc0bc6f1ef45fb85, connector 0.8.0 rea-connector.v1 991c7dd96e6f04d7831e0ec273507f50d4fc6f680ed87cb9e482d55db470852f same_version_as_app true, core 0.1.22 b8a6ed378e1c8be04452aa23cf12ddec87f1479627d6b4f9ed7ab65abe8f619f, signed false, runtime_acceptance NOT_RUN",
+    "image_s19_tag": "sha256:7bd94c76fe88e6942ece351ecfb1eef2446f4f4c5a307724ade20fff671f9272, version 0.8.0, revision f6b4de857a190eaa8a94f6f34dbe5b98c4926d93",
+    "image_release_tag": "herdr-rea-gateway:0.8.0-uid1000 does not exist"
+   },
+   "note": "image inspect only; no container was started, stopped or inspected; the live herdr-rea-gateway container was not touched"
+  },
+  {
+   "id": "d3",
+   "command": "gh -R iampmpksamy/Herdr-REA release list --limit 5; gh -R iampmpksamy/Herdr-REA pr checks 62; gh -R iampmpksamy/Herdr-REA pr view 62 --json headRefOid,isDraft,state",
+   "start": "2026-11-28T17:48:49+05:30",
+   "end": "2026-11-28T17:48:50+05:30",
+   "exit": 0,
+   "observed": "releases: Herdr REA 0.6.0 Draft v0.6.0; Herdr REA 0.5.0 Latest v0.5.0; 0.4.0; 0.3.0. PR #62 checks: 8 of 8 pass (ci-connector Linux and Windows, security-check dependencies and secrets-and-files, ci-web self-host-image and web-gateway, ci-linux ubuntu, ci-windows windows). PR #62: headRefOid f6b4de857a190eaa8a94f6f34dbe5b98c4926d93, isDraft true, state OPEN"
+  },
+  {
+   "id": "d4",
+   "command": "grep -rhoE 'REA_(GW|HUB)_[A-Z_]+' gateway/src | sort -u, against git grep -hoE of the same pattern in origin/feature/m07-web-gateway (0918a49) -- gateway/src; comm -23",
+   "start": "2026-11-28T17:49:47+05:30",
+   "end": "2026-11-28T17:49:47+05:30",
+   "exit": 0,
+   "observed": "19 names now, 14 on the M07 branch; new: REA_GW_CLIENT_IP_HEADER, REA_GW_GIT_WRITE, REA_GW_TRUSTED_PROXIES, REA_HUB_CONNECTORS, REA_HUB_NAME; removed: none"
+  }
+ ],
+ "cited_not_run": "everything else in docs/MILESTONE-08-RELEASE.md: s19/release/*.json (16:31-17:27), s19/security/*.json (13:11-14:21), s19/performance/* (14:49-16:27), s19/gates.json (17:45:40), s18/summary.json (2026-11-26T18:46:47), open-items.md (f6b4de8), contract-amendments.md, SYNC-PROTOCOL.md, DESKTOP-CONNECTOR.md and deployment/ (92ecf24), MIGRATION-GUIDE.md, LINUX-INSTALLATION.md and CHANGELOG.md (uncommitted S19 edits)",
+ "host_safety": "no heavy command, sandbox, core, Hub, GUI, SSH fixture or keyring use; docker was used only for two read-only image inspects; the person's core, ~/.ssh, ~/.config/herdr-rea, the live container and CasaOS were not touched"
+}

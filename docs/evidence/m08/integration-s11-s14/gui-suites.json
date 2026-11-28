@@ -1,0 +1,46 @@
+{
+ "review": "M08 S11-S14 integration review fixes (2026-11-28)",
+ "label": "newly executed",
+ "what": "the S8 and S10 GUI suites (the S9 release desktop on Xvfb, the verified default connector copy, sandbox Hub)",
+ "runs": [
+  {
+   "name": "verify-bins-gui",
+   "label": "newly executed",
+   "command": "RUSTUP_TOOLCHAIN=1.95.0 CARGO_INCREMENTAL=0 HEAVY_WAIT_LOCK=14400 scripts/heavy.sh 5400 bash <scratchpad>/integ/reg/gui.sh",
+   "runner_step": "bash \"$REG/verify-bins.sh\" \"$OUT/bins.jsonl\" || exit 1",
+   "start": "2026-11-28T02:49:49+05:30",
+   "end": "2026-11-28T02:49:49+05:30",
+   "exit_code": 0
+  },
+  {
+   "name": "s8-e2e",
+   "label": "newly executed",
+   "command": "RUSTUP_TOOLCHAIN=1.95.0 CARGO_INCREMENTAL=0 HEAVY_WAIT_LOCK=14400 scripts/heavy.sh 5400 bash <scratchpad>/integ/reg/gui.sh",
+   "runner_step": "env M08_SANDBOX_ROOT=$R/.tools/m08/s8 GUI_CONNECTOR=$D node scripts/m08/s8-workspace-e2e.mjs 47921 212 $OUT/s8-e2e.json $OUT/s8-shot.png",
+   "start": "2026-11-28T02:49:49+05:30",
+   "end": "2026-11-28T02:55:32+05:30",
+   "exit_code": 0,
+   "passed": 18,
+   "failed": 0,
+   "failed_checks": [],
+   "host_snapshot_identical": true,
+   "person_core_sockets_and_state_unchanged": true,
+   "leftover_processes": 0
+  },
+  {
+   "name": "s10-e2e",
+   "label": "newly executed",
+   "command": "RUSTUP_TOOLCHAIN=1.95.0 CARGO_INCREMENTAL=0 HEAVY_WAIT_LOCK=14400 scripts/heavy.sh 5400 bash <scratchpad>/integ/reg/gui.sh",
+   "runner_step": "env M08_SANDBOX_ROOT=$R/.tools/m08/s10 GUI_CONNECTOR=$D node scripts/m08/s10-control-e2e.mjs 47931 213 $OUT/s10-e2e.json",
+   "start": "2026-11-28T02:55:32+05:30",
+   "end": "2026-11-28T02:57:36+05:30",
+   "exit_code": 0,
+   "passed": 20,
+   "failed": 0,
+   "failed_checks": [],
+   "host_snapshot_identical": true,
+   "person_core_sockets_and_state_unchanged": true,
+   "leftover_processes": 0
+  }
+ ]
+}

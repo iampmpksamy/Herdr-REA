@@ -1,0 +1,22 @@
+{
+ "schema": "rea-m08-s4-evidence.v1",
+ "slice": "S4",
+ "label": "newly executed",
+ "why": "S4 changed only the module doc table of src/wire_pairing.rs; the crate's own suite must still pass",
+ "command": "HEAVY_WAIT_LOCK=14400 <repo>/scripts/heavy.sh 2400 <scratchpad>/crate.sh  (cd <repo>/protocol/rea-protocol && RUSTUP_TOOLCHAIN=1.95.0 cargo test --offline -j 2 --all-features --no-fail-fast)",
+ "started": "2026-11-26T13:45:21+05:30",
+ "finished": "2026-11-26T13:45:34+05:30",
+ "exit_code": 0,
+ "passed": 134,
+ "failed": 0,
+ "ignored": 1,
+ "summary": [
+  "test result: ok. 88 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 1.06s",
+  "test result: ok. 3 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.16s",
+  "test result: ok. 18 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.03s",
+  "test result: ok. 17 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.04s",
+  "test result: ok. 8 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.12s",
+  "test result: ok. 0 passed; 0 failed; 1 ignored; 0 measured; 0 filtered out; finished in 0.00s",
+  "test result: ok. 0 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.00s"
+ ]
+}

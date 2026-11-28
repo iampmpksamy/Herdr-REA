@@ -1,0 +1,249 @@
+import { ChangeDetectionStrategy, Component, OnDestroy, OnInit, computed, inject, signal } from '@angular/core';
+import { FormsModule } from '@angular/forms';
+import { RouterLink } from '@angular/router';
+import { Api, ApiError } from '../core/api';
+import { DisplayTextPipe, ago, displayText, mmss } from '../core/display';
+import { HubApi } from '../core/hub';
+import { Notices, errorText } from '../core/notices';
+import { SyncService } from '../core/sync';
+import { PairingRequest } from '../core/wire';
+import { Icon } from '../ui/icon';
+
+/** The 16 characters of a `XXXX-XXXX-XXXX-XXXX` fingerprint, for the 4×4 grid. */
+export function fprCells(fpr: string): string[] {
+  const c = (fpr ?? '').replace(/[^0-9A-Fa-f]/g, '').toUpperCase().slice(0, 16);
+  return c.length === 16 ? Array.from(c) : [];
+}
+
+/** A pairing code for reading aloud: `K7Q2-M9XA-4T` (as the Hub sends it, else grouped). */
+export function codeText(code: string): string {
+  const c = (code ?? '').toUpperCase();
+  if (c.includes('-')) return c;
+  return c.replace(/(.{4})(?=.)/g, '$1-');
+}
+
+/**
+ * Pair a computer (contract ROUTES 'pair' PairApprovePage; FigCraft "Web · Pair a device",
+ * Flow-Pairing): open a window, read the one-time code to the desktop, compare the fingerprint
+ * on both screens, then approve with the password (step-up). The code is never read from the
+ * URL and is shown only in this page's memory.
+ */
+@Component({
+  selector: 'rea-pair',
+  imports: [FormsModule, RouterLink, DisplayTextPipe, Icon],
+  changeDetection: ChangeDetectionStrategy.OnPush,
+  styles: [
+    `
+      .page-inner { max-width: 1100px; }
+      .cols { display: flex; gap: 16px; flex-wrap: wrap; align-items: flex-start; }
+      .main { flex: 999 1 560px; min-width: 0; display: flex; flex-direction: column; gap: 16px; }
+      .aside { flex: 1 1 280px; min-width: 0; display: flex; flex-direction: column; gap: 16px; }
+      .box { padding: 18px 20px; display: flex; flex-direction: column; gap: 14px; }
+      .box h2 { font-size: 15px; }
+      .win { border-color: var(--accent-bg); }
+      .code { font: 600 34px/1.1 var(--mono); letter-spacing: .06em; color: var(--text); overflow-wrap: anywhere; }
+      .count { font: 500 13px var(--mono); color: var(--accent-text); }
+      .req { border-color: var(--attn-line); }
+      .rt { display: flex; align-items: center; gap: 10px; flex-wrap: wrap; }
+      .rt b { font-size: 16px; }
+      .fprwrap { display: flex; gap: 20px; flex-wrap: wrap; align-items: center; }
+      .tick { display: flex; align-items: center; gap: 10px; min-height: 44px; padding: 0 12px; border-radius: 10px; border: 1px solid var(--line2); background: var(--app); }
+      .tick.on { border-color: var(--accent); background: var(--accent-bg); color: var(--accent-text); }
+      .steps { margin: 0; padding-left: 20px; display: flex; flex-direction: column; gap: 10px; color: var(--text2); font-size: 13px; line-height: 1.5; }
+      .dev { display: flex; align-items: center; gap: 10px; padding: 8px 0; border-top: 1px solid var(--line); font-size: 13px; }
+      .dev:first-of-type { border-top: 0; }
+      @media (max-width: 760px), (pointer: coarse) { .manage { display: inline-flex; align-items: center; min-height: 44px; padding: 0 4px; } }
+    `,
+  ],
+  template: `
+    <div class="page">
+      <div class="page-inner">
+        <div class="page-title">
+          <div class="grow"><h1>Pair a device</h1>
+            <p class="muted" style="margin-top:6px">The desktop enters this code. Compare the fingerprint on both screens, then approve.</p></div>
+          <a routerLink="/settings/devices" class="btn">Back to devices</a>
+        </div>
+        <div class="cols">
+          <div class="main">
+            @if (connectorsOff()) {
+              <div class="notice-box attn">Desktop connections are off, so no desktop can pair. Turn them on in <a routerLink="/settings/server">Settings › Server connection</a>.</div>
+            }
+            <section class="card box win" aria-labelledby="wh">
+              <div class="row"><h2 id="wh" class="grow">{{ windowOpen() ? 'Pairing window open' : 'Pairing window closed' }}</h2>
+                @if (windowOpen()) { <span class="count" role="timer" aria-live="off">expires in {{ left() }}</span> }</div>
+              @if (windowOpen()) {
+                @if (code()) {
+                  <div class="code" aria-label="Pairing code">{{ code() }}</div>
+                  <p class="hint">Enter it in Herdr REA on the desktop you want to pair (Settings › Ecosystem › Pair). One device per code. It is shown only here, once.</p>
+                } @else {
+                  <p class="hint">The code was shown when the window was opened and is not shown again. Close this window and open a new one for a new code.</p>
+                }
+                <div class="row wrap"><button type="button" class="btn" (click)="close()">Close window</button>
+                  @if (sync.pairing().window?.failures) { <span class="hint">{{ sync.pairing().window?.failures }} wrong code{{ sync.pairing().window?.failures === 1 ? '' : 's' }} so far</span> }</div>
+              } @else {
+                <p class="hint">Desktops can pair only while a window is open. It stays open 10 minutes and pairs one device.</p>
+                <div><button type="button" class="btn primary" [disabled]="busy()" (click)="open()">Open a pairing window</button></div>
+              }
+            </section>
+
+            @for (r of requests(); track r.request_id) {
+              <section class="card box req" [attr.aria-label]="r.name + ' wants to join'">
+                <div class="rt"><span class="dot attn lg"></span><b>{{ r.name | displayText: 40 }} wants to join</b><span class="spacer"></span><span class="chip attn">Waiting for you</span></div>
+                <p class="hint">{{ r.os | displayText: 20 }} {{ r.arch | displayText: 12 }} · Herdr REA {{ r.app_version | displayText: 20 }} · from {{ r.source_ip | displayText: 45 }} · requested {{ ago(r.created) }}
+                  @if (r.core_name) { · core {{ r.core_name | displayText: 30 }} ({{ r.core_id_short }}) }</p>
+                <div class="fprwrap">
+                  <div>
+                    <div class="hint" style="margin-bottom:6px">Fingerprint</div>
+                    @if (cells(r.fingerprint).length) {
+                      <div class="fpr" role="img" [attr.aria-label]="'Fingerprint ' + r.fingerprint">@for (c of cells(r.fingerprint); track $index) { <span>{{ c }}</span> }</div>
+                    } @else { <span class="mono">{{ r.fingerprint | displayText: 40 }}</span> }
+                  </div>
+                  <p class="hint grow">{{ r.name | displayText: 40 }} shows the same 16 characters on its pairing screen. If anything differs, deny.</p>
+                </div>
+                <label class="tick" [class.on]="matched()[r.request_id]">
+                  <input type="checkbox" [checked]="!!matched()[r.request_id]" (change)="setMatched(r.request_id, $any($event.target).checked)" />
+                  The desktop shows the same fingerprint
+                </label>
+                <label class="field"><span>Name (optional)</span><input [(ngModel)]="names[r.request_id]" [placeholder]="r.name" maxlength="64" aria-label="Device name" /></label>
+                <p class="hint">What the web may do on it (view, control, start, files…) is chosen on the desktop itself, in its Ecosystem settings.</p>
+                <div class="row wrap">
+                  <button type="button" class="btn primary" [disabled]="!matched()[r.request_id] || busy()" (click)="approve(r)">Approve device</button>
+                  <button type="button" class="btn danger" [disabled]="busy()" (click)="deny(r)">Deny</button>
+                  <span class="hint">Approving asks for your password.</span>
+                </div>
+              </section>
+            } @empty {
+              @if (windowOpen()) { <div class="card empty">Waiting for a desktop to enter the code…</div> }
+            }
+          </div>
+
+          <aside class="aside">
+            <section class="card box">
+              <h2>How pairing works</h2>
+              <ol class="steps">
+                <li>The desktop enters the code while this window is open.</li>
+                <li>Both screens show the same fingerprint. If they differ, deny.</li>
+                <li>After you approve, its connector dials out to the Hub. Nothing on the desktop listens for connections.</li>
+              </ol>
+            </section>
+            <section class="card box">
+              <div class="row"><h2 class="grow">Paired devices · {{ paired().length }}</h2><a routerLink="/settings/devices" class="small manage">Manage</a></div>
+              @for (d of paired(); track d.device_id) {
+                <div class="dev"><rea-icon [name]="d.os === 'linux' ? 'laptop' : 'desktop'" /><span class="grow">{{ d.name | displayText: 40 }}</span>
+                  <span class="muted">{{ d.online ? 'Online' : ago(d.last_seen) }}</span></div>
+              } @empty { <p class="hint">None yet.</p> }
+            </section>
+          </aside>
+        </div>
+      </div>
+    </div>
+  `,
+})
+export class PairPage implements OnInit, OnDestroy {
+  protected sync = inject(SyncService);
+  private hub = inject(HubApi);
+  private notices = inject(Notices);
+  private api = inject(Api);
+  /** The Hub's clock (expiries are the Hub's times). */
+  protected now = signal(this.api.issuedAt());
+  private tick = setInterval(() => this.now.set(this.api.issuedAt()), 1000);
+  /** The one-time code of the window this page opened (memory only). */
+  protected code = signal('');
+  private codeWindow = '';
+  protected busy = signal(false);
+  protected matched = signal<Record<string, boolean>>({});
+  protected names: Record<string, string> = {};
+  protected eco = signal<any>(null);
+  /** The pending list as last read over REST (the sync topic updates it live). */
+  private fetched = signal<PairingRequest[] | null>(null);
+
+  protected connectorsOff = computed(() => {
+    const e = this.eco();
+    return !!e && !e.connectors_active;
+  });
+  protected window = computed(() => this.sync.pairing().window);
+  protected windowOpen = computed(() => {
+    const w = this.window();
+    return !!w && w.open !== false && w.expires_at > this.now();
+  });
+  protected left = computed(() => mmss((this.window()?.expires_at ?? 0) - this.now()));
+  protected requests = computed(() => {
+    const live = this.sync.pairing().requests;
+    const list = live.length || !this.fetched() ? live : this.fetched()!;
+    return list.filter((r) => (r.state ?? 'pending') === 'pending' && r.expires_at > this.now());
+  });
+  protected paired = computed(() => this.sync.devices().filter((d) => !d.revoked));
+  protected cells = fprCells;
+
+  async ngOnInit() {
+    try {
+      this.eco.set(await this.hub.ecosystem());
+    } catch {}
+    try {
+      const p = await this.hub.pairingRequests();
+      this.fetched.set(Array.isArray(p?.requests) ? p.requests : []);
+    } catch {}
+  }
+
+  ngOnDestroy() {
+    clearInterval(this.tick);
+    this.code.set('');
+  }
+
+  protected ago(ms: number | null) {
+    return ago(ms, this.now());
+  }
+
+  protected setMatched(id: string, on: boolean) {
+    this.matched.update((m) => ({ ...m, [id]: on }));
+  }
+
+  protected async open() {
+    this.busy.set(true);
+    try {
+      const w = await this.hub.openPairingWindow();
+      this.codeWindow = w.window_id;
+      this.code.set(codeText(w.code));
+    } catch (e) {
+      const err = e as ApiError;
+      this.notices.show(err.code === 'connectors_disabled' ? 'Turn on desktop connections first (Settings › Server connection).' : 'Not opened: ' + errorText(e), 'error', 9000);
+    } finally {
+      this.busy.set(false);
+    }
+  }
+
+  protected async close() {
+    try {
+      await this.hub.closePairingWindow();
+      this.code.set('');
+    } catch (e) {
+      this.notices.error(e, 'Not closed');
+    }
+  }
+
+  protected async approve(r: PairingRequest) {
+    if (!this.matched()[r.request_id]) return;
+    this.busy.set(true);
+    try {
+      await this.hub.approvePairing(r.request_id, this.names[r.request_id] ?? '');
+      this.code.set('');
+      this.notices.show(`${displayText(this.names[r.request_id] || r.name, 40)} paired. Its connector dials out to the Hub now.`, 'ok', 9000);
+      this.fetched.set([]);
+    } catch (e) {
+      const err = e as ApiError;
+      this.notices.show(err.code === 'expired' ? 'That request expired. Ask the desktop to enter a new code.' : 'Not approved: ' + errorText(e), 'error', 9000);
+    } finally {
+      this.busy.set(false);
+    }
+  }
+
+  protected async deny(r: PairingRequest) {
+    try {
+      await this.hub.denyPairing(r.request_id);
+      this.fetched.update((l) => (l ?? []).filter((x) => x.request_id !== r.request_id));
+      this.notices.show('Denied.', 'ok');
+    } catch (e) {
+      this.notices.error(e, 'Not denied');
+    }
+  }
+}

@@ -1,0 +1,107 @@
+{
+ "slice": "S11",
+ "what": "unit tests and clippy -D warnings of the three crates (the connector also with --features test-adapters), then the gateway and connector builds, one heavy.sh job",
+ "runs": [
+  {
+   "name": "protocol-test",
+   "label": "newly executed",
+   "exit_code": 0,
+   "start": "2026-11-27T06:47:06+05:30",
+   "end": "2026-11-27T06:47:09+05:30",
+   "command": "RUSTUP_TOOLCHAIN=1.95.0 CARGO_INCREMENTAL=0 HEAVY_WAIT_LOCK=14400 scripts/heavy.sh 5400 <scratchpad>/s11/regress.sh: cd protocol/rea-protocol && cargo test --all-features -j 2",
+   "passed": 145,
+   "failed": 0,
+   "ignored": 1
+  },
+  {
+   "name": "protocol-clippy",
+   "label": "newly executed",
+   "exit_code": 0,
+   "start": "2026-11-27T06:47:09+05:30",
+   "end": "2026-11-27T06:47:09+05:30",
+   "command": "RUSTUP_TOOLCHAIN=1.95.0 CARGO_INCREMENTAL=0 HEAVY_WAIT_LOCK=14400 scripts/heavy.sh 5400 <scratchpad>/s11/regress.sh: cd protocol/rea-protocol && cargo clippy --all-features --all-targets -j 2 -- -D warnings",
+   "warnings": 0,
+   "errors": 0
+  },
+  {
+   "name": "connector-test",
+   "label": "newly executed",
+   "exit_code": 0,
+   "start": "2026-11-27T06:47:09+05:30",
+   "end": "2026-11-27T06:47:58+05:30",
+   "command": "RUSTUP_TOOLCHAIN=1.95.0 CARGO_INCREMENTAL=0 HEAVY_WAIT_LOCK=14400 scripts/heavy.sh 5400 <scratchpad>/s11/regress.sh: cd connector && cargo test -j 2",
+   "passed": 97,
+   "failed": 0,
+   "ignored": 4
+  },
+  {
+   "name": "connector-test-adapters",
+   "label": "newly executed",
+   "exit_code": 0,
+   "start": "2026-11-27T06:47:58+05:30",
+   "end": "2026-11-27T06:48:47+05:30",
+   "command": "RUSTUP_TOOLCHAIN=1.95.0 CARGO_INCREMENTAL=0 HEAVY_WAIT_LOCK=14400 scripts/heavy.sh 5400 <scratchpad>/s11/regress.sh: cd connector && cargo test -j 2 --features test-adapters",
+   "passed": 98,
+   "failed": 0,
+   "ignored": 4
+  },
+  {
+   "name": "connector-clippy",
+   "label": "newly executed",
+   "exit_code": 0,
+   "start": "2026-11-27T06:48:47+05:30",
+   "end": "2026-11-27T06:48:57+05:30",
+   "command": "RUSTUP_TOOLCHAIN=1.95.0 CARGO_INCREMENTAL=0 HEAVY_WAIT_LOCK=14400 scripts/heavy.sh 5400 <scratchpad>/s11/regress.sh: cd connector && cargo clippy --all-targets -j 2 -- -D warnings",
+   "warnings": 0,
+   "errors": 0
+  },
+  {
+   "name": "connector-clippy-adapters",
+   "label": "newly executed",
+   "exit_code": 0,
+   "start": "2026-11-27T06:48:57+05:30",
+   "end": "2026-11-27T06:49:04+05:30",
+   "command": "RUSTUP_TOOLCHAIN=1.95.0 CARGO_INCREMENTAL=0 HEAVY_WAIT_LOCK=14400 scripts/heavy.sh 5400 <scratchpad>/s11/regress.sh: cd connector && cargo clippy --all-targets --features test-adapters -j 2 -- -D warnings",
+   "warnings": 0,
+   "errors": 0
+  },
+  {
+   "name": "gateway-test",
+   "label": "newly executed",
+   "exit_code": 0,
+   "start": "2026-11-27T06:49:04+05:30",
+   "end": "2026-11-27T06:49:22+05:30",
+   "command": "RUSTUP_TOOLCHAIN=1.95.0 CARGO_INCREMENTAL=0 HEAVY_WAIT_LOCK=14400 scripts/heavy.sh 5400 <scratchpad>/s11/regress.sh: cd gateway && cargo test -j 2",
+   "passed": 136,
+   "failed": 0,
+   "ignored": 0
+  },
+  {
+   "name": "gateway-clippy",
+   "label": "newly executed",
+   "exit_code": 0,
+   "start": "2026-11-27T06:49:22+05:30",
+   "end": "2026-11-27T06:49:22+05:30",
+   "command": "RUSTUP_TOOLCHAIN=1.95.0 CARGO_INCREMENTAL=0 HEAVY_WAIT_LOCK=14400 scripts/heavy.sh 5400 <scratchpad>/s11/regress.sh: cd gateway && cargo clippy --all-targets -j 2 -- -D warnings",
+   "warnings": 0,
+   "errors": 0
+  },
+  {
+   "name": "gateway-build",
+   "label": "newly executed",
+   "exit_code": 0,
+   "start": "2026-11-27T06:49:22+05:30",
+   "end": "2026-11-27T06:49:22+05:30",
+   "command": "RUSTUP_TOOLCHAIN=1.95.0 CARGO_INCREMENTAL=0 HEAVY_WAIT_LOCK=14400 scripts/heavy.sh 5400 <scratchpad>/s11/regress.sh: cd gateway && cargo build -j 2"
+  },
+  {
+   "name": "connector-build-adapters",
+   "label": "newly executed",
+   "exit_code": 0,
+   "start": "2026-11-27T06:49:22+05:30",
+   "end": "2026-11-27T06:49:23+05:30",
+   "command": "RUSTUP_TOOLCHAIN=1.95.0 CARGO_INCREMENTAL=0 HEAVY_WAIT_LOCK=14400 scripts/heavy.sh 5400 <scratchpad>/s11/regress.sh: cd connector && cargo build -j 2 --features test-adapters (copied to <repo>/.tools/m08/s11/build/, not committed), then cargo build -j 2 (the default build stays in target/debug)"
+  }
+ ],
+ "note_review_1": "The pre-review S11 runs. Every suite here was run again on the tree after the review round-1 fixes: review-1-runs.json."
+}

@@ -1,0 +1,222 @@
+{
+ "slice": "s19",
+ "part": "release",
+ "label": "newly executed",
+ "what": "the gates a 0.8.0 version change touches, re-run on this tree after the bump: rea-protocol (default and all features) tests and clippy, gateway tests, clippy, debug build and --version, web unit tests and production build, scripts/test_linux_packaging.py, connector clippy (default and test-adapters) and tests (default and test-adapters); the desktop headless suite is in linux-artifacts.json",
+ "wrapper": "RUSTUP_TOOLCHAIN=1.95.0 CARGO_INCREMENTAL=0 HEAVY_WAIT_LOCK=14400 scripts/heavy.sh 5400 .tools/m08/s19-release/run-gates.sh all",
+ "tree": {
+  "head": "f6b4de857a190eaa8a94f6f34dbe5b98c4926d93",
+  "version_bump": "uncommitted (versions.json)",
+  "other_uncommitted_files_present": [
+   "M 1ff6c0ddd351635c connector/tests/impostor_hub.rs",
+   "M 35a967723b6c2614 docs/ECOSYSTEM-SECURITY.md",
+   "M 43c7bb0bf52c2a9c gateway/src/api_v2.rs",
+   "M f5ca3e0e109c059a gateway/src/link.rs",
+   "M 119397672d1e17d7 gateway/src/machines.rs",
+   "M 9875187096fd3327 gateway/src/main.rs",
+   "M 68a36718de4f4c39 gateway/tests/m08-connector.mjs",
+   "M cefae232d00bf4ba scripts/m08-sandbox.sh",
+   "M d67650a935e64054 scripts/m08/neutral-shell.sh",
+   "M 6b3950d2ffaf9718 web/e2e/run-m08.sh",
+   "M bb919ca071c50f9a web/src/app/core/workspace-store.spec.ts",
+   "M d7d8bf7531274bf3 web/src/app/core/workspace-store.ts",
+   "?? dir docs/evidence/m08/s19/",
+   "?? 19bc86d5dd29d023 gateway/tests/m08-security.mjs",
+   "?? d019e51b84316a98 scripts/m08/s19-pane-run.sh",
+   "?? c5716d75993c2c7c scripts/m08/s19-pane-summary.mjs",
+   "?? eed771e01143f46c scripts/m08/s19-perf.mjs",
+   "?? 804660230f4ae1ca web/e2e/m08-security.spec.ts",
+   "?? 6810d1e3b9d35f8e web/e2e/s19-pane-timing.spec.ts"
+  ],
+  "note": "the working tree also held other S19 parts' uncommitted changes (listed with a sha256 prefix); the gateway, web and connector-test results include them. The image and the Linux packages do not (image: HEAD + version overlay only; desktop and connector binaries: their sources are unchanged against HEAD)."
+ },
+ "runs": [
+  {
+   "label": "newly executed",
+   "name": "protocol-test-default",
+   "dir": "protocol/rea-protocol",
+   "command": "cargo test --locked --offline -j 2 --no-fail-fast",
+   "start": "2026-11-28T16:34:56+05:30",
+   "end": "2026-11-28T16:34:58+05:30",
+   "exit_code": 0,
+   "passed": 145,
+   "failed": 0,
+   "ignored": 0,
+   "filtered_out": 0,
+   "binaries": 7,
+   "failed_tests": []
+  },
+  {
+   "label": "newly executed",
+   "name": "protocol-test-all-features",
+   "dir": "protocol/rea-protocol",
+   "command": "cargo test --locked --offline --all-features -j 2 --no-fail-fast",
+   "start": "2026-11-28T16:34:58+05:30",
+   "end": "2026-11-28T16:35:00+05:30",
+   "exit_code": 0,
+   "passed": 161,
+   "failed": 0,
+   "ignored": 1,
+   "filtered_out": 0,
+   "binaries": 7,
+   "failed_tests": []
+  },
+  {
+   "label": "newly executed",
+   "name": "protocol-clippy",
+   "dir": "protocol/rea-protocol",
+   "command": "cargo clippy --locked --offline --all-features --all-targets -j 2 -- -D warnings",
+   "start": "2026-11-28T16:35:00+05:30",
+   "end": "2026-11-28T16:35:00+05:30",
+   "exit_code": 0,
+   "warnings": 0,
+   "errors": 0,
+   "note": "no crate re-checked: cargo replayed the stored diagnostics of the unchanged crates"
+  },
+  {
+   "label": "newly executed",
+   "name": "gateway-test",
+   "dir": "gateway",
+   "command": "cargo test --locked --offline -j 2 --no-fail-fast",
+   "start": "2026-11-28T16:35:00+05:30",
+   "end": "2026-11-28T16:35:43+05:30",
+   "exit_code": 0,
+   "passed": 208,
+   "failed": 0,
+   "ignored": 0,
+   "filtered_out": 0,
+   "binaries": 1,
+   "failed_tests": []
+  },
+  {
+   "label": "newly executed",
+   "name": "gateway-clippy",
+   "dir": "gateway",
+   "command": "cargo clippy --locked --offline --all-targets -j 2 -- -D warnings",
+   "start": "2026-11-28T16:35:43+05:30",
+   "end": "2026-11-28T16:35:52+05:30",
+   "exit_code": 0,
+   "warnings": 0,
+   "errors": 0
+  },
+  {
+   "label": "newly executed",
+   "name": "gateway-build",
+   "dir": "gateway",
+   "command": "cargo build --locked --offline -j 2",
+   "start": "2026-11-28T16:35:52+05:30",
+   "end": "2026-11-28T16:36:07+05:30",
+   "exit_code": 0,
+   "output_tail": [
+    "Compiling herdr-rea-gateway v0.8.0 (<repo>/gateway)",
+    "    Finished `dev` profile [unoptimized + debuginfo] target(s) in 14.49s"
+   ]
+  },
+  {
+   "label": "newly executed",
+   "name": "gateway-version",
+   "dir": "gateway",
+   "command": "./target/debug/herdr-rea-gateway --version",
+   "start": "2026-11-28T16:36:07+05:30",
+   "end": "2026-11-28T16:36:07+05:30",
+   "exit_code": 0,
+   "output_tail": [
+    "herdr-rea-gateway 0.8.0"
+   ]
+  },
+  {
+   "label": "newly executed",
+   "name": "web-unit",
+   "dir": "web",
+   "command": "npx --no-install ng test --watch=false",
+   "start": "2026-11-28T16:36:07+05:30",
+   "end": "2026-11-28T16:36:14+05:30",
+   "exit_code": 0,
+   "test_files": "18 passed (18)",
+   "tests": "129 passed (129)"
+  },
+  {
+   "label": "newly executed",
+   "name": "web-build",
+   "dir": "web",
+   "command": "npx --no-install ng build --configuration production",
+   "start": "2026-11-28T16:36:14+05:30",
+   "end": "2026-11-28T16:36:20+05:30",
+   "exit_code": 0,
+   "output_tail": [
+    "Application bundle generation complete. [5.694 seconds] - 2026-11-28T11:06:20.417Z",
+    "",
+    "Output location: <repo>/web/dist/web"
+   ]
+  },
+  {
+   "label": "newly executed",
+   "name": "linux-packaging-unit",
+   "dir": ".",
+   "command": "python3 scripts/test_linux_packaging.py -v",
+   "start": "2026-11-28T16:36:20+05:30",
+   "end": "2026-11-28T16:36:20+05:30",
+   "exit_code": 0,
+   "ran": 6,
+   "result": "OK",
+   "detail": "skipped=1",
+   "skipped": [
+    "test_packaging_on_windows_is_blocked_before_any_output"
+   ]
+  },
+  {
+   "label": "newly executed",
+   "name": "connector-clippy",
+   "dir": "connector",
+   "command": "cargo clippy --locked --offline --all-targets -j 2 -- -D warnings",
+   "start": "2026-11-28T16:36:20+05:30",
+   "end": "2026-11-28T16:36:20+05:30",
+   "exit_code": 0,
+   "warnings": 0,
+   "errors": 0,
+   "note": "no crate re-checked: cargo replayed the stored diagnostics of the unchanged crates"
+  },
+  {
+   "label": "newly executed",
+   "name": "connector-clippy-adapters",
+   "dir": "connector",
+   "command": "cargo clippy --locked --offline --all-targets --features test-adapters -j 2 -- -D warnings",
+   "start": "2026-11-28T16:36:20+05:30",
+   "end": "2026-11-28T16:36:21+05:30",
+   "exit_code": 0,
+   "warnings": 0,
+   "errors": 0,
+   "note": "no crate re-checked: cargo replayed the stored diagnostics of the unchanged crates"
+  },
+  {
+   "label": "newly executed",
+   "name": "connector-test",
+   "dir": "connector",
+   "command": "cargo test --locked --offline -j 2 --no-fail-fast",
+   "start": "2026-11-28T16:36:21+05:30",
+   "end": "2026-11-28T16:42:21+05:30",
+   "exit_code": 0,
+   "passed": 210,
+   "failed": 0,
+   "ignored": 4,
+   "filtered_out": 0,
+   "binaries": 20,
+   "failed_tests": []
+  },
+  {
+   "label": "newly executed",
+   "name": "connector-test-adapters",
+   "dir": "connector",
+   "command": "cargo test --locked --offline -j 2 --no-fail-fast --features test-adapters",
+   "start": "2026-11-28T16:42:21+05:30",
+   "end": "2026-11-28T16:48:39+05:30",
+   "exit_code": 0,
+   "passed": 216,
+   "failed": 0,
+   "ignored": 4,
+   "filtered_out": 0,
+   "binaries": 20,
+   "failed_tests": []
+  }
+ ]
+}

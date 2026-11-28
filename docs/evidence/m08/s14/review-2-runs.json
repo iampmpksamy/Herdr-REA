@@ -1,0 +1,549 @@
+{
+ "slice": "S14",
+ "round": "S14 review round 2 (2026-11-27): development runs and the mutation check",
+ "label": "newly executed",
+ "note": "development runs before the full regression (some steps ran again after later edits; the final counts are in unit-and-clippy.json and the other regression files). Each mutation re-introduces a fixed bug or a regression of a resolution path in the working tree, runs the test that must catch it through heavy.sh, and restores the file byte for byte (restored: true).",
+ "runs": [
+  {
+   "name": "r2-protocol-check",
+   "label": "newly executed",
+   "command": "RUSTUP_TOOLCHAIN=1.95.0 CARGO_INCREMENTAL=0 HEAVY_WAIT_LOCK=14400 scripts/heavy.sh <t> bash <scratchpad>/s14/r2/check1.sh",
+   "runner_step": "bash -c 'cd protocol/rea-protocol && cargo check --offline --all-features --all-targets -j 2'",
+   "start": "2026-11-27T22:29:14+05:30",
+   "end": "2026-11-27T22:29:19+05:30",
+   "exit_code": 0,
+   "warnings": 0,
+   "errors": 0
+  },
+  {
+   "name": "r2-connector-check",
+   "label": "newly executed",
+   "command": "RUSTUP_TOOLCHAIN=1.95.0 CARGO_INCREMENTAL=0 HEAVY_WAIT_LOCK=14400 scripts/heavy.sh <t> bash <scratchpad>/s14/r2/check1.sh",
+   "runner_step": "bash -c 'cd connector && cargo check --offline --all-targets -j 2'",
+   "start": "2026-11-27T22:29:19+05:30",
+   "end": "2026-11-27T22:29:29+05:30",
+   "exit_code": 0,
+   "warnings": 0,
+   "errors": 0
+  },
+  {
+   "name": "r2-connector-check",
+   "label": "newly executed",
+   "command": "RUSTUP_TOOLCHAIN=1.95.0 CARGO_INCREMENTAL=0 HEAVY_WAIT_LOCK=14400 scripts/heavy.sh <t> bash <scratchpad>/s14/r2/check1.sh",
+   "runner_step": "bash -c 'cd connector && cargo check --offline --all-targets -j 2'",
+   "start": "2026-11-27T22:39:03+05:30",
+   "end": "2026-11-27T22:39:09+05:30",
+   "exit_code": 0,
+   "warnings": 2,
+   "errors": 0
+  },
+  {
+   "name": "r2-gateway-check",
+   "label": "newly executed",
+   "command": "RUSTUP_TOOLCHAIN=1.95.0 CARGO_INCREMENTAL=0 HEAVY_WAIT_LOCK=14400 scripts/heavy.sh <t> bash <scratchpad>/s14/r2/check2.sh",
+   "runner_step": "bash -c 'cd gateway && cargo check --offline --all-targets -j 2'",
+   "start": "2026-11-27T22:39:09+05:30",
+   "end": "2026-11-27T22:39:19+05:30",
+   "exit_code": 0,
+   "warnings": 2,
+   "errors": 0
+  },
+  {
+   "name": "d1-protocol-paths",
+   "label": "newly executed",
+   "command": "RUSTUP_TOOLCHAIN=1.95.0 CARGO_INCREMENTAL=0 HEAVY_WAIT_LOCK=14400 scripts/heavy.sh <t> bash <scratchpad>/s14/r2/dev1.sh",
+   "runner_step": "bash -c 'cd protocol/rea-protocol && cargo test --offline --all-features -j 2 paths::'",
+   "start": "2026-11-27T22:40:56+05:30",
+   "end": "2026-11-27T22:41:13+05:30",
+   "exit_code": 0,
+   "passed": 9,
+   "failed": 0,
+   "ignored": 0
+  },
+  {
+   "name": "d1-connector-lib",
+   "label": "newly executed",
+   "command": "RUSTUP_TOOLCHAIN=1.95.0 CARGO_INCREMENTAL=0 HEAVY_WAIT_LOCK=14400 scripts/heavy.sh <t> bash <scratchpad>/s14/r2/dev1.sh",
+   "runner_step": "bash -c 'cd connector && cargo test --offline -j 2 --lib -- files:: git::'",
+   "start": "2026-11-27T22:41:13+05:30",
+   "end": "2026-11-27T22:41:29+05:30",
+   "exit_code": 0,
+   "passed": 13,
+   "failed": 0,
+   "ignored": 0
+  },
+  {
+   "name": "d1-connector-files",
+   "label": "newly executed",
+   "command": "RUSTUP_TOOLCHAIN=1.95.0 CARGO_INCREMENTAL=0 HEAVY_WAIT_LOCK=14400 scripts/heavy.sh <t> bash <scratchpad>/s14/r2/dev1.sh",
+   "runner_step": "bash -c 'cd connector && cargo test --offline -j 2 --test files -- --test-threads=2'",
+   "start": "2026-11-27T22:41:29+05:30",
+   "end": "2026-11-27T22:46:07+05:30",
+   "exit_code": 0,
+   "passed": 20,
+   "failed": 0,
+   "ignored": 0
+  },
+  {
+   "name": "d1-gateway",
+   "label": "newly executed",
+   "command": "RUSTUP_TOOLCHAIN=1.95.0 CARGO_INCREMENTAL=0 HEAVY_WAIT_LOCK=14400 scripts/heavy.sh <t> bash <scratchpad>/s14/r2/dev1.sh",
+   "runner_step": "bash -c 'cd gateway && cargo test --offline -j 2 -- workspace:: files_v2::'",
+   "start": "2026-11-27T22:46:07+05:30",
+   "end": "2026-11-27T22:46:38+05:30",
+   "exit_code": 0,
+   "passed": 21,
+   "failed": 0,
+   "ignored": 0
+  },
+  {
+   "name": "d1-clippy-protocol",
+   "label": "newly executed",
+   "command": "RUSTUP_TOOLCHAIN=1.95.0 CARGO_INCREMENTAL=0 HEAVY_WAIT_LOCK=14400 scripts/heavy.sh <t> bash <scratchpad>/s14/r2/dev1.sh",
+   "runner_step": "bash -c 'cd protocol/rea-protocol && cargo clippy --offline --all-features --all-targets -j 2 -- -D warnings'",
+   "start": "2026-11-27T22:46:38+05:30",
+   "end": "2026-11-27T22:46:46+05:30",
+   "exit_code": 0,
+   "warnings": 0,
+   "errors": 0
+  },
+  {
+   "name": "d1-clippy-connector",
+   "label": "newly executed",
+   "command": "RUSTUP_TOOLCHAIN=1.95.0 CARGO_INCREMENTAL=0 HEAVY_WAIT_LOCK=14400 scripts/heavy.sh <t> bash <scratchpad>/s14/r2/dev1.sh",
+   "runner_step": "bash -c 'cd connector && cargo clippy --offline --all-targets -j 2 -- -D warnings'",
+   "start": "2026-11-27T22:46:46+05:30",
+   "end": "2026-11-27T22:46:56+05:30",
+   "exit_code": 0,
+   "warnings": 0,
+   "errors": 0
+  },
+  {
+   "name": "d1-clippy-gateway",
+   "label": "newly executed",
+   "command": "RUSTUP_TOOLCHAIN=1.95.0 CARGO_INCREMENTAL=0 HEAVY_WAIT_LOCK=14400 scripts/heavy.sh <t> bash <scratchpad>/s14/r2/dev1.sh",
+   "runner_step": "bash -c 'cd gateway && cargo clippy --offline --all-targets -j 2 -- -D warnings'",
+   "start": "2026-11-27T22:46:56+05:30",
+   "end": "2026-11-27T22:47:06+05:30",
+   "exit_code": 0,
+   "warnings": 0,
+   "errors": 0
+  },
+  {
+   "name": "d2-web-unit",
+   "label": "newly executed",
+   "command": "RUSTUP_TOOLCHAIN=1.95.0 CARGO_INCREMENTAL=0 HEAVY_WAIT_LOCK=14400 scripts/heavy.sh <t> bash <scratchpad>/s14/r2/dev2.sh",
+   "runner_step": "bash -c 'cd web && npx ng test --watch=false'",
+   "start": "2026-11-27T22:47:13+05:30",
+   "end": "2026-11-27T22:47:22+05:30",
+   "exit_code": 0,
+   "tests_passed": 117,
+   "test_files_passed": 18
+  },
+  {
+   "name": "xd-connector-clippy",
+   "label": "newly executed",
+   "command": "RUSTUP_TOOLCHAIN=1.95.0 CARGO_INCREMENTAL=0 HEAVY_WAIT_LOCK=14400 scripts/heavy.sh <t> bash <scratchpad>/s14/r2/dev2.sh (which runs xwin-dev.sh)",
+   "runner_step": "bash -c \"cd connector && cargo clippy --offline --locked -j 2 --target $T --all-targets\"",
+   "start": "2026-11-27T22:47:22+05:30",
+   "end": "2026-11-27T22:47:57+05:30",
+   "exit_code": 0,
+   "warnings": 6,
+   "errors": 0,
+   "warnings_at": [
+    "src/autostart.rs:16:23",
+    "src/autostart.rs:18:4",
+    "src/autostart.rs:28:4",
+    "src/autostart.rs:33:4"
+   ],
+   "note": "the four pre-existing autostart.rs warnings S17 recorded (lib and lib test: the same four), none in files/ or git.rs"
+  },
+  {
+   "name": "d3-connector-gitdirs",
+   "label": "newly executed",
+   "command": "RUSTUP_TOOLCHAIN=1.95.0 CARGO_INCREMENTAL=0 HEAVY_WAIT_LOCK=14400 scripts/heavy.sh <t> bash <scratchpad>/s14/r2/dev3.sh",
+   "runner_step": "bash -c 'cd connector && cargo test --offline -j 2 --test files no_write_reaches_a_git_directory'",
+   "start": "2026-11-27T22:48:50+05:30",
+   "end": "2026-11-27T22:48:53+05:30",
+   "exit_code": 0,
+   "passed": 1,
+   "failed": 0,
+   "ignored": 0
+  },
+  {
+   "name": "d4-gateway-guard",
+   "label": "newly executed",
+   "command": "RUSTUP_TOOLCHAIN=1.95.0 CARGO_INCREMENTAL=0 HEAVY_WAIT_LOCK=14400 scripts/heavy.sh <t> bash <scratchpad>/s14/r2/dev4.sh",
+   "runner_step": "bash -c 'cd gateway && cargo test --offline -j 2 -- workspace::tests::the_guard files_v2::tests::hub_changes'",
+   "start": "2026-11-27T23:10:24+05:30",
+   "end": "2026-11-27T23:10:42+05:30",
+   "exit_code": 0,
+   "passed": 2,
+   "failed": 0,
+   "ignored": 0
+  }
+ ],
+ "mutations": [
+  {
+   "id": "R1",
+   "what": "finding 6: existing() resolves a source's folder by path, following links (out of the root)",
+   "files": [
+    "connector/src/files/linux.rs"
+   ],
+   "start": "2026-11-27T22:48:53+05:30",
+   "cmd": "cargo test --offline -j 2 --test files a_folder_swapped_for_a_link_mid_race",
+   "rc": 101,
+   "caught": true,
+   "compiled": true,
+   "failing": [
+    "test a_folder_swapped_for_a_link_mid_race_never_lets_an_op_out ... FAILED",
+    "thread 'a_folder_swapped_for_a_link_mid_race_never_lets_an_op_out' (2685560) panicked at tests/files.rs:363:5:"
+   ],
+   "end": "2026-11-27T22:53:37+05:30",
+   "restored": true
+  },
+  {
+   "id": "R2",
+   "what": "finding 6: rename/move resolve the target folder (parent(to)) by path, following links",
+   "files": [
+    "connector/src/files/linux.rs"
+   ],
+   "start": "2026-11-27T22:53:37+05:30",
+   "cmd": "cargo test --offline -j 2 --test files a_folder_swapped_for_a_link_mid_race",
+   "rc": 101,
+   "caught": true,
+   "compiled": true,
+   "failing": [
+    "test a_folder_swapped_for_a_link_mid_race_never_lets_an_op_out ... FAILED",
+    "thread 'a_folder_swapped_for_a_link_mid_race_never_lets_an_op_out' (2742129) panicked at tests/files.rs:363:5:"
+   ],
+   "end": "2026-11-27T22:57:58+05:30",
+   "restored": true
+  },
+  {
+   "id": "R3",
+   "what": "finding 6: Upload::finish links in by path (the journal path), not on the held folder",
+   "files": [
+    "connector/src/files/linux.rs"
+   ],
+   "start": "2026-11-27T22:57:58+05:30",
+   "cmd": "cargo test --offline -j 2 --test files a_folder_swapped_for_a_link_mid_race",
+   "rc": 101,
+   "caught": true,
+   "compiled": true,
+   "failing": [
+    "test a_folder_swapped_for_a_link_mid_race_never_lets_an_op_out ... FAILED",
+    "thread 'a_folder_swapped_for_a_link_mid_race_never_lets_an_op_out' (2793492) panicked at tests/files.rs:363:5:"
+   ],
+   "end": "2026-11-27T23:02:22+05:30",
+   "restored": true
+  },
+  {
+   "id": "R4",
+   "what": "finding 6: Upload::abort removes by path (the journal path)",
+   "files": [
+    "connector/src/files/linux.rs"
+   ],
+   "start": "2026-11-27T23:02:22+05:30",
+   "cmd": "cargo test --offline -j 2 --test files a_folder_swapped_for_a_link_mid_race",
+   "rc": 101,
+   "caught": true,
+   "compiled": true,
+   "failing": [
+    "test a_folder_swapped_for_a_link_mid_race_never_lets_an_op_out ... FAILED",
+    "thread 'a_folder_swapped_for_a_link_mid_race_never_lets_an_op_out' (2845938) panicked at tests/files.rs:363:5:"
+   ],
+   "end": "2026-11-27T23:06:56+05:30",
+   "restored": true
+  },
+  {
+   "id": "U1",
+   "what": "finding 4: abort/finish unlink the temporary name whatever it names (as before)",
+   "files": [
+    "connector/src/files/linux.rs"
+   ],
+   "start": "2026-11-27T23:06:56+05:30",
+   "cmd": "cargo test --offline -j 2 --test files an_upload_removes_or_links_in_only_its_own_temporary_file",
+   "rc": 101,
+   "caught": true,
+   "compiled": true,
+   "failing": [
+    "test an_upload_removes_or_links_in_only_its_own_temporary_file ... FAILED",
+    "thread 'an_upload_removes_or_links_in_only_its_own_temporary_file' (2901327) panicked at tests/files.rs:1074:55:"
+   ],
+   "end": "2026-11-27T23:07:06+05:30",
+   "restored": true
+  },
+  {
+   "id": "U2",
+   "what": "finding 4: upload temporary names not reserved",
+   "files": [
+    "protocol/rea-protocol/src/paths.rs"
+   ],
+   "start": "2026-11-27T23:07:06+05:30",
+   "cmd": "cargo test --offline -j 2 --test files an_upload_removes_or_links_in_only_its_own_temporary_file",
+   "rc": 101,
+   "caught": true,
+   "compiled": true,
+   "failing": [
+    "test an_upload_removes_or_links_in_only_its_own_temporary_file ... FAILED",
+    "thread 'an_upload_removes_or_links_in_only_its_own_temporary_file' (2904504) panicked at tests/files.rs:1064:9:"
+   ],
+   "end": "2026-11-27T23:07:21+05:30",
+   "restored": true
+  },
+  {
+   "id": "U3",
+   "what": "finding 4: the journal sweep removes by path without the identity",
+   "files": [
+    "connector/src/files/linux.rs"
+   ],
+   "start": "2026-11-27T23:07:21+05:30",
+   "cmd": "cargo test --offline -j 2 --test files upload_temporary_files_never_outlive_the_connector",
+   "rc": 101,
+   "caught": true,
+   "compiled": true,
+   "failing": [
+    "test upload_temporary_files_never_outlive_the_connector ... FAILED",
+    "thread 'upload_temporary_files_never_outlive_the_connector' (2907359) panicked at tests/files.rs:1288:5:"
+   ],
+   "end": "2026-11-27T23:07:35+05:30",
+   "restored": true
+  },
+  {
+   "id": "G1",
+   "what": "finding 1: writes inside a folder holding HEAD (no git_free on the walk)",
+   "files": [
+    "connector/src/files/linux.rs"
+   ],
+   "start": "2026-11-27T23:07:35+05:30",
+   "cmd": "cargo test --offline -j 2 --test files no_write_reaches_a_git_directory_through_a_link_or_a_bare_layout",
+   "rc": 101,
+   "caught": true,
+   "compiled": true,
+   "failing": [
+    "test no_write_reaches_a_git_directory_through_a_link_or_a_bare_layout ... FAILED",
+    "thread 'no_write_reaches_a_git_directory_through_a_link_or_a_bare_layout' (2909566) panicked at tests/files.rs:858:13:"
+   ],
+   "end": "2026-11-27T23:07:45+05:30",
+   "restored": true
+  },
+  {
+   "id": "G2",
+   "what": "finding 1: write parents resolved with openat2 RESOLVE_BENEATH (in-root links followed, as before)",
+   "files": [
+    "connector/src/files/linux.rs"
+   ],
+   "start": "2026-11-27T23:07:45+05:30",
+   "cmd": "cargo test --offline -j 2 --test files no_write_reaches_a_git_directory_through_a_link_or_a_bare_layout",
+   "rc": 101,
+   "caught": true,
+   "compiled": true,
+   "failing": [
+    "test no_write_reaches_a_git_directory_through_a_link_or_a_bare_layout ... FAILED",
+    "thread 'no_write_reaches_a_git_directory_through_a_link_or_a_bare_layout' (2911542) panicked at tests/files.rs:811:9:"
+   ],
+   "end": "2026-11-27T23:07:55+05:30",
+   "restored": true
+  },
+  {
+   "id": "G3",
+   "what": "finding 1: a .git file's git/common dir accepted when merely under the policy (round 1)",
+   "files": [
+    "connector/src/git.rs"
+   ],
+   "start": "2026-11-27T23:07:55+05:30",
+   "cmd": "cargo test --offline -j 2 --test files no_write_reaches_a_git_directory_through_a_link_or_a_bare_layout",
+   "rc": 101,
+   "caught": true,
+   "compiled": true,
+   "failing": [
+    "test no_write_reaches_a_git_directory_through_a_link_or_a_bare_layout ... FAILED",
+    "thread 'no_write_reaches_a_git_directory_through_a_link_or_a_bare_layout' (2913562) panicked at tests/files.rs:903:54:"
+   ],
+   "end": "2026-11-27T23:08:05+05:30",
+   "restored": true
+  },
+  {
+   "id": "H1",
+   "what": "finding 3: HEAD may be written (no is_head_name in check_write_path)",
+   "files": [
+    "protocol/rea-protocol/src/paths.rs"
+   ],
+   "start": "2026-11-27T23:08:05+05:30",
+   "cmd": "cargo test --offline -j 2 --test files no_client_can_build_a_repository_without_a_dot_git_name",
+   "rc": 101,
+   "caught": true,
+   "compiled": true,
+   "failing": [
+    "test no_client_can_build_a_repository_without_a_dot_git_name ... FAILED",
+    "thread 'no_client_can_build_a_repository_without_a_dot_git_name' (2916924) panicked at tests/files.rs:952:13:"
+   ],
+   "end": "2026-11-27T23:08:20+05:30",
+   "restored": true
+  },
+  {
+   "id": "P1",
+   "what": "finding 2: a nested shared folder may be moved or trashed",
+   "files": [
+    "connector/src/files/linux.rs"
+   ],
+   "start": "2026-11-27T23:08:20+05:30",
+   "cmd": "cargo test --offline -j 2 --test files a_nested_shared_folder_never_moves_and_git_stays_on_the_checked_repository",
+   "rc": 101,
+   "caught": true,
+   "compiled": true,
+   "failing": [
+    "test a_nested_shared_folder_never_moves_and_git_stays_on_the_checked_repository ... FAILED",
+    "thread 'a_nested_shared_folder_never_moves_and_git_stays_on_the_checked_repository' (2920374) panicked at tests/files.rs:1018:9:"
+   ],
+   "end": "2026-11-27T23:08:35+05:30",
+   "restored": true
+  },
+  {
+   "id": "P2",
+   "what": "finding 2: no pinning and no safe.bareRepository (discovery again, as before)",
+   "files": [
+    "connector/src/git.rs"
+   ],
+   "start": "2026-11-27T23:08:35+05:30",
+   "cmd": "cargo test --offline -j 2 --test files a_nested_shared_folder_never_moves_and_git_stays_on_the_checked_repository",
+   "rc": 101,
+   "caught": true,
+   "compiled": true,
+   "failing": [
+    "test a_nested_shared_folder_never_moves_and_git_stays_on_the_checked_repository ... FAILED",
+    "thread 'a_nested_shared_folder_never_moves_and_git_stays_on_the_checked_repository' (2922591) panicked at tests/files.rs:1038:5:"
+   ],
+   "end": "2026-11-27T23:08:45+05:30",
+   "restored": true
+  },
+  {
+   "id": "P3",
+   "what": "finding 2: no pinning (safe.bareRepository kept): the argv unit test",
+   "files": [
+    "connector/src/git.rs"
+   ],
+   "start": "2026-11-27T23:08:45+05:30",
+   "cmd": "cargo test --offline -j 2 --lib git::",
+   "rc": 101,
+   "caught": true,
+   "compiled": true,
+   "failing": [
+    "test git::tests::the_argv_is_fixed_and_paths_are_literal ... FAILED",
+    "thread 'git::tests::the_argv_is_fixed_and_paths_are_literal' (2924267) panicked at src/git.rs:562:9:"
+   ],
+   "end": "2026-11-27T23:08:53+05:30",
+   "restored": true
+  },
+  {
+   "id": "E1",
+   "what": "finding 8: one EPERM switches the process to the walk (as before)",
+   "files": [
+    "connector/src/files/linux.rs"
+   ],
+   "start": "2026-11-27T23:08:53+05:30",
+   "cmd": "cargo test --offline -j 2 --lib one_eperm_never_switches_off_openat2",
+   "rc": 101,
+   "caught": true,
+   "compiled": true,
+   "failing": [
+    "test files::linux::tests::one_eperm_never_switches_off_openat2 ... FAILED",
+    "thread 'files::linux::tests::one_eperm_never_switches_off_openat2' (2925790) panicked at src/files/linux.rs:779:9:"
+   ],
+   "end": "2026-11-27T23:09:01+05:30",
+   "restored": true
+  },
+  {
+   "id": "T1",
+   "what": "finding 5: a Hub-machine listing says truncated: false whatever the core said (as before)",
+   "files": [
+    "gateway/src/files_v2.rs"
+   ],
+   "start": "2026-11-27T23:09:01+05:30",
+   "cmd": "cargo test --offline -j 2 files_v2::tests::hub_reads_the_core_cut",
+   "rc": 101,
+   "caught": true,
+   "compiled": true,
+   "failing": [
+    "test files_v2::tests::hub_reads_the_core_cut_say_truncated ... FAILED",
+    "thread 'files_v2::tests::hub_reads_the_core_cut_say_truncated' (2930827) panicked at src/files_v2.rs:1079:9:"
+   ],
+   "end": "2026-11-27T23:09:26+05:30",
+   "restored": true
+  },
+  {
+   "id": "T2",
+   "what": "finding 5: ExecOut drops the core's truncated flag (as before)",
+   "files": [
+    "gateway/src/workspace.rs"
+   ],
+   "start": "2026-11-27T23:09:26+05:30",
+   "cmd": "cargo test --offline -j 2 files_v2::tests::hub_reads_the_core_cut",
+   "rc": 101,
+   "caught": true,
+   "compiled": true,
+   "failing": [
+    "test files_v2::tests::hub_reads_the_core_cut_say_truncated ... FAILED",
+    "thread 'files_v2::tests::hub_reads_the_core_cut_say_truncated' (2934329) panicked at src/files_v2.rs:1079:9:"
+   ],
+   "end": "2026-11-27T23:09:44+05:30",
+   "restored": true
+  },
+  {
+   "id": "W1",
+   "what": "findings 1/2 (Hub machines): REMOTE without the guard",
+   "files": [
+    "gateway/src/workspace.rs"
+   ],
+   "start": "2026-11-27T23:09:44+05:30",
+   "cmd": "cargo test --offline -j 2 workspace::tests::the_guard",
+   "result": "NOT APPLIED",
+   "occurrences": 0,
+   "edit": "static GUARDED_REMOTE: LazyLock<String> = LazyLock::new(|| format!(\"set -eu\\n{GU"
+  },
+  {
+   "id": "W2",
+   "what": "finding 2 (Hub machines): the wrapper discovers again (no GIT_DIR export)",
+   "files": [
+    "gateway/src/workspace.rs"
+   ],
+   "start": "2026-11-27T23:09:44+05:30",
+   "cmd": "cargo test --offline -j 2 workspace::tests::the_git_wrapper_pins",
+   "rc": 101,
+   "caught": true,
+   "compiled": true,
+   "failing": [
+    "test workspace::tests::the_git_wrapper_pins_the_checked_repository ... FAILED",
+    "thread 'workspace::tests::the_git_wrapper_pins_the_checked_repository' (2937927) panicked at src/workspace.rs:792:9:"
+   ],
+   "end": "2026-11-27T23:10:02+05:30",
+   "restored": true
+  },
+  {
+   "id": "W1",
+   "what": "findings 1/2 (Hub machines): REMOTE without the guard",
+   "files": [
+    "gateway/src/workspace.rs"
+   ],
+   "start": "2026-11-27T23:10:42+05:30",
+   "cmd": "cargo test --offline -j 2 workspace::tests::the_guard",
+   "rc": 101,
+   "caught": true,
+   "compiled": true,
+   "failing": [
+    "test workspace::tests::the_guard_keeps_changes_out_of_git_directories_and_workspace_roots ... FAILED",
+    "thread 'workspace::tests::the_guard_keeps_changes_out_of_git_directories_and_workspace_roots' (2949368) panicked at src/workspace.rs:754:13:"
+   ],
+   "end": "2026-11-27T23:11:00+05:30",
+   "restored": true
+  }
+ ],
+ "mutation_summary": {
+  "mutations": 19,
+  "caught": 19,
+  "not_caught": [],
+  "all_restored": true,
+  "note": "W1's first attempt did not apply (its search text did not match the source, which then held a literal newline in a format string); after that line was rewritten with escapes, W1 ran again (dev run 4) and was caught"
+ }
+}

@@ -352,6 +352,45 @@ mod tests {
         doc.replace(&mut m, Some("a"));
         assert_eq!(m.spaces.iter().map(|s| s.id.as_str()).collect::<Vec<_>>(), ["s2", "s", "a/s", "z/s"]);
     }
+    /// HERDR REA M08 (R8): every herdr-app document of the shared contract
+    /// (protocol/rea-protocol/fixtures/herdr-app, what the Hub and the connector write) decodes
+    /// here, so a Hub-written document never makes a slot Undecodable; and the space and tab
+    /// fields this build does not read survive a re-encode and a read-and-write through the model,
+    /// on this core and on another machine.
+    #[test]
+    fn every_protocol_fixture_decodes_and_keeps_unknown_fields() {
+        let dir = std::path::Path::new(env!("CARGO_MANIFEST_DIR")).join("protocol/rea-protocol/fixtures/herdr-app");
+        let mut paths: Vec<_> = std::fs::read_dir(&dir).unwrap_or_else(|e| panic!("{}: {e}", dir.display())).map(|e| e.unwrap().path()).filter(|p| p.extension().is_some_and(|x| x == "json")).collect();
+        paths.sort();
+        assert!(paths.len() >= 5, "{paths:?}");
+        let mut unknown_fields = 0;
+        for path in &paths {
+            let value: serde_json::Value = serde_json::from_str(&std::fs::read_to_string(path).unwrap()).unwrap();
+            let doc: Document = serde_json::from_value(value.clone()).unwrap_or_else(|e| panic!("{}: undecodable: {e}", path.display()));
+            let mut written = vec![("re-encoded", serde_json::to_value(&doc).unwrap())];
+            for machine in [None, Some("mac")] {
+                let mut m = Model::default();
+                doc.replace(&mut m, machine);
+                written.push((if machine.is_some() { "through the model on mac" } else { "through the model" }, serde_json::to_value(Document::capture(&m, machine)).unwrap()));
+            }
+            for (how, again) in &written {
+                assert_eq!(serde_json::from_value::<Document>(again.clone()).unwrap(), doc, "{} {how}", path.display());
+                for (i, space) in value["spaces"].as_array().into_iter().flatten().enumerate() {
+                    for (k, v) in space.as_object().unwrap().iter().filter(|(k, _)| !["id", "name", "folder", "tabs"].contains(&k.as_str())) {
+                        assert_eq!(&again["spaces"][i][k], v, "{} {how}: space field {k}", path.display());
+                        unknown_fields += 1;
+                    }
+                    for (j, tab) in space["tabs"].as_array().into_iter().flatten().enumerate() {
+                        for (k, v) in tab.as_object().unwrap().iter().filter(|(k, _)| !["id", "name", "root"].contains(&k.as_str())) {
+                            assert_eq!(&again["spaces"][i]["tabs"][j][k], v, "{} {how}: tab field {k}", path.display());
+                            unknown_fields += 1;
+                        }
+                    }
+                }
+            }
+        }
+        assert!(unknown_fields > 0, "the fixtures carry fields this build does not read");
+    }
     #[test]
     fn fresh_ids_are_not_a_per_screen_counter() {
         assert_ne!(Model::default().fresh_id("p"), Model::default().fresh_id("p"));

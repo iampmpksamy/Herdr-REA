@@ -1,0 +1,138 @@
+[
+ {
+  "board": "Eco-Map.dc.html",
+  "pct_pixels_off": 0.93
+ },
+ {
+  "board": "Flow-Pairing.dc.html",
+  "pct_pixels_off": 1.63
+ },
+ {
+  "board": "Flow-Continuity.dc.html",
+  "pct_pixels_off": 0.76
+ },
+ {
+  "board": "Main.dc.html",
+  "pct_pixels_off": 1.75
+ },
+ {
+  "board": "Desktop-Palette.dc.html",
+  "pct_pixels_off": 0.37
+ },
+ {
+  "board": "Win-Lease.dc.html",
+  "pct_pixels_off": 2.16
+ },
+ {
+  "board": "Win-Ecosystem.dc.html",
+  "pct_pixels_off": 1.05
+ },
+ {
+  "board": "Win-Pair.dc.html",
+  "pct_pixels_off": 1.01
+ },
+ {
+  "board": "Linux-Workspace.dc.html",
+  "pct_pixels_off": 4.47
+ },
+ {
+  "board": "Linux-Welcome.dc.html",
+  "pct_pixels_off": 0.87
+ },
+ {
+  "board": "Linux-Keyring.dc.html",
+  "pct_pixels_off": 1.46
+ },
+ {
+  "board": "Web.dc.html",
+  "pct_pixels_off": 1.45
+ },
+ {
+  "board": "Web-Workspace.dc.html",
+  "pct_pixels_off": 2.46
+ },
+ {
+  "board": "Web-Login.dc.html",
+  "pct_pixels_off": 0.44
+ },
+ {
+  "board": "Web-Approve.dc.html",
+  "pct_pixels_off": 1.59
+ },
+ {
+  "board": "Tablet.dc.html",
+  "pct_pixels_off": 1.42
+ },
+ {
+  "board": "Tablet-Home.dc.html",
+  "pct_pixels_off": 2.04
+ },
+ {
+  "board": "Tablet-Split.dc.html",
+  "pct_pixels_off": 2.85
+ },
+ {
+  "board": "Mobile-Spaces.dc.html",
+  "pct_pixels_off": 1.1
+ },
+ {
+  "board": "Mobile-Terminal.dc.html",
+  "pct_pixels_off": 2.06
+ },
+ {
+  "board": "Mobile-Agents.dc.html",
+  "pct_pixels_off": 1.19
+ },
+ {
+  "board": "Mobile-Machines.dc.html",
+  "pct_pixels_off": 1.69
+ },
+ {
+  "board": "Mobile-Settings.dc.html",
+  "pct_pixels_off": 1.82
+ },
+ {
+  "board": "Mobile-Pair.dc.html",
+  "pct_pixels_off": 2.24
+ },
+ {
+  "board": "Mobile-Login.dc.html",
+  "pct_pixels_off": 1.6
+ },
+ {
+  "board": "Admin-Overview.dc.html",
+  "pct_pixels_off": 1.28
+ },
+ {
+  "board": "Admin-Users.dc.html",
+  "pct_pixels_off": 1.09
+ },
+ {
+  "board": "Admin-Invite.dc.html",
+  "pct_pixels_off": 0.92
+ },
+ {
+  "board": "Admin-User-Detail.dc.html",
+  "pct_pixels_off": 1.24
+ },
+ {
+  "board": "Invite-Accept.dc.html",
+  "pct_pixels_off": 0.52
+ },
+ {
+  "board": "Admin-Devices.dc.html",
+  "pct_pixels_off": 1.41
+ },
+ {
+  "board": "Admin-Audit.dc.html",
+  "pct_pixels_off": 1.41
+ },
+ {
+  "board": "Admin-Security.dc.html",
+  "pct_pixels_off": 1.56
+ },
+ {
+  "board": "Mobile-Admin.dc.html",
+  "pct_pixels_off": 1.62
+ }
+]

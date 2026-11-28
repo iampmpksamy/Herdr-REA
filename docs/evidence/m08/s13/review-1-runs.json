@@ -1,0 +1,190 @@
+{
+ "slice": "S13",
+ "round": "review-fix-1",
+ "label": "newly executed",
+ "quick_checks": {
+  "command": "HEAVY_WAIT_LOCK=14400 scripts/heavy.sh 2400 bash <scratchpad>/s13/r1/quick.sh",
+  "start": "2026-11-27T17:25:00+05:30",
+  "end": "2026-11-27T17:25:47+05:30",
+  "gateway_cargo_test": "170 passed, 0 failed",
+  "gateway_clippy": "0 warnings",
+  "web_ng_test": "16 files, 105 passed",
+  "spec_typecheck": "tsc over e2e/m08-machines.spec.ts + m08-helpers.ts: only TS2591 (no @types/node in web/, pre-existing for the helpers); no other errors"
+ },
+ "focused_gateway_tests": {
+  "command": "HEAVY_WAIT_LOCK=14400 scripts/heavy.sh 1200 cargo test -j 2 -- import:: machines:: corewatch:: hostkey:: api_v2::",
+  "result": "37 passed, 0 failed (2026-11-27 ~17:21)"
+ },
+ "mutation_check": {
+  "what": "each fixed bug put back alone (file copied back after, sha256 verified, then touched so cargo rebuilds), the tests that should catch it run",
+  "command": "HEAVY_WAIT_LOCK=14400 scripts/heavy.sh 3000 python3 -I <scratchpad>/s13/r1/mutate.py <out>",
+  "start": "2026-11-27T17:26:29+05:30",
+  "end": "2026-11-27T17:29:19+05:30",
+  "mutations": [
+   {
+    "mutation": "1 rebind: registry checks after the Hub core changed (no rebind_check before the re-add)",
+    "file": "gateway/src/import.rs",
+    "start": "2026-11-27T17:26:29+05:30",
+    "tests": [
+     "api_v2::tests::machine_import_add_forget_and_merge_over_the_router"
+    ],
+    "rc": 101,
+    "compiled": true,
+    "failed": [
+     "api_v2::tests::machine_import_add_forget_and_merge_over_the_router"
+    ],
+    "result": "CAUGHT",
+    "end": "2026-11-27T17:26:47+05:30"
+   },
+   {
+    "mutation": "1 rebind: no undo when the registry rebind fails after a re-add",
+    "file": "gateway/src/import.rs",
+    "start": "2026-11-27T17:26:47+05:30",
+    "tests": [
+     "import::tests::a_hub_ssh_rebind_never_leaves_a_second_alias_behind"
+    ],
+    "rc": 101,
+    "compiled": true,
+    "failed": [
+     "import::tests::a_hub_ssh_rebind_never_leaves_a_second_alias_behind"
+    ],
+    "result": "CAUGHT",
+    "end": "2026-11-27T17:27:05+05:30"
+   },
+   {
+    "mutation": "1 rebind: an add failing after the remove reported as the plain core error",
+    "file": "gateway/src/import.rs",
+    "start": "2026-11-27T17:27:05+05:30",
+    "tests": [
+     "import::tests::a_hub_ssh_rebind_never_leaves_a_second_alias_behind"
+    ],
+    "rc": 101,
+    "compiled": true,
+    "failed": [
+     "import::tests::a_hub_ssh_rebind_never_leaves_a_second_alias_behind"
+    ],
+    "result": "CAUGHT",
+    "end": "2026-11-27T17:27:22+05:30"
+   },
+   {
+    "mutation": "2 host key: the preview shows the best-ranked key even when another is the trusted one",
+    "file": "gateway/src/hostkey.rs",
+    "start": "2026-11-27T17:27:22+05:30",
+    "tests": [
+     "hostkey::tests::the_key_shown_and_confirmed_is_the_one_ssh_uses"
+    ],
+    "rc": 101,
+    "compiled": true,
+    "failed": [
+     "hostkey::tests::the_key_shown_and_confirmed_is_the_one_ssh_uses"
+    ],
+    "result": "CAUGHT",
+    "end": "2026-11-27T17:27:38+05:30"
+   },
+   {
+    "mutation": "4 undo: machine.rm result discarded",
+    "file": "gateway/src/import.rs",
+    "start": "2026-11-27T17:27:38+05:30",
+    "tests": [
+     "import::tests::every_undone_add_leaves_the_hub_core_and_the_registry_as_they_were"
+    ],
+    "rc": 101,
+    "compiled": true,
+    "failed": [
+     "import::tests::every_undone_add_leaves_the_hub_core_and_the_registry_as_they_were"
+    ],
+    "result": "CAUGHT",
+    "end": "2026-11-27T17:27:55+05:30"
+   },
+   {
+    "mutation": "4 watcher: a poll during an alias change makes rows of new aliases",
+    "file": "gateway/src/corewatch.rs",
+    "start": "2026-11-27T17:27:55+05:30",
+    "tests": [
+     "corewatch::tests::alias_changes_and_second_aliases_never_rewrite_the_registry"
+    ],
+    "rc": 101,
+    "compiled": true,
+    "failed": [
+     "corewatch::tests::alias_changes_and_second_aliases_never_rewrite_the_registry"
+    ],
+    "result": "CAUGHT",
+    "end": "2026-11-27T17:28:11+05:30"
+   },
+   {
+    "mutation": "1/5 watcher: every alias of one core applied (alias flip)",
+    "file": "gateway/src/corewatch.rs",
+    "start": "2026-11-27T17:28:11+05:30",
+    "tests": [
+     "corewatch::tests::alias_changes_and_second_aliases_never_rewrite_the_registry"
+    ],
+    "rc": 101,
+    "compiled": true,
+    "failed": [
+     "corewatch::tests::alias_changes_and_second_aliases_never_rewrite_the_registry"
+    ],
+    "result": "CAUGHT",
+    "end": "2026-11-27T17:28:28+05:30"
+   },
+   {
+    "mutation": "6 history: a core in another machine's history taken by a new reviewed row",
+    "file": "gateway/src/machines.rs",
+    "start": "2026-11-27T17:28:28+05:30",
+    "tests": [
+     "machines::tests::a_core_in_another_machines_history_comes_back_only_for_review"
+    ],
+    "rc": 101,
+    "compiled": true,
+    "failed": [
+     "machines::tests::a_core_in_another_machines_history_comes_back_only_for_review"
+    ],
+    "result": "CAUGHT",
+    "end": "2026-11-27T17:28:44+05:30"
+   },
+   {
+    "mutation": "6 history: already_known only for the current core (by_core)",
+    "file": "gateway/src/import.rs",
+    "start": "2026-11-27T17:28:44+05:30",
+    "tests": [
+     "import::tests::every_undone_add_leaves_the_hub_core_and_the_registry_as_they_were"
+    ],
+    "rc": 101,
+    "compiled": true,
+    "failed": [
+     "import::tests::every_undone_add_leaves_the_hub_core_and_the_registry_as_they_were"
+    ],
+    "result": "CAUGHT",
+    "end": "2026-11-27T17:29:00+05:30"
+   },
+   {
+    "mutation": "7 rebind of a forgotten machine answers 404",
+    "file": "gateway/src/machines.rs",
+    "start": "2026-11-27T17:29:00+05:30",
+    "tests": [
+     "api_v2::tests::machine_import_add_forget_and_merge_over_the_router",
+     "machines::tests::rebind_check_refuses_before_anything_changes"
+    ],
+    "rc": 101,
+    "compiled": true,
+    "failed": [
+     "api_v2::tests::machine_import_add_forget_and_merge_over_the_router",
+     "machines::tests::rebind_check_refuses_before_anything_changes"
+    ],
+    "result": "CAUGHT",
+    "end": "2026-11-27T17:29:19+05:30"
+   }
+  ]
+ },
+ "isolated_ssh_check": {
+  "what": "web/e2e/run-m08.sh isolated_ssh() against fake Hub processes (sleep with a given PATH); no ~/.ssh file read (every ssh -G ran with a -F config)",
+  "command": "bash <scratchpad>/s13/r1/iso-check.sh",
+  "results": [
+   "PASS isolated wrapper first on the Hub's PATH: accepted",
+   "PASS plain PATH (the system ssh, ~/.ssh/known_hosts): refused (the Hub's ssh is /usr/bin/ssh, not an isolated wrapper under <repo>/.tools/m08)",
+   "PASS a wrapper outside .tools/m08: refused (the Hub's ssh is <scratchpad>/s13/r1/isovHPO/fake/bin/ssh, not an isolated wrapper under <repo>/.tools/m08)",
+   "PASS a wrapper under .tools/m08 without its own config: refused (the Hub's ssh (<repo>/.tools/m08/s13/ssh/tst2/bin/ssh) does not name its own config under <repo>/.tools/m08 (-F))",
+   "PASS a wrapper whose own config names ~/.ssh/known_hosts: refused (the Hub's ssh writes known_hosts to ~/.ssh/known_hosts, outside <repo>/.tools/m08)",
+   "PASS no Hub running: refused (the Hub (pid 999999) is not running)"
+  ]
+ }
+}

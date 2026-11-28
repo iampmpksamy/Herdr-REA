@@ -1,0 +1,258 @@
+{
+ "suite": "S19 security pass (gateway/tests/m08-security.mjs)",
+ "label": "newly executed",
+ "started": "2026-11-28T07:36:15.021Z",
+ "ended": "2026-11-28T07:38:27.947Z",
+ "passed": 32,
+ "observed": 1,
+ "info": 1,
+ "failed": 0,
+ "metrics": {
+  "storm": {
+   "terminals": 50,
+   "seconds": 60,
+   "label_writes": 59999,
+   "writes_per_s": 1000,
+   "errors": 0,
+   "hub_rss_mb": {
+    "before": 44,
+    "peak": 50,
+    "after": 50
+   },
+   "core_probe_ms": {
+    "n": 60,
+    "p95": 11,
+    "max": 27
+   },
+   "stale_client": "resync gap",
+   "link_same": true,
+   "link_online": true,
+   "hub_process": true
+  },
+  "lease_after_connector_sigkill": {
+   "entry_kept_after_kill": true,
+   "cleared_ms_after_back_online": 29818
+  },
+  "kill_switch_offline_ms": 346,
+  "scan": {
+   "files": 88,
+   "kib": 1044,
+   "secret_forms": 21,
+   "areas": [
+    "fakehome/.bash_history",
+    "home/connector",
+    "hub/data",
+    "hub/gateway.log",
+    "hub/gw.pid",
+    "hub/launch.sh",
+    "state/herdr-core"
+   ]
+  }
+ },
+ "results": [
+  {
+   "tm": "setup",
+   "check": "setup: Ed25519 helper matches the crate's auth vectors",
+   "result": "PASS",
+   "detail": ""
+  },
+  {
+   "tm": "setup",
+   "check": "setup: sandbox Hub up, owner made, signed in",
+   "result": "PASS",
+   "detail": "200 200"
+  },
+  {
+   "tm": "TM-12",
+   "check": "TM-12: the session cookie is __Host-rea_session with HttpOnly, Secure, SameSite=Strict and Path=/ and no Domain (REA_GW_COOKIE_SECURE=1)",
+   "result": "PASS",
+   "detail": "Path=/; HttpOnly; SameSite=Strict; Max-Age=43200; Secure"
+  },
+  {
+   "tm": "TM-12",
+   "check": "TM-12: the database holds the session token's SHA-256 only (sessions.id), never the token",
+   "result": "PASS",
+   "detail": "1 session row(s)"
+  },
+  {
+   "tm": "TM-26",
+   "check": "TM-26: the setup token file is gone once the owner exists",
+   "result": "PASS",
+   "detail": "removed"
+  },
+  {
+   "tm": "TM-12",
+   "check": "TM-12: all 10 step-up routes of /api/v2 without a step-up give 403 reauth_required (settings, pairing window and approval, device rename and revoke, rebind, add, forget, import, merge); nothing changed (connections still off)",
+   "result": "PASS",
+   "detail": "10 x 403 reauth_required"
+  },
+  {
+   "tm": "TM-12",
+   "check": "TM-12: step-up with a wrong password is refused (401)",
+   "result": "PASS",
+   "detail": "401 bad_credentials"
+  },
+  {
+   "tm": "setup",
+   "check": "setup: desktops a and b paired with the real connector (file key store), online and reviewed",
+   "result": "PASS",
+   "detail": "online online"
+  },
+  {
+   "tm": "setup",
+   "check": "setup: A's local policy (control, start, end, a start root) reaches the Hub",
+   "result": "PASS",
+   "detail": "{\"view\":true,\"layout_edit\":true,\"control\":true,\"start\":true,\"end\":true,\"files\":false,\"git\":false,\"agent_answer\":false}"
+  },
+  {
+   "tm": "setup",
+   "check": "setup: a shell in a new space on desktop A, started through the Hub",
+   "result": "PASS",
+   "detail": "200 {\"ref\":\"2517455eb3159f3cb84e5d45a68b87f6/t1\",\"pid\":304469,\"created_ms\":1795851386274,\"placed\":true,\"space_id\":\"sp08ac6cc780b88775437d7d6e84385ac2\",\"tab_id\":\"tbc"
+  },
+  {
+   "tm": "TM-15",
+   "check": "TM-15: a hostile title (OSC 2: markup and U+202E, 700 characters) from a program on desktop A: the Hub's view keeps the markup as text, strips the override, caps it at 256 characters; the sync bus carries the same text",
+   "result": "PASS",
+   "detail": "length 256, bus same"
+  },
+  {
+   "tm": "TM-15",
+   "check": "TM-15: the same with a 10 KB title",
+   "result": "INFO",
+   "detail": "the core kept no title from the 10 KB OSC string (title \"\"): nothing reached the Hub"
+  },
+  {
+   "tm": "TM-13",
+   "check": "TM-13: Origin https://evil.example on /api/v2/events, /api/v2/attach and /api/v1/attach is 403 and never upgrades; Origin null, another port and no Origin are refused too (the Hub's own Origin upgrades: control)",
+   "result": "PASS",
+   "detail": "{\"eventsEvil\":403,\"eventsNull\":403,\"eventsNone\":403,\"eventsPort\":403,\"v2Evil\":403,\"v1Evil\":403,\"eventsOk\":101,\"v2Ok\":101}"
+  },
+  {
+   "tm": "TM-13",
+   "check": "TM-13: the device route /api/v2/connector with Origin https://evil.example or null is 403 (without an Origin it upgrades: control)",
+   "result": "PASS",
+   "detail": "403 403 101"
+  },
+  {
+   "tm": "TM-10",
+   "check": "TM-10: a device signature on /api/v2/machines is 401 device_credential_refused (with and without the owner's cookie); a Bearer header too",
+   "result": "PASS",
+   "detail": "401 401 401"
+  },
+  {
+   "tm": "TM-10",
+   "check": "TM-10: with layout_edit off in A's local policy, its workspace is read-only (capability_disabled) and a workspace op through /api/v2 is 403 capability_disabled; nothing written (doc version unchanged); with it on, the same op applied (control)",
+   "result": "PASS",
+   "detail": "on 200; off capability_disabled 403 capability_disabled v2->2"
+  },
+  {
+   "tm": "TM-27",
+   "check": "TM-27: control: the holder's typed marker reaches the desktop's PTY; an observer's never does",
+   "result": "PASS",
+   "detail": "mode control true true"
+  },
+  {
+   "tm": "TM-30",
+   "check": "TM-30: AR-2 (documented negative test, not a control): while a web client holds control of a desktop terminal, `hc send` on the owning machine still types into it (the lease is unchanged)",
+   "result": "OBSERVED",
+   "detail": "typed true; lease epoch 1795851397627 -> 1795851397627"
+  },
+  {
+   "tm": "TM-12",
+   "check": "TM-12: a revoked session's cookie is refused at once (401)",
+   "result": "PASS",
+   "detail": "200 401"
+  },
+  {
+   "tm": "TM-27",
+   "check": "TM-27: destructive op: space.remove with terminals end through /api/v2 ended the shell on desktop A",
+   "result": "PASS",
+   "detail": "200 [{\"edit_index\":0,\"outcome\":\"applied\"}]"
+  },
+  {
+   "tm": "TM-01",
+   "check": "TM-01: raw proofs with B's real key for another hub_id, with a ts 125 s in the future, and a proof for an unknown device id: each 4401, no welcome",
+   "result": "PASS",
+   "detail": "{\"otherHub\":[4401,\"bad_signature\",false],\"future\":[4401,\"bad_signature\",false],\"unknown\":[4401,\"unknown_device\",false]}"
+  },
+  {
+   "tm": "TM-31",
+   "check": "TM-31: a hello with desktop_lease_support=false (app 0.8.0) makes the Hub report lease_enforced=false for that machine (Machines API and sync bus); controls: app 0.7.9 false, a supporting 0.8.0 hello true",
+   "result": "PASS",
+   "detail": "no support: api false bus false; app 0.7.9: false; supported 0.8.0: true"
+  },
+  {
+   "tm": "TM-20",
+   "check": "TM-20: after hello.ack: a binary DATA frame of exactly 64 KiB passes (the link stays, a ping is answered); 64 KiB + 1 closes 4413; another binary kind and a 3-byte frame close 4400",
+   "result": "PASS",
+   "detail": "{\"exactOk\":true,\"tooBig\":[4413,\"too large\"],\"badKind\":[4400,\"bad message\"],\"short\":[4400,\"bad message\"]}"
+  },
+  {
+   "tm": "TM-06",
+   "check": "TM-06: an expired credential (never revoked): a raw proof with B's key is 4401 credential_expired, and B's real connector stops in auth_required credential_expired (no retry loop)",
+   "result": "PASS",
+   "detail": "[4401,\"credential_expired\",false] connector auth_required credential_expired"
+  },
+  {
+   "tm": "TM-27",
+   "check": "TM-27: destructive op: forgetting machine B (step-up) answers forgotten",
+   "result": "PASS",
+   "detail": "200 "
+  },
+  {
+   "tm": "TM-21",
+   "check": "TM-21: an event storm: 50 terminals on desktop A's core relabelled about 1000 times a second for 60 s: the Hub's resident memory grows by less than 50 MB, a client resuming from before the storm gets resync and a snapshot, the Hub's view matches the core afterwards, the link stays up, the core answers a second client throughout (p95 under 1 s)",
+   "result": "PASS",
+   "detail": "{\"terminals\":50,\"seconds\":60,\"label_writes\":59999,\"writes_per_s\":1000,\"errors\":0,\"hub_rss_mb\":{\"before\":44,\"peak\":50,\"after\":50},\"core_probe_ms\":{\"n\":60,\"p95\":11,\"max\":27},\"stale_client\":\"resync gap\",\"link_same\":true,\"link_online\":true,\"hub_process\":true}"
+  },
+  {
+   "tm": "TM-22",
+   "check": "TM-22: SIGKILL of desktop A's connector while a web client holds a lease: nothing cleans up (the rea.control entry stays, the machine goes offline); after the restart the entry is cleared within 40 s of the connector being online again, so control is never blocked for good",
+   "result": "PASS",
+   "detail": "{\"entry_kept_after_kill\":true,\"cleared_ms_after_back_online\":29818}"
+  },
+  {
+   "tm": "TM-11",
+   "check": "TM-11: remote_access=false written on desktop A: the real Hub sees the machine offline within 2 s, the relayed stream is lost, the connector stops; the terminal keeps running",
+   "result": "PASS",
+   "detail": "346 ms; stream 1011 {\"type\":\"lost\",\"reason\":\"machine_offline\",\"_at\":1795851506559}; connector disabled"
+  },
+  {
+   "tm": "TM-27",
+   "check": "TM-27: destructive op: revoking device A (step-up) answers 200",
+   "result": "PASS",
+   "detail": "200"
+  },
+  {
+   "tm": "TM-27",
+   "check": "TM-27: every destructive op of the run has its audit entry: space.remove (Hub workspace_op and the connector's workspace_op line), the session revoke, the forgotten machine, the revoked device (and the connector logged the lease taken)",
+   "result": "PASS",
+   "detail": "{\"space_remove_hub\":true,\"space_remove_connector\":true,\"session_revoked\":true,\"machine_forgotten\":true,\"device_revoked\":true,\"lease_taken_connector\":true}"
+  },
+  {
+   "tm": "TM-27",
+   "check": "TM-27: the markers typed during the run (by the holder, by an observer, by `hc send`) are in neither audit store (the Hub's audit table, the connectors' audit.jsonl)",
+   "result": "PASS",
+   "detail": "3 markers, 28 Hub rows, 24 connector lines"
+  },
+  {
+   "tm": "TM-27",
+   "check": "TM-27: nor in the Hub log, connector.log or status.json (input bytes are never logged)",
+   "result": "PASS",
+   "detail": "none"
+  },
+  {
+   "tm": "TM-26",
+   "check": "TM-26: a scan of every file the run made (Hub data and a full SQL dump of gateway.db, the Hub log, both connector homes with connector.log, audit.jsonl, status.json and registry.json, the app homes and the cores' state): no owner password, setup token, pairing code, session token, device seed or Hub seed outside their own key files",
+   "result": "PASS",
+   "detail": "88 files, 1044 KiB, 21 secret forms; controls true"
+  },
+  {
+   "tm": "TM-11",
+   "check": "TM-11: wiping the Hub's database leaves the desktop's audit.jsonl untouched (same SHA-256, every line)",
+   "result": "PASS",
+   "detail": "24 lines"
+  }
+ ]
+}

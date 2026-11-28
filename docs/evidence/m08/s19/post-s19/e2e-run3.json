@@ -1,0 +1,421 @@
+{
+ "slice": "post-S19",
+ "suite": "scripts/m08/post-s19-e2e.mjs",
+ "label": "newly executed",
+ "started": "2026-11-28T14:04:28.801Z",
+ "finished": "2026-11-28T14:05:13.512Z",
+ "command": "M08_SANDBOX_ROOT=<repo>/.tools/m08/ps node scripts/m08/post-s19-e2e.mjs 47951 177 <out>",
+ "desktop": "<GUI_APP> (copied into the sandbox)",
+ "connector": "<repo>/connector/target/debug/herdr-rea-connector (copied into the sandbox)",
+ "connector_build": {
+  "sha256": "b81670d8c7673a89763191af6289aa06992fcd86dd22e4700b2324aea524f2b2",
+  "test_adapter_strings": 0,
+  "feature_set": "default"
+ },
+ "gateway": "<repo>/gateway/target/debug/herdr-rea-gateway",
+ "programs": {
+  "desktop_sha256": "ce6d7dd10ae90c197ae0cdde057e7b09cdd66c6051d70502bc0bc6f1ef45fb85",
+  "gateway_sha256": "e3405c19a76bb1db7b30aa83d30f9f1becec6d6f6f158b901bdbaa67018d5644"
+ },
+ "platform": "Linux (Xvfb sandbox); no Windows hardware",
+ "passed": 27,
+ "failed": 0,
+ "results": [
+  {
+   "check": "sandbox Hub up (owner, step-up, desktop connections on); cutproxy in front of it for the connector link",
+   "result": "PASS",
+   "detail": "200 200 200 200"
+  },
+  {
+   "check": "the real connector pairs through the proxy (file key store), goes online (start, end and control allowed); the owner reviews the machine",
+   "result": "PASS",
+   "detail": "0 200 online 0 200 null"
+  },
+  {
+   "check": "the release desktop runs in its device; its new space reaches the Hub's live workspace (editable)",
+   "result": "PASS",
+   "detail": "live editable=true"
+  },
+  {
+   "check": "13a-0. web new space appears on the desktop",
+   "result": "PASS",
+   "detail": "200 464 ms"
+  },
+  {
+   "check": "13a. web 'split down' (place.split direction down) appears on the desktop: two terminals in the tab (herdr-app ls)",
+   "result": "PASS",
+   "detail": "200 {\"ref\":\"80f8e43c1a52b4fc9fe8824078c62720/t3\",\"pid\":736264,\"created_ms\":1795874676990,\"placed\":true,\"space_id\":\"sp31642ed0e514b397a0598251345 541 ms"
+  },
+  {
+   "check": "13a-2. the core's document holds the split as a column container with both panes (down = column)",
+   "result": "PASS",
+   "detail": "[{\"id\":\"sbb0e59a9224259937d2fe03b7022d356\",\"type\":\"column\",\"panes\":[\"p3daab9145546c4c75784e7d3eb479807\",\"p171d75aac4a1afd555d039783714b2cb\"]}]"
+  },
+  {
+   "check": "13a-3. after the desktop writes its own layout (a desktop tab rename), the split is still a column of the same two panes: the desktop shows it down, not right",
+   "result": "PASS",
+   "detail": "version 3->4 [{\"id\":\"sbb0e59a9224259937d2fe03b7022d356\",\"type\":\"column\",\"panes\":[\"p3daab9145546c4c75784e7d3eb479807\",\"p171d75aac4a1afd555d039783714b2cb\"]}]"
+  },
+  {
+   "check": "13a-4. the web sees the desktop's rename of the web-made tab and the column",
+   "result": "PASS",
+   "detail": "split down kept"
+  },
+  {
+   "check": "13b-1. a desktop new tab appears on the web (sync event, then the workspace has the tab with its pane) and its terminal is listed there",
+   "result": "PASS",
+   "detail": "{\"space\":\"sp2bc78d6f49f045fdcbf912b2901ec57a\",\"tab\":\"tbedc74a02613dbdab16c5449d8 {\"ok\":true,\"event_ms\":121,\"visible_ms\":127} view=live"
+  },
+  {
+   "check": "13b-2. a desktop split down appears on the web as a column of two panes",
+   "result": "PASS",
+   "detail": "{\"pane\":\"p5f3dab2257fdc53eb8a9c6bb45e0d813\",\"terminal\":\"t5\"} {\"ok\":true,\"event_ms\":142,\"visible_ms\":168} [{\"id\":\"s5888e572bb8fb042f1deadf290ab1ae3\",\"type\":\"column\",\"panes\":[\"pcd18d1083520126a36d8c44169704d28\",\"p5f3dab2257fdc53eb8a9c6bb45e0d813\"]}]"
+  },
+  {
+   "check": "13b-3. a desktop split right of the lower pane appears on the web as a row inside the column (three panes)",
+   "result": "PASS",
+   "detail": "{\"pane\":\"p11c36e9d106763d0d05106b33a23add3\",\"terminal\":\"t6\"} {\"ok\":true,\"event_ms\":115,\"visible_ms\":125} [{\"id\":\"s5888e572bb8fb042f1deadf290ab1ae3\",\"type\":\"column\",\"panes\":[\"pcd18d1083520126a36d8c44169704d28\",\"p5f3dab2257fdc53eb8a9c6bb45e0d813\",\"p11c36e9d106763d0d05106b33a23add3\"]},{\"id\":\"s07b46e3af35152df4210648e14835eac\",\"type\":\"row\",\"panes\":[\"p5f3dab2257fdc53eb8a9c6bb45e0d813\",\"p11c36e9d106763d0d05106b33a23add3\"]}]"
+  },
+  {
+   "check": "13b-4. a desktop tab rename appears on the web",
+   "result": "PASS",
+   "detail": "{\"ok\":true,\"event_ms\":133,\"visible_ms\":173}"
+  },
+  {
+   "check": "13b-5. a desktop pane close appears on the web (two panes left, the closed one gone)",
+   "result": "PASS",
+   "detail": "{\"ok\":true} {\"ok\":true,\"event_ms\":108,\"visible_ms\":124} closed terminal t6"
+  },
+  {
+   "check": "13b-6. a desktop tab close appears on the web (the tab is gone from the space)",
+   "result": "PASS",
+   "detail": "{\"ok\":true} {\"ok\":true,\"event_ms\":133,\"visible_ms\":165}"
+  },
+  {
+   "check": "13b-7. a desktop new space appears on the web",
+   "result": "PASS",
+   "detail": "{\"ok\":true,\"event_ms\":117,\"visible_ms\":128}"
+  },
+  {
+   "check": "22-0. the marker command is typed once by a controlling client (rea-terminal.v2) into a desktop terminal through the Hub and the connector: it ran once",
+   "result": "PASS",
+   "detail": "{\"start\":{\"status\":200,\"placed\":true,\"ref\":\"80f8e43c1a52b4fc9fe8824078c62720/t8\"},\"mode\":\"control\",\"counts\":{\"A\":1,\"B\":0,\"C\":0,\"D\":0}}"
+  },
+  {
+   "check": "22a. connector layer (cutproxy paused, a second marker typed and a terminal.start sent while paused, link cut and resumed): marker A still exactly once, the paused marker B never delivered, the paused start never run",
+   "result": "PASS",
+   "detail": "{\"held_in_proxy\":[{\"held_up\":0,\"held_down\":0}],\"client_lost\":true,\"connector_back\":true,\"paused_start_answer\":{\"status\":202,\"code\":null,\"placed\":null},\"terminals_with_paused_op\":0,\"identical_body_resent\":{\"status\":202,\"code\":null},\"terminals_with_paused_op_after_resend\":0,\"resumed_mode\":\"control\",\"resumed_epoch_same\":true,\"counts\":{\"A\":1,\"B\":0,\"C\":0,\"D\":0}}"
+  },
+  {
+   "check": "22b. Hub layer (the Hub restarts; the terminal.start body sent again gets the stored answer from the persisted op_log, a new op_id with a stale issued_at is 409 expired): one terminal for the op, marker A still exactly once",
+   "result": "PASS",
+   "detail": "{\"hub_restart_rc\":0,\"client_lost\":true,\"hub_up\":true,\"machine_back_online\":true,\"identical_body_again_after_restart\":{\"status\":200,\"ref_same\":true,\"code\":null},\"same_op_id_new_issued_at\":{\"status\":422,\"code\":\"invalid\",\"ref_same\":false},\"new_op_id_stale_issued_at\":{\"status\":409,\"code\":\"expired\"},\"terminals_with_op_x\":1,\"resumed_mode\":\"control\",\"counts\":{\"A\":1,\"B\":0,\"C\":0,\"D\":0}}"
+  },
+  {
+   "check": "22c. client layer (a dropped stream re-attached with resumed=1, then a new client as after a reload): nothing re-sent, marker A exactly once; a fresh marker typed once lands once",
+   "result": "PASS",
+   "detail": "{\"resumed_reattach\":{\"mode\":\"control\",\"counts\":{\"A\":1,\"B\":0,\"C\":0,\"D\":0}},\"reload_new_client\":{\"mode_before_take\":\"observe\",\"counts\":{\"A\":1,\"B\":0,\"C\":0,\"D\":0}},\"fresh_marker_after\":{\"A\":1,\"B\":0,\"C\":1,\"D\":0}}"
+  },
+  {
+   "check": "21a-1. connector stopped: the web edit answers 503 machine_offline; the desktop keeps working on its core (rename, new tab, split down); the Hub keeps its stale read-only cache",
+   "result": "PASS",
+   "detail": "0 offline=true web=503 machine_offline desktop=true cache=cache stale=true editable=false v12/12 name=true"
+  },
+  {
+   "check": "21a-2. on reconnect the snapshot replaces the Hub's cache: the desktop's offline rename, tab and split are on the web, the refused web edit was never applied (nothing queued or replayed), desktop and core agree",
+   "result": "PASS",
+   "detail": "0 back=true after 305 ms v12->15 (core v15) name=ps renamed offline panes=2 agree=true"
+  },
+  {
+   "check": "21a-3. after reconnect a web edit applies again and reaches the desktop",
+   "result": "PASS",
+   "detail": "200 202 ms"
+  },
+  {
+   "check": "21b-1. core stopped (lost): the connector reports core down, the attached web stream is told `lost`, the Hub drops the core's live terminals, a web edit is refused (not queued); the desktop window stays up",
+   "result": "PASS",
+   "detail": "{\"core_stop_rc\":0,\"connector_core\":\"down\",\"lost_frame\":null,\"stream_closed\":{\"code\":4000,\"reason\":\"ended\",\"at\":1795874706782},\"hub_terminal_gone\":true,\"op_while_down\":\"503 machine_offline\",\"workspace_while_down\":{\"source\":\"cache\",\"editable\":false,\"reason\":\"machine_offline\"},\"window_alive\":true}"
+  },
+  {
+   "check": "21b-2. core started again (restarted): same core id (no identity conflict), the machine online and its workspace live and editable with the same document, the kept terminal back with a new pid",
+   "result": "PASS",
+   "detail": "{\"started_by\":\"the desktop (already running)\",\"same_core_id\":true,\"back_live_ms\":1828,\"machine\":\"online\",\"pid_before\":736777,\"pid_after\":742297,\"hub_lists_it_live\":true,\"doc_version\":\"16->16\",\"desktop_shows_space\":true,\"sync_events\":{\"terminals:upsert\":27,\"terminals:delete\":7,\"workspaces:upsert\":2}}"
+  },
+  {
+   "check": "21b-3. after the core restart nothing was run again (markers A and C still once each, B never) and the restarted terminal takes a fresh marker once (22: core layer too)",
+   "result": "PASS",
+   "detail": "{\"A\":1,\"B\":0,\"C\":1,\"D\":1}"
+  },
+  {
+   "check": "no identity conflict or held machine after all legs",
+   "result": "PASS",
+   "detail": "[\"online\",\"online\"]"
+  },
+  {
+   "check": "platform: Linux sandbox only (no Windows hardware here)",
+   "result": "PASS",
+   "detail": "Linux desktop, Linux connector, loopback Hub"
+  }
+ ],
+ "metrics": {
+  "web_split_down_to_desktop_ms": 541,
+  "desktop_to_web": {
+   "new_tab": {
+    "ok": true,
+    "event_ms": 121,
+    "visible_ms": 127
+   },
+   "split_down": {
+    "ok": true,
+    "event_ms": 142,
+    "visible_ms": 168
+   },
+   "split_right": {
+    "ok": true,
+    "event_ms": 115,
+    "visible_ms": 125
+   },
+   "tab_rename": {
+    "ok": true,
+    "event_ms": 133,
+    "visible_ms": 173
+   },
+   "pane_close": {
+    "ok": true,
+    "event_ms": 108,
+    "visible_ms": 124
+   },
+   "tab_close": {
+    "ok": true,
+    "event_ms": 133,
+    "visible_ms": 165
+   },
+   "new_space": {
+    "ok": true,
+    "event_ms": 117,
+    "visible_ms": 128
+   }
+  },
+  "desktop_to_web_visible_ms": {
+   "n": 7,
+   "max": 173,
+   "p50": 128
+  },
+  "diagnostics": {
+   "22b_after_hub_restart": {
+    "at": "2026-11-28T14:04:53.064Z",
+    "connector_status": {
+     "state": "online",
+     "core": "up",
+     "running": true,
+     "error": null,
+     "held": null,
+     "since_ms": 1795874692740
+    },
+    "connector_log_tail": "1795874672314 info daemon 0.8.0 started (pid 735287)\n1795874675384 info core link up\n1795874675423 info online with the Hub (held: false)\n1795874683463 info session ended: Dead(\"IO error: Connection reset by peer (os error 104)\")\n1795874684635 info online with the Hub (held: false)\n1795874690713 info session ended: Closed { code: 1001, reason: \"hub stopping\" }\n1795874692741 info online with the Hub (held: false)\n",
+    "hub_log_tail": "\u001b[2m2026-11-28T14:04:30.256040Z\u001b[0m \u001b[32m INFO\u001b[0m gateway.db created at schema 2\n\u001b[2m2026-11-28T14:04:30.256069Z\u001b[0m \u001b[32m INFO\u001b[0m created the Hub identity key <repo>/.tools/m08/ps/ps/hub/hub/data/hub.key (fingerprint CC55-7E3F-5DB3-92E1); keep it with the data folder's backups\n\u001b[2m2026-11-28T14:04:30.643106Z\u001b[0m \u001b[33m WARN\u001b[0m first run: create the owner account with the setup token in <repo>/.tools/m08/ps/ps/hub/hub/data/setup-token (readable only by this user)\n\u001b[2m2026-11-28T14:04:30.655670Z\u001b[0m \u001b[32m INFO\u001b[0m herdr-core 0.1.22 (session rea-m08-ps-hub)\n\u001b[2m2026-11-28T14:04:30.655729Z\u001b[0m \u001b[32m INFO\u001b[0m Hub hb_5b0w4px8x2sk552dwbk5g4fmch \"Post-S19 Sandbox Hub\" (fingerprint CC55-7E3F-5DB3-92E1); desktop connections: environment on, owner toggle off\n\u001b[2m2026-11-28T14:04:30.655960Z\u001b[0m \u001b[32m INFO\u001b[0m herdr-rea-gateway 0.8.0 on http://127.0.0.1:47951\n\u001b[2m2026-11-28T14:04:30.659318Z\u001b[0m \u001b[32m INFO\u001b[0m core watcher: subscribed to core 6374702e (machine mc_5r02z1fzrk6z9fhnftfzf0ng1d)\n\u001b[2m2026-11-28T14:04:35.422088Z\u001b[0m \u001b[32m INFO\u001b[0m connector link cs_6t4pazc3 online (device dv_7p7pqyr55r5aws7sn7k7pfgfnt, machine mc_2p41rpfk8555xm391yw1d3jwff, held: false)\n\u001b[2m2026-11-28T14:04:43.467448Z\u001b[0m \u001b[32m INFO\u001b[0m connector link cs_6t4pazc3 ended: IO error: Connection reset by peer (os error 104)\n\u001b[2m2026-11-28T14:04:44.634783Z\u001b[0m \u001b[32m INFO\u001b[0m connector link cs_54chmqg9 online (device dv_7p7pqyr55r5aws7sn7k7pfgfnt, machine mc_2p41rpfk8555xm391yw1d3jwff, held: false)\n\u001b[2m2026-11-28T14:04:50.687353Z\u001b[0m \u001b[32m INFO\u001b[0m shutting down: browsers detach, terminals keep running in herdr-core\n\u001b[2m2026-11-28T14:04:50.832259Z\u001b[0m \u001b[32m INFO\u001b[0m 1 desktop machine(s) offline until their link connects again\n\u001b[2m2026-11-28T14:04:51.248757Z\u001b[0m \u001b[32m INFO\u001b[0m herdr-core 0.1.22 (session rea-m08-ps-hub)\n\u001b[2m2026-11-28T14:04:51.248828Z\u001b[0m \u001b[32m INFO\u001b[0m Hub hb_5b0w4px8x2sk552dwbk5g4fmch \"Post-S19 Sandbox Hub\" (fingerprint CC55-7E3F-5DB3-92E1); desktop connections: environment on, owner toggle on\n\u001b[2m2026-11-28T14:04:51.249096Z\u001b[0m \u001b[32m INFO\u001b[0m herdr-rea-gateway 0.8.0 on http://127.0.0.1:47951\n\u001b[2m2026-11-28T14:04:51.252197Z\u001b[0m \u001b[32m INFO\u001b[0m core watcher: subscribed to core 6374702e (machine mc_5r02z1fzrk6z9fhnftfzf0ng1d)\n\u001b[2m2026-11-28T14:04:52.740023Z\u001b[0m \u001b[32m INFO\u001b[0m connector link cs_5xdpgehg online (device dv_7p7pqyr55r5aws7sn7k7pfgfnt, machine mc_2p41rpfk8555xm391yw1d3jwff, held: false)\n"
+   },
+   "21a_offline": {
+    "at": "2026-11-28T14:05:05.990Z",
+    "connector_status": {
+     "state": "offline",
+     "core": "up",
+     "running": false,
+     "error": {
+      "code": "stopped",
+      "message": "stop"
+     },
+     "held": null,
+     "since_ms": 1795874705818
+    },
+    "connector_log_tail": "1795874672314 info daemon 0.8.0 started (pid 735287)\n1795874675384 info core link up\n1795874675423 info online with the Hub (held: false)\n1795874683463 info session ended: Dead(\"IO error: Connection reset by peer (os error 104)\")\n1795874684635 info online with the Hub (held: false)\n1795874690713 info session ended: Closed { code: 1001, reason: \"hub stopping\" }\n1795874692741 info online with the Hub (held: false)\n1795874705818 info session ended: Shutdown(\"stop\")\n1795874705829 info daemon stopped\n",
+    "hub_log_tail": "\u001b[2m2026-11-28T14:04:30.256040Z\u001b[0m \u001b[32m INFO\u001b[0m gateway.db created at schema 2\n\u001b[2m2026-11-28T14:04:30.256069Z\u001b[0m \u001b[32m INFO\u001b[0m created the Hub identity key <repo>/.tools/m08/ps/ps/hub/hub/data/hub.key (fingerprint CC55-7E3F-5DB3-92E1); keep it with the data folder's backups\n\u001b[2m2026-11-28T14:04:30.643106Z\u001b[0m \u001b[33m WARN\u001b[0m first run: create the owner account with the setup token in <repo>/.tools/m08/ps/ps/hub/hub/data/setup-token (readable only by this user)\n\u001b[2m2026-11-28T14:04:30.655670Z\u001b[0m \u001b[32m INFO\u001b[0m herdr-core 0.1.22 (session rea-m08-ps-hub)\n\u001b[2m2026-11-28T14:04:30.655729Z\u001b[0m \u001b[32m INFO\u001b[0m Hub hb_5b0w4px8x2sk552dwbk5g4fmch \"Post-S19 Sandbox Hub\" (fingerprint CC55-7E3F-5DB3-92E1); desktop connections: environment on, owner toggle off\n\u001b[2m2026-11-28T14:04:30.655960Z\u001b[0m \u001b[32m INFO\u001b[0m herdr-rea-gateway 0.8.0 on http://127.0.0.1:47951\n\u001b[2m2026-11-28T14:04:30.659318Z\u001b[0m \u001b[32m INFO\u001b[0m core watcher: subscribed to core 6374702e (machine mc_5r02z1fzrk6z9fhnftfzf0ng1d)\n\u001b[2m2026-11-28T14:04:35.422088Z\u001b[0m \u001b[32m INFO\u001b[0m connector link cs_6t4pazc3 online (device dv_7p7pqyr55r5aws7sn7k7pfgfnt, machine mc_2p41rpfk8555xm391yw1d3jwff, held: false)\n\u001b[2m2026-11-28T14:04:43.467448Z\u001b[0m \u001b[32m INFO\u001b[0m connector link cs_6t4pazc3 ended: IO error: Connection reset by peer (os error 104)\n\u001b[2m2026-11-28T14:04:44.634783Z\u001b[0m \u001b[32m INFO\u001b[0m connector link cs_54chmqg9 online (device dv_7p7pqyr55r5aws7sn7k7pfgfnt, machine mc_2p41rpfk8555xm391yw1d3jwff, held: false)\n\u001b[2m2026-11-28T14:04:50.687353Z\u001b[0m \u001b[32m INFO\u001b[0m shutting down: browsers detach, terminals keep running in herdr-core\n\u001b[2m2026-11-28T14:04:50.832259Z\u001b[0m \u001b[32m INFO\u001b[0m 1 desktop machine(s) offline until their link connects again\n\u001b[2m2026-11-28T14:04:51.248757Z\u001b[0m \u001b[32m INFO\u001b[0m herdr-core 0.1.22 (session rea-m08-ps-hub)\n\u001b[2m2026-11-28T14:04:51.248828Z\u001b[0m \u001b[32m INFO\u001b[0m Hub hb_5b0w4px8x2sk552dwbk5g4fmch \"Post-S19 Sandbox Hub\" (fingerprint CC55-7E3F-5DB3-92E1); desktop connections: environment on, owner toggle on\n\u001b[2m2026-11-28T14:04:51.249096Z\u001b[0m \u001b[32m INFO\u001b[0m herdr-rea-gateway 0.8.0 on http://127.0.0.1:47951\n\u001b[2m2026-11-28T14:04:51.252197Z\u001b[0m \u001b[32m INFO\u001b[0m core watcher: subscribed to core 6374702e (machine mc_5r02z1fzrk6z9fhnftfzf0ng1d)\n\u001b[2m2026-11-28T14:04:52.740023Z\u001b[0m \u001b[32m INFO\u001b[0m connector link cs_5xdpgehg online (device dv_7p7pqyr55r5aws7sn7k7pfgfnt, machine mc_2p41rpfk8555xm391yw1d3jwff, held: false)\n\u001b[2m2026-11-28T14:05:05.827847Z\u001b[0m \u001b[32m INFO\u001b[0m connector link cs_5xdpgehg ended: stop\n"
+   },
+   "21a_after_reconnect": {
+    "at": "2026-11-28T14:05:06.324Z",
+    "connector_status": {
+     "state": "online",
+     "core": "up",
+     "running": true,
+     "error": null,
+     "held": null,
+     "since_ms": 1795874706085
+    },
+    "connector_log_tail": "1795874672314 info daemon 0.8.0 started (pid 735287)\n1795874675384 info core link up\n1795874675423 info online with the Hub (held: false)\n1795874683463 info session ended: Dead(\"IO error: Connection reset by peer (os error 104)\")\n1795874684635 info online with the Hub (held: false)\n1795874690713 info session ended: Closed { code: 1001, reason: \"hub stopping\" }\n1795874692741 info online with the Hub (held: false)\n1795874705818 info session ended: Shutdown(\"stop\")\n1795874705829 info daemon stopped\n1795874706026 info daemon 0.8.0 started (pid 741943)\n1795874706046 info core link up\n1795874706086 info online with the Hub (held: false)\n",
+    "hub_log_tail": "\u001b[2m2026-11-28T14:04:30.256040Z\u001b[0m \u001b[32m INFO\u001b[0m gateway.db created at schema 2\n\u001b[2m2026-11-28T14:04:30.256069Z\u001b[0m \u001b[32m INFO\u001b[0m created the Hub identity key <repo>/.tools/m08/ps/ps/hub/hub/data/hub.key (fingerprint CC55-7E3F-5DB3-92E1); keep it with the data folder's backups\n\u001b[2m2026-11-28T14:04:30.643106Z\u001b[0m \u001b[33m WARN\u001b[0m first run: create the owner account with the setup token in <repo>/.tools/m08/ps/ps/hub/hub/data/setup-token (readable only by this user)\n\u001b[2m2026-11-28T14:04:30.655670Z\u001b[0m \u001b[32m INFO\u001b[0m herdr-core 0.1.22 (session rea-m08-ps-hub)\n\u001b[2m2026-11-28T14:04:30.655729Z\u001b[0m \u001b[32m INFO\u001b[0m Hub hb_5b0w4px8x2sk552dwbk5g4fmch \"Post-S19 Sandbox Hub\" (fingerprint CC55-7E3F-5DB3-92E1); desktop connections: environment on, owner toggle off\n\u001b[2m2026-11-28T14:04:30.655960Z\u001b[0m \u001b[32m INFO\u001b[0m herdr-rea-gateway 0.8.0 on http://127.0.0.1:47951\n\u001b[2m2026-11-28T14:04:30.659318Z\u001b[0m \u001b[32m INFO\u001b[0m core watcher: subscribed to core 6374702e (machine mc_5r02z1fzrk6z9fhnftfzf0ng1d)\n\u001b[2m2026-11-28T14:04:35.422088Z\u001b[0m \u001b[32m INFO\u001b[0m connector link cs_6t4pazc3 online (device dv_7p7pqyr55r5aws7sn7k7pfgfnt, machine mc_2p41rpfk8555xm391yw1d3jwff, held: false)\n\u001b[2m2026-11-28T14:04:43.467448Z\u001b[0m \u001b[32m INFO\u001b[0m connector link cs_6t4pazc3 ended: IO error: Connection reset by peer (os error 104)\n\u001b[2m2026-11-28T14:04:44.634783Z\u001b[0m \u001b[32m INFO\u001b[0m connector link cs_54chmqg9 online (device dv_7p7pqyr55r5aws7sn7k7pfgfnt, machine mc_2p41rpfk8555xm391yw1d3jwff, held: false)\n\u001b[2m2026-11-28T14:04:50.687353Z\u001b[0m \u001b[32m INFO\u001b[0m shutting down: browsers detach, terminals keep running in herdr-core\n\u001b[2m2026-11-28T14:04:50.832259Z\u001b[0m \u001b[32m INFO\u001b[0m 1 desktop machine(s) offline until their link connects again\n\u001b[2m2026-11-28T14:04:51.248757Z\u001b[0m \u001b[32m INFO\u001b[0m herdr-core 0.1.22 (session rea-m08-ps-hub)\n\u001b[2m2026-11-28T14:04:51.248828Z\u001b[0m \u001b[32m INFO\u001b[0m Hub hb_5b0w4px8x2sk552dwbk5g4fmch \"Post-S19 Sandbox Hub\" (fingerprint CC55-7E3F-5DB3-92E1); desktop connections: environment on, owner toggle on\n\u001b[2m2026-11-28T14:04:51.249096Z\u001b[0m \u001b[32m INFO\u001b[0m herdr-rea-gateway 0.8.0 on http://127.0.0.1:47951\n\u001b[2m2026-11-28T14:04:51.252197Z\u001b[0m \u001b[32m INFO\u001b[0m core watcher: subscribed to core 6374702e (machine mc_5r02z1fzrk6z9fhnftfzf0ng1d)\n\u001b[2m2026-11-28T14:04:52.740023Z\u001b[0m \u001b[32m INFO\u001b[0m connector link cs_5xdpgehg online (device dv_7p7pqyr55r5aws7sn7k7pfgfnt, machine mc_2p41rpfk8555xm391yw1d3jwff, held: false)\n\u001b[2m2026-11-28T14:05:05.827847Z\u001b[0m \u001b[32m INFO\u001b[0m connector link cs_5xdpgehg ended: stop\n\u001b[2m2026-11-28T14:05:06.085629Z\u001b[0m \u001b[32m INFO\u001b[0m connector link cs_271sx62j online (device dv_7p7pqyr55r5aws7sn7k7pfgfnt, machine mc_2p41rpfk8555xm391yw1d3jwff, held: false)\n"
+   },
+   "21b_after_core_start": {
+    "at": "2026-11-28T14:05:08.416Z",
+    "connector_status": {
+     "state": "online",
+     "core": "up",
+     "running": true,
+     "error": null,
+     "held": null,
+     "since_ms": 1795874706085
+    },
+    "connector_log_tail": "1795874672314 info daemon 0.8.0 started (pid 735287)\n1795874675384 info core link up\n1795874675423 info online with the Hub (held: false)\n1795874683463 info session ended: Dead(\"IO error: Connection reset by peer (os error 104)\")\n1795874684635 info online with the Hub (held: false)\n1795874690713 info session ended: Closed { code: 1001, reason: \"hub stopping\" }\n1795874692741 info online with the Hub (held: false)\n1795874705818 info session ended: Shutdown(\"stop\")\n1795874705829 info daemon stopped\n1795874706026 info daemon 0.8.0 started (pid 741943)\n1795874706046 info core link up\n1795874706086 info online with the Hub (held: false)\n1795874706598 warn core link down\n1795874707080 info core link up\n",
+    "hub_log_tail": "\u001b[2m2026-11-28T14:04:30.256040Z\u001b[0m \u001b[32m INFO\u001b[0m gateway.db created at schema 2\n\u001b[2m2026-11-28T14:04:30.256069Z\u001b[0m \u001b[32m INFO\u001b[0m created the Hub identity key <repo>/.tools/m08/ps/ps/hub/hub/data/hub.key (fingerprint CC55-7E3F-5DB3-92E1); keep it with the data folder's backups\n\u001b[2m2026-11-28T14:04:30.643106Z\u001b[0m \u001b[33m WARN\u001b[0m first run: create the owner account with the setup token in <repo>/.tools/m08/ps/ps/hub/hub/data/setup-token (readable only by this user)\n\u001b[2m2026-11-28T14:04:30.655670Z\u001b[0m \u001b[32m INFO\u001b[0m herdr-core 0.1.22 (session rea-m08-ps-hub)\n\u001b[2m2026-11-28T14:04:30.655729Z\u001b[0m \u001b[32m INFO\u001b[0m Hub hb_5b0w4px8x2sk552dwbk5g4fmch \"Post-S19 Sandbox Hub\" (fingerprint CC55-7E3F-5DB3-92E1); desktop connections: environment on, owner toggle off\n\u001b[2m2026-11-28T14:04:30.655960Z\u001b[0m \u001b[32m INFO\u001b[0m herdr-rea-gateway 0.8.0 on http://127.0.0.1:47951\n\u001b[2m2026-11-28T14:04:30.659318Z\u001b[0m \u001b[32m INFO\u001b[0m core watcher: subscribed to core 6374702e (machine mc_5r02z1fzrk6z9fhnftfzf0ng1d)\n\u001b[2m2026-11-28T14:04:35.422088Z\u001b[0m \u001b[32m INFO\u001b[0m connector link cs_6t4pazc3 online (device dv_7p7pqyr55r5aws7sn7k7pfgfnt, machine mc_2p41rpfk8555xm391yw1d3jwff, held: false)\n\u001b[2m2026-11-28T14:04:43.467448Z\u001b[0m \u001b[32m INFO\u001b[0m connector link cs_6t4pazc3 ended: IO error: Connection reset by peer (os error 104)\n\u001b[2m2026-11-28T14:04:44.634783Z\u001b[0m \u001b[32m INFO\u001b[0m connector link cs_54chmqg9 online (device dv_7p7pqyr55r5aws7sn7k7pfgfnt, machine mc_2p41rpfk8555xm391yw1d3jwff, held: false)\n\u001b[2m2026-11-28T14:04:50.687353Z\u001b[0m \u001b[32m INFO\u001b[0m shutting down: browsers detach, terminals keep running in herdr-core\n\u001b[2m2026-11-28T14:04:50.832259Z\u001b[0m \u001b[32m INFO\u001b[0m 1 desktop machine(s) offline until their link connects again\n\u001b[2m2026-11-28T14:04:51.248757Z\u001b[0m \u001b[32m INFO\u001b[0m herdr-core 0.1.22 (session rea-m08-ps-hub)\n\u001b[2m2026-11-28T14:04:51.248828Z\u001b[0m \u001b[32m INFO\u001b[0m Hub hb_5b0w4px8x2sk552dwbk5g4fmch \"Post-S19 Sandbox Hub\" (fingerprint CC55-7E3F-5DB3-92E1); desktop connections: environment on, owner toggle on\n\u001b[2m2026-11-28T14:04:51.249096Z\u001b[0m \u001b[32m INFO\u001b[0m herdr-rea-gateway 0.8.0 on http://127.0.0.1:47951\n\u001b[2m2026-11-28T14:04:51.252197Z\u001b[0m \u001b[32m INFO\u001b[0m core watcher: subscribed to core 6374702e (machine mc_5r02z1fzrk6z9fhnftfzf0ng1d)\n\u001b[2m2026-11-28T14:04:52.740023Z\u001b[0m \u001b[32m INFO\u001b[0m connector link cs_5xdpgehg online (device dv_7p7pqyr55r5aws7sn7k7pfgfnt, machine mc_2p41rpfk8555xm391yw1d3jwff, held: false)\n\u001b[2m2026-11-28T14:05:05.827847Z\u001b[0m \u001b[32m INFO\u001b[0m connector link cs_5xdpgehg ended: stop\n\u001b[2m2026-11-28T14:05:06.085629Z\u001b[0m \u001b[32m INFO\u001b[0m connector link cs_271sx62j online (device dv_7p7pqyr55r5aws7sn7k7pfgfnt, machine mc_2p41rpfk8555xm391yw1d3jwff, held: false)\n"
+   }
+  },
+  "tm23": {
+   "file": "<sandbox device>/tm23-<id>.txt",
+   "typed_once": {
+    "marker": "A",
+    "bytes": 92,
+    "mode": "control",
+    "after_typing": {
+     "A": 1,
+     "B": 0,
+     "C": 0,
+     "D": 0
+    }
+   },
+   "connector_leg": {
+    "held_in_proxy": [
+     {
+      "held_up": 0,
+      "held_down": 0
+     }
+    ],
+    "client_lost": true,
+    "connector_back": true,
+    "paused_start_answer": {
+     "status": 202,
+     "code": null,
+     "placed": null
+    },
+    "terminals_with_paused_op": 0,
+    "identical_body_resent": {
+     "status": 202,
+     "code": null
+    },
+    "terminals_with_paused_op_after_resend": 0,
+    "resumed_mode": "control",
+    "resumed_epoch_same": true,
+    "counts": {
+     "A": 1,
+     "B": 0,
+     "C": 0,
+     "D": 0
+    }
+   },
+   "hub_leg": {
+    "hub_restart_rc": 0,
+    "client_lost": true,
+    "hub_up": true,
+    "machine_back_online": true,
+    "identical_body_again_after_restart": {
+     "status": 200,
+     "ref_same": true,
+     "code": null
+    },
+    "same_op_id_new_issued_at": {
+     "status": 422,
+     "code": "invalid",
+     "ref_same": false
+    },
+    "new_op_id_stale_issued_at": {
+     "status": 409,
+     "code": "expired"
+    },
+    "terminals_with_op_x": 1,
+    "resumed_mode": "control",
+    "counts": {
+     "A": 1,
+     "B": 0,
+     "C": 0,
+     "D": 0
+    }
+   },
+   "client_leg": {
+    "resumed_reattach": {
+     "mode": "control",
+     "counts": {
+      "A": 1,
+      "B": 0,
+      "C": 0,
+      "D": 0
+     }
+    },
+    "reload_new_client": {
+     "mode_before_take": "observe",
+     "counts": {
+      "A": 1,
+      "B": 0,
+      "C": 0,
+      "D": 0
+     }
+    },
+    "fresh_marker_after": {
+     "A": 1,
+     "B": 0,
+     "C": 1,
+     "D": 0
+    }
+   }
+  },
+  "offline_desktop_doc": {
+   "space_name": "ps renamed offline",
+   "offline_tab": "tb69b4038934007e540f017048bee9efb4",
+   "offline_tab_panes": 2,
+   "containers": [
+    {
+     "id": "seadeec1776d4779792eee44c9a03300f",
+     "type": "column",
+     "panes": [
+      "p34a8b2441196954f19c1ef9a4a46073e",
+      "padc87c548b169ef5d723ba26225908b6"
+     ]
+    }
+   ]
+  },
+  "offline_layout_edits": {
+   "reconnect_to_live_editable_ms": 305
+  },
+  "core_restart": {
+   "back_live_ms": 1828,
+   "counts_after": {
+    "A": 1,
+    "B": 0,
+    "C": 1,
+    "D": 1
+   }
+  }
+ },
+ "teardown": [
+  {
+   "step": "connector stop",
+   "exit": 0
+  },
+  {
+   "step": "desktop stop",
+   "exit": 0
+  },
+  {
+   "step": "cutproxy close",
+   "exit": 0
+  },
+  {
+   "step": "hub stop",
+   "exit": 0
+  },
+  {
+   "step": "core stop",
+   "exit": 0
+  },
+  {
+   "step": "destroy",
+   "exit": 0
+  },
+  {
+   "step": "gui folder removed",
+   "exit": 0
+  }
+ ],
+ "host_snapshot_identical": true,
+ "person_core_sockets_and_state_unchanged": true,
+ "bash_history_size_and_mtime_unchanged": true,
+ "host_snapshot_diff": null,
+ "leftover_processes": 0
+}

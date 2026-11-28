@@ -1,0 +1,110 @@
+{
+ "review": "M08 S11-S14 integration review fixes (2026-11-28)",
+ "label": "newly executed",
+ "what": "<scratchpad>/integ/v1-live.py over a sandbox Hub (run v1, 127.0.0.1:47840) and its own vendored core: the M07 POST /api/v1/terminals refusals (findings 1), audit rows without the task, no terminal started for a refusal, a shell start as the positive control, v1 file writes audited (finding 3)",
+ "result": {
+  "suite": "v1-live (S11-S14 integration review)",
+  "label": "newly executed",
+  "start": "2026-11-28T02:48:57+05:30",
+  "end": "2026-11-28T02:48:59+05:30",
+  "passed": 19,
+  "failed": 0,
+  "results": [
+   {
+    "check": "setup",
+    "result": "PASS",
+    "detail": "200"
+   },
+   {
+    "check": "login",
+    "result": "PASS",
+    "detail": "200"
+   },
+   {
+    "check": "refused 400 bad_request: v1 claude task flag",
+    "result": "PASS",
+    "detail": "400 {'error': {'code': 'bad_request', 'message': \"The first message: the task must be 4 KiB or less, not start with '-', and hold no control characters other than newline and tab\"}}"
+   },
+   {
+    "check": "refused 400 bad_request: v1 codex task flag",
+    "result": "PASS",
+    "detail": "400 {'error': {'code': 'bad_request', 'message': \"The first message: the task must be 4 KiB or less, not start with '-', and hold no control characters other than newline and tab\"}}"
+   },
+   {
+    "check": "refused 400 bad_request: v1 claude one-word task",
+    "result": "PASS",
+    "detail": "400 {'error': {'code': 'bad_request', 'message': \"A one-word task could run one of the agent's own commands; describe the task in a few words\"}}"
+   },
+   {
+    "check": "refused 400 bad_request: v1 codex one-word task",
+    "result": "PASS",
+    "detail": "400 {'error': {'code': 'bad_request', 'message': \"A one-word task could run one of the agent's own commands; describe the task in a few words\"}}"
+   },
+   {
+    "check": "refused 400 bad_request: v1 claude invalid request",
+    "result": "PASS",
+    "detail": "400 {'error': {'code': 'bad_request', 'message': \"The first message: the task must be 4 KiB or less, not start with '-', and hold no control characters other than newline and tab\"}}"
+   },
+   {
+    "check": "refused 400 bad_request: v1 claude invalid request",
+    "result": "PASS",
+    "detail": "400 {'error': {'code': 'bad_request', 'message': \"The first message: the task must be 4 KiB or less, not start with '-', and hold no control characters other than newline and tab\"}}"
+   },
+   {
+    "check": "refused 400 bad_request: v1 - unknown agent",
+    "result": "PASS",
+    "detail": "400 {'error': {'code': 'bad_request', 'message': 'Unknown agent'}}"
+   },
+   {
+    "check": "no terminal started for a refused request",
+    "result": "PASS",
+    "detail": "[] -> []"
+   },
+   {
+    "check": "a shell start still works on the real core (positive control)",
+    "result": "PASS",
+    "detail": "200 {'address': 't1', 'state': 'live', 'pid': 1386582}"
+   },
+   {
+    "check": "the control terminal ends",
+    "result": "PASS",
+    "detail": "200"
+   },
+   {
+    "check": "the Hub core's machine is online in the registry",
+    "result": "PASS",
+    "detail": "('mc_2468z11gbgs2b8z8mv6qq6fpxr',)"
+   },
+   {
+    "check": "a v1 file write works",
+    "result": "PASS",
+    "detail": "200 {'path': '<repo>/.tools/m08/i14/v1/hub/hub/ws/zq8389a193.txt'}"
+   },
+   {
+    "check": "a v1 write outside the roots is refused",
+    "result": "PASS",
+    "detail": "422 {'error': {'code': 'refused', 'message': 'refused: outside the configured workspaces'}}"
+   },
+   {
+    "check": "each refusal audited as terminal_start_refused 'v1 <agent> <why>' in order",
+    "result": "PASS",
+    "detail": "['v1 claude task flag', 'v1 codex task flag', 'v1 claude one-word task', 'v1 codex one-word task', 'v1 claude invalid request', 'v1 claude invalid request', 'v1 - unknown agent']"
+   },
+   {
+    "check": "v1 file writes audited (file_changed 'v1 files.<op> <status>')",
+    "result": "PASS",
+    "detail": "[('v1 files.new-file 200', 'mc_2468z11gbgs2b8z8mv6qq6fpxr'), ('v1 files.delete 422', 'mc_2468z11gbgs2b8z8mv6qq6fpxr')]"
+   },
+   {
+    "check": "the Hub core's machine is named on the v1 write rows",
+    "result": "PASS",
+    "detail": "[('v1 files.new-file 200', 'mc_2468z11gbgs2b8z8mv6qq6fpxr'), ('v1 files.delete 422', 'mc_2468z11gbgs2b8z8mv6qq6fpxr')]"
+   },
+   {
+    "check": "no task text, marker or path in the Hub audit",
+    "result": "PASS",
+    "detail": ""
+   }
+  ]
+ }
+}

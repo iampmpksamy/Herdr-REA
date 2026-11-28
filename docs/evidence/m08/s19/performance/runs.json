@@ -1,0 +1,259 @@
+{
+ "part": "S19 performance",
+ "label": "newly executed by the S19 performance part on 2026-11-28, except the GitHub Actions records, which are cited (fetched read-only); the entries under review_round_1 were newly executed by the S19 performance review, round 1",
+ "host": "this Linux homelab host (8 cores); every heavy step through scripts/heavy.sh (flock, load/memory/disk watchdog, nice); no watchdog stop during any of these runs (the heavy.log's last WATCHDOG line is 2026-11-28T00:52:48Z, before this part started)",
+ "sandbox": "M08_SANDBOX_ROOT=<repo>/.tools/m08/s19-pf, runs 'p' (devices d, e, hub) and 'w' (hub); vendored herdr-core 0.1.22, HC_SESSION=rea-m08-p-*/rea-m08-w-*; everything destroyed after each run; host snapshots before/after",
+ "binaries": {
+  "gateway_f6b4de8": {
+   "path": "<repo>/.tools/m08/s19-perf/bin/herdr-rea-gateway",
+   "sha256": "9e46d0dc8e47c6df288a02203c213df5b668a1c63a39ab684c72c24fe9e8814d",
+   "built": "release, from git archive f6b4de8 (no worktree), own target dir"
+  },
+  "connector_f6b4de8": {
+   "path": "<repo>/.tools/m08/s19-perf/bin/herdr-rea-connector",
+   "sha256": "fcd1f4d85a43dfdddaeeebfb8314529443a4baf2d3860dedc8a831a68a186e27",
+   "built": "release, default features, from git archive f6b4de8"
+  },
+  "gateway_fixed": {
+   "path": "<repo>/.tools/m08/s19-perf/bin-fix/herdr-rea-gateway",
+   "sha256": "f8ebc3e9667b441bab592f4e2aa752ec04ae8cff2cfecac322d027c20f5f80f6",
+   "built": "release, from the working tree at 2026-11-28T15:01 (f6b4de8 + S19-PERF-1 + the S19 security part's uncommitted TM-31 and CRLF-test hunks)"
+  },
+  "desktop": {
+   "path": "<repo>/target/linux/x86_64-unknown-linux-gnu/release/herdr-app",
+   "sha256": "a95264a8c969aaee9d1c75ba71636fd8c915890fb97c5601d5827257f9d9025b",
+   "note": "the release desktop S10/S11 used (built 2026-11-26); src/ is frozen"
+  },
+  "web_before_fix": "<repo>/web/dist/web/browser (built 2026-11-28 13:34 from web/src of 92ecf24, unchanged since)",
+  "web_fixed": "<repo>/.tools/m08/s19-perf/web-dist/browser (ng build --configuration production of the working tree with S19-PERF-2)",
+  "core": "<repo>/.tools/vendor-core-linux/0.1.22/herdr-core sha256 b8a6ed378e1c8be04452aa23cf12ddec87f1479627d6b4f9ed7ab65abe8f619f"
+ },
+ "runs": [
+  {
+   "what": "CI records: gh -R iampmpksamy/Herdr-REA pr checks 62; run list --workflow ci-web; run view 46102454243 --attempt 1 --log-failed; job logs 140850893891, 140878296734, 140789848646, 140230038792; run view 46117738327 --log; artifact 15246567964 (web-e2e)",
+   "start": "about 2026-11-28T14:22+05:30 (first gh call)",
+   "end": "2026-11-28T15:42:14+05:30 (last: gh pr view 62 and run view 46117738364 / 46117738352)",
+   "label": "cited (read-only)",
+   "result": "PR #62 head f6b4de8; gh pr checks 62: all 8 jobs pass (ci-connector Linux and Windows, security-check dependencies and secrets-and-files, ci-web web-gateway and self-host-image, ci-linux ubuntu 25m44s, ci-windows windows 30m0s); re-checked at 15:42: ci-linux run 46117738364 on f6b4de8 success (2026-11-28T07:06:48Z), ci-windows run 46117738352 on f6b4de8 success (2026-11-28T07:11:04Z); the m08-sync Firefox record is in ci-firefox-m08-sync.json"
+  },
+  {
+   "what": "release builds of the Hub and the connector from f6b4de8",
+   "command": "RUSTUP_TOOLCHAIN=1.95.0 CARGO_INCREMENTAL=0 HEAVY_WAIT_LOCK=14400 scripts/heavy.sh 3600 <repo>/.tools/m08/s19-perf/build-release.sh f6b4de8 (cargo build --release --locked -j 2, gateway then connector)",
+   "start": "2026-11-28T14:26:39+05:30",
+   "end": "2026-11-28T14:31:37+05:30",
+   "exit": 0
+  },
+  {
+   "what": "pane timing, Chrome, service worker allowed (20 cold + 20 warm)",
+   "command": "HEAVY_WAIT_LOCK=14400 scripts/heavy.sh 1800 <repo>/.tools/m08/s19-perf/pane-run.sh 18961 chrome-sw-allow allow 20",
+   "start": "2026-11-28T14:33:04+05:30",
+   "end": "2026-11-28T14:33:53+05:30",
+   "exit": 0,
+   "result": "1 passed; 40/40 rounds with 2 panes",
+   "evidence": "pane-timing/chrome-sw-allow.*",
+   "runner_note": "pane-run.sh is now scripts/m08/s19-pane-run.sh (same steps; moved in the review round 1); Playwright (browsers A and B) in a 200% / 3G scope, the Hub in the sandbox's 200% / 2G scope"
+  },
+  {
+   "what": "pane timing, Chrome, service workers blocked (20 + 20)",
+   "command": "heavy.sh 1800 pane-run.sh 18961 chrome-sw-block block 20",
+   "start": "2026-11-28T14:34:06+05:30",
+   "end": "2026-11-28T14:34:38+05:30",
+   "exit": 0,
+   "result": "1 passed; 40/40",
+   "evidence": "pane-timing/chrome-sw-block.*",
+   "runner_note": "pane-run.sh is now scripts/m08/s19-pane-run.sh (same steps; moved in the review round 1); Playwright (browsers A and B) in a 200% / 3G scope, the Hub in the sandbox's 200% / 2G scope"
+  },
+  {
+   "what": "harness shake-down (smoke scale): run 1",
+   "command": "M08_SANDBOX_ROOT=<repo>/.tools/m08/s19-pf HEAVY_WAIT_LOCK=14400 scripts/heavy.sh 1200 node scripts/m08/s19-perf.mjs 18962 1931 <out> smoke",
+   "start": "2026-11-28T14:41:00+05:30",
+   "end": "2026-11-28T14:41:13+05:30",
+   "exit": 1,
+   "result": "3 passed, 1 failed: a harness bug (terminal names must be lowercase); not a product result",
+   "evidence": "none kept in docs (harness development)"
+  },
+  {
+   "what": "harness shake-down: run 2",
+   "command": "same",
+   "start": "2026-11-28T14:41:24+05:30",
+   "end": "2026-11-28T14:43:49+05:30",
+   "exit": 0,
+   "result": "15 passed, 0 failed; first sight of S19-PERF-1 (API online at 443 ms, links back after 15.7/17.6 s)"
+  },
+  {
+   "what": "harness shake-down: run 3 (paced output and Hub-log link times added)",
+   "command": "same",
+   "start": "2026-11-28T14:46:42+05:30",
+   "end": "2026-11-28T14:49:23+05:30",
+   "exit": 0,
+   "result": "18 passed, 0 failed"
+  },
+  {
+   "what": "THE PERFORMANCE RUN, full scale, binaries of f6b4de8",
+   "command": "M08_SANDBOX_ROOT=<repo>/.tools/m08/s19-pf HEAVY_WAIT_LOCK=14400 scripts/heavy.sh 3000 node scripts/m08/s19-perf.mjs 18962 1931 <out> full",
+   "start": "2026-11-28T14:49:30+05:30",
+   "end": "2026-11-28T14:59:03+05:30",
+   "exit": 0,
+   "result": "18 passed, 0 failed (the stale-online check was added after this run; its recorded data shows the bug: API online at 464 ms, links at 1105/1260 ms, snapshots online); host snapshot: person's core sockets and state unchanged; login.keyring mtime moved 08:30:11Z -> 09:25:11Z (the 55-minute writer; no step of this run used the keyring: file key store); leftover processes 0",
+   "evidence": "full-run/"
+  },
+  {
+   "what": "S19-PERF-1 fix: gateway cargo test (whole suite), clippy, release build of the working tree",
+   "command": "RUSTUP_TOOLCHAIN=1.95.0 CARGO_INCREMENTAL=0 HEAVY_WAIT_LOCK=14400 scripts/heavy.sh 3000 <repo>/.tools/m08/s19-perf/fix-verify.sh (cargo test --locked -j 2; cargo clippy --locked -j 2 --all-targets -- -D warnings; cargo build --locked --release -j 2; CARGO_TARGET_DIR=<repo>/.tools/m08/s19-perf/target-wt)",
+   "start": "2026-11-28T14:59:25+05:30",
+   "end": "2026-11-28T15:03:41+05:30",
+   "exit": 0,
+   "result": "test result: ok. 208 passed; 0 failed (includes connector_machines_are_offline_after_a_hub_start_until_their_link_connects); clippy clean; release build ok"
+  },
+  {
+   "what": "S19-PERF-1 before/after: the harness at smoke scale with the f6b4de8 gateway, then with the fixed gateway",
+   "command": "HEAVY_WAIT_LOCK=14400 scripts/heavy.sh 1800 <repo>/.tools/m08/s19-perf/restart-ab.sh",
+   "start": "2026-11-28T15:03:55+05:30",
+   "end": "2026-11-28T15:09:00+05:30",
+   "exit": 0,
+   "result": "control 18 passed 1 failed (the stale-online check, as expected); fixed 19 passed 0 failed",
+   "evidence": "restart-fix/",
+   "inner_commands": [
+    "GUI_GATEWAY=<repo>/.tools/m08/s19-perf/bin/herdr-rea-gateway M08_SANDBOX_ROOT=<repo>/.tools/m08/s19-pf node scripts/m08/s19-perf.mjs 18962 1931 .tools/m08/s19-perf/restart-control smoke",
+    "GUI_GATEWAY=<repo>/.tools/m08/s19-perf/bin-fix/herdr-rea-gateway M08_SANDBOX_ROOT=<repo>/.tools/m08/s19-pf node scripts/m08/s19-perf.mjs 18962 1931 .tools/m08/s19-perf/restart-fixed smoke"
+   ]
+  },
+  {
+   "what": "Playwright Firefox download (the browser CI uses; not installed here before)",
+   "command": "cd web && HEAVY_WAIT_LOCK=14400 ../scripts/heavy.sh 900 npx playwright install firefox",
+   "start": "2026-11-28T15:09:08+05:30",
+   "end": "2026-11-28T15:09:20+05:30",
+   "exit": 0,
+   "result": "Firefox 159.0 (playwright firefox v1572): a 113.5 MiB download, 317 MiB (332 MB) installed in ~/.cache/ms-playwright/firefox-1572, outside the repository (du measured in the review round 1 at 2026-11-28T16:13:44+05:30: 331 943 936 bytes); kept for future Firefox e2e runs, removable (README open item 7)"
+  },
+  {
+   "what": "pane timing, Firefox, before the fix (20 + 20)",
+   "command": "heavy.sh 1800 pane-run.sh 18961 firefox-sw-allow allow 20 firefox",
+   "start": "2026-11-28T15:09:23+05:30",
+   "end": "2026-11-28T15:10:55+05:30",
+   "exit": 1,
+   "result": "cold round 15: no pane in 30 s, no click on any link recorded (the CI symptom reproduced); 39/40 rounds fine",
+   "evidence": "pane-timing/firefox-sw-allow.*",
+   "runner_note": "pane-run.sh is now scripts/m08/s19-pane-run.sh (same steps; moved in the review round 1); Playwright (browsers A and B) in a 200% / 3G scope, the Hub in the sandbox's 200% / 2G scope"
+  },
+  {
+   "what": "pane timing, Firefox, before the fix, with the layout timeline (30 + 30)",
+   "command": "heavy.sh 1800 pane-run.sh 18961 firefox-sw-allow-2 allow 30 firefox",
+   "start": "2026-11-28T15:11:49+05:30",
+   "end": "2026-11-28T15:13:22+05:30",
+   "exit": 0,
+   "result": "60/60 rounds with 2 panes; an Unplaced row flashed within 1 s of the click in 30/30 cold rounds",
+   "evidence": "pane-timing/firefox-sw-allow-2.*",
+   "runner_note": "pane-run.sh is now scripts/m08/s19-pane-run.sh (same steps; moved in the review round 1); Playwright (browsers A and B) in a 200% / 3G scope, the Hub in the sandbox's 200% / 2G scope"
+  },
+  {
+   "what": "pane timing, Firefox, before the fix, with press/release capture (60 + 60)",
+   "command": "heavy.sh 1800 pane-run.sh 18961 firefox-sw-allow-3 allow 60 firefox",
+   "start": "2026-11-28T15:14:52+05:30",
+   "end": "2026-11-28T15:18:33+05:30",
+   "exit": 1,
+   "result": "cold round 15: press on the new space's row, the Unplaced row removed 3 ms later (scrollY 402 -> 338), release on the row above, click on div.group: no navigation; 119/120 rounds fine; flashes in 60/60 cold rounds",
+   "evidence": "pane-timing/firefox-sw-allow-3.*",
+   "runner_note": "pane-run.sh is now scripts/m08/s19-pane-run.sh (same steps; moved in the review round 1); Playwright (browsers A and B) in a 200% / 3G scope, the Hub in the sandbox's 200% / 2G scope"
+  },
+  {
+   "what": "S19-PERF-2 fix: web unit tests and a production build of the working tree",
+   "command": "HEAVY_WAIT_LOCK=14400 scripts/heavy.sh 1200 <repo>/.tools/m08/s19-perf/web-verify.sh (npx ng test --watch=false; npx ng build --configuration production --output-path <repo>/.tools/m08/s19-perf/web-dist)",
+   "start": "2026-11-28T15:20:39+05:30",
+   "end": "2026-11-28T15:20:52+05:30",
+   "exit": 0,
+   "result": "Test Files 18 passed (18); Tests 129 passed (129); build ok"
+  },
+  {
+   "what": "pane timing with the fixed web: Firefox 60 + 60, Chrome 20 + 20",
+   "command": "HEAVY_WAIT_LOCK=14400 scripts/heavy.sh 2400 <repo>/.tools/m08/s19-perf/pane-fixed.sh",
+   "start": "2026-11-28T15:21:17+05:30",
+   "end": "2026-11-28T15:25:18+05:30",
+   "exit": 0,
+   "result": "Firefox 120/120 and Chrome 40/40 rounds with 2 panes; 0 Unplaced flashes; 0 page-load flashes",
+   "evidence": "pane-timing/firefox-fixed.*, pane-timing/chrome-fixed.*"
+  },
+  {
+   "what": "the final spec (with its flash check) against the web before and after the fix, Firefox",
+   "command": "HEAVY_WAIT_LOCK=14400 scripts/heavy.sh 1800 <repo>/.tools/m08/s19-perf/pane-final.sh",
+   "start": "2026-11-28T15:25:50+05:30",
+   "end": "2026-11-28T15:27:29+05:30",
+   "exit": 0,
+   "result": "before the fix (web/dist, 10 rounds): FAIL, 10/10 cold rounds flashed; fixed (20 rounds): 1 passed",
+   "evidence": "pane-timing/firefox-final-old.*, pane-timing/firefox-final-fixed.*"
+  },
+  {
+   "what": "web e2e regression with the fixed web build (m08-sync m08-lease m08-inbox m08-mobile workspace), Chrome then Firefox",
+   "command": "HEAVY_WAIT_LOCK=14400 scripts/heavy.sh 2400 <repo>/.tools/m08/s19-perf/e2e-both.sh (run-m08.sh w 18961 <project> <specs>, sandbox Hub REA_GW_GIT_WRITE=@hub)",
+   "start": "2026-11-28T15:27:47+05:30",
+   "end": "2026-11-28T15:30:02+05:30",
+   "exit": 0,
+   "result": "Chrome 13 passed; Firefox 13 passed; host snapshots identical; leftover none"
+  },
+  {
+   "what": "THE PERFORMANCE RUN again, full scale, the fixed gateway (connector, desktop and core as before)",
+   "command": "M08_SANDBOX_ROOT=<repo>/.tools/m08/s19-pf GUI_GATEWAY=<repo>/.tools/m08/s19-perf/bin-fix/herdr-rea-gateway HEAVY_WAIT_LOCK=14400 scripts/heavy.sh 3000 node scripts/m08/s19-perf.mjs 18962 1931 <out> full",
+   "start": "2026-11-28T15:30:28+05:30",
+   "end": "2026-11-28T15:40:01+05:30",
+   "exit": 0,
+   "result": "19 passed, 0 failed; host snapshot identical; person's core unchanged; leftover processes 0",
+   "evidence": "full-run-fixed/"
+  }
+ ],
+ "scale": "full scale every time (3 clients, 2 desktops + the Hub core, 10 spaces, 20 terminals, 14 fake agents, 50 MiB burst + 45 MiB paced output, 5 link-cut rounds, 5 client-path cuts, a 10 s outage, a 5 s pause, a Hub restart); not scaled down: the watchdog never tripped (peak 1-min load 7.94 in full-run, 4.74 in full-run-fixed, 4.60 in full-run-review; lowest MemAvailable 11 308 MiB (11.0 GiB) in full-run, 12 069 MiB in full-run-fixed, 12 204 MiB in full-run-review; the sampler's *_mb fields are MiB)",
+ "compressed": "the large raw sample files are gzip -9 (zcat <file>.json.gz): full-run*/{status,echo,output-delay}-samples.json.gz, resources.json.gz, pane-timing/*.samples.json.gz",
+ "run_json_command_note": "the 'command' field of full-run, full-run-fixed and restart-fix/*.json was a fixed template written by the harness; the review round 1 replaced it with the real command (from this file and <repo>/.tools/m08/heavy.log) and added 'command_note'; the harness now records the real environment and argv, and the wrapper from S19_OUTER_CMD",
+ "review_round_1": [
+  {
+   "what": "harness shake-down of the review's harness changes (smoke scale; not a performance result)",
+   "command": "M08_SANDBOX_ROOT=<repo>/.tools/m08/s19-pf GUI_GATEWAY=<repo>/.tools/m08/s19-perf/bin-fix/herdr-rea-gateway HEAVY_WAIT_LOCK=14400 scripts/heavy.sh 1200 node scripts/m08/s19-perf.mjs 18962 1931 .tools/m08/s19-perf/rv-smoke smoke",
+   "start": "2026-11-28T16:05:22+05:30",
+   "end": "2026-11-28T16:09:02+05:30",
+   "exit": 1,
+   "result": "checks 19 passed, 0 failed; Phase P targets 2 met, 2 missed (outage streams 8/8 over 5 s; Hub restart with grown connector backoff: links 17.4/18.3 s, streams up to 30.1 s after the Hub answered); host snapshot identical; leftover 0",
+   "evidence": "none kept in docs (harness development); <repo>/.tools/m08/s19-perf/rv-smoke"
+  },
+  {
+   "what": "THE PERFORMANCE RUN with the review's harness, full scale, the fixed gateway (same binary as full-run-fixed)",
+   "command": "M08_SANDBOX_ROOT=<repo>/.tools/m08/s19-pf GUI_GATEWAY=<repo>/.tools/m08/s19-perf/bin-fix/herdr-rea-gateway HEAVY_WAIT_LOCK=14400 scripts/heavy.sh 3000 node scripts/m08/s19-perf.mjs 18962 1931 .tools/m08/s19-perf/full3 full",
+   "start": "2026-11-28T16:09:46+05:30",
+   "end": "2026-11-28T16:21:18+05:30",
+   "exit": 1,
+   "result": "22 passed, 1 failed: checks 19/19 passed; Phase P 5 s targets met 3 of 4 (link resets, client-path resets, Hub restart), missed 1 (10 s outage: links 4846/4967 ms, all 11 streams 5532-5549 ms after `up`); peak load 4.60; lowest MemAvailable 12 204 MiB; host snapshot identical; person's core unchanged; leftover processes 0",
+   "evidence": "full-run-review/"
+  },
+  {
+   "what": "gateway cargo test (whole suite) and clippy, web unit tests, after the review's comment edits (gateway/src/machines.rs, web/src/app/core/workspace-store.ts)",
+   "command": "HEAVY_WAIT_LOCK=14400 scripts/heavy.sh 2400 <repo>/.tools/m08/s19-perf/review-verify.sh (RUSTUP_TOOLCHAIN=1.95.0 CARGO_INCREMENTAL=0 CARGO_TARGET_DIR=<repo>/.tools/m08/s19-perf/target-wt; cargo test --locked -j 2; cargo clippy --locked -j 2 --all-targets -- -D warnings; npx ng test --watch=false)",
+   "start": "2026-11-28T16:21:47+05:30",
+   "end": "2026-11-28T16:22:48+05:30",
+   "exit": 0,
+   "result": "gateway: test result: ok. 208 passed; 0 failed (connector_machines_are_offline_after_a_hub_start_until_their_link_connects ok); clippy clean; web: Test Files 18 passed (18), Tests 129 passed (129). The working tree also held the S19 security part's uncommitted gateway hunks (api_v2.rs, link.rs, machines.rs TM-31)"
+  },
+  {
+   "what": "pane-timing summary regenerated with the new scripts/m08/s19-pane-summary.mjs from the kept samples (adds warm flash counts, split-flash lengths, resource limits)",
+   "command": "HEAVY_WAIT_LOCK=14400 scripts/heavy.sh 300 node scripts/m08/s19-pane-summary.mjs summary",
+   "start": "2026-11-28T16:24:16+05:30",
+   "end": "2026-11-28T16:24:16+05:30",
+   "exit": 0,
+   "result": "9 variants; every field of the previous summary.json unchanged (0 differences); before the fix 100/100 Firefox cold rounds flashed, 0 warm; split flash 134-215 / 123-267 / 144-177 ms (p50 152 / 176 / 156); after the fix 0 of 60 + 0 of 20 Firefox and 0 of 20 Chrome cold rounds"
+  },
+  {
+   "what": "the moved runner scripts/m08/s19-pane-run.sh, Firefox, fixed web build, 5 rounds (a check that the repo copy works; not a timing result)",
+   "command": "PANE_WEB=<repo>/.tools/m08/s19-perf/web-dist/browser HEAVY_WAIT_LOCK=14400 scripts/heavy.sh 1200 scripts/m08/s19-pane-run.sh 18961 .tools/m08/s19-perf/pane/review-runner-check allow 5 firefox",
+   "start": "2026-11-28T16:24:22+05:30",
+   "end": "2026-11-28T16:24:42+05:30",
+   "exit": 0,
+   "result": "1 passed; 5 cold + 5 warm rounds with 2 panes; 0 Unplaced flashes; 0 clicks that missed; cold click-to-two-panes 123-158 ms; host snapshot identical; leftover none",
+   "evidence": "<repo>/.tools/m08/s19-perf/pane/review-runner-check (not copied to docs)"
+  },
+  {
+   "what": "disk footprint of Playwright's Firefox",
+   "command": "du -s --block-size=1 ~/.cache/ms-playwright/firefox-1572; du -sh; du -sh --si",
+   "start": "2026-11-28T16:13:44+05:30",
+   "end": "2026-11-28T16:13:44+05:30",
+   "exit": 0,
+   "result": "331943936 bytes = 317 MiB = 332 MB"
+  }
+ ]
+}

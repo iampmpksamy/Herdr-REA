@@ -1,6 +1,8 @@
 // HERDR REA M07: end-to-end test of the real gateway against a real herdr-core
 // (start it with scripts/m07-gateway-run.sh). Node 22: built-in fetch and WebSocket.
 //   node gateway/tests/e2e.mjs <base-url> <setup-token-file> <workspace-dir> [out.json]
+// M08 S14 narrowing: the git stage and commit checks need the gateway started with
+// REA_GW_GIT_WRITE=@hub (Git is read-only on Hub-owned machines otherwise).
 import { readFileSync, writeFileSync, mkdirSync, symlinkSync, existsSync } from "node:fs";
 import { execFileSync } from "node:child_process";
 import { resolve } from "node:path";
@@ -192,6 +194,11 @@ r = await api("POST", "/files/change", { op: "rename", path: ws + "/hello copy.t
 record("files: rename onto existing refused", r.status !== 200, r.json?.error?.message);
 r = await api("POST", "/files/change", { op: "delete", path: ws + "/hello copy.txt" });
 record("files: delete goes to trash", r.status === 200);
+// M08 S14 narrowing: dotfiles and dot-folders are never written from the Hub (422 protected_path).
+r = await api("POST", "/files/change", { op: "new-file", path: ws + "/.bashrc" });
+const dot1 = r;
+r = await api("POST", "/files/change", { op: "rename", path: ws + "/hello.txt", to: ws + "/.gitattributes" });
+record("files: a dotfile is never written from the Hub (S14 narrowing: 422 protected_path, nothing made)", dot1.status === 422 && dot1.json?.error?.code === "protected_path" && r.status === 422 && r.json?.error?.code === "protected_path" && !existsSync(ws + "/.bashrc") && existsSync(ws + "/hello.txt"), `${dot1.json?.error?.code} ${r.json?.error?.code}`);
 
 // Git (disposable repository = the workspace).
 execFileSync("git", ["-C", ws, "init", "-q", "-b", "main"]);

@@ -1,0 +1,1219 @@
+{
+ "schema": "rea-m08-spike.v1",
+ "slice": "S1",
+ "title": "Core-fact spike against the real herdr-core 0.1.22",
+ "started_at": "2026-11-26T02:51:10.861Z",
+ "finished_at": "2026-11-26T02:51:32.955Z",
+ "host": {
+  "platform": "Linux 7.0.0-43-generic x64",
+  "node": "v22.23.5",
+  "loadavg_at_start": [
+   1.36,
+   1.23,
+   1.15
+  ]
+ },
+ "core": {
+  "binary": ".tools/vendor-core-linux/0.1.22/herdr-core",
+  "sha256": "b8a6ed378e1c8be04452aa23cf12ddec87f1479627d6b4f9ed7ab65abe8f619f",
+  "hello": {
+   "version": "0.1.22",
+   "generation": 1,
+   "core": {
+    "id": "<redacted 32 hex>",
+    "name": "<core-name>"
+   },
+   "framed": true,
+   "features": [
+    "framed",
+    "attach",
+    "events",
+    "status",
+    "shell",
+    "resize_notifications",
+    "automatic_input",
+    "restart_environment",
+    "put_chunks"
+   ],
+   "login_session_present": false,
+   "methods_count": 36,
+   "has_methods": [
+    "events.subscribe",
+    "doc.get",
+    "doc.set",
+    "terminal.label",
+    "terminal.get",
+    "terminal.attach",
+    "terminal.send",
+    "terminal.keys",
+    "machine.add"
+   ]
+  }
+ },
+ "sandbox": {
+  "root": ".tools/m08/s1",
+  "run": "spike",
+  "script": "scripts/m08-sandbox.sh",
+  "fresh": "destroyed spike",
+  "device_a": {
+   "session": "rea-m08-spike-a",
+   "runtime_dir": ".tools/m08/s1/spike/a",
+   "state_home": ".tools/m08/s1/spike/a/state"
+  }
+ },
+ "checks": [
+  {
+   "id": "h",
+   "title": "hc connect with an explicit HC_SESSION starts only that session",
+   "result": "confirmed",
+   "evidence": {
+    "hc_session": "rea-m08-spike-a",
+    "connect_and_autostart_ms": 15.57,
+    "device_runtime_core_dir_before": null,
+    "device_runtime_core_dir_after": [
+     "rea-m08-spike-a.sock"
+    ],
+    "device_state_core_dir_before": null,
+    "device_state_core_dir_after": [
+     "rea-m08-spike-a"
+    ],
+    "device_processes_before": "(none)",
+    "device_processes_after": [
+     "1457493 <repo>/.tools/m08/s1/spike/a/bin/hc connect ",
+     "1457494 <repo>/.tools/vendor-core-linux/0.1.22/herdr-core serve"
+    ],
+    "sandbox_verify": {
+     "ok": true,
+     "unix_listen": [
+      {
+       "path": "<repo>/.tools/m08/s1/spike/a/herdr-core/rea-m08-spike-a.sock",
+       "inside": true
+      }
+     ],
+     "tcp_listen": [],
+     "problems": []
+    },
+    "person_core_runtime_before": [
+     "default.holder.8442c586.sock",
+     "default.sock"
+    ],
+    "person_core_runtime_after": [
+     "default.holder.8442c586.sock",
+     "default.sock"
+    ],
+    "person_core_state_before": [
+     "default",
+     "rea-test"
+    ],
+    "person_core_state_after": [
+     "default",
+     "rea-test"
+    ],
+    "person_strict_inode_mtime_identical": true,
+    "person_strict_entries": [
+     {
+      "path": "/run/user/1000/herdr-core/default.holder.8442c586.sock",
+      "inode": "111",
+      "mtime_ns": "1795556723835141620"
+     },
+     {
+      "path": "/run/user/1000/herdr-core/default.sock",
+      "inode": "106",
+      "mtime_ns": "1795556722782637939"
+     }
+    ],
+    "device_runtime_core_dir_after_first_terminal": [
+     "rea-m08-spike-a.holder.dbfdde3b.sock",
+     "rea-m08-spike-a.sock"
+    ],
+    "device_processes_after_first_terminal": [
+     "1457493 <repo>/.tools/m08/s1/spike/a/bin/hc connect ",
+     "1457494 <repo>/.tools/vendor-core-linux/0.1.22/herdr-core serve ",
+     "1457671 <repo>/.tools/vendor-core-linux/0.1.22/herdr-core hold --socket <repo>/.tools/m08/s1/spike/a/herdr-core/rea-m08-spike-a.holder.dbfdde3b.sock ",
+     "1457678 sh -c stty size; echo READY; while IFS= read -r l; do echo \"GOT:$l\"; stty size; done"
+    ],
+    "sandbox_verify_after_first_terminal_ok": true
+   }
+  },
+  {
+   "id": "e",
+   "title": "Attaching by name (or <core-name>/tN, <core-id>/tN) reports the canonical address tN",
+   "result": "confirmed",
+   "evidence": {
+    "terminal_run_result": {
+     "address": "t1",
+     "name": "spk-main",
+     "cols": 100,
+     "rows": 40,
+     "pid": 1457678
+    },
+    "attach_by": {
+     "spk-main": "t1",
+     "t1": "t1",
+     "<core-name>/t1": "t1"
+    },
+    "terminal_get_by_alias": {
+     "spk-main": {
+      "address": "t1",
+      "name": "spk-main"
+     },
+     "t1": {
+      "address": "t1",
+      "name": "spk-main"
+     },
+     "<core-name>/t1": {
+      "address": "t1",
+      "name": "spk-main"
+     },
+     "<core-id>/t1": {
+      "address": "t1",
+      "name": "spk-main"
+     },
+     "<core-name>/spk-main": {
+      "address": "t1",
+      "name": "spk-main"
+     }
+    },
+    "addresses_in_events": [
+     "t1"
+    ],
+    "note": "The core id is redacted to <core-id> and the host-derived core name (server.status core.name) to <core-name>."
+   }
+  },
+  {
+   "id": "b",
+   "title": "observe:true viewer: its DATA and AUTOMATIC_INPUT are dropped and its RESIZE never changes the size",
+   "result": "confirmed",
+   "evidence": {
+    "program": "sh -c 'stty size; echo READY; while IFS= read -r l; do echo \"GOT:$l\"; stty size; done' (prints its tty size after every line it reads)",
+    "size_after_controller_attach_80x24": {
+     "cols": 80,
+     "rows": 24
+    },
+    "observer_sent": [
+     "DATA \"OBSDATA\\r\"",
+     "AUTOMATIC_INPUT \"OBSAUTO\\r\"",
+     "RESIZE 61x17"
+    ],
+    "size_after_observer_resize": {
+     "cols": 80,
+     "rows": 24
+    },
+    "size_events_until_then": [
+     {
+      "cols": 80,
+      "rows": 24
+     }
+    ],
+    "resize_notifications_to_other_observer_before_after_observer_resize": [
+     1,
+     1
+    ],
+    "controller_typed_CTLDATA_program_printed_size_24_80": true,
+    "controller_automatic_input_CTLAUTO_delivered": true,
+    "screen_contains_OBSDATA_or_OBSAUTO": false,
+    "observer_still_receives_output": true,
+    "screen": [
+     "40 100",
+     "READY",
+     "CTLDATA",
+     "GOT:CTLDATA",
+     "24 80",
+     "CTLAUTO",
+     "GOT:CTLAUTO",
+     "24 80"
+    ]
+   }
+  },
+  {
+   "id": "c",
+   "title": "resize_notifications:true makes the core send RESIZE frames to that observer (and only to it)",
+   "result": "confirmed",
+   "evidence": {
+    "attach_result_resize_notifications": {
+     "observer_rn": true,
+     "observer_plain": false,
+     "controller": false
+    },
+    "observer_rn_resize_frames": [
+     {
+      "cols": 80,
+      "rows": 24
+     },
+     {
+      "cols": 90,
+      "rows": 30
+     }
+    ],
+    "observer_plain_resize_frames": 0,
+    "controller_resize_frames": 0,
+    "first_frame_is_current_size_at_attach": {
+     "cols": 80,
+     "rows": 24
+    },
+    "controller_resize_90x30_seen_by_observer_rn": true,
+    "size_event_also_emitted": {
+     "data": {
+      "cols": 90,
+      "rows": 30
+     },
+     "seq": 4,
+     "terminal": "t1",
+     "type": "size"
+    },
+    "program_printed_30_90_after_controller_resize": true
+   }
+  },
+  {
+   "id": "j",
+   "title": "terminal.send and terminal.keys inject input while an observer and a controller are attached (the Hub must gate them)",
+   "result": "confirmed",
+   "evidence": {
+    "attached_while_injecting": {
+     "controller": true,
+     "observer": true,
+     "observer_rn": true
+    },
+    "injected_from": "a fourth connection (a-main) that holds no attach stream at all",
+    "terminal_send": {
+     "result": {
+      "started": null,
+      "status": null,
+      "turn": 0
+     },
+     "ms": 866.03
+    },
+    "terminal_keys": {
+     "result": {
+      "status": null,
+      "turn": 0
+     },
+     "ms": 2138.46
+    },
+    "program_got_SENDINJECT": true,
+    "program_got_keyz": true,
+    "screen": [
+     "GOT:AFTER",
+     "30 90",
+     "SENDINJECT",
+     "GOT:SENDINJECT",
+     "30 90",
+     "keyz",
+     "GOT:keyz",
+     "30 90"
+    ]
+   }
+  },
+  {
+   "id": "d",
+   "title": "terminal.label with an empty value ('key=') removes the label and emits a labels event",
+   "result": "confirmed",
+   "evidence": {
+    "set": {
+     "params": {
+      "rea.k": "v1",
+      "rea.keep": "yes"
+     },
+     "result_labels": {
+      "rea.k": "v1",
+      "rea.keep": "yes"
+     }
+    },
+    "clear": {
+     "params": {
+      "rea.k": ""
+     },
+     "result_labels": {
+      "rea.keep": "yes"
+     }
+    },
+    "terminal_get_labels_after_clear": {
+     "rea.keep": "yes"
+    },
+    "unfiltered_event_on_set": {
+     "data": {
+      "labels": {
+       "rea.k": "v1",
+       "rea.keep": "yes"
+      }
+     },
+     "seq": 5,
+     "terminal": "t1",
+     "type": "labels"
+    },
+    "unfiltered_event_on_clear": {
+     "data": {
+      "labels": {
+       "rea.keep": "yes"
+      }
+     },
+     "seq": 6,
+     "terminal": "t1",
+     "type": "labels"
+    },
+    "label_filtered_subscription_rea_k_v1": [
+     {
+      "type": "labels",
+      "terminal": "t1",
+      "labels": {
+       "rea.k": "v1",
+       "rea.keep": "yes"
+      },
+      "carries_record": true
+     },
+     {
+      "type": "labels",
+      "terminal": "t1",
+      "labels": {
+       "rea.keep": "yes"
+      },
+      "carries_record": false
+     }
+    ]
+   }
+  },
+  {
+   "id": "g",
+   "title": "doc name 'rea.control' is accepted; a null write keeps (increments) the version; a stale version fails with kind 'conflict'",
+   "result": "confirmed",
+   "evidence": {
+    "get_never_written": {
+     "value": null,
+     "version": 0
+    },
+    "set_v0": {
+     "version": 1
+    },
+    "set_null_v1": {
+     "version": 2
+    },
+    "get_after_null": {
+     "value": null,
+     "version": 2
+    },
+    "set_stale_v1": {
+     "code": -32000,
+     "data": {
+      "hint": "read doc.get and retry with its version",
+      "kind": "conflict"
+     },
+     "message": "document \"rea.control\" is at version 2, not 1"
+    },
+    "get_after_stale": {
+     "value": null,
+     "version": 2
+    },
+    "set_after_null_v2": {
+     "version": 3
+    },
+    "doc_event_for_null_write": {
+     "data": {
+      "name": "rea.control",
+      "version": 2
+     },
+     "seq": 8,
+     "type": "doc"
+    }
+   }
+  },
+  {
+   "id": "a",
+   "title": "doc events carry {name, version} on an unfiltered subscribe and on docs:['herdr-app','rea.*'] (which narrows to those docs only)",
+   "result": "confirmed",
+   "evidence": {
+    "unfiltered": {
+     "herdr-app": [
+      {
+       "data": {
+        "name": "herdr-app",
+        "version": 1
+       },
+       "seq": 10,
+       "type": "doc"
+      }
+     ],
+     "rea.control": [
+      {
+       "data": {
+        "name": "rea.control",
+        "version": 1
+       },
+       "seq": 7,
+       "type": "doc"
+      },
+      {
+       "data": {
+        "name": "rea.control",
+        "version": 2
+       },
+       "seq": 8,
+       "type": "doc"
+      },
+      {
+       "data": {
+        "name": "rea.control",
+        "version": 3
+       },
+       "seq": 9,
+       "type": "doc"
+      }
+     ],
+     "other.doc": [
+      {
+       "data": {
+        "name": "other.doc",
+        "version": 1
+       },
+       "seq": 11,
+       "type": "doc"
+      }
+     ]
+    },
+    "docs_filtered": {
+     "params": {
+      "docs": [
+       "herdr-app",
+       "rea.*"
+      ]
+     },
+     "snapshot_terminals": 0,
+     "herdr-app": [
+      {
+       "data": {
+        "name": "herdr-app",
+        "version": 1
+       },
+       "seq": 10,
+       "type": "doc"
+      }
+     ],
+     "rea.control": [
+      {
+       "data": {
+        "name": "rea.control",
+        "version": 1
+       },
+       "seq": 7,
+       "type": "doc"
+      },
+      {
+       "data": {
+        "name": "rea.control",
+        "version": 2
+       },
+       "seq": 8,
+       "type": "doc"
+      },
+      {
+       "data": {
+        "name": "rea.control",
+        "version": 3
+       },
+       "seq": 9,
+       "type": "doc"
+      }
+     ],
+     "other.doc_events": 0,
+     "terminal_events": 0
+    },
+    "data_keys_exactly_name_version_and_no_machine_field_locally": true,
+    "note": "The value is NOT in the event: readers re-read it with doc.get (as the connector protocol says)."
+   }
+  },
+  {
+   "id": "f",
+   "title": "An unfiltered events.subscribe receives both terminal and doc events",
+   "result": "confirmed",
+   "evidence": {
+    "unfiltered": {
+     "label": "unfiltered",
+     "params": {},
+     "channel": 1,
+     "snapshot_terminals": 0,
+     "seq_at_subscribe": 0,
+     "received": {
+      "event:created": 1,
+      "event:foreground": 1,
+      "event:size": 2,
+      "event:labels": 2,
+      "event:doc": 5
+     }
+    },
+    "docs_filtered": {
+     "label": "docs-filtered",
+     "params": {
+      "docs": [
+       "herdr-app",
+       "rea.*"
+      ]
+     },
+     "channel": 2,
+     "snapshot_terminals": 0,
+     "seq_at_subscribe": 0,
+     "received": {
+      "event:doc": 4
+     }
+    },
+    "label_filtered": {
+     "label": "label-filtered",
+     "params": {
+      "labels": {
+       "rea.k": "v1"
+      }
+     },
+     "channel": 3,
+     "snapshot_terminals": 0,
+     "seq_at_subscribe": 0,
+     "received": {
+      "event:labels": 2
+     }
+    },
+    "first_events": [
+     {
+      "type": "created",
+      "terminal": "t1",
+      "seq": 1,
+      "data_keys": [
+       "address",
+       "argv",
+       "cols",
+       "created_ms",
+       "cwd",
+       "die_with_parent",
+       "exit_code",
+       "finished_ms",
+       "identity",
+       "keep",
+       "labels",
+       "name",
+       "notify",
+       "parent",
+       "pid",
+       "reason",
+       "reported",
+       "rm",
+       "rows",
+       "screen",
+       "signal",
+       "state",
+       "status",
+       "status_ms",
+       "template",
+       "title",
+       "turn"
+      ]
+     },
+     {
+      "type": "foreground",
+      "terminal": "t1",
+      "seq": 2,
+      "data_keys": [
+       "argv",
+       "cwd",
+       "name",
+       "pid"
+      ]
+     },
+     {
+      "type": "size",
+      "terminal": "t1",
+      "seq": 3,
+      "data_keys": [
+       "cols",
+       "rows"
+      ]
+     },
+     {
+      "type": "size",
+      "terminal": "t1",
+      "seq": 4,
+      "data_keys": [
+       "cols",
+       "rows"
+      ]
+     },
+     {
+      "type": "labels",
+      "terminal": "t1",
+      "seq": 5,
+      "data_keys": [
+       "labels"
+      ]
+     },
+     {
+      "type": "labels",
+      "terminal": "t1",
+      "seq": 6,
+      "data_keys": [
+       "labels"
+      ]
+     }
+    ]
+   }
+  },
+  {
+   "id": "k",
+   "title": "server.status and terminal.get expose process identity (core pid, terminal pid, created_ms, foreground.pid)",
+   "result": "confirmed",
+   "evidence": {
+    "server_status_keys": [
+     "core",
+     "finished",
+     "holder",
+     "holders",
+     "installed_by",
+     "keeps_running_after_logout",
+     "live",
+     "logout_linger_user",
+     "pid",
+     "uptime_ms",
+     "version"
+    ],
+    "server_status_before_any_terminal": {
+     "pid": 1457494,
+     "holder": null,
+     "live": 0
+    },
+    "server_status": {
+     "version": "0.1.22",
+     "pid": 1457494,
+     "uptime_ms": 7006,
+     "holder": {
+      "current": true,
+      "instance": "dde90da75d8a70eaa55206a79e32ae22",
+      "pid": 1457671,
+      "terminals": 1
+     },
+     "holders_count": 1,
+     "live": 1,
+     "finished": 0,
+     "core_id": "<redacted 32 hex>",
+     "core_id_length": 32,
+     "core_name": "<core-name>",
+     "core_pid_alive": true,
+     "core_pid_exe_is_vendored_core": true,
+     "holder_pid_alive": true
+    },
+    "terminal_get_keys": [
+     "address",
+     "argv",
+     "cols",
+     "created_ms",
+     "cwd",
+     "die_with_parent",
+     "exit_code",
+     "finished_ms",
+     "foreground",
+     "identity",
+     "keep",
+     "labels",
+     "name",
+     "notify",
+     "parent",
+     "pid",
+     "reason",
+     "reported",
+     "rm",
+     "rows",
+     "screen",
+     "signal",
+     "state",
+     "status",
+     "status_ms",
+     "template",
+     "title",
+     "turn"
+    ],
+    "terminal_get": {
+     "address": "t1",
+     "name": "spk-main",
+     "pid": 1457678,
+     "created_ms": 1795661471634,
+     "state": "live",
+     "cols": 90,
+     "rows": 30,
+     "foreground": {
+      "pid": 1457678,
+      "name": "sh",
+      "argv": [
+       "sh",
+       "-c",
+       "stty size; echo READY; while IFS= read -r l; do echo \"GOT:$l\"; stty size; done"
+      ]
+     },
+     "terminal_pid_alive": true,
+     "foreground_pid_equals_pid_at_rest": true
+    }
+   }
+  },
+  {
+   "id": "i",
+   "title": "doc.set latency (p50/p95 over 50 writes) while a ~900 KiB herdr-app document exists",
+   "result": "confirmed",
+   "evidence": {
+    "method": "sequential awaited doc.set of a small rea.control value over one hc connect connection; event latency = doc.set sent -> doc event read on an unfiltered subscription of the same process",
+    "herdr_app_json_bytes": 921443,
+    "docs_json_path": ".tools/m08/s1/spike/a/state/herdr-core/rea-m08-spike-a/docs.json",
+    "docs_json_bytes": {
+     "before_big_doc": 220,
+     "with_big_doc": 921633
+    },
+    "rea_control_set_without_big_doc": {
+     "n": 50,
+     "min_ms": 0.82,
+     "p50_ms": 1.02,
+     "p95_ms": 1.17,
+     "max_ms": 1.62,
+     "mean_ms": 1.01
+    },
+    "rea_control_set_with_big_doc": {
+     "n": 50,
+     "min_ms": 5.37,
+     "p50_ms": 6.87,
+     "p95_ms": 15.24,
+     "max_ms": 116.52,
+     "mean_ms": 9.62
+    },
+    "rea_control_doc_event_latency_without_big_doc": {
+     "n": 50,
+     "min_ms": 0.81,
+     "p50_ms": 1,
+     "p95_ms": 1.15,
+     "max_ms": 1.59,
+     "mean_ms": 0.99
+    },
+    "rea_control_doc_event_latency_with_big_doc": {
+     "n": 50,
+     "min_ms": 5.35,
+     "p50_ms": 6.85,
+     "p95_ms": 15.21,
+     "max_ms": 116.49,
+     "mean_ms": 9.59
+    },
+    "herdr_app_first_900k_set_ms": 115.76,
+    "herdr_app_900k_rewrites": {
+     "n": 10,
+     "min_ms": 119.1,
+     "p50_ms": 142.08,
+     "p95_ms": 173.42,
+     "max_ms": 173.42,
+     "mean_ms": 142.14
+    },
+    "herdr_app_900k_doc_event_latency": {
+     "n": 10,
+     "min_ms": 119.05,
+     "p50_ms": 141.96,
+     "p95_ms": 173.39,
+     "max_ms": 173.39,
+     "mean_ms": 142.09
+    },
+    "herdr_app_900k_doc_get_ms": 102.24,
+    "loadavg_at_measure": [
+     1.54,
+     1.28,
+     1.17
+    ]
+   }
+  },
+  {
+   "id": "a-remote",
+   "title": "Doc events of an added machine (second core in the m06 sshd fixture) are forwarded with a 'machine' field",
+   "result": "confirmed",
+   "evidence": {
+    "fixture": "rea-m06-s1spk",
+    "fixture_port": 35151,
+    "fixture_up": {
+     "status": 0,
+     "out": "fixture rea-m06-s1spk on 127.0.0.1:35151 (host key NOT yet trusted; add it with: trust rea-m06-s1spk)",
+     "err": ""
+    },
+    "fixture_trust": {
+     "status": 0,
+     "out": "trusted rea-m06-s1spk"
+    },
+    "ssh_wrapper": ".tools/ssh-test/bin/ssh (passes -F .tools/ssh-test/config; never ~/.ssh)",
+    "device_b": {
+     "session": "rea-m08-spike-b",
+     "runtime_dir": ".tools/m08/s1/spike/b"
+    },
+    "machine_add": {
+     "name": "rmt",
+     "target": "rea-m06-s1spk",
+     "session": "rea-m08-spike-r",
+     "version": "0.1.22",
+     "via": false,
+     "id_length": 32
+    },
+    "machine_connect": {
+     "state": "connected"
+    },
+    "machine_state": "connected",
+    "doc_set_on_rmt": {
+     "version": 1
+    },
+    "remote_local_write": {
+     "exec_ok": true,
+     "exec_code": 0,
+     "exec_stderr": "",
+     "reached_the_added_core": true,
+     "doc_set_reply": {
+      "version": 1
+     }
+    },
+    "unfiltered": {
+     "via_doc_set_on": {
+      "data": {
+       "name": "rea.control",
+       "version": 1
+      },
+      "machine": "rmt",
+      "seq": 1,
+      "type": "doc"
+     },
+     "remote_local_write": {
+      "data": {
+       "name": "herdr-app",
+       "version": 1
+      },
+      "machine": "rmt",
+      "seq": 2,
+      "type": "doc"
+     },
+     "other_doc": {
+      "data": {
+       "name": "other.doc",
+       "version": 1
+      },
+      "machine": "rmt",
+      "seq": 3,
+      "type": "doc"
+     },
+     "local_doc_on_b": {
+      "data": {
+       "name": "rea.control",
+       "version": 1
+      },
+      "seq": 4,
+      "type": "doc"
+     }
+    },
+    "docs_filtered": {
+     "via_doc_set_on": {
+      "data": {
+       "name": "rea.control",
+       "version": 1
+      },
+      "machine": "rmt",
+      "seq": 1,
+      "type": "doc"
+     },
+     "remote_local_write": {
+      "data": {
+       "name": "herdr-app",
+       "version": 1
+      },
+      "machine": "rmt",
+      "seq": 2,
+      "type": "doc"
+     },
+     "other_doc_events": 0
+    },
+    "doc_get_on_rmt": {
+     "value": {
+      "from": "remote-local",
+      "schema": "spike"
+     },
+     "version": 1
+    },
+    "subscriptions": {
+     "unfiltered": {
+      "label": "b-unfiltered",
+      "params": {},
+      "channel": 1,
+      "snapshot_terminals": 0,
+      "seq_at_subscribe": 0,
+      "received": {
+       "missed": 1,
+       "event:doc": 4
+      }
+     },
+     "docs_filtered": {
+      "label": "b-docs-filtered",
+      "params": {
+       "docs": [
+        "herdr-app",
+        "rea.*"
+       ]
+      },
+      "channel": 2,
+      "snapshot_terminals": 0,
+      "seq_at_subscribe": 0,
+      "received": {
+       "missed": 1,
+       "event:doc": 3
+      }
+     }
+    },
+    "missed_on_machine_line_connect": [
+     {
+      "seq": 0,
+      "terminals": 0
+     }
+    ],
+    "machine_rm": {
+     "removed": "rmt"
+    }
+   }
+  }
+ ],
+ "observations": [
+  {
+   "id": "obs-1",
+   "title": "When the last non-observe viewer detaches, the PTY returns to the headless size even with observers attached",
+   "evidence": {
+    "observers_still_attached": 2,
+    "size_before": {
+     "cols": 90,
+     "rows": 30
+    },
+    "size_after": {
+     "cols": 200,
+     "rows": 120
+    },
+    "resize_frame_to_observer_rn": {
+     "cols": 200,
+     "rows": 120
+    },
+    "consequence": "Demoting the only controller in place (re-attach observe:true) reflows the program to the core headless size (default 200x120) unless another non-observe viewer stays attached; S10 fit=keep / demotion must account for it."
+   }
+  },
+  {
+   "id": "obs-2",
+   "title": "An observer attach result reports the terminal size, not the observer size",
+   "evidence": {
+    "observer_requested": {
+     "cols": 50,
+     "rows": 20
+    },
+    "attach_result_size": {
+     "cols": 80,
+     "rows": 24
+    }
+   }
+  }
+ ],
+ "summary": {
+  "confirmed": [
+   "h",
+   "e",
+   "b",
+   "c",
+   "j",
+   "d",
+   "g",
+   "a",
+   "f",
+   "k",
+   "i",
+   "a-remote"
+  ],
+  "refuted": [],
+  "not_tested": []
+ },
+ "fallback_decisions": [],
+ "cleanup": {
+  "connections": [
+   {
+    "label": "a-main",
+    "exited": {
+     "code": 0,
+     "signal": null
+    }
+   },
+   {
+    "label": "a-controller",
+    "exited": {
+     "code": 0,
+     "signal": null
+    }
+   },
+   {
+    "label": "a-observer",
+    "exited": {
+     "code": 0,
+     "signal": null
+    }
+   },
+   {
+    "label": "a-observer-rn",
+    "exited": {
+     "code": 0,
+     "signal": null
+    }
+   },
+   {
+    "label": "b-main",
+    "exited": {
+     "code": 0,
+     "signal": null
+    }
+   }
+  ],
+  "core_stop_a": {
+   "session": "rea-m08-spike-a",
+   "hc_server_stop": {
+    "stopped": true
+   },
+   "hc_rc": 0,
+   "leftovers_ended": "",
+   "remaining": ""
+  },
+  "device_processes_left_a": "(none)",
+  "device_runtime_core_dir_after_stop_a": [],
+  "core_stop_b": {
+   "session": "rea-m08-spike-b",
+   "hc_server_stop": {
+    "stopped": true
+   },
+   "hc_rc": 0,
+   "leftovers_ended": "",
+   "remaining": ""
+  },
+  "device_processes_left_b": "(none)",
+  "device_runtime_core_dir_after_stop_b": [],
+  "fixture_down": {
+   "status": 0,
+   "out": "removed rea-m06-s1spk"
+  },
+  "fixture_known_hosts_lines_removed": 1,
+  "fixture_config_block_removed": true,
+  "fixture_container_left": "(none)",
+  "person_snapshot_after": {
+   "person_core_runtime": [
+    "default.holder.8442c586.sock",
+    "default.sock"
+   ],
+   "person_core_state": [
+    "default",
+    "rea-test"
+   ],
+   "strict": [
+    {
+     "path": "/run/user/1000/herdr-core/default.holder.8442c586.sock",
+     "inode": "111",
+     "mtime_ns": "1795556723835141620"
+    },
+    {
+     "path": "/run/user/1000/herdr-core/default.sock",
+     "inode": "106",
+     "mtime_ns": "1795556722782637939"
+    }
+   ]
+  },
+  "destroy": "destroyed spike"
+ },
+ "errors": [],
+ "streams": {
+  "controller": {
+   "label": "controller",
+   "attach_params": {
+    "terminal": "spk-main",
+    "cols": 80,
+    "rows": 24,
+    "history": 0,
+    "display": {
+     "fg": null,
+     "bg": null,
+     "cursor": null,
+     "cell": null
+    }
+   },
+   "channel": 1,
+   "attach_result": {
+    "channel": 1,
+    "resize_notifications": false,
+    "automatic_input": true,
+    "terminal_address": "t1",
+    "terminal_name": "spk-main",
+    "cols": 80,
+    "rows": 24
+   },
+   "frames_received": {
+    "DATA": 20,
+    "CLOSE": 1
+   },
+   "data_bytes": 402,
+   "resize_frames": []
+  },
+  "observer": {
+   "label": "observer",
+   "attach_params": {
+    "terminal": "t1",
+    "cols": 50,
+    "rows": 20,
+    "history": 0,
+    "observe": true
+   },
+   "channel": 1,
+   "attach_result": {
+    "channel": 1,
+    "resize_notifications": false,
+    "automatic_input": true,
+    "terminal_address": "t1",
+    "terminal_name": "spk-main",
+    "cols": 80,
+    "rows": 24
+   },
+   "frames_received": {
+    "DATA": 18,
+    "CLOSE": 1
+   },
+   "data_bytes": 402,
+   "resize_frames": []
+  },
+  "observer_rn": {
+   "label": "observer+resize_notifications",
+   "attach_params": {
+    "terminal": "<core-name>/t1",
+    "cols": 40,
+    "rows": 10,
+    "history": 0,
+    "observe": true,
+    "resize_notifications": true
+   },
+   "channel": 1,
+   "attach_result": {
+    "channel": 1,
+    "resize_notifications": true,
+    "automatic_input": true,
+    "terminal_address": "t1",
+    "terminal_name": "spk-main",
+    "cols": 80,
+    "rows": 24
+   },
+   "frames_received": {
+    "RESIZE": 3,
+    "DATA": 19,
+    "CLOSE": 1
+   },
+   "data_bytes": 1255,
+   "resize_frames": [
+    {
+     "cols": 80,
+     "rows": 24,
+     "at": 1185.02
+    },
+    {
+     "cols": 90,
+     "rows": 30,
+     "at": 3801.12
+    },
+    {
+     "cols": 200,
+     "rows": 120,
+     "at": 16331.79
+    }
+   ]
+  }
+ }
+}

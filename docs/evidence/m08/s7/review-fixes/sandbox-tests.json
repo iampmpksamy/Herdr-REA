@@ -1,0 +1,35 @@
+{
+ "slice": "S7 review fixes",
+ "runs": [
+  {
+   "name": "sandbox_core",
+   "label": "newly executed",
+   "command": "cargo test --offline -j 2 --manifest-path connector/Cargo.toml --test sandbox_core -- --ignored  (through scripts/m08-sandbox.sh, run s6 of <repo>/.tools/m08/s7)",
+   "start": "2026-11-26T20:02:44+05:30",
+   "end": "2026-11-26T20:02:45+05:30",
+   "exit_code": 0,
+   "passed": 1,
+   "failed": 0
+  },
+  {
+   "name": "tls_hub",
+   "label": "newly executed",
+   "command": "cargo test --offline -j 2 --manifest-path connector/Cargo.toml --test tls_hub -- --ignored  (through scripts/m08-sandbox.sh, run s6 of <repo>/.tools/m08/s7)",
+   "start": "2026-11-26T20:02:45+05:30",
+   "end": "2026-11-26T20:02:45+05:30",
+   "exit_code": 0,
+   "passed": 1,
+   "failed": 0
+  },
+  {
+   "name": "keystore",
+   "label": "newly executed",
+   "command": "cargo test --offline -j 2 --manifest-path connector/Cargo.toml --test keystore -- --ignored  (through scripts/m08-sandbox.sh, run s6 of <repo>/.tools/m08/s7)",
+   "start": "2026-11-26T20:02:45+05:30",
+   "end": "2026-11-26T20:02:48+05:30",
+   "exit_code": 0,
+   "passed": 2,
+   "failed": 0
+  }
+ ]
+}

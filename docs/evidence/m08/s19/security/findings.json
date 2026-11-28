@@ -1,0 +1,96 @@
+{
+ "slice": "S19",
+ "part": "security pass (gate 28)",
+ "label": "newly executed (dev runs, the official run and its follow-up, the review round); CI facts read with gh are marked as cited",
+ "product_bugs_fixed": [
+  {
+   "id": "S19-SEC-1",
+   "row": "TM-31",
+   "severity": "low (latent: the shipped connector always sends desktop_lease_support=true)",
+   "bug": "The Hub's machine view (GET /api/v2/machines, GET /api/v2/machines/{id}, the sync bus 'machines' topic, so the Machines page) said lease_enforced=true for a connector machine whose hello said desktop_lease_support=false (app 0.8.0): machines.rs computed it from the route and app_version only, while the link's own streams (link.enforced) used desktop_lease_support too. The page then claimed 'Enforced: one device at a time' for a desktop that does not take part in the lease, which the TM-31 mitigation forbids.",
+   "found_by": "gateway/tests/m08-security.mjs 'TM-31: a hello with desktop_lease_support=false ...' (raw rea-connector.v1 client with device B's real key): FAIL in dev run 1 (step dev-security, 2026-11-28T13:01:18-13:02:07+05:30; 'no support: api true bus true')",
+   "fix": "gateway/src/machines.rs: connector_lease_enforced(desktop_lease_support, app_version) shared with link.rs; note_desktop_lease(machine_id, supported) records each hello (in memory: the registry has no column for it, schema 2 unchanged); MachineRow::view() reports lease_enforced=false for a connector machine whose latest hello said false. gateway/src/link.rs: the link's enforced flag uses the shared rule; on_connected notes the hello before the machine is published. Limit: before a machine's first hello after a Hub start only the version rule applies (the machine is offline then).",
+   "regression_tests": [
+    "gateway/src/machines.rs::tests::a_desktop_without_lease_support_is_never_reported_as_enforced (gateway-test 207/0, official run 2026-11-28T13:23:34-13:23:58+05:30)",
+    "gateway/tests/m08-security.mjs TM-31 check (PASS in dev run 2, 13:06:14-13:08:41, and in the official run, 13:24:15-13:26:42+05:30)"
+   ]
+  }
+ ],
+ "test_fixes": [
+  {
+   "id": "S19-SEC-2",
+   "row": "TM-14",
+   "what": "gateway/src/api_v2.rs tests::declared_routes parsed its own source looking for \"\\n}\\n\" and \")\\n\"; on the Windows runner's CRLF checkout it panicked (Option::unwrap on None at src\\api_v2.rs:1301), so every_declared_mutation_refuses_a_cookie_without_csrf failed there. The source is now read with CRLF turned into LF.",
+   "source": "cited: ci-connector run 46117738375 on f6b4de8, Windows job 140895218704, step 'Hub unit tests on Windows (reported; the Hub ships for Linux)' (continue-on-error): 188 passed, 5 failed (read with gh run view --log, 2026-11-28T13:00:54+05:30)",
+   "verified": "Linux only (gateway-test 207/0 in the official run); not yet run on Windows (needs a ci-connector run on the lead's push)"
+  },
+  {
+   "id": "S19-SEC-3",
+   "row": "TM-08",
+   "what": "gateway/tests/m08-connector.mjs '4409 hijack' asserted ensure-running's running=true. It now asserts started=true, and (S19 review) its detail names every condition: started, the identity_conflict state, B keeps its own core id, A online, plus ensure-running's whole answer. The other conditions are unchanged.",
+   "official_run": "m08-connector 53/1 (2026-11-28T13:26:42-13:28:03+05:30): this check failed; its whole detail was 'identity_conflict {\"code\":\"identity_conflict\",\"message\":\"another connection or machine claims this identity\"}' (copy: docs/evidence/m08/s19/security/raw/official/out/m08-connector.json); which condition failed was not printed",
+   "diagnosis": "two reruns of a temporary copy that printed every condition (dev4-conn-1 13:45:56-13:47:15, dev4-conn-2 13:47:15-13:48:35+05:30): 54/0 each, both with running=true, so the failure was not reproduced (copies: docs/evidence/m08/s19/security/raw/dev/out/dev4-conn-{1,2}.json); the temporary copy was deleted",
+   "follow_up": "m08-connector.mjs with started=true: 54/0 (step followup-m08-connector, 2026-11-28T13:49:11-13:50:31+05:30), docs/evidence/m08/s19/security/raw/official/out/followup-m08-connector.json",
+   "race_reproduced": "review run [4]: ensure-running answered running=false while started, the identity_conflict state, B's own core id and A online were all true; the pre-S19 check would have failed there with exactly the official run's detail. So the race is real; that it caused the official failure is the likely explanation, still an inference.",
+   "cause": "NOT CONFIRMED for the official run itself (its detail did not name the failed condition). Suspected: the hijacking daemon lives about 50 ms (connector-b.log of a diagnostic rerun: started ...15884, 4409 at ...15932, stopped ...15936) and ensure-running polls every 50 ms (connector/src/cli.rs: 40 polls, then running = running(home).is_some()), so running=false is possible. Code reading is consistent with it: gateway/src/link.rs closes an Identity::Conflict hello 4409 before the registry or A's link is touched, so B's core id and A's route should not change. The review round then showed the race itself (see race_reproduced), which makes it the likely cause; it remains an inference for the official run.",
+   "review_round": "m08-connector.mjs with every condition printed, 5 runs (2026-11-28T14:12:30+05:30 - 2026-11-28T14:19:09+05:30): run 1 {'PASS': 54}, run 2 {'PASS': 54}, run 3 {'PASS': 54}, run 4 {'PASS': 54}, run 5 {'PASS': 54}; the 4409 check PASS in all 5; ensure-running reported running=true in 4 of 5",
+   "row_status": "TM-08: PASS with a flaky history (tm-results.json): the check passed in the follow-up and in all 5 review runs; the official run's failure is attributed to the reproduced race by inference"
+  },
+  {
+   "id": "S19-SEC-5",
+   "row": "TM-02",
+   "what": "gateway/tests/m08-security.mjs's static check missed path-qualified ServerCertVerifier impls (`impl rustls::client::danger::ServerCertVerifier for X`) and DangerousClientConfig (\\w* cannot match ::). The pattern now also matches `impl ... ServerCertVerifier` with any path, DangerousClientConfig and danger:: paths, and the check first runs it on 8 bypass forms (all must match) and 2 safe lines (none may match). connector/src is clean, as before.",
+   "review_round": "m08-security {'PASS': 35, 'INFO': 1, 'OBSERVED': 1} (2026-11-28T14:10:03+05:30 - 2026-11-28T14:12:30+05:30)"
+  },
+  {
+   "id": "S19-SEC-6",
+   "row": "TM-13",
+   "what": "gateway/tests/m08-security.mjs sent Origin null, another port and no Origin only to /api/v2/events, and accepted any non-101 (a connection error or a timeout too) for the missing Origin. Now all four refused forms (https://evil.example, null, another port of the Hub's address, none) go to /api/v2/events, /api/v2/attach and /api/v1/attach, and each must be exactly 403 (12 probes); the header claims only that.",
+   "review_round": "m08-security {'PASS': 35, 'INFO': 1, 'OBSERVED': 1}: PASS {\"eventsEvil\":403,\"eventsNull\":403,\"eventsNone\":403,\"eventsPort\":403,\"v2Evil\":403,\"v2Null\":403,\"v2None\":403,\"v2Port\":403,\"v1Evil\":403,\"v1Null\":403,\"v1None\":403,\"v1Port\":403,\"eventsOk\":101,\"v2Ok\":101}"
+  },
+  {
+   "id": "S19-SEC-7",
+   "row": "TM-30",
+   "what": "gateway/tests/m08-security.mjs's TM-30 record ignored its own predicate (OBSERVED whenever `hc send` typed). It is now OBSERVED only when the web client still holds control and the lease's epoch and holder are unchanged, else FAIL.",
+   "review_round": "OBSERVED typed true; mode control; lease epoch 1795855225952 -> 1795855225952; holder same"
+  }
+ ],
+ "open_issues": [
+  "Hub unit tests on the Windows runner (non-gating, the Hub ships for Linux): besides S19-SEC-2, files_v2::tests::hub_changes_never_name_head_and_run_behind_the_guard, files_v2::tests::hub_changes_refuse_protected_paths_and_git_writes_are_off_by_default, files_v2::tests::hub_writes_whose_outcome_is_unknown_are_202_never_a_failure and workspace::tests::the_remote_script_is_the_desktops_with_the_m06_symlink_fix fail there (cited from the same CI log; not investigated; not recorded in open-items.md before).",
+  "connector/tests/gateway_pairing.mjs leaves its sandbox run folder (run s6) behind (no processes): destroyed by hand after job B (2026-11-28T13:37+05:30). Earlier runs' EXIT traps destroyed it.",
+  "TM-15 observation (INFO): herdr-core 0.1.22 keeps no title from a 10 KB OSC 2 string (nothing reaches the Hub); the Hub's 256-character cap was shown with a 700-character title.",
+  "web/e2e/m08-security.spec.ts runs in Chromium only (Firefox and WebKit skip it); in ci-web its TM-15 part skips (no sandbox Hub there) and its TM-16 part runs. Not run in CI yet.",
+  "Rows still open by design or by decision (tm-results.json 'open' and 'gaps'): AR-1..AR-4 sign-offs; TM-19 Windows Files cases (open item 27(a)); TM-25 Hub-owned missing agent (open item 23); TM-18 ssh_config StrictHostKeyChecking and the v1 add route (open items 26(c), 26(f)); TM-26/29 live-tile steps (open items 6, 8); S19 review: TM-31 (the Playwright shared-input banner check is not written), TM-23 (the count-equality form and a two-browser race are not tested), TM-24 (not run on Windows).",
+  "S19-SEC-4 follow-ups for the lead: tell the person about ~/.bash_history (test lines appended, possibly cut to 500 lines); consider a throwaway HOME for hub-start and the neutral shell for every suite's Hub.",
+  "TM-08: the official run's failure of the 4409 check is attributed by inference to the ensure-running race that review run 4 showed (S19-SEC-3); the check now prints every condition, so a repeat failure will say which one."
+ ],
+ "deviations": [
+  "Sandbox root <repo>/.tools/m08/s19s instead of s19-<part>: the core's holder socket path must stay within 107 bytes; with 's19-' plus any part name the existing suites' fixed run names (s7, p1, sy, fl, mc + 'hub') are refused (109 bytes; checked with m08-sandbox.sh env at 12:50). The new suite uses run 'sc'.",
+  "The GUI suites (s8, s10, s11, s12) refuse any sandbox root but their own and ran with <repo>/.tools/m08/{s8,s10,s11,s12}.",
+  "The desktop's own decode test (src/mirror.rs) was not compiled here (frozen src/, a full desktop debug build); cited from ci-linux 46117738364 and ci-windows 46117738352 on f6b4de8 (both success, read with gh 13:00:48+05:30).",
+  "gateway/tests/ssh-e2e.mjs (M07 v1 host keys) was not re-run: it needs two sshd fixture containers at once; the brief allows one.",
+  "scripts/m08-migrate-drill.sh (TM-29, docker image builds) was not re-run; cited from S18.",
+  "connector-harness ran with --phases flow,survival (no autostart phase: it writes autostart entries) and --key-store file.",
+  "Dev runs before the official run (all newly executed, through scripts/heavy.sh, not counted as the official run): dev1 13:00:41-13:02:07 (builds, impostor_hub 13/0, the suite's first run: 28 PASS, 1 OBSERVED, 2 FAIL: TM-31 = S19-SEC-1, and a wrong audit-kind predicate in the new suite, fixed), dev2 13:05:40-13:08:41 (32 PASS, 1 OBSERVED, 0 FAIL), dev3 13:08:55-13:10:28 (the new Playwright spec: first TM-15 failed on a hidden element, fixed; then 2/2), dev4 13:45:56-13:48:35 (diagnosis of S19-SEC-3)."
+ ],
+ "host_safety": {
+  "snapshots": "scripts/m08-sandbox.sh snapshot before and after every job: equal in each job (A, B, C, the follow-up, every dev job); job A's 'before' equals job C's 'after'. S19 review: that snapshot did not cover ~/.bash_history, which the Playwright jobs (dev3 twice, job B) did change: see host_safety_incidents S19-SEC-4. Review round: snapshots (now with ~/.bash_history size and mtime) equal: True; the person's core sockets and state equal: True.",
+  "login_keyring": "login.keyring's mtime changed once during the work, at 2026-11-28T13:05:11+05:30, between dev job 1 (ended 13:02:07) and dev job 2 (started 13:05:40), 55 minutes after its previous change (12:10:11): the other program's cadence; no step used the login keyring (the keystore test uses a private dbus/gnome-keyring in the sandbox).",
+  "person_core": "the person's core runtime sockets (default.sock, default.holder.*.sock) unchanged in every snapshot.",
+  "ssh": "~/.ssh metadata unchanged (home-ssh-diff rc 0); .tools/ssh-test unchanged (sshtest-diff rc 0); fixture container rea-m06-s13 and its volume removed (fixture-left rc 0).",
+  "leftovers": "no sandbox run folder or process left after any job except gateway_pairing's s6 folder (see open_issues); <repo>/.tools/m08/s19s (then only bin/ with the two connector copies, 159 MB) was removed at 2026-11-28T13:52:36+05:30; no sandbox process, fixture container or 127.0.0.1 test listener left.",
+  "shell_history": "S19-SEC-4: test lines were appended to the person's ~/.bash_history by the Playwright runs before the review (12 from the S19 spec, more from older specs) and the file may have been cut to 500 lines; nothing was cleaned up (the person decides)."
+ },
+ "host_safety_incidents": [
+  {
+   "id": "S19-SEC-4",
+   "severity": "medium (host safety: the person's own file)",
+   "what": "The sandbox Hub's core terminals ran scripts/m08/neutral-shell.sh (bash --norc --noprofile, interactive) with the person's HOME, because scripts/m08-sandbox.sh hub-start does not set HOME. An interactive bash saves its history to ~/.bash_history when it exits and trims the file to HISTFILESIZE (500 without an rc file). The Playwright specs therefore appended what they typed in Hub terminals to the person's ~/.bash_history. The m08-sandbox.sh snapshot did not cover that file, so 'snapshots equal' could not see it.",
+   "seen": "found by the review, checked read-only by counting test-marker lines only (no other content printed): the S19 spec web/e2e/m08-security.spec.ts added 12 lines (4 per run: dev3 13:09 and 13:10, and the official run's web-playwright step, 13:34:11-13:36:09; the file's mtime is 13:36:08); older lines from m08-sync.spec.ts and m08-inbox.spec.ts (echo BROWSER_..., echo PID_$$, ./fake-agent.sh) are there too. The file has exactly 500 lines, so older lines of the person's own history may have been cut. Nothing was removed or edited by this review: the person decides about clean-up.",
+   "fix": "scripts/m08/neutral-shell.sh exports HISTFILE= (empty: bash then saves no history; unset is not enough, bash sets the default again). scripts/m08-sandbox.sh snapshot now records ~/.bash_history's size and mtime (never its content) under shell_history, so a later run's before/after comparison shows such a write.",
+   "verified": "newly executed in the review round: control (bash --norc --noprofile -i): history written; neutral-shell.sh -i: history none (2026-11-28T14:19:38+05:30 - 2026-11-28T14:19:38+05:30, rc 0); the Playwright run of m08-security, m08-sync and m08-inbox (2026-11-28T14:19:09+05:30 - 2026-11-28T14:19:38+05:30, {'passed': 6}) on a Hub with the fixed shell; ~/.bash_history lines before 500 and after 500, snapshot shell_history equal: True",
+   "not_done": "hub-start still keeps the person's HOME, and suites that start the Hub without SHELL=neutral-shell.sh (gateway/tests/m08-connector.mjs, m08-sync.mjs, m08-pairing.mjs, connector/tests/gateway_pairing.mjs, scripts/m08/s8-workspace-e2e.mjs, s10-control-e2e.mjs, scripts/ecosystem-gui.mjs) give the Hub core the person's SHELL too: a terminal they open on the Hub's own core reads the person's shell files. Giving hub-start a throwaway HOME (the review's stronger suggestion) changes every suite's Hub (git identity, ssh lookups) and needs every suite re-run: left to the lead."
+  }
+ ],
+ "review": "docs/evidence/m08/s19/security/review.json (the S19 security review findings and what was done for each)"
+}

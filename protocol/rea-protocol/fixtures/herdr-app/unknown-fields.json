@@ -1,0 +1,51 @@
+{
+  "spaces": [
+    {
+      "id": "sp1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a",
+      "name": "work",
+      "folder": "/w",
+      "color": "teal",
+      "pinned_at": 1764000000000,
+      "tabs": [
+        {
+          "id": "tb3c3c3c3c3c3c3c3c3c3c3c3c3c3c3c3c",
+          "name": "",
+          "root": {
+            "id": "tb3c3c3c3c3c3c3c3c3c3c3c3c3c3c3c3c",
+            "type": "row",
+            "children": [
+              {
+                "id": "p6f6f6f6f6f6f6f6f6f6f6f6f6f6f6f6f",
+                "type": "block",
+                "content": {
+                  "terminal": "t1"
+                }
+              }
+            ]
+          },
+          "floating": [
+            {
+              "pane": {
+                "id": "q",
+                "type": "block",
+                "content": {
+                  "terminal": "t2"
+                }
+              },
+              "rect": [
+                0.2,
+                0.2,
+                0.6,
+                0.6
+              ]
+            }
+          ],
+          "accent": {
+            "light": "#123456",
+            "dark": "#abcdef"
+          }
+        }
+      ]
+    }
+  ]
+}

@@ -1,0 +1,125 @@
+{
+ "slice": "S15",
+ "what": "outcome of each review finding",
+ "label": "newly executed (tests behind each outcome)",
+ "findings": [
+  {
+   "n": 1,
+   "severity": "medium",
+   "file": "defaults/frame/settings/main.js",
+   "finding": "Esc never closes the Forget question or the repair plan (the Overlay binding's overlay.close wins over on_key_down)",
+   "verified": "yes: GPUI dispatches the binding's action before key listeners (vendor/gpui-pre/src/window.rs 6205-6220), src/keys.rs:267 binds escape -> overlay.close in Overlay, and materialize.rs routes a ShellAction to the element's on_action handler. The earlier report's claim that the picker had the same problem and needed a desktop patch was wrong.",
+   "outcome": "fixed",
+   "change": "main.js: a `.when(section === ecosystem && eco.question())` overlay.close handler next to the picker's (eco.escape, refocus, stop_propagation). ecosystem.js: question() covers Forget, Pair again and the repair plan; a tab change also drops the repair plan so Esc never closes an invisible question.",
+   "tests": "unit: the fake records on_action handlers and s.esc() goes only through the root's overlay.close handler (the host closes the overlay when none takes it); forget, repair-plan and Pair again tests; mutation M1 kills 3 tests. GUI: steps 6, 7 and 14."
+  },
+  {
+   "n": 2,
+   "severity": "medium",
+   "file": "defaults/frame/settings/ecosystem.js",
+   "finding": "Offline explanation misreports a stopped connector and auth_failed",
+   "verified": "yes: daemon.rs writes offline + {stopped, stop|signal}; cli.rs stale only for online/connecting; auth_failed retries before auth_required",
+   "outcome": "fixed",
+   "change": "explain(offline): stale or running:false -> 'The connector is stopped ...' (error stopped) or 'The connector isn't running ...'; auth_failed -> '<Hub> refused this computer's credential; the connector tries again a few times.'",
+   "tests": "CHIPS + explain cases (stopped, died during backoff, auth_failed); Stop connector test; M2 kills 2. GUI step 8."
+  },
+  {
+   "n": 3,
+   "severity": "medium",
+   "file": "defaults/frame/settings/ecosystem.js",
+   "finding": "readFiles() overwrites the CLI's crash detection",
+   "verified": "yes (code read; the old merge set stale:false and kept running only from the last call)",
+   "outcome": "fixed",
+   "change": "readFiles merges like cli.rs status_value: running stays the last `status` verdict, online/connecting with running false becomes offline + stale; a pid the last `status` didn't see (every daemon writes its pid) counts as a running daemon, so a daemon started elsewhere is not shown stale for 5 s.",
+   "tests": "crash test (folder event, status.json event, the 2 s tick fallback, then a new pid -> Online); M3 kills it. GUI step 11."
+  },
+  {
+   "n": 4,
+   "severity": "medium",
+   "file": "defaults/frame/settings/ecosystem.js",
+   "finding": "An untrusted Hub certificate is reported as 'didn't answer'",
+   "verified": "yes: the real connector printed {code: unreachable, message: 'TLS with 127.0.0.1:47816 failed: invalid peer certificate: UnknownIssuer'} against the sandbox CA's leaf",
+   "outcome": "fixed",
+   "change": "tlsFailure(): code tls, or unreachable with 'certificate' -> ERRORS.tls (reworded to cover a CA file that can't be used). Other 'TLS with … failed' handshakes (no TLS on that port) get their own sentence instead of the certificate one (narrower than the suggested regex, which would have called a plain-http port a certificate problem). Test fixtures now use the real message shape.",
+   "tests": "Test connection test (certificate, CA file, other TLS, plain unreachable); M4 and M10 kill tests. GUI steps 13 and 14.",
+   "for_connector_owner": "return coded('tls', ...) for handshake/verification failures in hub_identity (connector/src/pairing.rs:60), and coded('tls') for 'cannot find the CA file' (now code 'error')"
+  },
+  {
+   "n": 5,
+   "severity": "medium",
+   "file": "defaults/frame/settings/ecosystem.js",
+   "finding": "A wrong pairing code is described as a format error; not_found has no text",
+   "verified": "yes: gateway pairing.rs BadCode -> 403 bad_code, NotFound -> 404 not_found; connector keeps the body code",
+   "outcome": "fixed",
+   "change": "ERRORS.bad_code = the Hub didn't accept the code, 5 wrong codes close pairing; not_found = pairing isn't open; refused added. codeProblem() now checks the code as rea-protocol ids.rs does (Crockford, I/L -> 1, O -> 0, no U), so a malformed code never reaches the connector; the connector's own bad_code (no 'refused' in its message) still gets the format sentence.",
+   "tests": "new refusal test (403 bad_code, 404 not_found, refused, local bad_code), code checks incl. U; M5 kills it. GUI step 3 against the real Hub."
+  },
+  {
+   "n": 6,
+   "severity": "low",
+   "file": "defaults/frame/settings/ecosystem.js",
+   "finding": "'Show connector.log' fails between 1 and 5 MiB; the test fixture didn't use the real line format",
+   "verified": "yes: src/mod_files.rs 1 MiB limit, LOG_ROTATE_BYTES 5 MiB, log.rs '<ms> <level> <msg>'",
+   "outcome": "fixed (mod side); connector part deferred to its owner",
+   "change": "on readTextFile's 'exceeds' error the page runs `tail -n 60 <connector.log>` (exec, no shell, 15 s; not on Windows, where it keeps the note with the file's folder). Test fixture uses '<ms> info ...' and asserts the local-time form.",
+   "tests": "diagnostics test (local time), new >1 MiB test through the host's limit; M6 kills it. GUI step 9 showed real lines in local time.",
+   "for_connector_owner": "`log tail --n <count> --json` (sanitized), or rotate connector.log at <= 1 MiB; Windows needs one of them"
+  },
+  {
+   "n": 7,
+   "severity": "low",
+   "file": "defaults/frame/settings/ecosystem.js",
+   "finding": "Header shows Disconnect/Offline after disable with no daemon",
+   "verified": "yes: cli.rs disable writes only policy.json when no daemon runs; reproduced in the GUI (status.json stayed offline/stopped)",
+   "outcome": "fixed",
+   "change": "shownStatus(): with policy remote_access false, online/connecting/offline show as disabled (chip Remote access off, its sentence); header uses Connect again whenever policy says off, also in states that keep their own chip; Diagnostics still shows the raw state plus 'remote access off in policy.json'.",
+   "tests": "Stop -> Disconnect test, remote-off test over 5 states; M7 and M7b kill tests. GUI step 9."
+  },
+  {
+   "n": 8,
+   "severity": "low",
+   "file": "defaults/frame/settings/ecosystem.js",
+   "finding": "Test connection on the paired page never passes the pairing CA file",
+   "verified": "yes: cli.rs probe reads only --ca-file; status.json's HubView has no ca_file",
+   "outcome": "fixed as the finding's interim (note); connector part deferred to its owner",
+   "change": "a certificate failure on the paired page (no CA file chosen in the form) adds 'If you chose a CA file when pairing: this test doesn't use it yet, while the connector's own link does.'",
+   "tests": "paired Test connection test; M8 kills it; check scenario eco-paired-tls.",
+   "for_connector_owner": "probe: use device.json's ca_file when --hub equals the paired hub_url and no --ca-file is given (or expose ca_file in status.json's hub view)"
+  },
+  {
+   "n": 9,
+   "severity": "low",
+   "file": "defaults/frame/settings/ecosystem.js",
+   "finding": "auth_required (and unproven revocation) don't offer Pair again",
+   "verified": "yes (DEVICE-PAIRING 9 says the desktop shows 'Pair again')",
+   "outcome": "fixed, with one confirmation kept",
+   "change": "header shows a primary 'Pair again…' for auth_required (all codes) and revoked + revoked_unconfirmed. It opens the same red question on Server connection ('Pair again with <Hub>?'), whose 'Forget and pair again' runs forget and then shows the form with the Hub's address filled in (code empty). Deviation from the suggested fix: the confirmation stays because forget deletes the device key (and for revoked_unconfirmed the key may still be valid). auth_required sentences now say 'Pair again ...' instead of 'Forget the server and pair again'.",
+   "tests": "Pair again test (asks, Esc, forget, form prefilled), every-state test checks the button; M9 kills 2; check scenario eco-pair-again. Not in the GUI (the sandbox Hub can't be made to refuse a credential)."
+  },
+  {
+   "n": 10,
+   "severity": "low",
+   "file": "scripts/ecosystem.test.ts",
+   "finding": "The real-connector usage assertion has the wrong cause",
+   "verified": "yes: cli.rs Args::parse refuses '--key' as 'unknown option --key' before command dispatch",
+   "outcome": "fixed",
+   "change": "the test asserts usage.message contains 'unknown option --key' and says why; the S12 adoption note now includes registering --key and --use in VALUE_FLAGS.",
+   "tests": "the real-connector test passes against connector/target/debug/herdr-rea-connector (built 18:35)."
+  },
+  {
+   "n": 11,
+   "severity": "low",
+   "file": "docs/evidence/m08/s15/gui-run.json",
+   "finding": "GUI evidence recorded against an older ecosystem.js",
+   "verified": "yes (run ended 18:08:51+05:30, ecosystem.js edited until 18:12:35)",
+   "outcome": "fixed",
+   "change": "gui-run.json has a version_note saying so; the review fixes were rerun in the real desktop (review-gui-run.json), including the Online state against a gateway build with the S7 link."
+  }
+ ],
+ "evidence": [
+  "review-unit-tests.json",
+  "review-herdr-app-check.json",
+  "review-gui-run.json",
+  "review-mod-tests.json"
+ ]
+}

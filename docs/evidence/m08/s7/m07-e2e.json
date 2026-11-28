@@ -1,0 +1,265 @@
+{
+  "base": "http://127.0.0.1:47718",
+  "results": [
+    {
+      "check": "health without a session",
+      "result": "PASS",
+      "detail": "{\"status\":\"ok\"}"
+    },
+    {
+      "check": "terminals refused without a session",
+      "result": "PASS",
+      "detail": "401"
+    },
+    {
+      "check": "first run needs setup",
+      "result": "PASS",
+      "detail": ""
+    },
+    {
+      "check": "setup with a wrong token refused",
+      "result": "PASS",
+      "detail": "403"
+    },
+    {
+      "check": "weak password refused",
+      "result": "PASS",
+      "detail": "Use at least 12 characters"
+    },
+    {
+      "check": "setup from another origin refused",
+      "result": "PASS",
+      "detail": "bad_origin"
+    },
+    {
+      "check": "setup with the local token",
+      "result": "PASS",
+      "detail": "200"
+    },
+    {
+      "check": "second setup refused",
+      "result": "PASS",
+      "detail": "403"
+    },
+    {
+      "check": "wrong password refused",
+      "result": "PASS",
+      "detail": "401"
+    },
+    {
+      "check": "login sets an HttpOnly SameSite=Strict cookie",
+      "result": "PASS",
+      "detail": "rea_session=<redacted>; Path=/; HttpOnly; SameSite=Strict; Max-Age=43200"
+    },
+    {
+      "check": "security headers",
+      "result": "PASS",
+      "detail": "default-src 'self'; script-src 'self'; style-src 'self' 'unsafe-inline'; img-src 'self' data:; font-src 'self'; connect-src 'self'; worker-src 'self'; manifest-src 'self'; object-src 'none'; base-uri 'self'; frame-ancestors 'none'; form-action 'self'"
+    },
+    {
+      "check": "change without CSRF token refused",
+      "result": "PASS",
+      "detail": "bad_csrf"
+    },
+    {
+      "check": "change from another origin refused",
+      "result": "PASS",
+      "detail": "bad_origin"
+    },
+    {
+      "check": "arbitrary argv refused (no generic exec)",
+      "result": "PASS",
+      "detail": "kind must be shell or agent"
+    },
+    {
+      "check": "unregistered agent refused",
+      "result": "PASS",
+      "detail": "Unknown agent"
+    },
+    {
+      "check": "real shell terminal created",
+      "result": "PASS",
+      "detail": "{\"address\":\"t1\",\"state\":\"live\",\"pid\":5081}"
+    },
+    {
+      "check": "WebSocket without a session refused",
+      "result": "PASS",
+      "detail": "closed null"
+    },
+    {
+      "check": "cross-site WebSocket (other Origin) refused",
+      "result": "PASS",
+      "detail": "closed null"
+    },
+    {
+      "check": "WebSocket attaches",
+      "result": "PASS",
+      "detail": "{\"type\":\"hello\",\"protocol\":\"rea-terminal.v1\",\"mode\":\"control\",\"terminal\":{\"address\":\"t1\",\"ref\":\"c119e3791c77ab83c8550b61610e717c/t1\",\"cols\":120,\"rows\":30,\"state\":\"live\"}}"
+    },
+    {
+      "check": "first viewer controls",
+      "result": "PASS",
+      "detail": ""
+    },
+    {
+      "check": "real command output",
+      "result": "PASS",
+      "detail": "SUS-Server\u001b[00m:\u001b[01;34m~/herdr-rea-linux/app/.tools/m08/s7/e7/hub/hub/ws\u001b[00m$ "
+    },
+    {
+      "check": "Tamil and Unicode round trip",
+      "result": "PASS",
+      "detail": ""
+    },
+    {
+      "check": "true-colour sequence passes through",
+      "result": "PASS",
+      "detail": ""
+    },
+    {
+      "check": "resize reaches the program",
+      "result": "PASS",
+      "detail": "21 77\r"
+    },
+    {
+      "check": "Ctrl+C interrupts (130)",
+      "result": "PASS",
+      "detail": ""
+    },
+    {
+      "check": "50,000 lines through the browser stream",
+      "result": "PASS",
+      "detail": "0.20 s, 1872 KiB/s"
+    },
+    {
+      "check": "round-trip latency (type → echo back)",
+      "result": "PASS",
+      "detail": "median 51.0 ms, p95 51.5 ms (loopback)"
+    },
+    {
+      "check": "second viewer watches",
+      "result": "PASS",
+      "detail": ""
+    },
+    {
+      "check": "observer cannot type",
+      "result": "PASS",
+      "detail": ""
+    },
+    {
+      "check": "take control moves it",
+      "result": "PASS",
+      "detail": "{\"type\":\"control\",\"mode\":\"observe\",\"reason\":\"taken by another device\"}"
+    },
+    {
+      "check": "new controller types",
+      "result": "PASS",
+      "detail": ""
+    },
+    {
+      "check": "browser close keeps the program; reattach restores history",
+      "result": "PASS",
+      "detail": "pid 5081 -> 5081, 4 ticks, gaps 0"
+    },
+    {
+      "check": "no command replay after reconnect",
+      "result": "PASS",
+      "detail": "runs.txt lines: 1"
+    },
+    {
+      "check": "files: list a workspace",
+      "result": "PASS",
+      "detail": "escape,hello.txt,runs.txt,shellpid.txt,tick.txt"
+    },
+    {
+      "check": "files: preview",
+      "result": "PASS",
+      "detail": ""
+    },
+    {
+      "check": "files: traversal refused",
+      "result": "PASS",
+      "detail": "422 refused: not an absolute path inside a workspace"
+    },
+    {
+      "check": "files: absolute outside refused",
+      "result": "PASS",
+      "detail": "422 refused: outside the configured workspaces"
+    },
+    {
+      "check": "files: symlinked folder refused",
+      "result": "PASS",
+      "detail": "422 refused: a linked folder outside the workspace"
+    },
+    {
+      "check": "files: create through a symlinked folder refused",
+      "result": "PASS",
+      "detail": "refused: planted.txt is in a linked folder outside <repo>/.tools/m08/s7/e7/hub/hub/ws"
+    },
+    {
+      "check": "files: metacharacter name created literally",
+      "result": "PASS",
+      "detail": "<repo>/.tools/m08/s7/e7/hub/hub/ws/x $(touch PWNED) & ; `id`.txt"
+    },
+    {
+      "check": "files: duplicate",
+      "result": "PASS",
+      "detail": "<repo>/.tools/m08/s7/e7/hub/hub/ws/hello copy.txt"
+    },
+    {
+      "check": "files: rename onto existing refused",
+      "result": "PASS",
+      "detail": "hello.txt already exists"
+    },
+    {
+      "check": "files: delete goes to trash",
+      "result": "PASS",
+      "detail": ""
+    },
+    {
+      "check": "git: status",
+      "result": "PASS",
+      "detail": "{\"branch\":\"main\",\"files\":[{\"path\":\"escape\",\"index\":\"?\",\"worktree\":\"?\"},{\"path\":\"hello.txt\",\"index\":\"?\",\"worktree\":\"?\"},{"
+    },
+    {
+      "check": "git: stage",
+      "result": "PASS",
+      "detail": ""
+    },
+    {
+      "check": "git: option-like path refused",
+      "result": "PASS",
+      "detail": ""
+    },
+    {
+      "check": "git: explicit commit",
+      "result": "PASS",
+      "detail": "ab651d3 e2e commit"
+    },
+    {
+      "check": "agents: registry with detection",
+      "result": "PASS",
+      "detail": "claude,codex,antigravity"
+    },
+    {
+      "check": "end terminal needs confirm",
+      "result": "PASS",
+      "detail": ""
+    },
+    {
+      "check": "revoked session is refused at once",
+      "result": "PASS",
+      "detail": "401"
+    },
+    {
+      "check": "revoked session's terminal WebSocket closes (≤ 30 s check)",
+      "result": "PASS",
+      "detail": "close 4401"
+    },
+    {
+      "check": "login rate limited",
+      "result": "PASS",
+      "detail": ""
+    }
+  ]
+}

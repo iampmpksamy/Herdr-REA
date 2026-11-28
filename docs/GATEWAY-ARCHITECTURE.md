@@ -32,4 +32,8 @@ token is logged at start-up until the owner account exists, after which it is de
 Configuration (environment): `REA_GW_BIND` (127.0.0.1:8787), `REA_GW_DATA`, `REA_GW_WEB`,
 `REA_GW_HC`, `REA_GW_CORE_SESSION`, `REA_GW_ORIGINS`, `REA_GW_ROOTS` (`/path` or `machine:/path`,
 comma separated), `REA_GW_COOKIE_SECURE`, `REA_GW_SESSION_HOURS`, `REA_GW_IDLE_MINUTES`,
-`REA_GW_MAX_TERMINALS`, `REA_GW_LOG`, `REA_GW_LOG_SETUP_TOKEN` (0), `REA_GW_ALLOW_ROOT` (refused by default).
+`REA_GW_MAX_TERMINALS`, `REA_GW_LOG`, `REA_GW_LOG_SETUP_TOKEN` (0), `REA_GW_ALLOW_ROOT` (refused by default),
+`REA_GW_GIT_WRITE` (empty: S14 narrowing, Git is read-only on every Hub-owned machine; a comma
+list of `@hub` for the Hub core's own machine and Hub-SSH aliases turns stage, unstage and commit
+on there, `/api/v1` and `/api/v2` alike; read at start-up, so change it and restart the Hub;
+desktops decide with their own `git_write`).

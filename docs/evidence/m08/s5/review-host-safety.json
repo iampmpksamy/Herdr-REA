@@ -1,0 +1,18 @@
+{
+ "schema": "rea-m08-s5-evidence.v1",
+ "slice": "S5",
+ "round": "review fixes",
+ "label": "newly executed",
+ "command": "scripts/m08-sandbox.sh snapshot before and after each e2e batch (inode and mtime of the protected host paths)",
+ "snapshot_identical_run1": true,
+ "snapshot_identical_all": true,
+ "sandbox_runs_destroyed": [
+  "sy (twice)",
+  "e7",
+  "p1",
+  "p2"
+ ],
+ "listeners": "127.0.0.1:18481-18485 only, during the runs",
+ "core": "vendored 0.1.22 only; HC_SESSION rea-m08-<run>-hub",
+ "signals": "SIGKILL sent once to the sandbox Hub's own pid (checked: herdr-rea-gateway, XDG_RUNTIME_DIR inside the sandbox root)"
+}

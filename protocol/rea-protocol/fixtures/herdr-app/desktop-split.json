@@ -1,0 +1,98 @@
+{
+  "spaces": [
+    {
+      "id": "sp1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a",
+      "name": "api",
+      "folder": "/home/user/src/api",
+      "tabs": [
+        {
+          "id": "tb3c3c3c3c3c3c3c3c3c3c3c3c3c3c3c3c",
+          "name": "server",
+          "root": {
+            "id": "tb3c3c3c3c3c3c3c3c3c3c3c3c3c3c3c3c",
+            "type": "row",
+            "children": [
+              {
+                "id": "p6f6f6f6f6f6f6f6f6f6f6f6f6f6f6f6f",
+                "type": "block",
+                "content": {
+                  "terminal": "t1"
+                },
+                "size": {
+                  "weight": 0.5
+                }
+              },
+              {
+                "id": "sa3a3a3a3a3a3a3a3a3a3a3a3a3a3a3a3",
+                "type": "column",
+                "children": [
+                  {
+                    "id": "p70707070707070707070707070707070",
+                    "type": "block",
+                    "content": {
+                      "terminal": "t2"
+                    }
+                  },
+                  {
+                    "id": "p81818181818181818181818181818181",
+                    "type": "block",
+                    "content": {
+                      "terminal": "t3"
+                    }
+                  }
+                ],
+                "size": {
+                  "weight": 0.5
+                }
+              }
+            ]
+          }
+        },
+        {
+          "id": "tb4d4d4d4d4d4d4d4d4d4d4d4d4d4d4d4d",
+          "name": "notes",
+          "root": {
+            "id": "tb4d4d4d4d4d4d4d4d4d4d4d4d4d4d4d4d",
+            "type": "row",
+            "children": [
+              {
+                "id": "p92929292929292929292929292929292",
+                "type": "block",
+                "content": {
+                  "mod": "viewer",
+                  "props": {
+                    "path": "README.md"
+                  }
+                }
+              }
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "id": "sp2b2b2b2b2b2b2b2b2b2b2b2b2b2b2b2b",
+      "name": "",
+      "folder": "/home/user",
+      "tabs": [
+        {
+          "id": "tb5e5e5e5e5e5e5e5e5e5e5e5e5e5e5e5e",
+          "name": "",
+          "root": {
+            "id": "tb5e5e5e5e5e5e5e5e5e5e5e5e5e5e5e5e",
+            "type": "row",
+            "children": [
+              {
+                "id": "pb4b4b4b4b4b4b4b4b4b4b4b4b4b4b4b4",
+                "type": "block",
+                "content": {
+                  "terminal": "t1b"
+                }
+              }
+            ]
+          }
+        }
+      ]
+    }
+  ]
+}

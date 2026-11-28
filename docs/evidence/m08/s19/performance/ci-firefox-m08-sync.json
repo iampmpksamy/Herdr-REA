@@ -1,0 +1,82 @@
+{
+ "what": "The CI Firefox wait in web/e2e/m08-sync.spec.ts:72 (a second browser opens a space; 2 panes expected within 15 s): what GitHub Actions recorded. Read with read-only gh commands on 2026-11-28 (gh run view --log / --log-failed, gh api .../actions/jobs/<id>/logs, the run's web-e2e artifact).",
+ "label": "cited (GitHub Actions logs and artifact, fetched read-only by the S19 performance part; nothing re-run in CI)",
+ "failure": {
+  "run": 46102454243,
+  "attempt": 1,
+  "workflow": "ci-web",
+  "job": "web-gateway (step: Browsers (Google Chrome, Firefox))",
+  "job_id": 140847719441,
+  "head_sha": "92ecf24",
+  "job_started": "2026-11-28T03:21:24Z",
+  "test": "38 [firefox] e2e/m08-sync.spec.ts:43 a second browser sees a new space, a rename, a split and an unplaced terminal live",
+  "test_ended": "2026-11-28T03:30:27.318Z",
+  "test_duration_s": 19.4,
+  "error": "expect(locator).toHaveCount(expected) failed; Locator: locator('.pane'); Expected: 2; Received: 0; Timeout: 15000ms; 34 x locator resolved to 0 elements (line 72, right after B clicks the space link on /spaces)",
+  "artifact": "web-e2e (id 15246567964): error-context.md only; its page snapshot is browser A's page (both panes 'You control', 'Attached to t1f'), not browser B's; no trace, screenshot or B page errors were kept (the spec does not watch B's console)",
+  "rest_of_run": "37 passed, 1 failed, 1 did not run, 24 skipped; the same commit passed on attempt 2"
+ },
+ "same_test_in_other_runs": [
+  {
+   "run": 46102454243,
+   "attempt": 2,
+   "head_sha": "92ecf24",
+   "job_id": 140850893891,
+   "chrome_s": 5.1,
+   "firefox_s": 6.4,
+   "webkit_s": 8.1,
+   "result": "passed"
+  },
+  {
+   "run": 46112286740,
+   "attempt": 1,
+   "head_sha": "e916e95",
+   "job_id": 140878296734,
+   "chrome_s": 6.2,
+   "firefox_s": 5.5,
+   "webkit_s": 6.5,
+   "result": "passed"
+  },
+  {
+   "run": 46117738327,
+   "attempt": 1,
+   "head_sha": "f6b4de8",
+   "chrome_s": 4.7,
+   "firefox_s": 5.6,
+   "webkit_s": 5.9,
+   "result": "passed"
+  },
+  {
+   "run": 46084199648,
+   "attempt": 1,
+   "head_sha": "3f02397",
+   "job_id": 140789848646,
+   "chrome_s": 4.4,
+   "firefox_s": 5.4,
+   "webkit_s": 5.7,
+   "result": "passed"
+  },
+  {
+   "run": 45914398338,
+   "attempt": 1,
+   "head_sha": "cab4ac0",
+   "job_id": 140230038792,
+   "chrome_s": 5.4,
+   "firefox_s": 5.6,
+   "webkit_s": 6.4,
+   "result": "passed"
+  }
+ ],
+ "failed_attempt_other_browsers": {
+  "chrome_s": 4.6,
+  "webkit_s": 7.0
+ },
+ "tally": "Firefox: 1 failure in 6 observed executions of this test (5 passes, 5.4-6.4 s for the whole test); Chrome 6/6 (4.4-6.2 s); WebKit 6/6 (5.7-8.1 s). The failing run's steps before the click took about 4.4 s (19.4 s minus the 15 s wait), the same as in passing runs; then B showed no .pane at all for 15 s.",
+ "attribution": {
+  "most_likely_cause": "a click that reached no link because B's Spaces list moved under the pointer (S19-PERF-2: an 'Unplaced' row of the split's new terminal appeared and vanished between the press and the release)",
+  "strength": "inference, not shown by the CI evidence: the CI artifact kept only browser A's page (no trace, screenshot or browser B errors). The miss was reproduced locally in a different spec (web/e2e/s19-pane-timing.spec.ts, Firefox, cold round 15 of firefox-sw-allow and firefox-sw-allow-3), and there it needed a list scrolled to its end (scrollY 402 clamped to 338 with 15+ spaces); whether B's list in the CI m08-sync run was scrolled is unknown",
+  "confirmation_step": "watch CI Firefox (ci-web, m08-sync) after the fix is pushed: open item 4 in README.md",
+  "service_workers": "blocking service workers changed nothing measurable in Chrome only (chrome-sw-allow vs chrome-sw-block, before the fix); every Firefox variant ran with service workers allowed, so this says nothing about Firefox",
+  "added": "S19 performance review round 1, 2026-11-28"
+ }
+}

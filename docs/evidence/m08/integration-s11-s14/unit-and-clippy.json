@@ -1,0 +1,158 @@
+{
+ "review": "M08 S11-S14 integration review fixes (2026-11-28)",
+ "label": "newly executed",
+ "what": "unit and integration tests and clippy -D warnings of rea-protocol, the connector (default and --features test-adapters) and the gateway; builds; the verified connector copies",
+ "runs": [
+  {
+   "name": "protocol-test",
+   "label": "newly executed",
+   "command": "RUSTUP_TOOLCHAIN=1.95.0 CARGO_INCREMENTAL=0 HEAVY_WAIT_LOCK=14400 scripts/heavy.sh 5400 bash <scratchpad>/integ/reg/regress.sh",
+   "runner_step": "bash -c 'cd protocol/rea-protocol && cargo test --offline --all-features -j 2'",
+   "start": "2026-11-28T02:29:55+05:30",
+   "end": "2026-11-28T02:29:57+05:30",
+   "exit_code": 0,
+   "passed": 158,
+   "failed": 0,
+   "ignored": 1,
+   "filtered_out": 0,
+   "failed_tests": []
+  },
+  {
+   "name": "protocol-clippy",
+   "label": "newly executed",
+   "command": "RUSTUP_TOOLCHAIN=1.95.0 CARGO_INCREMENTAL=0 HEAVY_WAIT_LOCK=14400 scripts/heavy.sh 5400 bash <scratchpad>/integ/reg/regress.sh",
+   "runner_step": "bash -c 'cd protocol/rea-protocol && cargo clippy --offline --all-features --all-targets -j 2 -- -D warnings'",
+   "start": "2026-11-28T02:29:57+05:30",
+   "end": "2026-11-28T02:29:57+05:30",
+   "exit_code": 0,
+   "warnings": 0,
+   "errors": 0
+  },
+  {
+   "name": "connector-clippy",
+   "label": "newly executed",
+   "command": "RUSTUP_TOOLCHAIN=1.95.0 CARGO_INCREMENTAL=0 HEAVY_WAIT_LOCK=14400 scripts/heavy.sh 5400 bash <scratchpad>/integ/reg/regress.sh",
+   "runner_step": "bash -c 'cd connector && cargo clippy --offline --all-targets -j 2 -- -D warnings'",
+   "start": "2026-11-28T02:29:57+05:30",
+   "end": "2026-11-28T02:30:06+05:30",
+   "exit_code": 0,
+   "warnings": 0,
+   "errors": 0
+  },
+  {
+   "name": "connector-clippy-adapters",
+   "label": "newly executed",
+   "command": "RUSTUP_TOOLCHAIN=1.95.0 CARGO_INCREMENTAL=0 HEAVY_WAIT_LOCK=14400 scripts/heavy.sh 5400 bash <scratchpad>/integ/reg/regress.sh",
+   "runner_step": "bash -c 'cd connector && cargo clippy --offline --all-targets --features test-adapters -j 2 -- -D warnings'",
+   "start": "2026-11-28T02:30:06+05:30",
+   "end": "2026-11-28T02:30:15+05:30",
+   "exit_code": 0,
+   "warnings": 0,
+   "errors": 0
+  },
+  {
+   "name": "connector-test-adapters",
+   "label": "newly executed",
+   "command": "RUSTUP_TOOLCHAIN=1.95.0 CARGO_INCREMENTAL=0 HEAVY_WAIT_LOCK=14400 scripts/heavy.sh 5400 bash <scratchpad>/integ/reg/regress.sh",
+   "runner_step": "bash -c 'cd connector && cargo test --offline -j 2 --no-fail-fast --features test-adapters'",
+   "start": "2026-11-28T02:30:15+05:30",
+   "end": "2026-11-28T02:36:44+05:30",
+   "exit_code": 0,
+   "passed": 188,
+   "failed": 0,
+   "ignored": 4,
+   "filtered_out": 0,
+   "failed_tests": []
+  },
+  {
+   "name": "connector-test",
+   "label": "newly executed",
+   "command": "RUSTUP_TOOLCHAIN=1.95.0 CARGO_INCREMENTAL=0 HEAVY_WAIT_LOCK=14400 scripts/heavy.sh 5400 bash <scratchpad>/integ/reg/regress.sh",
+   "runner_step": "bash -c 'cd connector && cargo test --offline -j 2 --no-fail-fast'",
+   "start": "2026-11-28T02:36:44+05:30",
+   "end": "2026-11-28T02:43:16+05:30",
+   "exit_code": 0,
+   "passed": 182,
+   "failed": 0,
+   "ignored": 4,
+   "filtered_out": 0,
+   "failed_tests": []
+  },
+  {
+   "name": "gateway-test",
+   "label": "newly executed",
+   "command": "RUSTUP_TOOLCHAIN=1.95.0 CARGO_INCREMENTAL=0 HEAVY_WAIT_LOCK=14400 scripts/heavy.sh 5400 bash <scratchpad>/integ/reg/regress.sh",
+   "runner_step": "bash -c 'cd gateway && cargo test --offline -j 2 --no-fail-fast'",
+   "start": "2026-11-28T02:43:16+05:30",
+   "end": "2026-11-28T02:44:00+05:30",
+   "exit_code": 0,
+   "passed": 195,
+   "failed": 0,
+   "ignored": 0,
+   "filtered_out": 0,
+   "failed_tests": []
+  },
+  {
+   "name": "gateway-clippy",
+   "label": "newly executed",
+   "command": "RUSTUP_TOOLCHAIN=1.95.0 CARGO_INCREMENTAL=0 HEAVY_WAIT_LOCK=14400 scripts/heavy.sh 5400 bash <scratchpad>/integ/reg/regress.sh",
+   "runner_step": "bash -c 'cd gateway && cargo clippy --offline --all-targets -j 2 -- -D warnings'",
+   "start": "2026-11-28T02:44:00+05:30",
+   "end": "2026-11-28T02:44:09+05:30",
+   "exit_code": 0,
+   "warnings": 0,
+   "errors": 0
+  },
+  {
+   "name": "gateway-build",
+   "label": "newly executed",
+   "command": "RUSTUP_TOOLCHAIN=1.95.0 CARGO_INCREMENTAL=0 HEAVY_WAIT_LOCK=14400 scripts/heavy.sh 5400 bash <scratchpad>/integ/reg/regress.sh",
+   "runner_step": "bash -c 'cd gateway && cargo build --offline -j 2'",
+   "start": "2026-11-28T02:44:09+05:30",
+   "end": "2026-11-28T02:44:26+05:30",
+   "exit_code": 0
+  },
+  {
+   "name": "connector-builds",
+   "label": "newly executed",
+   "command": "RUSTUP_TOOLCHAIN=1.95.0 CARGO_INCREMENTAL=0 HEAVY_WAIT_LOCK=14400 scripts/heavy.sh 5400 bash <scratchpad>/integ/reg/regress.sh",
+   "runner_step": "bash -c \"cd connector && mkdir -p $B && cargo build --offline -j 2 --features test-adapters && cp target/debug/herdr-rea-connector $B/herdr-rea-connector-test-adapters && cargo build --offline -j 2 && cp target/debug/herdr-rea-connector $B/herdr-rea-connector-default\"",
+   "start": "2026-11-28T02:44:26+05:30",
+   "end": "2026-11-28T02:44:48+05:30",
+   "exit_code": 0
+  },
+  {
+   "name": "verify-bins",
+   "label": "newly executed",
+   "command": "RUSTUP_TOOLCHAIN=1.95.0 CARGO_INCREMENTAL=0 HEAVY_WAIT_LOCK=14400 scripts/heavy.sh 5400 bash <scratchpad>/integ/reg/regress.sh",
+   "runner_step": "bash \"$REG/verify-bins.sh\" \"$OUT/bins.jsonl\"",
+   "start": "2026-11-28T02:44:48+05:30",
+   "end": "2026-11-28T02:44:49+05:30",
+   "exit_code": 0
+  }
+ ],
+ "connector_binaries": [
+  {
+   "at": "2026-11-28T02:44:48+05:30",
+   "default_copy": {
+    "test_adapter_strings": 0,
+    "sha256": "d1a2eb39f6a7ba5b776e3b3e4c06620d662ae54e57964ec9d5ae898e913217c4"
+   },
+   "test_adapters_copy": {
+    "test_adapter_strings": 1,
+    "sha256": "a89ac12e3e56fb5866b54e7f8e0778be18f5868dff42da7ddffb991c54f19993"
+   }
+  },
+  {
+   "at": "2026-11-28T02:49:49+05:30",
+   "default_copy": {
+    "test_adapter_strings": 0,
+    "sha256": "d1a2eb39f6a7ba5b776e3b3e4c06620d662ae54e57964ec9d5ae898e913217c4"
+   },
+   "test_adapters_copy": {
+    "test_adapter_strings": 1,
+    "sha256": "a89ac12e3e56fb5866b54e7f8e0778be18f5868dff42da7ddffb991c54f19993"
+   }
+  }
+ ]
+}

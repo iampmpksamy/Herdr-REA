@@ -1,0 +1,205 @@
+    Finished `test` profile [unoptimized + debuginfo] target(s) in 0.05s
+     Running unittests src/lib.rs (target/debug/deps/rea_protocol-7444c52049e21031)
+
+running 112 tests
+test auth::tests::signed_strings_are_exact ... ok
+test hc::tests::attach_params_carry_the_options_and_no_display ... ok
+test hc::tests::a_late_attach_reply_closes_its_channel ... ok
+test hc::tests::the_session_guard_refuses_unset_default_and_production_unless_allowed ... ok
+test hc::tests::frames_match_the_desktop_encoding ... ok
+test hc::tests::capability_negotiation_refuses_other_generations_old_cores_and_missing_methods ... ok
+test herdr_app::tests::a_desktop_document_validates ... ok
+test herdr_app::tests::remove_gives_the_share_back_and_collapses ... ok
+test auth::tests::rfc8032_vectors ... ok
+test herdr_app::tests::floating_terminals_are_not_placed ... ok
+test herdr_app::tests::split_reuses_a_same_axis_parent_and_wraps_otherwise ... ok
+test herdr_app::tests::templates_have_the_desktop_shapes ... ok
+test herdr_app::tests::unknown_types_content_and_ids_are_rejected ... ok
+test ids::tests::core_ids_refs_and_hub_ssh_addresses ... ok
+test ids::tests::doc_names_follow_core_name_rules ... ok
+test ids::tests::b64u_matches_rfc4648_and_is_strict ... ok
+test ids::tests::hex_is_lowercase_and_strict ... ok
+test ids::tests::fingerprints_session_tags_and_sha256 ... ok
+test ids::tests::ids_have_a_prefix_and_26_crockford_characters ... ok
+test ids::tests::op_ids_accept_crockford_or_lowercase_uuid_v4_v7_only ... ok
+test ids::tests::terminal_addresses_are_canonical_tn_only ... ok
+test ids::tests::pairing_codes_normalize_and_hash ... ok
+test herdr_app::tests::tab_roots_follow_the_desktop ... ok
+test ids::tests::workspace_ids ... ok
+test labels::tests::only_allow_listed_labels_leave_a_machine_and_values_are_sanitized ... ok
+test labels::tests::seen_is_only_raised_and_never_above_turn ... ok
+test labels::tests::park_place_and_start_sets_are_exact ... ok
+test lease::tests::auto_rule ... ok
+test lease::tests::epochs_stay_below_2_pow_53 ... ok
+test lease::tests::expiry_waits_30s_after_the_last_control_stream_and_grants_grace_on_start ... ok
+test lease::tests::grant_epoch_is_monotonic_across_clock_and_deletions ... ok
+test lease::tests::expiry_is_per_hub_session_and_the_tracker_forgets_what_is_gone ... ok
+test lease::tests::holder_views_refuse_unknown_fields_and_are_sanitized_on_receipt ... ok
+test lease::tests::null_and_empty_documents_mean_local_control ... ok
+test lease::tests::parsing_is_strict ... ok
+test lease::tests::release_by_needs_the_same_session_and_every_write_can_prune ... ok
+test lease::tests::release_expire_desktop_take_and_shutdown ... ok
+test lease::tests::take_demotes_the_previous_holder_and_a_repeat_writes_a_new_epoch ... ok
+test paths::tests::absolute_paths_and_folders ... ok
+test paths::tests::device_names ... ok
+test auth::tests::sign_and_verify_reject_tampering_other_keys_and_bad_encodings ... ok
+test paths::tests::multi_byte_names_never_panic_and_are_accepted ... ok
+test paths::tests::ref_names ... ok
+test paths::tests::relative_paths ... ok
+test paths::tests::transfer_ids ... ok
+test paths::tests::writes_never_create_a_commondir_or_take_a_copy_temporary_name ... ok
+test paths::tests::writes_never_create_a_head_or_take_an_upload_temporary_name ... ok
+test paths::tests::writes_never_name_a_dot_component_or_a_short_name ... ok
+test paths::tests::writes_never_name_the_git_folder ... ok
+test prefs::tests::an_offer_keeps_only_shareable_settings_values ... ok
+test prefs::tests::batches_refuse_duplicates_unknown_keys_and_device_favorites ... ok
+test prefs::tests::defaults_are_not_set_and_numbers_compare_as_numbers ... ok
+test prefs::tests::every_settings_key_has_one_topic_and_favorites_none ... ok
+test prefs::tests::font_names_refuse_every_character_sanitize_strips ... ok
+test prefs::tests::the_prefs_fixtures_are_valid_shared_preferences ... ok
+test lease::tests::a_malformed_document_is_repaired_for_arbiters_and_the_next_write_heals_it ... ok
+test sanitize::tests::caps_in_characters_not_bytes ... ok
+test sanitize::tests::screen_text_keeps_newlines_and_tabs ... ok
+test sanitize::tests::strings_in_cleans_a_whole_tree ... ok
+test sanitize::tests::strips_c0_c1_del_and_bidi_and_keeps_markup_as_text ... ok
+test sanitize::tests::strips_invisible_format_separator_tag_and_filler_characters ... ok
+test sanitize::tests::the_zero_width_non_joiner_of_persian_and_indic_text_stays ... ok
+test tests::cas_update_gives_up_after_the_attempt_budget ... ok
+test tests::cas_update_rereads_and_decides_again_after_a_conflict ... ok
+test tests::cas_update_writes_nothing_when_refused_or_done ... ok
+test prefs::tests::values_are_checked_by_shape_and_range ... ok
+test wire_connector::tests::adapters_match_app_kind_and_only_the_any_version_range ... ok
+test wire_connector::tests::binary_frames_carry_data_only ... ok
+test wire_connector::tests::capabilities_and_interactivity ... ok
+test wire_connector::tests::check_task_is_the_start_routes_one_rule_set ... ok
+test wire_connector::tests::duplicate_errors_carry_the_original_reply ... ok
+test wire_connector::tests::edit_failures_carry_the_failing_edit_and_the_version ... ok
+test auth::tests::a_signed_revocation_is_bound_to_the_hub_device_and_nonce ... ok
+test auth::tests::typed_handshake_helpers_check_formats_identity_and_binding ... ok
+test wire_connector::tests::events_from_other_machines_and_other_docs_are_dropped ... ok
+test wire_connector::tests::git_writes_need_their_own_capability_and_old_policies_read_as_off ... ok
+test wire_connector::tests::hello_names_are_capped_and_checked ... ok
+test wire_connector::tests::event_lines_reassemble_across_every_frame_boundary ... ok
+test wire_connector::tests::non_ascii_paths_never_panic_and_windows_escapes_are_refused ... ok
+test wire_connector::tests::op_ids_run_once_and_replays_get_the_original_result ... ok
+test wire_connector::tests::op_results_are_typed_and_strict ... ok
+test wire_connector::tests::ops_are_an_allow_list ... ok
+test wire_connector::tests::read_only_roots_are_checked_and_left_out_while_empty ... ok
+test wire_connector::tests::registry_pushes_are_sanitized_before_the_desktop_sees_them ... ok
+test wire_connector::tests::semver_orders_core_versions ... ok
+test wire_connector::tests::space_folders_are_local_absolute_paths_that_need_start ... ok
+test wire_connector::tests::status_events_are_stamped_from_terminal_get ... ok
+test wire_connector::tests::tagged_messages_round_trip_and_refuse_unknown_fields ... ok
+test wire_connector::tests::tasks_and_commit_messages_refuse_terminal_controls ... ok
+test wire_connector::tests::terminal_facts_project_a_core_record ... ok
+test wire_connector::tests::terminal_start_validates_agents_tasks_cwd_and_place ... ok
+test wire_connector::tests::the_hub_sanitizes_what_a_connector_sends ... ok
+test wire_connector::tests::upload_chunks_are_256_kib_of_base64url_at_most ... ok
+test wire_connector::tests::worktree_names_and_transfer_ids_are_not_paths ... ok
+test wire_pairing::tests::answers_are_checked_on_the_connector ... ok
+test wire_connector::tests::event_lines_follow_the_cursor_and_missed_snapshots ... ok
+test paths::tests::exhaustive_short_strings_never_panic ... ok
+test wire_sync::tests::import_and_add_bodies_take_only_a_fingerprint_as_confirmation ... ok
+test wire_sync::tests::inbox_derivation ... ok
+test wire_sync::tests::prefs_allow_list ... ok
+test wire_sync::tests::request_bodies_refuse_unknown_fields ... ok
+test wire_sync::tests::subscribe_is_strict_and_events_round_trip ... ok
+test wire_sync::tests::the_cursor_rule ... ok
+test wire_terminal::tests::attach_query ... ok
+test wire_terminal::tests::messages ... ok
+test wire_connector::tests::large_docs_travel_in_parts_and_reassemble ... ok
+test wire_pairing::tests::pairing_bodies_round_trip_sign_and_verify ... ok
+test herdr_app::tests::serialized_len_counts_without_building_the_text ... ok
+test lease::tests::non_live_entries_are_pruned_and_the_document_is_bounded ... ok
+test wire_pairing::tests::poll_answers_are_signed_by_the_hub_and_bound_to_the_request_and_key ... ok
+test wire_connector::tests::abandoned_doc_transfers_do_not_block_later_ones ... ok
+test herdr_app::tests::limits_on_depth_nodes_and_size ... ok
+
+test result: ok. 112 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 1.03s
+
+     Running tests/auth_vectors.rs (target/debug/deps/auth_vectors-f4e2ad17b01d847d)
+
+running 3 tests
+test random_ids_and_codes_have_the_contract_formats ... ok
+test a_welcome_bound_to_another_nonce_is_rejected ... ok
+test signature_vectors_are_stable_and_verify ... ok
+
+test result: ok. 3 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.17s
+
+     Running tests/desktop_contract.rs (target/debug/deps/desktop_contract-e0e96b0d2446558b)
+
+running 18 tests
+test layout::tests::dividers_take_hover_and_active_colors_only_when_given ... ok
+test layout::tests::closing_a_split_gives_its_share_back_to_the_pane_it_came_from ... ok
+test layout::tests::floats_snap_to_the_nearest_edge_and_third ... ok
+test layout::tests::floats_round_trip ... ok
+test layout::tests::removing_a_composition_slot_keeps_authored_containers ... ok
+test layout::tests::removing_collapses_single_children_but_keeps_stacks_and_the_root ... ok
+test layout::tests::documents_parse_with_types_sizes_and_looks ... ok
+test layout::tests::stacks_select_and_hidden_children_fall_back ... ok
+test layout::tests::splits_reuse_a_same_axis_parent_and_wrap_otherwise ... ok
+test layout::tests::swapping_keeps_sizes_with_places ... ok
+test committed_fixtures_are_what_the_desktop_writes ... ok
+test layout::tests::nodes_carry_looks_backgrounds_padding_and_shadows ... ok
+test layout::tests::tab_blocks_say_how_their_panes_are_framed ... ok
+test a_resized_layout_splits_with_the_desktop_f32_arithmetic ... ok
+test every_fixture_decodes_as_the_desktop_document_and_keeps_its_unknown_fields ... ok
+test templates_and_placements_match_the_desktop_model ... ok
+test pane_close_matches_the_desktop_remove_pane ... ok
+test whatever_validates_the_desktop_decodes ... ok
+
+test result: ok. 18 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.02s
+
+     Running tests/edits.rs (target/debug/deps/edits-6d6ad81c47b42adf)
+
+running 20 tests
+test a_document_that_does_not_validate_is_never_rewritten ... ok
+test a_conflict_that_renamed_the_target_gives_name_changed ... ok
+test a_removal_raced_by_the_same_removal_is_a_noop_and_labels_naming_the_gone_space_stay_cleared ... ok
+test a_conflict_re_applies_the_intent_to_the_fresh_document ... ok
+test edits_refuse_unknown_fields_and_ops ... ok
+test a_space_or_tab_closed_as_a_side_effect_closes_with_detach ... ok
+test a_successful_removal_runs_keep_false_and_kill_after_the_write_and_relabels_moved_terminals ... ok
+test moving_a_spaces_last_tab_parks_or_relabels_its_labelled_terminals ... ok
+test nothing_irreversible_runs_when_the_batch_fails_after_a_conflict ... ok
+test labels_cleared_by_an_earlier_attempt_are_restored_when_the_retry_no_longer_needs_them ... ok
+test placement_templates_and_idempotence ... ok
+test placement_retries_and_a_lost_reply_resolves_to_noop ... ok
+test conflict_exhaustion_and_failing_calls_restore_labels ... ok
+test relabel_follows_later_edits_of_the_batch ... ok
+test removal_plans_park_every_affected_terminal_and_nothing_still_placed ... ok
+test terminals_in_floats_and_unknown_fields_leave_with_their_tab_and_are_not_placed ... ok
+test tabs_without_a_root_are_empty_tabs ... ok
+test three_conflicts_exhaust_and_nothing_is_written ... ok
+test unknown_space_and_tab_fields_survive_byte_for_byte ... ok
+test table_of_edits ... ok
+
+test result: ok. 20 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.03s
+
+     Running tests/fixtures.rs (target/debug/deps/fixtures-dace1fb24ba84b25)
+
+running 8 tests
+test rea_control_fixtures_parse_and_round_trip ... ok
+test connector_fixtures_parse_and_round_trip ... ok
+test res_fixtures_parse_as_the_typed_result_of_their_op ... ok
+test sync_and_terminal_fixtures_parse_and_round_trip ... ok
+test herdr_app_fixtures_are_valid_documents ... ok
+test the_10000_deep_document_is_refused_and_never_overflows ... ok
+test malicious_fixtures_are_refused ... ok
+test a_2_mib_herdr_app_is_refused_before_parsing ... ok
+
+test result: ok. 8 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.11s
+
+     Running tests/hc_core.rs (target/debug/deps/hc_core-3637d7dc288843e1)
+
+running 1 test
+test hello_subscribe_doc_cas_attach_observe_against_a_real_core ... ignored, needs a sandbox herdr-core 0.1.22 (run inside scripts/m08-sandbox.sh exec)
+
+test result: ok. 0 passed; 0 failed; 1 ignored; 0 measured; 0 filtered out; finished in 0.00s
+
+   Doc-tests rea_protocol
+
+running 0 tests
+
+test result: ok. 0 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.00s
+

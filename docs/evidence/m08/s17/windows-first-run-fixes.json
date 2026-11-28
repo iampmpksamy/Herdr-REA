@@ -1,0 +1,560 @@
+{
+  "slice": "s17",
+  "label": "newly executed",
+  "date": "2026-11-28",
+  "what": "Fixes for the four connector tests that failed on the first real Windows run of ci-connector (run 46102454309, job 'Windows (GitHub-hosted runner, windows-2022)', draft PR #62, HEAD 92ecf24; the Linux job passed). Windows tests cannot run on this host: each fix says why it passes there, Linux-runnable tests cover the pure helpers, and the connector is cross-checked for x86_64-pc-windows-msvc.",
+  "tree": "git 92ecf24 + the working tree (connector/src/{daemon,link,policy}.rs, connector/src/files/mod.rs, connector/tests/{common/mod,malicious_hub,windows}.rs, scripts/ci/connector-harness.mjs); src/ (desktop) unchanged",
+  "ci_failures": [
+    {"test": "connector/tests/windows.rs startup_profiles_and_app_data_are_never_written (line 457)", "message": "\"\\\\?\\C:\\Users\\runneradmin\\AppData\\Local\\Temp\\rea-s17-b1-65309d96\\myhooks\\pre-commit\" is never written"},
+    {"test": "connector/src/files/mod.rs files::tests::sourced_targets_take_literal_paths_only (line 1606)", "message": "left lacks \"/etc/e.sh\" and \"/q/f.sh\" (not absolute on Windows)"},
+    {"test": "connector/src/daemon.rs daemon::tests::the_lock_admits_one_daemon_per_home (line 805)", "message": "left: Some(0), right: Some(5360)"},
+    {"test": "connector/tests/malicious_hub.rs an_oversized_message_closes_4413_and_bad_frames_close_4400 (line 210)", "message": "left: None, right: Some(4413)"}
+  ],
+  "fixes": [
+    {
+      "item": 1,
+      "issue": "SEC-09 (issue #59): git's global core.hooksPath not kept on Windows",
+      "cause": "Private::for_places asks git for the paths git's own settings name with `git config -f <file>`. Git for Windows refuses to open a `\\\\?\\` path (its NTFS path check reads `?` and the second `:` as illegal characters), so it read nothing from a home folder or include spelled that way: here the test's canonical stand-in home (std::fs::canonicalize), and in general include targets joined to a canonical folder (whose plain twin was read as well). Corrected by the S17 review (finding 9): a production home comes from %USERPROFILE% (Places::current, std::env::home_dir) in its plain spelling, so git read it, and the kept paths and op paths were both canonical, so the old comparison matched; the CI failure did not show a hole in production. The fix is hardening that makes every spelling safe (win_plain for git, win_within for comparisons). The gap that did remain on Windows was git's own home (%HOME%, %HOMEDRIVE%%HOMEPATH%) and the git install's system config: review_fixes findings 1 and 5, open-items row 27 (m). Separately, policy::within compared lower-cased std Path components, and a `\\\\?\\C:` prefix component never equals a plain `C:` one, so a kept path in one spelling missed an op path in the other (planned()'s fallback for a missing drive, a home or root given plain, a `~/a/b` join on a `\\\\?\\` home where `/` stays literal).",
+      "fix": [
+        "files::git_config_paths gives git the plain spelling of the file on Windows (files::win_plain: `\\\\?\\`, `\\??\\`, `\\\\.\\` before a drive or UNC undone; other prefixes kept)",
+        "policy::within on Windows is files::win_within: both paths reduced to a key (prefix undone, `/` as `\\`, empty and `.` components dropped, every name folded to its simple upper case inside the BMP as NTFS's upcase table does, root `C:` / `C:.` / `\\\\SRV\\SHARE` / `\\`), compared component-wise; every protected-path comparison (Private::keeps, held_by, hides, read_only_root, Protected::holds, Root::inside, start roots) goes through it",
+        "files::planned lets Win32 normalise a `\\\\?\\` spelling that holds `/`, `.` or `..` before canonicalize (a relative include joined to a canonical folder named nothing on disk)",
+        "8.3 short names: canonicalize resolves them wherever the entry exists; a kept path whose missing part spells one (files::short_name_like) is also kept from the folder above it (files::short_name_cut, Windows only), since the Hub could create the long name a short spelling later reaches; op paths never hold one (the S14 denylist)",
+        "strip_within (in_home_dot_folder) skips the prefix and root of the path, then as many names as the folder has (no longer counts prefix components)",
+        "tests/windows.rs asks git_named directly first, so a failure says whether git read the settings or the comparison broke"
+      ],
+      "why_it_passes_on_windows": "git now opens `C:\\Users\\runneradmin\\AppData\\Local\\Temp\\rea-s17-b1-...\\home\\.gitconfig` and answers core.hookspath `C:/Users/runneradmin/.../myhooks`; planned() keeps `\\\\?\\C:\\...\\rea-s17-b1-...\\myhooks` (its folder canonical, `myhooks` missing, not a short name); the test's planned(myhooks\\pre-commit) is `\\\\?\\C:\\...\\myhooks\\pre-commit`, and win_within matches it (it matched before too once git had read the file). The later assertions of the test (AppData root refused with protected_path, Documents writable, the policy warning) compare canonical paths and are unchanged in result.",
+      "linux_tests": ["files::tests::windows_spellings_compare_as_one_path (verbatim, `\\??\\`, `\\\\.\\`, `//?/`, UNC with and without `\\\\?\\UNC\\`, mixed case incl. É/Д, doubled separators, `.`, siblings with a shared prefix, other drives, drive-relative and root-relative, no full case folding of ß)", "files::tests::short_names_in_a_missing_kept_path_keep_the_folder_above", "files::tests::strip_within_skips_the_folders_names"]
+    },
+    {
+      "item": 2,
+      "issue": "sourced_targets: `/etc/e.sh` and `/q/f.sh` are not absolute on Windows",
+      "decision": "Follow them on Windows as the shell that reads them there does, not cfg(unix): the home folder's .bashrc/.bash_profile (protected on Windows too) are read by Git Bash (MSYS2) or Cygwin, and their `source ~/x.sh` targets were already followed there; turning it off would drop protection. A target starting with `/` is mapped by files::msys_path: `/c/...` and `/c` (Git Bash) and `/cygdrive/c/...` (Cygwin) to `C:\\...`, `//srv/share/...` to `\\\\srv\\share\\...`, any other `/...` to the current drive's root (Git Bash reads those from its install folder, a system folder like Linux's /etc, not looked up). A Windows absolute target (`C:/x.sh`, `C:\\x.sh`, which Git Bash takes) is followed too; a `~/a/b` target is joined with `\\` on Windows. Linux is unchanged: a target starting with `/` is that path, `$` anywhere leaves it out, a `C:/x` target is relative there.",
+      "why_it_passes_on_windows": "The test expects, on Windows, `\\etc\\e.sh` and `Q:\\f.sh` (msys_path of the two targets) after the three home targets (unchanged `h.join(...)`), and `C:/tools/env.sh` for the added Windows-absolute line; Path equality is component-wise, so `\\etc\\e.sh` equals what PathBuf::from builds from it.",
+      "linux_tests": ["files::tests::msys_paths_map_drives_cygdrive_and_unc", "files::tests::sourced_targets_take_literal_paths_only (Linux expectations unchanged; a `C:/` and a `$` line added)"]
+    },
+    {
+      "item": 3,
+      "issue": "Lock::holder reads pid 0 on Windows",
+      "cause": "std's File::try_lock on Windows is LockFileEx over the whole file; Windows byte-range locks are mandatory, so no other handle (status, ensure-running, the test's second handle) could read the pid at offset 0 while the daemon held the lock.",
+      "fix": "On Windows the lock is one byte at 1 GiB (LockFile/UnlockFile, LOCK_BYTE = 0x4000_0000: past the end of the file is allowed, fits FAT32, SQLite's lock bytes sit there too); ERROR_LOCK_VIOLATION (and ERROR_IO_PENDING, as std reads it) is WouldBlock. The pid stays at offset 0, outside the locked byte. Lock is unlocked explicitly on drop. Linux keeps flock through std. An older connector's whole-file lock still overlaps the byte, so mixed versions exclude each other. The harness's Windows-only 'pid 0' INFO line became the common INFO for a mismatch (shown for pid 0 too).",
+      "why_it_passes_on_windows": "acquire locks byte 1 GiB and writes the pid at 0 through its own handle; read_to_string through another handle reads bytes 0..n, which no lock covers, so it returns the pid (the new assertion), and holder's LockFile on the same byte fails with ERROR_LOCK_VIOLATION (a second handle conflicts even in the same process), so it reads the pid; a second acquire gets WouldBlock for 250 ms and answers None; after drop the byte is unlocked and closed, so holder's LockFile succeeds and it answers None.",
+      "linux_tests": ["daemon::tests::the_lock_admits_one_daemon_per_home (new assertion: another handle reads the pid while the lock is held)"]
+    },
+    {
+      "item": 4,
+      "issue": "close 4413 lost on Windows",
+      "cause": "Open item 17's lingering close drained WebSocket frames (`stream.next()`) for 1 s after a protocol-error close. After a message over the limit tungstenite keeps the frame header and answers every later read with the same capacity error, so the drain read nothing: the rest of the 1.1 MB message stayed unread and dropping the socket reset the connection. Linux delivers data already queued before a reset, so the Hub still read the close frame; Windows discards it when the reset arrives (left None).",
+      "fix": "connector/src/link.rs: the writer task returns the socket's write half; after a protocol-error close the session puts both halves back together (SplitStream::reunite), shuts its side down for writing (TLS close_notify, then FIN: the close frame is followed by an orderly end of stream) and reads raw bytes and drops them until the Hub ends its side, 1 s at most (as before). Without the write half (its task did not end in time) the frames are drained as before.",
+      "why_it_passes_on_windows": "The close frame is written and flushed before the FIN, and the connector reads every byte the Hub sent (the oversized message's rest, the Hub's close reply) before it closes, so its close carries no unread data and no reset is sent; the Hub reads the close frame (4413) and then the end of the stream. Only a Hub that keeps sending for over a second still meets a reset, as before. The two 4400 cases of the same test take the same path.",
+      "linux_tests": ["tests/malicious_hub.rs an_oversized_message_closes_4413_and_bad_frames_close_4400 and a_request_flood_closes_4429: after the close code, HubConn::ends_in_order asserts the stream ends (None) within 5 s, never with a reset"],
+      "regression_check_linux": {
+        "command": "cargo test --locked -j 2 --test malicious_hub -- an_oversized_message_closes_4413_and_bad_frames_close_4400 a_request_flood_closes_4429 (via scripts/heavy.sh), first with HEAD's connector/src/link.rs put back temporarily (restored afterwards, sha256 checked), then with the fix",
+        "head_link_rs": {"start": "2026-11-28T09:23:49+05:30", "end": "2026-11-28T09:24:02+05:30", "rc": 101, "result": "an_oversized_message... FAILED: the connector did not end the connection in order: Ok(Some(Err(Io(Os { code: 104, kind: ConnectionReset }))))", "flood_4429": "ok (its unread requests were valid frames, which the old drain could read)"},
+        "fixed": {"start": "2026-11-28T09:24:09+05:30", "end": "2026-11-28T09:24:26+05:30", "rc": 0, "passed": 2}
+      }
+    }
+  ],
+  "runs": [
+    {"command": "cargo clippy --locked -j 2 --all-targets -- -D warnings", "dir": "connector", "target": "linux", "start": "2026-11-28T09:38:39+05:30", "end": "2026-11-28T09:38:49+05:30", "rc": 0},
+    {"command": "cargo clippy --locked -j 2 --all-targets --features test-adapters -- -D warnings", "dir": "connector", "target": "linux", "start": "2026-11-28T09:38:49+05:30", "end": "2026-11-28T09:38:58+05:30", "rc": 0},
+    {"command": "cargo test --locked -j 2 --no-fail-fast", "dir": "connector", "target": "linux", "start": "2026-11-28T09:38:58+05:30", "end": "2026-11-28T09:45:49+05:30", "rc": 0, "passed": 199, "failed": 0, "ignored": 4, "note": "lib 97 (the new unit tests included); tests/windows.rs compiles to nothing on Linux"},
+    {"command": "cargo test --locked -j 2 --no-fail-fast --features test-adapters", "dir": "connector", "target": "linux", "start": "2026-11-28T09:31:38+05:30", "end": "2026-11-28T09:38:30+05:30", "rc": 0, "passed": 205, "failed": 0, "ignored": 4, "note": "compiled after the last source change (09:28:22)"},
+    {"command": "cargo check --locked -j 2 --target x86_64-pc-windows-msvc --all-targets", "dir": "connector", "start": "2026-11-28T09:45:49+05:30", "end": "2026-11-28T09:46:19+05:30", "rc": 0},
+    {"command": "cargo clippy --locked -j 2 --target x86_64-pc-windows-msvc --all-targets", "dir": "connector", "start": "2026-11-28T09:46:19+05:30", "end": "2026-11-28T09:46:27+05:30", "rc": 0},
+    {"command": "cargo check --locked -j 2 --target x86_64-pc-windows-msvc --all-targets --features test-adapters", "dir": "connector", "start": "2026-11-28T09:46:27+05:30", "end": "2026-11-28T09:46:33+05:30", "rc": 0},
+    {"command": "cargo clippy --locked -j 2 --target x86_64-pc-windows-msvc --all-targets --features test-adapters", "dir": "connector", "start": "2026-11-28T09:46:33+05:30", "end": "2026-11-28T09:46:40+05:30", "rc": 0},
+    {"command": "cargo test --locked -j 2 --test malicious_hub, 10 times in a row (the whole binary, 17 tests each)", "dir": "connector", "target": "linux", "start": "2026-11-28T09:46:40+05:30", "end": "2026-11-28T09:49:23+05:30", "runs": 10, "passed_runs": 10, "failed_runs": 0}
+  ],
+  "windows_cross_check": {
+    "how": "As S17 ran it (windows-cross-check.json, review-checks.json): RUSTUP_TOOLCHAIN=1.95.0, CARGO_INCREMENTAL=0, target x86_64-pc-windows-msvc, C (ring) compiled by zig 0.16.0 cc through <repo>/.tools/m08/s17/xbin/zcc and zar; nothing linked or run; the repository's own connector folder (no snapshot or patch needed), a separate target folder deleted afterwards.",
+    "warnings": "Only the four known from S17, all in src/autostart.rs (unused import PathBuf at 16, unit_name, systemd_quote, desktop_quote never used on Windows); none from the changed files."
+  },
+  "environment": "Linux host, every cargo command through scripts/heavy.sh with -j 2; scripts in the session scratchpad (<scratchpad>/m08/wfix/{linux-tests,final,xwin,mh-loop}.sh).",
+  "not_touched": "protocol/ (its tests were not rerun), gateway/, src/ (desktop), autostart.rs (the ignored known issue the_default_homes_autostarted_daemon_finds_its_run_value stays).",
+  "limits": "Linux tests and a Windows compile check only. The four fixes are confirmed on Windows only by the next ci-connector Windows run; the reasoning for each is above.",
+  "review_fixes": {
+    "label": "newly executed",
+    "date": "2026-11-28",
+    "what": "The S17 review of these fixes: 9 findings, each verified against the code (and, where it runs on Linux, by a test that fails without the fix). 8 fixed in the connector, 1 (finding 9) in this evidence and open-items.md. Nothing committed.",
+    "tree": "git 92ecf24 + the working tree (the first-run fixes above plus connector/Cargo.toml (windows-sys feature Wdk_System_SystemServices; Cargo.lock unchanged), connector/src/files/{mod,windows}.rs, connector/src/link.rs, connector/tests/{malicious_hub,windows}.rs); src/ (desktop), protocol/, gateway/ unchanged",
+    "findings": [
+      {
+        "n": 1,
+        "severity": "medium",
+        "where": "connector/src/files/mod.rs Places::current",
+        "finding": "Windows: git and Git Bash take their home from %HOME% (else %HOMEDRIVE%%HOMEPATH% when a folder, else %USERPROFILE%); the connector used %USERPROFILE% only, so a .gitconfig git really reads (and the hooksPath, includes, excludes and attributes files it names, and Git Bash's startup files) was never kept.",
+        "verdict": "confirmed: std::env::home_dir on Windows is %USERPROFILE% (Rust 1.85+); git's compat/mingw.c sets HOME from HOMEDRIVE+HOMEPATH (if a folder) or USERPROFILE only when HOME is unset",
+        "outcome": "fixed",
+        "change": "Places::git_home (files::git_home_from: git's own order; set only when it is not the user's home) and Places::homes(): each home's .gitconfig in starts and kept, its .config in config_dirs (git/config, CONFIG_STARTUP), HOME_STARTUP under it, and `~` in git values (git_paths) and in sourced targets expanded from every home, all results kept (fail closed). Places::from_env(home, env) is Places::current with a stand-in environment (tests).",
+        "tests": [
+          "files::tests::git_finds_its_home_as_git_for_windows_does (Linux: HOME, home share, disconnected share, empty and drive-less HOME, UNC)",
+          "files::tests::sourced_targets_take_literal_paths_only (two homes)",
+          "tests/windows.rs git_and_git_bash_read_their_own_home (Windows CI: HOME, then HOMEDRIVE+HOMEPATH, the hooks named there and Git Bash's files kept; HOME = the user's own folder: nothing extra)"
+        ]
+      },
+      {
+        "n": 2,
+        "severity": "low",
+        "where": "connector/src/files/mod.rs ntfs_upper",
+        "finding": "char::to_uppercase is Unicode's full mapping, not NTFS's: it folds U+0131 and U+017F to I and S and leaves U+1F80, U+1FB3, U+1FC3 unfolded.",
+        "verdict": "confirmed for the code (full mapping, multi-character results skipped). Windows keeping ı and ſ apart is taken as stated (.NET's ordinal casing, which follows Windows, excludes exactly those two). The micro sign: .NET's ordinal table maps it to U+039C, so the pure stand-in keeps that; on Windows the system's table decides either way.",
+        "outcome": "fixed",
+        "change": "files::win_fold: on Windows every UTF-16 unit through RtlUpcaseUnicodeChar (files/windows.rs upcase; the system's upcase table, which NTFS compares names with; a per-unit fold keeps the key comparison of win_within, where CompareStringOrdinal would compare pairs); elsewhere (tests) ntfs_upper, now simple upper case (the Greek letters with ypogegrammeni +8/+9) without U+0131 and U+017F. Doc comments corrected.",
+        "tests": [
+          "files::tests::the_pure_ntfs_fold_is_simple_upper_case (and on Linux: a dotless-i or long-s sibling is not inside, U+1F80 matches U+1F88)"
+        ]
+      },
+      {
+        "n": 3,
+        "severity": "low",
+        "where": "connector/src/link.rs run_session",
+        "finding": "A protocol error before hello.ack (4413/4400 in auth_next, expected auth.challenge, expected welcome, expected hello.ack) dropped the socket right after the close frame: with the Hub's bytes unread the connection resets, and a Windows Hub loses the close frame.",
+        "verdict": "confirmed on Linux: the new test fails with ConnectionReset when the linger is taken out",
+        "outcome": "fixed",
+        "change": "link::linger_whole (the whole socket: the pre-auth read budget of Capped lifted, into_inner, shutdown for writing, raw bytes drained for 1 s at most) and link::lingered, used for the authenticate and hello.ack failures; the post-auth linger uses the same helper after reuniting the halves.",
+        "tests": [
+          "tests/malicious_hub.rs a_protocol_error_during_authentication_ends_the_connection_in_order (the Hub sends the bad message plus 40 KiB, more than the 32 KiB pre-auth budget, in one flush; close 4400, then ends_in_order; before the challenge and where hello.ack belongs)"
+        ]
+      },
+      {
+        "n": 4,
+        "severity": "low",
+        "where": "connector/src/files/mod.rs msys_path",
+        "finding": "A drive-less POSIX path (/etc/e.sh) was mapped to the current drive's root, not Git Bash's root (the Git install folder); the doc's 'refused by the folder's permissions' holds only for Program Files.",
+        "verdict": "confirmed",
+        "outcome": "fixed (together with finding 7)"
+      },
+      {
+        "n": 5,
+        "severity": "medium",
+        "where": "connector/src/files/mod.rs Places::current, Private::for_places",
+        "finding": "Same root cause as finding 1, plus: system_git was empty on Windows, so <git prefix>\\etc\\gitconfig (user-writable in a Scoop or portable install) was never read.",
+        "verdict": "confirmed",
+        "outcome": "fixed",
+        "change": "files::git_install (Windows, cached 60 s, run as the connector runs git: no GIT_* variable, no window, 5 s): `git --exec-path` gives the install folder (files::msys_root) and with it <Git>\\etc\\gitconfig and <Git>\\mingw64\\etc\\gitconfig (older versions); `git var GIT_CONFIG_SYSTEM` and `git var GIT_CONFIG_GLOBAL` (git 2.42+) add what git itself names; %PROGRAMDATA%\\Git\\config too. All are starts of git_named and kept. The fallback the finding asks for (git's home computed as Git for Windows does) is finding 1's fix.",
+        "tests": [
+          "tests/windows.rs git_and_git_bash_read_their_own_home: HOME is set through Places::from_env's stand-in environment, not std::env::set_var (unsafe in edition 2024 and racy with the parallel tests that run git)",
+          "files::tests::msys_paths_map_drives_cygdrive_unc_and_the_install_folder (msys_root of Program Files, Scoop, PortableGit clangarm64, MSYS2, a drive's top, UNC; None for Cygwin's POSIX answer and other shapes)"
+        ]
+      },
+      {
+        "n": 6,
+        "severity": "low",
+        "where": "connector/src/files/mod.rs git_config_paths",
+        "finding": "Fail-open: no git on PATH, a git killed after 5 s, or any exit status gave an empty list, so nothing ~/.gitconfig names was kept.",
+        "verdict": "confirmed (the exit status was never read)",
+        "outcome": "fixed",
+        "change": "files::quiet runs the program and answers its exit code (stdout now read while it runs, so a large answer cannot hold it until the timeout); git_config_paths parses exit 0, takes 1 as 'no such key', and on anything else (not started, timed out, other codes) reads the file with files::scan_config_paths: every hooksPath, excludesFile, attributesFile and path key, any section and case, quotes, escapes, comments and continued lines as git reads them; `path` is followed as an include. This also applies on Linux (only in the fail-closed direction).",
+        "tests": [
+          "files::tests::git_settings_are_read_even_without_git (git_config_paths_with a program that cannot start: the hooksPath is still named; the finding's 'PATH emptied' would need std::env::set_var, unsafe and racy)",
+          "files::tests::config_text_is_read_conservatively"
+        ]
+      },
+      {
+        "n": 7,
+        "severity": "low",
+        "where": "connector/src/files/mod.rs msys_path and its test",
+        "finding": "As finding 4; the test built the wrong mapping into the Windows expectation.",
+        "verdict": "confirmed",
+        "outcome": "fixed",
+        "change": "files::msys_paths(target, roots): /c, /cygdrive/c and //srv/share as before; any other /x in each of Places::msys_roots (the install folder from `git --exec-path` without \\{mingw64,mingw32,clangarm64,clang64,ucrt64,usr}\\libexec\\git-core, else `cygpath -w /`), then the current drive's root as an extra entry (fail closed). Pure (roots are a parameter). /tmp is %TEMP% to Git Bash, which lies in AppData, already never written on Windows. The Windows expectation of sourced_targets_take_literal_paths_only is now <Git>\\etc\\e.sh, then \\etc\\e.sh.",
+        "tests": [
+          "files::tests::msys_paths_map_drives_cygdrive_unc_and_the_install_folder",
+          "files::tests::sourced_targets_take_literal_paths_only"
+        ]
+      },
+      {
+        "n": 8,
+        "severity": "low",
+        "where": "connector/tests/windows.rs",
+        "finding": "Test gap: unwiring short_name_cut in planned_all or the plain-spelling step for \\\\?\\ paths in planned_tail failed no test.",
+        "verdict": "confirmed",
+        "outcome": "fixed",
+        "change": "tests/windows.rs short_named_hooks_and_dotted_includes_are_kept: a .gitconfig under the canonical home names hooksPath <base>/deep/MYHOOK~1 (missing) and includes sub/../inc.gitconfig, which names another hooks folder; deep\\myhooks (the long name) is refused, the include itself is kept (needs planned_tail's plain spelling) and its hooks folder too. Found while writing it: git_named and startup_sourced read include and source targets in their raw spelling, so a `sub/../x` target joined to a \\\\?\\ folder was never read; files::readable now gives Windows the plain spelling of such a path (shared with planned_tail).",
+        "tests": [
+          "tests/windows.rs short_named_hooks_and_dotted_includes_are_kept (Windows CI; compiled here)"
+        ]
+      },
+      {
+        "n": 9,
+        "severity": "low",
+        "where": "docs/evidence/m08/open-items.md rows 10 and 27 (l), this file's fixes[0].cause",
+        "finding": "The evidence overstated the production impact of the \\\\?\\ failure and hid the real remaining gap (git's home).",
+        "verdict": "confirmed: Places::current's home is %USERPROFILE%, plain; git read it; kept and op paths were both canonical",
+        "outcome": "fixed",
+        "change": "Row 10 item (1), row 27 (l) and fixes[0].cause reworded; row 27 (m) added for git's home, the system config, the MSYS root and the fail-open reading (fixed here, to confirm on the next Windows run), with what stays uncovered."
+      }
+    ],
+    "regression_checks_linux": [
+      {
+        "what": "the pre-auth linger (finding 3): link.rs without the two `lingered` calls, then without the budget lift in linger_whole (sed on the working tree; restored afterwards, sha256 c822d5939e69097e checked)",
+        "command": "cargo test --locked -j 2 --test malicious_hub -- a_protocol_error_during_authentication_ends_the_connection_in_order (via scripts/heavy.sh)",
+        "no_linger": {
+          "start": "2026-11-28T10:27:16+05:30",
+          "end": "2026-11-28T10:27:28+05:30",
+          "rc": 101,
+          "result": "the connector did not end the connection in order: Ok(Some(Err(Io(Os { code: 104, kind: ConnectionReset }))))"
+        },
+        "no_lift": {
+          "start": "2026-11-28T10:27:28+05:30",
+          "end": "2026-11-28T10:27:39+05:30",
+          "rc": 101,
+          "result": "the connector did not end the connection in order: Ok(Some(Err(Io(Os { code: 32, kind: BrokenPipe }))))"
+        },
+        "fixed": {
+          "start": "2026-11-28T10:27:39+05:30",
+          "end": "2026-11-28T10:27:53+05:30",
+          "rc": 0,
+          "passed": 1
+        }
+      }
+    ],
+    "runs": [
+      {
+        "command": "cargo clippy --locked -j 2 --all-targets -- -D warnings",
+        "dir": "connector",
+        "target": "linux",
+        "start": "2026-11-28T10:28:54+05:30",
+        "end": "2026-11-28T10:29:04+05:30",
+        "rc": 0
+      },
+      {
+        "command": "cargo clippy --locked -j 2 --all-targets --features test-adapters -- -D warnings",
+        "dir": "connector",
+        "target": "linux",
+        "start": "2026-11-28T10:29:04+05:30",
+        "end": "2026-11-28T10:29:15+05:30",
+        "rc": 0
+      },
+      {
+        "command": "cargo test --locked -j 2 --no-fail-fast",
+        "dir": "connector",
+        "target": "linux",
+        "start": "2026-11-28T10:29:15+05:30",
+        "end": "2026-11-28T10:35:48+05:30",
+        "rc": 0,
+        "passed": 204,
+        "failed": 0,
+        "ignored": 4,
+        "note": "199 before this round plus 5 new: 4 lib unit tests (git_finds_its_home_as_git_for_windows_does, git_settings_are_read_even_without_git, config_text_is_read_conservatively, the_pure_ntfs_fold_is_simple_upper_case; msys_paths_map_drives_cygdrive_unc_and_the_install_folder replaces msys_paths_map_drives_cygdrive_and_unc) and malicious_hub a_protocol_error_during_authentication_ends_the_connection_in_order; tests/windows.rs compiles to nothing on Linux"
+      },
+      {
+        "command": "cargo test --locked -j 2 --no-fail-fast --features test-adapters",
+        "dir": "connector",
+        "target": "linux",
+        "start": "2026-11-28T10:35:48+05:30",
+        "end": "2026-11-28T10:42:29+05:30",
+        "rc": 0,
+        "passed": 210,
+        "failed": 0,
+        "ignored": 4
+      },
+      {
+        "command": "cargo check --locked -j 2 --target x86_64-pc-windows-msvc --all-targets",
+        "dir": "connector",
+        "start": "2026-11-28T10:42:29+05:30",
+        "end": "2026-11-28T10:43:03+05:30",
+        "rc": 0
+      },
+      {
+        "command": "cargo clippy --locked -j 2 --target x86_64-pc-windows-msvc --all-targets",
+        "dir": "connector",
+        "start": "2026-11-28T10:43:03+05:30",
+        "end": "2026-11-28T10:43:12+05:30",
+        "rc": 0
+      },
+      {
+        "command": "cargo check --locked -j 2 --target x86_64-pc-windows-msvc --all-targets --features test-adapters",
+        "dir": "connector",
+        "start": "2026-11-28T10:43:12+05:30",
+        "end": "2026-11-28T10:43:18+05:30",
+        "rc": 0
+      },
+      {
+        "command": "cargo clippy --locked -j 2 --target x86_64-pc-windows-msvc --all-targets --features test-adapters",
+        "dir": "connector",
+        "start": "2026-11-28T10:43:18+05:30",
+        "end": "2026-11-28T10:43:27+05:30",
+        "rc": 0,
+        "warnings": "only the four known from S17, all in src/autostart.rs (unused import PathBuf at 16; unit_name, systemd_quote, desktop_quote never used on Windows); none from the changed files"
+      },
+      {
+        "command": "cargo test --locked -j 2 --test malicious_hub, 5 times in a row (the whole binary, 18 tests each)",
+        "dir": "connector",
+        "target": "linux",
+        "start": "2026-11-28T10:43:27+05:30",
+        "end": "2026-11-28T10:44:49+05:30",
+        "runs": 5,
+        "passed_runs": 5,
+        "failed_runs": 0
+      },
+      {
+        "note": "Every command through scripts/heavy.sh with RUSTUP_TOOLCHAIN=1.95.0, CARGO_INCREMENTAL=0, -j 2; the cross-check as S17 ran it (zig 0.16.0 cc through <repo>/.tools/m08/s17/xbin/zcc and zar, nothing linked or run, a separate target folder deleted afterwards). Sources sha256 (Cargo.toml, src, tests) 5eb73fbec589f7c0, unchanged since. Scripts: <scratchpad>/m08/rfix/{targeted,final,xwin}.sh."
+      }
+    ],
+    "not_covered": "A HOME without a drive (relative to each git's own drive); a core.hooksPath starting with / on Windows (the repository's drive); dotfile links under git's own home (only the user's home is walked); a person's own GIT_CONFIG_GLOBAL / GIT_CONFIG_SYSTEM (removed from the connector's git environment, as before).",
+    "limits": "Linux tests and a Windows compile check only: git_install, RtlUpcaseUnicodeChar, the two new tests/windows.rs tests and the Windows halves of the unit tests run on the next ci-connector Windows run."
+  },
+  "pipe_inheritance_fix": {
+    "label": "newly executed",
+    "date": "2026-11-28",
+    "what": "The second Windows run of ci-connector, the first full Windows run of scripts/ci/connector-harness.mjs (run 46112286738, job 140878296839 'Windows (GitHub-hosted runner, windows-2022)', draft PR #62, commit e916e95): the connector tests passed on Windows; the harness passed 37 of 39 checks (INFO 2). Both failures were the same check, for devices a and b. Fixed in the connector, then reviewed (4 findings, `review` below), checked on Linux and cross-checked for Windows here on the final tree; nothing committed, nothing dispatched.",
+    "tree": "git e916e95 + the working tree: connector/src/detach.rs (new), connector/src/{cli,core_link,daemon,lib}.rs, connector/tests/windows.rs, protocol/rea-protocol/src/hc.rs (review finding 1), docs/WINDOWS-CONNECTOR-CI.md, docs/evidence/m08/open-items.md (rows 10, 27) and this section; scripts/ci/connector-harness.mjs unchanged (its check stays as it is); Cargo.toml and Cargo.lock files unchanged; src/ (desktop) and gateway/ unchanged",
+    "ci_run": {
+      "run": 46112286738,
+      "job": 140878296839,
+      "commit": "e916e95",
+      "runner": "windows-2022",
+      "connector_tests": "passed (step 'Connector tests'): lib 89, tests/windows.rs 12 passed and 1 ignored (the known issue), malicious_hub 18, impostor_hub 12, prefs 9, control 8, pairing 8, rotation 3, workspace 3, answers 1, streams 1; sandbox_core and tls_hub 1 ignored each; cli, files, keystore, narrowing and person_home are Linux-only (0 run)",
+      "confirmed_on_windows": [
+        "fixes item 1 (SEC-09): tests/windows.rs startup_profiles_and_app_data_are_never_written ok",
+        "fixes item 2: files::tests::sourced_targets_take_literal_paths_only ok",
+        "fixes item 3: daemon::tests::the_lock_admits_one_daemon_per_home ok",
+        "fixes item 4: malicious_hub an_oversized_message_closes_4413_and_bad_frames_close_4400 ok",
+        "review_fixes: git_and_git_bash_read_their_own_home, short_named_hooks_and_dotted_includes_are_kept, a_protocol_error_during_authentication_ends_the_connection_in_order ok"
+      ],
+      "known_issue_step": "the_default_homes_autostarted_daemon_finds_its_run_value, run with --ignored --exact: ok (the harness's autostart phase: INFO 'how the Run value spells its paths: plain paths'); it stays #[ignore] here, the lead decides",
+      "harness": {
+        "PASS": 37,
+        "FAIL": 2,
+        "INFO": 2,
+        "failed": [
+          "a: pair returns within 15 s and closes its output (the daemon it starts holds no inherited pipe): 2207 ms, output closed late: true",
+          "b: pair returns within 15 s and closes its output (the daemon it starts holds no inherited pipe): 2133 ms, output closed late: true"
+        ],
+        "passed_related": [
+          "a, b: pair exit 0 ('daemon_running': true), approval collected, online",
+          "b: ensure-running from a launcher; the daemon survives the launcher killed with its tree",
+          "job: the daemon started inside a kill-on-close job broke away (CREATE_BREAKAWAY_FROM_JOB) and survived"
+        ]
+      }
+    },
+    "cause": "std::process::Command on Windows calls CreateProcessW with bInheritHandles = TRUE: the child gets every inheritable handle of its parent, whatever its own stdin, stdout and stderr are. node (libuv) starts the connector with stdout and stderr pipes whose connector-side ends are inheritable (they had to be, to reach it), and they stay inheritable in the connector. `pair` (and `ensure-running`, `enable`, `repair`) started the daemon through std's Command (DETACHED_PROCESS, CREATE_NEW_PROCESS_GROUP, CREATE_BREAKAWAY_FROM_JOB, CREATE_NO_WINDOW, stdio null): the daemon's std handles were NUL, but it also inherited both pipe ends (and would inherit any other handle a caller leaked to the connector), so the pipes reached their end only when the daemon ended: the harness saw the output still open 2 s after `pair` exited, and a caller that reads to the end (the desktop's Ecosystem exec, defaults/frame/settings/ecosystem.js, 15 s) waits for its own timeout. On Linux the pipes are the connector's descriptors 1 and 2, which the daemon gets as /dev/null (and std opens everything close-on-exec), so the check passes there. S17 predicted it.",
+    "fix": [
+      "connector/src/detach.rs spawn (Windows): the daemon is started with CreateProcessW and a STARTUPINFOEXW whose PROC_THREAD_ATTRIBUTE_HANDLE_LIST names one handle, `\\\\.\\NUL` (opened for reading and writing, inheritable only for the call), which is also its stdin, stdout and stderr (STARTF_USESTDHANDLES); bInheritHandles stays TRUE, as the list requires. Same flags as before (DETACHED_PROCESS | CREATE_NEW_PROCESS_GROUP | CREATE_NO_WINDOW, first with CREATE_BREAKAWAY_FROM_JOB, again without it when that fails) plus CREATE_UNICODE_ENVIRONMENT | EXTENDED_STARTUPINFO_PRESENT. Built as std builds them: the program in quotes and each argument quoted for the MSVC runtime's splitting; this process's environment without HC_TERMINAL_ID and HC_SOCKET (ASCII case ignored), sorted by name; the current folder the home's connector folder, a `\\\\?\\` prefix stripped when GetFullPathNameW reads the plain spelling unchanged (std's make_dirp). Why not std: its handle list (std::os::windows::process::ProcThreadAttributeList, spawn_with_attributes) is unstable in 1.95: rustc 1.95.0 for x86_64-pc-windows-msvc answers E0658 'windows_process_extensions_raw_attribute' (and Command has no raw_attribute).",
+      "connector/src/daemon.rs spawn_detached: Windows calls detach::spawn; Linux unchanged (std Command, null stdio, HC_TERMINAL_ID and HC_SOCKET removed, the connector folder as current folder, setsid in pre_exec), only the argument list is now built once for both.",
+      "connector/src/detach.rs stdio_not_inherited, first in cli::main (Windows, every command): HANDLE_FLAG_INHERIT is cleared on this process's stdin, stdout and stderr and on the handles of the C runtime's descriptor table in STARTUPINFO lpReserved2, as libuv's uv_disable_stdio_inheritance (node runs it at startup), so the short-lived programs a command starts (`hc --version`, `hc connect`, git) should not get the caller's pipes either; std still passes a handle it is told to (Stdio::inherit duplicates it). Defensive: no test covers it (review finding 2).",
+      "Review finding 1: protocol/rea-protocol/src/hc.rs Core::connect (`hc connect`) and connector/src/core_link.rs hc_version_ok (`hc --version`) pass CREATE_NO_WINDOW on Windows, as git.rs and files/mod.rs already did, so the detached daemon (which has no console) no longer gives them a new, visible console window."
+    ],
+    "why_it_passes_on_windows": "With PROC_THREAD_ATTRIBUTE_HANDLE_LIST, CreateProcessW passes only the listed handles even with bInheritHandles TRUE (the documented pattern, e.g. Raymond Chen's CreateProcessWithExplicitHandles; the std handles named in STARTUPINFO are in the list). The daemon's only inherited handle is the NUL handle; the connector's own copies of the caller's pipe ends close when `pair` or `ensure-running` exits, so the caller reads to the end right then while the daemon runs on (it holds connector.lock and logs to connector.log, never to stdout or stderr). Its command line, environment, current folder and creation flags are what std gave it before, so `run --home <home> --session <s> [--hc <hc>]` starts as before (the job-object breakaway included).",
+    "tests": {
+      "linux_unit": [
+        "detach::tests::the_command_line_quotes_as_the_msvc_runtime_splits (exact spellings of the hard cases; a reference splitter of the MSVC runtime's rules reads every argument back)",
+        "detach::tests::a_quote_or_nul_is_refused",
+        "detach::tests::the_current_folder_loses_a_verbatim_prefix_only_when_it_reads_the_same",
+        "detach::tests::the_environment_block_drops_the_terminals_variables_and_is_sorted",
+        "detach::tests::the_runtimes_descriptor_table_is_read_only_when_whole"
+      ],
+      "windows": "tests/windows.rs the_daemon_holds_no_handle_of_its_caller (GitHub-hosted runner only, like the Credential Manager and HKCU Run tests; a drop guard stops the daemon): a paired home with the file key store and a missing core, `ensure-running --json` spawned with piped stdout and stderr (std makes the connector's ends inheritable, as node does) and with one more inheritable pipe write end that is none of its std handles (a handle a caller leaked); all three must reach their end within 5 s of the connector's exit, the daemon must still run (alive, holding the home's lock with the printed pid), nothing is written to the leaked pipe, then `stop` ends it. On e916e95 all three would stay open (the daemon waits up to an hour for its core); with only stdio_not_inherited the leaked pipe would. It checks detach::spawn's handle list only: the daemon is the only program `ensure-running` starts there (`--hc` is given, so find_hc runs nothing), so it also passes without stdio_not_inherited (review finding 2). Not run here (Windows): the next ci-connector Windows run runs it, and the harness check, unchanged."
+    },
+    "review": {
+      "label": "newly executed",
+      "date": "2026-11-28",
+      "what": "Review of the pipe fix: 4 findings, each verified against the code (and Microsoft's process creation flags documentation for finding 1); all 4 fixed, 2 in code and 2 in docs and this evidence. Nothing committed.",
+      "findings": [
+        {
+          "n": 1,
+          "severity": "medium",
+          "where": "protocol/rea-protocol/src/hc.rs Core::connect; connector/src/core_link.rs hc_version_ok; connector/src/daemon.rs spawn_detached",
+          "finding": "Windows ignores CREATE_NO_WINDOW next to DETACHED_PROCESS, so the detached daemon has no console; a console program it starts without CREATE_NO_WINDOW gets a new console, a visible window on a desktop: `hc connect` (for the whole core link; closing the window ends it and the link reconnects with a new window) and `hc --version`. Older than the pipe fix; the CI runner's non-interactive session hides it.",
+          "verified": "Yes. The flag documentation says CREATE_NO_WINDOW is ignored with CREATE_NEW_CONSOLE or DETACHED_PROCESS, and a console process whose creator has no console gets a new one. The daemon's Windows spawns: hc connect and hc --version without the flag; git (git.rs) and the files helper (files/mod.rs quiet) already with it; agents.rs spawns are unix-only. One correction: find_hc runs `hc --version` only for an hc found on PATH; `--hc` and the bundled <exe dir>/core/hc are taken without it.",
+          "fix": "`#[cfg(windows)]` CREATE_NO_WINDOW (0x0800_0000) on the tokio Command in Core::connect and the std Command in hc_version_ok. The daemon's own flags are unchanged (CREATE_NO_WINDOW kept, with a comment that DETACHED_PROCESS makes Windows ignore it, so they stay those the Windows runs and scripts/ci/job-survival.ps1 used); daemon.rs's module doc says the daemon has no console and why its console programs take the flag.",
+          "outcome": "fixed; compiled for Windows (cross-check below), not run on Windows"
+        },
+        {
+          "n": 2,
+          "severity": "low",
+          "where": "connector/tests/windows.rs the_daemon_holds_no_handle_of_its_caller; connector/src/detach.rs stdio_not_inherited",
+          "finding": "The new test still passes with stdio_not_inherited deleted (the handle list alone makes it pass), while detach.rs and open-items row 10 claimed `hc` and `git` children no longer get the caller's pipes.",
+          "verified": "Yes: with `--hc` given the daemon is the only program ensure-running starts, and its handles come from detach::spawn's list.",
+          "fix": "Documented as defensive and untested: detach.rs module doc, the cli.rs comment, docs/WINDOWS-CONNECTOR-CI.md (the test's row), open-items rows 10 and 27, this section. No test added: it needs a command whose child leaves a long-lived program behind while the caller reads its output, i.e. an hc or git stand-in executable on the runner (find_hc looks for hc.exe, std's Command for git.exe), which could not be built or run here.",
+          "outcome": "fixed (documented)"
+        },
+        {
+          "n": 3,
+          "severity": "low",
+          "where": "connector/src/daemon.rs spawn_detached doc comment",
+          "finding": "The doc said the daemon holds none of its caller's pipes on Linux too; there only descriptors 0-2 become /dev/null, and a descriptor of 3 or more a caller leaked without close-on-exec reaches the daemon through setsid and exec.",
+          "verified": "Yes (fork and exec keep descriptors without FD_CLOEXEC; pre_exec only calls setsid).",
+          "fix": "Reworded: on Windows no handle of the caller's; on Linux none of its stdin, stdout or stderr, a descriptor 3+ without close-on-exec still reaches it. Linux behaviour unchanged (the optional close_range(3, ~0, CLOSE_RANGE_CLOEXEC) parity was not added: the pipe fix keeps Linux's spawn as it was, and the harness check passes there).",
+          "outcome": "fixed (doc)"
+        },
+        {
+          "n": 4,
+          "severity": "low",
+          "where": "docs/evidence/m08/open-items.md row 10",
+          "finding": "Row 10 cited windows-first-run-fixes.json `pipe_inheritance_fix`, which did not exist, and the only finished Windows cross-check (11:26) ran before detach.rs's last change (11:30); the final run had not finished.",
+          "verified": "Yes: the key was absent; xwin ran 11:25:57-11:27:04 and detach.rs was last written at 11:30:32; the interrupted final run had finished only clippy (its tests were cut off, heavy.log has no end line).",
+          "fix": "Everything re-run on the final tree (pipe fix plus these review fixes; `runs` below), this section appended, row 10 cites it with the counts.",
+          "outcome": "fixed"
+        }
+      ]
+    },
+    "runs": [
+      {
+        "command": "cargo clippy --locked -j 2 --all-features --all-targets -- -D warnings",
+        "dir": "protocol/rea-protocol",
+        "target": "linux",
+        "start": "2026-11-28T11:51:36+05:30",
+        "end": "2026-11-28T11:51:43+05:30",
+        "rc": 0
+      },
+      {
+        "command": "cargo clippy --locked -j 2 --all-targets -- -D warnings",
+        "dir": "connector",
+        "target": "linux",
+        "start": "2026-11-28T11:51:43+05:30",
+        "end": "2026-11-28T11:51:56+05:30",
+        "rc": 0
+      },
+      {
+        "command": "cargo clippy --locked -j 2 --all-targets --features test-adapters -- -D warnings",
+        "dir": "connector",
+        "target": "linux",
+        "start": "2026-11-28T11:51:56+05:30",
+        "end": "2026-11-28T11:52:07+05:30",
+        "rc": 0
+      },
+      {
+        "command": "cargo test --locked -j 2",
+        "dir": "protocol/rea-protocol",
+        "target": "linux",
+        "start": "2026-11-28T11:52:07+05:30",
+        "end": "2026-11-28T11:52:23+05:30",
+        "rc": 0,
+        "passed": 145,
+        "failed": 0,
+        "ignored": 0
+      },
+      {
+        "command": "cargo test --locked -j 2 --all-features",
+        "dir": "protocol/rea-protocol",
+        "target": "linux",
+        "start": "2026-11-28T11:52:23+05:30",
+        "end": "2026-11-28T11:52:40+05:30",
+        "rc": 0,
+        "passed": 161,
+        "failed": 0,
+        "ignored": 1
+      },
+      {
+        "command": "cargo test --locked -j 2 --no-fail-fast",
+        "dir": "connector",
+        "target": "linux",
+        "start": "2026-11-28T11:52:40+05:30",
+        "end": "2026-11-28T11:59:31+05:30",
+        "rc": 0,
+        "passed": 209,
+        "failed": 0,
+        "ignored": 4
+      },
+      {
+        "command": "cargo test --locked -j 2 --no-fail-fast --features test-adapters",
+        "dir": "connector",
+        "target": "linux",
+        "start": "2026-11-28T11:59:31+05:30",
+        "end": "2026-11-28T12:06:32+05:30",
+        "rc": 0,
+        "passed": 215,
+        "failed": 0,
+        "ignored": 4
+      },
+      {
+        "command": "cargo check --locked -j 2 --all-targets",
+        "dir": "gateway",
+        "target": "linux",
+        "start": "2026-11-28T12:06:32+05:30",
+        "end": "2026-11-28T12:06:43+05:30",
+        "rc": 0
+      },
+      {
+        "command": "cargo check --locked -j 2 --target x86_64-pc-windows-msvc --all-features --all-targets",
+        "dir": "protocol/rea-protocol",
+        "target": "x86_64-pc-windows-msvc",
+        "start": "2026-11-28T12:06:43+05:30",
+        "end": "2026-11-28T12:07:00+05:30",
+        "rc": 0,
+        "warnings": []
+      },
+      {
+        "command": "cargo clippy --locked -j 2 --target x86_64-pc-windows-msvc --all-features --all-targets",
+        "dir": "protocol/rea-protocol",
+        "target": "x86_64-pc-windows-msvc",
+        "start": "2026-11-28T12:07:00+05:30",
+        "end": "2026-11-28T12:07:07+05:30",
+        "rc": 0,
+        "warnings": []
+      },
+      {
+        "command": "cargo check --locked -j 2 --target x86_64-pc-windows-msvc --all-targets",
+        "dir": "connector",
+        "target": "x86_64-pc-windows-msvc",
+        "start": "2026-11-28T12:07:07+05:30",
+        "end": "2026-11-28T12:07:37+05:30",
+        "rc": 0,
+        "warnings": [
+          "function `desktop_quote` is never used (src/autostart.rs:33)",
+          "function `systemd_quote` is never used (src/autostart.rs:28)",
+          "function `unit_name` is never used (src/autostart.rs:18)",
+          "unused import: `PathBuf` (src/autostart.rs:16)"
+        ]
+      },
+      {
+        "command": "cargo clippy --locked -j 2 --target x86_64-pc-windows-msvc --all-targets",
+        "dir": "connector",
+        "target": "x86_64-pc-windows-msvc",
+        "start": "2026-11-28T12:07:37+05:30",
+        "end": "2026-11-28T12:07:45+05:30",
+        "rc": 0,
+        "warnings": [
+          "function `desktop_quote` is never used (src/autostart.rs:33)",
+          "function `systemd_quote` is never used (src/autostart.rs:28)",
+          "function `unit_name` is never used (src/autostart.rs:18)",
+          "unused import: `PathBuf` (src/autostart.rs:16)"
+        ]
+      },
+      {
+        "command": "cargo check --locked -j 2 --target x86_64-pc-windows-msvc --all-targets --features test-adapters",
+        "dir": "connector",
+        "target": "x86_64-pc-windows-msvc",
+        "start": "2026-11-28T12:07:45+05:30",
+        "end": "2026-11-28T12:07:51+05:30",
+        "rc": 0,
+        "warnings": [
+          "function `desktop_quote` is never used (src/autostart.rs:33)",
+          "function `systemd_quote` is never used (src/autostart.rs:28)",
+          "function `unit_name` is never used (src/autostart.rs:18)",
+          "unused import: `PathBuf` (src/autostart.rs:16)"
+        ]
+      },
+      {
+        "command": "cargo clippy --locked -j 2 --target x86_64-pc-windows-msvc --all-targets --features test-adapters",
+        "dir": "connector",
+        "target": "x86_64-pc-windows-msvc",
+        "start": "2026-11-28T12:07:51+05:30",
+        "end": "2026-11-28T12:07:58+05:30",
+        "rc": 0,
+        "warnings": [
+          "function `desktop_quote` is never used (src/autostart.rs:33)",
+          "function `systemd_quote` is never used (src/autostart.rs:28)",
+          "function `unit_name` is never used (src/autostart.rs:18)",
+          "unused import: `PathBuf` (src/autostart.rs:16)"
+        ]
+      },
+      {
+        "command": "cargo check --locked -j 2 --target x86_64-pc-windows-msvc --all-targets",
+        "dir": "gateway",
+        "target": "x86_64-pc-windows-msvc",
+        "start": "2026-11-28T12:07:58+05:30",
+        "end": "2026-11-28T12:08:34+05:30",
+        "rc": 0,
+        "warnings": []
+      }
+    ],
+    "windows_cross_check": "As S17 ran it: RUSTUP_TOOLCHAIN=1.95.0, CARGO_INCREMENTAL=0, target x86_64-pc-windows-msvc, C (ring, SQLite) compiled by zig cc through <repo>/.tools/m08/s17/xbin/zcc and zar; nothing linked or run; the repository's protocol, connector and gateway folders (no snapshot or patch), a separate target folder deleted afterwards. Each run's warnings are listed with it.",
+    "environment": "Linux host, every cargo command through scripts/heavy.sh with -j 2 (one heavy job at a time); script <scratchpad>/m08/s17rv/all.sh; connector and protocol sources (Cargo.toml, src, src/files, tests; protocol Cargo.toml and src) sha256 33eabd166cac33d9 for every run above.",
+    "not_covered": "stdio_not_inherited has no test (review finding 2). A handle a caller leaked to a connector command beyond its std handles and the runtime's table still reaches the short-lived programs that command starts (hc, git: waited for, or ended with the command); only the daemon gets an explicit list. Linux is unchanged: a descriptor a caller leaves without FD_CLOEXEC beyond 0-2 still reaches the daemon there (node, std and the desktop set close-on-exec on everything but 0-2). The desktop's own spawn of `ensure-running` (src/, R2: null stdio, not waited for) is unchanged. The CREATE_NO_WINDOW change cannot show on the CI runner (no interactive desktop); a person's Windows PC shows it.",
+    "limits": "Linux tests and a Windows compile check only: detach::spawn, stdio_not_inherited, the CREATE_NO_WINDOW spawns and the new Windows test run first on the next ci-connector Windows run, which also re-runs the harness check (not dispatched here)."
+  }
+}

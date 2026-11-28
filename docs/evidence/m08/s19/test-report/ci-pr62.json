@@ -1,0 +1,295 @@
+{
+ "slice": "S19",
+ "part": "test report",
+ "label": "newly executed (read-only gh queries) by the S19 test-report part; the CI runs themselves ran on GitHub-hosted runners on 2026-11-28 between 06:41:01Z and 07:11:04Z and are cited from their logs",
+ "commands": [
+  {
+   "id": "g1",
+   "command": "gh -R iampmpksamy/Herdr-REA pr checks 62; gh -R iampmpksamy/Herdr-REA pr view 62 --json headRefOid,isDraft,state,headRefName; gh -R iampmpksamy/Herdr-REA run list --branch feature/m08-unified-ecosystem --limit 12 --json databaseId,workflowName,headSha,conclusion,status,createdAt,updatedAt,event",
+   "start": "2026-11-28T17:48:22+05:30",
+   "end": "2026-11-28T17:48:25+05:30",
+   "exit": 0
+  },
+  {
+   "id": "g2",
+   "command": "gh api repos/iampmpksamy/Herdr-REA/actions/jobs/<id>/logs for jobs 140895218915 140895218704 140895218757 140895218390 140895218576 140895218330 140895218333 140895218161 (saved outside the repository, in the session scratchpad; only counts are copied here)",
+   "start": "2026-11-28T17:48:30+05:30",
+   "end": "2026-11-28T17:48:48+05:30",
+   "exit": 0
+  },
+  {
+   "id": "g3",
+   "command": "python3 -I parse_ci.py (groups each log by its '##[group]Run' steps and sums every 'test result:' line; grep for the Playwright, vitest, node --test, unittest, harness and audit summary lines)",
+   "start": "2026-11-28T17:48:48+05:30 (end of g2)",
+   "end": "2026-11-28T17:51:56+05:30 (date -Is right after this file was first written)",
+   "exit": 0,
+   "note": "local parsing of the downloaded logs, not a test run; no date -Is was taken per parse command, so the window is bounded by g2 and the file write"
+  },
+  {
+   "id": "g4",
+   "label": "newly executed by the S19 reports review fixes (newly executed edit, 2026-11-28T18:23:51+05:30)",
+   "command": "grep -rIsl -E \"llvm-cov|tarpaulin|istanbul|coverage-v8|--coverage|\\bc8\\b\" .github scripts web/package.json web/angular.json web/tsconfig.json web/tsconfig.spec.json web/tsconfig.app.json web/e2e/playwright.config.ts Cargo.toml gateway/Cargo.toml connector/Cargo.toml protocol/rea-protocol/Cargo.toml",
+   "start": "2026-11-28T18:18:30+05:30",
+   "end": "2026-11-28T18:18:30+05:30",
+   "exit": 1,
+   "files_found": 0,
+   "note": "Repeats the coverage-tool search the report's writer ran at 2026-11-28T17:53:28+05:30 (exit 1). That first run was recorded only in the writer's final report (over .github, scripts, the web config and the Cargo manifests; its exact file list was not kept), so TEST-REPORT section 10 had no evidence file for it. A first attempt of this repeat at 18:18:26 named web/playwright.config.ts, which does not exist, and exited 2 (grep -s hides the message); it was run again with web/e2e/playwright.config.ts."
+  }
+ ],
+ "pr_62": {
+  "head": "f6b4de857a190eaa8a94f6f34dbe5b98c4926d93",
+  "branch": "feature/m08-unified-ecosystem",
+  "draft": true,
+  "state": "OPEN",
+  "checks": "8 of 8 pass"
+ },
+ "newer_runs_than_f6b4de8": "none: the 5 newest runs on the branch are the f6b4de8 runs below",
+ "earlier_runs_on_the_branch_listed_by_g1": [
+  {
+   "id": 46112286738,
+   "workflow": "ci-connector",
+   "head": "e916e95",
+   "conclusion": "failure"
+  },
+  {
+   "id": 46112286784,
+   "workflow": "ci-linux",
+   "head": "e916e95",
+   "conclusion": "success"
+  },
+  {
+   "id": 46112286774,
+   "workflow": "ci-windows",
+   "head": "e916e95",
+   "conclusion": "success"
+  },
+  {
+   "id": 46112286740,
+   "workflow": "ci-web",
+   "head": "e916e95",
+   "conclusion": "success"
+  },
+  {
+   "id": 46112286771,
+   "workflow": "security-check",
+   "head": "e916e95",
+   "conclusion": "success"
+  },
+  {
+   "id": 46102454177,
+   "workflow": "security-check",
+   "head": "92ecf24",
+   "conclusion": "success"
+  },
+  {
+   "id": 46102455458,
+   "workflow": "security-check",
+   "head": "92ecf24",
+   "conclusion": "cancelled",
+   "event": "workflow_dispatch"
+  }
+ ],
+ "runs_on_f6b4de8": [
+  {
+   "workflow": "security-check",
+   "run": 46117738428,
+   "conclusion": "success",
+   "created": "2026-11-28T06:41:01Z",
+   "updated": "2026-11-28T06:45:46Z",
+   "jobs": [
+    {
+     "name": "secrets-and-files",
+     "job": 140895218390,
+     "result": "pass (8 s)",
+     "observed": "the three grep steps (private keys and tokens in git history; forbidden tracked files; generated files under defaults) found nothing"
+    },
+    {
+     "name": "dependencies",
+     "job": 140895218757,
+     "result": "pass (4m42s)",
+     "observed": {
+      "cargo_audit": "0.23.0, 1571 advisories loaded",
+      "gateway/Cargo.lock": "155 crates, 0 vulnerabilities",
+      "connector/Cargo.lock": "196 crates, 0 vulnerabilities, 3 allowed 'unmaintained' warnings (zbus_names, zvariant, zvariant_derive)",
+      "protocol/rea-protocol/Cargo.lock": "55 crates, 0 vulnerabilities",
+      "Cargo.lock (desktop)": "991 crates, 19 vulnerabilities, reported as a warning (pre-existing, tracked; not blocking)",
+      "web npm audit --audit-level=high": "0 vulnerabilities"
+     }
+    }
+   ]
+  },
+  {
+   "workflow": "ci-connector",
+   "run": 46117738375,
+   "conclusion": "success",
+   "created": "2026-11-28T06:41:01Z",
+   "updated": "2026-11-28T06:50:37Z",
+   "jobs": [
+    {
+     "name": "Linux (GitHub-hosted runner, ubuntu-24.04)",
+     "job": 140895218915,
+     "result": "pass (8m55s)",
+     "observed": {
+      "core 0.1.22 sha256": "OK",
+      "rea-protocol cargo test (default and all features, 14 test binaries)": {
+       "passed": 306,
+       "failed": 0,
+       "ignored": 1
+      },
+      "connector cargo test (default features, 20 test binaries)": {
+       "passed": 209,
+       "failed": 0,
+       "ignored": 4
+      },
+      "connector-harness.mjs --self": {
+       "PASS": 35,
+       "INFO": 1,
+       "SKIP": 1
+      }
+     }
+    },
+    {
+     "name": "Windows (GitHub-hosted runner, windows-2022)",
+     "job": 140895218704,
+     "result": "pass (9m34s)",
+     "observed": {
+      "rea-protocol cargo test (14 test binaries)": {
+       "passed": 306,
+       "failed": 0,
+       "ignored": 1
+      },
+      "connector cargo test (default features, 20 test binaries)": {
+       "passed": 170,
+       "failed": 0,
+       "ignored": 3,
+       "of_which": {
+        "tests/windows.rs": "13 passed, 1 ignored",
+        "tests/impostor_hub.rs": "12 passed",
+        "tests/malicious_hub.rs": "18 passed",
+        "tests/pairing.rs": "8 passed",
+        "tests/rotation.rs": "3 passed",
+        "tests/files.rs": "0 (Linux-only cases)"
+       }
+      },
+      "windows.rs ignored autostart test run on its own": {
+       "passed": 1,
+       "failed": 0
+      },
+      "Hub (gateway) unit tests on Windows, continue-on-error (non-gating; the Hub ships for Linux only)": {
+       "passed": 188,
+       "failed": 5,
+       "failed_tests": [
+        "api_v2::tests::every_declared_mutation_refuses_a_cookie_without_csrf",
+        "files_v2::tests::hub_changes_never_name_head_and_run_behind_the_guard",
+        "files_v2::tests::hub_changes_refuse_protected_paths_and_git_writes_are_off_by_default",
+        "files_v2::tests::hub_writes_whose_outcome_is_unknown_are_202_never_a_failure",
+        "workspace::tests::the_remote_script_is_the_desktops_with_the_m06_symlink_fix"
+       ]
+      },
+      "connector-harness.mjs (Windows-built Hub and connector, hc.exe 0.1.22)": {
+       "PASS": 39,
+       "INFO": 2
+      }
+     }
+    }
+   ]
+  },
+  {
+   "workflow": "ci-web",
+   "run": 46117738327,
+   "conclusion": "success",
+   "created": "2026-11-28T06:41:01Z",
+   "updated": "2026-11-28T06:52:18Z",
+   "jobs": [
+    {
+     "name": "web-gateway",
+     "job": 140895218576,
+     "result": "pass (11m13s)",
+     "observed": {
+      "gateway cargo test": {
+       "passed": 206,
+       "failed": 0,
+       "ignored": 0
+      },
+      "M07 gateway e2e (REA_GW_GIT_WRITE=@hub)": "53 pass, 0 fail",
+      "web unit (vitest)": "18 files, 126 tests passed",
+      "Playwright (chrome, firefox, webkit)": {
+       "passed": 39,
+       "skipped": 24,
+       "per_engine": "13 passed, 8 skipped",
+       "skipped_specs": "m08-answer, m08-files, m08-machines (4 tests), m08-pair, m08-prefs: they need a sandbox desktop, connector or sshd fixture that ci-web does not start"
+      }
+     }
+    },
+    {
+     "name": "self-host-image",
+     "job": 140895218330,
+     "result": "pass (4m22s)",
+     "observed": "docker build of deployment/self-host (core sha256 OK); compose up: healthy, user rea, published on 127.0.0.1:8787 only; {\"ready\":true}; volumes and network removed"
+    }
+   ]
+  },
+  {
+   "workflow": "ci-linux",
+   "run": 46117738364,
+   "conclusion": "success",
+   "created": "2026-11-28T06:41:01Z",
+   "updated": "2026-11-28T07:06:48Z",
+   "jobs": [
+    {
+     "name": "ubuntu",
+     "job": 140895218333,
+     "result": "pass (25m44s)",
+     "observed": {
+      "node --test scripts/delegate-plan.test.mjs": "9 pass, 0 fail",
+      "python test_linux_files.py": "9 tests OK",
+      "python test_linux_packaging.py": "6 tests OK (1 skipped: Windows-only)",
+      "desktop cargo test --release (scripts/test-linux.sh)": {
+       "passed": 617,
+       "failed": 5,
+       "ignored": 3,
+       "detail": "main binary 587 passed, 5 failed, 2 ignored; other binaries 30 passed, 1 ignored",
+       "allow_list": "Known upstream headless failures (if any): 5 of 5 allow-listed.",
+       "failed_tests": [
+        "terminal::tests::each_terminal_keeps_its_find_bar_inside_its_own_pane",
+        "terminal::tests::find_bar_chevrons_step_older_up_and_newer_down",
+        "terminal::tests::shipped_find_binding_opens_search_but_ctrl_f_reaches_the_program",
+        "window::tests::fitted_popups_use_their_rendered_size_at_the_window_edge",
+        "window::tests::popup_at_right_edge_snaps_inside"
+       ]
+      },
+      "connector release build": "herdr-rea-connector v0.8.0 compiled",
+      "packages": "HerdrREA-0.6.0-linux-x86_64 .tar.gz, .deb and .manifest.json: sha256sum -c OK; connector present in the .deb (/opt and the /usr/bin link) and the .tar.gz",
+      "artifact": "herdr-rea-linux-x86_64, 80,148,557 bytes (not downloaded)"
+     }
+    }
+   ]
+  },
+  {
+   "workflow": "ci-windows",
+   "run": 46117738352,
+   "conclusion": "success",
+   "created": "2026-11-28T06:41:01Z",
+   "updated": "2026-11-28T07:11:04Z",
+   "jobs": [
+    {
+     "name": "windows",
+     "job": 140895218161,
+     "result": "pass (30m0s)",
+     "observed": {
+      "desktop cargo test --release --bins --test commands --test notices --test skill": {
+       "passed": 538,
+       "failed": 5,
+       "ignored": 2,
+       "detail": "main binary 534 passed, 5 failed, 1 ignored; other binaries 4 passed, 1 ignored",
+       "allow_list": "Only the known upstream Windows failures (if any) failed.",
+       "failed_tests": "the same 5 names as ci-linux"
+      }
+     }
+    }
+   ]
+  }
+ ],
+ "not_in_ci_yet": "No CI run has seen the uncommitted S19 working tree (S19-SEC-1/2/3, S19-PERF-1/2, the 0.8.0 bump, m08-security.mjs and its spec, the ci-linux reorder). The figures above are for f6b4de8.",
+ "written": "2026-11-28T17:51:56+05:30"
+}

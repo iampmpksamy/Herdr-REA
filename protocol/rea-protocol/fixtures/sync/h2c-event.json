@@ -1,0 +1,16 @@
+{
+  "type": "event",
+  "epoch": "e8b1c2d3",
+  "seq": 42,
+  "ts": 1764000000600,
+  "topic": "workspaces",
+  "op": "upsert",
+  "key": "mc_01hzx4p0a8m3k6r9t2w5y7z1c6",
+  "value": {
+    "machine_id": "mc_01hzx4p0a8m3k6r9t2w5y7z1c6",
+    "core_id": "0f1e2d3c4b5a69788796a5b4c3d2e1f0",
+    "version": 8,
+    "stale": false,
+    "editable": true
+  }
+}

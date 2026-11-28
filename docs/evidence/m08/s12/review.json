@@ -1,0 +1,774 @@
+{
+ "slice": "S12",
+ "fix_rounds": [
+  {
+   "round": "review-fix-1",
+   "date": "2026-11-27",
+   "by": "S12 fixer, 2026-11-27 (+05:30)",
+   "evidence": "review-1-runs.json (development runs and the summary), unit-and-clippy.json, suites.json, gui-suites.json, e2e-gui.json, web.json, windows-cross-check.json, host-safety.json (all regenerated from this round's full regression, 12:14-12:34 IST)",
+   "slice_run_before_this_round": "protocol 150/0/1, connector 118/0/4, connector+test-adapters 124/0/4, gateway 142/0, m08-connector 54/0, gateway_pairing 18/0, m08-pairing 72/0, m08-sync 47/0, M07 52/0, m08-migrate 14/0, S8 18/0, S10 20/0, S11 15/0, S12 GUI 19/0, web 15 files/97 tests, Playwright 16/0/0/0, mod tests 29/0 (2026-11-27 10:55-11:16)",
+   "also_changed": [
+    "connector status.json gains prefs_error and prefs_unsupported (omitted when empty); defaults/frame/settings/ecosystem.js shows them under Synchronization > Status",
+    "connector link.rs/daemon.rs: commands a session took and never handled go to the daemon's wait (finding 15 / open item 25 (e)); only Policy, Settings and PrefsResolve are carried (SyncNow, Repair and Rotate are session requests and are dropped as before)",
+    "gateway link::reviewed also pushes the preferences (finding 5); Cmd::Prefs is new; api_v2's prefs test reads the push through the link's actor",
+    "web sync-model ignores an older prefs rev (finding 7); web prefs.ts isThemeName (finding 12)",
+    "contract-amendments 'From S12' bullets (Values, Connector link, Connector behaviour, settings.json edits, Residual risk) and a new 'S12 review round 1' subsection; open-items row 25 (a) corrected, (e) and (f) added",
+    "connector/tests/common/mod.rs methods_since leaves out doc.get of rea.control (the S10 lease arbiter's own ticker reads): during this round two malicious_hub tests (a_workspace_edit_rereads_and_reapplies_after_a_cas_conflict, a_replayed_op_id_runs_once_and_stale_ones_expire) failed 2 times in 22 runs with exactly one extra doc.get in their 'only these core calls' window; HEAD (S11) passed 18 of 18; after the change the binary passed 12 of 12 and both connector suites passed (review-1-runs.json after_the_regression). Writes and every other read still count"
+   ],
+   "results": {
+    "protocol cargo test --all-features": "150 passed, 0 failed, 1 ignored; clippy -D warnings 0 warnings",
+    "connector cargo test": "131 passed, 0 failed, 4 ignored (regression and the final re-run after the test-only changes); one intermediate re-run 130/1 (the malicious_hub flake above, fixed in the harness); clippy 0",
+    "connector cargo test --features test-adapters": "137 passed, 0 failed, 4 ignored (regression, and both re-runs); clippy 0",
+    "gateway cargo test": "146 passed, 0 failed; clippy 0; build rc 0",
+    "connector builds + verify-bins": "rc 0; default copy 0 adapter strings, test-adapters copy 1",
+    "m08-connector": "54/0",
+    "gateway_pairing.mjs": "18/0",
+    "m08-pairing": "72/0",
+    "m08-sync": "47/0",
+    "M07 e2e.mjs": "52/0",
+    "m08-migrate": "14/0",
+    "sandbox_core/tls_hub/keystore": "1/1/2 passed",
+    "S8 GUI e2e": "18/0",
+    "S10 GUI e2e": "20/0",
+    "S12 GUI e2e": "19/0 (theme web -> settings.json 20/20, p50 11 ms, p95 15 ms, max 17 ms)",
+    "S11 agents e2e": "15/0",
+    "web unit (ng test)": "15 files, 98 tests passed",
+    "web production build": "rc 0",
+    "Playwright (run-m08.sh default list incl. m08-prefs, Chrome, 1 worker)": "16 passed, 0 failed, 0 skipped, 0 flaky (m08-prefs theme Save -> desktop file 68 ms)",
+    "desktop mod tests (bun test scripts/ecosystem.test.ts)": "30 pass, 0 fail",
+    "Windows cargo check x86_64-pc-windows-msvc (protocol, connector, connector + test-adapters)": "rc 0; only the 4 autostart.rs warnings already at HEAD",
+    "host": "gui.sh and final.sh snapshots identical; regress.sh: strict paths and the person's core unchanged, only the login keyring's periodic rewrite (info entry, 12:20:11, not an S12 process); 0 leftover processes",
+    "malicious_hub repeats": "tree: 6 runs (1 failed, the flake) + 12 alternating with HEAD (0 failed) + 12 after the harness change (0 failed); HEAD: 18 runs, 0 failed"
+   },
+   "findings": [
+    {
+     "n": 1,
+     "severity": "medium",
+     "file": "connector/src/prefs.rs",
+     "line": 356,
+     "short": "a Hub refusal's current value written to settings.json without check_value (TM-11)",
+     "verified": "yes: on_result stored PrefResult.current as the conflict's server value unchecked; resolve(Server) and the CLI's offline resolve wrote it through write_settings, which never validated",
+     "outcome": "fixed",
+     "fix": [
+      "prefs.rs on_result: a refusal whose current value check_value refuses (or is not a settings key's) lists no conflict; the send stays in flight for the session (not sent again until the next session), warned and audited hub_protocol_error/ignored",
+      "prefs.rs write_settings refuses any key or value that is not acceptable (settings key + check_value) before touching the file: resolve(Server) online, offline (daemon) and the CLI's no-daemon resolve all go through it",
+      "prefs.rs Prefs::open drops pending entries of other keys or with bad values, and a stored conflict whose server value is bad is no conflict (the edit is sent again)",
+      "module doc and contract-amendments 'From S12' (Values bullet now true) and 'S12 review round 1'"
+     ],
+     "tests": [
+      "connector prefs::tests::a_hub_value_the_desktop_refuses_is_never_listed_or_written ('../../outside', a number, a 70 kB string, 'bold' for a weight; write_settings refusals; a hand-written bad conflict in prefs-pending.json)",
+      "connector tests/prefs.rs a_refusal_carrying_a_value_the_desktop_refuses_is_never_listed_or_written (fake Hub answers ok:false with current '../../outside' and a wrong type; no conflict in status.json, nothing resent, 'Use server' through the inbox writes nothing, audit hub_protocol_error/ignored, no prefs_conflict or prefs_resolved)"
+     ],
+     "by": "S12 fixer, 2026-11-27 (+05:30)"
+    },
+    {
+     "n": 2,
+     "severity": "medium",
+     "file": "connector/src/prefs.rs",
+     "line": 475,
+     "short": "write_like replaced a symlinked settings.json with a regular file",
+     "verified": "yes: the temp file was created beside the link and renamed onto it; reads followed the link",
+     "outcome": "fixed",
+     "fix": [
+      "prefs.rs resolve_target (the desktop's src/persist.rs rule: up to 40 hops, relative links, a dangling last link allowed); write_settings reads, compares, prepares the temp file beside the target and renames onto the target"
+     ],
+     "tests": [
+      "connector prefs::tests::a_symlinked_settings_json_keeps_its_links (a two-link chain after an apply and after resolve(Server); no temp file left; a dangling link creates its target and stays a link)",
+      "connector tests/cli.rs prefs_resolve_and_the_prefs_feature: settings.json is a link into dot/; 'prefs resolve --use server' with no daemon keeps it a link and edits the target"
+     ],
+     "by": "S12 fixer, 2026-11-27 (+05:30)"
+    },
+    {
+     "n": 3,
+     "severity": "medium",
+     "file": "connector/src/link.rs",
+     "line": 1431,
+     "short": "a Hub change that failed to apply was never retried once settings.json was fine",
+     "verified": "yes (the reviewer's probe): Control::Settings only scanned; nothing re-applied the last push; settings_error was not in status.json",
+     "outcome": "fixed",
+     "fix": [
+      "link.rs Control::Settings runs prefs.reconcile (scan first, compare-before-write kept) and audits the written keys",
+      "prefs.rs keeps write errors apart from read errors; link.rs on_tick retries a failed write every 2 s (prefs::WRITE_RETRY) while the link is up ('kept changing' included); session_ended clears the write error",
+      "status.json prefs_error (read or write error, omitted when none); Settings > Ecosystem shows 'Shared preferences wait: ...'"
+     ],
+     "tests": [
+      "connector prefs::tests::a_hub_value_that_could_not_be_written_lands_once_the_file_is_fine (reconcile after the fix, retry_due after WRITE_RETRY, offline no retry)",
+      "connector tests/prefs.rs a_change_that_could_not_be_written_lands_once_the_file_is_fixed (push while the file is invalid: prefs_error set, file untouched; the file fixed: the Hub value lands within 2 s with no further push, prefs_error cleared, nothing published back)",
+      "scripts/ecosystem.test.ts 'synchronization: a waiting reason and unshareable keys are shown'"
+     ],
+     "by": "S12 fixer, 2026-11-27 (+05:30)"
+    },
+    {
+     "n": 4,
+     "severity": "medium",
+     "file": "gateway/src/link.rs",
+     "line": 1472,
+     "short": "push_prefs_all could queue {t:'prefs'} before a link's hello.ack or hold",
+     "verified": "yes: Link was registered open before refusal/on_connected/send(first); push_prefs_all filtered on is_open only and sent directly; the connector's hello wait closes 4400 on any other message",
+     "outcome": "fixed",
+     "fix": [
+      "gateway link.rs: Link gains acked (set right after the first message is queued), reviewed and prefs_due; push_prefs_all only asks each link whose first message is out and whose machine is reviewed (Link::prefs_on) for a push: Cmd::Prefs to its actor, which runs only after hello.ack or hold and reads the preferences when the push goes out (one due at a time, coalesced)",
+      "the hello path's own push and Cmd::Resume's push also need prefs_on"
+     ],
+     "tests": [
+      "gateway link::tests::a_preference_change_never_precedes_a_links_first_message (registered link before its first message: a change queues nothing; after hello.ack the first queued message is hello.ack, two changes give one push of the latest state through the actor)",
+      "gateway prefs::tests::a_device_publishes_settings_keys_only_and_every_link_hears_of_it and api_v2::tests::prefs_patch_is_a_cas_per_key_and_refuses_unshared_keys now check that nothing is queued until the link's actor runs"
+     ],
+     "by": "S12 fixer, 2026-11-27 (+05:30)"
+    },
+    {
+     "n": 5,
+     "severity": "medium",
+     "file": "gateway/src/link.rs",
+     "line": 1690,
+     "short": "preferences of a machine the owner has not reviewed were merged and fanned out",
+     "verified": "yes: newly paired machines have reviewed = 0; the hello path pushed prefs whenever not held and the PrefsLocal arm called from_device with no review check (design-final MIGRATION and brief Phase L want differing prefs in the review preview)",
+     "outcome": "fixed (option a)",
+     "fix": [
+      "gateway link.rs: no push to a link whose machine is not reviewed (read after the link is registered and its first message queued); prefs.local from such a link is answered ok:false with the Hub's values, nothing stored (prefs::refuse_all); link::reviewed (POST /api/v2/machines/{id}/review) marks the live link reviewed and asks its actor for a push",
+      "a connector sends nothing before the Hub's first push of a session, so an unreviewed desktop publishes nothing at all; its edits wait (pending) until the review, then go out with their base revs (first-sync rule: differing values become listed conflicts)",
+      "contract-amendments 'Connector link' bullet and 'S12 review round 1' (handed to S13: the review preview's prefs_differences now finds nothing merged before the review)"
+     ],
+     "tests": [
+      "gateway link::tests::an_unreviewed_machine_neither_gets_nor_changes_the_preferences (no push before the review; prefs.local answered ok:false with the Hub's value and rev for each change, zoom with null; nothing stored; reviewed() queues one push; afterwards its prefs.local is stored)"
+     ],
+     "by": "S12 fixer, 2026-11-27 (+05:30)"
+    },
+    {
+     "n": 6,
+     "severity": "low",
+     "file": "connector/src/prefs.rs",
+     "line": 456,
+     "short": "compare-before-write ran before the slow write and fsync",
+     "verified": "yes: the re-read and comparison came before create/write/sync_all/chmod/rename; a desktop write during the fsync was overwritten and the docs said 'read again right before the rename'",
+     "outcome": "fixed",
+     "fix": [
+      "prefs.rs write_settings: prepare() writes, syncs and sets permissions on the temp file first; then the file is read again and the rename follows at once; on a mismatch the temp file is deleted and the edit redone (3 attempts); the comparison reads the resolved target (with finding 2)",
+      "contract-amendments 'settings.json edits' bullet corrected"
+     ],
+     "tests": [
+      "connector prefs::tests::a_desktop_write_during_the_prepare_is_kept (a test hook writes the file between the prepare and the comparison: the desktop's zoom stays, the edit is prepared twice, no temp file is left)"
+     ],
+     "by": "S12 fixer, 2026-11-27 (+05:30)"
+    },
+    {
+     "n": 7,
+     "severity": "low",
+     "file": "gateway/src/prefs.rs",
+     "line": 130,
+     "short": "preference pushes and bus events could reach clients out of commit order",
+     "verified": "yes: apply dropped the DB guard before bus.upsert and push_prefs_all; receivers did not check rev order",
+     "outcome": "fixed",
+     "fix": [
+      "gateway prefs.rs commit(): apply and the bus upserts under one database lock (commit order = event order); PATCH and prefs.local both use it",
+      "link pushes go through each link's actor and read the state when they go out (finding 4), so a link's pushes only move forward",
+      "defence in depth: the connector ignores, within a session, a pushed key whose rev is lower than one already heard (push or answer); the web sync model ignores a prefs upsert whose rev is lower than the one it shows"
+     ],
+     "tests": [
+      "gateway prefs::tests::concurrent_writers_publish_in_commit_order (6 threads, 150 changes of one key: the bus revs are consecutive in seq order; probabilistic for the old code)",
+      "connector prefs::tests::an_older_rev_arriving_later_is_never_applied",
+      "web sync-model.spec.ts 'deletes, lease events patch the terminal, pairing and prefs' (rev 4 after rev 5 is ignored, rev 6 taken)"
+     ],
+     "by": "S12 fixer, 2026-11-27 (+05:30)"
+    },
+    {
+     "n": 8,
+     "severity": "low",
+     "file": "connector/src/prefs.rs",
+     "line": 307,
+     "short": "the in-flight marker was cleared by a push, so a result could be matched to a later send",
+     "verified": "yes: reconcile removed the key from inflight when the push equalled the pending value; with the push before the prefs.result, an edit made between them was sent and the old answer consumed as its answer",
+     "outcome": "fixed",
+     "fix": [
+      "prefs.rs: only on_result (or the end of the session) clears in-flight; reconcile, scan, resolve and policy_changed settle entries but keep the key in flight, so an edit made meanwhile waits for the first answer and then goes against its rev"
+     ],
+     "tests": [
+      "connector prefs::tests::an_answer_is_never_matched_to_a_later_send (push before result, an edit between them waits, goes with base_rev 2, its own refusal is listed, and the other writer's push never overwrites it)"
+     ],
+     "by": "S12 fixer, 2026-11-27 (+05:30)"
+    },
+    {
+     "n": 9,
+     "severity": "low",
+     "file": "docs/evidence/m08/contract-amendments.md",
+     "line": 344,
+     "short": "the residual-risk text called a silent last-writer-wins 'visible, never silent'",
+     "verified": "yes: the desktop's stale rewrite after an apply was published as an ordinary edit with base_rev = the rev just applied, the Hub took it, every sharing desktop reverted and no conflict was listed",
+     "outcome": "fixed (wording) and mitigated",
+     "fix": [
+      "contract-amendments 'Residual risk' and open-items row 25 (a) corrected: what happened before round 1, what remains",
+      "mitigation in prefs.rs: reconcile remembers the value each apply replaced; within PREFS_SETTLE_MS (2 s) the file going back to exactly that value is listed as a conflict (server = the applied value) and never published (audit prefs_conflict/listed); later it is an ordinary edit"
+     ],
+     "tests": [
+      "connector prefs::tests::the_desktops_stale_rewrite_after_an_apply_is_listed_not_published (inside the window: a conflict, nothing sent, 'Use server' writes the Hub's value; outside the window: an ordinary edit sent with the applied rev)"
+     ],
+     "by": "S12 fixer, 2026-11-27 (+05:30)"
+    },
+    {
+     "n": 10,
+     "severity": "low",
+     "file": "connector/src/daemon.rs",
+     "line": 448,
+     "short": "pending edits of topics turned off while the daemon was stopped survived its start",
+     "verified": "yes: the daemon start only scanned; watch_files starts from the current policy, so no Control::Policy fired; the CLI showed and resolved them too",
+     "outcome": "fixed",
+     "fix": [
+      "daemon.rs start: prefs.policy_changed(&pol) (drops unshared entries and saves, then reconcile)",
+      "cli.rs prefs status and prefs resolve take the files as the daemon would under the policy in force (Prefs::drop_unshared, in memory for status; saved with the resolve under the daemon's lock)"
+     ],
+     "tests": [
+      "connector tests/prefs.rs a_topic_turned_off_while_stopped_drops_its_edits_at_start (a conflict and an unanswered edit, daemon stopped, topics turned off, restart: prefs-pending.json is [] and nothing is sent or applied)",
+      "connector tests/cli.rs prefs_resolve_and_the_prefs_feature (a conflict of a topic turned off: prefs status shows none, prefs resolve answers no_conflict)"
+     ],
+     "by": "S12 fixer, 2026-11-27 (+05:30)"
+    },
+    {
+     "n": 11,
+     "severity": "low",
+     "file": "connector/src/prefs.rs",
+     "line": 216,
+     "short": "scan skipped an unshareable local value before its pending entry, so a stale value was published",
+     "verified": "yes: the check_value `continue` came before the pending lookup",
+     "outcome": "fixed (slightly wider than suggested)",
+     "fix": [
+      "prefs.rs scan: a shared key whose value here the Hub would refuse drops its pending entry unless it is in flight (its answer then settles it: ok applies it, a refusal drops it instead of listing a conflict)",
+      "deviation: the suggestion kept entries with a conflict; they are dropped too, because the conflict's 'local' side is no longer what the file holds ('Use this computer' would have published the stale value); the key stays this computer's own and is reported (finding 12)"
+     ],
+     "tests": [
+      "connector prefs::tests::an_unshareable_local_value_drops_the_stale_edit_and_is_reported"
+     ],
+     "by": "S12 fixer, 2026-11-27 (+05:30)"
+    },
+    {
+     "n": 12,
+     "severity": "low",
+     "file": "protocol/rea-protocol/src/prefs.rs",
+     "line": 101,
+     "short": "an unshareable local value stopped the key syncing with nothing telling the person",
+     "verified": "yes: scan skipped it silently; is_theme_name was ASCII-only although the desktop loads any themes/<name>.json; the amendment did not mention the ASCII rule",
+     "outcome": "fixed",
+     "fix": [
+      "status.json prefs_unsupported (shared keys whose value here the Hub would refuse; omitted when none), warned once per key; Settings > Ecosystem shows 'Not shared from this computer (its value is not one the Hub accepts): ...'",
+      "rea_protocol::prefs::is_theme_name accepts any script (64 characters, nothing sanitize strips, none of / \\ : * ? \" < > |, no '..', no leading or trailing dot or space, no DOS device name); web/src/app/core/prefs.ts isThemeName has the same rule",
+      "contract-amendments Values bullet states the rule"
+     ],
+     "tests": [
+      "protocol prefs::tests::values_are_checked_by_shape_and_range ('Rosé Pine', 'Solarized (dark) v2', '東京 night' accepted; separators, Windows-invalid characters, trailing dot/space, bidi and invisible characters, tabs, 65 characters, 'com1.json' refused)",
+      "web prefs.spec.ts 'takes theme file names in any script and refuses what a file name or the Hub would not'",
+      "connector prefs::tests::an_unshareable_local_value_drops_the_stale_edit_and_is_reported",
+      "scripts/ecosystem.test.ts (as finding 3)"
+     ],
+     "by": "S12 fixer, 2026-11-27 (+05:30)"
+    },
+    {
+     "n": 13,
+     "severity": "low",
+     "file": "gateway/src/link.rs",
+     "line": 1691,
+     "short": "untested: prefs.local limits, held links, forget deleting the prefs files, offline resolve",
+     "verified": "yes: the bucket and the 4400 path were only covered by the crate's unit test; the test actor never sent PrefsLocal through on_msg",
+     "outcome": "fixed",
+     "fix": [
+      "tests added (no code change needed for these behaviours)"
+     ],
+     "tests": [
+      "gateway link::tests::prefs_local_is_limited_per_link_and_answered_while_held (through on_frame with the link's real limits: 20 within the burst answered, then 4429; 15 changes close 4400 with nothing stored; a held link gets a prefs.result)",
+      "connector tests/cli.rs every_command_answers_json_within_15s_and_the_daemon_lives_as_a_process: both prefs files written before forget are gone after it",
+      "connector tests/prefs.rs a_conflict_is_resolved_while_offline (close 4404 DISABLED; 'Use server' through the inbox writes settings.json and clears the conflict in status.json; 'Use this computer' leaves the edit pending against the Hub's rev; audited)",
+      "connector tests/impostor_hub.rs revocation_detaches_clears_leases_and_deletes_the_keys: prefs-applied.json and prefs-pending.json are gone after a proven revocation; a_4403_before_the_welcome_keeps_the_keys_and_device_json: an unproven one keeps prefs-pending.json"
+     ],
+     "by": "S12 fixer, 2026-11-27 (+05:30)"
+    },
+    {
+     "n": 14,
+     "severity": "low",
+     "file": "scripts/m08/s12-prefs-e2e.mjs",
+     "line": 325,
+     "short": "device-local-key checks could not fail on the bug they name",
+     "verified": "yes: a publishing connector would get ok:false and list a conflict, which pending_prefs does not count; the line-199 unit assertion read back what the test itself wrote",
+     "outcome": "fixed",
+     "fix": [
+      "e2e 3b also requires d's status.json conflicts to be [] and no prefs_published audit line naming zoom or font_size",
+      "web/e2e/m08-prefs.spec.ts step 4 asserts the connector's status conflicts are []",
+      "connector tests/prefs.rs: settings.json has no zoom, telemetry or favorites right after the push (before the test writes them); the later assertion is reworded and checks that no conflict was listed"
+     ],
+     "tests": [
+      "S12 GUI e2e 3b (19/0 in this round)",
+      "Playwright m08-prefs (passed in this round)",
+      "connector tests/prefs.rs device_local_keys_never_leave_and_favorites_never_enter_settings_json"
+     ],
+     "by": "S12 fixer, 2026-11-27 (+05:30)"
+    },
+    {
+     "n": 15,
+     "severity": "low",
+     "file": "docs/evidence/m08/open-items.md",
+     "line": 31,
+     "short": "two S12 leftovers not tracked (resolve lost during a dial; m08-prefs skipped in ci-web)",
+     "verified": "yes: held_ctl was local to link::run and dropped on early returns; ci-web sets no REA_PREFS_* / REA_PAIR_CONNECTOR",
+     "outcome": "fixed: (e) fixed in code, (f) tracked",
+     "fix": [
+      "open-items row 25 (e): link::run now hands the commands a failed (or ended) session took and never handled, those that mean something offline (a policy, settings.json changed, prefs resolve), to the daemon's wait, which handles them first; marked Done",
+      "open-items row 25 (f): m08-prefs in ci-web (owner lead or S17, .github/ is outside S12's paths)"
+     ],
+     "tests": [
+      "connector tests/prefs.rs a_resolve_sent_while_dialling_is_not_lost (the link drops, the connector dials, a 'Use server' arrives and is held, the dial fails: settings.json gets the Hub's value, the conflict clears, prefs_resolved/server audited)"
+     ],
+     "by": "S12 fixer, 2026-11-27 (+05:30)"
+    }
+   ]
+  },
+  {
+   "round": "review-fix-2",
+   "date": "2026-11-27",
+   "by": "S12 fixer, 2026-11-27 (+05:30)",
+   "evidence": "review-2-runs.json (development runs, the mutation checks, the strict-window repeats and the summary), unit-and-clippy.json, suites.json, gui-suites.json, e2e-gui.json, web.json, windows-cross-check.json, host-safety.json (all regenerated from this round's full regression)",
+   "slice_run_before_this_round": "round 1 regression (12:14-12:34): protocol 150/0/1, connector 131/0/4, connector+test-adapters 137/0/4, gateway 146/0, m08-connector 54/0, gateway_pairing 18/0, m08-pairing 72/0, m08-sync 47/0, M07 52/0, m08-migrate 14/0, S8 18/0, S10 20/0, S11 15/0, S12 GUI 19/0, web 15 files/98 tests, Playwright 16/0/0/0, mod tests 30/0",
+   "also_changed": [
+    "connector status.json gains prefs_resolved (omitted when empty); the inbox prefs-resolve command gains id",
+    "defaults/frame/settings/ecosystem.js not_applied text",
+    "contract-amendments 'From S12' bullets (Connector link, Connector behaviour review round 2, CLI, Web) and a new 'S12 review round 2' subsection; open-items row 25 (d) and (e) extended"
+   ],
+   "results": {
+    "protocol cargo test --all-features": "151 passed, 0 failed, 1 ignored (rc 0); clippy -D warnings 0 warnings, 0 errors (rc 0)",
+    "connector cargo test": "135 passed, 0 failed, 4 ignored (rc 0); clippy 0 warnings, 0 errors (rc 0)",
+    "connector cargo test --features test-adapters": "141 passed, 0 failed, 4 ignored (rc 0); clippy 0 warnings, 0 errors (rc 0)",
+    "gateway cargo test": "148 passed, 0 failed, 0 ignored (rc 0); clippy 0 warnings, 0 errors (rc 0); build rc 0",
+    "connector builds + verify-bins": "rc 0 / 0; default copy 0 adapter strings, test-adapters copy >= 1 (unit-and-clippy.json connector_binaries)",
+    "m08-connector": "54/0 (rc 0)",
+    "gateway_pairing.mjs": "18/0 (rc 0)",
+    "m08-pairing": "72/0 (rc 0)",
+    "m08-sync": "47/0 (rc 0)",
+    "M07 e2e.mjs": "52/0 (rc 0)",
+    "m08-migrate": "14/0 (rc 0)",
+    "sandbox_core/tls_hub/keystore": "1 passed 0 failed/1 passed 0 failed/2 passed 0 failed",
+    "S8 GUI e2e": "18/0 (rc 0)",
+    "S10 GUI e2e": "20/0 (rc 0)",
+    "S11 agents e2e": "15/0 (rc 0)",
+    "S12 GUI e2e": "19/0 (rc 0); theme web -> settings.json 12 ms p50, 13 ms p95",
+    "web unit (ng test)": "15 files, 99 tests passed, 0 failed (rc 0)",
+    "web production build": "rc 0",
+    "Playwright (run-m08.sh default list incl. m08-prefs, Chrome, 1 worker)": "16 passed, 0 failed, 0 skipped, 0 flaky (rc 0); m08-prefs theme Save -> desktop file 113 ms",
+    "desktop mod tests (bun test scripts/ecosystem.test.ts)": "30 pass, 0 fail (rc 0)",
+    "Windows cargo check x86_64-pc-windows-msvc (protocol, connector, connector + test-adapters)": "final tree: protocol rc 0, 0 warning lines in []; connector rc 0, 6 warning lines in ['src/autostart.rs']; connector-adapters rc 0, 6 warning lines in ['src/autostart.rs'] (the 4 autostart.rs warnings already at HEAD plus 2 summary lines). The first check of this round failed (rc 101, connector and connector + test-adapters): the new permission guard in connector/tests/prefs.rs used std::os::unix outside #[cfg(unix)]; gated, then connector clippy (both feature sets) and both full connector suites ran again on Linux (delta.sh: 0 warnings; 135/0/4 and 141/0/4) and the Windows check passed (windows-cross-check.json and unit-and-clippy.json hold both runs)",
+    "strict call windows repeated (flake.sh: malicious_hub, workspace, answers x10)": "10 runs, 0 failed; per run 22 passed 0 failed (malicious_hub 17, workspace 4, answers 1: its other tests need --features test-adapters and ran in that suite)",
+    "mutation checks (development)": "mut-tick: rc 101, caught True; mut-conflict: rc 101, caught True; mut-held: rc 101, caught True",
+    "host": "snapshots identical: regress.sh True, gui.sh True, final.sh True; leftover processes {\"leftovers\": 0, \"gui-leftovers\": 0, \"final-leftovers\": 0}"
+   },
+   "findings": [
+    {
+     "n": 1,
+     "severity": "medium",
+     "file": "connector/src/prefs.rs",
+     "line": 443,
+     "short": "a Hub push of junk keys grew `seen`/the stored push without limit and logged one warning per key and reconcile (TM-09/TM-11)",
+     "verified": "yes: on_push called heard() for every key in push.revs and stored the whole push; reconcile warned per non-allow-listed key with a value, on every reconcile (Settings, the 2 s retry tick, policy changes); nothing earlier bounds a PrefsPush",
+     "outcome": "fixed",
+     "fix": [
+      "prefs.rs on_push keeps only keys with a rev and a value check_value accepts (so allow-listed keys only: at most 14) before heard() or storing the push; everything else is dropped on arrival",
+      "one hub_protocol_error/ignored audit line per push that carried other entries (detail 'prefs <count>'; the audit's noisy budget applies), one connector.log line per session (Prefs::hub_junk, reset by session_ended)",
+      "reconcile no longer logs per key (the stored push holds accepted values only; the check stays as a silent defence); heard() ignores keys outside the allow-list",
+      "the same treatment for prefs.result: a refusal repeating a refused value for an in-flight key is reported once per key and message, logged once per session (it was one log line per result entry)",
+      "not done (optional part): limiting how often pushes are applied to settings.json. Compare-before-write already skips equal values; a compromised Hub can set these values anyway (that is the feature), is capped by the link's 300 msgs/s bucket, and a limit would delay legitimate changes (gate 20: within 2 s)",
+      "contract-amendments 'From S12' (Connector behaviour, review round 2) and 'S12 review round 2'"
+     ],
+     "tests": [
+      "connector prefs::tests::a_push_of_unknown_keys_or_refused_values_keeps_nothing_of_them (2,000 junk keys, a device-local key, a refused theme, a value without a rev and a rev without a value per push, 50 pushes and 20 reconciles: seen and the stored push hold 'font' only, one audit line per push with the count, one log line per session, 500 repeated refusals in one prefs.result give one line, a new session logs again)"
+     ],
+     "by": "S12 fixer, 2026-11-27 (+05:30)"
+    },
+    {
+     "n": 2,
+     "severity": "low",
+     "file": "connector/tests/common/mod.rs",
+     "line": 145,
+     "short": "methods_since dropped every rea.control doc.get for every caller, weakening the TM-09 'the core saw nothing' gates",
+     "verified": "yes: the round-1 flake fix filtered doc.get of rea.control inside FakeCore::methods_since, which every test uses",
+     "outcome": "fixed",
+     "fix": [
+      "FakeCore::methods_since is strict again (every call counts); FakeCore::control_reads counts the reads of rea.control",
+      "Env::arbiter_settled waits for the lease arbiter's own reads after going online: the read it spawns at the session start, the hello snapshot's and, with capability control off, its first clear's at its next tick (want 3, or 2 with control on), then two quiet ticks (500 ms); it panics after 10 s rather than return early",
+      "used before taking `before` in the two tests that flaked (malicious_hub a_replayed_op_id_runs_once_and_stale_ones_expire, a_workspace_edit_rereads_and_reapplies_after_a_cas_conflict) and in the other tests whose strict window starts right after going online (malicious_hub forbidden_ops_addresses_argv_and_paths_never_reach_the_core, capabilities_are_checked_against_the_local_policy, an_oversized_message_closes_4413_and_bad_frames_close_4400, input_for_streams_that_do_not_exist_is_dropped_and_audited; workspace terminal_start_runs_then_places_then_labels_and_find_resolves_it_by_op_id and the s8detach removal test): they are exposed to the same race. Windows that only check for writes or for one method (workspace.rs:226, answers.rs:189, malicious_hub.rs:363) are unaffected by reads and were left as they are",
+      "the flake explained: the arbiter's start read is a spawned task and its first control-off clear read comes at the first 250 ms tick after went_online; neither is ordered with the moment Env::online returns (after the snapshot), so either can land in a window taken right after it. S12 changed nothing on that path (leases.rs and the session start are untouched); the round-1 counts (2 failures in 22 tree runs against 0 in 18 HEAD runs) are not a significant difference (Fisher's exact test, one-sided p = 0.30), so the race is S10's and was latent at HEAD, not shown to be caused by S12"
+     ],
+     "tests": [
+      "flake.sh: malicious_hub + workspace + answers 10 times with strict windows (review-2-runs.json strict_window_repeats)",
+      "the full connector suites (default and test-adapters)"
+     ],
+     "by": "S12 fixer, 2026-11-27 (+05:30)"
+    },
+    {
+     "n": 3,
+     "severity": "low",
+     "file": "connector/src/cli.rs",
+     "line": 463,
+     "short": "with the daemon running a failed prefs resolve reached the person only as not_done after 5 s",
+     "verified": "yes: the CLI polled has_conflict only; resolve_prefs and offline_prefs only logged the error; nothing reached status.json",
+     "outcome": "fixed",
+     "fix": [
+      "the inbox command carries an id (daemon::post_prefs_resolve returns it; 16 hex, checked on read; an older CLI's command without one still works)",
+      "the daemon notes each such request's outcome, online (link::resolve_prefs) and offline (daemon offline_prefs, the leftover path too): status.json prefs_resolved:[{id, key, use, ok, code?, message?}], the 8 latest, omitted when empty (Status::note_resolve)",
+      "Prefs::resolve returns ResolveError {code: no_conflict | not_applied, message}; the CLI answers with the daemon's outcome as soon as it is there (not_applied with the daemon's reason, or no_conflict), else as before (the conflict gone: resolved; 5 s: not_done); the no-daemon branch uses the same codes (a vanished conflict is no_conflict, not not_applied)",
+      "defaults/frame/settings/ecosystem.js not_applied text also names a file that cannot be written (the desktop shows the daemon's message after it)",
+      "contract-amendments CLI bullet and 'S12 review round 2'; open-items row 25 (d) and (e)"
+     ],
+     "tests": [
+      "connector tests/prefs.rs a_resolve_the_daemon_cannot_apply_answers_why (the real CLI binary against the in-process daemon through its inbox, the test holding the daemon lock: settings.json invalid -> rc 1 not_applied with a settings.json message in under 3 s, the conflict stays, prefs_resolved noted; fixed file -> resolved by the daemon)",
+      "connector prefs::tests::a_resolve_that_cannot_be_applied_says_why"
+     ],
+     "by": "S12 fixer, 2026-11-27 (+05:30)"
+    },
+    {
+     "n": 4,
+     "severity": "low",
+     "file": "gateway/src/link.rs",
+     "line": 1276,
+     "short": "held links got no hello-time push but did get every later push",
+     "verified": "yes: the hello path pushed only inside `if hold.is_none()`, while queue_prefs/Cmd::Prefs and prefs.local ignored the hold",
+     "outcome": "fixed (one rule: held, reviewed links take part, as contract-amendments already said)",
+     "fix": [
+      "link::after_first (new): after the first message (hello.ack or hold) the link is acked, its review read, bound and given the registry only when not held, and pushed the preferences whenever prefs_on (acked and reviewed), held or not",
+      "contract-amendments Connector link bullet states the hello-time push for held links"
+     ],
+     "tests": [
+      "gateway link::tests::a_held_reviewed_link_gets_the_preferences_after_its_hold (reviewed: hold then prefs; not reviewed: hold only); mutation check: with the push limited to unheld links again the test fails (review-2-runs.json mut-held)"
+     ],
+     "by": "S12 fixer, 2026-11-27 (+05:30)"
+    },
+    {
+     "n": 5,
+     "severity": "low",
+     "file": "gateway/src/prefs.rs",
+     "line": 192,
+     "short": "a Hub database error in from_device was answered as conflicts that never happened",
+     "verified": "yes: a commit error turned every valid change into ok:false with the Hub's value (or null/0), which the connector lists as conflicts; the web answers 500 for the same error",
+     "outcome": "fixed",
+     "fix": [
+      "prefs::from_device and prefs::refuse_all return Result: a failed commit, or a failed read of the Hub's values for the answer (it used to fall back to null, rev 0), is an error, never an answer",
+      "the link's PrefsLocal handler closes 1001 'internal' on that error (the Hub's existing close for database errors on a link); nothing is stored (one transaction); the connector reconnects with its backoff and sends its pending edits again (the CAS decides)",
+      "contract-amendments Connector link bullet and 'S12 review round 2'"
+     ],
+     "tests": [
+      "gateway link::tests::a_database_error_closes_the_link_instead_of_answering_conflicts (insert/update triggers that abort: closed 1001 internal, no prefs.result, nothing stored; triggers dropped: the resend answered ok rev 2; an unreviewed machine with the prefs table renamed away: closed the same way)"
+     ],
+     "by": "S12 fixer, 2026-11-27 (+05:30)"
+    },
+    {
+     "n": 6,
+     "severity": "low",
+     "file": "connector/src/daemon.rs",
+     "line": 555,
+     "short": "after a proven revocation status.json kept the revoked Hub's pending_prefs, conflicts, prefs_error and prefs_unsupported",
+     "verified": "yes, with the smaller visible impact the reviewer describes (the desktop switches to the unpaired view within about 5 s; the fields stayed in status.json and status --json)",
+     "outcome": "fixed",
+     "fix": [
+      "daemon Revoked arm calls Status::clear_prefs (pending_prefs 0, conflicts, prefs_error, prefs_unsupported and prefs_resolved cleared) before status.set(Revoked)"
+     ],
+     "tests": [
+      "connector impostor_hub::revocation_detaches_clears_leases_and_deletes_the_keys now shares theme and fonts and has a listed conflict, prefs_unsupported [font_weight] and a prefs_error in status.json before the revocation; afterwards pending_prefs 0, conflicts [], no prefs_error, no prefs_unsupported"
+     ],
+     "by": "S12 fixer, 2026-11-27 (+05:30)"
+    },
+    {
+     "n": 7,
+     "severity": "low",
+     "file": "gateway/src/api_v2.rs",
+     "line": 1029,
+     "short": "the PATCH /api/v2/prefs op_id replay assertion could not fail",
+     "verified": "yes: the replay came right after the first write, where the same-value rule gives the identical answer without the op_log",
+     "outcome": "fixed",
+     "fix": [
+      "the test replays the first op_id after a stale-base refusal and a newer change (theme moss, rev 2): it must get the stored answer [{theme ok rev 1}, {font_ligatures ok rev 1}] (without dedupe it would be ok:false rev 2), no new prefs_changed audit row, no push and no bus event, while GET shows theme moss rev 2"
+     ],
+     "tests": [
+      "gateway api_v2::tests::prefs_patch_is_a_cas_per_key_and_refuses_unshared_keys"
+     ],
+     "by": "S12 fixer, 2026-11-27 (+05:30)"
+    },
+    {
+     "n": 8,
+     "severity": "low",
+     "file": "web/src/app/core/prefs.ts",
+     "line": 77,
+     "short": "the web font/ui_font check was weaker than rea_protocol::prefs::is_font_name",
+     "verified": "yes: the font class held only C0, DEL, C1, U+200B, U+200E/F and the bidi controls",
+     "outcome": "fixed",
+     "fix": [
+      "isFontName (exported) is built from the shared STRIPPED class (the full sanitize::is_stripped set); validPref uses it for font and ui_font",
+      "contract-amendments Web bullet"
+     ],
+     "tests": [
+      "web prefs.spec.ts 'refuses font names holding anything the Hub strips, for font and ui_font' (U+2060, U+FEFF, U+00AD, a tag character, U+2064, U+206A, U+0600, U+FFF9, the Hangul fillers, U+200B, U+202E, a C0, NEL, U+2028; ZWJ/ZWNJ accepted; 128/129 characters; only spaces)",
+      "protocol prefs::tests::font_names_refuse_every_character_sanitize_strips (the same list on the Rust side)"
+     ],
+     "by": "S12 fixer, 2026-11-27 (+05:30)"
+    },
+    {
+     "n": 9,
+     "severity": "low",
+     "file": "connector/src/link.rs",
+     "line": 1517,
+     "short": "no test covered the 2 s retry tick while the link is up",
+     "verified": "yes: the integration test fixed settings.json by rewriting it, so the watcher's Settings reconcile applied the value",
+     "outcome": "fixed (test added)",
+     "fix": [
+      "no code change"
+     ],
+     "tests": [
+      "connector tests/prefs.rs a_failed_write_is_retried_by_the_tick_while_the_file_never_changes (the app home made read-only so the temp file beside settings.json cannot be created; settings.json's length and mtime checked unchanged; permissions restored; the Hub's value lands within 4 s by the tick alone); mutation check: with the tick disabled the test fails (review-2-runs.json mut-tick)"
+     ],
+     "by": "S12 fixer, 2026-11-27 (+05:30)"
+    },
+    {
+     "n": 10,
+     "severity": "low",
+     "file": "connector/src/prefs.rs",
+     "line": 1141,
+     "short": "the unshareable-value unit test claimed 'a conflict too' but never made one",
+     "verified": "yes",
+     "outcome": "fixed (test extended)",
+     "fix": [
+      "no code change: scan already drops a conflict entry whose local value became unshareable"
+     ],
+     "tests": [
+      "connector prefs::tests::an_unshareable_local_value_drops_the_stale_edit_and_is_reported: a conflict is listed first (scan, send, refusal), then an unshareable theme: no conflict, nothing pending, resolve(Local) no_conflict, nothing sent, prefs-pending.json []; mutation check: with scan keeping conflict entries the test fails (review-2-runs.json mut-conflict)"
+     ],
+     "by": "S12 fixer, 2026-11-27 (+05:30)"
+    },
+    {
+     "n": 11,
+     "severity": "low",
+     "file": "scripts/m08/s12-prefs-e2e.mjs",
+     "line": 265,
+     "short": "the GUI 'defaults publish nothing' check could not fail on the bug it names",
+     "verified": "yes: a published default is answered ok:true by the same-value rule, so pending and conflicts were empty either way",
+     "outcome": "fixed",
+     "fix": [
+      "the check also requires that d's connector audit.jsonl has no prefs_published line and that GET /api/v2/prefs holds no key at all; the detail names what was published, if anything"
+     ],
+     "tests": [
+      "the S12 GUI e2e in this round's regression (e2e-gui.json)"
+     ],
+     "by": "S12 fixer, 2026-11-27 (+05:30)"
+    }
+   ]
+  },
+  {
+   "round": "review-fix-3",
+   "date": "2026-11-27",
+   "by": "S12 fixer, 2026-11-27 (+05:30)",
+   "evidence": "review-3-runs.json (development runs, the five mutation checks and the summary), unit-and-clippy.json, suites.json, gui-suites.json, e2e-gui.json, web.json, windows-cross-check.json, host-safety.json (all regenerated from this round's full regression); review-2-runs.json corrected (finding 9)",
+   "slice_run_before_this_round": "round 2 regression (13:40-14:07): protocol 151/0/1, connector 135/0/4, connector+test-adapters 141/0/4, gateway 148/0, m08-connector 54/0, gateway_pairing 18/0, m08-pairing 72/0, m08-sync 47/0, M07 52/0, m08-migrate 14/0, S8 18/0, S10 20/0, S11 15/0, S12 GUI 19/0, web 15 files/99 tests, Playwright 16/0/0/0, mod tests 30/0",
+   "also_changed": [
+    "connector prefs resolve gains the code `changed` (CLI, daemon outcome, status.json prefs_resolved); ecosystem.js texts",
+    "connector never creates settings.json; status.json prefs_error names a missing file",
+    "gateway closes 4408 'not reading' on an unqueued prefs answer or push; one prefs.local log line per link",
+    "scripts/m08/prefs-cmd.sh pair writes the desktop's default settings.json when there is none",
+    "contract-amendments 'From S12' (Connector link, Review preview (S13), settings.json edits, CLI, Residual risk, Desktop, Test helpers) and a new 'S12 review round 3' subsection; open-items row 25 (a), (d) extended, (g) added"
+   ],
+   "results": {
+    "protocol cargo test --all-features": "151 passed, 0 failed, 1 ignored (rc 0); clippy -D warnings 0 warnings, 0 errors (rc 0)",
+    "connector cargo test": "139 passed, 0 failed, 4 ignored (rc 0); clippy 0 warnings, 0 errors (rc 0)",
+    "connector cargo test --features test-adapters": "145 passed, 0 failed, 4 ignored (rc 0); clippy 0 warnings, 0 errors (rc 0)",
+    "gateway cargo test": "150 passed, 0 failed, 0 ignored (rc 0); clippy 0 warnings, 0 errors (rc 0); build rc 0",
+    "connector builds + verify-bins": "rc 0 / 0; default copy 0 adapter strings, test-adapters copy >= 1 (unit-and-clippy.json connector_binaries)",
+    "m08-connector": "54/0 (rc 0)",
+    "gateway_pairing.mjs": "18/0 (rc 0)",
+    "m08-pairing": "72/0 (rc 0)",
+    "m08-sync": "47/0 (rc 0)",
+    "M07 e2e.mjs": "52/0 (rc 0)",
+    "m08-migrate": "14/0 (rc 0)",
+    "sandbox_core/tls_hub/keystore": "1 passed 0 failed/1 passed 0 failed/2 passed 0 failed",
+    "S8 GUI e2e": "18/0 (rc 0)",
+    "S10 GUI e2e": "20/0 (rc 0)",
+    "S11 agents e2e": "15/0 (rc 0)",
+    "S12 GUI e2e": "25/0 (rc 0); theme web -> settings.json 12 ms p50, 13 ms p95",
+    "web unit (ng test)": "15 files, 99 tests passed, 0 failed (rc 0)",
+    "web production build": "rc 0",
+    "Playwright (run-m08.sh default list incl. m08-prefs, Chrome, 1 worker)": "16 passed, 0 failed, 0 skipped, 0 flaky (rc 0); m08-prefs theme Save -> desktop file 58 ms",
+    "desktop mod tests (bun test scripts/ecosystem.test.ts)": "30 pass, 0 fail (rc 0)",
+    "Windows cargo check x86_64-pc-windows-msvc (protocol, connector, connector + test-adapters)": "protocol rc 0, 0 warning lines in []; connector rc 0, 6 warning lines in ['src/autostart.rs']; connector-adapters rc 0, 6 warning lines in ['src/autostart.rs']",
+    "mutation checks (development)": "mut-use-server-window: rc 101, caught True; mut-old-listing: rc 101, caught True; mut-missing: rc 101, caught True; mut-gw-unqueued: rc 101, caught True; mut-gw-log: rc 101, caught True",
+    "host": "snapshots identical: regress.sh True, gui.sh True, final.sh False; leftover processes {\"leftovers\": 0, \"gui-leftovers\": 0, \"final-leftovers\": 0}; final.sh differs only in the info part: the person's login.keyring was rewritten at 15:05:11 by the person's own gnome-keyring-daemon, which rewrites the same item every 55 minutes (13:15:11, 14:10:11, 15:05:11); strict part (person's core runtime and state) unchanged in all three (host-safety.json note)"
+   },
+   "findings": [
+    {
+     "n": 1,
+     "severity": "low",
+     "file": "connector/src/prefs.rs",
+     "line": 675,
+     "short": "\"Use server\" was not covered by the stale-rewrite defence: the desktop's rewrite of the rejected value was published",
+     "verified": "yes: resolve(Use::Server) discarded write_settings' written keys and never filled `replaced`; scan then took the desktop's rewrite of the old value as an ordinary edit at base_rev = server_rev, which the Hub's CAS accepts",
+     "outcome": "fixed",
+     "fix": [
+      "prefs.rs resolve(Server): keeps (keys, edited_here) from write_settings; when the key was written, `replaced` records the value it replaced (the listed local value, normalized) with now, so scan lists the desktop's rewrite within PREFS_SETTLE_MS as a conflict (server = the Hub's value just applied), never publishes it",
+      "a resolve that wrote nothing (the file already held the Hub's value) records nothing: a later edit is the person's own",
+      "contract-amendments 'From S12' (CLI, Residual risk) and 'S12 review round 3'; open-items row 25 (a)"
+     ],
+     "tests": [
+      "connector prefs::tests::the_desktops_stale_rewrite_after_use_server_is_listed_not_published (resolve(Server), then the desktop's whole-file rewrite with the old theme and a new zoom: a listed conflict, nothing from to_send, one prefs_conflict/listed event; a resolve that wrote nothing leaves no window)",
+      "mutation check: without the `replaced` entry the test fails (review-3-runs.json mut-use-server-window)",
+      "S12 GUI e2e check 8b: after a listed stale theme, 'Use server' and the desktop's zoom key at once; the Hub's theme value and rev must stay the web's and no prefs_published line may appear (e2e-gui.json desktop_zoom_rounds)"
+     ],
+     "by": "S12 fixer, 2026-11-27 (+05:30)"
+    },
+    {
+     "n": 2,
+     "severity": "low",
+     "file": "gateway/src/link.rs",
+     "line": 1764,
+     "short": "an unqueued prefs.result or {t:'prefs'} push was dropped silently",
+     "verified": "yes: Link::send is a try_send on the 4096-entry queue and both call sites ignored its result; the connector clears a key's in-flight send only on its answer or the session's end, and Cmd::Prefs cleared prefs_due before pushing",
+     "outcome": "fixed",
+     "fix": [
+      "link.rs: an answer that cannot be queued ends the link (End::Close 4408 'not reading', the code and reason close_stream already uses for the same condition; the suggested 1001 'queue full' was not used so one condition has one close); the change itself is committed, and the connector's resend next session is answered by the CAS (ok:true for the value the Hub holds)",
+      "push_prefs returns whether the push was queued: Cmd::Prefs and Cmd::Resume end the link the same way; the hello-time push (after_first, before the actor runs) asks the actor to close (close_with)",
+      "not done (optional part): a connector-side deadline for an answer in flight. With the Hub ending the link instead of dropping an answer, a missing answer means a misbehaving Hub; a deadline would only turn that into a reconnect loop",
+      "contract-amendments 'From S12' (Connector link) and 'S12 review round 3'"
+     ],
+     "tests": [
+      "gateway link::tests::a_prefs_answer_or_push_that_cannot_be_queued_closes_the_link (a full one-entry queue: prefs.result, Cmd::Prefs and a held link's hello-time push each end the link 4408 'not reading'; the change is stored once; with room both go out)",
+      "mutation check: ignoring the unqueued answer makes the test fail (review-3-runs.json mut-gw-unqueued)"
+     ],
+     "by": "S12 fixer, 2026-11-27 (+05:30)"
+    },
+    {
+     "n": 3,
+     "severity": "low",
+     "file": "connector/src/prefs.rs",
+     "line": 169,
+     "short": "a missing settings.json was read as an empty object: every shared key published as null",
+     "verified": "yes: read_settings answered NotFound with an empty map; scan queued Pending{null, base_rev: applied rev} for every shared key the Hub held, and the Hub's CAS took them",
+     "outcome": "fixed",
+     "fix": [
+      "prefs.rs read_settings returns Unreadable::Missing / Invalid; scan records nothing for a missing file and sets prefs_error 'settings.json is missing; shared preferences wait until the desktop writes it' (cleared when it returns); a deliberate reset still reaches scan as the defaults the desktop writes when it loads",
+      "decision on writes: write_settings never creates settings.json any more (the desktop owns it and recreates it with its defaults whenever it loads; creating it could land in an unmounted app home's mount point, or be clobbered by an editor's save and then be taken for an edit); the Hub's value waits (write error, the 2 s retry and the next change of the file apply it). settings_file::fresh removed",
+      "with nothing shared from this computer the file is not read at all (no prefs_error for a desktop that shares nothing)",
+      "test helpers: scripts/m08/prefs-cmd.sh pair writes the desktop's Person::default() settings.json first when there is none (the Playwright m08-prefs device has no desktop); the S12 GUI suite's windowless device b starts from the default file d's desktop wrote",
+      "contract-amendments 'From S12' (settings.json edits, Test helpers) and 'S12 review round 3'; prefs.rs unit tests updated (the missing-file and dangling-link parts now wait for the desktop's file)"
+     ],
+     "tests": [
+      "connector prefs::tests::a_missing_settings_json_publishes_nothing (the file removed: nothing pending, published or stored offline, prefs_error set, never created; back with its values: nothing to publish; back as the desktop's defaults: published as nulls; nothing shared: no error)",
+      "connector prefs::tests::opting_out_drops_pending_edits_and_an_unreadable_file_is_never_touched and a_symlinked_settings_json_keeps_its_links (adjusted: a missing file / dangling link waits, then applies once the desktop wrote it)",
+      "mutation check: the old empty-object read makes the test fail (review-3-runs.json mut-missing)"
+     ],
+     "by": "S12 fixer, 2026-11-27 (+05:30)"
+    },
+    {
+     "n": 4,
+     "severity": "low",
+     "file": "gateway/src/prefs.rs",
+     "line": 185,
+     "short": "a paired connector could flood the Hub's log through refused prefs.local changes",
+     "verified": "yes: from_device wrote one tracing::warn! per refused change inside the loop; refusals are answered, not a protocol error, so 14 changes x 5 messages/s (burst 20) gave about 280 lines at once and 70 a second",
+     "outcome": "fixed",
+     "fix": [
+      "gateway prefs.rs from_device logs nothing and returns the refused count with its answer",
+      "link.rs Actor.prefs_log (PrefsLog): one warn summary ('refused N change(s) ... further refusals on this link are not logged') for the first message with refusals, one info line for the first message before the owner's review, per link session; answers and audit unchanged",
+      "contract-amendments 'From S12' (Connector link)"
+     ],
+     "tests": [
+      "gateway link::tests::refused_prefs_changes_are_logged_once_per_link (20 messages of 14 refused changes within the burst: 1 line, every message answered with 14 ok:false, nothing stored; a new link session logs once again; an unreviewed link's 10 messages: 1 line)",
+      "gateway prefs::tests::a_device_publishes_settings_keys_only_and_every_link_hears_of_it now also asserts the refused count (4)",
+      "mutation check: logging every refusal makes the test fail (review-3-runs.json mut-gw-log)"
+     ],
+     "by": "S12 fixer, 2026-11-27 (+05:30)"
+    },
+    {
+     "n": 5,
+     "severity": "low",
+     "file": "docs/evidence/m08/contract-amendments.md",
+     "line": 416,
+     "short": "the review preview's prefs_differences has no data source",
+     "verified": "yes: hello carries no preferences, the connector sends nothing before the Hub's first push, which waits for the review; no code refers to prefs_differences",
+     "outcome": "documented; the data source is deferred to S13 (option b of the finding, with option a recorded as the recommended design)",
+     "fix": [
+      "contract-amendments 'From S12' gains 'Review preview (S13)': no data source yet; recommended source a connector `prefs.offer {values}` (normalized shared values check_value accepts) sent once per session while the machine is unreviewed, kept per machine by the Hub (bounded, replaced, deleted at review or forget), never applied, stored as preferences or fanned out, compared by prefs::same; until then keys the Hub does not hold are published at the review with base_rev 0 without a preview, keys set differently on both sides are listed as conflicts on that desktop",
+      "the round-1 'Review gate (Hub)' text points at it; gateway prefs.rs module docs too",
+      "open-items row 25 (g), owner S13",
+      "why not implemented here: it is a new wire message, a new Hub table and the review preview itself, which is S13's surface (gateway/src/machines.rs); adding it in a review round of S12 would change the protocol under S13"
+     ],
+     "tests": [
+      "none (documentation)"
+     ],
+     "by": "S12 fixer, 2026-11-27 (+05:30)"
+    },
+    {
+     "n": 6,
+     "severity": "low",
+     "file": "connector/src/cli.rs",
+     "line": 454,
+     "short": "\"Use server\" on a listing that is stale offline overwrote a newer local edit unseen",
+     "verified": "yes: with no daemon the CLI resolved on Prefs::open (no scan) and resolve(Server) wrote with no expected value",
+     "outcome": "fixed",
+     "fix": [
+      "prefs.rs resolve(Server) writes with compare-before-write against the conflict's listed local value (Some(p.value)); when settings.json holds another value nothing is written, the entry is kept and now lists the file's value (saved to prefs-pending.json), and the answer is the new code `changed`",
+      "cli.rs: the offline path updates status.json's pending/conflicts also when the resolve failed (the page then shows the file's value); the daemon's outcome code `changed` is passed through (it was folded into not_applied)",
+      "defaults/frame/settings/ecosystem.js: text for `changed`; `not_applied` also names a missing file",
+      "not done (optional part): a scan before an offline resolve. It would refresh the listed value from the file before the comparison and so overwrite the very edit the person never saw; `prefs status` stays read-only without the daemon's lock",
+      "Use::Local is unaffected (the next scan publishes what the file holds)",
+      "contract-amendments 'From S12' (CLI, Desktop)"
+     ],
+     "tests": [
+      "connector prefs::tests::use_server_on_an_old_listing_never_overwrites_a_newer_edit (newer edit: `changed`, file untouched, conflict lists it, stored; chosen again: applied; Use::Local publishes the file's value)",
+      "connector tests/cli.rs prefs_resolve_server_on_an_old_listing_answers_changed (no daemon: rc 1 code changed, file untouched, prefs status and status.json list the file's value, no prefs_resolved audit line; again: resolved)",
+      "scripts/ecosystem.test.ts: a `changed` answer shows its text on the Synchronization page",
+      "mutation check: writing without the comparison makes the unit test fail (review-3-runs.json mut-old-listing)"
+     ],
+     "by": "S12 fixer, 2026-11-27 (+05:30)"
+    },
+    {
+     "n": 7,
+     "severity": "low",
+     "file": "scripts/m08/s12-prefs-e2e.mjs",
+     "line": 327,
+     "short": "the GUI run never exercised the desktop's own zoom path (write_person)",
+     "verified": "yes: check 3b's edits are written by the script (editMember); check 6 passing shows the desktop never rewrote settings.json during the run",
+     "outcome": "fixed",
+     "fix": [
+      "new check 8 after checks 6 and 7: 8a the desktop's zoom key (app.zoom_in/zoom_out over its control socket, write_person) in steady state; 8b1-8b4 the zoom key 0, 30, 80 and 150 ms after a web theme PATCH answered, and when a stale theme was listed, 'Use server' followed at once by the zoom key; each round requires the Hub's theme value and rev to stay the web's, no prefs_published line at all (stricter than 'naming theme or zoom': the rewrite also re-prints the other shared keys, e.g. an f32 line height as 1.2000000476837158), a stale theme only ever listed (outcome applied or stale_listed), and in the end d's file holding the web's theme with no conflict; 8c no settings error",
+      "3b renamed: 'd's zoom and font size, edited by hand in settings.json, never leave d'"
+     ],
+     "tests": [
+      "the S12 GUI e2e in this round's regression (e2e-gui.json results 8a-8c, metrics.desktop_zoom_rounds: [{\"round\": \"steady\", \"zoom_answer_ok\": true, \"zoom_before\": 1.25, \"zoom_after\": 1.399999976158142, \"theme\": \"moss\", \"hub_theme\": [\"moss\", 23], \"published\": []}, {\"round\": \"web change, zoom +0 ms\", \"patch\": 200, \"rev\": 24, \"zoom_answer_ok\": true, \"outcome\": \"applied\", \"hub_theme\": [\"paper\", 24], \"published\": [], \"final\": {\"file\": \"paper\", \"conflict\": null}}, {\"round\": \"web change, zoom +30 ms\", \"patch\": 200, \"rev\": 25, \"zoom_answer_ok\": true, \"outcome\": \"stale_listed\", \"after_use_server\": {\"resolve\": true, \"zoom_answer_ok\": true, \"outcome\": \"applied\"}, \"hub_theme\": [\"ink\", 25], \"published\": [], \"final\": {\"file\": \"ink\", \"conflict\": null}}, {\"round\": \"web change, zoom +80 ms\", \"patch\": 200, \"rev\": 26, \"zoom_answer_ok\": true, \"outcome\": \"stale_listed\", \"after_use_server\": {\"resolve\": true, \"zoom_answer_ok\": true, \"outcome\": \"stale_listed\"}, \"hub_theme\": [\"graphite\", 26], \"published\": [], \"fi)"
+     ],
+     "by": "S12 fixer, 2026-11-27 (+05:30)"
+    },
+    {
+     "n": 8,
+     "severity": "low",
+     "file": "scripts/m08/s12-prefs-e2e.mjs",
+     "line": 325,
+     "short": "the 3a 'refused whole' assertion could not fail on the bug it names",
+     "verified": "yes: d's settings.json was read right after the PATCH, before any push of a stored half could arrive",
+     "outcome": "fixed",
+     "fix": [
+      "3a reads the theme's value and rev from GET /api/v2/prefs before and after the mixed PATCH and requires both unchanged (and graphite), and reads d's file 500 ms after the PATCH"
+     ],
+     "tests": [
+      "the S12 GUI e2e in this round's regression (e2e-gui.json 3a)",
+      "gateway api_v2 tests prefs_patch_is_a_cas_per_key_and_refuses_unshared_keys (unchanged: a [theme, font_size] batch gives 422 and no row)"
+     ],
+     "by": "S12 fixer, 2026-11-27 (+05:30)"
+    },
+    {
+     "n": 9,
+     "severity": "low",
+     "file": "docs/evidence/m08/s12/review-2-runs.json",
+     "line": 34,
+     "short": "two development-run entries gave commands that were not the ones run",
+     "verified": "yes: dev1.sh ran `--test prefs` (not `--test prefs --test cli`) and `cargo test -j 2 prefs` for the gateway (141 filtered out); also `--lib [prefs]` was `--lib prefs`",
+     "outcome": "fixed",
+     "fix": [
+      "review-2-runs.json: every development run's command regenerated from the runner scripts' step lines (dev1.sh, mutate.sh), counts checked against the step logs, filtered_out and the log path added, a `corrected` note lists the three commands changed (counts unchanged)",
+      "this round's evidence is generated from the runner scripts: review-3-runs.json development commands come from the step lines (no hand-typed map), and every final-regression run carries runner_script and runner_step verbatim next to its description"
+     ],
+     "tests": [
+      "none (evidence)"
+     ],
+     "by": "S12 fixer, 2026-11-27 (+05:30)"
+    }
+   ]
+  }
+ ]
+}

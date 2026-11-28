@@ -1,0 +1,573 @@
+{
+ "slice": "S19",
+ "part": "security pass",
+ "label": "newly executed",
+ "scripts": "docs/evidence/m08/s19/security/raw/official/scripts/{a-rust,b-suites,c-gui,b2-connector,lib,base-lib}.sh (copies, paths redacted), each job run as: RUSTUP_TOOLCHAIN=1.95.0 CARGO_INCREMENTAL=0 HEAVY_WAIT_LOCK=14400 scripts/heavy.sh 5400 <script> (cargo -j 2)",
+ "raw": "docs/evidence/m08/s19/security/raw/official/{out,logs,steps.jsonl,tree.txt}; the dev runs the findings cite: docs/evidence/m08/s19/security/raw/dev/; the review round: docs/evidence/m08/s19/security/raw/review/",
+ "sandbox_roots": {
+  "suites": "<repo>/.tools/m08/s19s",
+  "gui_suites": "<repo>/.tools/m08/{s8,s10,s11,s12} (each GUI suite refuses any other root)"
+ },
+ "tree": {
+  "head": "f6b4de857a190eaa8a94f6f34dbe5b98c4926d93",
+  "working_tree_diff_sha256": "6515f58298d59b06f551ecb951c363cd19a59a792b450793d28947d437139191",
+  "note": "HEAD plus this slice's uncommitted changes at the start of the official run (2026-11-28T13:11:24+05:30; the lead commits). After that start two tracked files changed: gateway/tests/m08-connector.mjs (the S19-SEC-3 test change, run again in the follow-up step) and docs/ECOSYSTEM-SECURITY.md (documentation only, saved 13:12:07). The recorded diff hash reproduces with both excluded: git diff -- . ':!gateway/tests/m08-connector.mjs' ':!docs/ECOSYSTEM-SECURITY.md' | sha256sum gave it at 2026-11-28T14:05+05:30, before the review round changed more files (see review_tree)."
+ },
+ "review_tree": {
+  "head": "f6b4de857a190eaa8a94f6f34dbe5b98c4926d93",
+  "working_tree_diff_sha256": "53d71651972c8cd8bb2603ec2cd5ec6317ff145f39419f85f1cd2993d6c528c5",
+  "files_sha256": {
+   "gateway/tests/m08-security.mjs": "19bc86d5dd29d023cbb4cf1c9545ca5cde46c16a67eea7fb22cd9147af28b6f3",
+   "web/e2e/m08-security.spec.ts": "804660230f4ae1ca75fe330b4ca42fbe6e6b88f003757d48c90633bdf0a924f5",
+   "gateway/tests/m08-connector.mjs": "2cc301cb26d9baa0e106dc7e7145681197600a6c77834e8ea8a9031ba37f8e5b",
+   "scripts/m08/neutral-shell.sh": "d67650a935e64054d43f4d2af8f8eadf7b9a3f17eb2cd6b999ca312ddb5f4d86",
+   "scripts/m08-sandbox.sh": "cefae232d00bf4bae09e6cb42f09f6c86b5bf39e78d87aa7d4dd98aab74a3855",
+   "connector/tests/impostor_hub.rs": "1ff6c0ddd351635c1157ae8384f9d1c1e4d99e6c48ca3781fb74661089d47c90",
+   "gateway/src/machines.rs": "6d3094774f57fa584b393ca37bda3dc3112b44de14bfe3aacb40323eb3013d10",
+   "gateway/src/link.rs": "f5ca3e0e109c059ab35ecf4aa8c56d0fb2e9094dd4cf40a416305c0d71c2aee5",
+   "gateway/src/api_v2.rs": "43c7bb0bf52c2a9c862ed464580acd3ad65f1697b0f6c3d9c43a4ee340c96e5b",
+   "web/e2e/run-m08.sh": "6b3950d2ffaf97181dd31a05a65aa88b40743e187c20eff646d38ba6749cc584",
+   "docs/ECOSYSTEM-SECURITY.md": "35a967723b6c26143d523aa365295e2df16455f916f4b72ed4df4ded0c373928"
+  },
+  "note": "recorded just after the review round started (14:10:02+05:30; no file changed in between): the review changed gateway/tests/m08-security.mjs (TM-02 pattern and self-test, TM-13 every Origin form, TM-30 predicate), gateway/tests/m08-connector.mjs (the 4409 check prints every condition), scripts/m08/neutral-shell.sh (HISTFILE=) and scripts/m08-sandbox.sh (snapshot: ~/.bash_history size and mtime); no product code changed. After the review round (14:19:38) only a code comment in gateway/tests/m08-connector.mjs changed (above the 4409 check: 'not reproduced' replaced by what review run 4 showed), so that file's hash now differs from files_sha256"
+ },
+ "steps": [
+  {
+   "step": "snap-before-a",
+   "start": "2026-11-28T13:11:24+05:30",
+   "end": "2026-11-28T13:11:24+05:30",
+   "rc": 0
+  },
+  {
+   "step": "protocol-test",
+   "start": "2026-11-28T13:11:24+05:30",
+   "end": "2026-11-28T13:11:26+05:30",
+   "rc": 0,
+   "passed": 161,
+   "failed": 0,
+   "ignored": 1
+  },
+  {
+   "step": "protocol-clippy",
+   "start": "2026-11-28T13:11:26+05:30",
+   "end": "2026-11-28T13:11:26+05:30",
+   "rc": 0
+  },
+  {
+   "step": "connector-clippy",
+   "start": "2026-11-28T13:11:26+05:30",
+   "end": "2026-11-28T13:11:27+05:30",
+   "rc": 0
+  },
+  {
+   "step": "connector-clippy-adapters",
+   "start": "2026-11-28T13:11:27+05:30",
+   "end": "2026-11-28T13:11:28+05:30",
+   "rc": 0
+  },
+  {
+   "step": "connector-test",
+   "start": "2026-11-28T13:11:28+05:30",
+   "end": "2026-11-28T13:17:13+05:30",
+   "rc": 0,
+   "passed": 210,
+   "failed": 0,
+   "ignored": 4
+  },
+  {
+   "step": "connector-test-adapters",
+   "start": "2026-11-28T13:17:13+05:30",
+   "end": "2026-11-28T13:23:34+05:30",
+   "rc": 0,
+   "passed": 216,
+   "failed": 0,
+   "ignored": 4
+  },
+  {
+   "step": "gateway-test",
+   "start": "2026-11-28T13:23:34+05:30",
+   "end": "2026-11-28T13:23:58+05:30",
+   "rc": 0,
+   "passed": 207,
+   "failed": 0,
+   "ignored": 0
+  },
+  {
+   "step": "gateway-clippy",
+   "start": "2026-11-28T13:23:58+05:30",
+   "end": "2026-11-28T13:24:07+05:30",
+   "rc": 0
+  },
+  {
+   "step": "gateway-build",
+   "start": "2026-11-28T13:24:07+05:30",
+   "end": "2026-11-28T13:24:07+05:30",
+   "rc": 0
+  },
+  {
+   "step": "connector-builds",
+   "start": "2026-11-28T13:24:07+05:30",
+   "end": "2026-11-28T13:24:15+05:30",
+   "rc": 0
+  },
+  {
+   "step": "verify-bins",
+   "start": "2026-11-28T13:24:15+05:30",
+   "end": "2026-11-28T13:24:15+05:30",
+   "rc": 0
+  },
+  {
+   "step": "snap-after-a",
+   "start": "2026-11-28T13:24:15+05:30",
+   "end": "2026-11-28T13:24:15+05:30",
+   "rc": 0
+  },
+  {
+   "step": "snap-before-b",
+   "start": "2026-11-28T13:24:15+05:30",
+   "end": "2026-11-28T13:24:15+05:30",
+   "rc": 0
+  },
+  {
+   "step": "m08-security",
+   "start": "2026-11-28T13:24:15+05:30",
+   "end": "2026-11-28T13:26:42+05:30",
+   "rc": 0
+  },
+  {
+   "step": "m08-connector",
+   "start": "2026-11-28T13:26:42+05:30",
+   "end": "2026-11-28T13:28:03+05:30",
+   "rc": 1
+  },
+  {
+   "step": "gateway-pairing",
+   "start": "2026-11-28T13:28:03+05:30",
+   "end": "2026-11-28T13:28:10+05:30",
+   "rc": 0
+  },
+  {
+   "step": "m08-pairing",
+   "start": "2026-11-28T13:28:10+05:30",
+   "end": "2026-11-28T13:28:39+05:30",
+   "rc": 0
+  },
+  {
+   "step": "m08-sync",
+   "start": "2026-11-28T13:28:39+05:30",
+   "end": "2026-11-28T13:29:40+05:30",
+   "rc": 0
+  },
+  {
+   "step": "m08-files-ssh",
+   "start": "2026-11-28T13:29:40+05:30",
+   "end": "2026-11-28T13:30:21+05:30",
+   "rc": 0
+  },
+  {
+   "step": "m08-machines",
+   "start": "2026-11-28T13:30:21+05:30",
+   "end": "2026-11-28T13:32:12+05:30",
+   "rc": 0
+  },
+  {
+   "step": "m08-migrate",
+   "start": "2026-11-28T13:32:12+05:30",
+   "end": "2026-11-28T13:32:20+05:30",
+   "rc": 0
+  },
+  {
+   "step": "m07-e2e",
+   "start": "2026-11-28T13:32:20+05:30",
+   "end": "2026-11-28T13:33:27+05:30",
+   "rc": 0
+  },
+  {
+   "step": "harness",
+   "start": "2026-11-28T13:33:27+05:30",
+   "end": "2026-11-28T13:33:49+05:30",
+   "rc": 0
+  },
+  {
+   "step": "cutproxy-test",
+   "start": "2026-11-28T13:33:49+05:30",
+   "end": "2026-11-28T13:33:51+05:30",
+   "rc": 0
+  },
+  {
+   "step": "sandbox_core",
+   "start": "2026-11-28T13:33:51+05:30",
+   "end": "2026-11-28T13:33:51+05:30",
+   "rc": 0,
+   "passed": 1,
+   "failed": 0,
+   "ignored": 0
+  },
+  {
+   "step": "tls_hub",
+   "start": "2026-11-28T13:33:51+05:30",
+   "end": "2026-11-28T13:33:52+05:30",
+   "rc": 0,
+   "passed": 1,
+   "failed": 0,
+   "ignored": 0
+  },
+  {
+   "step": "keystore",
+   "start": "2026-11-28T13:33:52+05:30",
+   "end": "2026-11-28T13:33:55+05:30",
+   "rc": 0,
+   "passed": 2,
+   "failed": 0,
+   "ignored": 0
+  },
+  {
+   "step": "q6-destroy",
+   "start": "2026-11-28T13:33:55+05:30",
+   "end": "2026-11-28T13:33:55+05:30",
+   "rc": 0
+  },
+  {
+   "step": "web-unit",
+   "start": "2026-11-28T13:33:55+05:30",
+   "end": "2026-11-28T13:34:02+05:30",
+   "rc": 0
+  },
+  {
+   "step": "web-build",
+   "start": "2026-11-28T13:34:02+05:30",
+   "end": "2026-11-28T13:34:08+05:30",
+   "rc": 0
+  },
+  {
+   "step": "eco-unit",
+   "start": "2026-11-28T13:34:08+05:30",
+   "end": "2026-11-28T13:34:10+05:30",
+   "rc": 0
+  },
+  {
+   "step": "bun-mods",
+   "start": "2026-11-28T13:34:10+05:30",
+   "end": "2026-11-28T13:34:11+05:30",
+   "rc": 0
+  },
+  {
+   "step": "web-playwright",
+   "start": "2026-11-28T13:34:11+05:30",
+   "end": "2026-11-28T13:36:09+05:30",
+   "rc": 0
+  },
+  {
+   "step": "web-machines",
+   "start": "2026-11-28T13:36:09+05:30",
+   "end": "2026-11-28T13:36:28+05:30",
+   "rc": 0
+  },
+  {
+   "step": "sshtest-diff",
+   "start": "2026-11-28T13:36:28+05:30",
+   "end": "2026-11-28T13:36:28+05:30",
+   "rc": 0
+  },
+  {
+   "step": "fixture-left",
+   "start": "2026-11-28T13:36:28+05:30",
+   "end": "2026-11-28T13:36:28+05:30",
+   "rc": 0
+  },
+  {
+   "step": "home-ssh-diff",
+   "start": "2026-11-28T13:36:28+05:30",
+   "end": "2026-11-28T13:36:28+05:30",
+   "rc": 0
+  },
+  {
+   "step": "sandbox-left",
+   "start": "2026-11-28T13:36:28+05:30",
+   "end": "2026-11-28T13:36:28+05:30",
+   "rc": 0
+  },
+  {
+   "step": "snap-after-b",
+   "start": "2026-11-28T13:36:28+05:30",
+   "end": "2026-11-28T13:36:28+05:30",
+   "rc": 0
+  },
+  {
+   "step": "snap-before-c",
+   "start": "2026-11-28T13:36:31+05:30",
+   "end": "2026-11-28T13:36:31+05:30",
+   "rc": 0
+  },
+  {
+   "step": "s8-e2e",
+   "start": "2026-11-28T13:36:31+05:30",
+   "end": "2026-11-28T13:41:54+05:30",
+   "rc": 0
+  },
+  {
+   "step": "s10-e2e",
+   "start": "2026-11-28T13:41:54+05:30",
+   "end": "2026-11-28T13:43:57+05:30",
+   "rc": 0
+  },
+  {
+   "step": "s11-e2e",
+   "start": "2026-11-28T13:43:57+05:30",
+   "end": "2026-11-28T13:44:48+05:30",
+   "rc": 0
+  },
+  {
+   "step": "s12-e2e",
+   "start": "2026-11-28T13:44:48+05:30",
+   "end": "2026-11-28T13:45:45+05:30",
+   "rc": 0
+  },
+  {
+   "step": "gui-leftovers",
+   "start": "2026-11-28T13:45:45+05:30",
+   "end": "2026-11-28T13:45:45+05:30",
+   "rc": 0
+  },
+  {
+   "step": "snap-after-c",
+   "start": "2026-11-28T13:45:45+05:30",
+   "end": "2026-11-28T13:45:45+05:30",
+   "rc": 0
+  },
+  {
+   "step": "followup-snap-before",
+   "start": "2026-11-28T13:49:11+05:30",
+   "end": "2026-11-28T13:49:11+05:30",
+   "rc": 0
+  },
+  {
+   "step": "followup-m08-connector",
+   "start": "2026-11-28T13:49:11+05:30",
+   "end": "2026-11-28T13:50:31+05:30",
+   "rc": 0
+  },
+  {
+   "step": "followup-left",
+   "start": "2026-11-28T13:50:31+05:30",
+   "end": "2026-11-28T13:50:31+05:30",
+   "rc": 0
+  },
+  {
+   "step": "followup-snap-after",
+   "start": "2026-11-28T13:50:31+05:30",
+   "end": "2026-11-28T13:50:31+05:30",
+   "rc": 0
+  }
+ ],
+ "cargo_totals": {
+  "protocol-test": {
+   "passed": 161,
+   "failed": 0,
+   "ignored": 1
+  },
+  "connector-test": {
+   "passed": 210,
+   "failed": 0,
+   "ignored": 4
+  },
+  "connector-test-adapters": {
+   "passed": 216,
+   "failed": 0,
+   "ignored": 4
+  },
+  "sandbox_core": {
+   "passed": 1,
+   "failed": 0,
+   "ignored": 0
+  },
+  "tls_hub": {
+   "passed": 1,
+   "failed": 0,
+   "ignored": 0
+  },
+  "keystore": {
+   "passed": 2,
+   "failed": 0,
+   "ignored": 0
+  },
+  "gateway-test": {
+   "passed": 207,
+   "failed": 0,
+   "ignored": 0
+  }
+ },
+ "suite_counts": {
+  "followup-m08-connector.json": {
+   "PASS": 54
+  },
+  "m08-security.json": {
+   "PASS": 35,
+   "INFO": 1,
+   "OBSERVED": 1
+  },
+  "m08-connector.json": {
+   "PASS": 53,
+   "FAIL": 1
+  },
+  "gateway-pairing.json": {
+   "PASS": 18
+  },
+  "m08-pairing.json": {
+   "PASS": 72
+  },
+  "m08-sync.json": {
+   "PASS": 47
+  },
+  "m08-files.json": {
+   "PASS": 50
+  },
+  "m08-machines.json": {
+   "PASS": 40
+  },
+  "m08-migrate.json": {
+   "PASS": 14
+  },
+  "m07-e2e.json": {
+   "PASS": 53
+  },
+  "harness.json": {
+   "PASS": 31,
+   "INFO": 1
+  },
+  "s8-e2e.json": {
+   "PASS": 18
+  },
+  "s10-e2e.json": {
+   "PASS": 20
+  },
+  "s11-e2e.json": {
+   "PASS": 15
+  },
+  "s12-e2e.json": {
+   "PASS": 25
+  }
+ },
+ "playwright_counts": {
+  "playwright-chrome.json": {
+   "passed": 19,
+   "skipped": 4
+  },
+  "playwright-machines.json": {
+   "passed": 4
+  }
+ },
+ "review_round": {
+  "steps": [
+   {
+    "name": "rv-snap-before",
+    "log": "docs/evidence/m08/s19/security/raw/review/logs/rv-snap-before.log",
+    "start": "2026-11-28T14:10:02+05:30",
+    "end": "2026-11-28T14:10:02+05:30",
+    "rc": 0
+   },
+   {
+    "name": "rv-builds",
+    "log": "docs/evidence/m08/s19/security/raw/review/logs/rv-builds.log",
+    "start": "2026-11-28T14:10:02+05:30",
+    "end": "2026-11-28T14:10:03+05:30",
+    "rc": 0
+   },
+   {
+    "name": "rv-m08-security",
+    "log": "docs/evidence/m08/s19/security/raw/review/logs/rv-m08-security.log",
+    "start": "2026-11-28T14:10:03+05:30",
+    "end": "2026-11-28T14:12:30+05:30",
+    "rc": 0
+   },
+   {
+    "name": "rv-m08-connector-1",
+    "log": "docs/evidence/m08/s19/security/raw/review/logs/rv-m08-connector-1.log",
+    "start": "2026-11-28T14:12:30+05:30",
+    "end": "2026-11-28T14:13:49+05:30",
+    "rc": 0
+   },
+   {
+    "name": "rv-m08-connector-2",
+    "log": "docs/evidence/m08/s19/security/raw/review/logs/rv-m08-connector-2.log",
+    "start": "2026-11-28T14:13:49+05:30",
+    "end": "2026-11-28T14:15:09+05:30",
+    "rc": 0
+   },
+   {
+    "name": "rv-m08-connector-3",
+    "log": "docs/evidence/m08/s19/security/raw/review/logs/rv-m08-connector-3.log",
+    "start": "2026-11-28T14:15:09+05:30",
+    "end": "2026-11-28T14:16:28+05:30",
+    "rc": 0
+   },
+   {
+    "name": "rv-m08-connector-4",
+    "log": "docs/evidence/m08/s19/security/raw/review/logs/rv-m08-connector-4.log",
+    "start": "2026-11-28T14:16:28+05:30",
+    "end": "2026-11-28T14:17:49+05:30",
+    "rc": 0
+   },
+   {
+    "name": "rv-m08-connector-5",
+    "log": "docs/evidence/m08/s19/security/raw/review/logs/rv-m08-connector-5.log",
+    "start": "2026-11-28T14:17:49+05:30",
+    "end": "2026-11-28T14:19:09+05:30",
+    "rc": 0
+   },
+   {
+    "name": "rv-playwright",
+    "log": "docs/evidence/m08/s19/security/raw/review/logs/rv-playwright.log",
+    "start": "2026-11-28T14:19:09+05:30",
+    "end": "2026-11-28T14:19:38+05:30",
+    "rc": 0
+   },
+   {
+    "name": "rv-neutral-history",
+    "log": "docs/evidence/m08/s19/security/raw/review/logs/rv-neutral-history.log",
+    "start": "2026-11-28T14:19:38+05:30",
+    "end": "2026-11-28T14:19:38+05:30",
+    "rc": 0
+   },
+   {
+    "name": "rv-left",
+    "log": "docs/evidence/m08/s19/security/raw/review/logs/rv-left.log",
+    "start": "2026-11-28T14:19:38+05:30",
+    "end": "2026-11-28T14:19:38+05:30",
+    "rc": 0
+   },
+   {
+    "name": "rv-snap-after",
+    "log": "docs/evidence/m08/s19/security/raw/review/logs/rv-snap-after.log",
+    "start": "2026-11-28T14:19:38+05:30",
+    "end": "2026-11-28T14:19:38+05:30",
+    "rc": 0
+   }
+  ],
+  "suite_counts": {
+   "m08-security.json": {
+    "PASS": 35,
+    "INFO": 1,
+    "OBSERVED": 1
+   },
+   "m08-connector-1.json": {
+    "PASS": 54
+   },
+   "m08-connector-2.json": {
+    "PASS": 54
+   },
+   "m08-connector-3.json": {
+    "PASS": 54
+   },
+   "m08-connector-4.json": {
+    "PASS": 54
+   },
+   "m08-connector-5.json": {
+    "PASS": 54
+   }
+  },
+  "playwright_counts": {
+   "passed": 6
+  }
+ }
+}

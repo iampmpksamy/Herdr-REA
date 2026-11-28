@@ -1,0 +1,58 @@
+TAP version 13
+# Subtest: pass-through, pause holds bytes on an open connection, resume delivers them in order
+ok 1 - pass-through, pause holds bytes on an open connection, resume delivers them in order
+  ---
+  duration_ms: 336.391112
+  type: 'test'
+  ...
+# Subtest: a new connection while paused is accepted but hangs until resume
+ok 2 - a new connection while paused is accepted but hangs until resume
+  ---
+  duration_ms: 313.505029
+  type: 'test'
+  ...
+# Subtest: cut rst resets every open connection; cut fin closes it cleanly
+ok 3 - cut rst resets every open connection; cut fin closes it cleanly
+  ---
+  duration_ms: 43.371427
+  type: 'test'
+  ...
+# Subtest: down refuses new connections (ECONNREFUSED) while open ones carry on; up listens again on the same port
+ok 4 - down refuses new connections (ECONNREFUSED) while open ones carry on; up listens again on the same port
+  ---
+  duration_ms: 33.910028
+  type: 'test'
+  ...
+# Subtest: delay adds latency both ways, and data queued behind a delay survives a clean upstream close
+ok 5 - delay adds latency both ways, and data queued behind a delay survives a clean upstream close
+  ---
+  duration_ms: 511.923709
+  type: 'test'
+  ...
+# Subtest: control API needs the token; CLI mode pauses and resumes through it and stops on SIGTERM
+ok 6 - control API needs the token; CLI mode pauses and resumes through it and stops on SIGTERM
+  ---
+  duration_ms: 401.106303
+  type: 'test'
+  ...
+# Subtest: only loopback addresses are accepted
+ok 7 - only loopback addresses are accepted
+  ---
+  duration_ms: 0.572736
+  type: 'test'
+  ...
+# Subtest: TLS termination with the sandbox CA (ca-init), verified by the client
+ok 8 - TLS termination with the sandbox CA (ca-init), verified by the client
+  ---
+  duration_ms: 352.574043
+  type: 'test'
+  ...
+1..8
+# tests 8
+# suites 0
+# pass 8
+# fail 0
+# cancelled 0
+# skipped 0
+# todo 0
+# duration_ms 2122.561417

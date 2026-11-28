@@ -1,0 +1,227 @@
+<div class="ws" [class.with-panel]="panel()">
+  <!-- Wide screens: the workspace's own sidebar (FigCraft Web · Workspace). 761-1180 px uses the shell's docked one. -->
+  <aside class="wside" aria-label="Spaces and agents">
+    <div class="wside-head"><b>Spaces</b><span class="spacer"></span>
+      <button type="button" class="icon-btn" aria-label="New terminal" (click)="launcherOpen()"><rea-icon name="plus" /></button></div>
+    <div class="wside-tree"><rea-space-tree [machineId]="machineId()" [spaceId]="spaceId()" [tabId]="tab()?.id ?? null" [showTabs]="true" /></div>
+    <div class="wside-agents">
+      <div class="wside-head small"><b>Agents · {{ agentsHere().length }}</b></div>
+      @for (a of agentsHere(); track a.t.ref) {
+        <a class="agent" [routerLink]="a.where ? ['/spaces', a.where.machineId, a.where.spaceId, a.where.tabId] : ['/t', a.t.core_id, a.t.address]"
+           [queryParams]="{ focus: a.t.address }">
+          <span class="dot" [class]="'dot ' + a.state"></span>
+          <span class="an">{{ paneLabel2(a.t) }}</span>
+          <span class="as" [class]="'as ' + a.state">{{ stateText[a.state] }}</span>
+        </a>
+      } @empty { <div class="hint pad">No agents running.</div> }
+    </div>
+  </aside>
+
+  <section class="main">
+    @if (space(); as s) {
+      <!-- Phone header (immersive): back, space, machine · tab, more -->
+      <header class="phead">
+        <a routerLink="/spaces" class="icon-btn" aria-label="Back to spaces"><rea-icon name="back" [size]="20" /></a>
+        <div class="pt"><b>{{ s.name }}</b><span>{{ machine()?.display_name | displayText: 30 }}@if (tab(); as t) { · {{ t.name }} }</span></div>
+        <button type="button" class="icon-btn" aria-label="More actions" aria-haspopup="menu" [attr.aria-expanded]="menu()" (click)="menu.set(!menu())"><rea-icon name="more" [size]="20" /></button>
+      </header>
+
+      <!-- Wide header: breadcrumbs and actions -->
+      <header class="whead">
+        <nav class="crumbs" aria-label="Location">
+          <a [routerLink]="['/machines', machineId()]">{{ machine()?.display_name | displayText: 40 }}</a><span class="sep">/</span>
+          <span class="tile sm" [style.background]="s.tile" aria-hidden="true">{{ s.initial }}</span><b>{{ s.name }}</b>
+          @if (s.folder) { <span class="mono muted folder" [title]="s.folder">{{ base(s.folder) | displayText: 40 }}</span> }
+        </nav>
+        <span class="spacer"></span>
+        <button type="button" class="btn ghost sm" [disabled]="!!startBlocked() || !!editBlocked()" [attr.title]="startBlocked() || editBlocked() || null" (click)="split('right')"><rea-icon name="split-right" [size]="14" />Split right</button>
+        <button type="button" class="btn ghost sm" [disabled]="!!startBlocked() || !!editBlocked()" [attr.title]="startBlocked() || editBlocked() || null" (click)="split('down')"><rea-icon name="split-down" [size]="14" />Split down</button>
+        <button type="button" class="btn ghost sm" [class.on]="panel() === 'files'" [attr.aria-pressed]="panel() === 'files'" (click)="panel.set(panel() === 'files' ? null : 'files')"><rea-icon name="folder" [size]="14" />Files</button>
+        <button type="button" class="btn ghost sm" [class.on]="panel() === 'changes'" [attr.aria-pressed]="panel() === 'changes'" (click)="panel.set(panel() === 'changes' ? null : 'changes')"><rea-icon name="git" [size]="14" />Changes</button>
+        <button type="button" class="icon-btn" aria-label="More actions" aria-haspopup="menu" [attr.aria-expanded]="menu()" (click)="menu.set(!menu())"><rea-icon name="more" /></button>
+      </header>
+
+      @if (menu()) {
+        <div class="menu-backdrop" (click)="menu.set(false)"></div>
+        <div class="menu" role="menu" aria-label="Space actions">
+          <button role="menuitem" type="button" (click)="newTab()" [disabled]="!!startBlocked() || !!editBlocked()">New tab</button>
+          <button role="menuitem" type="button" (click)="startAgent()" [disabled]="!!startBlocked()">Start an agent here</button>
+          <button role="menuitem" type="button" class="ph-only" (click)="split('right')" [disabled]="!!startBlocked() || !!editBlocked()">Split right</button>
+          <button role="menuitem" type="button" class="ph-only" (click)="split('down')" [disabled]="!!startBlocked() || !!editBlocked()">Split down</button>
+          <button role="menuitem" type="button" class="ph-only" (click)="menu.set(false); panel.set('files')">Files</button>
+          <button role="menuitem" type="button" class="ph-only" (click)="menu.set(false); panel.set('changes')">Changes</button>
+          <hr />
+          <button role="menuitem" type="button" (click)="ask('rename-space')" [disabled]="!!editBlocked()">Rename space</button>
+          <button role="menuitem" type="button" (click)="ask('set-folder')" [disabled]="!!editBlocked()">Space folder…</button>
+          <button role="menuitem" type="button" (click)="moveSpace(-1)" [disabled]="!!editBlocked() || spaceIndex() <= 0">Move space up</button>
+          <button role="menuitem" type="button" (click)="moveSpace(1)" [disabled]="!!editBlocked() || spaceIndex() >= (vm()?.spaces?.length ?? 1) - 1">Move space down</button>
+          @if (tab()) {
+            <hr />
+            <button role="menuitem" type="button" (click)="ask('rename-tab')" [disabled]="!!editBlocked()">Rename tab</button>
+            <button role="menuitem" type="button" (click)="moveTab(-1)" [disabled]="!!editBlocked()">Move tab left</button>
+            <button role="menuitem" type="button" (click)="moveTab(1)" [disabled]="!!editBlocked()">Move tab right</button>
+            <button role="menuitem" type="button" (click)="ask('move-tab')" [disabled]="!!editBlocked() || !otherSpaces().length">Move tab to another space…</button>
+            <button role="menuitem" type="button" (click)="toggleZoom()">{{ zoomed() ? 'Show all panes' : 'Zoom the focused pane' }}</button>
+          }
+          <hr />
+          <button role="menuitem" type="button" class="bad" (click)="ask('close-pane')" [disabled]="!!editBlocked()">Close pane…</button>
+          <button role="menuitem" type="button" class="bad" (click)="ask('close-tab')" [disabled]="!!editBlocked()">Close tab…</button>
+          <button role="menuitem" type="button" class="bad" (click)="ask('remove-space')" [disabled]="!!editBlocked()">Remove space…</button>
+        </div>
+      }
+
+      <!-- Tabs from the document -->
+      <div class="tabbar" role="tablist" aria-label="Tabs">
+        @for (t of s.tabs; track t.id) {
+          <a role="tab" class="tab" [class.on]="t.id === tab()?.id" [attr.aria-selected]="t.id === tab()?.id" [routerLink]="['/spaces', machineId(), s.id, t.id]">
+            @if (t.state) { <span class="dot" [class]="'dot ' + t.state" [attr.aria-label]="stateText[t.state]"></span> } @else { <rea-icon name="terminal" [size]="13" /> }
+            {{ t.name }}
+          </a>
+        }
+        <button type="button" class="icon-btn" aria-label="New tab" [disabled]="!!startBlocked() || !!editBlocked()" [attr.title]="startBlocked() || editBlocked() || 'New tab'" (click)="newTab()"><rea-icon name="plus" [size]="14" /></button>
+        <span class="spacer"></span>
+        @if (tab(); as t) {
+          @if (t.terminals.length > 1 && !phone()) {
+            <button type="button" class="icon-btn" [attr.aria-pressed]="zoomed()" [attr.aria-label]="zoomed() ? 'Show all panes' : 'Zoom the focused pane'" (click)="toggleZoom()"><rea-icon name="zoom" [size]="14" /></button>
+          }
+        }
+      </div>
+
+      @if (editBlocked() && !loading()) { <div class="readonly" role="status"><rea-icon name="lock" [size]="13" />{{ editBlocked() }}.</div> }
+
+      <rea-lease-banner [lease]="focusLease()" [mode]="focusMode()" [machine]="machine()?.display_name ?? ''" [phone]="phone()" [fit]="focusFit()"
+                        [showMine]="phone()" [localTyping]="machine()?.route === 'connector' || machine()?.role === 'desktop'"
+                        (take)="take()" (release)="release()" (fitChange)="setFit($event)" />
+
+      <div class="panes">
+        @for (mt of mounted(); track mt.id) {
+          <div class="tabview" [hidden]="mt.id !== tab()?.id">
+            @if (single()) {
+              @let ls = tabLeaves(mt);
+              @if (ls.length > 1) {
+                <div class="paneswitch" role="tablist" aria-label="Panes">
+                  @for (l of ls; track l.id; let i = $index) {
+                    <button type="button" role="tab" [class.on]="l.id === focusId()" [attr.aria-selected]="l.id === focusId()" (click)="focus(l.id)">
+                      {{ l.kind === 'terminal' ? paneLabel(l.address) : 'Pane ' + (i + 1) }}</button>
+                  }
+                </div>
+              }
+              @for (l of ls; track l.id) {
+                @if (l.id === focusOf(mt)) {
+                  <ng-container [ngTemplateOutlet]="leaf" [ngTemplateOutletContext]="{ $implicit: l }" />
+                }
+              }
+            } @else {
+              <rea-pane-tree [node]="mt.doc.root" [leaf]="leaf" />
+            }
+            @for (f of mt.doc.floating; track f.id) {
+              <div class="floating"><ng-container [ngTemplateOutlet]="leaf" [ngTemplateOutletContext]="{ $implicit: f }" /></div>
+            }
+          </div>
+        } @empty {
+          <div class="welcome">
+            <h2>This space has no tabs</h2>
+            <button type="button" class="btn primary" (click)="newTab()" [disabled]="!!startBlocked() || !!editBlocked()">New tab</button>
+          </div>
+        }
+      </div>
+
+      <footer class="statusbar">
+        <span class="dot" [class]="'dot ' + (machine()?.state === 'online' ? 'ok' : 'off')"></span>
+        <span>{{ machine()?.display_name | displayText: 30 }}</span>
+        @if (needsHere()) { <span class="sb attn"><span class="dot attn"></span>{{ needsHere() }} needs you</span> }
+        @if (workingHere()) { <span class="sb"><span class="dot working"></span>{{ workingHere() }} working</span> }
+        <rea-status-chip [status]="chip()" />
+        <span class="spacer"></span>
+        @if (focusTerminal(); as ft) { <span class="mono muted attached">Attached to {{ ft.address }}@if (ft.pid) { · pid {{ ft.pid }} }</span> }
+        <span class="muted kbd">Ctrl+K commands</span>
+      </footer>
+    } @else {
+      <div class="welcome">
+        @if (loading()) {
+          <h2>Loading the layout…</h2>
+        } @else if (!vm()) {
+          <h2>Unknown machine</h2>
+          <p class="hint">This machine is not on this Hub (any more).</p>
+          <a routerLink="/spaces" class="btn">All spaces</a>
+        } @else {
+          <h2>This space is not here any more</h2>
+          <p class="hint">It was closed on another device, or {{ machine()?.display_name | displayText: 40 }} has not shared its layout. {{ vm()?.doc?.error }}</p>
+          <a routerLink="/spaces" class="btn">All spaces</a>
+        }
+      </div>
+    }
+  </section>
+
+  @if (panel(); as p) {
+    @if (machine(); as m) {
+      <section class="panel" [attr.aria-label]="p === 'files' ? 'Files' : 'Changes'">
+        <button type="button" class="icon-btn close-panel" aria-label="Close panel" (click)="panel.set(null)"><rea-icon name="x" /></button>
+        @if (p === 'files') { <rea-files [machine]="m" /> } @else { <rea-changes [machine]="m" /> }
+      </section>
+    }
+  }
+</div>
+
+<ng-template #leaf let-n>
+  @switch (n.kind) {
+    @case ('terminal') {
+      @let c = control(n.address);
+      <section class="pane" [class.focused]="n.id === focusId()" (mousedown)="focus(n.id)" (focusin)="focus(n.id)" [attr.aria-label]="'Terminal ' + paneLabel(n.address)">
+        <header class="ph">
+          @if (paneState(n.address); as st) { <span class="dot" [class]="'dot ' + st" [attr.aria-label]="stateText[st]"></span> } @else { <rea-icon name="terminal" [size]="13" /> }
+          <b class="pl">{{ paneLabel(n.address) }}</b>
+          <span class="muted ps">{{ paneSub(n.address) }}</span>
+          <span class="spacer"></span>
+          @switch (c.look) {
+            @case ('mine') { <span class="chip accent">{{ c.text }}</span>@if (!phone()) { <button type="button" class="btn outline sm" (click)="release(n.address)">Release</button> } }
+            @case ('watch') { <span class="chip info">{{ c.text }}</span><button type="button" class="btn sm" (click)="take(n.address)">Take control</button> }
+            @case ('free') { <span class="chip off">{{ c.text }}</span><button type="button" class="btn sm" (click)="take(n.address)">Take control</button> }
+          }
+          @if (!phone()) {
+            <button type="button" class="icon-btn" aria-label="Split right" [disabled]="!!startBlocked() || !!editBlocked()" (click)="split('right', n.id)"><rea-icon name="split-right" [size]="14" /></button>
+            <button type="button" class="icon-btn" aria-label="Split down" [disabled]="!!startBlocked() || !!editBlocked()" (click)="split('down', n.id)"><rea-icon name="split-down" [size]="14" /></button>
+            <button type="button" class="icon-btn" aria-label="Close pane" [disabled]="!!editBlocked()" (click)="ask('close-pane', n.id)"><rea-icon name="x" [size]="14" /></button>
+          }
+        </header>
+        @if (terminal(n.address); as t) {
+          <rea-terminal [coreId]="t.core_id" [address]="t.address" [focused]="n.id === focusId()" [phone]="phone()" [touch]="phone()"
+                        (modeChange)="onMode(t.address, $event)" (closed)="closed(t.address)" (splitRequest)="split('down', n.id)" (focusRequest)="focus(n.id)" />
+        } @else {
+          <div class="gone">
+            <span>This terminal is not running any more ({{ n.address }}).</span>
+            <button type="button" class="btn sm" [disabled]="!!editBlocked()" (click)="ask('close-pane', n.id)">Close pane</button>
+          </div>
+        }
+      </section>
+    }
+    @case ('desktop') {
+      <section class="pane placeholder"><rea-icon name="desktop" /><b>Desktop pane: {{ n.label | displayText: 40 }}</b><span class="hint">Only the desktop app shows this pane. The web leaves it as it is.</span></section>
+    }
+    @default {
+      <section class="pane placeholder"><rea-icon name="alert" /><b>Unsupported pane</b><span class="hint">A newer version made it. The web shows the layout read-only and leaves it as it is.</span></section>
+    }
+  }
+</ng-template>
+
+@if (dialog(); as d) {
+  @switch (d.kind) {
+    @case ('rename-space') { <rea-name-dialog [title]="d.title" [initial]="$any(d).initial" [error]="$any(d).error" [busy]="$any(d).busy" (save)="saveName($event)" (cancel)="dialog.set(null)" /> }
+    @case ('rename-tab') { <rea-name-dialog [title]="d.title" [initial]="$any(d).initial" [error]="$any(d).error" [busy]="$any(d).busy" (save)="saveName($event)" (cancel)="dialog.set(null)" /> }
+    @case ('set-folder') { <rea-name-dialog [title]="d.title" label="Folder (absolute, on the machine)" hint="Empty clears it. A folder needs the machine to allow starting programs from the web." [initial]="$any(d).initial" [error]="$any(d).error" [busy]="$any(d).busy" (save)="saveName($event)" (cancel)="dialog.set(null)" /> }
+    @case ('move-tab') {
+      <div class="dialog-backdrop" (click)="dialog.set(null)">
+        <div class="dialog" role="dialog" aria-label="Move tab" (click)="$event.stopPropagation()">
+          <h3>{{ d.title }}</h3>
+          <label class="field"><span>Space</span>
+            <select #dest aria-label="Space">@for (o of otherSpaces(); track o.id) { <option [value]="o.id">{{ o.name }}</option> }</select></label>
+          <div class="actions"><button type="button" class="btn" (click)="dialog.set(null)">Cancel</button>
+            <button type="button" class="btn primary" (click)="moveTabTo(dest.value)">Move</button></div>
+        </div>
+      </div>
+    }
+    @default {
+      <rea-remove-dialog [title]="d.title" [count]="$any(d).count" [machine]="machine()?.display_name ?? 'the machine'" (choose)="remove($event)" (cancel)="dialog.set(null)" />
+    }
+  }
+}

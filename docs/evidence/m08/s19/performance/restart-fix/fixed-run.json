@@ -1,0 +1,5453 @@
+{
+ "slice": "S19",
+ "part": "performance",
+ "suite": "scripts/m08/s19-perf.mjs",
+ "label": "newly executed",
+ "run_id": "s19perf-20261128T093635",
+ "scale": "smoke",
+ "started": "2026-11-28T09:36:35.420Z",
+ "finished": "2026-11-28T09:39:00.145Z",
+ "end_reason": "end",
+ "command": "HEAVY_WAIT_LOCK=14400 scripts/heavy.sh 1800 .tools/m08/s19-perf/restart-ab.sh, which ran: M08_SANDBOX_ROOT=<repo>/.tools/m08/s19-pf GUI_GATEWAY=<repo>/.tools/m08/s19-perf/bin-fix/herdr-rea-gateway node scripts/m08/s19-perf.mjs 18962 1931 .tools/m08/s19-perf/restart-fixed smoke",
+ "command_note": "corrected in the S19 performance review round 1 (2026-11-28): the harness wrote a fixed template here, not the command that ran; this is the real command, from runs.json, <repo>/.tools/m08/heavy.log (2026-11-28T09:33:55Z start of the wrapper) and restart-ab.sh; binaries.gateway.sha256 names the Hub that ran (9e46d0dc... = f6b4de8, f8ebc3e9... = the fixed working tree)",
+ "binaries": {
+  "desktop": {
+   "source": "<repo>/target/linux/x86_64-unknown-linux-gnu/release/herdr-app",
+   "sha256": "a95264a8c969aaee9d1c75ba71636fd8c915890fb97c5601d5827257f9d9025b"
+  },
+  "connector": {
+   "source": "<repo>/.tools/m08/s19-perf/bin/herdr-rea-connector",
+   "sha256": "fcd1f4d85a43dfdddaeeebfb8314529443a4baf2d3860dedc8a831a68a186e27"
+  },
+  "gateway": {
+   "source": "<repo>/.tools/m08/s19-perf/bin-fix/herdr-rea-gateway",
+   "sha256": "f8ebc3e9667b441bab592f4e2aa752ec04ae8cff2cfecac322d027c20f5f80f6"
+  },
+  "core": {
+   "source": "<repo>/.tools/vendor-core-linux/0.1.22/herdr-core",
+   "sha256": "b8a6ed378e1c8be04452aa23cf12ddec87f1479627d6b4f9ed7ab65abe8f619f"
+  },
+  "node": "v22.23.5"
+ },
+ "topology": {
+  "clients": 3,
+  "desktops": 2,
+  "desktop_windows": 1,
+  "hub_core": 1,
+  "spaces": {
+   "A": 2,
+   "H": 1,
+   "total": 3
+  },
+  "terminals": {
+   "agents": 4,
+   "echo": 3,
+   "output": 3,
+   "total": 10
+  },
+  "agents_per_machine": {
+   "A": 2,
+   "B": 1,
+   "H": 1
+  },
+  "hub_space_starts": [
+   200
+  ],
+  "hub_agent_exec_typed": [
+   true
+  ],
+  "output_bytes_planned": 3145728,
+  "agent_report_every_ms": 2000
+ },
+ "phases": [
+  {
+   "phase": "baseline",
+   "start": "2026-11-28T09:36:45.170Z",
+   "end": "2026-11-28T09:36:55.170Z",
+   "seconds": 10
+  },
+  {
+   "phase": "output",
+   "start": "2026-11-28T09:36:55.170Z",
+   "end": "2026-11-28T09:36:55.372Z",
+   "seconds": 0.2
+  },
+  {
+   "phase": "after-output",
+   "start": "2026-11-28T09:36:55.372Z",
+   "end": "2026-11-28T09:37:05.373Z",
+   "seconds": 10
+  },
+  {
+   "phase": "output-paced",
+   "start": "2026-11-28T09:37:05.373Z",
+   "end": "2026-11-28T09:37:15.598Z",
+   "seconds": 10.2
+  },
+  {
+   "phase": "after-paced",
+   "start": "2026-11-28T09:37:15.598Z",
+   "end": "2026-11-28T09:37:20.598Z",
+   "seconds": 5
+  },
+  {
+   "phase": "cuts",
+   "start": "2026-11-28T09:37:20.598Z",
+   "end": "2026-11-28T09:37:45.599Z",
+   "seconds": 25
+  },
+  {
+   "phase": "outage",
+   "start": "2026-11-28T09:37:45.599Z",
+   "end": "2026-11-28T09:38:20.610Z",
+   "seconds": 35
+  },
+  {
+   "phase": "pause",
+   "start": "2026-11-28T09:38:20.610Z",
+   "end": "2026-11-28T09:38:33.629Z",
+   "seconds": 13
+  },
+  {
+   "phase": "hub-restart",
+   "start": "2026-11-28T09:38:33.629Z",
+   "end": "2026-11-28T09:38:56.229Z",
+   "seconds": 22.6
+  },
+  {
+   "phase": "analysis",
+   "start": "2026-11-28T09:38:56.229Z",
+   "end": "2026-11-28T09:39:00.144Z",
+   "seconds": 3.9
+  }
+ ],
+ "passed": 19,
+ "failed": 0,
+ "results": [
+  {
+   "check": "sandbox Hub up (owner, step-up, desktop connections on); three cutproxies (link A, link B, clients)",
+   "result": "PASS",
+   "detail": "200 200 200 200"
+  },
+  {
+   "check": "both connectors (release build) pair through their own cutproxy, go online with control allowed; the owner reviews both machines",
+   "result": "PASS",
+   "detail": "0 200 0 online 200 null | 0 200 0 online 200 null"
+  },
+  {
+   "check": "three clients sign in (own Hub sessions) and hold a rea-sync.v1 socket through the clients' cutproxy",
+   "result": "PASS",
+   "detail": "C1:200 C2:200 C3:200"
+  },
+  {
+   "check": "3 spaces (A 2 by its window, Hub 1 through the web API) and 10 terminals (4 fake agents, 3 echo, 3 output); the Hub lists every one",
+   "result": "PASS",
+   "detail": "{\"clients\":3,\"desktops\":2,\"desktop_windows\":1,\"hub_core\":1,\"spaces\":{\"A\":2,\"H\":1,\"total\":3},\"terminals\":{\"agents\":4,\"echo\":3,\"output\":3,\"total\":10},\"agents_per_machine\":{\"A\":2,\"B\":1,\"H\":1},\"hub_space_starts\":[200],\"hub_agent_exec_typed\":[true],\"output_bytes_planned\":3145728,\"agent_report_every_ms\":2000}"
+  },
+  {
+   "check": "client streams open (12): C1 3 outputs + 2 A agents, C2 3 outputs + 1 Hub agents (observers), C3 3 echo terminals in control",
+   "result": "PASS",
+   "detail": "12/12 open; echo modes control,control,control"
+  },
+  {
+   "check": "output: 3 MiB written into 3 terminals (one per machine) as fast as the path takes it; every watcher (C1, C2) sees each terminal's end marker and receives every byte (written + one CR per line)",
+   "result": "PASS",
+   "detail": "{\"received_bytes_all_watchers\":6354666,\"per_terminal\":[{\"machine\":\"A\",\"written_bytes\":1048624,\"lines\":10487,\"expected_at_client\":1059111,\"write_s\":0.045,\"write_mib_per_s\":22.22},{\"machine\":\"B\",\"written_bytes\":1048624,\"lines\":10487,\"expected_at_client\":1059111,\"write_s\":0.034,\"write_mib_per_s\":29.41},{\"machine\":\"H\",\"written_bytes\":1048624,\"lines\":10487,\"expected_at_client\":1059111,\"write_s\":0.025,\"write_mib_per_s\":40}],\"watchers\":[[\"C1\",\"A\",0.053,19.06,18],[\"C1\",\"B\",0.098,10.31,65],[\"C1\",\"H\",0.041,24.64,19],[\"C2\",\"A\",0.053,19.06,16],[\"C2\",\"B\",0.098,10.31,24],[\"C2\",\"H\",0.042,24.05,20]]}"
+  },
+  {
+   "check": "sustained output: 256 KiB/s x 3 terminals for 10 s; every watcher gets every byte; delivery delay p95 recorded",
+   "result": "PASS",
+   "detail": "{\"delay_all\":{\"n\":2940,\"min\":0,\"p50\":1,\"p95\":5,\"p99\":43,\"max\":46,\"mean\":2.5},\"watchers\":[[\"C1\",\"A\",2647739,true,5],[\"C1\",\"B\",2647739,true,5],[\"C1\",\"H\",2647739,true,5],[\"C2\",\"A\",2647739,true,5],[\"C2\",\"B\",2647739,true,4],[\"C2\",\"H\",2647739,true,6]]}"
+  },
+  {
+   "check": "status propagation in the baseline (14 agents on 2 desktops and the Hub core, 3 clients): p95 <= 1 s (gate 18's target) with no report missing",
+   "result": "PASS",
+   "detail": "{\"n\":60,\"min\":1,\"p50\":2,\"p95\":3,\"p99\":12,\"max\":12,\"mean\":2.7,\"missing\":0}"
+  },
+  {
+   "check": "status propagation while 50 MiB of output flows: p95 <= 1 s with no report missing",
+   "result": "PASS",
+   "detail": "{\"n\":3,\"min\":12,\"p50\":12,\"p95\":12,\"p99\":12,\"max\":12,\"mean\":12,\"missing\":0}"
+  },
+  {
+   "check": "status propagation during the sustained output: p95 <= 1 s with no report missing",
+   "result": "PASS",
+   "detail": "{\"n\":60,\"min\":2,\"p50\":3,\"p95\":4,\"p99\":5,\"max\":5,\"mean\":2.8,\"missing\":0}"
+  },
+  {
+   "check": "keystroke echo during the sustained output: every probe answered; p95 recorded",
+   "result": "PASS",
+   "detail": "{\"n\":120,\"min\":0,\"p50\":1,\"p95\":19,\"p99\":38,\"max\":42,\"mean\":3.3,\"sent\":120,\"not_typed\":0,\"unanswered\":0}"
+  },
+  {
+   "check": "keystroke echo in the baseline: every probe answered; p95 recorded (no target in the brief)",
+   "result": "PASS",
+   "detail": "{\"n\":120,\"min\":0,\"p50\":1,\"p95\":2,\"p99\":3,\"max\":3,\"mean\":0.9,\"sent\":120,\"not_typed\":0,\"unanswered\":0}"
+  },
+  {
+   "check": "keystroke echo while the output flows: every probe answered; p95 recorded",
+   "result": "PASS",
+   "detail": "{\"n\":12,\"min\":0,\"p50\":1,\"p95\":19,\"p99\":19,\"max\":19,\"mean\":5.8,\"sent\":12,\"not_typed\":0,\"unanswered\":0}"
+  },
+  {
+   "check": "link resets (1 rounds x 2 desktops): every link goes offline and comes back online, every closed stream re-attaches",
+   "result": "PASS",
+   "detail": "{\"offline\":{\"n\":2,\"min\":10,\"p50\":10,\"p95\":19,\"p99\":19,\"max\":19,\"mean\":14.5},\"online\":{\"n\":2,\"min\":846,\"p50\":846,\"p95\":1042,\"p99\":1042,\"max\":1042,\"mean\":944},\"reattach\":{\"n\":8,\"min\":1526,\"p50\":1528,\"p95\":1533,\"p99\":1533,\"max\":1533,\"mean\":1528.8},\"not_closed\":[]}"
+  },
+  {
+   "check": "client-path resets (1 rounds x 3 clients): every sync socket resumes (catch-up, no snapshot needed) and every stream re-attaches",
+   "result": "PASS",
+   "detail": "{\"sync\":{\"n\":3,\"min\":501,\"p50\":530,\"p95\":590,\"p99\":590,\"max\":590,\"mean\":540.3},\"resyncs\":[],\"streams\":{\"n\":12,\"min\":513,\"p50\":519,\"p95\":522,\"p99\":522,\"max\":522,\"mean\":518.2}}"
+  },
+  {
+   "check": "10 s outage (connections refused) on both links: both come back online after `up`",
+   "result": "PASS",
+   "detail": "{\"A\":{\"offline_after_ms\":9,\"online_after_up_ms\":3100,\"first_echo_after_up_ms\":5588},\"B\":{\"offline_after_ms\":13,\"online_after_up_ms\":3790,\"first_echo_after_up_ms\":5587},\"streams\":[{\"term\":\"C1-outA\",\"closed\":true,\"close_code\":1011,\"reattach_ms\":15534,\"reattach_after_up_ms\":5523},{\"term\":\"C1-outB\",\"closed\":true,\"close_code\":1011,\"reattach_ms\":15539,\"reattach_after_up_ms\":5528},{\"term\":\"C2-outA\",\"closed\":true,\"close_code\":1011,\"reattach_ms\":15534,\"reattach_after_up_ms\":5523},{\"term\":\"C2-outB\",\"closed\":true,\"close_code\":1011,\"reattach_ms\":15539,\"reattach_after_up_ms\":5528},{\"term\":\"C1-a1\",\"closed\":true,\"close_code\":1011,\"reattach_ms\":15534,\"reattach_after_up_ms\":5523},{\"term\":\"C1-a2\",\"closed\":true,\"close_code\":1011,\"reattach_ms\":15529,\"reattach_after_up_ms\":5518},{\"term\":\"C3-echoA\",\"closed\":true,\"close_code\":1011,\"reattach_ms\":15537,\"reattach_after_up_ms\":5526},{\"term\":\"C3-echoB\",\"closed\":true,\"close_code\":1011,\"reattach_ms\":15543,\"reattach_after_up_ms\":5532}]}"
+  },
+  {
+   "check": "5 s pause (bytes held) on both links: no link goes offline and no stream closes (heartbeat 15 s)",
+   "result": "PASS",
+   "detail": "{\"went_offline\":{\"A\":false,\"B\":false},\"streams_closed\":0,\"echo_during_pause\":{\"A\":{\"sent\":20,\"answered\":20,\"max_ms\":4918},\"B\":{\"sent\":20,\"answered\":20,\"max_ms\":4918}}}"
+  },
+  {
+   "check": "Hub restart: every client resyncs, both desktops come back online and every stream re-attaches",
+   "result": "PASS",
+   "detail": "{\"hub\":438,\"clients\":[{\"client\":\"C1\",\"resumed_ms\":488,\"resync\":[\"epoch\"]},{\"client\":\"C2\",\"resumed_ms\":575,\"resync\":[\"epoch\"]},{\"client\":\"C3\",\"resumed_ms\":543,\"resync\":[\"epoch\"]}],\"links\":{\"A\":{\"online_event_ms\":14059,\"state_now\":\"online\"},\"B\":{\"online_event_ms\":14598,\"state_now\":\"online\"}}}"
+  },
+  {
+   "check": "after the Hub restart no desktop is reported online (machines API, the resync snapshot) before its link is back",
+   "result": "PASS",
+   "detail": "{\"api\":{\"A\":14088,\"B\":14597},\"link\":{\"A\":14060,\"B\":14598},\"snapshots\":[{\"client\":\"C1\",\"at_ms\":488,\"A\":\"offline\",\"B\":\"offline\"},{\"client\":\"C2\",\"at_ms\":575,\"A\":\"offline\",\"B\":\"offline\"},{\"client\":\"C3\",\"at_ms\":501,\"A\":\"offline\",\"B\":\"offline\"}]}"
+  }
+ ],
+ "metrics": {
+  "topology": {
+   "clients": 3,
+   "desktops": 2,
+   "desktop_windows": 1,
+   "hub_core": 1,
+   "spaces": {
+    "A": 2,
+    "H": 1,
+    "total": 3
+   },
+   "terminals": {
+    "agents": 4,
+    "echo": 3,
+    "output": 3,
+    "total": 10
+   },
+   "agents_per_machine": {
+    "A": 2,
+    "B": 1,
+    "H": 1
+   },
+   "hub_space_starts": [
+    200
+   ],
+   "hub_agent_exec_typed": [
+    true
+   ],
+   "output_bytes_planned": 3145728,
+   "agent_report_every_ms": 2000
+  },
+  "output": {
+   "planned_bytes_total": 3145728,
+   "all_end_markers_seen": true,
+   "per_terminal": [
+    {
+     "machine": "A",
+     "written_bytes": 1048624,
+     "lines": 10487,
+     "expected_at_client": 1059111,
+     "write_s": 0.045,
+     "write_mib_per_s": 22.22
+    },
+    {
+     "machine": "B",
+     "written_bytes": 1048624,
+     "lines": 10487,
+     "expected_at_client": 1059111,
+     "write_s": 0.034,
+     "write_mib_per_s": 29.41
+    },
+    {
+     "machine": "H",
+     "written_bytes": 1048624,
+     "lines": 10487,
+     "expected_at_client": 1059111,
+     "write_s": 0.025,
+     "write_mib_per_s": 40
+    }
+   ],
+   "per_watcher": [
+    {
+     "client": "C1",
+     "machine": "A",
+     "received_bytes": 1059111,
+     "byte_exact": true,
+     "until_end_marker_s": 0.053,
+     "mib_per_s": 19.06,
+     "delivery_delay_ms": {
+      "n": 67,
+      "min": 7,
+      "p50": 11,
+      "p95": 18,
+      "p99": 19,
+      "max": 19,
+      "mean": 12
+     }
+    },
+    {
+     "client": "C1",
+     "machine": "B",
+     "received_bytes": 1059111,
+     "byte_exact": true,
+     "until_end_marker_s": 0.098,
+     "mib_per_s": 10.31,
+     "delivery_delay_ms": {
+      "n": 86,
+      "min": 5,
+      "p50": 17,
+      "p95": 65,
+      "p99": 65,
+      "max": 65,
+      "mean": 20.3
+     }
+    },
+    {
+     "client": "C1",
+     "machine": "H",
+     "received_bytes": 1059111,
+     "byte_exact": true,
+     "until_end_marker_s": 0.041,
+     "mib_per_s": 24.64,
+     "delivery_delay_ms": {
+      "n": 221,
+      "min": 2,
+      "p50": 13,
+      "p95": 19,
+      "p99": 21,
+      "max": 21,
+      "mean": 11.2
+     }
+    },
+    {
+     "client": "C2",
+     "machine": "A",
+     "received_bytes": 1059111,
+     "byte_exact": true,
+     "until_end_marker_s": 0.053,
+     "mib_per_s": 19.06,
+     "delivery_delay_ms": {
+      "n": 64,
+      "min": 7,
+      "p50": 12,
+      "p95": 16,
+      "p99": 18,
+      "max": 18,
+      "mean": 11.8
+     }
+    },
+    {
+     "client": "C2",
+     "machine": "B",
+     "received_bytes": 1059111,
+     "byte_exact": true,
+     "until_end_marker_s": 0.098,
+     "mib_per_s": 10.31,
+     "delivery_delay_ms": {
+      "n": 88,
+      "min": 5,
+      "p50": 18,
+      "p95": 24,
+      "p99": 65,
+      "max": 65,
+      "mean": 18.6
+     }
+    },
+    {
+     "client": "C2",
+     "machine": "H",
+     "received_bytes": 1059111,
+     "byte_exact": true,
+     "until_end_marker_s": 0.042,
+     "mib_per_s": 24.05,
+     "delivery_delay_ms": {
+      "n": 227,
+      "min": 3,
+      "p50": 12,
+      "p95": 20,
+      "p99": 22,
+      "max": 22,
+      "mean": 11.8
+     }
+    }
+   ]
+  },
+  "output_paced": {
+   "what": "256 KiB/s into each of the 3 output terminals for 10 s (both watchers attached), while agents report and C3 types",
+   "per_terminal": [
+    {
+     "machine": "A",
+     "written_bytes": 2621523,
+     "lines": 26216
+    },
+    {
+     "machine": "B",
+     "written_bytes": 2621523,
+     "lines": 26216
+    },
+    {
+     "machine": "H",
+     "written_bytes": 2621523,
+     "lines": 26216
+    }
+   ],
+   "per_watcher": [
+    {
+     "client": "C1",
+     "machine": "A",
+     "received_bytes": 2647739,
+     "byte_exact": true,
+     "delivery_delay_ms": {
+      "n": 497,
+      "min": 0,
+      "p50": 1,
+      "p95": 5,
+      "p99": 43,
+      "max": 46,
+      "mean": 2.7
+     }
+    },
+    {
+     "client": "C1",
+     "machine": "B",
+     "received_bytes": 2647739,
+     "byte_exact": true,
+     "delivery_delay_ms": {
+      "n": 450,
+      "min": 0,
+      "p50": 1,
+      "p95": 5,
+      "p99": 43,
+      "max": 46,
+      "mean": 2.5
+     }
+    },
+    {
+     "client": "C1",
+     "machine": "H",
+     "received_bytes": 2647739,
+     "byte_exact": true,
+     "delivery_delay_ms": {
+      "n": 558,
+      "min": 0,
+      "p50": 1,
+      "p95": 5,
+      "p99": 42,
+      "max": 44,
+      "mean": 2.5
+     }
+    },
+    {
+     "client": "C2",
+     "machine": "A",
+     "received_bytes": 2647739,
+     "byte_exact": true,
+     "delivery_delay_ms": {
+      "n": 470,
+      "min": 0,
+      "p50": 1,
+      "p95": 5,
+      "p99": 43,
+      "max": 46,
+      "mean": 2.6
+     }
+    },
+    {
+     "client": "C2",
+     "machine": "B",
+     "received_bytes": 2647739,
+     "byte_exact": true,
+     "delivery_delay_ms": {
+      "n": 427,
+      "min": 0,
+      "p50": 1,
+      "p95": 4,
+      "p99": 43,
+      "max": 45,
+      "mean": 2.1
+     }
+    },
+    {
+     "client": "C2",
+     "machine": "H",
+     "received_bytes": 2647739,
+     "byte_exact": true,
+     "delivery_delay_ms": {
+      "n": 538,
+      "min": 0,
+      "p50": 1,
+      "p95": 6,
+      "p99": 42,
+      "max": 44,
+      "mean": 2.6
+     }
+    }
+   ],
+   "delivery_delay_ms_all": {
+    "n": 2940,
+    "min": 0,
+    "p50": 1,
+    "p95": 5,
+    "p99": 43,
+    "max": 46,
+    "mean": 2.5
+   }
+  },
+  "outage_10s": {
+   "A": {
+    "offline_after_ms": 9,
+    "online_after_up_ms": 3100,
+    "first_echo_after_up_ms": 5588
+   },
+   "B": {
+    "offline_after_ms": 13,
+    "online_after_up_ms": 3790,
+    "first_echo_after_up_ms": 5587
+   },
+   "streams": [
+    {
+     "term": "C1-outA",
+     "closed": true,
+     "close_code": 1011,
+     "reattach_ms": 15534,
+     "reattach_after_up_ms": 5523
+    },
+    {
+     "term": "C1-outB",
+     "closed": true,
+     "close_code": 1011,
+     "reattach_ms": 15539,
+     "reattach_after_up_ms": 5528
+    },
+    {
+     "term": "C2-outA",
+     "closed": true,
+     "close_code": 1011,
+     "reattach_ms": 15534,
+     "reattach_after_up_ms": 5523
+    },
+    {
+     "term": "C2-outB",
+     "closed": true,
+     "close_code": 1011,
+     "reattach_ms": 15539,
+     "reattach_after_up_ms": 5528
+    },
+    {
+     "term": "C1-a1",
+     "closed": true,
+     "close_code": 1011,
+     "reattach_ms": 15534,
+     "reattach_after_up_ms": 5523
+    },
+    {
+     "term": "C1-a2",
+     "closed": true,
+     "close_code": 1011,
+     "reattach_ms": 15529,
+     "reattach_after_up_ms": 5518
+    },
+    {
+     "term": "C3-echoA",
+     "closed": true,
+     "close_code": 1011,
+     "reattach_ms": 15537,
+     "reattach_after_up_ms": 5526
+    },
+    {
+     "term": "C3-echoB",
+     "closed": true,
+     "close_code": 1011,
+     "reattach_ms": 15543,
+     "reattach_after_up_ms": 5532
+    }
+   ]
+  },
+  "pause_5s": {
+   "went_offline": {
+    "A": false,
+    "B": false
+   },
+   "streams_closed": 0,
+   "echo_during_pause": {
+    "A": {
+     "sent": 20,
+     "answered": 20,
+     "max_ms": 4918
+    },
+    "B": {
+     "sent": 20,
+     "answered": 20,
+     "max_ms": 4918
+    }
+   }
+  },
+  "hub_restart": {
+   "restart_command_exit": 0,
+   "hub_answering_ms": 438,
+   "clients": [
+    {
+     "client": "C1",
+     "resumed_ms": 488,
+     "resync": [
+      "epoch"
+     ]
+    },
+    {
+     "client": "C2",
+     "resumed_ms": 575,
+     "resync": [
+      "epoch"
+     ]
+    },
+    {
+     "client": "C3",
+     "resumed_ms": 543,
+     "resync": [
+      "epoch"
+     ]
+    }
+   ],
+   "links": {
+    "A": {
+     "online_event_ms": 14059,
+     "state_now": "online"
+    },
+    "B": {
+     "online_event_ms": 14598,
+     "state_now": "online"
+    }
+   },
+   "streams": [
+    {
+     "term": "C1-outA",
+     "closed": true,
+     "close_code": 1001,
+     "reattach_ms": 15556
+    },
+    {
+     "term": "C1-outB",
+     "closed": true,
+     "close_code": 1001,
+     "reattach_ms": 15563
+    },
+    {
+     "term": "C1-outH",
+     "closed": true,
+     "close_code": 1001,
+     "reattach_ms": 540
+    },
+    {
+     "term": "C2-outA",
+     "closed": true,
+     "close_code": 1001,
+     "reattach_ms": 15563
+    },
+    {
+     "term": "C2-outB",
+     "closed": true,
+     "close_code": 1001,
+     "reattach_ms": 15563
+    },
+    {
+     "term": "C2-outH",
+     "closed": true,
+     "close_code": 1001,
+     "reattach_ms": 544
+    },
+    {
+     "term": "C1-a1",
+     "closed": true,
+     "close_code": 1001,
+     "reattach_ms": 15554
+    },
+    {
+     "term": "C1-a2",
+     "closed": true,
+     "close_code": 1001,
+     "reattach_ms": 15563
+    },
+    {
+     "term": "C2-h1",
+     "closed": true,
+     "close_code": 1001,
+     "reattach_ms": 544
+    },
+    {
+     "term": "C3-echoA",
+     "closed": true,
+     "close_code": 1001,
+     "reattach_ms": 15564
+    },
+    {
+     "term": "C3-echoB",
+     "closed": true,
+     "close_code": 1001,
+     "reattach_ms": 15565
+    },
+    {
+     "term": "C3-echoH",
+     "closed": true,
+     "close_code": 1001,
+     "reattach_ms": 546
+    }
+   ],
+   "first_echo_ms": {
+    "A": 15699,
+    "B": 15699,
+    "H": 756
+   },
+   "links_api_online_ms": {
+    "A": 14088,
+    "B": 14597
+   },
+   "links_actual_ms": {
+    "A": 14060,
+    "B": 14598
+   },
+   "first_snapshot_states": [
+    {
+     "client": "C1",
+     "at_ms": 488,
+     "A": "offline",
+     "B": "offline"
+    },
+    {
+     "client": "C2",
+     "at_ms": 575,
+     "A": "offline",
+     "B": "offline"
+    },
+    {
+     "client": "C3",
+     "at_ms": 501,
+     "A": "offline",
+     "B": "offline"
+    }
+   ]
+  },
+  "status_propagation_ms": {
+   "match": "each working/done report's own terminals event at each client, before the agent's next report (2 s); reports made while a link or the clients' path was down count as missing",
+   "all": {
+    "n": 666,
+    "min": 1,
+    "p50": 3,
+    "p95": 20,
+    "p99": 1475,
+    "max": 1980,
+    "mean": 59.5
+   },
+   "missing": 117,
+   "by_phase": {
+    "baseline": {
+     "n": 60,
+     "min": 1,
+     "p50": 2,
+     "p95": 3,
+     "p99": 12,
+     "max": 12,
+     "mean": 2.7,
+     "missing": 0
+    },
+    "output": {
+     "n": 3,
+     "min": 12,
+     "p50": 12,
+     "p95": 12,
+     "p99": 12,
+     "max": 12,
+     "mean": 12,
+     "missing": 0
+    },
+    "after-output": {
+     "n": 60,
+     "min": 2,
+     "p50": 2,
+     "p95": 3,
+     "p99": 5,
+     "max": 5,
+     "mean": 2.5,
+     "missing": 0
+    },
+    "output-paced": {
+     "n": 60,
+     "min": 2,
+     "p50": 3,
+     "p95": 4,
+     "p99": 5,
+     "max": 5,
+     "mean": 2.8,
+     "missing": 0
+    },
+    "after-paced": {
+     "n": 30,
+     "min": 2,
+     "p50": 3,
+     "p95": 3,
+     "p99": 3,
+     "max": 3,
+     "mean": 2.7,
+     "missing": 0
+    },
+    "cuts": {
+     "n": 150,
+     "min": 2,
+     "p50": 3,
+     "p95": 15,
+     "p99": 304,
+     "max": 304,
+     "mean": 13.8,
+     "missing": 0
+    },
+    "outage": {
+     "n": 156,
+     "min": 1,
+     "p50": 3,
+     "p95": 697,
+     "p99": 1204,
+     "max": 1204,
+     "mean": 56.9,
+     "missing": 51
+    },
+    "pause": {
+     "n": 66,
+     "min": 1,
+     "p50": 2,
+     "p95": 1475,
+     "p99": 1980,
+     "max": 1980,
+     "mean": 202.8,
+     "missing": 12
+    },
+    "hub-restart": {
+     "n": 81,
+     "min": 1,
+     "p50": 3,
+     "p95": 1462,
+     "p99": 1938,
+     "max": 1938,
+     "mean": 181.6,
+     "missing": 54
+    }
+   },
+   "by_machine_baseline": {
+    "A": {
+     "n": 30,
+     "min": 1,
+     "p50": 2,
+     "p95": 3,
+     "p99": 3,
+     "max": 3,
+     "mean": 2
+    },
+    "B": {
+     "n": 15,
+     "min": 2,
+     "p50": 3,
+     "p95": 12,
+     "p99": 12,
+     "max": 12,
+     "mean": 4.5
+    },
+    "H": {
+     "n": 15,
+     "min": 2,
+     "p50": 2,
+     "p95": 3,
+     "p99": 3,
+     "max": 3,
+     "mean": 2.1
+    }
+   },
+   "by_machine_output_paced": {
+    "A": {
+     "n": 30,
+     "min": 2,
+     "p50": 3,
+     "p95": 5,
+     "p99": 5,
+     "max": 5,
+     "mean": 2.9
+    },
+    "B": {
+     "n": 15,
+     "min": 2,
+     "p50": 3,
+     "p95": 3,
+     "p99": 3,
+     "max": 3,
+     "mean": 2.6
+    },
+    "H": {
+     "n": 15,
+     "min": 2,
+     "p50": 3,
+     "p95": 4,
+     "p99": 4,
+     "max": 4,
+     "mean": 3
+    }
+   }
+  },
+  "echo_ms": {
+   "what": "keystroke echo: C3 types e<n>x + CR into `cat` (tty echo) and waits for e<n>x in its stream; one probe every 250 ms per terminal; probes while a path was down are unanswered (never resent)",
+   "by_phase": {
+    "baseline": {
+     "n": 120,
+     "min": 0,
+     "p50": 1,
+     "p95": 2,
+     "p99": 3,
+     "max": 3,
+     "mean": 0.9,
+     "sent": 120,
+     "not_typed": 0,
+     "unanswered": 0
+    },
+    "output": {
+     "n": 12,
+     "min": 0,
+     "p50": 1,
+     "p95": 19,
+     "p99": 19,
+     "max": 19,
+     "mean": 5.8,
+     "sent": 12,
+     "not_typed": 0,
+     "unanswered": 0
+    },
+    "after-output": {
+     "n": 117,
+     "min": 0,
+     "p50": 1,
+     "p95": 4,
+     "p99": 5,
+     "max": 9,
+     "mean": 1.3,
+     "sent": 117,
+     "not_typed": 0,
+     "unanswered": 0
+    },
+    "output-paced": {
+     "n": 120,
+     "min": 0,
+     "p50": 1,
+     "p95": 19,
+     "p99": 38,
+     "max": 42,
+     "mean": 3.3,
+     "sent": 120,
+     "not_typed": 0,
+     "unanswered": 0
+    },
+    "after-paced": {
+     "n": 60,
+     "min": 0,
+     "p50": 1,
+     "p95": 2,
+     "p99": 2,
+     "max": 2,
+     "mean": 1,
+     "sent": 60,
+     "not_typed": 0,
+     "unanswered": 0
+    },
+    "cuts": {
+     "n": 279,
+     "min": 0,
+     "p50": 1,
+     "p95": 3,
+     "p99": 6,
+     "max": 10,
+     "mean": 1.1,
+     "sent": 279,
+     "not_typed": 18,
+     "unanswered": 0
+    },
+    "outage": {
+     "n": 292,
+     "min": 0,
+     "p50": 1,
+     "p95": 3,
+     "p99": 9,
+     "max": 10,
+     "mean": 1.2,
+     "sent": 292,
+     "not_typed": 122,
+     "unanswered": 0
+    },
+    "pause": {
+     "n": 156,
+     "min": 0,
+     "p50": 1,
+     "p95": 4165,
+     "p99": 4918,
+     "max": 4918,
+     "mean": 646.7,
+     "sent": 156,
+     "not_typed": 0,
+     "unanswered": 0
+    },
+    "hub-restart": {
+     "n": 143,
+     "min": 0,
+     "p50": 1,
+     "p95": 4,
+     "p99": 7,
+     "max": 8,
+     "mean": 1.2,
+     "sent": 143,
+     "not_typed": 124,
+     "unanswered": 0
+    }
+   },
+   "by_machine_baseline": {
+    "A": {
+     "n": 40,
+     "min": 0,
+     "p50": 1,
+     "p95": 2,
+     "p99": 3,
+     "max": 3,
+     "mean": 1.2
+    },
+    "B": {
+     "n": 40,
+     "min": 0,
+     "p50": 1,
+     "p95": 2,
+     "p99": 2,
+     "max": 2,
+     "mean": 0.9
+    },
+    "H": {
+     "n": 40,
+     "min": 0,
+     "p50": 1,
+     "p95": 1,
+     "p99": 1,
+     "max": 1,
+     "mean": 0.6
+    }
+   },
+   "by_machine_output": {
+    "A": {
+     "n": 4,
+     "min": 1,
+     "p50": 1,
+     "p95": 14,
+     "p99": 14,
+     "max": 14,
+     "mean": 5.3
+    },
+    "B": {
+     "n": 4,
+     "min": 1,
+     "p50": 1,
+     "p95": 15,
+     "p99": 15,
+     "max": 15,
+     "mean": 6.8
+    },
+    "H": {
+     "n": 4,
+     "min": 0,
+     "p50": 1,
+     "p95": 19,
+     "p99": 19,
+     "max": 19,
+     "mean": 5.5
+    }
+   },
+   "by_machine_output_paced": {
+    "A": {
+     "n": 40,
+     "min": 0,
+     "p50": 1,
+     "p95": 9,
+     "p99": 37,
+     "max": 37,
+     "mean": 3.6
+    },
+    "B": {
+     "n": 40,
+     "min": 0,
+     "p50": 1,
+     "p95": 32,
+     "p99": 42,
+     "max": 42,
+     "mean": 5.4
+    },
+    "H": {
+     "n": 40,
+     "min": 0,
+     "p50": 1,
+     "p95": 4,
+     "p99": 5,
+     "max": 5,
+     "mean": 1
+    }
+   }
+  },
+  "link_cut": {
+   "what": "both connector links reset (cutproxy rst) at once; offline/online = the Hub's machines event at a client; rounds 65 s apart (connector backoff 1 s +-20 % each time)",
+   "rounds": 1,
+   "offline_ms": {
+    "n": 2,
+    "min": 10,
+    "p50": 10,
+    "p95": 19,
+    "p99": 19,
+    "max": 19,
+    "mean": 14.5
+   },
+   "online_ms": {
+    "n": 2,
+    "min": 846,
+    "p50": 846,
+    "p95": 1042,
+    "p99": 1042,
+    "max": 1042,
+    "mean": 944
+   },
+   "first_echo_ms": {
+    "n": 2,
+    "min": 1598,
+    "p50": 1598,
+    "p95": 1598,
+    "p99": 1598,
+    "max": 1598,
+    "mean": 1598
+   },
+   "stream_reattach_ms": {
+    "n": 8,
+    "min": 1526,
+    "p50": 1528,
+    "p95": 1533,
+    "p99": 1533,
+    "max": 1533,
+    "mean": 1528.8
+   },
+   "streams_not_closed": []
+  },
+  "client_cut": {
+   "what": "the clients' path reset (cutproxy rst): every sync socket and stream of the three clients drops; resume = the sync socket open again with `since` and caught up (ping answered after the replay); streams re-attach with the web app's schedule (first retry 500 ms)",
+   "rounds": 1,
+   "sync_resume_ms": {
+    "n": 3,
+    "min": 501,
+    "p50": 530,
+    "p95": 590,
+    "p99": 590,
+    "max": 590,
+    "mean": 540.3
+   },
+   "resyncs": [],
+   "stream_reattach_ms": {
+    "n": 12,
+    "min": 513,
+    "p50": 519,
+    "p95": 522,
+    "p99": 522,
+    "max": 522,
+    "mean": 518.2
+   },
+   "first_echo_ms": {
+    "n": 3,
+    "min": 716,
+    "p50": 716,
+    "p95": 716,
+    "p99": 716,
+    "max": 716,
+    "mean": 716
+   }
+  },
+  "resources": {
+   "what": "1 s samples; cpu_pct 100 = one core; rss_mb summed over the group's processes",
+   "by_role": {
+    "agents-A": {
+     "baseline": {
+      "cpu_pct": {
+       "n": 10,
+       "min": 0,
+       "p50": 0,
+       "p95": 0,
+       "p99": 0,
+       "max": 0,
+       "mean": 0
+      },
+      "rss_mb": {
+       "n": 10,
+       "min": 100.6,
+       "p50": 100.6,
+       "p95": 100.6,
+       "p99": 100.6,
+       "max": 100.6,
+       "mean": 100.6
+      },
+      "procs_max": 4
+     },
+     "after-output": {
+      "cpu_pct": {
+       "n": 10,
+       "min": 0,
+       "p50": 0,
+       "p95": 0,
+       "p99": 0,
+       "max": 0,
+       "mean": 0
+      },
+      "rss_mb": {
+       "n": 10,
+       "min": 100.6,
+       "p50": 100.6,
+       "p95": 100.6,
+       "p99": 100.6,
+       "max": 100.6,
+       "mean": 100.6
+      },
+      "procs_max": 4
+     },
+     "output-paced": {
+      "cpu_pct": {
+       "n": 11,
+       "min": 0,
+       "p50": 0,
+       "p95": 1,
+       "p99": 1,
+       "max": 1,
+       "mean": 0.1
+      },
+      "rss_mb": {
+       "n": 11,
+       "min": 100.6,
+       "p50": 100.6,
+       "p95": 100.6,
+       "p99": 100.6,
+       "max": 100.6,
+       "mean": 100.6
+      },
+      "procs_max": 4
+     },
+     "after-paced": {
+      "cpu_pct": {
+       "n": 5,
+       "min": 0,
+       "p50": 0,
+       "p95": 0,
+       "p99": 0,
+       "max": 0,
+       "mean": 0
+      },
+      "rss_mb": {
+       "n": 5,
+       "min": 100.6,
+       "p50": 100.6,
+       "p95": 100.6,
+       "p99": 100.6,
+       "max": 100.6,
+       "mean": 100.6
+      },
+      "procs_max": 4
+     },
+     "cuts": {
+      "cpu_pct": {
+       "n": 25,
+       "min": 0,
+       "p50": 0,
+       "p95": 0,
+       "p99": 0,
+       "max": 0,
+       "mean": 0
+      },
+      "rss_mb": {
+       "n": 25,
+       "min": 100.6,
+       "p50": 100.6,
+       "p95": 100.7,
+       "p99": 100.7,
+       "max": 100.7,
+       "mean": 100.6
+      },
+      "procs_max": 4
+     },
+     "outage": {
+      "cpu_pct": {
+       "n": 35,
+       "min": 0,
+       "p50": 0,
+       "p95": 0,
+       "p99": 0,
+       "max": 0,
+       "mean": 0
+      },
+      "rss_mb": {
+       "n": 35,
+       "min": 100.9,
+       "p50": 100.9,
+       "p95": 100.9,
+       "p99": 100.9,
+       "max": 100.9,
+       "mean": 100.9
+      },
+      "procs_max": 4
+     },
+     "pause": {
+      "cpu_pct": {
+       "n": 13,
+       "min": 0,
+       "p50": 0,
+       "p95": 0,
+       "p99": 0,
+       "max": 0,
+       "mean": 0
+      },
+      "rss_mb": {
+       "n": 13,
+       "min": 100.9,
+       "p50": 100.9,
+       "p95": 100.9,
+       "p99": 100.9,
+       "max": 100.9,
+       "mean": 100.9
+      },
+      "procs_max": 4
+     },
+     "hub-restart": {
+      "cpu_pct": {
+       "n": 22,
+       "min": 0,
+       "p50": 0,
+       "p95": 0,
+       "p99": 1,
+       "max": 1,
+       "mean": 0
+      },
+      "rss_mb": {
+       "n": 22,
+       "min": 100.9,
+       "p50": 100.9,
+       "p95": 100.9,
+       "p99": 100.9,
+       "max": 100.9,
+       "mean": 100.9
+      },
+      "procs_max": 4
+     }
+    },
+    "agents-B": {
+     "baseline": {
+      "cpu_pct": {
+       "n": 10,
+       "min": 0,
+       "p50": 0,
+       "p95": 1,
+       "p99": 1,
+       "max": 1,
+       "mean": 0.1
+      },
+      "rss_mb": {
+       "n": 10,
+       "min": 44.7,
+       "p50": 44.7,
+       "p95": 44.7,
+       "p99": 44.7,
+       "max": 44.7,
+       "mean": 44.7
+      },
+      "procs_max": 1
+     },
+     "after-output": {
+      "cpu_pct": {
+       "n": 10,
+       "min": 0,
+       "p50": 0,
+       "p95": 0,
+       "p99": 0,
+       "max": 0,
+       "mean": 0
+      },
+      "rss_mb": {
+       "n": 10,
+       "min": 44.7,
+       "p50": 44.7,
+       "p95": 44.8,
+       "p99": 44.8,
+       "max": 44.8,
+       "mean": 44.7
+      },
+      "procs_max": 1
+     },
+     "output-paced": {
+      "cpu_pct": {
+       "n": 11,
+       "min": 0,
+       "p50": 0,
+       "p95": 0,
+       "p99": 0,
+       "max": 0,
+       "mean": 0
+      },
+      "rss_mb": {
+       "n": 11,
+       "min": 44.8,
+       "p50": 44.8,
+       "p95": 44.8,
+       "p99": 44.8,
+       "max": 44.8,
+       "mean": 44.8
+      },
+      "procs_max": 1
+     },
+     "after-paced": {
+      "cpu_pct": {
+       "n": 5,
+       "min": 0,
+       "p50": 0,
+       "p95": 0,
+       "p99": 0,
+       "max": 0,
+       "mean": 0
+      },
+      "rss_mb": {
+       "n": 5,
+       "min": 44.8,
+       "p50": 44.8,
+       "p95": 44.8,
+       "p99": 44.8,
+       "max": 44.8,
+       "mean": 44.8
+      },
+      "procs_max": 1
+     },
+     "cuts": {
+      "cpu_pct": {
+       "n": 25,
+       "min": 0,
+       "p50": 0,
+       "p95": 0,
+       "p99": 0,
+       "max": 0,
+       "mean": 0
+      },
+      "rss_mb": {
+       "n": 25,
+       "min": 44.8,
+       "p50": 44.8,
+       "p95": 44.8,
+       "p99": 44.8,
+       "max": 44.8,
+       "mean": 44.8
+      },
+      "procs_max": 1
+     },
+     "outage": {
+      "cpu_pct": {
+       "n": 35,
+       "min": 0,
+       "p50": 0,
+       "p95": 0,
+       "p99": 0,
+       "max": 0,
+       "mean": 0
+      },
+      "rss_mb": {
+       "n": 35,
+       "min": 44.8,
+       "p50": 44.8,
+       "p95": 44.8,
+       "p99": 44.8,
+       "max": 44.8,
+       "mean": 44.8
+      },
+      "procs_max": 1
+     },
+     "pause": {
+      "cpu_pct": {
+       "n": 13,
+       "min": 0,
+       "p50": 0,
+       "p95": 0,
+       "p99": 0,
+       "max": 0,
+       "mean": 0
+      },
+      "rss_mb": {
+       "n": 13,
+       "min": 44.8,
+       "p50": 44.8,
+       "p95": 44.8,
+       "p99": 44.8,
+       "max": 44.8,
+       "mean": 44.8
+      },
+      "procs_max": 1
+     },
+     "hub-restart": {
+      "cpu_pct": {
+       "n": 22,
+       "min": 0,
+       "p50": 0,
+       "p95": 0,
+       "p99": 1,
+       "max": 1,
+       "mean": 0
+      },
+      "rss_mb": {
+       "n": 22,
+       "min": 44.8,
+       "p50": 44.8,
+       "p95": 44.8,
+       "p99": 44.8,
+       "max": 44.8,
+       "mean": 44.8
+      },
+      "procs_max": 1
+     }
+    },
+    "agents-hub": {
+     "baseline": {
+      "cpu_pct": {
+       "n": 10,
+       "min": 0,
+       "p50": 0,
+       "p95": 0,
+       "p99": 0,
+       "max": 0,
+       "mean": 0
+      },
+      "rss_mb": {
+       "n": 10,
+       "min": 44.9,
+       "p50": 44.9,
+       "p95": 44.9,
+       "p99": 44.9,
+       "max": 44.9,
+       "mean": 44.9
+      },
+      "procs_max": 1
+     },
+     "after-output": {
+      "cpu_pct": {
+       "n": 10,
+       "min": 0,
+       "p50": 0,
+       "p95": 0,
+       "p99": 0,
+       "max": 0,
+       "mean": 0
+      },
+      "rss_mb": {
+       "n": 10,
+       "min": 44.9,
+       "p50": 44.9,
+       "p95": 44.9,
+       "p99": 44.9,
+       "max": 44.9,
+       "mean": 44.9
+      },
+      "procs_max": 1
+     },
+     "output-paced": {
+      "cpu_pct": {
+       "n": 11,
+       "min": 0,
+       "p50": 0,
+       "p95": 0,
+       "p99": 0,
+       "max": 0,
+       "mean": 0
+      },
+      "rss_mb": {
+       "n": 11,
+       "min": 44.9,
+       "p50": 44.9,
+       "p95": 44.9,
+       "p99": 44.9,
+       "max": 44.9,
+       "mean": 44.9
+      },
+      "procs_max": 1
+     },
+     "after-paced": {
+      "cpu_pct": {
+       "n": 5,
+       "min": 0,
+       "p50": 0,
+       "p95": 0,
+       "p99": 0,
+       "max": 0,
+       "mean": 0
+      },
+      "rss_mb": {
+       "n": 5,
+       "min": 44.9,
+       "p50": 44.9,
+       "p95": 44.9,
+       "p99": 44.9,
+       "max": 44.9,
+       "mean": 44.9
+      },
+      "procs_max": 1
+     },
+     "cuts": {
+      "cpu_pct": {
+       "n": 25,
+       "min": 0,
+       "p50": 0,
+       "p95": 0,
+       "p99": 1,
+       "max": 1,
+       "mean": 0
+      },
+      "rss_mb": {
+       "n": 25,
+       "min": 44.9,
+       "p50": 44.9,
+       "p95": 44.9,
+       "p99": 44.9,
+       "max": 44.9,
+       "mean": 44.9
+      },
+      "procs_max": 1
+     },
+     "outage": {
+      "cpu_pct": {
+       "n": 35,
+       "min": 0,
+       "p50": 0,
+       "p95": 0,
+       "p99": 0,
+       "max": 0,
+       "mean": 0
+      },
+      "rss_mb": {
+       "n": 35,
+       "min": 44.9,
+       "p50": 44.9,
+       "p95": 44.9,
+       "p99": 44.9,
+       "max": 44.9,
+       "mean": 44.9
+      },
+      "procs_max": 1
+     },
+     "pause": {
+      "cpu_pct": {
+       "n": 13,
+       "min": 0,
+       "p50": 0,
+       "p95": 0,
+       "p99": 0,
+       "max": 0,
+       "mean": 0
+      },
+      "rss_mb": {
+       "n": 13,
+       "min": 44.9,
+       "p50": 44.9,
+       "p95": 44.9,
+       "p99": 44.9,
+       "max": 44.9,
+       "mean": 44.9
+      },
+      "procs_max": 1
+     },
+     "hub-restart": {
+      "cpu_pct": {
+       "n": 22,
+       "min": 0,
+       "p50": 0,
+       "p95": 0,
+       "p99": 0,
+       "max": 0,
+       "mean": 0
+      },
+      "rss_mb": {
+       "n": 22,
+       "min": 44.9,
+       "p50": 44.9,
+       "p95": 44.9,
+       "p99": 44.9,
+       "max": 44.9,
+       "mean": 44.9
+      },
+      "procs_max": 1
+     }
+    },
+    "connector-A": {
+     "setup": {
+      "cpu_pct": {
+       "n": 7,
+       "min": 0,
+       "p50": 0,
+       "p95": 1,
+       "p99": 1,
+       "max": 1,
+       "mean": 0.1
+      },
+      "rss_mb": {
+       "n": 7,
+       "min": 8.9,
+       "p50": 10.1,
+       "p95": 10.1,
+       "p99": 10.1,
+       "max": 10.1,
+       "mean": 9.6
+      },
+      "procs_max": 1
+     },
+     "baseline": {
+      "cpu_pct": {
+       "n": 10,
+       "min": 0,
+       "p50": 0,
+       "p95": 1,
+       "p99": 1,
+       "max": 1,
+       "mean": 0.3
+      },
+      "rss_mb": {
+       "n": 10,
+       "min": 10.4,
+       "p50": 10.4,
+       "p95": 10.5,
+       "p99": 10.5,
+       "max": 10.5,
+       "mean": 10.4
+      },
+      "procs_max": 1
+     },
+     "after-output": {
+      "cpu_pct": {
+       "n": 10,
+       "min": 0,
+       "p50": 0,
+       "p95": 1,
+       "p99": 1,
+       "max": 1,
+       "mean": 0.5
+      },
+      "rss_mb": {
+       "n": 10,
+       "min": 10.9,
+       "p50": 10.9,
+       "p95": 10.9,
+       "p99": 10.9,
+       "max": 10.9,
+       "mean": 10.9
+      },
+      "procs_max": 1
+     },
+     "output-paced": {
+      "cpu_pct": {
+       "n": 11,
+       "min": 0,
+       "p50": 0,
+       "p95": 2,
+       "p99": 2,
+       "max": 2,
+       "mean": 0.6
+      },
+      "rss_mb": {
+       "n": 11,
+       "min": 10.9,
+       "p50": 10.9,
+       "p95": 10.9,
+       "p99": 10.9,
+       "max": 10.9,
+       "mean": 10.9
+      },
+      "procs_max": 1
+     },
+     "after-paced": {
+      "cpu_pct": {
+       "n": 5,
+       "min": 0,
+       "p50": 0,
+       "p95": 1,
+       "p99": 1,
+       "max": 1,
+       "mean": 0.4
+      },
+      "rss_mb": {
+       "n": 5,
+       "min": 10.9,
+       "p50": 10.9,
+       "p95": 10.9,
+       "p99": 10.9,
+       "max": 10.9,
+       "mean": 10.9
+      },
+      "procs_max": 1
+     },
+     "cuts": {
+      "cpu_pct": {
+       "n": 25,
+       "min": 0,
+       "p50": 0,
+       "p95": 1,
+       "p99": 2,
+       "max": 2,
+       "mean": 0.3
+      },
+      "rss_mb": {
+       "n": 25,
+       "min": 10.6,
+       "p50": 11.1,
+       "p95": 11.1,
+       "p99": 11.1,
+       "max": 11.1,
+       "mean": 11.1
+      },
+      "procs_max": 1
+     },
+     "outage": {
+      "cpu_pct": {
+       "n": 35,
+       "min": 0,
+       "p50": 0,
+       "p95": 1,
+       "p99": 1,
+       "max": 1,
+       "mean": 0.2
+      },
+      "rss_mb": {
+       "n": 35,
+       "min": 9.5,
+       "p50": 10.6,
+       "p95": 11.1,
+       "p99": 11.1,
+       "max": 11.1,
+       "mean": 10.7
+      },
+      "procs_max": 1
+     },
+     "pause": {
+      "cpu_pct": {
+       "n": 13,
+       "min": 0,
+       "p50": 0,
+       "p95": 1,
+       "p99": 1,
+       "max": 1,
+       "mean": 0.2
+      },
+      "rss_mb": {
+       "n": 13,
+       "min": 10.6,
+       "p50": 10.6,
+       "p95": 10.6,
+       "p99": 10.6,
+       "max": 10.6,
+       "mean": 10.6
+      },
+      "procs_max": 1
+     },
+     "hub-restart": {
+      "cpu_pct": {
+       "n": 22,
+       "min": 0,
+       "p50": 0,
+       "p95": 1,
+       "p99": 2,
+       "max": 2,
+       "mean": 0.2
+      },
+      "rss_mb": {
+       "n": 22,
+       "min": 10.6,
+       "p50": 10.6,
+       "p95": 10.7,
+       "p99": 10.7,
+       "max": 10.7,
+       "mean": 10.6
+      },
+      "procs_max": 1
+     }
+    },
+    "connector-B": {
+     "setup": {
+      "cpu_pct": {
+       "n": 4,
+       "min": 0,
+       "p50": 0,
+       "p95": 0.6,
+       "p99": 0.6,
+       "max": 0.6,
+       "mean": 0.2
+      },
+      "rss_mb": {
+       "n": 4,
+       "min": 8.9,
+       "p50": 8.9,
+       "p95": 10.1,
+       "p99": 10.1,
+       "max": 10.1,
+       "mean": 9.2
+      },
+      "procs_max": 1
+     },
+     "baseline": {
+      "cpu_pct": {
+       "n": 10,
+       "min": 0,
+       "p50": 0,
+       "p95": 1,
+       "p99": 1,
+       "max": 1,
+       "mean": 0.3
+      },
+      "rss_mb": {
+       "n": 10,
+       "min": 10.2,
+       "p50": 10.2,
+       "p95": 10.4,
+       "p99": 10.4,
+       "max": 10.4,
+       "mean": 10.2
+      },
+      "procs_max": 1
+     },
+     "after-output": {
+      "cpu_pct": {
+       "n": 10,
+       "min": 0,
+       "p50": 0,
+       "p95": 1,
+       "p99": 1,
+       "max": 1,
+       "mean": 0.3
+      },
+      "rss_mb": {
+       "n": 10,
+       "min": 10.7,
+       "p50": 10.7,
+       "p95": 10.7,
+       "p99": 10.7,
+       "max": 10.7,
+       "mean": 10.7
+      },
+      "procs_max": 1
+     },
+     "output-paced": {
+      "cpu_pct": {
+       "n": 11,
+       "min": 0,
+       "p50": 0,
+       "p95": 2,
+       "p99": 2,
+       "max": 2,
+       "mean": 0.6
+      },
+      "rss_mb": {
+       "n": 11,
+       "min": 10.7,
+       "p50": 10.7,
+       "p95": 10.7,
+       "p99": 10.7,
+       "max": 10.7,
+       "mean": 10.7
+      },
+      "procs_max": 1
+     },
+     "after-paced": {
+      "cpu_pct": {
+       "n": 5,
+       "min": 0,
+       "p50": 0,
+       "p95": 1,
+       "p99": 1,
+       "max": 1,
+       "mean": 0.2
+      },
+      "rss_mb": {
+       "n": 5,
+       "min": 10.7,
+       "p50": 10.7,
+       "p95": 10.7,
+       "p99": 10.7,
+       "max": 10.7,
+       "mean": 10.7
+      },
+      "procs_max": 1
+     },
+     "cuts": {
+      "cpu_pct": {
+       "n": 25,
+       "min": 0,
+       "p50": 0,
+       "p95": 1,
+       "p99": 1,
+       "max": 1,
+       "mean": 0.3
+      },
+      "rss_mb": {
+       "n": 25,
+       "min": 10.7,
+       "p50": 10.9,
+       "p95": 10.9,
+       "p99": 10.9,
+       "max": 10.9,
+       "mean": 10.9
+      },
+      "procs_max": 1
+     },
+     "outage": {
+      "cpu_pct": {
+       "n": 35,
+       "min": 0,
+       "p50": 0,
+       "p95": 1,
+       "p99": 1,
+       "max": 1,
+       "mean": 0.2
+      },
+      "rss_mb": {
+       "n": 35,
+       "min": 9.5,
+       "p50": 10.6,
+       "p95": 10.9,
+       "p99": 10.9,
+       "max": 10.9,
+       "mean": 10.6
+      },
+      "procs_max": 1
+     },
+     "pause": {
+      "cpu_pct": {
+       "n": 13,
+       "min": 0,
+       "p50": 0,
+       "p95": 1,
+       "p99": 1,
+       "max": 1,
+       "mean": 0.2
+      },
+      "rss_mb": {
+       "n": 13,
+       "min": 10.6,
+       "p50": 10.6,
+       "p95": 10.6,
+       "p99": 10.6,
+       "max": 10.6,
+       "mean": 10.6
+      },
+      "procs_max": 1
+     },
+     "hub-restart": {
+      "cpu_pct": {
+       "n": 22,
+       "min": 0,
+       "p50": 0,
+       "p95": 1,
+       "p99": 1,
+       "max": 1,
+       "mean": 0.1
+      },
+      "rss_mb": {
+       "n": 22,
+       "min": 10.6,
+       "p50": 10.6,
+       "p95": 10.7,
+       "p99": 10.7,
+       "max": 10.7,
+       "mean": 10.6
+      },
+      "procs_max": 1
+     }
+    },
+    "core-A": {
+     "setup": {
+      "cpu_pct": {
+       "n": 7,
+       "min": 0,
+       "p50": 0,
+       "p95": 0,
+       "p99": 0,
+       "max": 0,
+       "mean": 0
+      },
+      "rss_mb": {
+       "n": 7,
+       "min": 4.1,
+       "p50": 4.2,
+       "p95": 6.9,
+       "p99": 6.9,
+       "max": 6.9,
+       "mean": 4.5
+      },
+      "procs_max": 2
+     },
+     "baseline": {
+      "cpu_pct": {
+       "n": 10,
+       "min": 0,
+       "p50": 0,
+       "p95": 1,
+       "p99": 1,
+       "max": 1,
+       "mean": 0.3
+      },
+      "rss_mb": {
+       "n": 10,
+       "min": 11.2,
+       "p50": 11.2,
+       "p95": 11.4,
+       "p99": 11.4,
+       "max": 11.4,
+       "mean": 11.3
+      },
+      "procs_max": 3
+     },
+     "after-output": {
+      "cpu_pct": {
+       "n": 10,
+       "min": 0,
+       "p50": 0,
+       "p95": 5,
+       "p99": 5,
+       "max": 5,
+       "mean": 0.7
+      },
+      "rss_mb": {
+       "n": 10,
+       "min": 17.6,
+       "p50": 17.6,
+       "p95": 17.7,
+       "p99": 17.7,
+       "max": 17.7,
+       "mean": 17.6
+      },
+      "procs_max": 3
+     },
+     "output-paced": {
+      "cpu_pct": {
+       "n": 11,
+       "min": 0,
+       "p50": 1,
+       "p95": 3,
+       "p99": 3,
+       "max": 3,
+       "mean": 1.5
+      },
+      "rss_mb": {
+       "n": 11,
+       "min": 17.6,
+       "p50": 18.1,
+       "p95": 18.2,
+       "p99": 18.2,
+       "max": 18.2,
+       "mean": 17.9
+      },
+      "procs_max": 3
+     },
+     "after-paced": {
+      "cpu_pct": {
+       "n": 5,
+       "min": 0,
+       "p50": 0,
+       "p95": 1,
+       "p99": 1,
+       "max": 1,
+       "mean": 0.2
+      },
+      "rss_mb": {
+       "n": 5,
+       "min": 17.9,
+       "p50": 17.9,
+       "p95": 17.9,
+       "p99": 17.9,
+       "max": 17.9,
+       "mean": 17.9
+      },
+      "procs_max": 3
+     },
+     "cuts": {
+      "cpu_pct": {
+       "n": 25,
+       "min": 0,
+       "p50": 0,
+       "p95": 1,
+       "p99": 2,
+       "max": 2,
+       "mean": 0.3
+      },
+      "rss_mb": {
+       "n": 25,
+       "min": 17.7,
+       "p50": 18.1,
+       "p95": 18.3,
+       "p99": 18.3,
+       "max": 18.3,
+       "mean": 18.1
+      },
+      "procs_max": 3
+     },
+     "outage": {
+      "cpu_pct": {
+       "n": 35,
+       "min": 0,
+       "p50": 0,
+       "p95": 1,
+       "p99": 2,
+       "max": 2,
+       "mean": 0.2
+      },
+      "rss_mb": {
+       "n": 35,
+       "min": 17.8,
+       "p50": 18,
+       "p95": 18,
+       "p99": 18,
+       "max": 18,
+       "mean": 17.9
+      },
+      "procs_max": 3
+     },
+     "pause": {
+      "cpu_pct": {
+       "n": 13,
+       "min": 0,
+       "p50": 0,
+       "p95": 1,
+       "p99": 1,
+       "max": 1,
+       "mean": 0.3
+      },
+      "rss_mb": {
+       "n": 13,
+       "min": 18,
+       "p50": 18,
+       "p95": 18,
+       "p99": 18,
+       "max": 18,
+       "mean": 18
+      },
+      "procs_max": 3
+     },
+     "hub-restart": {
+      "cpu_pct": {
+       "n": 22,
+       "min": 0,
+       "p50": 0,
+       "p95": 1,
+       "p99": 1,
+       "max": 1,
+       "mean": 0.3
+      },
+      "rss_mb": {
+       "n": 22,
+       "min": 17.7,
+       "p50": 17.8,
+       "p95": 18.4,
+       "p99": 18.4,
+       "max": 18.4,
+       "mean": 18
+      },
+      "procs_max": 3
+     }
+    },
+    "core-B": {
+     "setup": {
+      "cpu_pct": {
+       "n": 7,
+       "min": 0,
+       "p50": 0,
+       "p95": 0,
+       "p99": 0,
+       "max": 0,
+       "mean": 0
+      },
+      "rss_mb": {
+       "n": 7,
+       "min": 4.1,
+       "p50": 4.1,
+       "p95": 4.1,
+       "p99": 4.1,
+       "max": 4.1,
+       "mean": 4.1
+      },
+      "procs_max": 1
+     },
+     "baseline": {
+      "cpu_pct": {
+       "n": 10,
+       "min": 0,
+       "p50": 0,
+       "p95": 1,
+       "p99": 1,
+       "max": 1,
+       "mean": 0.1
+      },
+      "rss_mb": {
+       "n": 10,
+       "min": 8.7,
+       "p50": 8.8,
+       "p95": 8.8,
+       "p99": 8.8,
+       "max": 8.8,
+       "mean": 8.8
+      },
+      "procs_max": 2
+     },
+     "after-output": {
+      "cpu_pct": {
+       "n": 10,
+       "min": 0,
+       "p50": 0,
+       "p95": 5,
+       "p99": 5,
+       "max": 5,
+       "mean": 0.6
+      },
+      "rss_mb": {
+       "n": 10,
+       "min": 15.2,
+       "p50": 15.2,
+       "p95": 15.3,
+       "p99": 15.3,
+       "max": 15.3,
+       "mean": 15.3
+      },
+      "procs_max": 2
+     },
+     "output-paced": {
+      "cpu_pct": {
+       "n": 11,
+       "min": 0,
+       "p50": 1,
+       "p95": 3,
+       "p99": 3,
+       "max": 3,
+       "mean": 1.3
+      },
+      "rss_mb": {
+       "n": 11,
+       "min": 15.5,
+       "p50": 15.8,
+       "p95": 16,
+       "p99": 16,
+       "max": 16,
+       "mean": 15.8
+      },
+      "procs_max": 2
+     },
+     "after-paced": {
+      "cpu_pct": {
+       "n": 5,
+       "min": 0,
+       "p50": 0,
+       "p95": 0,
+       "p99": 0,
+       "max": 0,
+       "mean": 0
+      },
+      "rss_mb": {
+       "n": 5,
+       "min": 16,
+       "p50": 16,
+       "p95": 16,
+       "p99": 16,
+       "max": 16,
+       "mean": 16
+      },
+      "procs_max": 2
+     },
+     "cuts": {
+      "cpu_pct": {
+       "n": 25,
+       "min": 0,
+       "p50": 0,
+       "p95": 1,
+       "p99": 2,
+       "max": 2,
+       "mean": 0.3
+      },
+      "rss_mb": {
+       "n": 25,
+       "min": 15.4,
+       "p50": 15.8,
+       "p95": 15.8,
+       "p99": 15.8,
+       "max": 15.8,
+       "mean": 15.8
+      },
+      "procs_max": 2
+     },
+     "outage": {
+      "cpu_pct": {
+       "n": 35,
+       "min": 0,
+       "p50": 0,
+       "p95": 1,
+       "p99": 1,
+       "max": 1,
+       "mean": 0.2
+      },
+      "rss_mb": {
+       "n": 35,
+       "min": 15.4,
+       "p50": 15.8,
+       "p95": 16,
+       "p99": 16,
+       "max": 16,
+       "mean": 15.7
+      },
+      "procs_max": 2
+     },
+     "pause": {
+      "cpu_pct": {
+       "n": 13,
+       "min": 0,
+       "p50": 0,
+       "p95": 1,
+       "p99": 1,
+       "max": 1,
+       "mean": 0.2
+      },
+      "rss_mb": {
+       "n": 13,
+       "min": 16,
+       "p50": 16,
+       "p95": 16,
+       "p99": 16,
+       "max": 16,
+       "mean": 16
+      },
+      "procs_max": 2
+     },
+     "hub-restart": {
+      "cpu_pct": {
+       "n": 22,
+       "min": 0,
+       "p50": 0,
+       "p95": 1,
+       "p99": 1,
+       "max": 1,
+       "mean": 0.2
+      },
+      "rss_mb": {
+       "n": 22,
+       "min": 15.6,
+       "p50": 15.6,
+       "p95": 16,
+       "p99": 16,
+       "max": 16,
+       "mean": 15.7
+      },
+      "procs_max": 2
+     }
+    },
+    "core-hub": {
+     "setup": {
+      "cpu_pct": {
+       "n": 7,
+       "min": 0,
+       "p50": 0,
+       "p95": 0,
+       "p99": 0,
+       "max": 0,
+       "mean": 0
+      },
+      "rss_mb": {
+       "n": 7,
+       "min": 4.3,
+       "p50": 4.3,
+       "p95": 4.3,
+       "p99": 4.3,
+       "max": 4.3,
+       "mean": 4.3
+      },
+      "procs_max": 1
+     },
+     "baseline": {
+      "cpu_pct": {
+       "n": 10,
+       "min": 0,
+       "p50": 0,
+       "p95": 1,
+       "p99": 1,
+       "max": 1,
+       "mean": 0.1
+      },
+      "rss_mb": {
+       "n": 10,
+       "min": 8.6,
+       "p50": 8.6,
+       "p95": 8.6,
+       "p99": 8.6,
+       "max": 8.6,
+       "mean": 8.6
+      },
+      "procs_max": 2
+     },
+     "after-output": {
+      "cpu_pct": {
+       "n": 10,
+       "min": 0,
+       "p50": 0,
+       "p95": 6,
+       "p99": 6,
+       "max": 6,
+       "mean": 0.8
+      },
+      "rss_mb": {
+       "n": 10,
+       "min": 15.2,
+       "p50": 15.2,
+       "p95": 15.2,
+       "p99": 15.2,
+       "max": 15.2,
+       "mean": 15.2
+      },
+      "procs_max": 2
+     },
+     "output-paced": {
+      "cpu_pct": {
+       "n": 11,
+       "min": 0,
+       "p50": 1,
+       "p95": 3,
+       "p99": 3,
+       "max": 3,
+       "mean": 1.4
+      },
+      "rss_mb": {
+       "n": 11,
+       "min": 15,
+       "p50": 15.2,
+       "p95": 15.3,
+       "p99": 15.3,
+       "max": 15.3,
+       "mean": 15.2
+      },
+      "procs_max": 2
+     },
+     "after-paced": {
+      "cpu_pct": {
+       "n": 5,
+       "min": 0,
+       "p50": 0,
+       "p95": 1,
+       "p99": 1,
+       "max": 1,
+       "mean": 0.4
+      },
+      "rss_mb": {
+       "n": 5,
+       "min": 15.3,
+       "p50": 15.3,
+       "p95": 15.3,
+       "p99": 15.3,
+       "max": 15.3,
+       "mean": 15.3
+      },
+      "procs_max": 2
+     },
+     "cuts": {
+      "cpu_pct": {
+       "n": 25,
+       "min": 0,
+       "p50": 0,
+       "p95": 1,
+       "p99": 1,
+       "max": 1,
+       "mean": 0.2
+      },
+      "rss_mb": {
+       "n": 25,
+       "min": 15.3,
+       "p50": 15.7,
+       "p95": 15.7,
+       "p99": 15.7,
+       "max": 15.7,
+       "mean": 15.5
+      },
+      "procs_max": 2
+     },
+     "outage": {
+      "cpu_pct": {
+       "n": 35,
+       "min": 0,
+       "p50": 0,
+       "p95": 1,
+       "p99": 2,
+       "max": 2,
+       "mean": 0.2
+      },
+      "rss_mb": {
+       "n": 35,
+       "min": 15.7,
+       "p50": 15.7,
+       "p95": 15.9,
+       "p99": 15.9,
+       "max": 15.9,
+       "mean": 15.7
+      },
+      "procs_max": 2
+     },
+     "pause": {
+      "cpu_pct": {
+       "n": 13,
+       "min": 0,
+       "p50": 0,
+       "p95": 1,
+       "p99": 1,
+       "max": 1,
+       "mean": 0.2
+      },
+      "rss_mb": {
+       "n": 13,
+       "min": 15.9,
+       "p50": 15.9,
+       "p95": 15.9,
+       "p99": 15.9,
+       "max": 15.9,
+       "mean": 15.9
+      },
+      "procs_max": 2
+     },
+     "hub-restart": {
+      "cpu_pct": {
+       "n": 22,
+       "min": 0,
+       "p50": 0,
+       "p95": 1,
+       "p99": 1,
+       "max": 1,
+       "mean": 0.3
+      },
+      "rss_mb": {
+       "n": 22,
+       "min": 16,
+       "p50": 16,
+       "p95": 16.1,
+       "p99": 16.1,
+       "max": 16.1,
+       "mean": 16.1
+      },
+      "procs_max": 2
+     }
+    },
+    "cutproxy": {
+     "setup": {
+      "cpu_pct": {
+       "n": 7,
+       "min": 0,
+       "p50": 0,
+       "p95": 2,
+       "p99": 2,
+       "max": 2,
+       "mean": 0.5
+      },
+      "rss_mb": {
+       "n": 7,
+       "min": 167.5,
+       "p50": 167.8,
+       "p95": 167.9,
+       "p99": 167.9,
+       "max": 167.9,
+       "mean": 167.7
+      },
+      "procs_max": 3
+     },
+     "baseline": {
+      "cpu_pct": {
+       "n": 10,
+       "min": 0,
+       "p50": 1,
+       "p95": 12,
+       "p99": 12,
+       "max": 12,
+       "mean": 1.7
+      },
+      "rss_mb": {
+       "n": 10,
+       "min": 163.8,
+       "p50": 168.1,
+       "p95": 168.5,
+       "p99": 168.5,
+       "max": 168.5,
+       "mean": 167
+      },
+      "procs_max": 3
+     },
+     "after-output": {
+      "cpu_pct": {
+       "n": 10,
+       "min": 0,
+       "p50": 0,
+       "p95": 7,
+       "p99": 7,
+       "max": 7,
+       "mean": 1
+      },
+      "rss_mb": {
+       "n": 10,
+       "min": 176.4,
+       "p50": 176.6,
+       "p95": 177.1,
+       "p99": 177.1,
+       "max": 177.1,
+       "mean": 176.7
+      },
+      "procs_max": 3
+     },
+     "output-paced": {
+      "cpu_pct": {
+       "n": 11,
+       "min": 1,
+       "p50": 4,
+       "p95": 6,
+       "p99": 6,
+       "max": 6,
+       "mean": 3.5
+      },
+      "rss_mb": {
+       "n": 11,
+       "min": 181.3,
+       "p50": 191,
+       "p95": 194,
+       "p99": 194,
+       "max": 194,
+       "mean": 190.3
+      },
+      "procs_max": 3
+     },
+     "after-paced": {
+      "cpu_pct": {
+       "n": 5,
+       "min": 0,
+       "p50": 0,
+       "p95": 2,
+       "p99": 2,
+       "max": 2,
+       "mean": 0.6
+      },
+      "rss_mb": {
+       "n": 5,
+       "min": 194,
+       "p50": 194.1,
+       "p95": 194.1,
+       "p99": 194.1,
+       "max": 194.1,
+       "mean": 194.1
+      },
+      "procs_max": 3
+     },
+     "cuts": {
+      "cpu_pct": {
+       "n": 25,
+       "min": 0,
+       "p50": 0,
+       "p95": 2,
+       "p99": 3,
+       "max": 3,
+       "mean": 0.7
+      },
+      "rss_mb": {
+       "n": 25,
+       "min": 196.3,
+       "p50": 197,
+       "p95": 197,
+       "p99": 197,
+       "max": 197,
+       "mean": 196.7
+      },
+      "procs_max": 3
+     },
+     "outage": {
+      "cpu_pct": {
+       "n": 35,
+       "min": 0,
+       "p50": 0,
+       "p95": 2,
+       "p99": 2,
+       "max": 2,
+       "mean": 0.5
+      },
+      "rss_mb": {
+       "n": 35,
+       "min": 197,
+       "p50": 197.6,
+       "p95": 198.8,
+       "p99": 198.8,
+       "max": 198.8,
+       "mean": 197.8
+      },
+      "procs_max": 3
+     },
+     "pause": {
+      "cpu_pct": {
+       "n": 13,
+       "min": 0,
+       "p50": 0,
+       "p95": 2,
+       "p99": 2,
+       "max": 2,
+       "mean": 0.5
+      },
+      "rss_mb": {
+       "n": 13,
+       "min": 198.8,
+       "p50": 199.2,
+       "p95": 199.8,
+       "p99": 199.8,
+       "max": 199.8,
+       "mean": 199.1
+      },
+      "procs_max": 3
+     },
+     "hub-restart": {
+      "cpu_pct": {
+       "n": 22,
+       "min": 0,
+       "p50": 0,
+       "p95": 2,
+       "p99": 3,
+       "max": 3,
+       "mean": 0.6
+      },
+      "rss_mb": {
+       "n": 22,
+       "min": 199.5,
+       "p50": 199.5,
+       "p95": 199.8,
+       "p99": 199.8,
+       "max": 199.8,
+       "mean": 199.5
+      },
+      "procs_max": 3
+     }
+    },
+    "desktop-A": {
+     "setup": {
+      "cpu_pct": {
+       "n": 1,
+       "min": 0,
+       "p50": 0,
+       "p95": 0,
+       "p99": 0,
+       "max": 0,
+       "mean": 0
+      },
+      "rss_mb": {
+       "n": 1,
+       "min": 215.6,
+       "p50": 215.6,
+       "p95": 215.6,
+       "p99": 215.6,
+       "max": 215.6,
+       "mean": 215.6
+      },
+      "procs_max": 1
+     },
+     "baseline": {
+      "cpu_pct": {
+       "n": 10,
+       "min": 9,
+       "p50": 79,
+       "p95": 106,
+       "p99": 106,
+       "max": 106,
+       "mean": 70
+      },
+      "rss_mb": {
+       "n": 10,
+       "min": 222.8,
+       "p50": 224.3,
+       "p95": 225.1,
+       "p99": 225.1,
+       "max": 225.1,
+       "mean": 224.3
+      },
+      "procs_max": 1
+     },
+     "after-output": {
+      "cpu_pct": {
+       "n": 10,
+       "min": 16,
+       "p50": 74,
+       "p95": 83.9,
+       "p99": 83.9,
+       "max": 83.9,
+       "mean": 65.6
+      },
+      "rss_mb": {
+       "n": 10,
+       "min": 225.1,
+       "p50": 225.1,
+       "p95": 225.1,
+       "p99": 225.1,
+       "max": 225.1,
+       "mean": 225.1
+      },
+      "procs_max": 1
+     },
+     "output-paced": {
+      "cpu_pct": {
+       "n": 11,
+       "min": 17,
+       "p50": 79,
+       "p95": 97.9,
+       "p99": 97.9,
+       "max": 97.9,
+       "mean": 63.7
+      },
+      "rss_mb": {
+       "n": 11,
+       "min": 225.1,
+       "p50": 225.3,
+       "p95": 225.5,
+       "p99": 225.5,
+       "max": 225.5,
+       "mean": 225.3
+      },
+      "procs_max": 1
+     },
+     "after-paced": {
+      "cpu_pct": {
+       "n": 5,
+       "min": 18,
+       "p50": 83.9,
+       "p95": 89,
+       "p99": 89,
+       "max": 89,
+       "mean": 68
+      },
+      "rss_mb": {
+       "n": 5,
+       "min": 225.6,
+       "p50": 225.6,
+       "p95": 225.6,
+       "p99": 225.6,
+       "max": 225.6,
+       "mean": 225.6
+      },
+      "procs_max": 1
+     },
+     "cuts": {
+      "cpu_pct": {
+       "n": 25,
+       "min": 8,
+       "p50": 75,
+       "p95": 106,
+       "p99": 112,
+       "max": 112,
+       "mean": 64.2
+      },
+      "rss_mb": {
+       "n": 25,
+       "min": 217.5,
+       "p50": 218,
+       "p95": 225.6,
+       "p99": 225.6,
+       "max": 225.6,
+       "mean": 218.9
+      },
+      "procs_max": 1
+     },
+     "outage": {
+      "cpu_pct": {
+       "n": 35,
+       "min": 1,
+       "p50": 75.9,
+       "p95": 105,
+       "p99": 106.9,
+       "max": 106.9,
+       "mean": 65.1
+      },
+      "rss_mb": {
+       "n": 35,
+       "min": 217.2,
+       "p50": 217.3,
+       "p95": 218.4,
+       "p99": 218.4,
+       "max": 218.4,
+       "mean": 217.6
+      },
+      "procs_max": 1
+     },
+     "pause": {
+      "cpu_pct": {
+       "n": 13,
+       "min": 9,
+       "p50": 67,
+       "p95": 115,
+       "p99": 115,
+       "max": 115,
+       "mean": 61.1
+      },
+      "rss_mb": {
+       "n": 13,
+       "min": 217.2,
+       "p50": 217.2,
+       "p95": 217.3,
+       "p99": 217.3,
+       "max": 217.3,
+       "mean": 217.2
+      },
+      "procs_max": 1
+     },
+     "hub-restart": {
+      "cpu_pct": {
+       "n": 22,
+       "min": 17,
+       "p50": 66.9,
+       "p95": 112,
+       "p99": 114,
+       "max": 114,
+       "mean": 66.2
+      },
+      "rss_mb": {
+       "n": 22,
+       "min": 217.2,
+       "p50": 217.3,
+       "p95": 217.3,
+       "p99": 217.3,
+       "max": 217.3,
+       "mean": 217.3
+      },
+      "procs_max": 1
+     }
+    },
+    "harness": {
+     "setup": {
+      "cpu_pct": {
+       "n": 7,
+       "min": 2,
+       "p50": 4.3,
+       "p95": 19,
+       "p99": 19,
+       "max": 19,
+       "mean": 6.6
+      },
+      "rss_mb": {
+       "n": 7,
+       "min": 88.9,
+       "p50": 94.7,
+       "p95": 117.4,
+       "p99": 117.4,
+       "max": 117.4,
+       "mean": 99.1
+      },
+      "procs_max": 1
+     },
+     "baseline": {
+      "cpu_pct": {
+       "n": 10,
+       "min": 2,
+       "p50": 5,
+       "p95": 11,
+       "p99": 11,
+       "max": 11,
+       "mean": 5.1
+      },
+      "rss_mb": {
+       "n": 10,
+       "min": 118.4,
+       "p50": 122.5,
+       "p95": 128.5,
+       "p99": 128.5,
+       "max": 128.5,
+       "mean": 123.9
+      },
+      "procs_max": 1
+     },
+     "after-output": {
+      "cpu_pct": {
+       "n": 10,
+       "min": 3,
+       "p50": 5,
+       "p95": 11,
+       "p99": 11,
+       "max": 11,
+       "mean": 5.5
+      },
+      "rss_mb": {
+       "n": 10,
+       "min": 134.6,
+       "p50": 134.9,
+       "p95": 135.6,
+       "p99": 135.6,
+       "max": 135.6,
+       "mean": 135
+      },
+      "procs_max": 1
+     },
+     "output-paced": {
+      "cpu_pct": {
+       "n": 11,
+       "min": 4,
+       "p50": 7,
+       "p95": 8,
+       "p99": 8,
+       "max": 8,
+       "mean": 6.5
+      },
+      "rss_mb": {
+       "n": 11,
+       "min": 135.6,
+       "p50": 136.5,
+       "p95": 136.7,
+       "p99": 136.7,
+       "max": 136.7,
+       "mean": 136.3
+      },
+      "procs_max": 1
+     },
+     "after-paced": {
+      "cpu_pct": {
+       "n": 5,
+       "min": 3,
+       "p50": 4,
+       "p95": 6,
+       "p99": 6,
+       "max": 6,
+       "mean": 4.2
+      },
+      "rss_mb": {
+       "n": 5,
+       "min": 137.8,
+       "p50": 138.1,
+       "p95": 138.8,
+       "p99": 138.8,
+       "max": 138.8,
+       "mean": 138.1
+      },
+      "procs_max": 1
+     },
+     "cuts": {
+      "cpu_pct": {
+       "n": 25,
+       "min": 2,
+       "p50": 4,
+       "p95": 7,
+       "p99": 7,
+       "max": 7,
+       "mean": 4.3
+      },
+      "rss_mb": {
+       "n": 25,
+       "min": 138.8,
+       "p50": 139.8,
+       "p95": 140.7,
+       "p99": 140.8,
+       "max": 140.8,
+       "mean": 139.7
+      },
+      "procs_max": 1
+     },
+     "outage": {
+      "cpu_pct": {
+       "n": 35,
+       "min": 2,
+       "p50": 4,
+       "p95": 6,
+       "p99": 6,
+       "max": 6,
+       "mean": 4
+      },
+      "rss_mb": {
+       "n": 35,
+       "min": 140.8,
+       "p50": 141.2,
+       "p95": 141.5,
+       "p99": 141.5,
+       "max": 141.5,
+       "mean": 141.2
+      },
+      "procs_max": 1
+     },
+     "pause": {
+      "cpu_pct": {
+       "n": 13,
+       "min": 2,
+       "p50": 5,
+       "p95": 6,
+       "p99": 6,
+       "max": 6,
+       "mean": 4.3
+      },
+      "rss_mb": {
+       "n": 13,
+       "min": 141.5,
+       "p50": 141.5,
+       "p95": 141.5,
+       "p99": 141.5,
+       "max": 141.5,
+       "mean": 141.5
+      },
+      "procs_max": 1
+     },
+     "hub-restart": {
+      "cpu_pct": {
+       "n": 22,
+       "min": 2,
+       "p50": 5,
+       "p95": 6,
+       "p99": 9,
+       "max": 9,
+       "mean": 5
+      },
+      "rss_mb": {
+       "n": 22,
+       "min": 141.6,
+       "p50": 142.1,
+       "p95": 142.6,
+       "p99": 142.6,
+       "max": 142.6,
+       "mean": 142.2
+      },
+      "procs_max": 1
+     }
+    },
+    "hc-A": {
+     "setup": {
+      "cpu_pct": {
+       "n": 7,
+       "min": 0,
+       "p50": 0,
+       "p95": 0,
+       "p99": 0,
+       "max": 0,
+       "mean": 0
+      },
+      "rss_mb": {
+       "n": 7,
+       "min": 2.7,
+       "p50": 5.4,
+       "p95": 5.4,
+       "p99": 5.4,
+       "max": 5.4,
+       "mean": 4.2
+      },
+      "procs_max": 2
+     },
+     "baseline": {
+      "cpu_pct": {
+       "n": 10,
+       "min": 0,
+       "p50": 0,
+       "p95": 0,
+       "p99": 0,
+       "max": 0,
+       "mean": 0
+      },
+      "rss_mb": {
+       "n": 10,
+       "min": 5.4,
+       "p50": 5.4,
+       "p95": 5.4,
+       "p99": 5.4,
+       "max": 5.4,
+       "mean": 5.4
+      },
+      "procs_max": 2
+     },
+     "after-output": {
+      "cpu_pct": {
+       "n": 10,
+       "min": 0,
+       "p50": 0,
+       "p95": 0,
+       "p99": 0,
+       "max": 0,
+       "mean": 0
+      },
+      "rss_mb": {
+       "n": 10,
+       "min": 5.4,
+       "p50": 5.4,
+       "p95": 5.4,
+       "p99": 5.4,
+       "max": 5.4,
+       "mean": 5.4
+      },
+      "procs_max": 2
+     },
+     "output-paced": {
+      "cpu_pct": {
+       "n": 11,
+       "min": 0,
+       "p50": 0,
+       "p95": 1,
+       "p99": 1,
+       "max": 1,
+       "mean": 0.2
+      },
+      "rss_mb": {
+       "n": 11,
+       "min": 5.4,
+       "p50": 5.4,
+       "p95": 5.4,
+       "p99": 5.4,
+       "max": 5.4,
+       "mean": 5.4
+      },
+      "procs_max": 2
+     },
+     "after-paced": {
+      "cpu_pct": {
+       "n": 5,
+       "min": 0,
+       "p50": 0,
+       "p95": 0,
+       "p99": 0,
+       "max": 0,
+       "mean": 0
+      },
+      "rss_mb": {
+       "n": 5,
+       "min": 5.4,
+       "p50": 5.4,
+       "p95": 5.4,
+       "p99": 5.4,
+       "max": 5.4,
+       "mean": 5.4
+      },
+      "procs_max": 2
+     },
+     "cuts": {
+      "cpu_pct": {
+       "n": 25,
+       "min": 0,
+       "p50": 0,
+       "p95": 0,
+       "p99": 1,
+       "max": 1,
+       "mean": 0
+      },
+      "rss_mb": {
+       "n": 25,
+       "min": 5.4,
+       "p50": 5.4,
+       "p95": 5.4,
+       "p99": 5.4,
+       "max": 5.4,
+       "mean": 5.4
+      },
+      "procs_max": 2
+     },
+     "outage": {
+      "cpu_pct": {
+       "n": 35,
+       "min": 0,
+       "p50": 0,
+       "p95": 0,
+       "p99": 0,
+       "max": 0,
+       "mean": 0
+      },
+      "rss_mb": {
+       "n": 35,
+       "min": 5.4,
+       "p50": 5.4,
+       "p95": 5.4,
+       "p99": 5.4,
+       "max": 5.4,
+       "mean": 5.4
+      },
+      "procs_max": 2
+     },
+     "pause": {
+      "cpu_pct": {
+       "n": 13,
+       "min": 0,
+       "p50": 0,
+       "p95": 0,
+       "p99": 0,
+       "max": 0,
+       "mean": 0
+      },
+      "rss_mb": {
+       "n": 13,
+       "min": 5.4,
+       "p50": 5.4,
+       "p95": 5.4,
+       "p99": 5.4,
+       "max": 5.4,
+       "mean": 5.4
+      },
+      "procs_max": 2
+     },
+     "hub-restart": {
+      "cpu_pct": {
+       "n": 22,
+       "min": 0,
+       "p50": 0,
+       "p95": 0,
+       "p99": 1,
+       "max": 1,
+       "mean": 0
+      },
+      "rss_mb": {
+       "n": 22,
+       "min": 5.4,
+       "p50": 5.4,
+       "p95": 5.4,
+       "p99": 5.4,
+       "max": 5.4,
+       "mean": 5.4
+      },
+      "procs_max": 2
+     }
+    },
+    "hc-B": {
+     "setup": {
+      "cpu_pct": {
+       "n": 7,
+       "min": 0,
+       "p50": 0,
+       "p95": 0,
+       "p99": 0,
+       "max": 0,
+       "mean": 0
+      },
+      "rss_mb": {
+       "n": 7,
+       "min": 2.7,
+       "p50": 2.7,
+       "p95": 5.4,
+       "p99": 5.4,
+       "max": 5.4,
+       "mean": 3.1
+      },
+      "procs_max": 2
+     },
+     "baseline": {
+      "cpu_pct": {
+       "n": 10,
+       "min": 0,
+       "p50": 0,
+       "p95": 0,
+       "p99": 0,
+       "max": 0,
+       "mean": 0
+      },
+      "rss_mb": {
+       "n": 10,
+       "min": 5.4,
+       "p50": 5.4,
+       "p95": 5.4,
+       "p99": 5.4,
+       "max": 5.4,
+       "mean": 5.4
+      },
+      "procs_max": 2
+     },
+     "after-output": {
+      "cpu_pct": {
+       "n": 10,
+       "min": 0,
+       "p50": 0,
+       "p95": 0,
+       "p99": 0,
+       "max": 0,
+       "mean": 0
+      },
+      "rss_mb": {
+       "n": 10,
+       "min": 5.4,
+       "p50": 5.4,
+       "p95": 5.4,
+       "p99": 5.4,
+       "max": 5.4,
+       "mean": 5.4
+      },
+      "procs_max": 2
+     },
+     "output-paced": {
+      "cpu_pct": {
+       "n": 11,
+       "min": 0,
+       "p50": 0,
+       "p95": 1,
+       "p99": 1,
+       "max": 1,
+       "mean": 0.2
+      },
+      "rss_mb": {
+       "n": 11,
+       "min": 5.4,
+       "p50": 5.4,
+       "p95": 5.4,
+       "p99": 5.4,
+       "max": 5.4,
+       "mean": 5.4
+      },
+      "procs_max": 2
+     },
+     "after-paced": {
+      "cpu_pct": {
+       "n": 5,
+       "min": 0,
+       "p50": 0,
+       "p95": 0,
+       "p99": 0,
+       "max": 0,
+       "mean": 0
+      },
+      "rss_mb": {
+       "n": 5,
+       "min": 5.4,
+       "p50": 5.4,
+       "p95": 5.4,
+       "p99": 5.4,
+       "max": 5.4,
+       "mean": 5.4
+      },
+      "procs_max": 2
+     },
+     "cuts": {
+      "cpu_pct": {
+       "n": 25,
+       "min": 0,
+       "p50": 0,
+       "p95": 0,
+       "p99": 0,
+       "max": 0,
+       "mean": 0
+      },
+      "rss_mb": {
+       "n": 25,
+       "min": 5.4,
+       "p50": 5.4,
+       "p95": 5.4,
+       "p99": 5.4,
+       "max": 5.4,
+       "mean": 5.4
+      },
+      "procs_max": 2
+     },
+     "outage": {
+      "cpu_pct": {
+       "n": 35,
+       "min": 0,
+       "p50": 0,
+       "p95": 0,
+       "p99": 1,
+       "max": 1,
+       "mean": 0
+      },
+      "rss_mb": {
+       "n": 35,
+       "min": 5.4,
+       "p50": 5.4,
+       "p95": 5.4,
+       "p99": 5.4,
+       "max": 5.4,
+       "mean": 5.4
+      },
+      "procs_max": 2
+     },
+     "pause": {
+      "cpu_pct": {
+       "n": 13,
+       "min": 0,
+       "p50": 0,
+       "p95": 0,
+       "p99": 0,
+       "max": 0,
+       "mean": 0
+      },
+      "rss_mb": {
+       "n": 13,
+       "min": 5.4,
+       "p50": 5.4,
+       "p95": 5.4,
+       "p99": 5.4,
+       "max": 5.4,
+       "mean": 5.4
+      },
+      "procs_max": 2
+     },
+     "hub-restart": {
+      "cpu_pct": {
+       "n": 22,
+       "min": 0,
+       "p50": 0,
+       "p95": 0,
+       "p99": 0,
+       "max": 0,
+       "mean": 0
+      },
+      "rss_mb": {
+       "n": 22,
+       "min": 5.4,
+       "p50": 5.4,
+       "p95": 5.4,
+       "p99": 5.4,
+       "max": 5.4,
+       "mean": 5.4
+      },
+      "procs_max": 2
+     }
+    },
+    "hc-hub": {
+     "setup": {
+      "cpu_pct": {
+       "n": 7,
+       "min": 0,
+       "p50": 0,
+       "p95": 0,
+       "p99": 0,
+       "max": 0,
+       "mean": 0
+      },
+      "rss_mb": {
+       "n": 7,
+       "min": 5.6,
+       "p50": 5.6,
+       "p95": 5.6,
+       "p99": 5.6,
+       "max": 5.6,
+       "mean": 5.6
+      },
+      "procs_max": 2
+     },
+     "baseline": {
+      "cpu_pct": {
+       "n": 10,
+       "min": 0,
+       "p50": 0,
+       "p95": 0,
+       "p99": 0,
+       "max": 0,
+       "mean": 0
+      },
+      "rss_mb": {
+       "n": 10,
+       "min": 5.6,
+       "p50": 5.6,
+       "p95": 5.6,
+       "p99": 5.6,
+       "max": 5.6,
+       "mean": 5.6
+      },
+      "procs_max": 2
+     },
+     "after-output": {
+      "cpu_pct": {
+       "n": 10,
+       "min": 0,
+       "p50": 0,
+       "p95": 0,
+       "p99": 0,
+       "max": 0,
+       "mean": 0
+      },
+      "rss_mb": {
+       "n": 10,
+       "min": 5.6,
+       "p50": 5.6,
+       "p95": 5.6,
+       "p99": 5.6,
+       "max": 5.6,
+       "mean": 5.6
+      },
+      "procs_max": 2
+     },
+     "output-paced": {
+      "cpu_pct": {
+       "n": 11,
+       "min": 0,
+       "p50": 0,
+       "p95": 1,
+       "p99": 1,
+       "max": 1,
+       "mean": 0.2
+      },
+      "rss_mb": {
+       "n": 11,
+       "min": 5.6,
+       "p50": 5.6,
+       "p95": 5.6,
+       "p99": 5.6,
+       "max": 5.6,
+       "mean": 5.6
+      },
+      "procs_max": 2
+     },
+     "after-paced": {
+      "cpu_pct": {
+       "n": 5,
+       "min": 0,
+       "p50": 0,
+       "p95": 0,
+       "p99": 0,
+       "max": 0,
+       "mean": 0
+      },
+      "rss_mb": {
+       "n": 5,
+       "min": 5.6,
+       "p50": 5.6,
+       "p95": 5.6,
+       "p99": 5.6,
+       "max": 5.6,
+       "mean": 5.6
+      },
+      "procs_max": 2
+     },
+     "cuts": {
+      "cpu_pct": {
+       "n": 25,
+       "min": 0,
+       "p50": 0,
+       "p95": 0,
+       "p99": 1,
+       "max": 1,
+       "mean": 0
+      },
+      "rss_mb": {
+       "n": 25,
+       "min": 5.6,
+       "p50": 5.6,
+       "p95": 5.6,
+       "p99": 5.6,
+       "max": 5.6,
+       "mean": 5.6
+      },
+      "procs_max": 2
+     },
+     "outage": {
+      "cpu_pct": {
+       "n": 35,
+       "min": 0,
+       "p50": 0,
+       "p95": 0,
+       "p99": 1,
+       "max": 1,
+       "mean": 0
+      },
+      "rss_mb": {
+       "n": 35,
+       "min": 5.6,
+       "p50": 5.6,
+       "p95": 5.6,
+       "p99": 5.6,
+       "max": 5.6,
+       "mean": 5.6
+      },
+      "procs_max": 2
+     },
+     "pause": {
+      "cpu_pct": {
+       "n": 13,
+       "min": 0,
+       "p50": 0,
+       "p95": 1,
+       "p99": 1,
+       "max": 1,
+       "mean": 0.1
+      },
+      "rss_mb": {
+       "n": 13,
+       "min": 5.6,
+       "p50": 5.6,
+       "p95": 5.6,
+       "p99": 5.6,
+       "max": 5.6,
+       "mean": 5.6
+      },
+      "procs_max": 2
+     },
+     "hub-restart": {
+      "cpu_pct": {
+       "n": 22,
+       "min": 0,
+       "p50": 0,
+       "p95": 0,
+       "p99": 0,
+       "max": 0,
+       "mean": 0
+      },
+      "rss_mb": {
+       "n": 22,
+       "min": 5.4,
+       "p50": 5.4,
+       "p95": 5.4,
+       "p99": 5.4,
+       "max": 5.4,
+       "mean": 5.4
+      },
+      "procs_max": 2
+     }
+    },
+    "hub": {
+     "setup": {
+      "cpu_pct": {
+       "n": 7,
+       "min": 0,
+       "p50": 0,
+       "p95": 8,
+       "p99": 8,
+       "max": 8,
+       "mean": 1.7
+      },
+      "rss_mb": {
+       "n": 7,
+       "min": 31.5,
+       "p50": 32.1,
+       "p95": 32.1,
+       "p99": 32.1,
+       "max": 32.1,
+       "mean": 31.8
+      },
+      "procs_max": 1
+     },
+     "baseline": {
+      "cpu_pct": {
+       "n": 10,
+       "min": 0,
+       "p50": 0,
+       "p95": 9,
+       "p99": 9,
+       "max": 9,
+       "mean": 1.2
+      },
+      "rss_mb": {
+       "n": 10,
+       "min": 33.9,
+       "p50": 34.1,
+       "p95": 34.1,
+       "p99": 34.1,
+       "max": 34.1,
+       "mean": 34
+      },
+      "procs_max": 1
+     },
+     "after-output": {
+      "cpu_pct": {
+       "n": 10,
+       "min": 0,
+       "p50": 0,
+       "p95": 2,
+       "p99": 2,
+       "max": 2,
+       "mean": 0.6
+      },
+      "rss_mb": {
+       "n": 10,
+       "min": 35.3,
+       "p50": 35.3,
+       "p95": 35.3,
+       "p99": 35.3,
+       "max": 35.3,
+       "mean": 35.3
+      },
+      "procs_max": 1
+     },
+     "output-paced": {
+      "cpu_pct": {
+       "n": 11,
+       "min": 1,
+       "p50": 1,
+       "p95": 2,
+       "p99": 2,
+       "max": 2,
+       "mean": 1.4
+      },
+      "rss_mb": {
+       "n": 11,
+       "min": 35.3,
+       "p50": 35.3,
+       "p95": 35.3,
+       "p99": 35.3,
+       "max": 35.3,
+       "mean": 35.3
+      },
+      "procs_max": 1
+     },
+     "after-paced": {
+      "cpu_pct": {
+       "n": 5,
+       "min": 0,
+       "p50": 0,
+       "p95": 1,
+       "p99": 1,
+       "max": 1,
+       "mean": 0.4
+      },
+      "rss_mb": {
+       "n": 5,
+       "min": 35.3,
+       "p50": 35.3,
+       "p95": 35.3,
+       "p99": 35.3,
+       "max": 35.3,
+       "mean": 35.3
+      },
+      "procs_max": 1
+     },
+     "cuts": {
+      "cpu_pct": {
+       "n": 25,
+       "min": 0,
+       "p50": 0,
+       "p95": 2,
+       "p99": 2,
+       "max": 2,
+       "mean": 0.4
+      },
+      "rss_mb": {
+       "n": 25,
+       "min": 31.9,
+       "p50": 34.6,
+       "p95": 35.8,
+       "p99": 35.8,
+       "max": 35.8,
+       "mean": 34.2
+      },
+      "procs_max": 1
+     },
+     "outage": {
+      "cpu_pct": {
+       "n": 35,
+       "min": 0,
+       "p50": 0,
+       "p95": 1,
+       "p99": 2,
+       "max": 2,
+       "mean": 0.3
+      },
+      "rss_mb": {
+       "n": 35,
+       "min": 34.6,
+       "p50": 34.8,
+       "p95": 34.8,
+       "p99": 34.8,
+       "max": 34.8,
+       "mean": 34.7
+      },
+      "procs_max": 1
+     },
+     "pause": {
+      "cpu_pct": {
+       "n": 13,
+       "min": 0,
+       "p50": 0,
+       "p95": 1,
+       "p99": 1,
+       "max": 1,
+       "mean": 0.3
+      },
+      "rss_mb": {
+       "n": 13,
+       "min": 34.8,
+       "p50": 34.8,
+       "p95": 34.8,
+       "p99": 34.8,
+       "max": 34.8,
+       "mean": 34.8
+      },
+      "procs_max": 1
+     },
+     "hub-restart": {
+      "cpu_pct": {
+       "n": 22,
+       "min": 0,
+       "p50": 0,
+       "p95": 1,
+       "p99": 1,
+       "max": 1,
+       "mean": 0.5
+      },
+      "rss_mb": {
+       "n": 22,
+       "min": 13.8,
+       "p50": 13.8,
+       "p95": 15.7,
+       "p99": 15.7,
+       "max": 15.7,
+       "mean": 14.4
+      },
+      "procs_max": 1
+     }
+    },
+    "other-A": {
+     "baseline": {
+      "cpu_pct": {
+       "n": 10,
+       "min": 0,
+       "p50": 0,
+       "p95": 0,
+       "p99": 0,
+       "max": 0,
+       "mean": 0
+      },
+      "rss_mb": {
+       "n": 10,
+       "min": 1.7,
+       "p50": 1.7,
+       "p95": 1.7,
+       "p99": 1.7,
+       "max": 1.7,
+       "mean": 1.7
+      },
+      "procs_max": 1
+     },
+     "after-output": {
+      "cpu_pct": {
+       "n": 10,
+       "min": 0,
+       "p50": 0,
+       "p95": 0,
+       "p99": 0,
+       "max": 0,
+       "mean": 0
+      },
+      "rss_mb": {
+       "n": 10,
+       "min": 1.7,
+       "p50": 1.7,
+       "p95": 1.7,
+       "p99": 1.7,
+       "max": 1.7,
+       "mean": 1.7
+      },
+      "procs_max": 1
+     },
+     "output-paced": {
+      "cpu_pct": {
+       "n": 11,
+       "min": 0,
+       "p50": 0,
+       "p95": 0,
+       "p99": 0,
+       "max": 0,
+       "mean": 0
+      },
+      "rss_mb": {
+       "n": 11,
+       "min": 1.7,
+       "p50": 1.7,
+       "p95": 1.7,
+       "p99": 1.7,
+       "max": 1.7,
+       "mean": 1.7
+      },
+      "procs_max": 1
+     },
+     "after-paced": {
+      "cpu_pct": {
+       "n": 5,
+       "min": 0,
+       "p50": 0,
+       "p95": 0,
+       "p99": 0,
+       "max": 0,
+       "mean": 0
+      },
+      "rss_mb": {
+       "n": 5,
+       "min": 1.7,
+       "p50": 1.7,
+       "p95": 1.7,
+       "p99": 1.7,
+       "max": 1.7,
+       "mean": 1.7
+      },
+      "procs_max": 1
+     },
+     "cuts": {
+      "cpu_pct": {
+       "n": 25,
+       "min": 0,
+       "p50": 0,
+       "p95": 0,
+       "p99": 0,
+       "max": 0,
+       "mean": 0
+      },
+      "rss_mb": {
+       "n": 25,
+       "min": 1.7,
+       "p50": 1.7,
+       "p95": 1.7,
+       "p99": 1.7,
+       "max": 1.7,
+       "mean": 1.7
+      },
+      "procs_max": 1
+     },
+     "outage": {
+      "cpu_pct": {
+       "n": 35,
+       "min": 0,
+       "p50": 0,
+       "p95": 0,
+       "p99": 0,
+       "max": 0,
+       "mean": 0
+      },
+      "rss_mb": {
+       "n": 35,
+       "min": 1.7,
+       "p50": 1.7,
+       "p95": 1.7,
+       "p99": 1.7,
+       "max": 1.7,
+       "mean": 1.7
+      },
+      "procs_max": 1
+     },
+     "pause": {
+      "cpu_pct": {
+       "n": 13,
+       "min": 0,
+       "p50": 0,
+       "p95": 0,
+       "p99": 0,
+       "max": 0,
+       "mean": 0
+      },
+      "rss_mb": {
+       "n": 13,
+       "min": 1.7,
+       "p50": 1.7,
+       "p95": 1.7,
+       "p99": 1.7,
+       "max": 1.7,
+       "mean": 1.7
+      },
+      "procs_max": 1
+     },
+     "hub-restart": {
+      "cpu_pct": {
+       "n": 22,
+       "min": 0,
+       "p50": 0,
+       "p95": 0,
+       "p99": 0,
+       "max": 0,
+       "mean": 0
+      },
+      "rss_mb": {
+       "n": 22,
+       "min": 1.7,
+       "p50": 1.7,
+       "p95": 1.7,
+       "p99": 53.4,
+       "max": 53.4,
+       "mean": 4.1
+      },
+      "procs_max": 2
+     }
+    },
+    "other-B": {
+     "baseline": {
+      "cpu_pct": {
+       "n": 10,
+       "min": 0,
+       "p50": 0,
+       "p95": 0,
+       "p99": 0,
+       "max": 0,
+       "mean": 0
+      },
+      "rss_mb": {
+       "n": 10,
+       "min": 1.7,
+       "p50": 1.7,
+       "p95": 1.7,
+       "p99": 1.7,
+       "max": 1.7,
+       "mean": 1.7
+      },
+      "procs_max": 1
+     },
+     "after-output": {
+      "cpu_pct": {
+       "n": 10,
+       "min": 0,
+       "p50": 0,
+       "p95": 0,
+       "p99": 0,
+       "max": 0,
+       "mean": 0
+      },
+      "rss_mb": {
+       "n": 10,
+       "min": 1.7,
+       "p50": 1.7,
+       "p95": 1.7,
+       "p99": 1.7,
+       "max": 1.7,
+       "mean": 1.7
+      },
+      "procs_max": 1
+     },
+     "output-paced": {
+      "cpu_pct": {
+       "n": 11,
+       "min": 0,
+       "p50": 0,
+       "p95": 0,
+       "p99": 0,
+       "max": 0,
+       "mean": 0
+      },
+      "rss_mb": {
+       "n": 11,
+       "min": 1.7,
+       "p50": 1.7,
+       "p95": 1.7,
+       "p99": 1.7,
+       "max": 1.7,
+       "mean": 1.7
+      },
+      "procs_max": 1
+     },
+     "after-paced": {
+      "cpu_pct": {
+       "n": 5,
+       "min": 0,
+       "p50": 0,
+       "p95": 0,
+       "p99": 0,
+       "max": 0,
+       "mean": 0
+      },
+      "rss_mb": {
+       "n": 5,
+       "min": 1.7,
+       "p50": 1.7,
+       "p95": 1.7,
+       "p99": 1.7,
+       "max": 1.7,
+       "mean": 1.7
+      },
+      "procs_max": 1
+     },
+     "cuts": {
+      "cpu_pct": {
+       "n": 25,
+       "min": 0,
+       "p50": 0,
+       "p95": 0,
+       "p99": 0,
+       "max": 0,
+       "mean": 0
+      },
+      "rss_mb": {
+       "n": 25,
+       "min": 1.7,
+       "p50": 1.7,
+       "p95": 1.7,
+       "p99": 1.7,
+       "max": 1.7,
+       "mean": 1.7
+      },
+      "procs_max": 1
+     },
+     "outage": {
+      "cpu_pct": {
+       "n": 35,
+       "min": 0,
+       "p50": 0,
+       "p95": 0,
+       "p99": 0,
+       "max": 0,
+       "mean": 0
+      },
+      "rss_mb": {
+       "n": 35,
+       "min": 1.7,
+       "p50": 1.7,
+       "p95": 1.7,
+       "p99": 1.7,
+       "max": 1.7,
+       "mean": 1.7
+      },
+      "procs_max": 1
+     },
+     "pause": {
+      "cpu_pct": {
+       "n": 13,
+       "min": 0,
+       "p50": 0,
+       "p95": 0,
+       "p99": 0,
+       "max": 0,
+       "mean": 0
+      },
+      "rss_mb": {
+       "n": 13,
+       "min": 1.7,
+       "p50": 1.7,
+       "p95": 1.7,
+       "p99": 1.7,
+       "max": 1.7,
+       "mean": 1.7
+      },
+      "procs_max": 1
+     },
+     "hub-restart": {
+      "cpu_pct": {
+       "n": 22,
+       "min": 0,
+       "p50": 0,
+       "p95": 0,
+       "p99": 0,
+       "max": 0,
+       "mean": 0
+      },
+      "rss_mb": {
+       "n": 22,
+       "min": 1.7,
+       "p50": 1.7,
+       "p95": 1.7,
+       "p99": 1.7,
+       "max": 1.7,
+       "mean": 1.7
+      },
+      "procs_max": 1
+     }
+    },
+    "other-hub": {
+     "baseline": {
+      "cpu_pct": {
+       "n": 10,
+       "min": 0,
+       "p50": 0,
+       "p95": 0,
+       "p99": 0,
+       "max": 0,
+       "mean": 0
+      },
+      "rss_mb": {
+       "n": 10,
+       "min": 1.7,
+       "p50": 1.7,
+       "p95": 1.7,
+       "p99": 1.7,
+       "max": 1.7,
+       "mean": 1.7
+      },
+      "procs_max": 1
+     },
+     "after-output": {
+      "cpu_pct": {
+       "n": 10,
+       "min": 0,
+       "p50": 0,
+       "p95": 0,
+       "p99": 0,
+       "max": 0,
+       "mean": 0
+      },
+      "rss_mb": {
+       "n": 10,
+       "min": 1.7,
+       "p50": 1.7,
+       "p95": 1.7,
+       "p99": 1.7,
+       "max": 1.7,
+       "mean": 1.7
+      },
+      "procs_max": 1
+     },
+     "output-paced": {
+      "cpu_pct": {
+       "n": 11,
+       "min": 0,
+       "p50": 0,
+       "p95": 0,
+       "p99": 0,
+       "max": 0,
+       "mean": 0
+      },
+      "rss_mb": {
+       "n": 11,
+       "min": 1.7,
+       "p50": 1.7,
+       "p95": 1.7,
+       "p99": 1.7,
+       "max": 1.7,
+       "mean": 1.7
+      },
+      "procs_max": 1
+     },
+     "after-paced": {
+      "cpu_pct": {
+       "n": 5,
+       "min": 0,
+       "p50": 0,
+       "p95": 0,
+       "p99": 0,
+       "max": 0,
+       "mean": 0
+      },
+      "rss_mb": {
+       "n": 5,
+       "min": 1.7,
+       "p50": 1.7,
+       "p95": 1.7,
+       "p99": 1.7,
+       "max": 1.7,
+       "mean": 1.7
+      },
+      "procs_max": 1
+     },
+     "cuts": {
+      "cpu_pct": {
+       "n": 25,
+       "min": 0,
+       "p50": 0,
+       "p95": 0,
+       "p99": 0,
+       "max": 0,
+       "mean": 0
+      },
+      "rss_mb": {
+       "n": 25,
+       "min": 1.7,
+       "p50": 1.7,
+       "p95": 1.7,
+       "p99": 1.7,
+       "max": 1.7,
+       "mean": 1.7
+      },
+      "procs_max": 1
+     },
+     "outage": {
+      "cpu_pct": {
+       "n": 35,
+       "min": 0,
+       "p50": 0,
+       "p95": 0,
+       "p99": 0,
+       "max": 0,
+       "mean": 0
+      },
+      "rss_mb": {
+       "n": 35,
+       "min": 1.7,
+       "p50": 1.7,
+       "p95": 1.7,
+       "p99": 1.7,
+       "max": 1.7,
+       "mean": 1.7
+      },
+      "procs_max": 1
+     },
+     "pause": {
+      "cpu_pct": {
+       "n": 13,
+       "min": 0,
+       "p50": 0,
+       "p95": 0,
+       "p99": 0,
+       "max": 0,
+       "mean": 0
+      },
+      "rss_mb": {
+       "n": 13,
+       "min": 1.7,
+       "p50": 1.7,
+       "p95": 1.7,
+       "p99": 1.7,
+       "max": 1.7,
+       "mean": 1.7
+      },
+      "procs_max": 1
+     },
+     "hub-restart": {
+      "cpu_pct": {
+       "n": 22,
+       "min": 0,
+       "p50": 0,
+       "p95": 0,
+       "p99": 0,
+       "max": 0,
+       "mean": 0
+      },
+      "rss_mb": {
+       "n": 22,
+       "min": 1.7,
+       "p50": 1.7,
+       "p95": 1.7,
+       "p99": 1.7,
+       "max": 1.7,
+       "mean": 1.7
+      },
+      "procs_max": 1
+     }
+    },
+    "output-A": {
+     "baseline": {
+      "cpu_pct": {
+       "n": 10,
+       "min": 0,
+       "p50": 0,
+       "p95": 1,
+       "p99": 1,
+       "max": 1,
+       "mean": 0.4
+      },
+      "rss_mb": {
+       "n": 10,
+       "min": 44.7,
+       "p50": 45.2,
+       "p95": 45.5,
+       "p99": 45.5,
+       "max": 45.5,
+       "mean": 45
+      },
+      "procs_max": 1
+     },
+     "after-output": {
+      "cpu_pct": {
+       "n": 10,
+       "min": 0,
+       "p50": 1,
+       "p95": 3,
+       "p99": 3,
+       "max": 3,
+       "mean": 0.9
+      },
+      "rss_mb": {
+       "n": 10,
+       "min": 46.6,
+       "p50": 51.2,
+       "p95": 51.3,
+       "p99": 51.3,
+       "max": 51.3,
+       "mean": 50.1
+      },
+      "procs_max": 1
+     },
+     "output-paced": {
+      "cpu_pct": {
+       "n": 11,
+       "min": 0,
+       "p50": 0,
+       "p95": 3,
+       "p99": 3,
+       "max": 3,
+       "mean": 0.7
+      },
+      "rss_mb": {
+       "n": 11,
+       "min": 49.6,
+       "p50": 51.3,
+       "p95": 52.1,
+       "p99": 52.1,
+       "max": 52.1,
+       "mean": 51.3
+      },
+      "procs_max": 1
+     },
+     "after-paced": {
+      "cpu_pct": {
+       "n": 5,
+       "min": 0,
+       "p50": 0,
+       "p95": 0,
+       "p99": 0,
+       "max": 0,
+       "mean": 0
+      },
+      "rss_mb": {
+       "n": 5,
+       "min": 52.1,
+       "p50": 52.1,
+       "p95": 52.1,
+       "p99": 52.1,
+       "max": 52.1,
+       "mean": 52.1
+      },
+      "procs_max": 1
+     },
+     "cuts": {
+      "cpu_pct": {
+       "n": 25,
+       "min": 0,
+       "p50": 0,
+       "p95": 0,
+       "p99": 0,
+       "max": 0,
+       "mean": 0
+      },
+      "rss_mb": {
+       "n": 25,
+       "min": 52.1,
+       "p50": 52.1,
+       "p95": 52.1,
+       "p99": 52.1,
+       "max": 52.1,
+       "mean": 52.1
+      },
+      "procs_max": 1
+     },
+     "outage": {
+      "cpu_pct": {
+       "n": 35,
+       "min": 0,
+       "p50": 0,
+       "p95": 0,
+       "p99": 0,
+       "max": 0,
+       "mean": 0
+      },
+      "rss_mb": {
+       "n": 35,
+       "min": 52.1,
+       "p50": 52.1,
+       "p95": 52.1,
+       "p99": 52.1,
+       "max": 52.1,
+       "mean": 52.1
+      },
+      "procs_max": 1
+     },
+     "pause": {
+      "cpu_pct": {
+       "n": 13,
+       "min": 0,
+       "p50": 0,
+       "p95": 0,
+       "p99": 0,
+       "max": 0,
+       "mean": 0
+      },
+      "rss_mb": {
+       "n": 13,
+       "min": 52.1,
+       "p50": 52.1,
+       "p95": 52.1,
+       "p99": 52.1,
+       "max": 52.1,
+       "mean": 52.1
+      },
+      "procs_max": 1
+     },
+     "hub-restart": {
+      "cpu_pct": {
+       "n": 22,
+       "min": 0,
+       "p50": 0,
+       "p95": 0,
+       "p99": 0,
+       "max": 0,
+       "mean": 0
+      },
+      "rss_mb": {
+       "n": 22,
+       "min": 52.1,
+       "p50": 52.1,
+       "p95": 52.1,
+       "p99": 52.1,
+       "max": 52.1,
+       "mean": 52.1
+      },
+      "procs_max": 1
+     }
+    },
+    "output-B": {
+     "baseline": {
+      "cpu_pct": {
+       "n": 10,
+       "min": 0,
+       "p50": 0,
+       "p95": 2,
+       "p99": 2,
+       "max": 2,
+       "mean": 0.4
+      },
+      "rss_mb": {
+       "n": 10,
+       "min": 44.7,
+       "p50": 45,
+       "p95": 45.5,
+       "p99": 45.5,
+       "max": 45.5,
+       "mean": 45.1
+      },
+      "procs_max": 1
+     },
+     "after-output": {
+      "cpu_pct": {
+       "n": 10,
+       "min": 0,
+       "p50": 1,
+       "p95": 4,
+       "p99": 4,
+       "max": 4,
+       "mean": 1
+      },
+      "rss_mb": {
+       "n": 10,
+       "min": 46.5,
+       "p50": 51.3,
+       "p95": 51.3,
+       "p99": 51.3,
+       "max": 51.3,
+       "mean": 50.1
+      },
+      "procs_max": 1
+     },
+     "output-paced": {
+      "cpu_pct": {
+       "n": 11,
+       "min": 0,
+       "p50": 1,
+       "p95": 3,
+       "p99": 3,
+       "max": 3,
+       "mean": 0.7
+      },
+      "rss_mb": {
+       "n": 11,
+       "min": 49.7,
+       "p50": 51.5,
+       "p95": 55.2,
+       "p99": 55.2,
+       "max": 55.2,
+       "mean": 52.4
+      },
+      "procs_max": 1
+     },
+     "after-paced": {
+      "cpu_pct": {
+       "n": 5,
+       "min": 0,
+       "p50": 0,
+       "p95": 0,
+       "p99": 0,
+       "max": 0,
+       "mean": 0
+      },
+      "rss_mb": {
+       "n": 5,
+       "min": 55.2,
+       "p50": 55.2,
+       "p95": 55.2,
+       "p99": 55.2,
+       "max": 55.2,
+       "mean": 55.2
+      },
+      "procs_max": 1
+     },
+     "cuts": {
+      "cpu_pct": {
+       "n": 25,
+       "min": 0,
+       "p50": 0,
+       "p95": 0,
+       "p99": 0,
+       "max": 0,
+       "mean": 0
+      },
+      "rss_mb": {
+       "n": 25,
+       "min": 55.2,
+       "p50": 55.2,
+       "p95": 55.2,
+       "p99": 55.2,
+       "max": 55.2,
+       "mean": 55.2
+      },
+      "procs_max": 1
+     },
+     "outage": {
+      "cpu_pct": {
+       "n": 35,
+       "min": 0,
+       "p50": 0,
+       "p95": 0,
+       "p99": 0,
+       "max": 0,
+       "mean": 0
+      },
+      "rss_mb": {
+       "n": 35,
+       "min": 55.2,
+       "p50": 55.2,
+       "p95": 55.2,
+       "p99": 55.2,
+       "max": 55.2,
+       "mean": 55.2
+      },
+      "procs_max": 1
+     },
+     "pause": {
+      "cpu_pct": {
+       "n": 13,
+       "min": 0,
+       "p50": 0,
+       "p95": 0,
+       "p99": 0,
+       "max": 0,
+       "mean": 0
+      },
+      "rss_mb": {
+       "n": 13,
+       "min": 55.2,
+       "p50": 55.2,
+       "p95": 55.2,
+       "p99": 55.2,
+       "max": 55.2,
+       "mean": 55.2
+      },
+      "procs_max": 1
+     },
+     "hub-restart": {
+      "cpu_pct": {
+       "n": 22,
+       "min": 0,
+       "p50": 0,
+       "p95": 0,
+       "p99": 0,
+       "max": 0,
+       "mean": 0
+      },
+      "rss_mb": {
+       "n": 22,
+       "min": 55.2,
+       "p50": 55.2,
+       "p95": 55.2,
+       "p99": 55.2,
+       "max": 55.2,
+       "mean": 55.2
+      },
+      "procs_max": 1
+     }
+    },
+    "output-hub": {
+     "baseline": {
+      "cpu_pct": {
+       "n": 10,
+       "min": 0,
+       "p50": 0,
+       "p95": 2,
+       "p99": 2,
+       "max": 2,
+       "mean": 0.5
+      },
+      "rss_mb": {
+       "n": 10,
+       "min": 44.7,
+       "p50": 45.2,
+       "p95": 45.6,
+       "p99": 45.6,
+       "max": 45.6,
+       "mean": 45.1
+      },
+      "procs_max": 1
+     },
+     "after-output": {
+      "cpu_pct": {
+       "n": 10,
+       "min": 0,
+       "p50": 1,
+       "p95": 2,
+       "p99": 2,
+       "max": 2,
+       "mean": 0.9
+      },
+      "rss_mb": {
+       "n": 10,
+       "min": 46.6,
+       "p50": 51.3,
+       "p95": 51.4,
+       "p99": 51.4,
+       "max": 51.4,
+       "mean": 50.2
+      },
+      "procs_max": 1
+     },
+     "output-paced": {
+      "cpu_pct": {
+       "n": 11,
+       "min": 0,
+       "p50": 1,
+       "p95": 2,
+       "p99": 2,
+       "max": 2,
+       "mean": 0.7
+      },
+      "rss_mb": {
+       "n": 11,
+       "min": 49.7,
+       "p50": 51.4,
+       "p95": 55.1,
+       "p99": 55.1,
+       "max": 55.1,
+       "mean": 52.4
+      },
+      "procs_max": 1
+     },
+     "after-paced": {
+      "cpu_pct": {
+       "n": 5,
+       "min": 0,
+       "p50": 0,
+       "p95": 0,
+       "p99": 0,
+       "max": 0,
+       "mean": 0
+      },
+      "rss_mb": {
+       "n": 5,
+       "min": 55.1,
+       "p50": 55.1,
+       "p95": 55.1,
+       "p99": 55.1,
+       "max": 55.1,
+       "mean": 55.1
+      },
+      "procs_max": 1
+     },
+     "cuts": {
+      "cpu_pct": {
+       "n": 25,
+       "min": 0,
+       "p50": 0,
+       "p95": 0,
+       "p99": 0,
+       "max": 0,
+       "mean": 0
+      },
+      "rss_mb": {
+       "n": 25,
+       "min": 55.1,
+       "p50": 55.1,
+       "p95": 55.1,
+       "p99": 55.1,
+       "max": 55.1,
+       "mean": 55.1
+      },
+      "procs_max": 1
+     },
+     "outage": {
+      "cpu_pct": {
+       "n": 35,
+       "min": 0,
+       "p50": 0,
+       "p95": 0,
+       "p99": 0,
+       "max": 0,
+       "mean": 0
+      },
+      "rss_mb": {
+       "n": 35,
+       "min": 55.1,
+       "p50": 55.1,
+       "p95": 55.1,
+       "p99": 55.1,
+       "max": 55.1,
+       "mean": 55.1
+      },
+      "procs_max": 1
+     },
+     "pause": {
+      "cpu_pct": {
+       "n": 13,
+       "min": 0,
+       "p50": 0,
+       "p95": 0,
+       "p99": 0,
+       "max": 0,
+       "mean": 0
+      },
+      "rss_mb": {
+       "n": 13,
+       "min": 55.1,
+       "p50": 55.1,
+       "p95": 55.1,
+       "p99": 55.1,
+       "max": 55.1,
+       "mean": 55.1
+      },
+      "procs_max": 1
+     },
+     "hub-restart": {
+      "cpu_pct": {
+       "n": 22,
+       "min": 0,
+       "p50": 0,
+       "p95": 0,
+       "p99": 0,
+       "max": 0,
+       "mean": 0
+      },
+      "rss_mb": {
+       "n": 22,
+       "min": 55.1,
+       "p50": 55.1,
+       "p95": 55.1,
+       "p99": 55.1,
+       "max": 55.1,
+       "mean": 55.1
+      },
+      "procs_max": 1
+     }
+    },
+    "xvfb": {
+     "setup": {
+      "cpu_pct": {
+       "n": 1,
+       "min": 0,
+       "p50": 0,
+       "p95": 0,
+       "p99": 0,
+       "max": 0,
+       "mean": 0
+      },
+      "rss_mb": {
+       "n": 1,
+       "min": 68.6,
+       "p50": 68.6,
+       "p95": 68.6,
+       "p99": 68.6,
+       "max": 68.6,
+       "mean": 68.6
+      },
+      "procs_max": 1
+     },
+     "baseline": {
+      "cpu_pct": {
+       "n": 10,
+       "min": 0,
+       "p50": 1,
+       "p95": 4,
+       "p99": 4,
+       "max": 4,
+       "mean": 1.7
+      },
+      "rss_mb": {
+       "n": 10,
+       "min": 68.5,
+       "p50": 68.5,
+       "p95": 68.5,
+       "p99": 68.5,
+       "max": 68.5,
+       "mean": 68.5
+      },
+      "procs_max": 1
+     },
+     "after-output": {
+      "cpu_pct": {
+       "n": 10,
+       "min": 0,
+       "p50": 1,
+       "p95": 3,
+       "p99": 3,
+       "max": 3,
+       "mean": 1.3
+      },
+      "rss_mb": {
+       "n": 10,
+       "min": 68.5,
+       "p50": 68.5,
+       "p95": 68.5,
+       "p99": 68.5,
+       "max": 68.5,
+       "mean": 68.5
+      },
+      "procs_max": 1
+     },
+     "output-paced": {
+      "cpu_pct": {
+       "n": 11,
+       "min": 0,
+       "p50": 1,
+       "p95": 2,
+       "p99": 2,
+       "max": 2,
+       "mean": 1.2
+      },
+      "rss_mb": {
+       "n": 11,
+       "min": 68.5,
+       "p50": 68.5,
+       "p95": 68.5,
+       "p99": 68.5,
+       "max": 68.5,
+       "mean": 68.5
+      },
+      "procs_max": 1
+     },
+     "after-paced": {
+      "cpu_pct": {
+       "n": 5,
+       "min": 0,
+       "p50": 2,
+       "p95": 3,
+       "p99": 3,
+       "max": 3,
+       "mean": 1.6
+      },
+      "rss_mb": {
+       "n": 5,
+       "min": 68.5,
+       "p50": 68.5,
+       "p95": 68.5,
+       "p99": 68.5,
+       "max": 68.5,
+       "mean": 68.5
+      },
+      "procs_max": 1
+     },
+     "cuts": {
+      "cpu_pct": {
+       "n": 25,
+       "min": 0,
+       "p50": 1,
+       "p95": 2,
+       "p99": 2,
+       "max": 2,
+       "mean": 1.2
+      },
+      "rss_mb": {
+       "n": 25,
+       "min": 68.5,
+       "p50": 68.5,
+       "p95": 68.5,
+       "p99": 68.5,
+       "max": 68.5,
+       "mean": 68.5
+      },
+      "procs_max": 1
+     },
+     "outage": {
+      "cpu_pct": {
+       "n": 35,
+       "min": 0,
+       "p50": 1,
+       "p95": 3,
+       "p99": 3,
+       "max": 3,
+       "mean": 1.3
+      },
+      "rss_mb": {
+       "n": 35,
+       "min": 68.5,
+       "p50": 68.5,
+       "p95": 68.5,
+       "p99": 68.5,
+       "max": 68.5,
+       "mean": 68.5
+      },
+      "procs_max": 1
+     },
+     "pause": {
+      "cpu_pct": {
+       "n": 13,
+       "min": 0,
+       "p50": 1,
+       "p95": 2,
+       "p99": 2,
+       "max": 2,
+       "mean": 1.2
+      },
+      "rss_mb": {
+       "n": 13,
+       "min": 68.5,
+       "p50": 68.5,
+       "p95": 68.5,
+       "p99": 68.5,
+       "max": 68.5,
+       "mean": 68.5
+      },
+      "procs_max": 1
+     },
+     "hub-restart": {
+      "cpu_pct": {
+       "n": 22,
+       "min": 0,
+       "p50": 1,
+       "p95": 3,
+       "p99": 3,
+       "max": 3,
+       "mean": 1.4
+      },
+      "rss_mb": {
+       "n": 22,
+       "min": 68.5,
+       "p50": 68.5,
+       "p95": 68.5,
+       "p99": 68.5,
+       "max": 68.5,
+       "mean": 68.5
+      },
+      "procs_max": 1
+     }
+    }
+   },
+   "host": {
+    "setup": {
+     "load1": {
+      "n": 7,
+      "min": 1.94,
+      "p50": 1.94,
+      "p95": 2.02,
+      "p99": 2.02,
+      "max": 2.02,
+      "mean": 2
+     },
+     "cpu_busy_pct": {
+      "n": 7,
+      "min": 13.4,
+      "p50": 19.2,
+      "p95": 26,
+      "p99": 26,
+      "max": 26,
+      "mean": 19
+     },
+     "mem_available_mb_min": 13101
+    },
+    "baseline": {
+     "load1": {
+      "n": 10,
+      "min": 1.78,
+      "p50": 1.78,
+      "p95": 1.8,
+      "p99": 1.8,
+      "max": 1.8,
+      "mean": 1.8
+     },
+     "cpu_busy_pct": {
+      "n": 10,
+      "min": 9,
+      "p50": 26.4,
+      "p95": 41.8,
+      "p99": 41.8,
+      "max": 41.8,
+      "mean": 27.5
+     },
+     "mem_available_mb_min": 12824
+    },
+    "after-output": {
+     "load1": {
+      "n": 10,
+      "min": 2.19,
+      "p50": 2.19,
+      "p95": 2.38,
+      "p99": 2.38,
+      "max": 2.38,
+      "mean": 2.3
+     },
+     "cpu_busy_pct": {
+      "n": 10,
+      "min": 18.4,
+      "p50": 22.8,
+      "p95": 41.6,
+      "p99": 41.6,
+      "max": 41.6,
+      "mean": 25.6
+     },
+     "mem_available_mb_min": 12882
+    },
+    "output-paced": {
+     "load1": {
+      "n": 11,
+      "min": 2.01,
+      "p50": 2.66,
+      "p95": 2.89,
+      "p99": 2.89,
+      "max": 2.89,
+      "mean": 2.5
+     },
+     "cpu_busy_pct": {
+      "n": 11,
+      "min": 7.1,
+      "p50": 25.8,
+      "p95": 37.1,
+      "p99": 37.1,
+      "max": 37.1,
+      "mean": 25.2
+     },
+     "mem_available_mb_min": 12732
+    },
+    "after-paced": {
+     "load1": {
+      "n": 5,
+      "min": 2.61,
+      "p50": 2.66,
+      "p95": 2.66,
+      "p99": 2.66,
+      "max": 2.66,
+      "mean": 2.7
+     },
+     "cpu_busy_pct": {
+      "n": 5,
+      "min": 18.1,
+      "p50": 19.8,
+      "p95": 43.7,
+      "p99": 43.7,
+      "max": 43.7,
+      "mean": 25.5
+     },
+     "mem_available_mb_min": 12773
+    },
+    "cuts": {
+     "load1": {
+      "n": 25,
+      "min": 2.6,
+      "p50": 2.99,
+      "p95": 3.44,
+      "p99": 3.44,
+      "max": 3.44,
+      "mean": 3
+     },
+     "cpu_busy_pct": {
+      "n": 25,
+      "min": 12,
+      "p50": 25.1,
+      "p95": 40.1,
+      "p99": 62,
+      "max": 62,
+      "mean": 26.5
+     },
+     "mem_available_mb_min": 12654
+    },
+    "outage": {
+     "load1": {
+      "n": 35,
+      "min": 2.2,
+      "p50": 2.47,
+      "p95": 2.6,
+      "p99": 2.6,
+      "max": 2.6,
+      "mean": 2.4
+     },
+     "cpu_busy_pct": {
+      "n": 35,
+      "min": 8.6,
+      "p50": 23.7,
+      "p95": 43.1,
+      "p99": 47.5,
+      "max": 47.5,
+      "mean": 24.1
+     },
+     "mem_available_mb_min": 12636
+    },
+    "pause": {
+     "load1": {
+      "n": 13,
+      "min": 2.27,
+      "p50": 2.33,
+      "p95": 2.38,
+      "p99": 2.38,
+      "max": 2.38,
+      "mean": 2.3
+     },
+     "cpu_busy_pct": {
+      "n": 13,
+      "min": 10.1,
+      "p50": 23.9,
+      "p95": 50.4,
+      "p99": 50.4,
+      "max": 50.4,
+      "mean": 26.1
+     },
+     "mem_available_mb_min": 12791
+    },
+    "hub-restart": {
+     "load1": {
+      "n": 22,
+      "min": 1.57,
+      "p50": 1.85,
+      "p95": 2.19,
+      "p99": 2.38,
+      "max": 2.38,
+      "mean": 1.9
+     },
+     "cpu_busy_pct": {
+      "n": 22,
+      "min": 9.8,
+      "p50": 24.9,
+      "p95": 34.5,
+      "p99": 46.4,
+      "max": 46.4,
+      "mean": 24.4
+     },
+     "mem_available_mb_min": 12887
+    }
+   }
+  },
+  "host_peak": {
+   "load1_max": 3.44,
+   "mem_available_mb_min": 12636,
+   "cpu_busy_pct_max": 62
+  }
+ },
+ "notes": [
+  "A11-style real agent providers are not used: fake agents only (scripts/m08/fake-agent.mjs).",
+  "Clients are Node stand-ins for browser tabs (same protocols, the web app's reconnect schedules); the browser itself is measured in web/e2e/s19-pane-timing.spec.ts.",
+  "Desktop B has no window (one GUI at a time on this host); desktop A's output and echo terminals are not in a space its window shows, so the window does not render the 50 MiB."
+ ],
+ "teardown": [
+  {
+   "step": "cutproxy linkA close",
+   "exit": 0
+  },
+  {
+   "step": "cutproxy linkB close",
+   "exit": 0
+  },
+  {
+   "step": "cutproxy clients close",
+   "exit": 0
+  },
+  {
+   "step": "connector A stop",
+   "exit": 0
+  },
+  {
+   "step": "connector B stop",
+   "exit": 0
+  },
+  {
+   "step": "desktop stop",
+   "exit": 0
+  },
+  {
+   "step": "hub stop",
+   "exit": 0
+  },
+  {
+   "step": "core stop d",
+   "exit": 0
+  },
+  {
+   "step": "core stop e",
+   "exit": 0
+  },
+  {
+   "step": "destroy",
+   "exit": 0
+  },
+  {
+   "step": "gui folder removed",
+   "exit": 0
+  },
+  {
+   "step": "sandbox files removed",
+   "exit": 0
+  }
+ ],
+ "host_snapshot_identical": true,
+ "person_core_sockets_and_state_unchanged": true,
+ "host_snapshot_diff": null,
+ "leftover_processes": 0,
+ "leftover": null
+}

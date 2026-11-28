@@ -1,0 +1,34 @@
+{
+ "slice": "s18",
+ "what": "herdr-rea-gateway:0.8.0-dev-uid1000 image build",
+ "label": "executed by the interrupted first S18 attempt (same slice, earlier today); the image, its labels and the builder state were re-checked (newly executed) by the continuation",
+ "command": "HEAVY_WAIT_LOCK=14400 scripts/heavy.sh 3600 <scratchpad>/s18-build.sh  (= docker buildx build --builder rea-capped --load -f <ctx>/deployment/self-host/Dockerfile --build-arg REA_UID=1000 --label org.opencontainers.image.revision=<rev> -t herdr-rea-gateway:0.8.0-dev-uid1000 <ctx>; ctx = git archive of HEAD, so uncommitted work of other tracks is not in the image; then docker buildx stop rea-capped). scripts/m08-migrate-drill.sh build is the same as a script.",
+ "started": "2026-11-26T15:32:18+05:30",
+ "ended": "2026-11-26T15:35:36+05:30",
+ "exit": 0,
+ "source_revision": "1c6ab7bc79631eb7bf209ddb36606223f5df2418",
+ "heavy_log": "2026-11-26T10:02:18Z start ... s18-build.sh / 2026-11-26T10:05:36Z end rc=0",
+ "image": {
+  "tag": "herdr-rea-gateway:0.8.0-dev-uid1000",
+  "id": "sha256:877bdeb854e19c51fb897e69b62c3dd9a5720ea6aeb227f756f60660c8dda1f1",
+  "created": "2026-11-26T10:05:34.626564512Z",
+  "user": "rea"
+ },
+ "reported_version": "herdr-rea-gateway 0.7.0",
+ "untouched_images": {
+  "0.7.0-uid1000": {
+   "id": "sha256:4eb541d363ca48d5abbd8bafe7c4ae3899b3f6170e8664184335bce05dd7226d",
+   "created": "2026-11-24T22:25:19.584115775Z"
+  },
+  "0.7.0-uid1000-prev": {
+   "id": "sha256:13536add8283110e8540e85809462b951dfd3ade2c1b59c3816066c18ec294c2",
+   "created": "2026-11-25T01:14:03.059588293+05:30"
+  }
+ },
+ "builder_rea_capped_after": {
+  "state": "exited",
+  "cpus": 2.0,
+  "memory_bytes": 4294967296
+ },
+ "checked_at": "2026-11-26T18:05:34+05:30"
+}

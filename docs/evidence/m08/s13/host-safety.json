@@ -1,0 +1,32 @@
+{
+ "slice": "S13",
+ "label": "newly executed",
+ "round": "review round 2 (2026-11-27): the full regression after the round-2 fixes",
+ "host_snapshots": {
+  "regress.sh": {
+   "identical": true,
+   "strict_identical": true,
+   "person_core_runtime_unchanged": true,
+   "person_core_state_unchanged": true
+  },
+  "gui.sh": {
+   "identical": true,
+   "strict_identical": true,
+   "person_core_runtime_unchanged": true,
+   "person_core_state_unchanged": true
+  },
+  "final.sh": {
+   "identical": true,
+   "strict_identical": true,
+   "person_core_runtime_unchanged": true,
+   "person_core_state_unchanged": true
+  }
+ },
+ "leftover_processes": {
+  "leftovers": 0,
+  "gui-leftovers": 0,
+  "final-leftovers": 0
+ },
+ "note": "Every before/after pair of this regression (regress.sh 18:46-18:58, gui.sh 18:58-19:06, final.sh 19:06-19:08) is identical, the informational part included. Across the whole round (18:22 to 19:08) the strict part, the person's core runtime and core state are identical; only the informational ~/.local/share/keyrings and its login.keyring changed, at 18:45:11, written by the person's own keyring daemon on the 55-minute cadence S12 recorded (17:50:11 before it); no S13 step uses that keyring. The sshd fixture (rea-m06-s13), its keys volume, the isolated ssh wrappers and the backup/created markers are gone; .tools/ssh-test/config, known_hosts and hosts.d have the same sha256 as before S13 (known_hosts only touched: the fixture script's prepare runs touch).",
+ "rules": "every heavy command through scripts/heavy.sh (one lock, nice, -j 2, watchdog); sandbox roots under <repo>/.tools/m08 (s13, and s8/s10/s12 for their own suites); HC_SESSION rea-m08-* only; vendored core 0.1.22; listeners on 127.0.0.1 only; one sshd fixture container (rea-m06-s13, 127.0.0.1:22313) with isolated ssh wrappers; nothing of the person's core, sessions, app home, keyring or ~/.ssh used"
+}

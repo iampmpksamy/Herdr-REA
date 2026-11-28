@@ -1,0 +1,130 @@
+{
+ "slice": "S7",
+ "runs": [
+  {
+   "name": "protocol_test",
+   "label": "newly executed",
+   "command": "cd <repo>/protocol/rea-protocol && cargo test --offline -j 2 --all-features --no-fail-fast  (under scripts/heavy.sh, RUSTUP_TOOLCHAIN=1.95.0)",
+   "start": "2026-11-26T18:35:01+05:30",
+   "end": "2026-11-26T18:35:04+05:30",
+   "exit_code": 0,
+   "passed": 139,
+   "failed": 0,
+   "ignored": 1
+  },
+  {
+   "name": "protocol_clippy",
+   "label": "newly executed",
+   "command": "cd <repo>/protocol/rea-protocol && cargo clippy --offline -j 2 --all-features --all-targets -- -D warnings  (under scripts/heavy.sh, RUSTUP_TOOLCHAIN=1.95.0)",
+   "start": "2026-11-26T18:35:04+05:30",
+   "end": "2026-11-26T18:35:04+05:30",
+   "exit_code": 0,
+   "result": "clean (-D warnings)"
+  },
+  {
+   "name": "gateway_clippy",
+   "label": "newly executed",
+   "command": "cd <repo>/gateway && cargo clippy --offline -j 2 --all-targets -- -D warnings  (under scripts/heavy.sh, RUSTUP_TOOLCHAIN=1.95.0)",
+   "start": "2026-11-26T18:35:04+05:30",
+   "end": "2026-11-26T18:35:07+05:30",
+   "exit_code": 0,
+   "result": "clean (-D warnings)"
+  },
+  {
+   "name": "gateway_test",
+   "label": "newly executed",
+   "command": "cd <repo>/gateway && cargo test --offline -j 2 --no-fail-fast  (under scripts/heavy.sh, RUSTUP_TOOLCHAIN=1.95.0)",
+   "start": "2026-11-26T18:35:07+05:30",
+   "end": "2026-11-26T18:35:21+05:30",
+   "exit_code": 0,
+   "passed": 115,
+   "failed": 0,
+   "ignored": 0
+  },
+  {
+   "name": "gateway_build",
+   "label": "newly executed",
+   "command": "cd <repo>/gateway && cargo build --offline -j 2  (under scripts/heavy.sh, RUSTUP_TOOLCHAIN=1.95.0)",
+   "start": "2026-11-26T18:35:21+05:30",
+   "end": "2026-11-26T18:35:25+05:30",
+   "exit_code": 0
+  },
+  {
+   "name": "connector_clippy",
+   "label": "newly executed",
+   "command": "cd <repo>/connector && cargo clippy --offline -j 2 --all-targets -- -D warnings  (under scripts/heavy.sh, RUSTUP_TOOLCHAIN=1.95.0)",
+   "start": "2026-11-26T18:35:25+05:30",
+   "end": "2026-11-26T18:35:25+05:30",
+   "exit_code": 0,
+   "result": "clean (-D warnings)"
+  },
+  {
+   "name": "connector_test",
+   "label": "newly executed",
+   "command": "cd <repo>/connector && cargo test --offline -j 2 --no-fail-fast  (under scripts/heavy.sh, RUSTUP_TOOLCHAIN=1.95.0)",
+   "start": "2026-11-26T18:35:25+05:30",
+   "end": "2026-11-26T18:36:23+05:30",
+   "exit_code": 0,
+   "passed": 68,
+   "failed": 0,
+   "ignored": 4
+  },
+  {
+   "name": "connector_build",
+   "label": "newly executed",
+   "command": "cd <repo>/connector && cargo build --offline -j 2  (under scripts/heavy.sh, RUSTUP_TOOLCHAIN=1.95.0)",
+   "start": "2026-11-26T18:36:23+05:30",
+   "end": "2026-11-26T18:36:25+05:30",
+   "exit_code": 0
+  },
+  {
+   "name": "connector_sandbox_core",
+   "label": "newly executed",
+   "command": "M08_SANDBOX_ROOT=<repo>/.tools/m08/s7 scripts/m08-sandbox.sh exec s6 c1 cargo test --offline -j 2 --manifest-path connector/Cargo.toml --test sandbox_core -- --ignored --test-threads=1; core-stop s6 c1  (under scripts/heavy.sh)",
+   "start": "2026-11-26T18:45:40+05:30",
+   "end": "2026-11-26T18:45:41+05:30",
+   "exit_code": 0,
+   "passed": 1,
+   "failed": 0,
+   "tests": [
+    "connect_snapshot_events_edit_and_kill_switch_on_the_real_core"
+   ]
+  },
+  {
+   "name": "connector_tls_hub",
+   "label": "newly executed",
+   "command": "scripts/m08-sandbox.sh ca-init s6 > <scratchpad>/ca.json; M08_CA_JSON=<scratchpad>/ca.json cargo test --offline -j 2 --manifest-path connector/Cargo.toml --test tls_hub -- --ignored  (under scripts/heavy.sh)",
+   "start": "2026-11-26T18:45:41+05:30",
+   "end": "2026-11-26T18:45:41+05:30",
+   "exit_code": 0,
+   "passed": 1,
+   "failed": 0,
+   "tests": [
+    "the_hub_certificate_is_verified_with_the_ca_file_and_refused_without_it"
+   ]
+  },
+  {
+   "name": "connector_keystore",
+   "label": "newly executed",
+   "command": "scripts/m08-sandbox.sh keyring s6 k1 cargo test --offline -j 2 --manifest-path connector/Cargo.toml --test keystore -- --ignored --test-threads=1 (private sandbox keyring only); destroy s6  (under scripts/heavy.sh)",
+   "start": "2026-11-26T18:45:41+05:30",
+   "end": "2026-11-26T18:45:44+05:30",
+   "exit_code": 0,
+   "passed": 2,
+   "failed": 0,
+   "tests": [
+    "a_copied_device_json_cannot_authenticate",
+    "secret_service_slots_round_trip_per_home"
+   ]
+  }
+ ],
+ "new_tests": [
+  "gateway link.rs: the_preauth_reader_stops_at_its_budget, upgrades_are_limited_per_address_and_ipv6_per_64, proofs_are_checked_against_this_socket_and_the_device_row, identity_is_the_machine_core_another_machine_or_new, connector_errors_map_to_rest_answers, owner_clients_are_stable_per_session, the_upgrade_is_gated_before_anything_is_read",
+  "gateway machines.rs: a_held_connector_machine_is_rebound_only_to_the_core_it_waits_for",
+  "gateway pairing.rs: every non-pending poll answer verifies with the Hub key; pending() writes nothing; expire_due marks once",
+  "protocol wire_pairing.rs: poll_answers_are_signed_by_the_hub_and_bound_to_the_request_and_key; auth.rs signed strings pair_approved/pair_final",
+  "connector streams.rs (unit): credit_is_capped_and_unknown_streams_are_refused, close_all_tells_the_hub_only_with_a_reason, chunks_wait_for_credit_and_for_the_write",
+  "connector tests/streams.rs: observe_streams_flow_within_credit_and_detach_on_close",
+  "connector tests/pairing.rs: a_signed_denial_removes_the_pending_key_and_pairing_json, an_unsigned_approval_is_ignored_and_the_signed_one_is_collected (and the unsigned denial case renamed)"
+ ]
+}

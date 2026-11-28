@@ -29,6 +29,11 @@ pub struct Config {
     /// Origins allowed to call mutating APIs and open WebSockets (exact match).
     pub origins: Vec<String>,
     pub roots: Vec<Root>,
+    /// S14 narrowing (2026-11-28) `REA_GW_GIT_WRITE`: the Hub-owned machines whose git writes
+    /// (stage, unstage, commit) the Hub runs: `@hub` for the Hub core's own machine, an alias for a
+    /// Hub-SSH machine (`None` is the Hub core's own). Default empty: Git is read-only on every
+    /// Hub-owned machine.
+    pub git_write: Vec<Option<String>>,
     /// `Secure` cookies with the `__Host-` prefix. Only turn off for plain-HTTP localhost tests.
     pub cookie_secure: bool,
     /// Absolute session lifetime and idle timeout, seconds.
@@ -36,6 +41,18 @@ pub struct Config {
     pub session_idle: u64,
     /// Concurrent terminal WebSockets, all sessions together.
     pub max_terminals: usize,
+    /// M08 `REA_HUB_CONNECTORS=1`: the connector and public pairing routes may exist (the owner
+    /// toggle must also be on). Default off: those routes answer 404.
+    pub hub_connectors: bool,
+    /// M08 `REA_HUB_NAME`: the Hub's display name; when set it is the name (settings cannot
+    /// change it). Unset: the name stored in the database (first run: the host name).
+    pub hub_name: Option<String>,
+    /// M08 `REA_GW_TRUSTED_PROXIES`: TCP peers allowed to set `CF-Connecting-IP` /
+    /// `X-Forwarded-For`. Empty trusts no one (the peer address is the client).
+    pub trusted_proxies: Vec<crate::proxy::Cidr>,
+    /// M08 `REA_GW_CLIENT_IP_HEADER`: the header a trusted proxy controls, `x-forwarded-for`
+    /// (default) or `cf-connecting-ip` (Cloudflare Tunnel in front). See proxy.rs.
+    pub client_ip_header: crate::proxy::ClientIpHeader,
 }
 
 fn env(key: &str) -> Option<String> {
@@ -62,6 +79,59 @@ pub fn parse_roots(spec: &str) -> Result<Vec<Root>> {
         roots.push(Root { machine, path });
     }
     Ok(roots)
+}
+
+/// The name `REA_GW_GIT_WRITE` uses for the Hub core's own machine (an alias never starts with '@').
+pub const HUB_MACHINE: &str = "@hub";
+
+/// `REA_GW_GIT_WRITE`: a comma-separated list of `@hub` and Hub-SSH aliases (S14 narrowing).
+pub fn parse_git_write(spec: &str) -> Result<Vec<Option<String>>> {
+    let mut out = Vec::new();
+    for item in spec.split(',').map(str::trim).filter(|s| !s.is_empty()) {
+        let m = if item == HUB_MACHINE {
+            None
+        } else if valid_name(item) {
+            Some(item.to_owned())
+        } else {
+            bail!("REA_GW_GIT_WRITE lists @hub and Hub-SSH aliases, not {item:?}");
+        };
+        if !out.contains(&m) {
+            out.push(m);
+        }
+    }
+    Ok(out)
+}
+
+impl Config {
+    /// Whether the Hub runs git writes on the Hub-owned machine `machine` (None: the Hub core's
+    /// own), S14 narrowing: only when `REA_GW_GIT_WRITE` names it.
+    pub fn git_write_allowed(&self, machine: Option<&str>) -> bool {
+        self.git_write.iter().any(|m| m.as_deref() == machine)
+    }
+
+    /// How to turn git writes on for `machine`, for a refusal's message.
+    pub fn git_write_off_message(machine: Option<&str>) -> String {
+        let name = machine.unwrap_or(HUB_MACHINE);
+        format!("Commits are off on this machine: Git is read-only on machines the Hub reaches itself until the Hub's REA_GW_GIT_WRITE names it (add {name} and restart the Hub)")
+    }
+}
+
+/// `REA_HUB_CONNECTORS`: `1`/`true` on, `0`/`false`/unset off; anything else stops the Hub.
+pub fn parse_flag(key: &str, v: Option<&str>) -> Result<bool> {
+    match v {
+        None | Some("0") | Some("false") => Ok(false),
+        Some("1") | Some("true") => Ok(true),
+        Some(other) => bail!("{key} must be 0 or 1, not {other:?}"),
+    }
+}
+
+/// `REA_HUB_NAME`: 1-64 characters, no control or bidi characters.
+pub fn parse_hub_name(v: &str) -> Result<String> {
+    let n = v.trim();
+    if n.is_empty() || n.chars().count() > rea_protocol::limits::DEVICE_NAME_MAX_CHARS || rea_protocol::sanitize::has_controls(n) {
+        bail!("REA_HUB_NAME must be 1-64 printable characters");
+    }
+    Ok(n.to_owned())
 }
 
 /// Machine names as herdr-core prints them; never options or paths.
@@ -95,10 +165,15 @@ impl Config {
             core_session,
             origins,
             roots: parse_roots(&env("REA_GW_ROOTS").unwrap_or_default())?,
+            git_write: parse_git_write(&env("REA_GW_GIT_WRITE").unwrap_or_default())?,
             cookie_secure: env("REA_GW_COOKIE_SECURE").map(|v| v != "0" && v != "false").unwrap_or(true),
             session_max: num("REA_GW_SESSION_HOURS", 12)? * 3600,
             session_idle: num("REA_GW_IDLE_MINUTES", 120)? * 60,
             max_terminals: num("REA_GW_MAX_TERMINALS", 32)? as usize,
+            hub_connectors: parse_flag("REA_HUB_CONNECTORS", env("REA_HUB_CONNECTORS").as_deref())?,
+            hub_name: env("REA_HUB_NAME").map(|n| parse_hub_name(&n)).transpose()?,
+            trusted_proxies: crate::proxy::parse_list(&env("REA_GW_TRUSTED_PROXIES").unwrap_or_default()).context("REA_GW_TRUSTED_PROXIES")?,
+            client_ip_header: crate::proxy::parse_header(env("REA_GW_CLIENT_IP_HEADER").as_deref())?,
         })
     }
 
@@ -111,6 +186,19 @@ impl Config {
 mod tests {
     use super::*;
 
+    /// S14 narrowing: Git is read-only on Hub-owned machines unless `REA_GW_GIT_WRITE` names them.
+    #[test]
+    fn git_writes_on_hub_machines_are_off_unless_named() {
+        assert!(parse_git_write("").unwrap().is_empty());
+        let v = parse_git_write(" @hub , box-1,box-1").unwrap();
+        assert_eq!(v, vec![None, Some("box-1".to_owned())]);
+        for bad in ["-x", "a b", "@other", "/srv", "box:1"] {
+            assert!(parse_git_write(bad).is_err(), "{bad}");
+        }
+        assert!(Config::git_write_off_message(Some("box-1")).contains("add box-1"));
+        assert!(Config::git_write_off_message(None).contains("add @hub"));
+    }
+
     #[test]
     fn roots_are_absolute_and_name_their_machine() {
         let r = parse_roots("/srv/work/, box-1:/home/rea/work").unwrap();
@@ -118,6 +206,15 @@ mod tests {
         for bad in ["relative/path", "/srv/../etc", "-o:/x", "box:relative"] {
             assert!(parse_roots(bad).is_err(), "{bad}");
         }
+    }
+
+    #[test]
+    fn hub_settings_from_the_environment_are_strict() {
+        assert!(!parse_flag("K", None).unwrap(), "connectors are off by default");
+        assert!(!parse_flag("K", Some("0")).unwrap() && parse_flag("K", Some("1")).unwrap() && parse_flag("K", Some("true")).unwrap());
+        assert!(parse_flag("K", Some("yes")).is_err() && parse_flag("K", Some("2")).is_err());
+        assert_eq!(parse_hub_name("  Home Hub ").unwrap(), "Home Hub");
+        assert!(parse_hub_name("").is_err() && parse_hub_name(&"x".repeat(65)).is_err() && parse_hub_name("a\u{202e}b").is_err() && parse_hub_name("a\nb").is_err());
     }
 
     #[test]

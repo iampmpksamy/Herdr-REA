@@ -1,0 +1,300 @@
+{
+ "review": "M08 S11-S14 integration review fixes (2026-11-28)",
+ "label": "newly executed",
+ "note": "development runs before the full regression, in order; failures here were fixed before the regression (see each entry). The mutation check re-introduces each fixed bug in the working tree, runs the test that must catch it through heavy.sh and restores the file byte for byte (caught: the test compiled and failed; restored: sha256 equal afterwards).",
+ "runs": [
+  {
+   "name": "protocol-test",
+   "label": "newly executed",
+   "command": "RUSTUP_TOOLCHAIN=1.95.0 CARGO_INCREMENTAL=0 HEAVY_WAIT_LOCK=14400 scripts/heavy.sh <t> bash <scratchpad>/integ/dev1.sh",
+   "runner_step": "bash -c 'cd protocol/rea-protocol && cargo test --offline --all-features -j 2 -- wire_connector::'",
+   "start": "2026-11-28T02:21:45+05:30",
+   "end": "2026-11-28T02:22:01+05:30",
+   "exit_code": 0,
+   "passed": 27,
+   "failed": 0,
+   "ignored": 0,
+   "filtered_out": 132,
+   "failed_tests": []
+  },
+  {
+   "name": "gateway-test-dev",
+   "label": "newly executed",
+   "command": "RUSTUP_TOOLCHAIN=1.95.0 CARGO_INCREMENTAL=0 HEAVY_WAIT_LOCK=14400 scripts/heavy.sh <t> bash <scratchpad>/integ/dev1.sh",
+   "runner_step": "bash -c 'cd gateway && cargo test --offline -j 2 -- api:: files_v2:: workspace_ops:: endpoint::'",
+   "start": "2026-11-28T02:22:01+05:30",
+   "end": "2026-11-28T02:22:31+05:30",
+   "exit_code": 101,
+   "passed": 26,
+   "failed": 1,
+   "ignored": 0,
+   "filtered_out": 168,
+   "failed_tests": [
+    "files_v2::tests::writes_to_a_path_that_names_no_machine_store_nothing_under_it"
+   ],
+   "note": "the new files_v2 test sent one op_id for four routes (an op_id names one request: 422 'used for another request'); the test now gives each request its own op_id"
+  },
+  {
+   "name": "connector-test-dev",
+   "label": "newly executed",
+   "command": "RUSTUP_TOOLCHAIN=1.95.0 CARGO_INCREMENTAL=0 HEAVY_WAIT_LOCK=14400 scripts/heavy.sh <t> bash <scratchpad>/integ/dev1.sh",
+   "runner_step": "bash -c 'cd connector && cargo test --offline -j 2 --lib -- audit:: ops::'",
+   "start": "2026-11-28T02:22:31+05:30",
+   "end": "2026-11-28T02:22:45+05:30",
+   "exit_code": 0,
+   "passed": 5,
+   "failed": 0,
+   "ignored": 0,
+   "filtered_out": 85,
+   "failed_tests": []
+  },
+  {
+   "name": "gateway-clippy",
+   "label": "newly executed",
+   "command": "RUSTUP_TOOLCHAIN=1.95.0 CARGO_INCREMENTAL=0 HEAVY_WAIT_LOCK=14400 scripts/heavy.sh <t> bash <scratchpad>/integ/dev1.sh",
+   "runner_step": "bash -c 'cd gateway && cargo clippy --offline --all-targets -j 2 -- -D warnings'",
+   "start": "2026-11-28T02:22:45+05:30",
+   "end": "2026-11-28T02:22:57+05:30",
+   "exit_code": 0,
+   "warnings": 0,
+   "errors": 0
+  },
+  {
+   "name": "connector-clippy",
+   "label": "newly executed",
+   "command": "RUSTUP_TOOLCHAIN=1.95.0 CARGO_INCREMENTAL=0 HEAVY_WAIT_LOCK=14400 scripts/heavy.sh <t> bash <scratchpad>/integ/dev1.sh",
+   "runner_step": "bash -c 'cd connector && cargo clippy --offline --all-targets -j 2 -- -D warnings'",
+   "start": "2026-11-28T02:22:57+05:30",
+   "end": "2026-11-28T02:23:09+05:30",
+   "exit_code": 0,
+   "warnings": 0,
+   "errors": 0
+  },
+  {
+   "name": "protocol-clippy",
+   "label": "newly executed",
+   "command": "RUSTUP_TOOLCHAIN=1.95.0 CARGO_INCREMENTAL=0 HEAVY_WAIT_LOCK=14400 scripts/heavy.sh <t> bash <scratchpad>/integ/dev1.sh",
+   "runner_step": "bash -c 'cd protocol/rea-protocol && cargo clippy --offline --all-features --all-targets -j 2 -- -D warnings'",
+   "start": "2026-11-28T02:23:09+05:30",
+   "end": "2026-11-28T02:23:16+05:30",
+   "exit_code": 0,
+   "warnings": 0,
+   "errors": 0
+  },
+  {
+   "name": "gateway-files-v2",
+   "label": "newly executed",
+   "command": "RUSTUP_TOOLCHAIN=1.95.0 CARGO_INCREMENTAL=0 HEAVY_WAIT_LOCK=14400 scripts/heavy.sh <t> bash <scratchpad>/integ/dev3.sh",
+   "runner_step": "bash -c 'cd gateway && cargo test --offline -j 2 -- files_v2::'",
+   "start": "2026-11-28T02:24:37+05:30",
+   "end": "2026-11-28T02:24:57+05:30",
+   "exit_code": 101,
+   "passed": 9,
+   "failed": 1,
+   "ignored": 0,
+   "filtered_out": 185,
+   "failed_tests": [
+    "files_v2::tests::writes_to_a_path_that_names_no_machine_store_nothing_under_it"
+   ],
+   "note": "first run: the new files_v2 test expected four audit rows for a well-formed id of no machine; an upload step is audited only once it reached the desktop (three rows); the test's expectation was corrected, the code unchanged"
+  },
+  {
+   "name": "mutations",
+   "label": "newly executed",
+   "command": "RUSTUP_TOOLCHAIN=1.95.0 CARGO_INCREMENTAL=0 HEAVY_WAIT_LOCK=14400 scripts/heavy.sh <t> bash <scratchpad>/integ/dev2.sh",
+   "runner_step": "python3 \"$SPI/mutate.py\" \"$SPI/mutations.json\" \"$OUT/mutations.json\" \"$LOGS\"",
+   "start": "2026-11-28T02:24:57+05:30",
+   "end": "2026-11-28T02:27:34+05:30",
+   "exit_code": 0,
+   "mutations": [
+    {
+     "id": "M1",
+     "finding": 1,
+     "mutation": "v1 start without the shared task rules (check_task)",
+     "file": "gateway/src/api.rs",
+     "test": "cd gateway && cargo test --offline -j 2 -- api::tests::the_m07_start_refuses",
+     "start": "2026-11-28T02:24:57+05:30",
+     "end": "2026-11-28T02:25:18+05:30",
+     "exit_code": 101,
+     "compiled": true,
+     "caught": true,
+     "restored": true
+    },
+    {
+     "id": "M2",
+     "finding": 1,
+     "mutation": "v1 start builds the argv as before (no one-word rule)",
+     "file": "gateway/src/api.rs",
+     "test": "cd gateway && cargo test --offline -j 2 -- api::tests::the_m07_start_refuses",
+     "start": "2026-11-28T02:25:18+05:30",
+     "end": "2026-11-28T02:25:38+05:30",
+     "exit_code": 101,
+     "compiled": true,
+     "caught": true,
+     "restored": true
+    },
+    {
+     "id": "M3",
+     "finding": 1,
+     "mutation": "v1 start without the registry hold",
+     "file": "gateway/src/api.rs",
+     "test": "cd gateway && cargo test --offline -j 2 -- api::tests::the_m07_routes_honour",
+     "start": "2026-11-28T02:25:38+05:30",
+     "end": "2026-11-28T02:25:57+05:30",
+     "exit_code": 101,
+     "compiled": true,
+     "caught": true,
+     "restored": true
+    },
+    {
+     "id": "M4",
+     "finding": 3,
+     "mutation": "v1 files/change not audited",
+     "file": "gateway/src/api.rs",
+     "test": "cd gateway && cargo test --offline -j 2 -- api::tests::the_m07_routes_honour",
+     "start": "2026-11-28T02:25:57+05:30",
+     "end": "2026-11-28T02:26:17+05:30",
+     "exit_code": 101,
+     "compiled": true,
+     "caught": true,
+     "restored": true
+    },
+    {
+     "id": "M5",
+     "finding": 3,
+     "mutation": "an alias leading to a desktop's core passes (no by_core check)",
+     "file": "gateway/src/endpoint.rs",
+     "test": "cd gateway && cargo test --offline -j 2 -- api::tests::the_m07_routes_honour",
+     "start": "2026-11-28T02:26:17+05:30",
+     "end": "2026-11-28T02:26:37+05:30",
+     "exit_code": 101,
+     "compiled": true,
+     "caught": true,
+     "restored": true
+    },
+    {
+     "id": "M6",
+     "finding": 2,
+     "mutation": "file_write/git_write unbudgeted again",
+     "file": "connector/src/audit.rs",
+     "test": "cd connector && cargo test --offline -j 2 --lib -- audit:: ops::",
+     "start": "2026-11-28T02:26:37+05:30",
+     "end": "2026-11-28T02:26:46+05:30",
+     "exit_code": 101,
+     "compiled": true,
+     "caught": true,
+     "restored": true
+    },
+    {
+     "id": "M7",
+     "finding": 2,
+     "mutation": "failed writes in the successful-write budget instead of the noisy one",
+     "file": "connector/src/audit.rs",
+     "test": "cd connector && cargo test --offline -j 2 --lib -- audit:: ops::",
+     "start": "2026-11-28T02:26:46+05:30",
+     "end": "2026-11-28T02:26:54+05:30",
+     "exit_code": 101,
+     "compiled": true,
+     "caught": true,
+     "restored": true
+    },
+    {
+     "id": "M8",
+     "finding": 4,
+     "mutation": "files_v2 writes take any path segment as the machine",
+     "file": "gateway/src/files_v2.rs",
+     "test": "cd gateway && cargo test --offline -j 2 -- files_v2::tests::writes_to_a_path_that_names_no_machine",
+     "start": "2026-11-28T02:26:54+05:30",
+     "end": "2026-11-28T02:27:14+05:30",
+     "exit_code": 101,
+     "compiled": true,
+     "caught": true,
+     "restored": true,
+     "superseded": "not valid: the test it ran was failing for its own reason then (an upload route refusal is not audited; fixed in the test); M8 and M9 ran again in mutations-89"
+    },
+    {
+     "id": "M9",
+     "finding": 4,
+     "mutation": "files_v2 audit names an unknown machine id",
+     "file": "gateway/src/files_v2.rs",
+     "test": "cd gateway && cargo test --offline -j 2 -- files_v2::tests::writes_to_a_path_that_names_no_machine",
+     "start": "2026-11-28T02:27:14+05:30",
+     "end": "2026-11-28T02:27:34+05:30",
+     "exit_code": 101,
+     "compiled": true,
+     "caught": true,
+     "restored": true,
+     "superseded": "not valid: the test it ran was failing for its own reason then (an upload route refusal is not audited; fixed in the test); M8 and M9 ran again in mutations-89"
+    }
+   ]
+  },
+  {
+   "name": "gateway-test-dev2",
+   "label": "newly executed",
+   "command": "RUSTUP_TOOLCHAIN=1.95.0 CARGO_INCREMENTAL=0 HEAVY_WAIT_LOCK=14400 scripts/heavy.sh <t> bash <scratchpad>/integ/dev2.sh",
+   "runner_step": "bash -c 'cd gateway && cargo test --offline -j 2 -- api:: files_v2:: workspace_ops:: endpoint::'",
+   "start": "2026-11-28T02:27:34+05:30",
+   "end": "2026-11-28T02:27:57+05:30",
+   "exit_code": 101,
+   "passed": 26,
+   "failed": 1,
+   "ignored": 0,
+   "filtered_out": 168,
+   "failed_tests": [
+    "files_v2::tests::writes_to_a_path_that_names_no_machine_store_nothing_under_it"
+   ],
+   "note": "the same files_v2 test expectation as above (run before the correction)"
+  },
+  {
+   "name": "gateway-files-v2",
+   "label": "newly executed",
+   "command": "RUSTUP_TOOLCHAIN=1.95.0 CARGO_INCREMENTAL=0 HEAVY_WAIT_LOCK=14400 scripts/heavy.sh <t> bash <scratchpad>/integ/dev3.sh",
+   "runner_step": "bash -c 'cd gateway && cargo test --offline -j 2 -- files_v2::'",
+   "start": "2026-11-28T02:28:24+05:30",
+   "end": "2026-11-28T02:28:45+05:30",
+   "exit_code": 0,
+   "passed": 10,
+   "failed": 0,
+   "ignored": 0,
+   "filtered_out": 185,
+   "failed_tests": []
+  },
+  {
+   "name": "mutations-89",
+   "label": "newly executed",
+   "command": "RUSTUP_TOOLCHAIN=1.95.0 CARGO_INCREMENTAL=0 HEAVY_WAIT_LOCK=14400 scripts/heavy.sh <t> bash <scratchpad>/integ/dev3.sh",
+   "runner_step": "python3 \"$SPI/mutate.py\" \"$SPI/mutations-89.json\" \"$OUT/mutations-89.json\" \"$LOGS\"",
+   "start": "2026-11-28T02:28:45+05:30",
+   "end": "2026-11-28T02:29:24+05:30",
+   "exit_code": 0,
+   "mutations": [
+    {
+     "id": "M8",
+     "finding": 4,
+     "mutation": "files_v2 writes take any path segment as the machine",
+     "file": "gateway/src/files_v2.rs",
+     "test": "cd gateway && cargo test --offline -j 2 -- files_v2::tests::writes_to_a_path_that_names_no_machine",
+     "start": "2026-11-28T02:28:45+05:30",
+     "end": "2026-11-28T02:29:04+05:30",
+     "exit_code": 101,
+     "compiled": true,
+     "caught": true,
+     "restored": true
+    },
+    {
+     "id": "M9",
+     "finding": 4,
+     "mutation": "files_v2 audit names an unknown machine id",
+     "file": "gateway/src/files_v2.rs",
+     "test": "cd gateway && cargo test --offline -j 2 -- files_v2::tests::writes_to_a_path_that_names_no_machine",
+     "start": "2026-11-28T02:29:04+05:30",
+     "end": "2026-11-28T02:29:24+05:30",
+     "exit_code": 101,
+     "compiled": true,
+     "caught": true,
+     "restored": true
+    }
+   ]
+  }
+ ]
+}

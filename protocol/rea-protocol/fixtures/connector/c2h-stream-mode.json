@@ -1,0 +1,10 @@
+{
+  "t": "stream.mode",
+  "stream_id": 3,
+  "mode": "observe",
+  "epoch": 1764000000123,
+  "holder": {
+    "label": "Desk desktop"
+  },
+  "reason": "local_take"
+}

@@ -1,0 +1,127 @@
+<div class="page">
+  <div class="page-inner">
+    <div class="page-title">
+      <div class="grow">
+        <h1>{{ greeting() }}, {{ api.me()?.username | displayText: 40 }}</h1>
+        <p class="muted sub">{{ running().length }} agent{{ running().length === 1 ? '' : 's' }} running on {{ sync.machines().length }} machine{{ sync.machines().length === 1 ? '' : 's' }}
+          · {{ paired().length }} device{{ paired().length === 1 ? '' : 's' }} paired</p>
+      </div>
+      @if (lastView) { <button type="button" class="btn lg" (click)="resume()">Resume workspace</button> }
+      <button type="button" class="btn lg" (click)="newTerminal()">New terminal</button>
+      <button type="button" class="btn lg primary" (click)="startAgent()" [disabled]="!!startReason()" [attr.title]="startReason() || null">Start an agent</button>
+    </div>
+    @if (startReason()) { <p class="hint">Start an agent: {{ startReason() }}</p> }
+
+    @if (top(); as t) {
+      <section class="banner-attn" aria-label="Needs you">
+        <span class="dot attn lg"></span>
+        <div class="needs-text">
+          <div class="nt">{{ t.agent }} {{ t.kind }}@if (needs().length > 1) { <span class="more"> · {{ needs().length - 1 }} more</span> }</div>
+          <div class="nm">{{ t.where | displayText: 80 }}@if (t.item.msg) { — <span class="mono attn-t">{{ t.item.msg | displayText: 160 }}</span> }</div>
+        </div>
+        <a routerLink="/agents" class="btn attn-outline">All requests</a>
+        <button type="button" class="btn attn" (click)="openNeeds()">Open</button>
+      </section>
+    }
+
+    <section aria-labelledby="mh">
+      <div class="section-head">
+        <h2 id="mh">Machines</h2>
+        <span class="muted small">{{ onlineCount() }} online · {{ sync.machines().length - onlineCount() }} not online</span>
+        <span class="spacer"></span>
+        <a routerLink="/machines" class="small">Manage machines</a>
+      </div>
+      <div class="grid">
+        @for (c of machines(); track c.m.machine_id) {
+          <a class="card mcard" [class.offline]="c.dot === 'off'" [routerLink]="['/machines', c.m.machine_id]">
+            <div class="mrow">
+              <span class="dot" [class]="'dot ' + c.dot" [attr.aria-label]="c.m.state"></span>
+              <b class="mname">{{ c.m.display_name | displayText: 40 }}</b>
+              <span class="route"><rea-icon [name]="c.icon" [size]="12" />{{ c.route }}@if (c.rtt !== null) { · {{ c.rtt }} ms }</span>
+            </div>
+            <div class="small muted">{{ machineLine(c.m) }}</div>
+            @if (c.honest) { <div class="small honest" [class.attn-t]="c.dot === 'warn'">{{ c.honest }}</div> }
+            <div class="counts">
+              <span><b>{{ c.spaces }}</b> <span class="muted">space{{ c.spaces === 1 ? '' : 's' }}</span></span>
+              <span><b>{{ c.agents }}</b> <span class="muted">agent{{ c.agents === 1 ? '' : 's' }}</span></span>
+              <span class="spacer"></span>
+              <span class="muted small">{{ c.m.state === 'online' ? 'seen ' + ago(c.m.last_seen) : (c.m.state.replace('_', ' ')) }}</span>
+            </div>
+          </a>
+        } @empty {
+          <div class="card empty">No machines yet. The Hub's own core appears here once it is reachable; pair a desktop to add yours.</div>
+        }
+      </div>
+    </section>
+
+    <div class="cols">
+      <section aria-labelledby="sh" class="recent">
+        <div class="section-head">
+          <h2 id="sh">Recent spaces</h2>
+          <span class="spacer"></span>
+          <a routerLink="/spaces" class="small">All spaces</a>
+        </div>
+        <div class="table-box">
+          <table class="list">
+            <thead><tr><th>Space</th><th>Machine</th><th>Folder</th><th>Agent</th><th>Last active</th><th><span class="sr-only">Actions</span></th></tr></thead>
+            <tbody>
+              @for (r of recent(); track r.s.machineId + r.s.id) {
+                <tr>
+                  <td><span class="sp"><span class="tile" [style.background]="r.s.tile" aria-hidden="true">{{ r.s.initial }}</span><b>{{ r.s.name }}</b></span></td>
+                  <td class="t2">{{ r.machine.display_name | displayText: 30 }}</td>
+                  <td class="mono small t2" [title]="r.folder">{{ base(r.folder) || '—' }}</td>
+                  <td>@if (r.agent) { <span class="ag"><span class="dot" [class]="'dot ' + (r.state || 'off')"></span>{{ r.agent }} · {{ stateText[r.state || ''] || 'running' }}</span> } @else { <span class="ag muted"><span class="dot off"></span>No agent</span> }</td>
+                  <td class="muted">{{ r.s.lastActive ? ago(r.s.lastActive) : '—' }}</td>
+                  <td class="right"><a [routerLink]="['/spaces', r.s.machineId, r.s.id]">Open</a></td>
+                </tr>
+              } @empty {
+                <tr><td colspan="6" class="muted">No spaces yet. A new terminal starts one.</td></tr>
+              }
+            </tbody>
+          </table>
+        </div>
+      </section>
+
+      <section aria-labelledby="yh" class="health">
+        <div class="section-head">
+          <h2 id="yh">Sync health</h2>
+          <span class="spacer"></span>
+          <a routerLink="/settings/sync" class="small">Details</a>
+        </div>
+        <div class="card hcard">
+          <div class="row wrap"><span class="mono small t2 grow">{{ sync.hub()?.name || 'Hub' | displayText: 40 }}</span><rea-status-chip [status]="chip()" /></div>
+          <dl>
+            <div><dt>Last message</dt><dd>{{ sync.lastMessageAt() ? ago(sync.lastMessageAt()) : '—' }}</dd></div>
+            <div><dt>Machines online</dt><dd>{{ onlineCount() }} of {{ sync.machines().length }}</dd></div>
+            <div><dt>Live terminals</dt><dd>{{ sync.terminals().length }}</dd></div>
+            <div><dt>Protocol</dt><dd class="mono small">rea-sync.v1</dd></div>
+          </dl>
+          <p class="hint">Space names, tabs and layout sync through the Hub. Nothing you type is queued or replayed.</p>
+        </div>
+      </section>
+    </div>
+
+    <section aria-labelledby="dh">
+      <div class="section-head">
+        <h2 id="dh">Devices</h2>
+        <span class="muted small">{{ paired().length }} paired · {{ sync.devices().filter(isOnline).length }} online</span>
+        <span class="spacer"></span>
+        <a routerLink="/settings/devices" class="small">Manage devices</a>
+        <a routerLink="/pair" class="btn sm"><rea-icon name="plus" [size]="14" />Pair a device</a>
+      </div>
+      <div class="grid">
+        @for (d of paired(); track d.device_id) {
+          <div class="card dcard">
+            <div class="mrow"><span class="dicon"><rea-icon [name]="d.os === 'linux' ? 'laptop' : 'desktop'" /></span>
+              <span class="grow"><b>{{ d.name | displayText: 40 }}</b><br /><span class="small muted">{{ d.os | displayText: 20 }} {{ d.kind | displayText: 20 }} · {{ d.app_version | displayText: 20 }}</span></span></div>
+            <div class="row small">
+              @if (d.online) { <span class="chip ok"><span class="dot ok"></span>Online</span> } @else { <span class="chip off"><span class="dot off"></span>Last seen {{ ago(d.last_seen) }}</span> }
+            </div>
+          </div>
+        } @empty {
+          <div class="card empty">No paired desktops. <a routerLink="/pair">Pair a device</a> to see its spaces here.</div>
+        }
+      </div>
+    </section>
+  </div>
+</div>

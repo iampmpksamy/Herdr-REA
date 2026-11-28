@@ -1,0 +1,74 @@
+PASS  node device signer matches the crate's Ed25519 vectors (pair, pair_poll, self_revoke): pub oJql9Hpn…
+PASS  GET /api/v2/hub is public: id, Ed25519 key, fingerprint, protocols, name: {"hub_id":"hb_73vqj6hq66v01z5q70rfcad9yv","name":"M08 Sandbox Hub","version":"0.7.0","hub_pubkey":"<b64u-key>","hub_fpr":"803E-6E19-209A-D210","protocols":["rea-connec
+PASS  hub.key is a 32-byte seed, mode 0600, in a 0700 data folder: 600 700
+PASS  owner set up and two sessions signed in (M07 /api/v1 unchanged)
+PASS  owner toggle off: pairing requests, polls, self-revoke and the connector route are 404 (TM-29): 404,404,404,404
+PASS  every v2 owner mutation without x-csrf-token gives 403 bad_csrf (TM-14): POST auth/reauth=403/bad_csrf; PUT settings/ecosystem=403/bad_csrf; POST pairing/windows=403/bad_csrf; DELETE pairing/windows/current=403/bad_csrf; POST pairing/requests/pr_0000000000000000000000000a/
+PASS  every v2 owner mutation from another Origin gives 403 bad_origin
+PASS  settings change without step-up gives 403 reauth_required: reauth_required
+PASS  step-up with a wrong password gives 401: 401
+PASS  step-up body refuses unknown fields: 400
+PASS  step-up with the password lasts 10 minutes: 600443
+PASS  owner turns desktop connections on (step-up): {"connectors_env":true,"connectors_enabled":true,"connectors_active":true,"hub_name":"M08 Sandbox Hub","hub_name_from_env":true,"hub_id":"hb_73vqj6hq66v01z5q70rfcad9yv","hub_fpr":"803E-6E19-209A-D210"
+PASS  REA_HUB_NAME owns the Hub name (409 set_by_environment): 409
+PASS  connectors on but no window open: pairing requests are 404: 404
+PASS  opening a pairing window without step-up gives 403 reauth_required (TM-05): reauth_required
+PASS  owner opens a 10-minute window: single-use 10-character code shown once: pw_3qj2shcxx72nqz8p2nq1mwft1k
+PASS  GET /api/v2/hub shows pairing_open
+PASS  desktop request (typed lowercase, look-alikes) → 201 with the key's fingerprint and the Hub's key: {"request_id":"pr_60e60nfwct48a1kdydffeqrxva","fingerprint":"0CBD-6AA8-B026-9FA1","expires_at":1795853293441,"hub_id":"hb_73vqj6hq66v01z5q70rfcad9yv","hub_pubkey":"8dCk-Wz7Tyv9CvVjIXIbxtSE0SR7AHiodmvl
+PASS  the owner's page lists the request: name, versions, core id, key store, source IP (trusted proxy), age, fingerprint: {"request_id":"pr_60e60nfwct48a1kdydffeqrxva","name":"Studio PC","kind":"desktop","os":"linux","arch":"x86_64","app_version":"0.8.0","connector_version":"0.8.0","key_store":"secret-service","core_id":
+PASS  signed poll before approval: 200 pending: {"state":"pending"}
+PASS  approve without the fingerprint tick gives 422 (TM-05): fingerprint_not_confirmed
+PASS  approve without step-up gives 403 reauth_required (TM-05): reauth_required
+PASS  approve (fingerprint confirmed, step-up) creates the device and its machine: {"request_id":"pr_60e60nfwct48a1kdydffeqrxva","state":"approved","device_id":"dv_11grn9pmsaektnrqr7zgbn2d9c","machine_id":"mc_4s4zhz9nd73yvrhygvktfk2z1t"}
+PASS  signed poll after approval: 200 approved with device, machine, scopes and a 90-day expiry: {"state":"approved","device_id":"dv_11grn9pmsaektnrqr7zgbn2d9c","machine_id":"mc_4s4zhz9nd73yvrhygvktfk2z1t","scopes":["connector"],"expires_at":1803628693462,"hub_sig":"QrML4EdKZMChJyl6F--5zhqsdzXNF1
+PASS  a poll less than a second after the last one gives 429 rate_limited (review fix: polls were unlimited): 429 rate_limited
+PASS  a lost approval answer can be fetched again: the request's key gets the same 200 approved, the request stays claimed (review fix): 200 {"state":"approved","device_id":"dv_11grn9pmsaektnrqr7zgbn2d9c","machine_id":"mc_4s4zhz9nd73yvrhygvktfk2z1t","scopes":["connector"],"expires_at":1803628693462,"hub_sig":"QrML4EdKZMChJyl6F--5zhqsdz
+PASS  GET /api/v2/devices lists it (fingerprint, machine, key store, last IP; no key material): {"device_id":"dv_11grn9pmsaektnrqr7zgbn2d9c","kind":"desktop","name":"Studio PC","os":"linux","arch":"x86_64","app_version":"0.8.0","connector_version":"0.8.0","key_store":"secret-service","pubkey_fpr
+PASS  the approved window is consumed (pairing_open false)
+PASS  a reused code gives 404 (TM-04): 404
+PASS  a second approval in the same window is refused (TM-05): {"error":{"code":"not_pending","message":"The request is denied, not pending"},"state":"denied"}
+PASS  the other request of that window is told: 410 denied (window_closed): {"state":"denied","hub_sig":"<b64u-sig>","reason":"window_closed","error":{"code":"denied","message":"The pairing request is
+PASS  after a Hub restart: same hub_id and key, devices and sessions kept: true 2
+PASS  an identical replayed request gives 409 nonce_seen (TM-04): 201 409 nonce_seen
+PASS  a request signed by another key gives 401 bad_signature: bad_signature
+PASS  a request 121 s old gives 401 stale_timestamp: stale_timestamp
+PASS  unknown fields in a pairing request give 400: 400
+PASS  a device body over 4 KiB gives 413 too_large, read with the route's 4 KiB limit (TM-20): 413/too_large 413/too_large
+PASS  a browser cookie on a device route gives 403 cookie_refused: cookie_refused
+PASS  a browser Origin on a device route gives 403 origin_refused: origin_refused
+PASS  the connector route with a cookie gives 403 (TM-13): 403
+PASS  a poll signed by another key gives 401 (TM-04): bad_signature
+PASS  a replayed poll gives 409 replayed; a flood of replays gives 429 and is audited once (review fix): 200 409 flood=429 audited=1
+PASS  a poll 121 s old gives 401 stale_timestamp: stale_timestamp
+PASS  owner deny → the device's poll gives 410 denied (owner): {"state":"denied","hub_sig":"<b64u-sig>","reason":"owner","error":{"code":"denied","message":"The pairing request is denied"
+PASS  owner closes the window early
+PASS  device credentials are refused on client APIs, even next to a valid cookie (401 device_credential_refused): 401/device_credential_refused,401/device_credential_refused,401/device_credential_refused,401/device_credential_refused,401/device_credential_refused,401/device_credential_refused,401/device_credentia
+PASS  the device-credential attempts changed nothing (connections still on, the device not revoked)
+PASS  a Bearer header next to the cookie: /api/v1 works as in 0.7.0, /api/v2 refuses it (reserved for mobile; review fix): 200 401
+PASS  device rename with a stale base_rev gives 409 with the current record: 409
+PASS  device rename needs step-up and compares rev: 403 200
+PASS  owner revoke needs step-up; the device shows revoked (owner): 403 200 owner
+PASS  self-revoke signed by another key gives 401: bad_signature
+PASS  self-revoke (device-signed) revokes; repeating it changes nothing: 200 200 self
+PASS  once its device is revoked, the claimed request answers 410 claimed: 410 claimed
+PASS  five wrong codes close the window: the sixth request, even with the right code, gives 404 (TM-04): bad_code,bad_code,bad_code,bad_code,bad_code then 404
+PASS  an expired window: the right code gives 404 and pairing_open is false (TM-04): 201 200 404
+PASS  a request that outlives its window stays on the owner's list (window.open false, window_expired true) while the device still waits (review fix): {"window_id":"pw_4h98yy0fd0hkyyn9d1r5a3d89k","expires_at":1795852700153,"failures":0,"open":false} 1 poll=200
+PASS  an expired request: the device's poll gives 410 expired and approve gives 410 expired (TM-04); it leaves the owner's list: 410/expired 410/expired
+PASS  a device whose credential expired (never revoked): its computer pairs again, keeps its machine, and the old device is revoked as replaced (review fix): 200  old=replaced
+PASS  a burst from one address: the sixth request in 10 minutes gives 429 (TM-04): 401,401,401,401,401,429
+PASS  overall, the eleventh request in an hour gives 429 whatever the address: 401,401,401,401,401,429
+PASS  the owner turning connections off makes the routes 404 at once, even with a window open (TM-29): 200 404
+PASS  turning connections off ended the window: back on, the old code gives 404 and no window is open: 200 404
+PASS  wrong current passwords on POST /api/v1/auth/password count like failed sign-ins: the sixth gives 429, each is audited with the address: 403,403,403,403,403,429 audit=5
+PASS  behind the trusted proxy, 5 failures from address A lock out A but not address B (TM-28): 401,401,401,401,401,429 B=200
+PASS  default REA_GW_CLIENT_IP_HEADER (x-forwarded-for): a client-supplied CF-Connecting-IP through the trusted proxy is ignored (rotating it does not dodge the lockout; the session records the XFF address): 401,401,401,401,401,429 C=200
+PASS  REA_GW_CLIENT_IP_HEADER=cf-connecting-ip: CF-Connecting-IP from the trusted peer is the client address (lockout per address; the session records it): 401,401,401,401,401,429 cf=200
+PASS  audit and logs: pairing and device events recorded; no codes, seeds, session tokens or passwords in gateway.db or the log (TM-26/27): login,login_failed,password_change_failed
+PASS  audit rows for every pairing and device event, with the client address: reauth,connectors_enabled,pairing_window_opened,pairing_requested,pairing_approved,pairing_replay,pairing_denied,pairing_window_closed,device_renamed,device_revoked,pairing_bad_code
+PASS  default deployment (REA_HUB_CONNECTORS unset/0): toggle on is stored but every device route stays 404 and no window opens (TM-29): 404,404,404,404 window=409
+PASS  REA_HUB_NAME unset: the Hub is named after the host: <host>
+PASS  without trusted proxies a client's CF-Connecting-IP and X-Forwarded-For are ignored (the peer address is the key): 401,401,401,401,401,429 spoof=429
+
+72 pass, 0 fail

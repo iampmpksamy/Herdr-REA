@@ -1,0 +1,70 @@
+{
+ "what": "Product bugs the S19 performance part found, their fixes and the tests that show them (working tree on f6b4de8; not committed by this part)",
+ "label": "newly executed (every run below is in runs.json with its command, start and end)",
+ "fixes": [
+  {
+   "id": "S19-PERF-1",
+   "title": "After a Hub restart the Hub reported connector desktops online before their links were back",
+   "found_by": "scripts/m08/s19-perf.mjs Hub-restart leg: the machines API said online 0.44-0.46 s after the restart and every client's resync snapshot said online, while the Hub's own log shows the links returning 1.1-1.3 s later in the full run (backoff reset; full-run/run.json) and 13.6-15.8 s later in the kept control run (restart-fix/control-run.json, smoke scale: 25 s rounds had escalated the connector backoff); shake-down run 3 measured 16.4-18.6 s (cited excerpt: shakedown/hub-restart-excerpt.json). A desktop that does not come back (shut down while the Hub was down) would stay 'online' indefinitely.",
+   "cause": "gateway/src/link.rs sets a connector machine offline only when a link ends inside the running process. A Hub that stops (crash, kill, or shutdown: axum does not wait for upgraded sockets, so the link tasks never run their end step) leaves state='online' in gateway.db, and nothing reset it at start.",
+   "fix": "gateway/src/machines.rs connectors_offline_at_start(): at start every connector machine in state 'online' (not deleted) becomes 'offline' with why 'the Hub restarted'; held (identity_conflict), pending_review, revoked rows and other routes are left alone. gateway/src/main.rs calls it right after the database opens, before anything is served. The link's hello sets the machine online again (unchanged).",
+   "files": [
+    "gateway/src/machines.rs (the new fn after set_state, and the test connector_machines_are_offline_after_a_hub_start_until_their_link_connects in mod tests; the other uncommitted machines.rs and link.rs hunks are the S19 security part's TM-31 change)",
+    "gateway/src/main.rs (one block after the database opens)"
+   ],
+   "tests": [
+    {
+     "test": "gateway unit test machines::tests::connector_machines_are_offline_after_a_hub_start_until_their_link_connects",
+     "run": "cargo test --locked -j 2 (gateway, whole suite)",
+     "result": "208 passed, 0 failed (the new test included); clippy --all-targets -D warnings clean"
+    },
+    {
+     "test": "scripts/m08/s19-perf.mjs check 'after the Hub restart no desktop is reported online (machines API, the resync snapshot) before its link is back'",
+     "before_fix": "FAIL (restart-fix/control-run.json, release gateway f6b4de8: API online at 435 ms, links back at 13565 and 15764 ms; all three snapshots said online)",
+     "after_fix": "PASS (restart-fix/fixed-run.json: API online at 14088/14597 ms, links at 14060/14598 ms, snapshots offline; full-run-fixed/run.json: API 984/1289 ms, links 941/1283 ms, snapshots offline)"
+    },
+    {
+     "test": "re-run in the S19 performance review round 1 (newly executed)",
+     "result": "gateway cargo test --locked -j 2: 208 passed, 0 failed; clippy --all-targets -D warnings clean (2026-11-28T16:21:47-16:22:48+05:30, after the machines.rs doc-comment edit); scripts/m08/s19-perf.mjs full-run-review (16:09:46-16:21:18): the stale-online check, now on each client's FIRST snapshot after the restart, PASS: API online at 969 ms, links at 930/1004 ms (Hub log), first snapshots at 606-659 ms said offline for both desktops"
+    }
+   ]
+  },
+  {
+   "id": "S19-PERF-2",
+   "title": "A split made in one browser flashed an 'Unplaced' row in other browsers; on a scrolled list the rows moved under the pointer and a click reached no link (the most likely cause of the CI Firefox wait at web/e2e/m08-sync.spec.ts:72: reproduced locally in a different spec, s19-pane-timing; CI kept no evidence of browser B)",
+   "found_by": "web/e2e/s19-pane-timing.spec.ts in Firefox (Playwright Firefox 159): cold round 15 showed no pane for 30 s in two of three runs before the fix (1/20, 0/30, 1/60). In the instrumented miss (firefox-sw-allow-3, round 15) the press landed on the new space's row (scrollY 402, page 1302 px), the Unplaced row of the split's terminal went away 3 ms later (page 1238 px, scrollY clamped to 338), the release landed on the row above, and the click went to their common parent div.group: no navigation, no chunk load, no pane. Every one of the 100 instrumented cold rounds before the fix (30 + 60 + the final spec's 10) had an Unplaced row appear within 1 s of the click (warm rounds, which make no split: 0 of 100), and 88 of them a page-load flash of every terminal as Unplaced until the layout was read.",
+   "cause": "The Hub announces a new terminal (rea-sync.v1 terminals event) before the layout that places it can be read; web/src/app/core/workspace-store.ts listed every live terminal missing from the last layout it read as Unplaced, so for 123-267 ms (p50 152-176 ms per run over 100 cold Firefox rounds; it began 115-405 ms before the click) a row appeared and vanished, and at page load every terminal did until the layout arrived. Recomputed from pane-timing/*.samples.json.gz in the S19 review (pane-timing/summary.json cold_split_flash_ms).",
+   "fix": "web/src/app/core/workspace-store.ts: UNPLACED_GRACE_MS = 1500. A terminal this browser saw appear less than 1.5 s ago is not listed as Unplaced; one that stays unplaced is listed when the grace period ends (a timer moves the store's clock); one that leaves its pane after having been seen is listed at once.",
+   "files": [
+    "web/src/app/core/workspace-store.ts",
+    "web/src/app/core/workspace-store.spec.ts (3 tests: 'WorkspaceStore unplaced grace')",
+    "web/e2e/s19-pane-timing.spec.ts (measurement spec, skipped unless REA_PANE_TIMING is set; it now also fails when an Unplaced row appears within 1 s of a click)"
+   ],
+   "tests": [
+    {
+     "test": "npx ng test --watch=false (web, vitest)",
+     "result": "18 files, 129 tests passed (126 before + the 3 new)"
+    },
+    {
+     "test": "web/e2e/s19-pane-timing.spec.ts, Firefox",
+     "before_fix": "misses in cold round 15 of runs 1 and 3 (2 of 110 Firefox cold rounds); an Unplaced flash in 100 of 100 instrumented cold rounds; with the final spec against web/dist (before the fix): FAIL, 10 of 10 cold rounds flashed",
+     "after_fix": "Firefox 60 cold + 60 warm (firefox-fixed): 0 misses; an Unplaced flash in 0 of 60 cold rounds (before the fix 30/30 and 60/60). Final spec 20 cold + 20 warm (firefox-final-fixed): PASS, 0 of 20 cold rounds flashed. Chrome 20 cold + 20 warm (chrome-fixed): 0 misses, 0 of 20 cold rounds flashed (Chrome's flash was not measured before the fix). Warm rounds are not counted for the flash: they make no split before the click."
+    },
+    {
+     "test": "web e2e regression with the fixed build (m08-sync m08-lease m08-inbox m08-mobile workspace)",
+     "result": "Chrome 13 passed, Firefox 13 passed"
+    },
+    {
+     "test": "re-run in the S19 performance review round 1 (newly executed)",
+     "result": "npx ng test --watch=false: 18 files, 129 tests passed (2026-11-28T16:21:47-16:22:48+05:30, after the workspace-store.ts comment edit); scripts/m08/s19-pane-run.sh (the moved runner) with the fixed web build, Firefox, 5 + 5 rounds: 1 passed, 0 flashes, 0 misses (16:24:22-16:24:42)"
+    }
+   ],
+   "behaviour_change": "A terminal started unplaced (place none) or found unplaced at page load appears in the Spaces list and the sidebar about 1.5 s later than before; nothing else changes."
+  }
+ ],
+ "not_bugs_but_open": [
+  "Terminal streams after an outage follow the web app's backoff (500 ms x 2^n, at most 15 s: attempts 0.5, 1.5, 3.5, 7.5, 15.5, 30.5 s after the close) and are not retried when the sync socket reports the machine online again, so after a 10 s outage they come back 5.5 s after `up` at best: measured 5.5 s for every re-attached stream in full-run, full-run-fixed and full-run-review, which misses the brief's 5 s reconnection target. In full-run-fixed desktop B's link was back 5.9 s after `up` and its 3 streams had not re-attached when the metrics were taken 8.9 s after `up` (not measured later); by the schedule the next attempt was 30.5 s after the cut, 20.5 s after `up` (inferred, not measured). Suggestion: retry waiting streams of a machine as soon as a machines event says it is online.",
+  "Reconnection after a Hub restart depends on the connector's backoff: within 1.2 s at full scale (65 s rounds reset the backoff), but 13.1-15.3 s for the links and up to 30.2 s for the streams after the Hub answered in the smoke control runs (restart-fix/*.json, 25 s rounds), which misses the 5 s target.",
+  "The desktop window on Xvfb repaints continuously while an agent is 'working' (full-run-review controls, 30 s each, p50: window idle 1 %, agents quiet 1 %, all agents holding 'working' 64 % of which llvmpipe threads 61 %, all holding 'done' 1 %, agents alternating 77 %). The earlier wording ('0.8-1.1 cores while idle, from software rendering') was wrong: the window was not idle. What repaints (for example a working animation) was not profiled, and the cost on a GPU desktop was not measured; src/ is frozen, so there is no patch."
+ ]
+}

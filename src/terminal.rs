@@ -3,7 +3,7 @@
 
 mod drag_paths;
 
-use crate::hc::{Core, Stream};
+use crate::hc::{AttachOpts, Core, Stream};
 use crate::vt::{self, CursorShape, Rgb, Select, Vt};
 use ghostty_sys::*;
 use gpui::prelude::FluentBuilder as _;
@@ -80,7 +80,30 @@ pub enum TerminalEvent {
     ContextMenu(Point<Pixels>),
     /// Something the person asked for failed: an error toast.
     Notice { title: String, body: String },
+    /// HERDR REA M08 (R5): the watch banner's "Take control" was clicked.
+    TakeControl,
 }
+
+/// HERDR REA M08 (R5): who types into a terminal view (`control_lease.rs`).
+#[derive(Clone, Debug, PartialEq, Eq)]
+pub enum Control {
+    /// This desktop: it types, sizes and focuses the terminal (also whenever the lease does
+    /// not apply, as in 0.6.0).
+    Mine,
+    /// A remote client holds the lease: the view attaches with observe, drops every input,
+    /// sends no RESIZE or FOCUS, and shows who controls it.
+    Theirs { label: String },
+    /// Connected mode, and the lease could not be read (in time): it watches as for `Theirs`
+    /// until it can be (fail closed).
+    Checking,
+}
+
+/// How long the watch banner stands out after dropped input.
+const WATCH_HINT: Duration = Duration::from_millis(1500);
+/// A new view in connected mode waits at most this long for its machine's lease, then watches
+/// (`Control::Checking`). Longer than the slowest lease read (5 s on another machine,
+/// control_lease.rs `timeout`), so a read that works is always waited for.
+const LEASE_WAIT: Duration = Duration::from_secs(6);
 
 /// Rows of scrollback history as Ghostty's scrollbar reports them. `from_bottom`
 /// is 0 when the viewport is at (or past) the end; absent on the alternate screen.
@@ -145,6 +168,9 @@ struct Grid {
     painted: Vec<(Rc<Vec<vt::Cell>>, Vec<RowOp>, Option<usize>)>,
     /// Font size, cell size, cell font, bold weight, loaded fonts and ligature setting used to draw.
     painted_with: (u32, Size<Pixels>, Font, u16, u64, bool),
+    /// HERDR REA M08 (R5): attached as a watcher (`Control::Theirs` or `Checking`): no input,
+    /// RESIZE or FOCUS.
+    watching: bool,
 }
 
 pub struct TerminalView {
@@ -191,6 +217,20 @@ pub struct TerminalView {
     attach_deadline: Instant,
     /// Last observed distance; output only publishes transitions to/from the end.
     published_from_bottom: Option<u64>,
+    /// HERDR REA M08 (R5): who types here; `control_known` false until the window has read the
+    /// lease (connected mode only): the first attach waits for it (`control_ready`).
+    control: Control,
+    control_known: bool,
+    control_ready: Option<async_channel::Sender<()>>,
+    /// The next attach switches mode in place: keep the screen, no history, resumed.
+    in_place: bool,
+    /// Whether the attach in flight watches (a mode change meanwhile attaches again).
+    attach_observe: bool,
+    /// Whether the attach in flight switches in place (resumed, no history): a redo after a
+    /// mode change does the same, and a promotion sizes the PTY once it lands.
+    attach_in_place: bool,
+    /// Input was dropped while watching: the banner stands out until then.
+    watch_hint_until: Option<Instant>,
     _render_hold: Option<(Instant, Task<()>)>,
     _reader: Option<Task<()>>,
 }
@@ -240,6 +280,19 @@ pub fn initial_display(window: &Window) -> serde_json::Value {
 }
 
 impl Grid {
+    /// HERDR REA M08 (R5): the one gate in front of every user-input `core.input` (keys, IME,
+    /// paste, drop, mouse, wheel). While watching, the bytes are dropped here and never kept
+    /// for later; returns whether they went to the program.
+    fn user_input(&mut self, bytes: &[u8]) -> bool {
+        match self.channel {
+            Some(ch) if !self.watching && !bytes.is_empty() => {
+                self.core.input(ch, bytes);
+                true
+            }
+            _ => false,
+        }
+    }
+
     fn ready_to_attach(&mut self) {
         self.attach_ready = true;
         if let Some(ready) = self.fit_ready.take() {
@@ -270,7 +323,10 @@ impl Grid {
         self.vt.resize(cols, rows, dev.0, dev.1);
         self.vt_cell = dev;
         if let Some(chan) = self.channel {
-            self.core.resize(chan, cols, rows);
+            // HERDR REA M08 (R5): a watcher keeps its own view size; the PTY is the holder's.
+            if !self.watching {
+                self.core.resize(chan, cols, rows);
+            }
             // Mode 2048 programs wait for this report, not SIGWINCH.
             let replies = self.vt.take_replies();
             self.core.automatic_input(chan, &replies);
@@ -303,6 +359,12 @@ fn track_mouse_button(buttons: &mut Vec<MouseButton>, action: GhosttyMouseAction
 impl TerminalView {
     /// Waits for pane layout before replay, bounded so an unpainted view still attaches.
     pub fn attach(core: Arc<Core>, address: String, size_hint: (u16, u16), cx: &mut Context<Self>) -> Self {
+        Self::attach_with(core, address, size_hint, Some(Control::Mine), cx)
+    }
+
+    /// HERDR REA M08 (R5): `attach` in connected mode. `control` None: the lease is not read
+    /// yet, and the first attach waits for `set_control` (at most `LEASE_WAIT`).
+    pub fn attach_with(core: Arc<Core>, address: String, size_hint: (u16, u16), control: Option<Control>, cx: &mut Context<Self>) -> Self {
         let attach_deadline = cx.background_executor().now() + Duration::from_millis(100);
         let mut view = TerminalView {
             address: address.clone(),
@@ -340,6 +402,7 @@ impl TerminalView {
                 track: None,
                 painted: Vec::new(),
                 painted_with: (0, Size::default(), font(""), 0, 0, false),
+                watching: matches!(control, Some(Control::Theirs { .. } | Control::Checking)),
             })),
             focus: cx.focus_handle(),
             was_focused: false,
@@ -354,11 +417,125 @@ impl TerminalView {
             search_task: None,
             attach_deadline,
             published_from_bottom: None,
+            control_known: control.is_some(),
+            control: control.unwrap_or(Control::Mine),
+            control_ready: None,
+            in_place: false,
+            attach_observe: false,
+            attach_in_place: false,
+            watch_hint_until: None,
             _render_hold: None,
             _reader: None,
         };
         view.connect(core, cx);
         view
+    }
+
+    /// HERDR REA M08 (R5): the lease said who types here. The first time, the waiting attach goes
+    /// ahead in that mode. A change of mode switches the stream in place: detach, then attach
+    /// again watching (or not), resumed, with no history; what is typed meanwhile is dropped.
+    /// (A first answer after `LEASE_WAIT` finds the view attached already: that switches too.)
+    pub fn set_control(&mut self, control: Control, cx: &mut Context<Self>) {
+        let first = !std::mem::replace(&mut self.control_known, true);
+        if !first && control == self.control {
+            return;
+        }
+        let watch = !matches!(control, Control::Mine);
+        let switch = watch != self.watching();
+        self.grid.borrow_mut().watching = watch;
+        self.control = control;
+        if !self.watching() {
+            self.watch_hint_until = None;
+        }
+        if let Some(ready) = self.control_ready.take() {
+            let _ = ready.try_send(());
+        }
+        cx.notify();
+        if !switch {
+            return;
+        }
+        // Not attached: an attach in flight checks the mode when it lands (`attached`); a lost
+        // or ended view uses it on its next attach.
+        let attached = {
+            let g = self.grid.borrow();
+            g.channel.inspect(|ch| g.core.detach(*ch)).map(|_| g.core.clone())
+        };
+        if let Some(core) = attached {
+            self.in_place = true;
+            self.connect(core, cx);
+        }
+    }
+
+    /// The banner's words while this view watches: who controls the terminal, or that the
+    /// lease is being checked.
+    pub fn watch_text(&self) -> Option<String> {
+        match &self.control {
+            Control::Theirs { label } => Some(format!("Watching \u{b7} controlled by {label}")),
+            Control::Checking => Some("Watching \u{b7} checking who controls this terminal\u{2026}".to_owned()),
+            Control::Mine => None,
+        }
+    }
+
+    /// HERDR REA M08 (R6): this view's part of `herdr-app ls` `control`: "mine" only once it is
+    /// attached as the controller (typing reaches the program), "theirs" while it watches a
+    /// holder, "unknown" while it watches because the lease cannot be read, and "switching"
+    /// otherwise (waiting for its lease, or an attach in flight).
+    pub fn control_word(&self) -> &'static str {
+        let g = self.grid.borrow();
+        match self.control {
+            Control::Checking => "unknown",
+            Control::Theirs { .. } => "theirs",
+            Control::Mine if self.control_known && g.channel.is_some() && !self.attach_observe && !g.watching => "mine",
+            Control::Mine => "switching",
+        }
+    }
+
+    fn watching(&self) -> bool {
+        self.grid.borrow().watching
+    }
+
+    /// The `terminal.attach` options of the next attach.
+    fn attach_opts(&self) -> AttachOpts {
+        let observe = self.watching();
+        if self.in_place {
+            AttachOpts { observe, resumed: true, history: 0 }
+        } else {
+            AttachOpts { observe, ..AttachOpts::default() }
+        }
+    }
+
+    /// The attach being sent now: its options, remembered to check it when it lands. A lease
+    /// still not read (after `LEASE_WAIT`) watches until it is: never typing blind.
+    fn begin_attach(&mut self) -> AttachOpts {
+        if !self.control_known {
+            self.control_known = true;
+            self.control_ready = None;
+            self.control = Control::Checking;
+            self.grid.borrow_mut().watching = true;
+        }
+        let opts = self.attach_opts();
+        self.in_place = false;
+        (self.attach_observe, self.attach_in_place) = (opts.observe, opts.resumed);
+        opts
+    }
+
+    /// Input was dropped while watching: say why, briefly.
+    fn hint_watching(&mut self, cx: &mut Context<Self>) {
+        if !self.watching() {
+            return;
+        }
+        self.watch_hint_until = Some(Instant::now() + WATCH_HINT);
+        cx.notify();
+        cx.spawn(async |this, cx| {
+            cx.background_executor().timer(WATCH_HINT).await;
+            let _ = this.update(cx, |this, cx| {
+                if this.watch_hint_until.is_some_and(|t| t <= Instant::now()) {
+                    this.watch_hint_until = None;
+                    cx.notify();
+                }
+            });
+        })
+        .detach();
     }
 
     /// Attaches to the same terminal on a (new) core connection.
@@ -368,6 +545,8 @@ impl TerminalView {
         }
         self.ended = None;
         self.lost = false;
+        // A new core connection repaints everything, history included.
+        self.in_place = false;
         self.connect(core, cx);
         cx.notify();
     }
@@ -384,14 +563,18 @@ impl TerminalView {
         let fit_ready = {
             let mut g = self.grid.borrow_mut();
             let (cols, rows) = (g.vt.cols, g.vt.rows);
-            // The core repaints the whole screen (and history) on attach.
             let cell = device_cell(g.cell, g.scale);
-            g.vt = Vt::new(cols, rows);
-            g.vt.resize(cols, rows, cell.0, cell.1);
-            if self.search_open {
-                g.vt.start_search(&self.search_query);
+            // The core repaints the whole screen (and history) on attach. HERDR REA M08: a mode
+            // switch in place asks for no history and keeps this screen's scrollback; the
+            // repaint resets modes and clears the screen itself.
+            if !self.in_place {
+                g.vt = Vt::new(cols, rows);
+                g.vt.resize(cols, rows, cell.0, cell.1);
+                if self.search_open {
+                    g.vt.start_search(&self.search_query);
+                }
+                g.vt_cell = cell;
             }
-            g.vt_cell = cell;
             g.told_display = None;
             g.core = core.clone();
             g.channel = None;
@@ -403,6 +586,12 @@ impl TerminalView {
                 Some(wait)
             }
         };
+        // HERDR REA M08 (R5): connected mode and the lease not read yet: wait for it, bounded.
+        let control_ready = (!self.control_known).then(|| {
+            let (ready, wait) = async_channel::bounded(1);
+            self.control_ready = Some(ready);
+            (wait, cx.background_executor().timer(LEASE_WAIT))
+        });
         self.selection_changed(cx);
         let address = self.address.clone();
         let deadline = cx.background_executor().timer(self.attach_deadline.saturating_duration_since(cx.background_executor().now()));
@@ -419,14 +608,27 @@ impl TerminalView {
                     }
                 }).await;
             }
-            let Ok((cols, rows, facts)) = this.update(cx, |this, _| {
+            if let Some((wait, timer)) = control_ready {
+                let mut wait = std::pin::pin!(wait.recv());
+                let mut timer = std::pin::pin!(timer);
+                std::future::poll_fn(|cx| {
+                    if wait.as_mut().poll(cx).is_ready() || timer.as_mut().poll(cx).is_ready() {
+                        Poll::Ready(())
+                    } else {
+                        Poll::Pending
+                    }
+                }).await;
+            }
+            let Ok((cols, rows, facts, opts)) = this.update(cx, |this, cx| {
+                let opts = this.begin_attach();
+                cx.notify();
                 let mut g = this.grid.borrow_mut();
                 g.ready_to_attach();
                 let cell = device_cell(g.cell, g.scale);
                 let facts = display_update(&mut g.told_display, &vt::theme(), cell).unwrap();
-                (g.vt.cols, g.vt.rows, facts)
+                (g.vt.cols, g.vt.rows, facts, opts)
             }) else { return };
-            let attached = cx.background_executor().spawn(async move { core.attach(&address, cols, rows, facts) }).await;
+            let attached = cx.background_executor().spawn(async move { core.attach(&address, cols, rows, facts, opts) }).await;
             let Ok(Some(rx)) = this.update(cx, |this, cx| this.attached(attached, (cols, rows), cx)) else {
                 return;
             };
@@ -470,10 +672,28 @@ impl TerminalView {
                     g.core.detach(attached.channel);
                     let core = g.core.clone();
                     drop(g);
+                    self.in_place = false;
+                    self.connect(core, cx);
+                    return None;
+                }
+                // HERDR REA M08 (R5): the lease changed while this attach was in flight: attach
+                // again in the new mode, the same way (a first attach again in full, with its
+                // history on a fresh screen; a switch again in place).
+                if g.watching != self.attach_observe {
+                    g.core.detach(attached.channel);
+                    let core = g.core.clone();
+                    drop(g);
+                    self.in_place = self.attach_in_place;
                     self.connect(core, cx);
                     return None;
                 }
                 g.channel = Some(attached.channel);
+                // HERDR REA M08 (R5): promoted in place. A resumed attach sets no size until the
+                // viewer is active again, and the PTY still has the demoted holder's size (or
+                // the headless one): this desktop, the controller now, sizes it at once.
+                if self.attach_in_place && !self.attach_observe {
+                    g.core.resize(attached.channel, g.vt.cols, g.vt.rows);
+                }
                 // The theme or cell may have changed while the attach was in flight.
                 let cell = device_cell(g.cell, g.scale);
                 g.refresh_theme(&vt::theme(), cell);
@@ -664,7 +884,7 @@ impl TerminalView {
         if self.was_focused {
             self.was_focused = false;
             let g = self.grid.borrow();
-            if let Some(ch) = g.channel {
+            if let Some(ch) = g.channel.filter(|_| !g.watching) {
                 g.core.focus(ch, false);
             }
         }
@@ -679,22 +899,33 @@ impl TerminalView {
         self.shown_in.get() == FRAME.load(Ordering::Relaxed)
     }
 
-    fn send(&self, bytes: &[u8]) {
-        self.typed_at.set(Some(Instant::now()));
+    /// Typing, pasting and dropping: through the gate. True when the bytes reached the program
+    /// (or there were none); false when they were dropped because this view watches.
+    fn send(&self, bytes: &[u8]) -> bool {
         let mut g = self.grid.borrow_mut();
-        if let Some(ch) = g.channel
-            && !bytes.is_empty()
-        {
+        if g.watching && !bytes.is_empty() {
+            return false;
+        }
+        self.typed_at.set(Some(Instant::now()));
+        if g.channel.is_some() && !bytes.is_empty() {
             g.vt.scroll_to_bottom();
-            g.core.input(ch, bytes);
+            g.user_input(bytes);
+        }
+        true
+    }
+
+    /// `send`, and the watch hint when it was dropped.
+    fn type_in(&mut self, bytes: &[u8], cx: &mut Context<Self>) {
+        if !self.send(bytes) {
+            self.hint_watching(cx);
         }
     }
 
-    fn paste_paths(&self, paths: impl IntoIterator<Item = String>) {
+    fn paste_paths(&mut self, paths: impl IntoIterator<Item = String>, cx: &mut Context<Self>) {
         match drag_paths::quote_paths(paths, &self.address, cfg!(windows)) {
             Ok(text) => {
                 let bytes = self.grid.borrow().vt.paste_bytes(&text);
-                self.send(&bytes);
+                self.type_in(&bytes, cx);
             }
             Err(body) => drag_paths::unavailable(body),
         }
@@ -705,7 +936,7 @@ impl TerminalView {
             Ok(same) => {
                 self.focus.focus(window, cx);
                 if same {
-                    self.paste_paths(paths.paths.clone());
+                    self.paste_paths(paths.paths.clone(), cx);
                 } else {
                     self.dropped(paths.paths.iter().map(PathBuf::from).collect(), cx);
                 }
@@ -718,9 +949,13 @@ impl TerminalView {
     /// (agents read a dropped image that way). A terminal on another machine
     /// gets each file copied there first (`hc put`), and its path there.
     fn dropped(&mut self, paths: Vec<std::path::PathBuf>, cx: &mut Context<Self>) {
+        // HERDR REA M08 (R5): watching: nothing is staged, sent there or pasted.
+        if self.watching() {
+            return self.hint_watching(cx);
+        }
         if !self.address.contains('/') {
             let paths = stage_temporary_screenshot(&paths).unwrap_or(paths);
-            return self.paste_paths(paths.iter().map(|p| p.to_string_lossy().into_owned()));
+            return self.paste_paths(paths.iter().map(|p| p.to_string_lossy().into_owned()), cx);
         }
         self.put_there(paths, false, cx);
     }
@@ -779,8 +1014,9 @@ impl TerminalView {
                 done.set(true);
                 this.sending.retain(|(s, _)| *s != send);
                 cx.notify();
+                // Control may have gone meanwhile: then the paste is dropped, never kept.
                 if !there.is_empty() {
-                    this.paste_paths(there);
+                    this.paste_paths(there, cx);
                 }
                 if let Some((title, body)) = refusal_notice(&refused) {
                     cx.emit(TerminalEvent::Notice { title, body });
@@ -798,7 +1034,7 @@ impl TerminalView {
             self.dropped(paths, cx);
         } else if let Some(text) = item.text() {
             let bytes = self.grid.borrow().vt.paste_bytes(&text);
-            self.send(&bytes);
+            self.type_in(&bytes, cx);
         } else if item.entries().iter().any(|e| matches!(e, ClipboardEntry::Image(_))) {
             self.paste_image(cx);
         }
@@ -806,13 +1042,16 @@ impl TerminalView {
 
     /// Ctrl+V: a remote image, clipboard text on Windows, or the key itself.
     pub fn paste_image(&mut self, cx: &mut Context<Self>) {
+        if self.watching() {
+            return self.hint_watching(cx);
+        }
         if self.send_image(cx) {
             return;
         }
         let text = if cfg!(windows) { cx.read_from_clipboard().and_then(|c| c.text()) } else { None };
         let bytes = paste_image_fallback(&mut self.grid.borrow_mut().vt, text.as_deref());
         if let Some(bytes) = bytes {
-            self.send(&bytes);
+            self.type_in(&bytes, cx);
         }
     }
 
@@ -1031,7 +1270,7 @@ impl TerminalView {
         }
         let bytes = key_bytes(&mut self.grid.borrow_mut().vt, ev);
         if let Some(bytes) = bytes {
-            self.send(&bytes);
+            self.type_in(&bytes, cx);
             cx.stop_propagation();
         }
     }
@@ -1045,12 +1284,11 @@ impl TerminalView {
             return;
         }
         let up = steps.y > 0;
-        if g.vt.mouse_tracking() {
+        // HERDR REA M08 (R5): a watcher scrolls its own history; the wheel never reaches the program.
+        if g.vt.mouse_tracking() && !g.watching {
             let ((x, y), size) = mouse_at(&g, ev.position);
             let out = scroll_mouse_bytes(&mut g.vt, steps, ev.modifiers, x, y, size);
-            if let Some(ch) = g.channel {
-                g.core.input(ch, &out);
-            }
+            g.user_input(&out);
         } else if n == 0 {
             return;
         } else if g.vt.alt_screen() {
@@ -1059,9 +1297,7 @@ impl TerminalView {
             for _ in 0..n {
                 out.extend(g.vt.encode_key(key, 0, 0, None, None));
             }
-            if let Some(ch) = g.channel {
-                g.core.input(ch, &out);
-            }
+            g.user_input(&out);
         } else {
             g.vt.scroll_viewport(if up { -(n as isize) } else { n as isize });
         }
@@ -1107,7 +1343,8 @@ impl TerminalView {
 
     /// The program tracks the mouse and Shift isn't held (Shift keeps the mouse Herdr's).
     fn takes_mouse(&self, mods: Modifiers) -> bool {
-        self.grid.borrow().vt.mouse_tracking() && !mods.shift
+        let g = self.grid.borrow();
+        g.vt.mouse_tracking() && !mods.shift && !g.watching
     }
 
     /// Sends a mouse event to a program that tracks the mouse. Returns whether it did
@@ -1117,7 +1354,8 @@ impl TerminalView {
         if !track_mouse_button(&mut g.buttons_down, action, button) {
             return false;
         }
-        if !g.vt.mouse_tracking() || mods.shift {
+        // HERDR REA M08 (R5): a watcher's mouse selects locally; it never reaches the program.
+        if !g.vt.mouse_tracking() || mods.shift || g.watching {
             return false;
         }
         let b = button.map(|b| match b {
@@ -1129,9 +1367,7 @@ impl TerminalView {
         let ((x, y), size) = mouse_at(&g, pos);
         let any = !g.buttons_down.is_empty();
         let bytes = g.vt.encode_mouse(action, b, mouse_mods(mods), x, y, size, any);
-        if let Some(ch) = g.channel {
-            g.core.input(ch, &bytes);
-        }
+        g.user_input(&bytes);
         true
     }
 
@@ -2405,7 +2641,7 @@ impl EntityInputHandler for TerminalView {
         // be a way around that (see `key_down`); with the terminal focused,
         // input methods type into the program as usual.
         if !self.find_field_focused(window, cx) {
-            self.send(text.as_bytes());
+            self.type_in(text.as_bytes(), cx);
         }
         cx.notify();
     }
@@ -2455,7 +2691,8 @@ impl Render for TerminalView {
         if focused != self.was_focused {
             self.was_focused = focused;
             let g = self.grid.borrow();
-            if let Some(ch) = g.channel {
+            // HERDR REA M08 (R5): a watcher's focus is never the program's.
+            if let Some(ch) = g.channel.filter(|_| !g.watching) {
                 g.core.focus(ch, focused);
             }
         }
@@ -2484,6 +2721,9 @@ impl Render for TerminalView {
             format!("{} matches", search_progress.total)
         };
         let address = self.address.clone();
+        // HERDR REA M08 (R5): who controls it, while this view watches.
+        let watch = self.watch_text();
+        let hint = self.watch_hint_until.is_some_and(|t| t > Instant::now());
 
         div()
             .id(SharedString::from(format!("term-{}", self.address)))
@@ -2509,7 +2749,7 @@ impl Render for TerminalView {
                 // `send:<text>` bindings from keys.json type into this terminal.
                 match a.id().strip_prefix("send:") {
                     Some(_) if this.find_field_focused(window, cx) => cx.stop_propagation(),
-                    Some(text) => this.send(text.as_bytes()),
+                    Some(text) => this.type_in(text.as_bytes(), cx),
                     None => cx.propagate(),
                 }
             }))
@@ -2529,7 +2769,7 @@ impl Render for TerminalView {
             .on_mouse_down(MouseButton::Left, cx.listener(|this, ev: &MouseDownEvent, window, cx| {
                 this.focus.focus(window, cx);
                 let g = this.grid.borrow();
-                if let Some(ch) = g.channel {
+                if let Some(ch) = g.channel.filter(|_| !g.watching) {
                     g.core.resize(ch, g.vt.cols, g.vt.rows);
                 }
                 drop(g);
@@ -2590,7 +2830,7 @@ impl Render for TerminalView {
                     #[cfg(target_os = "linux")]
                     if let Some(text) = _cx.read_from_primary().and_then(|item| item.text()).filter(|text| !text.is_empty()) {
                         let bytes = this.grid.borrow().vt.paste_bytes(&text);
-                        this.send(&bytes);
+                        this.type_in(&bytes, _cx);
                     }
                     #[cfg(target_os = "windows")]
                     this.paste(_cx);
@@ -2782,6 +3022,40 @@ impl Render for TerminalView {
                         .child(*label),
                 )
             })
+            // Over the top row, so the screen keeps the size the holder gave it.
+            .when_some(watch, |d, text| {
+                d.child(
+                    div()
+                        .id(SharedString::from(format!("watch-{address}")))
+                        .debug_selector(|| "watch-banner".to_owned())
+                        .absolute()
+                        .top_0()
+                        .left_0()
+                        .right_0()
+                        .flex()
+                        .items_center()
+                        .gap_1()
+                        .px_2()
+                        .py(px(2.0))
+                        .bg(crate::settings::color(if hint { "accent" } else { "raised" }))
+                        .text_color(hsla(vt::theme().fg))
+                        .text_xs()
+                        .on_mouse_down(MouseButton::Left, |_, _, cx| cx.stop_propagation())
+                        .child(format!("{text} \u{b7}"))
+                        .child(
+                            div()
+                                .id(SharedString::from(format!("take-control-{address}")))
+                                .debug_selector(|| "take-control".to_owned())
+                                .px_1()
+                                .rounded_sm()
+                                .underline()
+                                .cursor_pointer()
+                                .hover(|d| d.bg(crate::settings::color("hover")))
+                                .on_click(cx.listener(|_, _, _, cx| cx.emit(TerminalEvent::TakeControl)))
+                                .child("Take control"),
+                        ),
+                )
+            })
     }
 }
 
@@ -2916,6 +3190,144 @@ mod tests {
         });
         cx.run_until_parked();
         assert_eq!(ends.read_with(cx, |count, _| *count), 1);
+    }
+
+    /// HERDR REA M08: the attach `connect` sends now lands on `channel`, as `connect`'s task
+    /// does it. Returns whether the view took the stream (false: it attaches again).
+    fn land(v: &mut super::TerminalView, channel: u32, cx: &mut gpui::Context<super::TerminalView>) -> bool {
+        v.begin_attach();
+        let (_tx, rx) = async_channel::unbounded();
+        let size = v.dimensions();
+        v.attached(Ok(crate::hc::Attached { channel, stream: rx, terminal: json!({}) }), size, cx).is_some()
+    }
+
+    /// HERDR REA M08 (R5): while another device controls the terminal, the gate drops every
+    /// input (keys, `send:` bindings, IME, paste, drop), no RESIZE or FOCUS frame is sent, the
+    /// hint shows, and nothing dropped is ever sent later: not after taking control back either.
+    /// Promoted in place, the desktop sizes the PTY once, at its own size.
+    #[gpui::test]
+    fn watching_drops_input_and_never_replays_it(cx: &mut gpui::TestAppContext) {
+        use crate::hc::{AttachOpts, CLOSE, DATA, FOCUS, RESIZE};
+        use gpui::*;
+        let (core, frames) = crate::hc::recording();
+        let sent = || frames.try_iter().map(|f| crate::hc::frame_parts(&f)).collect::<Vec<_>>();
+        let view = cx.new(|cx| super::TerminalView::attach(core, "t1".into(), (40, 5), cx));
+        view.update(cx, |v, cx| {
+            assert_eq!(v.attach_opts(), AttachOpts::default(), "standalone: the 0.6.0 attach");
+            assert!(v.control_known && v.control_ready.is_none(), "standalone: no wait for a lease");
+            assert_eq!(v.control_word(), "switching", "not attached yet");
+            v.grid.borrow_mut().channel = Some(7);
+            assert_eq!(v.control_word(), "mine");
+            v.type_in(b"mine ", cx);
+            v.was_focused = true;
+            v.set_control(super::Control::Theirs { label: "Firefox \u{b7} laptop".into() }, cx);
+            assert_eq!(v.attach_opts(), AttachOpts { observe: true, resumed: true, history: 0 }, "demoted in place");
+            assert_eq!(v.watch_text().as_deref(), Some("Watching \u{b7} controlled by Firefox \u{b7} laptop"));
+            assert_eq!(v.control_word(), "theirs");
+            // The in-place attach landed, as a watcher.
+            assert!(land(v, 8, cx));
+            v.type_in(b"typed while watching", cx);
+            assert!(v.watch_hint_until.is_some(), "the hint flashes");
+            v.paste_paths(vec!["/tmp/dropped file.png".to_owned()], cx);
+            v.dropped(vec!["/tmp/dropped.txt".into()], cx);
+            v.paste_image(cx);
+            assert!(!v.send(b"command input"));
+            v.fit(60, 20, size(px(8.), px(18.)), 1.);
+            v.blur();
+            assert!(!v.takes_mouse(Modifiers::default()));
+            assert_eq!(v.dimensions(), (60, 20), "the watcher keeps its own view size");
+        });
+        let watching = sent();
+        assert_eq!(watching.iter().filter(|(ch, ..)| *ch == 7).map(|(_, kind, b)| (*kind, b.clone())).collect::<Vec<_>>(), vec![(DATA, b"mine ".to_vec()), (CLOSE, vec![])]);
+        assert!(watching.iter().all(|(ch, kind, _)| *ch != 8 || ![DATA, RESIZE, FOCUS, crate::hc::AUTOMATIC_INPUT].contains(kind)), "{watching:?}");
+        view.update(cx, |v, cx| {
+            v.set_control(super::Control::Mine, cx);
+            assert_eq!(v.attach_opts(), AttachOpts { observe: false, resumed: true, history: 0 }, "promoted in place");
+            assert!(v.watch_hint_until.is_none() && v.watch_text().is_none());
+            assert_eq!(v.control_word(), "switching", "not mine until the attach lands");
+            assert!(land(v, 9, cx));
+            assert_eq!(v.control_word(), "mine");
+            v.type_in(b"after", cx);
+        });
+        let after = sent();
+        assert!(after.iter().any(|(ch, kind, _)| (*ch, *kind) == (8, CLOSE)));
+        let on_9 = |k: u8| after.iter().filter(|(ch, kind, _)| *ch == 9 && *kind == k).map(|(_, _, b)| b.clone()).collect::<Vec<_>>();
+        assert_eq!(on_9(RESIZE), vec![[60u16.to_le_bytes(), 20u16.to_le_bytes()].concat()], "exactly one RESIZE, at the desktop's size");
+        assert_eq!(on_9(DATA), vec![b"after".to_vec()], "nothing dropped is replayed");
+        for (_, _, payload) in watching.iter().chain(&after) {
+            let text = String::from_utf8_lossy(payload);
+            assert!(!text.contains("watching") && !text.contains("dropped") && !text.contains("command input"), "{text}");
+        }
+    }
+
+    /// HERDR REA M08 (R5/R6): in connected mode a new view waits for its lease before its first
+    /// attach, and an attach that lands after the mode changed attaches again in the new mode,
+    /// the same way (a first attach in full, with its history).
+    #[gpui::test]
+    fn a_new_view_attaches_in_the_lease_mode(cx: &mut gpui::TestAppContext) {
+        use crate::hc::{AttachOpts, CLOSE, RESIZE};
+        use gpui::AppContext as _;
+        let (core, frames) = crate::hc::recording();
+        let view = cx.new(|cx| super::TerminalView::attach_with(core, "mac/t3".into(), (40, 5), None, cx));
+        view.update(cx, |v, cx| {
+            assert!(!v.control_known && v.control_ready.is_some(), "waits for the first lease read");
+            assert_eq!(v.control_word(), "switching");
+            v.set_control(super::Control::Theirs { label: "Pixel 9".into() }, cx);
+            assert!(v.control_ready.is_none());
+            assert_eq!(v.attach_opts(), AttachOpts { observe: true, ..AttachOpts::default() }, "a first attach as a watcher keeps its history");
+            assert_eq!(v.control_word(), "theirs");
+            // A first attach that started as the controller lands after a demotion.
+            v.set_control(super::Control::Mine, cx);
+            assert_eq!(v.begin_attach(), AttachOpts::default());
+            v.set_control(super::Control::Theirs { label: "Pixel 9".into() }, cx);
+            let (_tx, rx) = async_channel::unbounded();
+            let size = v.dimensions();
+            assert!(v.attached(Ok(crate::hc::Attached { channel: 11, stream: rx, terminal: json!({}) }), size, cx).is_none());
+            assert!(!v.in_place && v.grid.borrow().channel.is_none(), "attached again in full");
+            assert_eq!(v.attach_opts(), AttachOpts { observe: true, ..AttachOpts::default() }, "history 2000 on a fresh screen");
+        });
+        assert!(frames.try_iter().map(|f| crate::hc::frame_parts(&f)).any(|(ch, kind, _)| (ch, kind) == (11, CLOSE)));
+        // No lease within LEASE_WAIT: the view attaches as a watcher (never typing blind); the
+        // lease read at last says nobody holds it: promoted in place, the PTY sized once.
+        let (core, frames) = crate::hc::recording();
+        let late = cx.new(|cx| super::TerminalView::attach_with(core, "t4".into(), (40, 5), None, cx));
+        late.update(cx, |v, cx| {
+            assert!(land(v, 12, cx));
+            assert_eq!((v.control.clone(), v.attach_observe, v.attach_in_place), (super::Control::Checking, true, false), "watching, with its history");
+            assert_eq!(v.control_word(), "unknown");
+            assert!(v.watch_text().unwrap().contains("checking who controls"));
+            v.set_control(super::Control::Mine, cx);
+            assert_eq!(v.attach_opts(), AttachOpts { observe: false, resumed: true, history: 0 }, "switched in place");
+            assert!(v.grid.borrow().channel.is_none());
+            assert!(land(v, 13, cx));
+            assert_eq!(v.control_word(), "mine");
+        });
+        let sent: Vec<_> = frames.try_iter().map(|f| crate::hc::frame_parts(&f)).collect();
+        assert!(sent.iter().any(|(ch, kind, _)| (*ch, *kind) == (12, CLOSE)));
+        assert!(sent.iter().all(|(ch, kind, _)| *ch != 12 || *kind != RESIZE), "a watcher never sizes");
+        assert_eq!(sent.iter().filter(|(ch, kind, _)| (*ch, *kind) == (13, RESIZE)).count(), 1);
+    }
+
+    /// HERDR REA M08 (R5): a lease that is not read within LEASE_WAIT never makes the view type:
+    /// it attaches as a watcher, checking who controls the terminal.
+    #[gpui::test]
+    fn an_unread_lease_watches_after_the_wait(cx: &mut gpui::TestAppContext) {
+        use gpui::AppContext as _;
+        let (core, _frames) = crate::hc::recording();
+        let view = cx.new(|cx| super::TerminalView::attach_with(core, "t5".into(), (40, 5), None, cx));
+        cx.run_until_parked();
+        cx.executor().advance_clock(super::LEASE_WAIT - std::time::Duration::from_millis(1));
+        cx.run_until_parked();
+        view.read_with(cx, |v, _| {
+            assert!(!v.lost, "still waiting for the lease");
+            assert_eq!(v.control_word(), "switching");
+        });
+        cx.executor().advance_clock(std::time::Duration::from_millis(1));
+        cx.run_until_parked();
+        view.read_with(cx, |v, _| {
+            assert!(v.lost, "attached at last (this offline core refuses it)");
+            assert_eq!((v.control.clone(), v.attach_observe, v.control_word()), (super::Control::Checking, true, "unknown"));
+        });
     }
 
     #[gpui::test]

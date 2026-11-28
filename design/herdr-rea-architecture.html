@@ -1,0 +1,767 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Herdr REA — How it is built and how it connects</title>
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=JetBrains+Mono:wght@400;500&display=swap" rel="stylesheet">
+<style>
+@page { size: A4; margin: 16mm 15mm 18mm; }
+* { box-sizing: border-box; }
+html { -webkit-print-color-adjust: exact; print-color-adjust: exact; }
+body { margin: 0; font-family: Inter, "Helvetica Neue", Arial, sans-serif; font-size: 10pt; line-height: 1.5; color: #1c1f24; }
+h1, h2, h3 { line-height: 1.2; color: #0f1115; }
+h2 { font-size: 17pt; margin: 0 0 4mm; padding-top: 2mm; break-after: avoid; }
+h2 .n { color: #0f766e; margin-right: 6px; }
+h3 { font-size: 11.5pt; margin: 6mm 0 2mm; break-after: avoid; }
+p { margin: 0 0 2.6mm; }
+.lead { font-size: 11pt; color: #3a3f47; }
+code, .mono { font-family: "JetBrains Mono", Consolas, monospace; font-size: 8.6pt; }
+code { background: #f1f3f5; padding: 0 3px; border-radius: 3px; }
+section { break-before: page; }
+section.cont { break-before: auto; }
+table { width: 100%; border-collapse: collapse; margin: 2mm 0 4mm; font-size: 8.8pt; break-inside: auto; }
+th { text-align: left; font-weight: 600; background: #eef2f2; color: #0f1115; }
+th, td { padding: 4px 7px; border-bottom: 1px solid #dfe3e6; vertical-align: top; }
+tr { break-inside: avoid; }
+figure { margin: 3mm 0 5mm; break-inside: avoid; }
+figure svg { width: 100%; height: auto; display: block; }
+figcaption { font-size: 8.5pt; color: #5b616b; margin-top: 2mm; }
+.callout { border: 1px solid #f0c9a0; background: #fff6ec; border-radius: 6px; padding: 3mm 4mm; margin: 3mm 0 4mm; break-inside: avoid; }
+.note { border: 1px solid #bfe3de; background: #effaf8; border-radius: 6px; padding: 3mm 4mm; margin: 3mm 0 4mm; break-inside: avoid; }
+.grid2 { display: grid; grid-template-columns: 1fr 1fr; gap: 5mm; }
+.tag { display: inline-block; font-size: 7.8pt; font-weight: 600; padding: 1px 6px; border-radius: 99px; }
+.ok { background: #dcf3e4; color: #135c2e; } .part { background: #fdebd3; color: #7a4206; } .plan { background: #e7ebf0; color: #3a4350; }
+ul { margin: 0 0 3mm; padding-left: 5mm; } li { margin-bottom: 1mm; }
+/* cover */
+.cover { height: 255mm; display: flex; flex-direction: column; justify-content: space-between; }
+.cover .brand { display: flex; align-items: center; gap: 10px; font-weight: 700; font-size: 13pt; }
+.cover .logo { width: 34px; height: 34px; border-radius: 9px; background: #157a74; display: flex; align-items: center; justify-content: center; }
+.cover h1 { font-size: 34pt; letter-spacing: -0.02em; margin: 0 0 5mm; }
+.cover .sub { font-size: 13pt; color: #3a3f47; max-width: 150mm; }
+.facts { display: grid; grid-template-columns: repeat(3, 1fr); gap: 4mm; }
+.fact { border: 1px solid #dfe3e6; border-radius: 8px; padding: 4mm; }
+.fact b { display: block; font-size: 15pt; color: #0f766e; margin-bottom: 1mm; }
+.fact span { font-size: 8.5pt; color: #5b616b; }
+.toc { columns: 2; column-gap: 10mm; font-size: 10pt; }
+.toc div { margin-bottom: 1.6mm; break-inside: avoid; } .toc b { color: #0f766e; display: inline-block; width: 7mm; }
+</style>
+</head>
+<body>
+
+<!-- ============================ COVER ============================ -->
+<div class="cover">
+  <div class="brand">
+    <div class="logo"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="#e7fffb" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 7l5 5-5 5"/><path d="M13 18h6"/></svg></div>
+    Herdr REA
+  </div>
+  <div>
+    <h1>How Herdr REA is built<br>and how it connects</h1>
+    <p class="sub">Functional layout, wiring diagrams and flowcharts, the full technology stack, and how the desktop app, the web gateway, herdr-core and your other machines fit together.</p>
+  </div>
+  <div class="facts">
+    <div class="fact"><b>0.5.0</b><span>Windows desktop: released MSI / ZIP</span></div>
+    <div class="fact"><b>0.6.0</b><span>Linux desktop: tagged, .deb / .tar.gz built, not yet published</span></div>
+    <div class="fact"><b>0.7.0</b><span>Web gateway: 17 of 25 gates; running at chatagent.6dainas.cloud</span></div>
+  </div>
+  <div>
+    <h3 style="margin-top:0">Contents</h3>
+    <div class="toc">
+      <div><b>1</b>What Herdr REA is</div>
+      <div><b>2</b>The ecosystem at a glance</div>
+      <div><b>3</b>Functional layout of the window</div>
+      <div><b>4</b>The workspace model</div>
+      <div><b>5</b>Inside the desktop app</div>
+      <div><b>6</b>Wiring: how the parts talk</div>
+      <div><b>7</b>Flowcharts of the key journeys</div>
+      <div><b>8</b>The web gateway (M07)</div>
+      <div><b>9</b>Complete technology stack</div>
+      <div><b>10</b>Code map</div>
+      <div><b>11</b>Configuration and data locations</div>
+      <div><b>12</b>Security model</div>
+      <div><b>13</b>Build, CI/CD, release and deployment</div>
+      <div><b>14</b>Status and roadmap</div>
+      <div><b>15</b>Glossary</div>
+    </div>
+  </div>
+  <p style="font-size:8.5pt;color:#5b616b;margin:0">Written from the project's own source and documents (<code>app/</code> on branch <code>feature/m06-linux-desktop</code>, <code>~/herdr-rea-linux/app</code> on <code>feature/m07-web-gateway</code>), 26 November 2026. Herdr REA is an independent build of the Apache-2.0 herdr-app and herdr-core; it is not an official Herdr release.</p>
+</div>
+
+<!-- ============================ 1 ============================ -->
+<section>
+<h2><span class="n">1</span>What Herdr REA is</h2>
+<p class="lead">Herdr REA is a desktop and web workspace for terminals and coding agents. You keep work in <b>spaces</b>, split <b>tabs</b> into <b>panes</b>, see at a glance which agent needs you, open your other machines over SSH, and close the window without stopping anything.</p>
+<p>The key idea is a split between <b>the window that arranges</b> and <b>the runtime that runs</b>. Every terminal is owned by a background process, <b>herdr-core</b>. The app (desktop window, or the browser through the gateway) is only a viewer and controller of that core. That is why terminals survive closing the window, why the same spaces appear on every screen connected to a machine, and why a remote machine's terminals keep running when the network drops.</p>
+
+<table>
+<tr><th style="width:32%">Question</th><th>Answer</th></tr>
+<tr><td>What is it built from?</td><td>The Apache-2.0 <code>herdr-app</code> source (pinned at <code>2d1464e</code>), the Ghostty terminal emulator library (<code>libghostty-vt</code>, MIT) and the <code>herdr-core</code> 0.1.22 runtime. Every Herdr REA change is marked <code>HERDR REA</code> in the code.</td></tr>
+<tr><td>What language?</td><td>Rust for the app and the gateway; Zig (inside Ghostty) for VT parsing; JavaScript (QuickJS) for the UI panels ("mods"); TypeScript/Angular for the browser UI.</td></tr>
+<tr><td>Which platforms?</td><td>Windows 10/11 x64 (released); Linux x86_64 (built and tagged); the browser via the self-hosted gateway; Android/iOS designed, not built.</td></tr>
+<tr><td>Does it include an AI?</td><td>No. It finds and starts the coding agents you installed (Claude Code, Codex, OpenCode, Antigravity, Copilot, Pi and others) and shows the status they report.</td></tr>
+<tr><td>How does it reach other machines?</td><td>Through herdr-core, which uses your system OpenSSH client with your own <code>~/.ssh/config</code>, keys, agent and known_hosts. Herdr REA itself has no SSH code.</td></tr>
+<tr><td>Does it phone home?</td><td>No. No telemetry, no update checks, no feedback upload by default. Its settings, core session and window id are separate from an official Herdr install.</td></tr>
+</table>
+
+<h3>The four things it does</h3>
+<div class="grid2">
+  <div class="note" style="margin:0"><b>Terminals that last.</b> Local and remote shells in tabs and split panes. Closing the window detaches; closing a pane ends its terminal.</div>
+  <div class="note" style="margin:0"><b>Agents you can supervise.</b> Launch agents into a pane, see working / needs-you / done, approve from the sidebar, delegate a task to a helper agent.</div>
+  <div class="note" style="margin:0"><b>A workspace around the terminal.</b> Files panel, a text editor, Git Changes with stage / commit / discard, workspace search, command palette.</div>
+  <div class="note" style="margin:0"><b>Many machines, one view.</b> Add machines over SSH, open spaces on them, edit and commit files there, diagnose and update their cores.</div>
+</div>
+</section>
+
+<!-- ============================ 2 ============================ -->
+<section>
+<h2><span class="n">2</span>The ecosystem at a glance</h2>
+<p>Every client is a client of herdr-core. The desktop app talks to a core on the same computer; the browser talks to the gateway, which talks to its own core; each core reaches other machines' cores over SSH. Herdr REA adds nothing on the wire: the protocol belongs to herdr-core (<code>hc schema</code> prints it).</p>
+<figure>
+<svg viewBox="0 0 680 560" xmlns="http://www.w3.org/2000/svg" font-family="Inter, Arial, sans-serif" role="img" aria-label="Ecosystem diagram of clients, cores and machines">
+  <defs>
+    <marker id="a" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0 0L10 5L0 10z" fill="#4a5260"/></marker>
+    <marker id="at" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0 0L10 5L0 10z" fill="#0f766e"/></marker>
+  </defs>
+  <!-- Clients row -->
+  <text x="0" y="14" font-size="10" font-weight="700" fill="#5b616b" letter-spacing=".08em">CLIENTS</text>
+  <rect x="0" y="22" width="210" height="70" rx="8" fill="#e8f5f3" stroke="#0f766e"/>
+  <text x="12" y="44" font-size="12" font-weight="700">Desktop app</text>
+  <text x="12" y="61" font-size="9.5" fill="#3a3f47">Rust · GPUI · Ghostty · JS mods</text>
+  <text x="12" y="76" font-size="9.5" fill="#3a3f47">Windows 0.5.0 · Linux 0.6.0</text>
+  <rect x="235" y="22" width="210" height="70" rx="8" fill="#e8f5f3" stroke="#0f766e"/>
+  <text x="247" y="44" font-size="12" font-weight="700">Browser / PWA</text>
+  <text x="247" y="61" font-size="9.5" fill="#3a3f47">Angular 22 · xterm.js 6</text>
+  <text x="247" y="76" font-size="9.5" fill="#3a3f47">phone, tablet, desktop (0.7.0)</text>
+  <rect x="470" y="22" width="210" height="70" rx="8" fill="#f3f4f6" stroke="#9aa1ab" stroke-dasharray="4 3"/>
+  <text x="482" y="44" font-size="12" font-weight="700" fill="#4a5260">Android / iOS</text>
+  <text x="482" y="61" font-size="9.5" fill="#5b616b">Kotlin + Compose (designed)</text>
+  <text x="482" y="76" font-size="9.5" fill="#5b616b">SSH + hc connect to any machine</text>
+
+  <!-- This computer -->
+  <rect x="0" y="130" width="300" height="200" rx="10" fill="#fafbfc" stroke="#c9ced4"/>
+  <text x="12" y="150" font-size="10" font-weight="700" fill="#5b616b" letter-spacing=".06em">THIS COMPUTER (PC / laptop)</text>
+  <rect x="16" y="162" width="268" height="56" rx="7" fill="#fff" stroke="#4a5260"/>
+  <text x="28" y="183" font-size="11.5" font-weight="700">herdr-core · session "herdr-rea"</text>
+  <text x="28" y="200" font-size="9.5" fill="#3a3f47">bundled 0.1.22 · named pipe (Win) / Unix socket</text>
+  <rect x="16" y="238" width="128" height="76" rx="7" fill="#fff" stroke="#c9ced4"/>
+  <text x="26" y="257" font-size="10.5" font-weight="600">PTYs</text>
+  <text x="26" y="273" font-size="9" fill="#3a3f47">ConPTY on Windows</text>
+  <text x="26" y="287" font-size="9" fill="#3a3f47">Unix PTY on Linux</text>
+  <rect x="156" y="238" width="128" height="76" rx="7" fill="#fff6ec" stroke="#e0a25e"/>
+  <text x="166" y="257" font-size="10.5" font-weight="600">Shells &amp; agents</text>
+  <text x="166" y="273" font-size="9" fill="#3a3f47">pwsh, bash, git-bash</text>
+  <text x="166" y="287" font-size="9" fill="#3a3f47">claude, codex, opencode…</text>
+  <line x1="80" y1="218" x2="80" y2="236" stroke="#4a5260" marker-end="url(#a)"/>
+  <line x1="144" y1="276" x2="154" y2="276" stroke="#4a5260" marker-end="url(#a)"/>
+
+  <!-- Homelab -->
+  <rect x="330" y="130" width="350" height="200" rx="10" fill="#fafbfc" stroke="#c9ced4"/>
+  <text x="342" y="150" font-size="10" font-weight="700" fill="#5b616b" letter-spacing=".06em">6DAiNAS HOMELAB (CasaOS fork)</text>
+  <rect x="346" y="162" width="318" height="36" rx="7" fill="#fff" stroke="#c9ced4"/>
+  <text x="358" y="184" font-size="10" fill="#3a3f47"><tspan font-weight="700" fill="#1c1f24">cloudflared@6dainas</tspan> · chatagent.6dainas.cloud</text>
+  <rect x="346" y="210" width="318" height="104" rx="7" fill="#fff" stroke="#0f766e"/>
+  <text x="358" y="229" font-size="10" font-weight="700" fill="#0f766e">container herdr-rea-gateway (0.7.0)</text>
+  <text x="358" y="246" font-size="9.5" fill="#3a3f47">127.0.0.1:8792 → 8787 · read-only, no caps</text>
+  <rect x="358" y="256" width="140" height="48" rx="6" fill="#e8f5f3" stroke="#0f766e"/>
+  <text x="368" y="276" font-size="10" font-weight="600">Gateway (Rust)</text>
+  <text x="368" y="292" font-size="8.5" fill="#3a3f47">axum · auth · REST · WS</text>
+  <rect x="512" y="256" width="140" height="48" rx="6" fill="#fff" stroke="#4a5260"/>
+  <text x="522" y="276" font-size="10" font-weight="600">herdr-core</text>
+  <text x="522" y="292" font-size="8.5" fill="#3a3f47">session "herdr-rea-web"</text>
+  <line x1="498" y1="280" x2="510" y2="280" stroke="#4a5260" marker-end="url(#a)"/>
+  <line x1="505" y1="198" x2="505" y2="208" stroke="#4a5260" marker-end="url(#a)"/>
+
+  <!-- Remote machines -->
+  <rect x="0" y="380" width="210" height="80" rx="8" fill="#fff" stroke="#4a5260"/>
+  <text x="12" y="401" font-size="11.5" font-weight="700">nas-test · 10.0.0.2</text>
+  <text x="12" y="418" font-size="9.5" fill="#3a3f47">remote herdr-core 0.1.18</text>
+  <text x="12" y="433" font-size="9.5" fill="#3a3f47">its own terminals, files, Git</text>
+  <text x="12" y="448" font-size="9.5" fill="#3a3f47">keeps running when offline</text>
+  <rect x="235" y="380" width="210" height="80" rx="8" fill="#fff" stroke="#4a5260"/>
+  <text x="247" y="401" font-size="11.5" font-weight="700">any SSH host</text>
+  <text x="247" y="418" font-size="9.5" fill="#3a3f47">server, VM, WSL, cloud box</text>
+  <text x="247" y="433" font-size="9.5" fill="#3a3f47">core ≥ 0.1.13 (Update offered</text>
+  <text x="247" y="448" font-size="9.5" fill="#3a3f47">when older, never automatic)</text>
+  <rect x="470" y="380" width="210" height="80" rx="8" fill="#f3f4f6" stroke="#9aa1ab" stroke-dasharray="4 3"/>
+  <text x="482" y="401" font-size="11.5" font-weight="700" fill="#4a5260">This PC as a machine</text>
+  <text x="482" y="418" font-size="9.5" fill="#5b616b">for the phone: needs Windows</text>
+  <text x="482" y="433" font-size="9.5" fill="#5b616b">OpenSSH Server, your decision</text>
+
+  <!-- Arrows: clients to cores -->
+  <path d="M105 92 V160" stroke="#0f766e" stroke-width="1.6" fill="none" marker-end="url(#at)"/>
+  <text x="112" y="118" font-size="8.5" fill="#0f766e">hc connect (JSON over</text>
+  <text x="112" y="129" font-size="8.5" fill="#0f766e">stdin/stdout, local pipe)</text>
+  <path d="M340 92 V112 H505 V160" stroke="#0f766e" stroke-width="1.6" fill="none" marker-end="url(#at)"/>
+  <text x="350" y="106" font-size="8.5" fill="#0f766e">HTTPS + WebSocket</text>
+  <!-- cores to remote -->
+  <path d="M150 330 V378" stroke="#4a5260" stroke-width="1.6" fill="none" marker-end="url(#a)"/>
+  <path d="M200 330 V355 H300 V378" stroke="#4a5260" stroke-width="1.6" fill="none" marker-end="url(#a)"/>
+  <path d="M520 330 V350 H170 V378" stroke="#4a5260" stroke-width="1.3" fill="none" marker-end="url(#a)"/>
+  <text x="330" y="372" font-size="8.5" fill="#3a3f47">OpenSSH: ssh host hc connect · your keys, known_hosts</text>
+
+  <!-- Upstream & build -->
+  <rect x="0" y="486" width="680" height="66" rx="8" fill="#f6f7f9" stroke="#dfe3e6"/>
+  <text x="12" y="506" font-size="10" font-weight="700" fill="#5b616b" letter-spacing=".06em">WHERE IT COMES FROM</text>
+  <text x="12" y="524" font-size="9.5" fill="#3a3f47">herdrdev/herdr-app @2d1464e (Apache-2.0) · ghostty @291fd05 (MIT) · herdr-core 0.1.22 release zip (SHA-256 pinned)</text>
+  <text x="12" y="540" font-size="9.5" fill="#3a3f47">GitHub Actions: ci-windows · ci-linux · ci-web · security-check · release-windows (draft releases only)</text>
+</svg>
+<figcaption>Figure 1. Clients, cores and machines. Solid teal: built and running. Dashed grey: designed, not built. Every arrow into a core carries the same herdr-core JSON protocol.</figcaption>
+</figure>
+
+<div class="callout"><b>Why this shape matters.</b> State lives in the cores, not in a Herdr REA server. A machine's spaces are a document inside that machine's core, so the desktop, the browser and (later) a phone connected to the same machine see the same spaces and the same live terminals. There is no Herdr REA cloud and no relay.</div>
+</section>
+
+<!-- ============================ 3 ============================ -->
+<section>
+<h2><span class="n">3</span>Functional layout of the window</h2>
+<p>The window is assembled from a <b>layout</b> (<code>defaults/layouts/main.json</code>) that places <b>mods</b>, small JavaScript programs that describe GPUI elements. Only the terminals themselves are drawn by Rust. Everything around them is a mod you can copy and change.</p>
+<figure>
+<svg viewBox="0 0 680 430" xmlns="http://www.w3.org/2000/svg" font-family="Inter, Arial, sans-serif" role="img" aria-label="Wireframe of the window regions">
+  <rect x="0" y="0" width="680" height="400" rx="10" fill="#15171a"/>
+  <!-- sidebar -->
+  <rect x="0" y="0" width="150" height="400" rx="10" fill="#0f1012"/>
+  <rect x="10" y="10" width="130" height="24" rx="5" fill="#1e2024"/><text x="18" y="26" font-size="9" fill="#e7e7ea" font-weight="600">A · brand, search, collapse</text>
+  <rect x="10" y="42" width="130" height="44" rx="6" fill="#2a1f14" stroke="#5a3d1c"/><text x="18" y="59" font-size="9" fill="#f8c08a" font-weight="600">B · Needs you</text><text x="18" y="74" font-size="8" fill="#d8c4b0">blocked agents first</text>
+  <rect x="10" y="94" width="130" height="150" rx="6" fill="#17181b"/><text x="18" y="111" font-size="9" fill="#e7e7ea" font-weight="600">C · Spaces</text>
+  <text x="18" y="128" font-size="8" fill="#9a9ca3">This computer</text>
+  <rect x="16" y="134" width="118" height="16" rx="4" fill="#1e2024"/><text x="22" y="145" font-size="8" fill="#e7e7ea">herdr-core  ●</text>
+  <text x="22" y="163" font-size="8" fill="#c4c6cc">website</text>
+  <text x="18" y="183" font-size="8" fill="#9a9ca3">nas-test · 18 ms</text>
+  <text x="22" y="200" font-size="8" fill="#c4c6cc">nod  ●</text>
+  <text x="22" y="216" font-size="8" fill="#c4c6cc">casaos-apps</text>
+  <rect x="10" y="252" width="130" height="96" rx="6" fill="#17181b"/><text x="18" y="269" font-size="9" fill="#e7e7ea" font-weight="600">D · Agents</text>
+  <text x="22" y="287" font-size="8" fill="#f8c08a">● Claude Code  waiting</text>
+  <text x="22" y="303" font-size="8" fill="#a9c9ff">● Codex  working</text>
+  <text x="22" y="319" font-size="8" fill="#b9dc9f">● OpenCode  done</text>
+  <rect x="10" y="356" width="130" height="34" rx="6" fill="#17181b"/><text x="18" y="377" font-size="9" fill="#e7e7ea" font-weight="600">E · Settings, Add machine</text>
+  <!-- tab strip -->
+  <rect x="158" y="8" width="514" height="26" rx="5" fill="#1e2024"/><text x="166" y="25" font-size="9" fill="#e7e7ea" font-weight="600">F · Tab strip  (claude · bash · logs)          + new        Files   Changes</text>
+  <!-- panes -->
+  <rect x="158" y="42" width="250" height="318" rx="6" fill="#121316" stroke="#5a3d1c"/><text x="168" y="60" font-size="9" fill="#e7e7ea" font-weight="600">G · Pane: terminal (agent)</text>
+  <text x="168" y="80" font-size="8" fill="#9a9ca3" font-family="JetBrains Mono, monospace">&gt; fix the reconnect test</text>
+  <text x="168" y="95" font-size="8" fill="#2dd4bf" font-family="JetBrains Mono, monospace">● Edit session/mod.rs</text>
+  <text x="168" y="110" font-size="8" fill="#f8c08a" font-family="JetBrains Mono, monospace">? Run cargo test?</text>
+  <rect x="416" y="42" width="128" height="155" rx="6" fill="#121316" stroke="#2a2c31"/><text x="424" y="60" font-size="9" fill="#e7e7ea" font-weight="600">G · Pane: bash</text>
+  <rect x="416" y="205" width="128" height="155" rx="6" fill="#121316" stroke="#2a2c31"/><text x="424" y="223" font-size="9" fill="#e7e7ea" font-weight="600">H · Pane: editor</text>
+  <rect x="552" y="42" width="120" height="318" rx="6" fill="#17181b"/><text x="560" y="60" font-size="9" fill="#e7e7ea" font-weight="600">I · Right panel</text>
+  <text x="560" y="78" font-size="8" fill="#9a9ca3">Files  or  Changes</text>
+  <text x="560" y="96" font-size="8" fill="#c4c6cc">M session/mod.rs</text>
+  <text x="560" y="111" font-size="8" fill="#c4c6cc">A tests/reconnect.rs</text>
+  <rect x="560" y="320" width="104" height="30" rx="5" fill="#0f766e"/><text x="574" y="339" font-size="8.5" fill="#fff" font-weight="600">Commit staged</text>
+  <!-- status -->
+  <rect x="158" y="368" width="514" height="22" rx="5" fill="#1e2024"/><text x="166" y="383" font-size="9" fill="#e7e7ea" font-weight="600">J · Status bar: machine · agents summary · Ctrl+Shift+P commands</text>
+  <!-- overlay hint -->
+  <text x="0" y="420" font-size="9.5" fill="#3a3f47">K · Overlays (not shown): command palette, Settings, Welcome, What's New, confirm dialogs, toasts, machine-add, Delegate.</text>
+</svg>
+<figcaption>Figure 2. Regions of the main window (letters match the table below).</figcaption>
+</figure>
+<table>
+<tr><th style="width:8%">Region</th><th style="width:24%">What you do there</th><th style="width:24%">Drawn by (mod)</th><th>Commands / keys behind it</th></tr>
+<tr><td>A</td><td>Search spaces, hide the sidebar</td><td><code>workspace-chrome</code></td><td>Ctrl+Shift+B sidebar</td></tr>
+<tr><td>B, D</td><td>See agent states, open or approve the one waiting</td><td><code>agents</code>, <code>peek</code>, <code>delegate</code></td><td>agents(), OSC 7501 status, Delegate dialog</td></tr>
+<tr><td>C</td><td>Spaces grouped by machine, with live status dots</td><td><code>spaces</code>, <code>workspace-status</code></td><td>Ctrl+Shift+N new space, space.* commands</td></tr>
+<tr><td>E</td><td>Settings frame; add a machine</td><td><code>machine-add</code>, frame <code>settings</code></td><td>hc machine add / ls / login / update / rm</td></tr>
+<tr><td>F</td><td>Switch, rename, close tabs; "+" opens terminal / agent / space / worktree</td><td><code>tabs</code>, <code>new-menu</code>, <code>worktree</code>, <code>picker</code></td><td>Ctrl+Shift+T new tab, F2 rename, Alt+] / Alt+[ next / previous, Ctrl+Shift+W close</td></tr>
+<tr><td>G</td><td>Live terminals in a split tree</td><td>Rust <code>terminal.rs</code> (not a mod), <code>pane</code> header</td><td>Ctrl+Shift+O split right, Ctrl+Shift+E split down</td></tr>
+<tr><td>H</td><td>Edit a file beside the terminal (local or remote)</td><td><code>editor</code> (gpui-base Editor)</td><td>Ctrl+S save, Ctrl+F find, Ctrl+G line; "changed on disk" check</td></tr>
+<tr><td>I</td><td>Browse, create, rename, delete files; stage, discard, commit</td><td><code>files</code> (+ <code>ops.js</code>), <code>changes</code>, <code>toggle-files</code>, <code>toggle-changes</code></td><td>Files / Changes buttons; Ctrl+Shift+H search (<code>search</code>)</td></tr>
+<tr><td>J</td><td>Summary of the current machine and agents</td><td><code>terminals-bar</code>, <code>workspace-status</code></td><td>Ctrl+Shift+P palette</td></tr>
+<tr><td>K</td><td>Every command with its shortcut; settings sections</td><td>frames <code>palette</code>, <code>settings</code>, <code>welcome</code>, <code>whatsnew</code>, <code>feedback</code>; mods <code>menu</code>, <code>confirm</code>, <code>prompt</code>, <code>toast</code>, <code>help</code></td><td>Settings: Look, Machines, Agents, Alerts, Updates, Privacy, Shortcuts, About</td></tr>
+</table>
+</section>
+
+<!-- ============================ 4 ============================ -->
+<section>
+<h2><span class="n">4</span>The workspace model</h2>
+<p>Everything you see is a tree, stored per machine inside that machine's core as a document named <code>herdr-app</code>. Last writer wins; every connected screen redraws from it.</p>
+<figure>
+<svg viewBox="0 0 680 250" xmlns="http://www.w3.org/2000/svg" font-family="Inter, Arial, sans-serif" role="img" aria-label="Machine, space, tab, pane, terminal hierarchy">
+  <defs><marker id="b" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto"><path d="M0 0L10 5L0 10z" fill="#4a5260"/></marker></defs>
+  <g font-size="11">
+  <rect x="0" y="20" width="118" height="64" rx="8" fill="#e8f5f3" stroke="#0f766e"/><text x="12" y="44" font-weight="700">Machine</text><text x="12" y="62" font-size="9" fill="#3a3f47">This computer,</text><text x="12" y="75" font-size="9" fill="#3a3f47">nas-test …</text>
+  <rect x="140" y="20" width="118" height="64" rx="8" fill="#fff" stroke="#4a5260"/><text x="152" y="44" font-weight="700">Space  <tspan font-size="9" fill="#5b616b">sp…</tspan></text><text x="152" y="62" font-size="9" fill="#3a3f47">a project folder,</text><text x="152" y="75" font-size="9" fill="#3a3f47">its own tabs</text>
+  <rect x="280" y="20" width="118" height="64" rx="8" fill="#fff" stroke="#4a5260"/><text x="292" y="44" font-weight="700">Tab  <tspan font-size="9" fill="#5b616b">tb…</tspan></text><text x="292" y="62" font-size="9" fill="#3a3f47">a recursive</text><text x="292" y="75" font-size="9" fill="#3a3f47">split tree</text>
+  <rect x="420" y="20" width="118" height="64" rx="8" fill="#fff" stroke="#4a5260"/><text x="432" y="44" font-weight="700">Pane  <tspan font-size="9" fill="#5b616b">p…</tspan></text><text x="432" y="62" font-size="9" fill="#3a3f47">a leaf: terminal,</text><text x="432" y="75" font-size="9" fill="#3a3f47">editor or mod view</text>
+  <rect x="560" y="20" width="120" height="64" rx="8" fill="#fff6ec" stroke="#e0a25e"/><text x="572" y="44" font-weight="700">Terminal</text><text x="572" y="62" font-size="9" fill="#3a3f47">t7 or nas-test/t7</text><text x="572" y="75" font-size="9" fill="#3a3f47">owned by the core</text>
+  </g>
+  <line x1="118" y1="52" x2="138" y2="52" stroke="#4a5260" marker-end="url(#b)"/>
+  <line x1="258" y1="52" x2="278" y2="52" stroke="#4a5260" marker-end="url(#b)"/>
+  <line x1="398" y1="52" x2="418" y2="52" stroke="#4a5260" marker-end="url(#b)"/>
+  <line x1="538" y1="52" x2="558" y2="52" stroke="#4a5260" marker-end="url(#b)"/>
+  <text x="126" y="44" font-size="9" fill="#5b616b">1:n</text><text x="266" y="44" font-size="9" fill="#5b616b">1:n</text><text x="406" y="44" font-size="9" fill="#5b616b">1:n</text><text x="546" y="44" font-size="9" fill="#5b616b">1:1</text>
+  <!-- storage split -->
+  <rect x="0" y="118" width="400" height="118" rx="8" fill="#fafbfc" stroke="#c9ced4"/>
+  <text x="12" y="138" font-size="10" font-weight="700" fill="#5b616b" letter-spacing=".06em">SHARED (in the core document "herdr-app")</text>
+  <text x="12" y="158" font-size="9.5" fill="#3a3f47">Spaces, tabs, split ratios, pane → terminal addresses, names</text>
+  <text x="12" y="174" font-size="9.5" fill="#3a3f47">src/mirror_sync.rs keeps window ↔ core in step</text>
+  <text x="12" y="190" font-size="9.5" fill="#3a3f47">Same on every screen connected to that machine</text>
+  <text x="12" y="206" font-size="9.5" fill="#3a3f47">Survives closing the window; lost only with the core</text>
+  <text x="12" y="222" font-size="9.5" fill="#3a3f47">(then each terminal returns as a fresh shell in its folder)</text>
+  <rect x="420" y="118" width="260" height="118" rx="8" fill="#fafbfc" stroke="#c9ced4"/>
+  <text x="432" y="138" font-size="10" font-weight="700" fill="#5b616b" letter-spacing=".06em">PER SCREEN (view.json)</text>
+  <text x="432" y="158" font-size="9.5" fill="#3a3f47">Focused pane, zoom</text>
+  <text x="432" y="174" font-size="9.5" fill="#3a3f47">Recently used spaces</text>
+  <text x="432" y="190" font-size="9.5" fill="#3a3f47">Window size and position</text>
+  <text x="432" y="206" font-size="9.5" fill="#3a3f47">(window.json)</text>
+</svg>
+<figcaption>Figure 3. Machine → Space → Tab → Pane → Terminal, and what is shared versus per screen.</figcaption>
+</figure>
+<table>
+<tr><th style="width:28%">Rule</th><th>Detail</th></tr>
+<tr><td>The window arranges, the core runs</td><td>Closing the window leaves the core and its terminals running. Closing a pane or tab ends its terminal.</td></tr>
+<tr><td>A space's folder</td><td>Follows its first terminal's live working directory unless you name one; Files and Changes use the space's folder; each pane reports its own cwd.</td></tr>
+<tr><td>Lost programs</td><td>If the core restarts (reboot, sign-out, crash), terminals come back as fresh shells in their last folder; the program is never re-run. The app shows which programs ended and the core's reason (<code>rea_lost.rs</code>, 0.5.0).</td></tr>
+<tr><td>Isolation</td><td>App home <code>~/.config/herdr-rea</code>, core session <code>HC_SESSION=herdr-rea</code>, app id <code>herdr-rea</code>: an official Herdr install on the same computer is never touched.</td></tr>
+</table>
+</section>
+
+<!-- ============================ 5 ============================ -->
+<section>
+<h2><span class="n">5</span>Inside the desktop app</h2>
+<p>One native process per app home draws the window with GPUI, emulates terminals with libghostty-vt, runs the panels as QuickJS mods, and speaks to herdr-core through a spawned <code>hc connect</code> child.</p>
+<figure>
+<svg viewBox="0 0 680 410" xmlns="http://www.w3.org/2000/svg" font-family="Inter, Arial, sans-serif" role="img" aria-label="Layered architecture of the desktop app">
+  <!-- layer 1 -->
+  <rect x="0" y="0" width="680" height="62" rx="8" fill="#e8f5f3" stroke="#0f766e"/>
+  <text x="12" y="20" font-size="10" font-weight="700" fill="#0f766e" letter-spacing=".06em">UI LAYER · JavaScript mods on QuickJS (gpui-kit shell)</text>
+  <text x="12" y="38" font-size="9.5" fill="#1c1f24">spaces · tabs · agents · files · editor · changes · search · palette · settings · delegate · machine-add · menus · toasts</text>
+  <text x="12" y="53" font-size="9" fill="#3a3f47">placed by layouts/*.json · styled by themes/*.json · bound to keys.json · API in herdr.d.ts</text>
+  <!-- host api -->
+  <rect x="0" y="72" width="680" height="40" rx="8" fill="#fff" stroke="#4a5260"/>
+  <text x="12" y="90" font-size="10" font-weight="700">Host API (src/mods.rs)</text>
+  <text x="12" y="104" font-size="9" fill="#3a3f47">exec(cmd, args, {on}) · hc(…) · readTextFile · writeTextFile{on, expected} · watchFolder · fetch · state, palette entries</text>
+  <!-- rust core -->
+  <rect x="0" y="122" width="680" height="128" rx="8" fill="#fafbfc" stroke="#c9ced4"/>
+  <text x="12" y="142" font-size="10" font-weight="700" fill="#5b616b" letter-spacing=".06em">RUST APP CORE (src/)</text>
+  <g font-size="9">
+  <rect x="12" y="152" width="155" height="40" rx="6" fill="#fff" stroke="#c9ced4"/><text x="20" y="168" font-weight="600">window.rs</text><text x="20" y="182" fill="#3a3f47">window, focus, publish</text>
+  <rect x="177" y="152" width="155" height="40" rx="6" fill="#fff" stroke="#c9ced4"/><text x="185" y="168" font-weight="600">model.rs · layout.rs</text><text x="185" y="182" fill="#3a3f47">spaces/tabs/split tree</text>
+  <rect x="342" y="152" width="155" height="40" rx="6" fill="#fff" stroke="#c9ced4"/><text x="350" y="168" font-weight="600">commands.rs · keys.rs</text><text x="350" y="182" fill="#3a3f47">one command registry</text>
+  <rect x="507" y="152" width="161" height="40" rx="6" fill="#fff" stroke="#c9ced4"/><text x="515" y="168" font-weight="600">mirror_sync · layout_sync</text><text x="515" y="182" fill="#3a3f47">core document sync</text>
+  <rect x="12" y="200" width="155" height="40" rx="6" fill="#fff6ec" stroke="#e0a25e"/><text x="20" y="216" font-weight="600">terminal.rs · vt.rs</text><text x="20" y="230" fill="#3a3f47">screen, input, drawing</text>
+  <rect x="177" y="200" width="155" height="40" rx="6" fill="#fff" stroke="#c9ced4"/><text x="185" y="216" font-weight="600">programs.rs</text><text x="185" y="230" fill="#3a3f47">agent table, first message</text>
+  <rect x="342" y="200" width="155" height="40" rx="6" fill="#fff" stroke="#c9ced4"/><text x="350" y="216" font-weight="600">settings · persist · rea.rs</text><text x="350" y="230" fill="#3a3f47">config, identity, home</text>
+  <rect x="507" y="200" width="161" height="40" rx="6" fill="#fff" stroke="#c9ced4"/><text x="515" y="216" font-weight="600">hc.rs · core_bin.rs</text><text x="515" y="230" fill="#3a3f47">find &amp; talk to the core</text>
+  </g>
+  <!-- engines -->
+  <rect x="0" y="260" width="335" height="56" rx="8" fill="#fff" stroke="#4a5260"/>
+  <text x="12" y="280" font-size="10" font-weight="700">GPUI 0.3.8 (vendored, patched)</text>
+  <text x="12" y="296" font-size="9" fill="#3a3f47">DirectX (Windows) · Vulkan/wgpu, X11 + Wayland (Linux)</text>
+  <text x="12" y="309" font-size="9" fill="#3a3f47">Metal (macOS, upstream) · taffy flex layout</text>
+  <rect x="345" y="260" width="335" height="56" rx="8" fill="#fff" stroke="#4a5260"/>
+  <text x="357" y="280" font-size="10" font-weight="700">libghostty-vt (Zig, via crates/ghostty-sys)</text>
+  <text x="357" y="296" font-size="9" fill="#3a3f47">VT/ANSI, alternate screen, Kitty graphics,</text>
+  <text x="357" y="309" font-size="9" fill="#3a3f47">OSC 8 links, OSC 52 clipboard, OSC 7501 agent status</text>
+  <!-- core -->
+  <rect x="0" y="326" width="680" height="76" rx="8" fill="#1c1f24"/>
+  <text x="12" y="346" font-size="10" font-weight="700" fill="#5eead4" letter-spacing=".06em">RUNTIME · herdr-core 0.1.22 (separate process, bundled in core/)</text>
+  <text x="12" y="364" font-size="9.5" fill="#e7e7ea">terminals (run, attach, read, send, keys, kill) · exec · file read/write/edit · machines · layout documents · events</text>
+  <text x="12" y="380" font-size="9.5" fill="#e7e7ea">ConPTY (Windows) / Unix PTY (Linux) · OpenSSH to remote cores · history · labels</text>
+  <text x="12" y="395" font-size="9" fill="#9a9ca3">reached through `hc connect`: framed JSON over stdin/stdout, local endpoint per session (named pipe / Unix socket)</text>
+</svg>
+<figcaption>Figure 4. The desktop app as layers. Features belong in mods; the Rust core stays small (upstream rule: grow the core only when a mod cannot do it correctly).</figcaption>
+</figure>
+<h3>One command registry</h3>
+<p>Every action is a named command with typed arguments (<code>src/commands.rs</code>). Keyboard shortcuts (<code>keys.json</code>), the palette, menus, mods and the CLI (<code>herdr-rea do &lt;command&gt;</code>) all call the same registry, so anything you can click a script or an agent can also do. The agent-facing manual is <code>src/SKILL.md</code> (<code>herdr-app --skill</code>), and <code>defaults/AGENTS.md</code> is written into your app home on every start so your agents know what the window can do.</p>
+<h3>Processes on a Windows machine</h3>
+<table>
+<tr><th style="width:30%">Process</th><th>Role</th></tr>
+<tr><td><code>herdr-rea.exe</code></td><td>The window. One per app home. Can be closed at any time.</td></tr>
+<tr><td><code>hc connect</code> (child)</td><td>Pipe between the window and the core; JSON API over stdin/stdout.</td></tr>
+<tr><td><code>core\herdr-core.exe</code></td><td>Session <code>herdr-rea</code>; owns ConPTY terminals, SSH transports, documents. Keeps running after the window closes.</td></tr>
+<tr><td>OpenConsole / conpty.dll</td><td>Bundled ConPTY host for Windows terminals.</td></tr>
+<tr><td><code>ssh.exe</code> (system)</td><td>One transport per remote machine, started by the core.</td></tr>
+<tr><td>pwsh, git-bash, claude, codex…</td><td>Your shells and agents, children of the core, not of the window.</td></tr>
+</table>
+</section>
+
+<!-- ============================ 6 ============================ -->
+<section>
+<h2><span class="n">6</span>Wiring: how the parts talk</h2>
+<p>The wiring diagram below follows one keystroke into a terminal and the screen update back out, then shows the side channels (file operations, agent status, machine state) that share the same pipe.</p>
+<figure>
+<svg viewBox="0 0 680 470" xmlns="http://www.w3.org/2000/svg" font-family="Inter, Arial, sans-serif" role="img" aria-label="Sequence diagram of a keystroke and screen update">
+  <defs><marker id="c" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto"><path d="M0 0L10 5L0 10z" fill="#1c1f24"/></marker>
+  <marker id="ct" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto"><path d="M0 0L10 5L0 10z" fill="#0f766e"/></marker></defs>
+  <g font-size="10" font-weight="700" text-anchor="middle">
+    <rect x="0" y="0" width="100" height="34" rx="6" fill="#e8f5f3" stroke="#0f766e"/><text x="50" y="21">You</text>
+    <rect x="115" y="0" width="100" height="34" rx="6" fill="#fff" stroke="#4a5260"/><text x="165" y="15">GPUI window</text><text x="165" y="28" font-size="8" font-weight="400">window.rs</text>
+    <rect x="230" y="0" width="100" height="34" rx="6" fill="#fff" stroke="#4a5260"/><text x="280" y="15">terminal.rs</text><text x="280" y="28" font-size="8" font-weight="400">+ libghostty-vt</text>
+    <rect x="345" y="0" width="100" height="34" rx="6" fill="#fff" stroke="#4a5260"/><text x="395" y="15">hc connect</text><text x="395" y="28" font-size="8" font-weight="400">child process</text>
+    <rect x="460" y="0" width="100" height="34" rx="6" fill="#1c1f24"/><text x="510" y="21" fill="#5eead4">herdr-core</text>
+    <rect x="575" y="0" width="105" height="34" rx="6" fill="#fff6ec" stroke="#e0a25e"/><text x="627" y="15">PTY + program</text><text x="627" y="28" font-size="8" font-weight="400">or ssh → remote</text>
+  </g>
+  <g stroke="#c9ced4" stroke-dasharray="3 3">
+    <line x1="50" y1="34" x2="50" y2="460"/><line x1="165" y1="34" x2="165" y2="460"/><line x1="280" y1="34" x2="280" y2="460"/>
+    <line x1="395" y1="34" x2="395" y2="460"/><line x1="510" y1="34" x2="510" y2="460"/><line x1="627" y1="34" x2="627" y2="460"/>
+  </g>
+  <g font-size="9" fill="#1c1f24">
+    <line x1="50" y1="60" x2="163" y2="60" stroke="#1c1f24" marker-end="url(#c)"/><text x="56" y="55">1 key press</text>
+    <line x1="165" y1="84" x2="278" y2="84" stroke="#1c1f24" marker-end="url(#c)"/><text x="170" y="79">2 keymap: command or text?</text>
+    <line x1="280" y1="108" x2="393" y2="108" stroke="#1c1f24" marker-end="url(#c)"/><text x="285" y="103">3 encode keys (VT)</text>
+    <line x1="395" y1="132" x2="508" y2="132" stroke="#1c1f24" marker-end="url(#c)"/><text x="400" y="127">4 send / keys {t7}</text>
+    <line x1="510" y1="156" x2="625" y2="156" stroke="#1c1f24" marker-end="url(#c)"/><text x="515" y="151">5 write to PTY</text>
+    <line x1="627" y1="190" x2="512" y2="190" stroke="#0f766e" marker-end="url(#ct)"/><text x="535" y="185" fill="#0f766e">6 program output</text>
+    <line x1="510" y1="214" x2="397" y2="214" stroke="#0f766e" marker-end="url(#ct)"/><text x="415" y="209" fill="#0f766e">7 attach stream (bytes)</text>
+    <line x1="395" y1="238" x2="282" y2="238" stroke="#0f766e" marker-end="url(#ct)"/><text x="300" y="233" fill="#0f766e">8 frames to app</text>
+    <rect x="232" y="248" width="96" height="30" rx="4" fill="#fff6ec" stroke="#e0a25e"/><text x="238" y="261">9 parse VT → grid</text><text x="238" y="273">OSC 7501 → status</text>
+    <line x1="280" y1="292" x2="167" y2="292" stroke="#0f766e" marker-end="url(#ct)"/><text x="190" y="287" fill="#0f766e">10 notify dirty</text>
+    <line x1="165" y1="316" x2="52" y2="316" stroke="#0f766e" marker-end="url(#ct)"/><text x="70" y="311" fill="#0f766e">11 redraw (GPU)</text>
+  </g>
+  <rect x="0" y="340" width="680" height="120" rx="8" fill="#fafbfc" stroke="#dfe3e6"/>
+  <text x="12" y="360" font-size="10" font-weight="700" fill="#5b616b" letter-spacing=".06em">SIDE CHANNELS ON THE SAME PIPE</text>
+  <g font-size="9.5" fill="#3a3f47">
+    <text x="12" y="380"><tspan font-weight="700" fill="#1c1f24">Mods → host API → hc:</tspan> exec(argv, {on}) → <tspan font-family="JetBrains Mono, monospace" font-size="8.5">hc exec --json --on m -- cmd args</tspan>; stdout/stderr come back base64.</text>
+    <text x="12" y="398"><tspan font-weight="700" fill="#1c1f24">Files:</tspan> readTextFile (1 MiB, regular files) · writeTextFile{expected}: read, compare, then <tspan font-family="JetBrains Mono, monospace" font-size="8.5">hc file write --on</tspan> with text on stdin.</text>
+    <text x="12" y="416"><tspan font-weight="700" fill="#1c1f24">Layout:</tspan> mirror_sync writes the "herdr-app" document; other screens get the change and redraw.</text>
+    <text x="12" y="434"><tspan font-weight="700" fill="#1c1f24">Events:</tspan> <tspan font-family="JetBrains Mono, monospace" font-size="8.5">hc events</tspan> streams terminal, agent-status and machine-state changes (connected · reconnecting · unreachable · needs_login).</text>
+    <text x="12" y="452"><tspan font-weight="700" fill="#1c1f24">Errors:</tspan> {error: {kind, message}} with kinds not_found, io, machine_unknown, unavailable, needs_update, needs_login, unreachable.</text>
+  </g>
+</svg>
+<figcaption>Figure 5. Wiring of one keystroke (steps 1–5) and its screen update (6–11). For a remote pane, step 5 continues over SSH into the remote core; nothing else changes.</figcaption>
+</figure>
+
+<h3>Core protocol surface used by Herdr REA</h3>
+<table>
+<tr><th style="width:18%">Area</th><th>Methods / CLI</th></tr>
+<tr><td>Terminals</td><td>run, ls, get, read, send, keys, kill, attach (screen + input streams), labels</td></tr>
+<tr><td>Commands</td><td>exec (argv, cwd, env, timeout; stdout/stderr base64)</td></tr>
+<tr><td>Files</td><td>file.read {path, on, offset, limit}; file.write {path, data ≤ 8 MB base64} (atomic swap, mode kept, symlinks followed); file.edit</td></tr>
+<tr><td>Machines</td><td>machine.add / connect / exec / list / rename / rm, login, update</td></tr>
+<tr><td>Layout</td><td>the <code>herdr-app</code> document per machine</td></tr>
+<tr><td>Events</td><td>terminal, agent status and machine state changes</td></tr>
+</table>
+<p>Compatibility rule: a client must work against the oldest core it supports and show <b>Update</b> rather than fail when a method is missing. Observed: local 0.1.22 with remote 0.1.18 works for everything Herdr REA uses.</p>
+</section>
+
+<!-- ============================ 7 ============================ -->
+<section>
+<h2><span class="n">7</span>Flowcharts of the key journeys</h2>
+
+<h3>7.1 Starting the app</h3>
+<figure>
+<svg viewBox="0 0 680 150" xmlns="http://www.w3.org/2000/svg" font-family="Inter, Arial, sans-serif" role="img" aria-label="Startup flowchart">
+  <defs><marker id="d" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto"><path d="M0 0L10 5L0 10z" fill="#4a5260"/></marker></defs>
+  <g font-size="9">
+  <rect x="0" y="10" width="120" height="54" rx="8" fill="#e8f5f3" stroke="#0f766e"/><text x="10" y="30" font-weight="700">main()</text><text x="10" y="44">HC_SESSION=herdr-rea</text><text x="10" y="56">before any thread</text>
+  <rect x="140" y="10" width="120" height="54" rx="8" fill="#fff" stroke="#4a5260"/><text x="150" y="30" font-weight="700">find the core</text><text x="150" y="44">bundled core/ first,</text><text x="150" y="56">put on PATH</text>
+  <polygon points="340,10 400,37 340,64 280,37" fill="#fff6ec" stroke="#e0a25e"/><text x="340" y="34" text-anchor="middle" font-weight="700">core</text><text x="340" y="46" text-anchor="middle">running?</text>
+  <rect x="420" y="10" width="120" height="54" rx="8" fill="#fff" stroke="#4a5260"/><text x="430" y="30" font-weight="700">spawn hc connect</text><text x="430" y="44">hello, schema,</text><text x="430" y="56">subscribe events</text>
+  <rect x="560" y="10" width="120" height="54" rx="8" fill="#fff" stroke="#4a5260"/><text x="570" y="30" font-weight="700">load home</text><text x="570" y="44">settings, keys, mods</text><text x="570" y="56">(shipped replaced)</text>
+  <rect x="280" y="90" width="120" height="50" rx="8" fill="#fff" stroke="#4a5260"/><text x="290" y="110" font-weight="700">start core</text><text x="290" y="124">report lost programs</text><text x="290" y="135">from last run</text>
+  <rect x="420" y="90" width="260" height="50" rx="8" fill="#e8f5f3" stroke="#0f766e"/><text x="430" y="110" font-weight="700">read "herdr-app" documents → build model</text><text x="430" y="125">attach visible terminals · mods render sidebar, tabs</text>
+  </g>
+  <line x1="120" y1="37" x2="138" y2="37" stroke="#4a5260" marker-end="url(#d)"/>
+  <line x1="260" y1="37" x2="278" y2="37" stroke="#4a5260" marker-end="url(#d)"/>
+  <line x1="400" y1="37" x2="418" y2="37" stroke="#4a5260" marker-end="url(#d)"/><text x="403" y="31" font-size="8" fill="#135c2e">yes</text>
+  <line x1="340" y1="64" x2="340" y2="88" stroke="#4a5260" marker-end="url(#d)"/><text x="345" y="80" font-size="8" fill="#7a4206">no</text>
+  <path d="M400 115 H410 V64 H430" stroke="#4a5260" fill="none"/>
+  <line x1="540" y1="37" x2="558" y2="37" stroke="#4a5260" marker-end="url(#d)"/>
+  <line x1="620" y1="64" x2="620" y2="88" stroke="#4a5260" marker-end="url(#d)"/>
+</svg>
+</figure>
+
+<h3>7.2 Launching an agent and answering it</h3>
+<figure>
+<svg viewBox="0 0 680 250" xmlns="http://www.w3.org/2000/svg" font-family="Inter, Arial, sans-serif" role="img" aria-label="Agent lifecycle flowchart">
+  <defs><marker id="e" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto"><path d="M0 0L10 5L0 10z" fill="#4a5260"/></marker></defs>
+  <g font-size="9">
+  <rect x="0" y="0" width="150" height="54" rx="8" fill="#e8f5f3" stroke="#0f766e"/><text x="10" y="20" font-weight="700">"+" → pick an agent</text><text x="10" y="34">knownAgents({on}): which</text><text x="10" y="46">run commands exist (≤1 min cache)</text>
+  <rect x="176" y="0" width="150" height="54" rx="8" fill="#fff" stroke="#4a5260"/><text x="186" y="20" font-weight="700">tab.new {argv, task}</text><text x="186" y="34">first message the agent's</text><text x="186" y="46">way (--prompt, -i, last arg)</text>
+  <rect x="352" y="0" width="150" height="54" rx="8" fill="#fff" stroke="#4a5260"/><text x="362" y="20" font-weight="700">core starts it</text><text x="362" y="34">inside the machine's own</text><text x="362" y="46">interactive shell</text>
+  <rect x="528" y="0" width="152" height="54" rx="8" fill="#fff6ec" stroke="#e0a25e"/><text x="538" y="20" font-weight="700">agent reports itself</text><text x="538" y="34">OSC 7501 → core records</text><text x="538" y="46">status {app, state, msg}</text>
+  <!-- states -->
+  <rect x="0" y="96" width="120" height="44" rx="22" fill="#e6f0ff" stroke="#7cb2ff"/><text x="60" y="115" text-anchor="middle" font-weight="700">working</text><text x="60" y="129" text-anchor="middle">spinner</text>
+  <rect x="140" y="96" width="140" height="44" rx="22" fill="#fff1e3" stroke="#f5a55b"/><text x="210" y="115" text-anchor="middle" font-weight="700">blocked / error</text><text x="210" y="129" text-anchor="middle">"Needs you" + sound + toast</text>
+  <rect x="300" y="96" width="120" height="44" rx="22" fill="#e9f6e2" stroke="#9fd17a"/><text x="360" y="115" text-anchor="middle" font-weight="700">done</text><text x="360" y="129" text-anchor="middle">dot until seen</text>
+  <rect x="440" y="96" width="110" height="44" rx="22" fill="#f1f3f5" stroke="#9aa1ab"/><text x="495" y="115" text-anchor="middle" font-weight="700">idle</text><text x="495" y="129" text-anchor="middle">ring</text>
+  <rect x="570" y="96" width="110" height="44" rx="22" fill="#fff" stroke="#9aa1ab" stroke-dasharray="4 3"/><text x="625" y="115" text-anchor="middle" font-weight="700">No status</text><text x="625" y="129" text-anchor="middle">known, not reporting</text>
+  <rect x="140" y="176" width="300" height="60" rx="8" fill="#fff" stroke="#4a5260"/><text x="150" y="196" font-weight="700">You answer</text><text x="150" y="211">in the pane, from the sidebar card, or from the web / phone</text><text x="150" y="225">→ keys sent to that terminal → agent continues (working)</text>
+  <rect x="470" y="176" width="210" height="60" rx="8" fill="#fafbfc" stroke="#c9ced4"/><text x="480" y="196" font-weight="700">Delegate (optional)</text><text x="480" y="211">hc run --bg --parent &lt;agent&gt;</text><text x="480" y="225">read-only via the agent's own mode</text>
+  </g>
+  <line x1="150" y1="27" x2="174" y2="27" stroke="#4a5260" marker-end="url(#e)"/>
+  <line x1="326" y1="27" x2="350" y2="27" stroke="#4a5260" marker-end="url(#e)"/>
+  <line x1="502" y1="27" x2="526" y2="27" stroke="#4a5260" marker-end="url(#e)"/>
+  <path d="M604 54 V76 H60 V94" stroke="#4a5260" fill="none" marker-end="url(#e)"/>
+  <line x1="120" y1="118" x2="138" y2="118" stroke="#4a5260" marker-end="url(#e)"/>
+  <line x1="280" y1="118" x2="298" y2="118" stroke="#4a5260" marker-end="url(#e)"/>
+  <line x1="420" y1="118" x2="438" y2="118" stroke="#4a5260" marker-end="url(#e)"/><text x="421" y="112" font-size="8" fill="#5b616b">seen</text>
+  <line x1="210" y1="140" x2="210" y2="174" stroke="#4a5260" marker-end="url(#e)"/>
+  <path d="M140 206 H40 V142" stroke="#4a5260" fill="none" marker-end="url(#e)"/>
+</svg>
+<figcaption>Figure 6. Status comes only from what the agent reports (OSC 7501). Herdr REA never guesses a status from screen text.</figcaption>
+</figure>
+
+<h3>7.3 Adding and using another machine</h3>
+<figure>
+<svg viewBox="0 0 680 200" xmlns="http://www.w3.org/2000/svg" font-family="Inter, Arial, sans-serif" role="img" aria-label="Remote machine flowchart">
+  <defs><marker id="f" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto"><path d="M0 0L10 5L0 10z" fill="#4a5260"/></marker></defs>
+  <g font-size="9">
+  <rect x="0" y="0" width="140" height="54" rx="8" fill="#e8f5f3" stroke="#0f766e"/><text x="10" y="20" font-weight="700">Add machine</text><text x="10" y="34">pick from ~/.ssh/config</text><text x="10" y="46">or user@host[:port]</text>
+  <rect x="162" y="0" width="150" height="54" rx="8" fill="#fff" stroke="#4a5260"/><text x="172" y="20" font-weight="700">hc machine add</text><text x="172" y="34">system OpenSSH, your keys,</text><text x="172" y="46">agent, known_hosts</text>
+  <polygon points="392,0 452,27 392,54 332,27" fill="#fff6ec" stroke="#e0a25e"/><text x="392" y="24" text-anchor="middle" font-weight="700">host key</text><text x="392" y="36" text-anchor="middle">+ login ok?</text>
+  <rect x="474" y="0" width="206" height="54" rx="8" fill="#fff" stroke="#4a5260"/><text x="484" y="20" font-weight="700">remote `hc connect`</text><text x="484" y="34">core there? version ≥ local?</text><text x="484" y="46">else: shows --install / Update</text>
+  <rect x="300" y="80" width="185" height="40" rx="8" fill="#fdecec" stroke="#e08a8a"/><text x="310" y="98" font-weight="700">refused / needs_login / unreachable</text><text x="310" y="111">nothing stored; OpenSSH's message shown</text>
+  <rect x="0" y="146" width="680" height="48" rx="8" fill="#fafbfc" stroke="#c9ced4"/>
+  <text x="10" y="164" font-weight="700">Connected: spaces open on it like local ones.</text>
+  <text x="10" y="180">Terminals via hc run --on · editor saves via hc file write --on (with "changed meanwhile" check) · Files ops via a fixed sh script · Git, search on that machine · Diagnose: versions, RTT</text>
+  </g>
+  <line x1="140" y1="27" x2="160" y2="27" stroke="#4a5260" marker-end="url(#f)"/>
+  <line x1="312" y1="27" x2="330" y2="27" stroke="#4a5260" marker-end="url(#f)"/>
+  <line x1="452" y1="27" x2="472" y2="27" stroke="#4a5260" marker-end="url(#f)"/><text x="455" y="21" font-size="8" fill="#135c2e">yes</text>
+  <line x1="392" y1="54" x2="392" y2="78" stroke="#4a5260" marker-end="url(#f)"/><text x="397" y="70" font-size="8" fill="#7a4206">no</text>
+  <line x1="577" y1="54" x2="577" y2="144" stroke="#4a5260" marker-end="url(#f)"/>
+</svg>
+<figcaption>Figure 7. Herdr REA never writes your SSH config, keys or known_hosts, never bypasses host-key checks, and never installs or updates a remote core unless you press the button.</figcaption>
+</figure>
+<p><b>When the network drops:</b> the local core keeps the SSH transport per machine and reports <code>reconnecting</code>, then <code>unreachable</code> if the host cannot be reached. Remote terminals are never restarted; on reconnect the window re-attaches to the same addresses and redraws. File writes fail fast instead of being queued, so nothing lands unexpectedly later. <code>needs_login</code> stops retries until you run <code>hc machine login &lt;name&gt;</code>.</p>
+</section>
+
+<!-- ============================ 8 ============================ -->
+<section>
+<h2><span class="n">8</span>The web gateway (M07)</h2>
+<p>The gateway lets a browser use the same terminals and agents without exposing herdr-core. It is a single Rust binary that serves the Angular app, authenticates the owner, and translates REST and WebSocket calls into the core protocol through its own <code>hc connect</code> child. No core socket is ever exposed to the network.</p>
+<figure>
+<svg viewBox="0 0 680 300" xmlns="http://www.w3.org/2000/svg" font-family="Inter, Arial, sans-serif" role="img" aria-label="Web gateway request path">
+  <defs><marker id="g" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto"><path d="M0 0L10 5L0 10z" fill="#4a5260"/></marker></defs>
+  <g font-size="9">
+  <rect x="0" y="0" width="130" height="64" rx="8" fill="#e8f5f3" stroke="#0f766e"/><text x="10" y="20" font-weight="700">Browser / PWA</text><text x="10" y="34">Angular 22, signals</text><text x="10" y="47">xterm.js 6, touch keys</text><text x="10" y="59">service worker: static only</text>
+  <rect x="150" y="0" width="120" height="64" rx="8" fill="#fff" stroke="#4a5260"/><text x="160" y="20" font-weight="700">Cloudflare</text><text x="160" y="34">HTTPS edge</text><text x="160" y="47">cloudflared tunnel</text><text x="160" y="59">no open ports at home</text>
+  <rect x="290" y="0" width="390" height="190" rx="10" fill="#fafbfc" stroke="#0f766e"/>
+  <text x="302" y="18" font-weight="700" fill="#0f766e">herdr-rea-gateway · 127.0.0.1:8792 → :8787</text>
+  <rect x="302" y="28" width="118" height="70" rx="6" fill="#fff" stroke="#c9ced4"/><text x="310" y="44" font-weight="700">main.rs · api.rs</text><text x="310" y="58">/api/v1 REST</text><text x="310" y="71">security headers, CSP</text><text x="310" y="84">request ids, limits</text>
+  <rect x="430" y="28" width="118" height="70" rx="6" fill="#fff" stroke="#c9ced4"/><text x="438" y="44" font-weight="700">auth.rs</text><text x="438" y="58">owner + Argon2id</text><text x="438" y="71">sessions, CSRF, Origin</text><text x="438" y="84">SQLite gateway.db, audit</text>
+  <rect x="558" y="28" width="110" height="70" rx="6" fill="#fff" stroke="#c9ced4"/><text x="566" y="44" font-weight="700">ws.rs</text><text x="566" y="58">/api/v1/attach</text><text x="566" y="71">control / observe</text><text x="566" y="84">credit, heartbeats</text>
+  <rect x="302" y="108" width="118" height="70" rx="6" fill="#fff" stroke="#c9ced4"/><text x="310" y="124" font-weight="700">workspace.rs</text><text x="310" y="138">Files + Git via</text><text x="310" y="151">machine.exec on the</text><text x="310" y="164">owning machine</text>
+  <rect x="430" y="108" width="118" height="70" rx="6" fill="#fff" stroke="#c9ced4"/><text x="438" y="124" font-weight="700">registry.rs</text><text x="438" y="138">programs.json agents,</text><text x="438" y="151">desktop shell wrappers</text><text x="438" y="164">for detect + launch</text>
+  <rect x="558" y="108" width="110" height="70" rx="6" fill="#1c1f24"/><text x="566" y="124" font-weight="700" fill="#5eead4">core.rs</text><text x="566" y="138" fill="#e7e7ea">hc connect child</text><text x="566" y="151" fill="#e7e7ea">capability check,</text><text x="566" y="164" fill="#e7e7ea">RPC timeouts</text>
+  <rect x="290" y="210" width="390" height="80" rx="10" fill="#1c1f24"/>
+  <text x="302" y="230" font-weight="700" fill="#5eead4">herdr-core · session herdr-rea-web (inside the container)</text>
+  <text x="302" y="248" fill="#e7e7ea">Unix PTYs · machine.exec · history · events</text>
+  <text x="302" y="264" fill="#e7e7ea">OpenSSH → remote cores (nas-test …)</text>
+  <text x="302" y="280" fill="#9a9ca3">volumes: /data (accounts) · /home/rea · /workspace</text>
+  <rect x="0" y="100" width="270" height="190" rx="8" fill="#fff" stroke="#dfe3e6"/>
+  <text x="10" y="120" font-weight="700">Browser layouts</text>
+  <text x="10" y="138">≥ 1101 px: docked 268 px sidebar + right panel</text>
+  <text x="10" y="153">761–1100 px: drawer sidebar, overlay panels</text>
+  <text x="10" y="168">≤ 760 px: one full-screen terminal + key row</text>
+  <text x="10" y="183">(Ctrl, Alt, Esc, Tab, arrows, Home, End, PgUp/Dn,</text>
+  <text x="10" y="196"> Paste, Find)</text>
+  <text x="10" y="216" font-weight="700">Pages</text>
+  <text x="10" y="232">setup · login · workspace (machines → spaces →</text>
+  <text x="10" y="245">terminals, agent rail, tabs, split, palette,</text>
+  <text x="10" y="258">launcher) · settings (gateway, machines,</text>
+  <text x="10" y="271">sessions, password, audit)</text>
+  </g>
+  <line x1="130" y1="32" x2="148" y2="32" stroke="#4a5260" marker-end="url(#g)"/>
+  <line x1="270" y1="32" x2="300" y2="32" stroke="#4a5260" marker-end="url(#g)"/>
+  <line x1="613" y1="98" x2="613" y2="106" stroke="#4a5260" marker-end="url(#g)"/>
+  <line x1="613" y1="178" x2="613" y2="208" stroke="#4a5260" marker-end="url(#g)"/>
+</svg>
+<figcaption>Figure 8. Request path from the browser to the core inside the CasaOS container.</figcaption>
+</figure>
+<table>
+<tr><th style="width:30%">Property</th><th>Value</th></tr>
+<tr><td>First run</td><td>One-time local setup token (shown in the app's Logs when <code>REA_GW_LOG_SETUP_TOKEN=1</code>), then the owner account; the token is deleted.</td></tr>
+<tr><td>Sessions</td><td>Cookie, <code>SameSite=Strict</code>, Secure over HTTPS; stored as SHA-256; 12 h lifetime, 120 min idle (CasaOS settings); revocable; open terminals close on revoke.</td></tr>
+<tr><td>Terminal stream</td><td><code>rea-terminal.v1</code>: one controller, others observe; reconnect with backoff, <b>no input queue</b>, so no command is replayed after a reconnect.</td></tr>
+<tr><td>Limits</td><td>Body 256 KiB · WS message 64 KiB · 32 terminal streams · preview 1 MiB · core frames ≤ 16 MiB · RPC 10–60 s.</td></tr>
+<tr><td>Container</td><td>Read-only root, all capabilities dropped, no-new-privileges, 512 pids, 2 GB, 2 CPU; refuses to run as root; healthcheck subcommand; backup and restore scripts.</td></tr>
+<tr><td>Spaces in the browser</td><td>Terminals grouped by the core label <code>where</code> (set by the desktop). Editing spaces and creating worktrees from the browser is not in 0.7.0.</td></tr>
+</table>
+</section>
+
+<!-- ============================ 9 ============================ -->
+<section>
+<h2><span class="n">9</span>Complete technology stack</h2>
+<table>
+<tr><th style="width:20%">Layer</th><th style="width:30%">Technology</th><th style="width:15%">Version</th><th>Notes</th></tr>
+<tr><td colspan="4" style="background:#f6f7f9;font-weight:700">Desktop app (herdr-rea)</td></tr>
+<tr><td>Language</td><td>Rust, edition 2024</td><td>1.95.0</td><td>Toolchain pinned via RUSTUP_TOOLCHAIN, same as upstream CI</td></tr>
+<tr><td>UI framework</td><td>GPUI (<code>gpui-pre</code>) + platform crates</td><td>=0.3.8</td><td>Vendored with HERDR patches: idle vsync (macOS), window snap (Linux), dead keys (Windows), XIM decoding, capture</td></tr>
+<tr><td>Layout engine</td><td>taffy (vendored)</td><td>—</td><td>Patched: unused min-content not measured</td></tr>
+<tr><td>Renderer</td><td>DirectX · Vulkan/wgpu · Metal</td><td>—</td><td>Per OS backend; X11 and Wayland on Linux</td></tr>
+<tr><td>Terminal emulation</td><td>libghostty-vt (Ghostty) via <code>crates/ghostty-sys</code> (bindgen)</td><td>@291fd05</td><td>Built with Zig 0.16.0; libclang 18.1.1 for bindings</td></tr>
+<tr><td>UI panels</td><td>JavaScript mods on QuickJS JIT (gpui-kit shell, LLRT modules)</td><td>vendored</td><td>Patched JIT feedback copy (~40 % main-thread saving)</td></tr>
+<tr><td>Widgets</td><td>gpui-kit: <code>gpui-shell</code>, <code>gpui-base</code> (Editor)</td><td>vendored</td><td>Native text editor used by the <code>editor</code> mod</td></tr>
+<tr><td>Crates</td><td>serde, serde_json, anyhow, tracing, async-channel, notify 7, regex, fancy-regex, image, png, ttf-parser, sha2, base64, smallvec</td><td>Cargo.lock</td><td><code>cargo build --locked</code></td></tr>
+<tr><td>OS glue</td><td>windows-sys 0.61, uds_windows, raw-window-handle, winresource · libc · objc2</td><td>—</td><td>Windows · Unix · macOS</td></tr>
+<tr><td colspan="4" style="background:#f6f7f9;font-weight:700">Runtime</td></tr>
+<tr><td>Core</td><td>herdr-core (+ <code>hc</code> CLI)</td><td>0.1.22</td><td>Release zip SHA-256 pinned; bundled in <code>core/</code></td></tr>
+<tr><td>PTY</td><td>ConPTY (bundled OpenConsole) · Unix PTY</td><td>—</td><td>Owned by the core</td></tr>
+<tr><td>SSH</td><td>System OpenSSH client</td><td>OS</td><td>No SSH code in Herdr REA</td></tr>
+<tr><td colspan="4" style="background:#f6f7f9;font-weight:700">Web gateway and web app (0.7.0)</td></tr>
+<tr><td>Gateway</td><td>Rust: axum 0.8 (ws), tokio 1.54, tower-http 0.7</td><td>0.7.0</td><td>Static files + REST + WebSocket</td></tr>
+<tr><td>Auth &amp; storage</td><td>argon2 0.6, rusqlite 0.43 (bundled, backup), sha2, rand</td><td>—</td><td>Owner, sessions, audit in SQLite</td></tr>
+<tr><td>Web UI</td><td>Angular 22 (standalone, signals), RxJS 7.8, TypeScript 6.0</td><td>0.7.0</td><td>Built by @angular/build; PWA via @angular/service-worker</td></tr>
+<tr><td>Terminal (web)</td><td>xterm.js 6 + fit, search, unicode11 addons</td><td>6.0.0</td><td>Fonts: Geist, JetBrains Mono (OFL)</td></tr>
+<tr><td>Web tests</td><td>Vitest 5, Playwright 1.65 (Chrome, Firefox, WebKit), jsdom</td><td>—</td><td>Gateway e2e 52/52; browser suite 10/10</td></tr>
+<tr><td colspan="4" style="background:#f6f7f9;font-weight:700">Packaging and operations</td></tr>
+<tr><td>Windows</td><td>WiX 5.0.2 (dotnet tool) → MSI per-user; ZIP</td><td>—</td><td>Unsigned; installs to %LOCALAPPDATA%\Programs\Herdr REA</td></tr>
+<tr><td>Linux</td><td>.deb, .tar.gz, manifest, SHA256SUMS</td><td>0.6.0</td><td><code>scripts/build-linux.sh</code>; desktop id herdr-rea</td></tr>
+<tr><td>Container</td><td>Docker multi-stage (node 22, rust 1.95, debian bookworm-slim)</td><td>—</td><td>Image herdr-rea-gateway:0.7.0-uid1000, built locally</td></tr>
+<tr><td>Homelab</td><td>6DAiNAS-OS (CasaOS fork) app <code>herdr-rea</code>; Cloudflare Tunnel; optional Caddy (self-host)</td><td>—</td><td>chatagent.6dainas.cloud</td></tr>
+<tr><td>CI</td><td>GitHub Actions, third-party actions pinned to SHAs</td><td>—</td><td>ci-windows, ci-linux, ci-web, security-check, release-windows</td></tr>
+<tr><td>Build runner</td><td><code>just</code> (justfile), PowerShell / bash scripts</td><td>—</td><td>just build · just test · just check · just install</td></tr>
+</table>
+</section>
+
+<!-- ============================ 10 ============================ -->
+<section>
+<h2><span class="n">10</span>Code map</h2>
+<div class="grid2">
+<div>
+<h3 style="margin-top:0">Rust: <code>src/</code></h3>
+<table>
+<tr><th>File</th><th>Role</th></tr>
+<tr><td>main.rs</td><td>Start-up, core session selection</td></tr>
+<tr><td>window.rs (8.4k lines)</td><td>The window: focus, panes, publishing state to mods</td></tr>
+<tr><td>terminal.rs, vt.rs</td><td>Terminal view, input, VT state from Ghostty</td></tr>
+<tr><td>model.rs, layout.rs, place.rs</td><td>Spaces, tabs, split tree, placement</td></tr>
+<tr><td>mirror.rs, mirror_sync.rs, layout_sync.rs</td><td>Core document ↔ model</td></tr>
+<tr><td>commands.rs, keys.rs, win32_keys.rs</td><td>Command registry, key bindings</td></tr>
+<tr><td>mods.rs, mod_files.rs</td><td>QuickJS host API, mod loading</td></tr>
+<tr><td>hc.rs, core_bin.rs, spawn.rs, remote_shell.rs</td><td>Talking to and starting the core</td></tr>
+<tr><td>programs.rs</td><td>Agent table, known_agent, first message</td></tr>
+<tr><td>files.rs, process_cwd.rs, links.rs</td><td>File helpers, live cwd, links</td></tr>
+<tr><td>settings.rs, persist.rs, setup.rs</td><td>Settings, view.json/window.json, first run</td></tr>
+<tr><td>rea.rs, rea_lost.rs</td><td>Herdr REA identity; lost-program report</td></tr>
+<tr><td>control.rs</td><td>Viewer control IPC (Unix socket 0600)</td></tr>
+<tr><td>update.rs, update_notes.rs, telemetry.rs, feedback.rs</td><td>Kept from upstream; off/disabled in REA</td></tr>
+<tr><td>sound.rs, badge.rs, sprites.rs</td><td>Alerts, dock/taskbar badge, images</td></tr>
+</table>
+</div>
+<div>
+<h3 style="margin-top:0">Shipped defaults: <code>defaults/</code></h3>
+<table>
+<tr><th>Folder</th><th>Contents</th></tr>
+<tr><td>mods/ (26)</td><td>agents, changes, confirm, delegate, editor, files, help, machine-add, menu, new-menu, pane, peek, picker, prompt, search, spaces, tabs, terminals-bar, terminals-pane, toast, toggle-changes, toggle-files, win98, workspace-chrome, workspace-status, worktree</td></tr>
+<tr><td>frame/</td><td>palette, settings, welcome, whatsnew, feedback</td></tr>
+<tr><td>layouts/</td><td>main.json, terminals.json, win98.json</td></tr>
+<tr><td>themes/</td><td>atom-one-dark, win98</td></tr>
+<tr><td>keys.json, keys.macos.json</td><td>Default shortcuts</td></tr>
+<tr><td>programs.json</td><td>Agents and programs (run, match, task)</td></tr>
+<tr><td>AGENTS.md, herdr.d.ts</td><td>Guide and generated API for mods and agents</td></tr>
+</table>
+<h3>Other folders</h3>
+<table>
+<tr><th>Folder</th><th>Contents</th></tr>
+<tr><td>crates/ghostty-sys</td><td>Bindings + Zig build of libghostty-vt</td></tr>
+<tr><td>vendor/</td><td>gpui-pre (+ per-OS), gpui-kit, taffy, quickjs-jit-runtime, zed-xim, xim-ctext, ghostty</td></tr>
+<tr><td>gateway/, web/</td><td>M07 gateway (Rust) and Angular app</td></tr>
+<tr><td>deployment/</td><td>self-host (Dockerfile, compose, Caddy, backup) · casaos</td></tr>
+<tr><td>packaging/, distribution/, scripts/</td><td>MSI, install scripts, tests, Linux build</td></tr>
+<tr><td>docs/</td><td>Architecture, milestones, security, test reports, Android audit</td></tr>
+</table>
+</div>
+</div>
+</section>
+
+<!-- ============================ 11 ============================ -->
+<section>
+<h2><span class="n">11</span>Configuration and data locations</h2>
+<table>
+<tr><th style="width:36%">Location</th><th>What lives there</th></tr>
+<tr><td><code>~/.config/herdr-rea/</code> (Windows: <code>%USERPROFILE%\.config\herdr-rea</code>)</td><td>settings.json (zoom, fonts, theme, telemetry off), layouts/, keys.json, programs.json, mods/, view.json, window.json, AGENTS.md. Shipped files are replaced on start; edited ones become personal copies.</td></tr>
+<tr><td><code>HERDR_APP_HOME</code></td><td>Overrides the app home (used for isolated tests).</td></tr>
+<tr><td><code>HC_SESSION</code></td><td>Core session name; default <code>herdr-rea</code> (desktop), <code>herdr-rea-web</code> (gateway).</td></tr>
+<tr><td><code>$XDG_STATE_HOME/herdr-core/herdr-rea</code></td><td>The core's state and private runtime endpoints (owned by herdr-core).</td></tr>
+<tr><td>Core machine list (<code>hc machine ls</code>)</td><td>Machine names and ssh targets only; no secrets.</td></tr>
+<tr><td><code>~/.ssh/</code></td><td>Your SSH config, keys, known_hosts: read by OpenSSH, never written by Herdr REA.</td></tr>
+<tr><td><code>%LOCALAPPDATA%\Programs\Herdr REA</code></td><td>Windows install: herdr-rea.exe + <code>core\</code> (herdr-core, hc, ConPTY).</td></tr>
+<tr><td><code>/DATA/AppData/herdr-rea/{data,home,workspace}</code></td><td>Gateway container volumes on the homelab: accounts and audit, the core's home, project files.</td></tr>
+<tr><td><code>/var/lib/6dainas-os/apps/herdr-rea/docker-compose.yml</code></td><td>Installed CasaOS app definition (source: <code>deployment/casaos/docker-compose.yml</code>).</td></tr>
+<tr><td>Gateway environment</td><td>REA_GW_BIND, _DATA, _WEB, _HC, _CORE_SESSION, _ORIGINS, _ROOTS, _COOKIE_SECURE, _SESSION_HOURS, _IDLE_MINUTES, _MAX_TERMINALS, _LOG, _LOG_SETUP_TOKEN, _ALLOW_ROOT.</td></tr>
+</table>
+
+<h2 style="margin-top:8mm"><span class="n">12</span>Security model</h2>
+<table>
+<tr><th style="width:30%">Principle</th><th>How it is kept</th></tr>
+<tr><td>Nothing leaves by default</td><td>No telemetry, no update checks, no feedback upload; mods may use fetch but the shipped ones don't (except release-notes media when opened).</td></tr>
+<tr><td>SSH stays yours</td><td>System OpenSSH with your config; host keys verified, never bypassed; Herdr REA sees only machine names and targets, never key contents.</td></tr>
+<tr><td>No secrets on the wire or in logs</td><td>File contents over stdin/base64; arguments as argv vectors; gateway logs never include bodies, tokens or terminal output.</td></tr>
+<tr><td>No silent remote changes</td><td>Remote cores are installed or updated only when you press Update.</td></tr>
+<tr><td>Safe writes</td><td>Editor checks the file did not change meanwhile; core swaps files atomically; deletes go to the Recycle Bin / remote trash after asking.</td></tr>
+<tr><td>No replay</td><td>Neither the core nor the web stream queues input or re-runs programs after reconnects or restarts.</td></tr>
+<tr><td>Local IPC locked down</td><td>Viewer control socket chmod 0600 on Unix, fail-closed on error.</td></tr>
+<tr><td>Web hardening</td><td>Same-origin app, strict CSP, exact Origin allow-list, CSRF, Argon2id, rate limits, audit log, hardened container, bound to 127.0.0.1 behind the tunnel.</td></tr>
+<tr><td>Mods are trusted code</td><td>A mod can run programs, read files and use the network: install only mods you trust.</td></tr>
+<tr><td>Supply chain</td><td>Pinned upstream commits, SHA-256-checked core, <code>--locked</code> builds, actions pinned to SHAs, secret scanning, cargo audit.</td></tr>
+</table>
+</section>
+
+<!-- ============================ 13 ============================ -->
+<section>
+<h2><span class="n">13</span>Build, CI/CD, release and deployment</h2>
+<figure>
+<svg viewBox="0 0 680 200" xmlns="http://www.w3.org/2000/svg" font-family="Inter, Arial, sans-serif" role="img" aria-label="Build and release pipeline">
+  <defs><marker id="h" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto"><path d="M0 0L10 5L0 10z" fill="#4a5260"/></marker></defs>
+  <g font-size="9">
+  <rect x="0" y="0" width="120" height="70" rx="8" fill="#fafbfc" stroke="#c9ced4"/><text x="10" y="18" font-weight="700">Inputs (pinned)</text><text x="10" y="33">herdr-app @2d1464e</text><text x="10" y="46">ghostty @291fd05</text><text x="10" y="59">core 0.1.22 + SHA-256</text>
+  <rect x="140" y="0" width="120" height="70" rx="8" fill="#fff" stroke="#4a5260"/><text x="150" y="18" font-weight="700">Branch + PR</text><text x="150" y="33">HERDR REA markers</text><text x="150" y="46">upstream sync script</text><text x="150" y="59">conventional commits</text>
+  <rect x="280" y="0" width="190" height="70" rx="8" fill="#e8f5f3" stroke="#0f766e"/><text x="290" y="18" font-weight="700">GitHub Actions</text><text x="290" y="33">ci-windows · ci-linux · ci-web</text><text x="290" y="46">security-check (weekly too)</text><text x="290" y="59">fail only on new failures</text>
+  <rect x="490" y="0" width="190" height="70" rx="8" fill="#fff" stroke="#4a5260"/><text x="500" y="18" font-weight="700">release-windows (manual)</text><text x="500" y="33">version = Cargo.toml</text><text x="500" y="46">build + MSI → draft release</text><text x="500" y="59">a person publishes</text>
+  <rect x="0" y="110" width="215" height="80" rx="8" fill="#fff" stroke="#4a5260"/><text x="10" y="128" font-weight="700">Windows</text><text x="10" y="143">HerdrREA-x.y.z-x64.msi (WiX 5, per user)</text><text x="10" y="156">+ ZIP · unsigned (SmartScreen)</text><text x="10" y="169">0.1.17 → 0.5.0 in app/dist</text>
+  <rect x="232" y="110" width="215" height="80" rx="8" fill="#fff" stroke="#4a5260"/><text x="242" y="128" font-weight="700">Linux</text><text x="242" y="143">HerdrREA-0.6.0-linux-x86_64.deb / .tar.gz</text><text x="242" y="156">manifest + SHA256SUMS (dist/linux)</text><text x="242" y="169">tag v0.6.0, release not published</text>
+  <rect x="464" y="110" width="216" height="80" rx="8" fill="#fff" stroke="#0f766e"/><text x="474" y="128" font-weight="700">Web gateway</text><text x="474" y="143">docker buildx (builder rea-capped,</text><text x="474" y="156">2 CPU / 4 GB) → image :0.7.0-uid1000</text><text x="474" y="169">6dainas-cli app-management apply</text>
+  </g>
+  <line x1="120" y1="35" x2="138" y2="35" stroke="#4a5260" marker-end="url(#h)"/>
+  <line x1="260" y1="35" x2="278" y2="35" stroke="#4a5260" marker-end="url(#h)"/>
+  <line x1="470" y1="35" x2="488" y2="35" stroke="#4a5260" marker-end="url(#h)"/>
+  <path d="M585 70 V90 H107 V108" stroke="#4a5260" fill="none" marker-end="url(#h)"/>
+  <path d="M375 70 V108" stroke="#4a5260" fill="none" marker-end="url(#h)"/>
+  <path d="M440 70 V96 H572 V108" stroke="#4a5260" fill="none" marker-end="url(#h)"/>
+</svg>
+<figcaption>Figure 9. From pinned inputs to the three deliverables.</figcaption>
+</figure>
+<table>
+<tr><th style="width:26%">Task</th><th>Command</th></tr>
+<tr><td>Build / test the app</td><td><code>just build</code> · <code>just test</code> (what CI runs) · <code>just check</code> · <code>cargo build --locked --release</code></td></tr>
+<tr><td>Check a mod</td><td><code>herdr-rea check &lt;mod folder&gt;</code> (loads and renders it once with a scratch home)</td></tr>
+<tr><td>Test UI on Linux safely</td><td><code>scripts/sandbox up</code> → do / shot / click / type / key → <code>scripts/sandbox down</code> (own core, home, headless Weston)</td></tr>
+<tr><td>Build Linux packages</td><td><code>scripts/build-linux.sh</code> → <code>dist/linux/</code></td></tr>
+<tr><td>Run the gateway in a sandbox</td><td><code>bash scripts/m07-gateway-run.sh start dev 18787</code>; <code>cd web &amp;&amp; npx ng build</code></td></tr>
+<tr><td>Rebuild the CasaOS image</td><td><code>docker buildx build --builder rea-capped --load -f deployment/self-host/Dockerfile --build-arg REA_UID=1000 -t herdr-rea-gateway:0.7.0-uid1000 .</code></td></tr>
+<tr><td>Apply on the homelab</td><td><code>sudo 6dainas-cli app-management apply herdr-rea -f deployment/casaos/docker-compose.yml</code></td></tr>
+<tr><td>Self-host elsewhere</td><td><code>cd deployment/self-host &amp;&amp; ./install.sh</code> (compose + Caddy, backup.sh / restore.sh)</td></tr>
+</table>
+<div class="callout"><b>Homelab rule.</b> Run one heavy job at a time on the host (a parallel build froze it on 25 Nov 2026). Port 18789 belongs to another app; the gateway uses 8792. Restarting the cloudflared tunnel briefly drops every *.6dainas.cloud site.</div>
+</section>
+
+<!-- ============================ 14 ============================ -->
+<section>
+<h2><span class="n">14</span>Status and roadmap</h2>
+<table>
+<tr><th style="width:9%">M</th><th style="width:30%">Goal</th><th style="width:14%">Status</th><th>What is still open</th></tr>
+<tr><td>01</td><td>Windows app: terminals, splits, SSH, agents, Files/Changes, persistence, MSI</td><td><span class="tag ok">Built &amp; tested</span></td><td>Uninstall, DPI and reboot checks</td></tr>
+<tr><td>02</td><td>Full desktop UX: file ops, editor, Git stage/commit/discard, search, palette (0.2.0)</td><td><span class="tag ok">Built &amp; tested</span></td><td>Live chord tests</td></tr>
+<tr><td>03</td><td>SSH &amp; multi-machine: remote save, remote ops, Git/search, Diagnose, release check, CI (0.3.0)</td><td><span class="tag ok">Built &amp; tested</span></td><td>Live reconnect test</td></tr>
+<tr><td>04</td><td>Coding agents: No-status state, detection, first message, Delegate dialog (0.4.0)</td><td><span class="tag ok">Built &amp; tested</span></td><td>Remote delegation, Copilot CLI; 18 advanced orchestration items in the backlog</td></tr>
+<tr><td>05</td><td>Reliability: lost-program report, crash-safe window, upstream sync (0.5.0)</td><td><span class="tag ok">Released</span></td><td>Real reboot, live SSH reconnect</td></tr>
+<tr><td>06</td><td>Linux desktop: .deb / .tar.gz, Unix IPC hardening, Python Files backend (0.6.0)</td><td><span class="tag part">Tagged</span></td><td>Publish the GitHub release (marked unsigned)</td></tr>
+<tr><td>07</td><td>Self-hosted web: gateway, Angular PWA, Docker, CasaOS (0.7.0)</td><td><span class="tag part">17 / 25 gates</span></td><td>Merge PR #2; release artifacts; upload/download, space editing from the browser</td></tr>
+<tr><td>08–09</td><td>Android / iOS native clients (Kotlin + Compose; SSH + hc connect)</td><td><span class="tag plan">Designed</span></td><td>Needs SDK, emulator or device; milestones A1 read-only → A4 Git</td></tr>
+<tr><td>10</td><td>Customization: layouts, themes, mods</td><td><span class="tag part">Partly</span></td><td>The engine already supports it</td></tr>
+<tr><td>11–12</td><td>Launch / commercial: branding, signing, distribution, licensing review</td><td><span class="tag plan">Planned</span></td><td>Code signing removes the SmartScreen warning</td></tr>
+</table>
+
+<h2 style="margin-top:8mm"><span class="n">15</span>Glossary</h2>
+<table>
+<tr><th style="width:22%">Term</th><th>Meaning</th></tr>
+<tr><td>herdr-core / core</td><td>The background runtime that owns terminals, SSH transports and layout documents.</td></tr>
+<tr><td><code>hc</code></td><td>The core's CLI; <code>hc connect</code> speaks the JSON protocol over stdin/stdout.</td></tr>
+<tr><td>Session</td><td>A named core instance (<code>HC_SESSION</code>); Herdr REA uses its own so it never collides with official Herdr.</td></tr>
+<tr><td>Machine</td><td>A computer with a core: this computer, or one reached over SSH.</td></tr>
+<tr><td>Space</td><td>A project area on one machine, with its folder and tabs.</td></tr>
+<tr><td>Pane</td><td>A leaf in a tab's split tree: a terminal, the editor, or a mod view.</td></tr>
+<tr><td>Mod</td><td>A JavaScript panel run on QuickJS that describes GPUI elements; most of the UI.</td></tr>
+<tr><td>Layout</td><td>JSON that places mods in the window.</td></tr>
+<tr><td>Frame</td><td>A full-window overlay screen such as Settings or the palette.</td></tr>
+<tr><td>OSC 7501</td><td>The escape sequence agents use to report working / blocked / done / idle.</td></tr>
+<tr><td>Delegate</td><td>Starting a helper agent under a parent agent with limits the agent enforces.</td></tr>
+<tr><td>Gateway</td><td>The M07 Rust server that gives a browser safe access to a core.</td></tr>
+<tr><td>Lost program</td><td>A program that ended because its core restarted; reported, never re-run.</td></tr>
+</table>
+</section>
+
+</body>
+</html>

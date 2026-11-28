@@ -1,0 +1,453 @@
+# Upgrading Herdr REA from 0.7.0 to 0.8.0 (and rolling back)
+
+0.8.0 turns the M07 web gateway into the Hub (M08). The upgrade changes the data folder, so it
+is planned like any database migration: back up, upgrade, check, and know the way back before you
+start. This guide covers the self-hosted Compose setup and the 6DAiNAS-OS / CasaOS tile. The
+upgrade drill `scripts/m08-migrate-drill.sh` runs every step below in a throwaway Compose project;
+its results are in `docs/evidence/m08/s18/`.
+
+## What changes
+
+| | 0.7.0 | 0.8.0 |
+|---|---|---|
+| `gateway.db` | schema 1 (`owner`, `sessions`, `audit`) | schema 2: adds `hub`, `devices`, `pairing_windows`, `pairing_requests`, `machines`, `machine_cores`, `machine_sightings`, `workspace_cache`, `op_log`, `prefs`; new columns on `sessions` and `audit`. Owner, password, sessions and audit rows are kept as they are |
+| `hub.key` | none | the Hub's identity key (32-byte Ed25519 seed, 0600) in the data folder. Paired desktops trust only this key. **Sensitive**: whoever has it can pose as your Hub |
+| `backups/` | none | `backups/gateway-v1-<UTC time>.db` (0600, folder 0700) with its `.sha256`: the automatic, verified copy of the schema-1 database taken just before the migration |
+| `/api/v2/hub` | (the web app's page) | public Hub identity: id, name, version, key fingerprint, `connectors_enabled`, `pairing_open` |
+| Desktop connections | none | off unless `REA_HUB_CONNECTORS=1` **and** the owner's toggle in Settings. While off, the device routes answer 404: `GET /api/v2/connector`, `POST /api/v2/pairing/requests`, `POST /api/v2/pairing/requests/<id>/poll` and `POST /api/v2/device/self/revoke` (pairing requests also need an open window). `GET /api/v2/hub` is always public. The owner's pairing routes (`/api/v2/pairing/windows`, `GET /api/v2/pairing/requests`, `.../<id>/approve`, `.../<id>/deny`) do not depend on that setting: they need the owner's sign-in (and a step-up), and opening a window while connections are off answers `409 connectors_disabled` |
+
+The migration runs once, at the first start of 0.8.0 on a schema-1 database: it copies the
+database to `backups/`, re-opens and checks the copy (integrity, schema 1, same owner), and only
+then migrates in one transaction. If the copy fails its check the gateway stops with the database
+unchanged. The start log says where the copy is and its SHA-256:
+
+```
+gateway.db migrated from schema 1 to 2; the previous database is backed up at /data/backups/gateway-v1-20261126T123019Z.db (sha256 0bce…)
+```
+
+0.7.0 refuses a schema-2 database ("gateway.db is from a newer gateway (schema 2); refusing to
+change it") and changes nothing. A rollback therefore always restores a schema-1 copy first.
+
+### New settings
+
+| Variable | Default | Meaning |
+|---|---|---|
+| `REA_HUB_CONNECTORS` | `0` | `1` lets the owner turn desktop connections on in Settings. Keep `0` unless you pair desktops |
+| `REA_HUB_NAME` | empty | the Hub's name on paired desktops (1-64 characters); empty keeps the stored name (first start: the container's host name) |
+| `REA_GW_TRUSTED_PROXIES` | empty | comma-separated CIDRs (a bare address is one host) of the proxies allowed to report the client address; empty trusts no one |
+| `REA_GW_CLIENT_IP_HEADER` | `x-forwarded-for` | the header those proxies set: `x-forwarded-for` (Caddy, nginx, Traefik) or `cf-connecting-ip` (only with Cloudflare in front) |
+| `REA_GW_GIT_WRITE` | empty | S14 narrowing: Git is read-only on Hub-owned machines unless named here: a comma list of `@hub` (the Hub's own machine) and Hub-SSH aliases. Read at start-up. See "Upgrading to 0.8.0: Files and Git" below |
+| `REA_PROJECT` (self-host Compose) | `herdr-rea` in `.env.example`; **required** | the Compose project name (containers, volumes, network). An installation made before 0.8.0 keeps its volumes only under the name it used (`herdr-rea` unless you set another; `docker compose ls`) |
+| `REA_VERSION` (self-host Compose) | `0.8.0` | the image tag `herdr-rea-gateway:<REA_VERSION>-uid<REA_UID>`. `install.sh` builds only this tree's version and never over a tag it did not build from it; a rollback sets `0.7.0` in `.env` and starts with `./install.sh --no-build` |
+
+The client address feeds sign-in rate limits, the Sessions list and the audit log. Without a
+trusted proxy every visitor behind a tunnel or Caddy has the same address, so five failed
+sign-ins from anyone lock everyone out for ten minutes (threat TM-28). Per setup:
+
+| Setup | `REA_GW_TRUSTED_PROXIES` | `REA_GW_CLIENT_IP_HEADER` |
+|---|---|---|
+| Published port only (`http://127.0.0.1:8787`) | empty | (default) |
+| Caddy `https` profile (this repository's Caddyfile) | this deployment's network subnet (`<REA_PROJECT>_default`, never another project's): `./install.sh` prints it, or see [SELF-HOST-DEPLOYMENT.md](SELF-HOST-DEPLOYMENT.md#https-on-a-private-lan-caddy-profile) | `x-forwarded-for` |
+| Cloudflare Tunnel (cloudflared on the host to `127.0.0.1:<port>`) | the deployment network's gateway address only, as `/32` (the address docker-proxy connects from; `./install.sh` prints it). Accepted risk: every local account and host-network container that can reach `127.0.0.1:<port>` arrives from that address too and can choose its reported address with `CF-Connecting-IP`; only the global sign-in limit (30 failures per 10 minutes) still applies to them | `cf-connecting-ip` |
+| Tailscale `serve` | empty (only your tailnet reaches it; its visitors share one address for the limits) | (default) |
+
+Never set `cf-connecting-ip` without Cloudflare in front: anyone who reaches the trusted peer
+could then choose their own address. The shipped Caddyfile removes `Cf-Connecting-Ip` and
+`True-Client-Ip` from requests (`header_up -…`) and replaces `X-Forwarded-For` with the address
+it sees, so a browser cannot forge either through Caddy.
+
+**Accepted risk (deployment).** The trusted peer is the network's gateway address (behind Caddy,
+the whole subnet, which includes it), and every connection to the published `127.0.0.1` port
+comes from that address: not only cloudflared, but also any other local account and any
+host-network container on that host. They can set the
+client-address header themselves, so they can avoid the per-address limit (5 failed sign-ins per
+address in 10 minutes; the global limit of 30 still applies) and choose the address shown in
+Sessions and the audit log. This is not threat TM-30 (same-user processes on a desktop that owns
+a core): here it is every local user of the Hub's host. On a single-person host it is accepted;
+on a shared host, leave `REA_GW_TRUSTED_PROXIES` empty (everyone then shares one address for the
+limits) or keep other accounts off that host.
+
+### Upgrading to 0.8.0: Files and Git
+
+0.8.0 narrows what the browser can change in shared folders (S14 narrowing, approved
+2026-11-28; the owner kept it strict for 0.8.0):
+
+- **Dotfiles and dot-folders are read-only from the browser** on every machine: no file or folder
+  whose name (or a folder above it) starts with `.` is created, changed, renamed, moved, copied,
+  duplicated or deleted, and neither are Windows short names such as `GITIGN~1`. That includes
+  project files such as `.env`, `.gitignore`, `.github/` and `.vscode/`: change them on the
+  machine itself. Reading, previewing and downloading them is unchanged. The answer is
+  `422 protected_path`, on `/api/v1/files/change` as well.
+- **Git is read-only on the Hub's own machine and its SSH machines by default**: status and diffs
+  work; stage, unstage and commit answer `403 capability_disabled` until `REA_GW_GIT_WRITE` names
+  the machine (`@hub` for the Hub's own machine, an SSH alias for another; comma separated), on
+  `/api/v1/git/stage|commit` too. The CasaOS tile and the self-host Compose file leave it empty;
+  to turn commits on, set it (for example `REA_GW_GIT_WRITE=@hub`) and restart. A commit runs the
+  repository's hooks on that machine.
+- **Desktops decide for themselves**: a paired desktop's Git writes need its own "Git: commits and
+  branches" setting (`git_write`, off by default); the Hub answers `403` without asking a desktop
+  that reports it off.
+- **Submodules**: a submodule (or a folder holding one) is never staged from the browser, and a
+  submodule whose files changed but whose commit did not no longer shows as changed in Changes.
+
+## Before you start
+
+- Keep the 0.7.0 image: the upgrade builds a new tag and never overwrites the old one. Check with
+  `docker images herdr-rea-gateway`.
+- Free disk space for at least two copies of the data folder.
+- Read the rollback section below.
+- Desktop connections stay off after the upgrade. Turning them on is a separate decision
+  ([DEVICE-PAIRING.md](DEVICE-PAIRING.md); behind Cloudflare Access see
+  [Pairing through Cloudflare Access](#pairing-through-cloudflare-access)).
+
+## Self-hosted Compose
+
+From `deployment/self-host/` of the 0.8.0 release, in the same folder 0.7.0 was installed from
+(update that checkout): the scripts act only on a gateway container created from their own folder.
+
+```sh
+./backup.sh --workspace              # 1. backups/<UTC time>/: gateway.db (schema 1), workspace, SHA256SUMS
+diff .env .env.example               # 2. add the new variables you need (defaults are safe). REA_PROJECT is
+                                     #    now required: the name 0.7.0 used, herdr-rea unless you set another
+./install.sh                         # 3. checks REA_VERSION=0.8.0 is this tree's version, builds
+                                     #    herdr-rea-gateway:0.8.0-uid<REA_UID>, backs up again (the running
+                                     #    image differs), starts it, prints the migration line and the
+                                     #    network values for REA_GW_TRUSTED_PROXIES
+./healthcheck.sh                     # 4. health and core readiness
+curl -s http://127.0.0.1:8787/api/v2/hub        # 5. "connectors_enabled": false, "pairing_open": false
+./backup.sh                          # 6. the first backup with hub.key (schema 2)
+```
+
+Then sign in with your existing password. Your open browser sessions keep working.
+
+`install.sh`, `backup.sh` and `restore.sh` act only on a gateway container created from their own
+folder, unless `COMPOSE_FILE` or `COMPOSE_PROJECT_NAME` names a deployment on purpose (as the
+CasaOS runbook below does). On a host where another deployment has the same Compose project name
+(the CasaOS app is `herdr-rea`, like the self-host default) they stop with "nothing was changed";
+give the self-hosted deployment its own `REA_PROJECT` in `.env`. **Plain `docker compose`
+commands have no such check**: on a host that runs the CasaOS app, set `REA_PROJECT` to another
+name before running any `docker compose` command in `deployment/self-host`, or it stops, replaces
+or removes the app's container. This guide uses the scripts for every step that changes something.
+
+Backups made from now on hold `hub.key` too:
+
+```
+backups/<UTC time>/   (0700)
+  gateway.db          consistent online copy (SQLite backup API), 0600
+  hub.key             the Hub identity key, 0600 (0.8.0 and later)
+  workspace.tar.gz    with --workspace
+  INFO                schema, image, time
+  SHA256SUMS          every file above; restore.sh checks it before changing anything
+```
+
+Copy backups to another machine you control, and keep them private: they hold the password hash,
+session ids and `hub.key`.
+
+### Rolling back (self-host)
+
+```sh
+./backup.sh                                            # the 0.8.0 state, in case you come back to it
+./restore.sh backups/<the 0.7.0 backup> --no-start     # schema-1 gateway.db back, gateway stays stopped
+sed -i 's/^REA_VERSION=.*/REA_VERSION=0.7.0/' .env     # in .env, so every later start keeps 0.7.0
+./install.sh --no-build                                # starts herdr-rea-gateway:0.7.0-uid<REA_UID>; never builds
+```
+
+Keep `REA_VERSION=0.7.0` in `.env` while 0.7.0 runs: a version set only on one command line is
+lost on the next `docker compose up`, which would start 0.8.0 again, migrate again and make a new
+Hub identity. While it is set, never build from the 0.8.0 tree: `./install.sh` without
+`--no-build` refuses (the tree is 0.8.0, the tag would be 0.7.0, and the 0.7.0 tag was not built
+by it), but a hand-typed `docker compose ... --build` would put 0.8.0 code under the 0.7.0 tag.
+To go forward again later, set `REA_VERSION=0.8.0` and run `./install.sh`.
+
+Without a `backup.sh` copy, use the automatic one from the data volume
+(`/data/backups/gateway-v1-<time>.db`): copy it out, put it in a folder as `gateway.db`, create
+`SHA256SUMS` (`sha256sum gateway.db > SHA256SUMS`) and restore that folder.
+
+What a rollback loses: everything written while 0.8.0 ran (paired devices, pairing records,
+the machine registry, sign-ins and audit rows since the upgrade). Files in the workspace and the
+terminals' home are not touched by `restore.sh` without `--workspace`. `restore.sh` keeps the
+current database (with its `-wal`/`-shm`) as `gateway.db.replaced-<UTC time>` and moves the
+current `hub.key` aside as `hub.key.replaced-<UTC time>` (both 0600) so the folder looks as it did
+on 0.7.0; upgrading again later creates a new Hub identity, and desktops paired before have to
+pair again (their device records were rolled back anyway). Delete the `*.replaced-*` files once
+you no longer need them: they hold the password hash, session ids and the old Hub key.
+
+### Restoring a 0.8.0 backup
+
+```sh
+./backup.sh                                     # first, unless the current data is lost
+./restore.sh backups/<UTC time> [--workspace]
+```
+
+A schema-2 database opens only next to the `hub.key` it was made with; `restore.sh` puts both
+back and refuses a schema-2 backup without `hub.key`. It never deletes the current files: it
+copies the backup's files into the data folder first, then keeps the current `gateway.db` (with
+its `-wal`/`-shm`) as `gateway.db.replaced-<UTC time>` and a different current `hub.key` as
+`hub.key.replaced-<UTC time>` (both 0600), and says so in its output. A failed copy leaves the
+current database in place. The kept copies are a safety net, not a backup: a `backup.sh` folder
+is what `restore.sh` can put back. Restoring an old schema-1 backup onto 0.8.0 (without
+`--no-start`) simply migrates it again.
+
+The realistic disaster path is covered by the drill: the data is lost, the gateway restarts on
+the empty folder (a new database and a new Hub identity), and only then is the backup restored;
+the original Hub id and key come back and the new ones are kept aside.
+
+## CasaOS / 6DAiNAS-OS tile (`herdr-rea`)
+
+The tile runs `deployment/casaos/docker-compose.yml`: image `herdr-rea-gateway:<version>-uid1000`
+built on this host, `127.0.0.1:8792`, data in `/DATA/AppData/herdr-rea/{data,home,workspace}`,
+HTTPS through the `cloudflared@6dainas` tunnel (`chatagent.6dainas.cloud`).
+
+The 0.8.0 file differs from 0.7.0 in:
+
+- `image: herdr-rea-gateway:0.8.0-uid1000` (0.7.0's image stays for the rollback);
+- the container moves to its own network `hub` with a fixed subnet `172.31.92.0/24`, gateway
+  `172.31.92.1`. cloudflared on the host connects to `127.0.0.1:8792`, docker-proxy forwards it,
+  and the gateway sees every request coming from that network's gateway address. A fixed subnet
+  makes that address known in advance (`REA_GW_TRUSTED_PROXIES=172.31.92.1/32`, with
+  `REA_GW_CLIENT_IP_HEADER=cf-connecting-ip`); this host's default Docker address pools are used
+  up, so a new network needs an explicit subnet anyway. The drill checked the address on the real
+  images: without a header the client is the network's gateway, with `CF-Connecting-IP` from it
+  the header's address, with two `CF-Connecting-IP` values the gateway address again. Accepted
+  risk: every other local account and host-network container on this host that connects to
+  `127.0.0.1:8792` also comes from `172.31.92.1` and can choose its reported address (see
+  [Accepted risk](#new-settings) above);
+- `REA_GW_LOG_SETUP_TOKEN: "0"`: the owner exists, so the setup token is never printed (TM-26).
+  A fresh install sets it to `1`, creates the owner from the token in the app's Logs, then sets
+  it back to `0`;
+- `REA_HUB_CONNECTORS: "0"`, `REA_HUB_NAME: Herdr REA Hub`.
+
+### Upgrade runbook — needs the person's approval
+
+**Nothing in this runbook from step 3 on may run without the person's explicit approval for this
+upgrade, given at the time.** Steps 1 and 2 do not touch the live tile. The upgrade takes the
+tile offline for about a minute plus the time of the cold copy; terminals running inside the
+container end (nothing is re-run).
+
+Every command runs from the repository checkout (`~/herdr-rea-linux/app`) at the 0.8.0 release
+commit; no step changes the working folder. `B=~/herdr-rea-backups/$(date -u +%Y%m%dT%H%M%SZ)`
+names this upgrade's backup folder; `mkdir -p "$B" && chmod 700 "$B"`. `C` addresses the live tile
+on purpose for the backup and restore scripts:
+`C=(env COMPOSE_PROJECT_NAME=herdr-rea COMPOSE_FILE="$PWD/deployment/casaos/docker-compose.yml")`.
+Never run a plain `docker compose` command for the tile from `deployment/self-host`.
+
+1. **Image (no live change).** The release commit's `gateway/Cargo.toml` (and `Cargo.lock`) and
+   `web/package.json` say 0.8.0 (bumped in S19), so the image reports 0.8.0 on `--version` and in
+   `/api/v2/hub`; step 2's drill checks that. Build from a clean export of that commit with the
+   capped builder, one heavy job at a time, never re-tagging 0.7.0. Always build
+   `0.8.0-uid1000` here, from the release commit: S19's pre-release image is
+   `herdr-rea-gateway:0.8.0-s19-uid1000` (f6b4de8 plus the version bump only, without the other
+   S19 changes) and is never the live image. Its revision label must name the release commit:
+
+   ```sh
+   ctx=$(mktemp -d) && git archive HEAD web gateway protocol/rea-protocol defaults/programs.json \
+     defaults/mods/files/ops.js distribution/core-version LICENSE NOTICE-REA.md deployment/self-host | tar -x -C "$ctx"
+   HEAVY_WAIT_LOCK=14400 scripts/heavy.sh 3600 docker buildx build --builder rea-capped --load \
+     -f "$ctx/deployment/self-host/Dockerfile" --build-arg REA_UID=1000 \
+     --label org.opencontainers.image.version=0.8.0 --label "org.opencontainers.image.revision=$(git rev-parse HEAD)" \
+     -t herdr-rea-gateway:0.8.0-uid1000 "$ctx"
+   docker buildx stop rea-capped
+   docker images herdr-rea-gateway        # 0.8.0-uid1000 new; 0.7.0-uid1000 and 0.7.0-uid1000-prev unchanged
+   docker run --rm --network none --entrypoint /opt/herdr-rea/herdr-rea-gateway herdr-rea-gateway:0.8.0-uid1000 --version
+   docker image inspect -f '{{index .Config.Labels "org.opencontainers.image.revision"}}' herdr-rea-gateway:0.8.0-uid1000   # = git rev-parse HEAD
+   ```
+
+2. **Pre-checks (no live change).** The fixed subnet is free; the drill passes on this image:
+
+   ```sh
+   docker network ls -q | xargs docker network inspect -f '{{.Name}} {{range .IPAM.Config}}{{.Subnet}}{{end}}' | grep 172.31.92.   # nothing
+   ip -4 route | grep '^172\.31\.92\.'                                                                                           # nothing
+   REA_DRILL_NEW_IMAGE=herdr-rea-gateway:0.8.0-uid1000 REA_DRILL_EXPECT_VERSION=0.8.0 \
+     REA_DRILL_SLICE=release REA_DRILL_BASE=.tools/m08/release REA_DRILL_EVID=docs/evidence/m08/release/precheck \
+     HEAVY_WAIT_LOCK=14400 scripts/heavy.sh 1800 scripts/m08-migrate-drill.sh run casaos
+   ```
+
+   It writes `docs/evidence/m08/release/precheck/drill-casaos.json`, 0 FAIL, including the PASS
+   "the new image reports version 0.8.0". It refuses to replace an existing evidence file (a
+   second attempt: a new `REA_DRILL_EVID` folder, or `REA_DRILL_OVERWRITE=1` on purpose).
+
+   Ask for approval now, naming the downtime, the backup folder and the rollback.
+
+3. **Backups (live; the app keeps running for the first one).** An online, checksummed copy of
+   the database and the workspace, then the current deployment file, then a cold copy of the whole
+   data folder with the app stopped:
+
+   ```sh
+   df -h /DATA/AppData "$B"; sudo du -sh /DATA/AppData/herdr-rea/workspace   # room for the copies
+   "${C[@]}" REA_BACKUP_DIR="$B" deployment/self-host/backup.sh --workspace
+   sudo cp /var/lib/6dainas-os/apps/herdr-rea/docker-compose.yml "$B/docker-compose.0.7.0-live.yml"
+   sudo 6dainas-cli app-management stop herdr-rea
+   sudo tar --numeric-owner -C /DATA/AppData -czpf "$B/appdata-herdr-rea.tar.gz" herdr-rea
+   sudo chown "$(id -u):$(id -g)" "$B"/*; chmod 600 "$B"/*.yml "$B"/*.tar.gz
+   (cd "$B" && sha256sum docker-compose.0.7.0-live.yml appdata-herdr-rea.tar.gz > SHA256SUMS)
+   ```
+
+   `backup.sh` finds the running container by its project and service labels (`docker compose
+   ps`; the repository's file is enough for that) and uses `docker compose exec` and `docker cp`.
+   It does write into the live data folder: the gateway's `backup` command puts a temporary copy
+   of the database (and, on 0.8.0, of `hub.key`) into `/data` (`/DATA/AppData/herdr-rea/data`),
+   which is copied out and removed again, also on failure. The workspace archive is streamed out
+   of the container (`tar … -czf -`) and never staged in `/data`.
+
+4. **Apply 0.8.0 (live).**
+
+   ```sh
+   sudo 6dainas-cli app-management apply herdr-rea -f deployment/casaos/docker-compose.yml
+   ```
+
+   The container is recreated on `herdr-rea-gateway:0.8.0-uid1000` and the `herdr-rea_hub`
+   network, and migrates the database on its first start. The old `herdr-rea_default` network
+   stays behind without containers: keep it until 0.8.0 is accepted (step 7).
+
+5. **Checks.**
+
+   ```sh
+   docker inspect herdr-rea-gateway -f '{{.Config.Image}} {{.State.Health.Status}}'     # herdr-rea-gateway:0.8.0-uid1000 healthy
+   docker inspect herdr-rea-gateway -f '{{range $k,$v := .NetworkSettings.Networks}}{{$k}} {{$v.Gateway}}{{end}}'   # herdr-rea_hub 172.31.92.1
+   docker logs herdr-rea-gateway 2>&1 | grep -m1 'gateway.db migrated'                   # names the automatic backup and its sha256
+   curl -s http://127.0.0.1:8792/api/v2/hub                                               # connectors_enabled false, pairing_open false
+   curl -s -o /dev/null -w '%{http_code}\n' http://127.0.0.1:8792/api/v2/connector       # 404
+   curl -s -o /dev/null -w '%{http_code}\n' -X POST http://127.0.0.1:8792/api/v2/pairing/requests   # 404
+   ```
+
+   Then the owner signs in at https://chatagent.6dainas.cloud, and Settings → Sessions shows the
+   real public address of this sign-in (not `172.31.92.1`). If it shows `172.31.92.1`, the
+   tunnel does not reach the gateway through that network's gateway: compare
+   `docker network inspect herdr-rea_hub` with `REA_GW_TRUSTED_PROXIES` before going on.
+
+6. **First 0.8.0 backup (with `hub.key`).**
+
+   ```sh
+   "${C[@]}" REA_BACKUP_DIR="$B" deployment/self-host/backup.sh
+   ```
+
+7. **Accept.** After a few days without problems: remove the empty old network
+   (`docker network rm herdr-rea_default`), delete the cold copy when a newer backup exists, and
+   keep the 0.7.0 image until the next release.
+
+### Rollback runbook (CasaOS) — also needs the person's approval
+
+From the repository checkout, with `C` as in the upgrade runbook and `B` set to that upgrade's
+backup folder (`B=~/herdr-rea-backups/<UTC time of the upgrade>`).
+
+1. If the 0.8.0 tile still runs, a backup of its state; then stop the tile:
+
+   ```sh
+   "${C[@]}" REA_BACKUP_DIR="$B" deployment/self-host/backup.sh
+   sudo 6dainas-cli app-management stop herdr-rea
+   ```
+
+2. Put the schema-1 database back (the workspace and terminal home stay as they are now; the
+   current database and `hub.key` are kept beside them as `*.replaced-<UTC time>`):
+
+   ```sh
+   "${C[@]}" deployment/self-host/restore.sh "$B/<UTC time of the step-3 backup>" --no-start
+   ```
+
+   (or, to return the whole folder to the moment before the upgrade, workspace included:
+   `sudo tar -C /DATA/AppData -xzpf "$B/appdata-herdr-rea.tar.gz"` after moving the current
+   `/DATA/AppData/herdr-rea` aside.)
+3. Start 0.7.0 with the saved deployment file:
+
+   ```sh
+   test -s "$B/docker-compose.0.7.0-live.yml" && sudo 6dainas-cli app-management apply herdr-rea -f "$B/docker-compose.0.7.0-live.yml"
+   ```
+
+   This needs the old `herdr-rea_default` network (step 7 above keeps it). If it is gone or the
+   apply fails on the network, roll back in place instead: the 0.8.0 file with only the image set
+   back (0.7.0 ignores the new variables and keeps the `hub` network). The file is written and
+   checked before anything is applied:
+
+   ```sh
+   R="$B/docker-compose.rollback.yml"
+   sed 's/herdr-rea-gateway:0\.8\.0-uid1000/herdr-rea-gateway:0.7.0-uid1000/' deployment/casaos/docker-compose.yml > "$R" \
+     && test -s "$R" && grep -q 'image: herdr-rea-gateway:0.7.0-uid1000' "$R" \
+     && sudo 6dainas-cli app-management apply herdr-rea -f "$R"
+   ```
+4. Check: `docker inspect herdr-rea-gateway -f '{{.Config.Image}}'` is `herdr-rea-gateway:0.7.0-uid1000`,
+   and the owner signs in. `curl -s http://127.0.0.1:8792/api/v2/hub` now returns the web app's
+   HTML page (0.7.0 has no `/api/v2`).
+
+### Pairing through Cloudflare Access
+
+Desktop connections stay off on the tile (`REA_HUB_CONNECTORS=0`). If they are turned on later
+and `chatagent.6dainas.cloud` is behind a Cloudflare Access policy, every option below is a live
+change and a decision for the person. The Access identity layer must stay on every owner route
+(the web app, `/api/v1/*`, and the owner's `/api/v2` routes, including `/api/v2/pairing/windows`
+and the approve and deny routes): [SELF-HOST-DEPLOYMENT.md](SELF-HOST-DEPLOYMENT.md#cloudflare-tunnel)
+never publishes the gateway without both layers.
+
+What the connector sends today (open item 8): when a service token is stored
+(`herdr-rea-connector access set --client-id <id> --client-secret-stdin`, the secret on stdin,
+kept in the OS keystore slot `cf-access`), it sends `CF-Access-Client-Id` and
+`CF-Access-Client-Secret` on the `/api/v2/connector` WebSocket, on the pairing polls and on
+self-revoke. Only the probe (`GET /api/v2/hub`) and the first pairing request
+(`POST /api/v2/pairing/requests`) go without them, and `access set` works only once a pairing
+request exists (it needs the Hub id). The daemon reads the token when it starts waiting for the
+approval: if `access set` answers `"restart_needed": true`, restart the connector.
+
+1. **Service token (recommended; the contract's "Cloudflare Access with MFA plus a service
+   token").** One Access application for the whole hostname with two policies: the person's
+   identity policy (with MFA) and a Service Auth policy that admits one service token made for
+   the connector. Nothing is bypassed. Pairing itself (the probe and the first request) then has
+   to happen through option 2 for the few minutes of a pairing window, or over a path without
+   Access (option 4). Right after `pair`, store the token with `access set`; the polls, the
+   connector link and self-revoke then pass Access with it.
+2. **A narrow bypass for the device paths only.** At most `GET /api/v2/hub`, the exact path
+   `/api/v2/pairing/requests`, `/api/v2/pairing/requests/*/poll` (not needed when the token is
+   stored before the wait starts), `/api/v2/connector` and `/api/v2/device/self/revoke`. Access
+   rules match paths, not methods: a rule for `/api/v2/pairing/requests` also exposes the owner's
+   `GET` list of pending requests on that path (it still needs the owner's sign-in), and a path
+   rule may also cover the paths below it. Never bypass `/api/v2/pairing/windows*`,
+   `*/approve` or `*/deny`; if your rule covers sub-paths, add more specific rules that keep the
+   identity policy on `/api/v2/pairing/requests/*/approve` and `/deny`. Check from outside that
+   they still answer with Access (a redirect to the Access sign-in, or Cloudflare's 401/403), not
+   with the gateway's JSON:
+   `curl -s -o /dev/null -w '%{http_code}\n' -X POST https://chatagent.6dainas.cloud/api/v2/pairing/requests/x/approve`.
+   The bypassed routes answer 404 while connections are off, pairing needs an open window, and
+   each has its own rate limits and device signatures. Remove the bypass for the request path
+   once pairing is done if option 1 covers the rest.
+3. **A separate hostname** for the device paths, without Access, pointing at the same tunnel.
+4. **Pairing only on the LAN** or another address without Access (the desktop then keeps that
+   address as its Hub URL).
+
+## The upgrade drill
+
+```sh
+export REA_DRILL_SLICE=s19 REA_DRILL_BASE=.tools/m08/s19-x REA_DRILL_EVID=docs/evidence/m08/s19/x   # this run's own folders
+HEAVY_WAIT_LOCK=14400 scripts/heavy.sh 3600 scripts/m08-migrate-drill.sh build            # herdr-rea-gateway:0.8.0-dev-uid1000 from HEAD
+HEAVY_WAIT_LOCK=14400 scripts/heavy.sh 1800 scripts/m08-migrate-drill.sh run casaos       # or: run selfhost
+scripts/m08-migrate-drill.sh clean                                                        # after a run with REA_DRILL_KEEP=1
+scripts/m08-migrate-drill.sh scripts-test                                                 # offline: backup/restore/install refusals and guards
+```
+
+| Setting | Default | Meaning |
+|---|---|---|
+| `REA_DRILL_SLICE` | `s18` | the `slice` label in the evidence (`s<N>` or `release`) |
+| `REA_DRILL_BASE` | `.tools/m08/s18` | work data (`drill/`, `scripts-test/`); a folder directly in `.tools/m08` |
+| `REA_DRILL_EVID` | `docs/evidence/m08/s18` | evidence: `drill-<shape>.json`, `scripts-test.json`; inside `docs/evidence/m08` |
+| `REA_DRILL_NEW_IMAGE` | `herdr-rea-gateway:0.8.0-dev-uid1000` | the image upgraded to (never a 0.7.0 or `latest` tag) |
+| `REA_DRILL_EXPECT_VERSION` | (none) | e.g. `0.8.0`: the version the new image reports becomes a PASS/FAIL check (otherwise a NOTE) |
+| `REA_DRILL_OVERWRITE` | `0` | `1` replaces an existing evidence file on purpose |
+| `REA_DRILL_KEEP` | `0` | `1` keeps the drill project and folder after the run (then `clean`) |
+
+A run, and `scripts-test`, refuse (exit 3, before any Docker call) when their evidence file exists
+already. The defaults are S18's folders, which hold S18's committed evidence, so a new run sets the
+three folder settings (or `REA_DRILL_OVERWRITE=1`). Each evidence file's `command` lists the
+`REA_DRILL_*` settings it ran with.
+
+Compose project `rea-m08-drill` on `127.0.0.1:18792` (`18793` for Caddy), data under
+`$REA_DRILL_BASE/drill`, never the live app, its volumes, CasaOS or `6dainas-cli`. It builds a v1
+fixture with the real 0.7.0 image (owner, a session, a failed sign-in), runs `backup.sh`, upgrades
+to the new image, checks the migration and its automatic backup, owner sign-in, the old session,
+`/api/v2/hub`, the 404 routes and the client address, backs up with `hub.key`, shows that 0.7.0
+refuses the migrated database untouched, loses the 0.8.0 data, lets the gateway come back on the
+empty folder (a new database and a new Hub identity), restores the 0.8.0 backup over it (the
+original Hub comes back; the new database and key are kept aside as `*.replaced-*`, 0600), rolls
+back with `restore.sh --no-start --workspace` and the 0.7.0 image (and the older `-prev` image,
+and 0.7.0 under the new file), and checks sign-in each time. The first backup includes the
+workspace (streamed out of the container), and the rollback brings a changed workspace file back. `selfhost` also puts Caddy in front and sends forged
+`X-Forwarded-For`, `CF-Connecting-IP` and `True-Client-IP`. Each step is a PASS/FAIL record with
+the database's SHA-256 before and after (`$REA_DRILL_EVID/drill-<shape>.json`; S18's are in
+`docs/evidence/m08/s18`). Afterwards
+it removes the project's containers, volumes, networks and folder.

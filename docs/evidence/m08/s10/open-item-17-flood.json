@@ -1,0 +1,21 @@
+{
+ "slice": "S10",
+ "open_item": 17,
+ "test": "connector/tests/malicious_hub.rs::a_request_flood_closes_4429",
+ "label": "newly executed",
+ "cause": "After a protocol error (here 4429, the ops budget) the session stopped reading mid-stream, queued its close frame and dropped the socket while the Hub's remaining requests (about 29 of the 80) were still unread in the kernel receive buffer. Closing a TCP socket with unread data makes Linux send RST instead of FIN, and the peer can lose the close frame (the test then saw no close at all: left None, right Some(4429)). Timing-dependent: it shows when the close frame and the RST race on the peer.",
+ "fix": "connector/src/link.rs run(): after finish() for Ended::ProtocolError, what the Hub still sent (and its close reply) is read and dropped for at most 1 s before the socket is dropped (the Hub side already does this lingering close).",
+ "before_fix": {
+  "command": "RUSTUP_TOOLCHAIN=1.95.0 CARGO_INCREMENTAL=0 HEAVY_WAIT_LOCK=14400 scripts/heavy.sh 1800 <scratchpad>/flood10.sh  (cargo test -j 2 --test malicious_hub, 15 times in a row)",
+  "start": "2026-11-27T03:45:29+05:30",
+  "end": "2026-11-27T03:49:39+05:30",
+  "runs": 15, "passed_runs": 13, "failed_runs": 2,
+  "failure": "runs 6 and 8: a_request_flood_closes_4429 panicked at tests/malicious_hub.rs:462: assertion left == right failed, left: None, right: Some(4429)"
+ },
+ "after_fix": {
+  "command": "same script, 20 times in a row (each run: the whole malicious_hub binary, 17 tests)",
+  "start": "2026-11-27T03:50:05+05:30",
+  "end": "2026-11-27T03:55:41+05:30",
+  "runs": 20, "passed_runs": 20, "failed_runs": 0, "consecutive_passes": 20
+ }
+}

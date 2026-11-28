@@ -1,0 +1,11 @@
+{
+  "type": "event",
+  "epoch": "e8b1c2d3",
+  "seq": 45,
+  "ts": 1764000000700,
+  "topic": "prefs",
+  "op": "upsert",
+  "key": "theme",
+  "rev": 4,
+  "value": "ink"
+}

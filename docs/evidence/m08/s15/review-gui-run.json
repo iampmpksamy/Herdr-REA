@@ -1,0 +1,132 @@
+{
+ "suite": "S15 review: Settings > Ecosystem fixes in the REAL release desktop, REAL connector beside it, sandbox Hub with the S7 connector link",
+ "label": "newly executed",
+ "slice": "S15",
+ "command": "GUI_CONNECTOR=<repo>/.tools/m08/s15/bin/herdr-rea-connector GUI_GATEWAY=<repo>/.tools/m08/s15/bin/herdr-rea-gateway HEAVY_WAIT_LOCK=14400 scripts/heavy.sh 3600 node scripts/ecosystem-gui.mjs hold 47815 219 (background); then node scripts/ecosystem-gui.mjs code|pending|approve <fpr>|devices|app do|app shot|app status|x <xdotool>|connector <args>|stop",
+ "started": "2026-11-26T13:16:19Z",
+ "ended": "2026-11-26T13:22:19Z",
+ "exit": 0,
+ "programs": {
+  "desktop": "copy of <repo>/target/linux/x86_64-unknown-linux-gnu/release/herdr-app (S9 build, not rebuilt)",
+  "connector": "copy of <repo>/connector/target/debug/herdr-rea-connector built 18:35:28+05:30 (sha256 prefix afa2e2fedac93c16), beside the desktop",
+  "hub": "copy of <repo>/gateway/target/debug/herdr-rea-gateway built 18:35:25+05:30 (sha256 prefix 15aaedc3769c32ba); unlike the s16 prebuilt it has no 'connector endpoint is not part of this build' stub",
+  "mod": "defaults/frame/settings/{main.js,ecosystem.js} copied into the run's <app home>/frame/settings before Settings was opened (the S9 build embeds the older mod). Steps 1-12 ran with the final main.js and the ecosystem.js of 18:2x (all review fixes except the split of non-certificate TLS failures); after that split (18:50:21) Settings was closed and reopened, which loads the copied files again, and steps 13-14 ran with the final files. A copy made while Settings is open is not picked up until it is reopened."
+ },
+ "sandbox": {
+  "root": "<repo>/.tools/m08/s15",
+  "run": "e5",
+  "devices": {
+   "d1": "desktop, HC_SESSION rea-m08-e5-d1, Xvfb :219 1280x800, app home <repo>/.tools/gui/e5-d1/home",
+   "hub": "Hub 127.0.0.1:47815, core session rea-m08-e5-hub"
+  },
+  "tls_server": "openssl s_server on 127.0.0.1:47816 with the sandbox internal CA's leaf (scripts/m08-sandbox.sh ca-init e5), run as device d1 under timeout 900; stopped after step 14"
+ },
+ "steps": [
+  {
+   "n": 1,
+   "step": "Ecosystem opened, Hub URL http://127.0.0.1:47815, plain-http switch on, Test connection",
+   "observed": "real probe: S15 Sandbox Hub 0.7.0, compatible (rea-connector.v1), on · pairing open"
+  },
+  {
+   "n": 2,
+   "step": "Pair this computer",
+   "observed": "no_secure_store (no session bus in the sandbox); 'Pair with a key file' offered"
+  },
+  {
+   "n": 3,
+   "step": "finding 5: a well-formed wrong code (00000-00000), Pair with a key file",
+   "observed": "the real Hub's 403 bad_code shown as \"The Hub didn't accept this pairing code. Check it, or get a new one on the Hub: after 5 wrong codes the Hub closes pairing. (the Hub refused the pairing request (403))\"",
+   "shot": "docs/evidence/m08/shots/s15-r01-wrong-code-hub-403.png"
+  },
+  {
+   "n": 4,
+   "step": "the real code, Pair with a key file; owner approves through the API after matching the fingerprint (13:17:52Z)",
+   "observed": "page fingerprint 51A3-1C8D-FDD4-094A = the Hub's pending request; approve 200; connector status online, running, paired, sync up_to_date"
+  },
+  {
+   "n": 5,
+   "step": "paired page (the Online rerun the original report left open)",
+   "observed": "chips Online + Up to date against a real Hub; 'This computer is paired with S15 Sandbox Hub ...'",
+   "shot": "docs/evidence/m08/shots/s15-r02-online-up-to-date.png"
+  },
+  {
+   "n": 6,
+   "step": "finding 1: Forget server, then the Esc key (xdotool key Escape)",
+   "observed": "the question closed; Settings stayed open (herdr-app status overlays: frame-welcome, frame-settings); nothing forgotten",
+   "shots": [
+    "docs/evidence/m08/shots/s15-r03-forget-question.png",
+    "docs/evidence/m08/shots/s15-r04-esc-closed-question-only.png"
+   ]
+  },
+  {
+   "n": 7,
+   "step": "finding 1: Synchronization > Repair… (dry run), then Esc",
+   "observed": "the plan closed; Settings stayed open (overlays: frame-welcome, frame-settings)",
+   "shots": [
+    "docs/evidence/m08/shots/s15-r05-repair-plan.png",
+    "docs/evidence/m08/shots/s15-r06-esc-closed-plan-only.png"
+   ]
+  },
+  {
+   "n": 8,
+   "step": "finding 2: Server connection > Stop connector",
+   "observed": "CLI status offline, running false, error stopped/stop; page chip Offline, 'The connector is stopped, so the Hub can't reach this computer. Start it under Server connection.'",
+   "shot": "docs/evidence/m08/shots/s15-r07-connector-stopped.png"
+  },
+  {
+   "n": 9,
+   "step": "finding 7: Disconnect with no daemon running",
+   "observed": "policy remote_access false while status.json still says offline/stopped; page chip 'Remote access off', 'Connect again' instead of Disconnect; Diagnostics State 'offline · remote access off in policy.json'; connector.log tail in local time ('11/26/2026, 06:47:41 PM info daemon 0.8.0 started ...', the real '<ms> info <msg>' lines)",
+   "shots": [
+    "docs/evidence/m08/shots/s15-r08-remote-access-off-no-daemon.png",
+    "docs/evidence/m08/shots/s15-r09-diagnostics-log-local-time.png"
+   ]
+  },
+  {
+   "n": 10,
+   "step": "Connect again",
+   "observed": "enable + daemon start: online, running, new pid; chips Online + Up to date"
+  },
+  {
+   "n": 11,
+   "step": "finding 3: SIGKILL of the sandbox daemon (its cmdline checked first), then a folder event (connector policy set sync.theme=true writes policy.json and audit.jsonl)",
+   "observed": "status.json still 'online'; CLI status offline, stale true; the page showed Offline and 'The connector isn't running ...' in a shot right after the folder event and another 0.5 s later (before the fix a folder event re-read status.json as Online)",
+   "shot": "docs/evidence/m08/shots/s15-r10-crashed-stays-offline.png"
+  },
+  {
+   "n": 12,
+   "step": "Forget server, confirm",
+   "observed": "status local, paired false; the Hub's device list shows the device revoked"
+  },
+  {
+   "n": 13,
+   "step": "finding 4: Test connection to https://127.0.0.1:47816 (untrusted internal CA)",
+   "observed": "the real connector answers code unreachable, 'TLS with 127.0.0.1:47816 failed: invalid peer certificate: UnknownIssuer'; the page says \"The Hub's certificate couldn't be verified, or the chosen CA file can't be used. A Hub on your network with its own certificate authority needs its CA file (PEM). (...UnknownIssuer)\" (seen before and after the reopen)",
+   "shot": "docs/evidence/m08/shots/s15-r11-tls-unknown-issuer.png"
+  },
+  {
+   "n": 14,
+   "step": "Esc with nothing open, reopen Settings, Test connection to https://127.0.0.1:47815 (the plain-http Hub)",
+   "observed": "Esc closed Settings (overlays: frame-welcome); after reopening, 'TLS with 127.0.0.1:47815 failed: received corrupt message of type InvalidContentType' is shown as 'A secure (TLS) connection with that address couldn't be made. Check the address and port.', not as a certificate problem",
+   "shot": "docs/evidence/m08/shots/s15-r12-tls-not-certificate.png (cropped above the device name)"
+  },
+  {
+   "n": 15,
+   "step": "teardown",
+   "observed": "s_server stopped; connector stop (not running), desktop stop, hub-stop, core-stop, destroy e5: all exit 0; no connector, Xvfb :219, s_server or e5 process left (pgrep); copies of the programs, the owner session file and the run's app home deleted"
+  }
+ ],
+ "not_covered_in_the_gui": [
+  "auth_required / Pair again… (the sandbox Hub can't be made to refuse a credential without code changes): unit test and herdr-app check scenario eco-pair-again",
+  "the paired-page CA note (needs a Hub paired over https with a CA file; picking a file needs the file dialog): unit test and scenario eco-paired-tls",
+  "connector.log over 1 MiB: unit test and scenario eco-log-big"
+ ],
+ "screenshot_notes": [
+  "8-bit PNGs; no pairing code and no host name in them (shots showing either stayed in .tools and are not evidence)"
+ ],
+ "host_safety": {
+  "snapshot_before": "2026-11-26T18:41+05:30 (scripts/m08-sandbox.sh snapshot)",
+  "snapshot_after": "2026-11-26T18:52+05:30",
+  "difference": "none in strict, person_core_runtime, person_core_state or info"
+ }
+}

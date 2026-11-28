@@ -104,6 +104,7 @@ mod tests {
         }
     }
 
+    #[cfg(unix)]
     #[test]
     fn launch_finds_an_agent_on_the_shell_path_and_keeps_literal_arguments() {
         let home = std::env::temp_dir().join(format!("rea-gw-shell-{}", std::process::id()));

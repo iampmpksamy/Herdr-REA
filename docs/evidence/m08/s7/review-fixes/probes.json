@@ -1,0 +1,78 @@
+{
+ "slice": "S7 review fixes",
+ "runs": [
+  {
+   "name": "busy",
+   "label": "newly executed",
+   "command": "M08_SANDBOX_ROOT=<repo>/.tools/m08/s7 node busy-stream.mjs <repo> 47731 30  (the reviewer's probe s7review/busy-stream.mjs, unchanged)",
+   "start": "2026-11-26T20:01:53+05:30",
+   "end": "2026-11-26T20:02:30+05:30",
+   "exit_code": 0,
+   "output": {
+    "started": "2026-11-26T14:31:53.193Z",
+    "online": true,
+    "review": 200,
+    "core_id_matches": true,
+    "terminal": true,
+    "watch_ms": 30020,
+    "browser": {
+     "bytes": 841517316,
+     "frames": 58032,
+     "closed": null,
+     "closed_after_ms": null,
+     "control": [
+      "hello",
+      "size"
+     ]
+    },
+    "connector_status": {
+     "state": "online",
+     "error": null
+    },
+    "connector_protocol_errors": [],
+    "hub_log_closing": [],
+    "sync_status": {
+     "online": true,
+     "data_dropped": 0,
+     "link_since_ms": 1795703518927
+    },
+    "ended": "2026-11-26T14:32:30.327Z"
+   }
+  },
+  {
+   "name": "race",
+   "label": "newly executed",
+   "command": "M08_SANDBOX_ROOT=<repo>/.tools/m08/s7 node revoke-race.mjs <repo> 47732  (the reviewer's probe s7review/revoke-race.mjs, unchanged)",
+   "start": "2026-11-26T20:02:30+05:30",
+   "end": "2026-11-26T20:02:44+05:30",
+   "exit_code": 0,
+   "output": {
+    "started": "2026-11-26T14:32:30.390Z",
+    "online": true,
+    "review": 200,
+    "welcome": true,
+    "revoke_status": 200,
+    "after_hello": {
+     "msgs": [
+      "auth.challenge",
+      "welcome",
+      "revoked"
+     ],
+     "closed": 4403,
+     "reason": "revoked"
+    },
+    "hub_view": {
+     "device_revoked": true,
+     "device_online": false,
+     "links": 0,
+     "machine": {
+      "state": "revoked",
+      "online": false,
+      "link_live": false
+     }
+    },
+    "ended": "2026-11-26T14:32:40.641Z"
+   }
+  }
+ ]
+}

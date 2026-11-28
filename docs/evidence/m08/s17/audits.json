@@ -1,0 +1,14 @@
+{
+  "slice": "s17",
+  "label": "newly executed",
+  "what": "cargo audit of the three lockfiles that security-check.yml now blocks on, offline with the local advisory database (no network). CI fetches the current database.",
+  "command": "CARGO_HOME=<repo>/.tools/cargo-linux cargo-audit audit --no-fetch --stale --db <repo>/.tools/cargo-linux/advisory-db --file <lockfile>",
+  "tool": "cargo-audit 0.23.0 (<repo>/.tools/cargo-linux/bin)",
+  "advisory_db": {"commit": "1d328b6bb9f2f350bf65c1c81ab68781cb9e018a", "date": "2026-11-24T10:21:37+01:00", "advisories_loaded": 1566},
+  "start": "2026-11-27T02:15:54+05:30", "end": "2026-11-27T02:15:55+05:30",
+  "results": [
+    {"file": "gateway/Cargo.lock", "rc": 0, "vulnerabilities": 0, "dependencies": 155},
+    {"file": "connector/Cargo.lock", "rc": 0, "vulnerabilities": 0, "warnings": ["RUSTSEC-2026-0370 zvariant unmaintained", "RUSTSEC-2026-0371 zbus_names unmaintained", "RUSTSEC-2026-0372 zvariant_derive unmaintained"], "note": "warnings do not fail cargo audit by default; all come through oo7 (Secret Service)"},
+    {"file": "protocol/rea-protocol/Cargo.lock", "rc": 0, "vulnerabilities": 0, "dependencies": 55, "note": "printed 'couldn't check if the package is yanked: sha2 0.11.2 not in the local crates.io index' (stale local index); exit 0"}
+  ]
+}

@@ -1,0 +1,139 @@
+{
+ "slice": "s9",
+ "what": "S9 review fixes: the desktop's headless Rust suite and clippy, re-run on the fixed code",
+ "label": "newly executed",
+ "host": "Linux x86_64 homelab, sandbox device s9/t (HC_SESSION=rea-m08-s9-t), HERDR_TEST_TMPDIR=<repo>/.tools/m08/s9/test-tmp, CARGO_TARGET_DIR=<repo>/target/linux",
+ "wrapper": "RUSTUP_TOOLCHAIN=1.95.0 HEAVY_WAIT_LOCK=14400 scripts/heavy.sh <t> env M08_SANDBOX_ROOT=<repo>/.tools/m08/s9 scripts/m08-sandbox.sh exec s9 t <scratchpad>/m08/s9/<script>",
+ "runs": [
+  {
+   "start": "2026-11-26T13:25:47+05:30",
+   "end": "2026-11-26T13:26:12+05:30",
+   "script": "s9-fix-test.sh S9_CMD=unit",
+   "command": "cargo test --locked --release --target x86_64-unknown-linux-gnu --bin herdr-app -- control_lease:: terminal::tests::watching terminal::tests::a_new_view terminal::tests::an_unread commands::tests hc::tests mirror::tests rea::tests",
+   "rc": 101,
+   "result": "compile error E0521-class (captured variable cannot escape FnMut closure, control_lease.rs Leases::changed); no tests ran; fixed"
+  },
+  {
+   "start": "2026-11-26T13:26:19+05:30",
+   "end": "2026-11-26T13:28:03+05:30",
+   "script": "s9-fix-test.sh S9_CMD=unit",
+   "command": "cargo test --locked --release --target x86_64-unknown-linux-gnu --bin herdr-app -- control_lease:: terminal::tests::watching terminal::tests::a_new_view terminal::tests::an_unread commands::tests hc::tests mirror::tests rea::tests",
+   "rc": 0,
+   "passed": 44,
+   "failed": 0,
+   "ignored": 1,
+   "filtered_out": 549,
+   "note": "ignored: hc::tests::two_app_viewers_answer_queries_without_idle_size_theft (needs a running hc)"
+  },
+  {
+   "start": "2026-11-26T13:28:22+05:30",
+   "end": "2026-11-26T13:29:58+05:30",
+   "script": "s9-fix-final.sh (test, then clippy over every target)",
+   "command": "cargo test --locked --release --target x86_64-unknown-linux-gnu --no-fail-fast",
+   "rc": 101,
+   "main_binary": {
+    "passed": 587,
+    "failed": 5,
+    "ignored": 2
+   },
+   "clippy": "aborted: under RUSTC_WORKSPACE_WRAPPER tests/skill.rs cannot see CARGO_BIN_EXE_herdr-app (env! at compile time); herdr_app was not linted in this run"
+  },
+  {
+   "start": "2026-11-26T13:30:28+05:30",
+   "end": "2026-11-26T13:33:24+05:30",
+   "script": "s9-fix-clippy.sh",
+   "command": "RUSTC_WORKSPACE_WRAPPER=<scratchpad>/m08/s9/clippy-wrap.sh cargo test --locked --release --target x86_64-unknown-linux-gnu --no-run --bin herdr-app; then cargo build ... --bin herdr-app",
+   "rc": 0,
+   "desktop_crate_diagnostics": {
+    "test_cfg": 35,
+    "bin": 26
+   },
+   "on_s9_changed_lines": 1,
+   "note": "the one: clippy::explicit_auto_deref at window.rs control_word (rank(*w)); fixed before the final run"
+  },
+  {
+   "start": "2026-11-26T13:33:50+05:30",
+   "end": "2026-11-26T13:39:42+05:30",
+   "script": "s9-fix-final2.sh (final code: full suite, then clippy on the herdr-app bin)",
+   "command": "cargo test --locked --release --target x86_64-unknown-linux-gnu --no-fail-fast",
+   "rc": 101,
+   "main_binary": {
+    "passed": 587,
+    "failed": 5,
+    "ignored": 2,
+    "total": 594
+   },
+   "failed": [
+    "terminal::tests::each_terminal_keeps_its_find_bar_inside_its_own_pane",
+    "terminal::tests::find_bar_chevrons_step_older_up_and_newer_down",
+    "terminal::tests::shipped_find_binding_opens_search_but_ctrl_f_reaches_the_program",
+    "window::tests::fitted_popups_use_their_rendered_size_at_the_window_edge",
+    "window::tests::popup_at_right_edge_snaps_inside"
+   ],
+   "failed_note": "exactly the 5 allow-listed GPUI headless tests; rc 101 comes from them",
+   "other_binaries": {
+    "colrv1": {
+     "passed": 26
+    },
+    "commands": {
+     "passed": 1,
+     "ignored": 1
+    },
+    "notices": {
+     "passed": 2
+    },
+    "shot_pixels": "passed (2 shot pixel checks, no libtest harness)",
+    "skill": {
+     "passed": 1
+    }
+   },
+   "now_passing": [
+    "commands::tests::the_guide_names_every_command",
+    "control::tests::command_socket_is_accessible_only_to_its_owner",
+    "control::tests::command_socket_is_owner_only_from_the_moment_it_appears"
+   ],
+   "s9_tests": {
+    "passed": 19,
+    "failed": 0,
+    "names": [
+     "control_lease::tests::every_fixture_reads_as_its_holders",
+     "control_lease::tests::malicious_fixtures_never_make_the_desktop_type_blindly",
+     "control_lease::tests::modes_follow_the_fixtures_on_each_machine",
+     "control_lease::tests::standalone_never_applies_the_lease",
+     "control_lease::tests::connected_mode_needs_a_pairing_and_remote_access_on",
+     "control_lease::tests::unreadable_leases_fail_closed",
+     "control_lease::tests::labels_are_shown_safely",
+     "control_lease::tests::the_label_rule_is_the_protocol_crates",
+     "control_lease::tests::slots_without_views_are_forgotten_and_read_fresh",
+     "control_lease::tests::a_new_connection_resets_what_is_known",
+     "control_lease::tests::taking_removes_only_that_entry_with_cas",
+     "control_lease::tests::slots_are_machine_names",
+     "terminal::tests::watching_drops_input_and_never_replays_it",
+     "terminal::tests::a_new_view_attaches_in_the_lease_mode",
+     "terminal::tests::an_unread_lease_watches_after_the_wait",
+     "hc::tests::standalone_attach_requests_are_byte_identical_to_0_6_0",
+     "hc::tests::lease_attaches_add_only_the_keys_they_need",
+     "hc::tests::doc_events_are_told_apart_by_name",
+     "mirror::tests::every_protocol_fixture_decodes_and_keeps_unknown_fields"
+    ],
+    "plus": "rea::tests::the_connector_folder_follows_the_bundled_core_on_path (passed)"
+   },
+   "new_tests_vs_previous_s9_run": 6,
+   "clippy": {
+    "rc": 0,
+    "desktop_crate_diagnostics": {
+     "test_cfg": 34,
+     "bin": 25
+    },
+    "on_s9_changed_lines": 0,
+    "note": "remaining diagnostics are pre-existing (vt.rs, window.rs, terminal.rs, keys.rs, ... outside S9 hunks)"
+   }
+  }
+ ],
+ "not_run": [
+  "Windows build or type-check (no Windows-only code changed by these fixes)",
+  "GUI launch",
+  "just docs-generate / docs-check (docs/commands.md section edited by hand to match scripts/docs.ts output)",
+  "protocol crate suite (no crate file changed)"
+ ]
+}

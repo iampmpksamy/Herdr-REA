@@ -1,0 +1,163 @@
+{
+ "what": "S19 commit step: pre-commit gates on the working tree that is committed as 'feat(m08): S19 security pass, performance, reports and 0.8.0'.",
+ "label": "newly executed",
+ "head_before_commit": "f6b4de857a190eaa8a94f6f34dbe5b98c4926d93",
+ "tree_fingerprint": {
+  "status": "99623c10be82b75b402f3df3f9d798303d7b586ec94007ad4e58a614fa006c3d",
+  "diff": "f12c041683a8180cf536186410bd90fcc6dab05497c41aaeea7e2ace0e026a46",
+  "untracked_contents": "fd65cc4b0c1575502488852ca3ff8f67f03baaf795d9a94ca3afef92415ffedb"
+ },
+ "wrapper": "RUSTUP_TOOLCHAIN=1.95.0 CARGO_INCREMENTAL=0 HEAVY_WAIT_LOCK=14400 scripts/heavy.sh 5400 <scratchpad>/s19commit/gates.sh",
+ "wrapper_start": "2026-11-28T18:36:15+05:30",
+ "wrapper_end": "2026-11-28T18:49:26+05:30",
+ "heavy_exit_code": 0,
+ "steps": [
+  {
+   "name": "protocol-test-all-features",
+   "dir": "protocol/rea-protocol",
+   "command": "cargo test --locked --offline --all-features -j 2 --no-fail-fast",
+   "start": "2026-11-28T18:36:15+05:30",
+   "end": "2026-11-28T18:36:18+05:30",
+   "exit_code": 0,
+   "counts": {
+    "test_binaries": 7,
+    "passed": 161,
+    "failed": 0,
+    "ignored": 1
+   },
+   "label": "newly executed"
+  },
+  {
+   "name": "protocol-clippy",
+   "dir": "protocol/rea-protocol",
+   "command": "cargo clippy --locked --offline --all-features --all-targets -j 2 -- -D warnings",
+   "start": "2026-11-28T18:36:18+05:30",
+   "end": "2026-11-28T18:36:18+05:30",
+   "exit_code": 0,
+   "counts": {
+    "warnings": 0,
+    "errors": 0
+   },
+   "label": "newly executed"
+  },
+  {
+   "name": "connector-test",
+   "dir": "connector",
+   "command": "cargo test --locked --offline -j 2 --no-fail-fast",
+   "start": "2026-11-28T18:36:18+05:30",
+   "end": "2026-11-28T18:42:16+05:30",
+   "exit_code": 0,
+   "counts": {
+    "test_binaries": 20,
+    "passed": 210,
+    "failed": 0,
+    "ignored": 4
+   },
+   "label": "newly executed"
+  },
+  {
+   "name": "connector-test-adapters",
+   "dir": "connector",
+   "command": "cargo test --locked --offline -j 2 --no-fail-fast --features test-adapters",
+   "start": "2026-11-28T18:42:16+05:30",
+   "end": "2026-11-28T18:48:39+05:30",
+   "exit_code": 0,
+   "counts": {
+    "test_binaries": 20,
+    "passed": 216,
+    "failed": 0,
+    "ignored": 4
+   },
+   "label": "newly executed"
+  },
+  {
+   "name": "connector-clippy",
+   "dir": "connector",
+   "command": "cargo clippy --locked --offline --all-targets -j 2 -- -D warnings",
+   "start": "2026-11-28T18:48:39+05:30",
+   "end": "2026-11-28T18:48:39+05:30",
+   "exit_code": 0,
+   "counts": {
+    "warnings": 0,
+    "errors": 0
+   },
+   "label": "newly executed"
+  },
+  {
+   "name": "connector-clippy-adapters",
+   "dir": "connector",
+   "command": "cargo clippy --locked --offline --all-targets --features test-adapters -j 2 -- -D warnings",
+   "start": "2026-11-28T18:48:39+05:30",
+   "end": "2026-11-28T18:48:40+05:30",
+   "exit_code": 0,
+   "counts": {
+    "warnings": 0,
+    "errors": 0
+   },
+   "label": "newly executed"
+  },
+  {
+   "name": "gateway-test",
+   "dir": "gateway",
+   "command": "cargo test --locked --offline -j 2 --no-fail-fast",
+   "start": "2026-11-28T18:48:40+05:30",
+   "end": "2026-11-28T18:49:08+05:30",
+   "exit_code": 0,
+   "counts": {
+    "test_binaries": 1,
+    "passed": 208,
+    "failed": 0,
+    "ignored": 0
+   },
+   "label": "newly executed"
+  },
+  {
+   "name": "gateway-clippy",
+   "dir": "gateway",
+   "command": "cargo clippy --locked --offline --all-targets -j 2 -- -D warnings",
+   "start": "2026-11-28T18:49:08+05:30",
+   "end": "2026-11-28T18:49:09+05:30",
+   "exit_code": 0,
+   "counts": {
+    "warnings": 0,
+    "errors": 0
+   },
+   "label": "newly executed"
+  },
+  {
+   "name": "web-unit",
+   "dir": "web",
+   "command": "npx --no-install ng test --watch=false",
+   "start": "2026-11-28T18:49:09+05:30",
+   "end": "2026-11-28T18:49:17+05:30",
+   "exit_code": 0,
+   "counts": {
+    "test_files": "18 passed (18)",
+    "tests": "129 passed (129)"
+   },
+   "label": "newly executed"
+  },
+  {
+   "name": "web-build",
+   "dir": "web",
+   "command": "npx --no-install ng build --configuration production",
+   "start": "2026-11-28T18:49:17+05:30",
+   "end": "2026-11-28T18:49:26+05:30",
+   "exit_code": 0,
+   "counts": {
+    "errors": 0,
+    "output_location": "dist/ (not committed)"
+   },
+   "label": "newly executed"
+  }
+ ],
+ "all_passed": true,
+ "notes": [
+  "Steps run in this order, one at a time, with -j 2, --locked --offline for cargo.",
+  "The tree was unchanged between the fingerprint taken before the run and the one taken after it (meta.tree_after equals tree).",
+  "This file itself is the only addition to the tree after the gate run.",
+  "The protocol, connector and gateway clippy steps finished in about 1 s or less: cargo found their sources unchanged since earlier S19 clippy runs and replayed the cached results; cached diagnostics are replayed, so 0 warnings still holds.",
+  "Logs are kept outside the repository (<scratchpad>/s19commit/logs)."
+ ],
+ "tree_after_equal": true
+}

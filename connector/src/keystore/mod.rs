@@ -1,0 +1,193 @@
+//! Where the device's secrets live: the OS store (Secret Service on Linux, Credential Manager on
+//! Windows), or, only when the user chose `--key-store file`, a 0600 `device.key` file.
+//!
+//! Slots: `current` (the device key in use), `next` (a rotation in progress), `pending` (a key
+//! whose pairing request waits for approval) and `cf-access` (a Cloudflare Access service token).
+//! Items are keyed by Hub id and the home tag, so two app homes never share a key:
+//! - Linux: a Secret Service item with attributes {application:'herdr-rea-connector', hub_id,
+//!   home_tag, slot}, labelled 'Herdr REA device key';
+//! - Windows: the generic credential 'herdr-rea-connector/<hub_id>/<home_tag>/<slot>'.
+//!
+//! A seed is read into a zeroizing buffer and turned into a [`KeyPair`] at once. Nothing here is
+//! ever logged or written to status.json.
+
+pub mod file;
+#[cfg(target_os = "linux")]
+pub mod secret_service;
+#[cfg(windows)]
+pub mod credman;
+
+use crate::paths::Home;
+use anyhow::{Result, bail};
+use rea_protocol::auth::KeyPair;
+use rea_protocol::wire_connector::KeyStore;
+use std::path::PathBuf;
+use zeroize::Zeroizing;
+
+pub type Secret = Zeroizing<Vec<u8>>;
+
+#[derive(Clone, Copy, Debug, PartialEq, Eq, Hash)]
+pub enum Slot {
+    Current,
+    Next,
+    Pending,
+    CfAccess,
+}
+
+impl Slot {
+    pub const ALL: [Slot; 4] = [Slot::Current, Slot::Next, Slot::Pending, Slot::CfAccess];
+
+    pub fn name(self) -> &'static str {
+        match self {
+            Slot::Current => "current",
+            Slot::Next => "next",
+            Slot::Pending => "pending",
+            Slot::CfAccess => "cf-access",
+        }
+    }
+
+    pub fn label(self) -> &'static str {
+        match self {
+            Slot::CfAccess => "Herdr REA Cloudflare Access token",
+            _ => "Herdr REA device key",
+        }
+    }
+}
+
+/// The OS store this platform pairs with by default.
+pub fn platform_kind() -> KeyStore {
+    if cfg!(windows) { KeyStore::Credman } else { KeyStore::SecretService }
+}
+
+pub fn kind_name(k: KeyStore) -> &'static str {
+    match k {
+        KeyStore::Credman => "credman",
+        KeyStore::SecretService => "secret-service",
+        KeyStore::File => "file",
+    }
+}
+
+/// One home's items for one Hub.
+#[derive(Clone, Debug)]
+pub struct Keys {
+    pub kind: KeyStore,
+    pub hub_id: String,
+    pub home_tag: String,
+    file: PathBuf,
+}
+
+impl Keys {
+    pub fn new(kind: KeyStore, hub_id: &str, home: &Home) -> Keys {
+        Keys { kind, hub_id: hub_id.to_owned(), home_tag: home.home_tag(), file: home.device_key() }
+    }
+
+    /// Whether this store can be used here (the Secret Service answers; Credential Manager is
+    /// always there; the file store always works).
+    pub async fn check_available(&self) -> Result<()> {
+        match self.kind {
+            KeyStore::File => Ok(()),
+            #[cfg(target_os = "linux")]
+            KeyStore::SecretService => secret_service::check().await,
+            #[cfg(windows)]
+            KeyStore::Credman => Ok(()),
+            _ => bail!("no_secure_store: {} is not available on this system", kind_name(self.kind)),
+        }
+    }
+
+    pub async fn put(&self, slot: Slot, secret: &[u8]) -> Result<()> {
+        match self.kind {
+            KeyStore::File => file::put(&self.file, &self.hub_id, &self.home_tag, slot, secret),
+            #[cfg(target_os = "linux")]
+            KeyStore::SecretService => secret_service::put(&self.hub_id, &self.home_tag, slot, secret).await,
+            #[cfg(windows)]
+            KeyStore::Credman => credman::put(&self.target(slot), secret),
+            _ => bail!("no_secure_store"),
+        }
+    }
+
+    pub async fn get(&self, slot: Slot) -> Result<Option<Secret>> {
+        match self.kind {
+            KeyStore::File => file::get(&self.file, &self.hub_id, &self.home_tag, slot),
+            #[cfg(target_os = "linux")]
+            KeyStore::SecretService => secret_service::get(&self.hub_id, &self.home_tag, slot).await,
+            #[cfg(windows)]
+            KeyStore::Credman => credman::get(&self.target(slot)),
+            _ => bail!("no_secure_store"),
+        }
+    }
+
+    pub async fn delete(&self, slot: Slot) -> Result<()> {
+        match self.kind {
+            KeyStore::File => file::delete(&self.file, &self.hub_id, &self.home_tag, slot),
+            #[cfg(target_os = "linux")]
+            KeyStore::SecretService => secret_service::delete(&self.hub_id, &self.home_tag, slot).await,
+            #[cfg(windows)]
+            KeyStore::Credman => credman::delete(&self.target(slot)),
+            _ => bail!("no_secure_store"),
+        }
+    }
+
+    /// Every slot of this Hub and home (forget, revocation).
+    pub async fn delete_all(&self) -> Result<()> {
+        #[cfg(target_os = "linux")]
+        if self.kind == KeyStore::SecretService {
+            return secret_service::delete_all(&self.hub_id, &self.home_tag).await;
+        }
+        let mut first_err = None;
+        for s in Slot::ALL {
+            if let Err(e) = self.delete(s).await {
+                first_err.get_or_insert(e);
+            }
+        }
+        match first_err {
+            Some(e) => Err(e),
+            None => Ok(()),
+        }
+    }
+
+    /// A device key from a slot (a 32-byte Ed25519 seed).
+    pub async fn key(&self, slot: Slot) -> Result<Option<KeyPair>> {
+        let Some(secret) = self.get(slot).await? else { return Ok(None) };
+        let seed: Zeroizing<[u8; 32]> = Zeroizing::new(secret.as_slice().try_into().map_err(|_| anyhow::anyhow!("the {} key is malformed", slot.name()))?);
+        Ok(Some(KeyPair::from_seed(&seed)))
+    }
+
+    /// `next` → `current` (rotation), `pending` → `current` (pairing approved): writes the
+    /// target first, then deletes the source.
+    pub async fn promote(&self, from: Slot, to: Slot) -> Result<()> {
+        let Some(secret) = self.get(from).await? else { bail!("no {} key", from.name()) };
+        self.put(to, &secret).await?;
+        self.delete(from).await
+    }
+
+    #[cfg(windows)]
+    fn target(&self, slot: Slot) -> String {
+        format!("herdr-rea-connector/{}/{}/{}", self.hub_id, self.home_tag, slot.name())
+    }
+}
+
+/// The Cloudflare Access service token (keystore slot `cf-access`), `{client_id, client_secret}`.
+#[derive(Clone, serde::Serialize, serde::Deserialize)]
+pub struct CfAccess {
+    pub client_id: String,
+    pub client_secret: String,
+}
+
+impl std::fmt::Debug for CfAccess {
+    fn fmt(&self, f: &mut std::fmt::Formatter<'_>) -> std::fmt::Result {
+        f.debug_struct("CfAccess").field("client_id", &self.client_id).finish_non_exhaustive()
+    }
+}
+
+impl CfAccess {
+    pub async fn load(keys: &Keys) -> Option<CfAccess> {
+        let s = keys.get(Slot::CfAccess).await.ok().flatten()?;
+        serde_json::from_slice(&s).ok()
+    }
+
+    /// The two request headers, when both values are header-safe.
+    pub fn headers(&self) -> Option<[(&'static str, String); 2]> {
+        let ok = |s: &str| !s.is_empty() && s.len() <= 512 && s.bytes().all(|b| b.is_ascii_graphic());
+        (ok(&self.client_id) && ok(&self.client_secret)).then(|| [("CF-Access-Client-Id", self.client_id.clone()), ("CF-Access-Client-Secret", self.client_secret.clone())])
+    }
+}

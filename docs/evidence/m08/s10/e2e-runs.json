@@ -1,0 +1,14 @@
+{
+ "slice": "S10",
+ "suite": "scripts/m08/s10-control-e2e.mjs (real release desktop on Xvfb, real connector, sandbox Hub, cutproxy on the connector link)",
+ "command": "M08_SANDBOX_ROOT=<repo>/.tools/m08/s10 HEAVY_WAIT_LOCK=14400 scripts/heavy.sh 2400 node scripts/m08/s10-control-e2e.mjs 47931 174 <out>",
+ "label": "newly executed",
+ "runs": [
+  {"run": 1, "start": "2026-11-27T04:03:23+05:30", "end": "2026-11-27T04:03:24+05:30", "result": "0/1: refused by the sandbox (socket path 108 bytes with run 's10'); run renamed 'ga'"},
+  {"run": 2, "result": "invalid, stopped by hand: pairing through an in-process cutproxy failed (the script's synchronous connector calls block its own event loop); every later check failed for that reason. Torn down by hand (sandbox stop/destroy, nothing left)."},
+  {"run": 3, "result": "1 passed, 2 failed: same cause, now failing fast; cutproxy moved to its own process"},
+  {"run": 4, "result": "18/20: N3 (the desktop's paste after its take showed no bytes: clipboard positive control, see report) and N7 (the observer had seen a headless 200x120 size: a stream closed during its 1.5 s hand-back was detached at once; fixed in connector/src/streams.rs + leases.rs, new test a_stream_closed_during_its_hand_back_keeps_the_pty_until_the_wait_passed)"},
+  {"run": 5, "result": "18/20: G4 (the core reported no foreground at that instant: now sampled until both report one) and N3 (paste positive control again)"},
+  {"run": 6, "start": "2026-11-27T04:22:17+05:30", "end": "2026-11-27T04:24:21+05:30", "result": "20/20 passed (e2e-gui.json)", "note": "N3 checks that the desktop's paste is accepted, not that its bytes appear: under Xvfb the pasted xsel clipboard text never reached the terminal (desktop_paste_on_screen false in runs 4-6); the desktop's control is shown by ls 'mine' and by it sizing the PTY again"}
+ ]
+}

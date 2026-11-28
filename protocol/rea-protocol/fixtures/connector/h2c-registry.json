@@ -1,0 +1,22 @@
+{
+  "t": "registry",
+  "machines": [
+    {
+      "machine_id": "mc_01hzx4p0a8m3k6r9t2w5y7z1c6",
+      "display_name": "Desk",
+      "role": "desktop",
+      "state": "online",
+      "os": "linux",
+      "last_seen": 1764000000000
+    }
+  ],
+  "devices": [
+    {
+      "device_id": "dv_01hzx4p0a8m3k6r9t2w5y7z1c4",
+      "name": "Desk",
+      "os": "linux",
+      "online": true,
+      "last_seen": 1764000000000
+    }
+  ]
+}

@@ -1,0 +1,472 @@
+{
+ "slice": "S11",
+ "fix_rounds": [
+  {
+   "round": "review-fix-1",
+   "date": "2026-11-27",
+   "by": "S11 fixer, 2026-11-27 (+05:30)",
+   "evidence": "review-1-runs.json, e2e-gui.json, web.json",
+   "findings": [
+    {
+     "n": 1,
+     "severity": "medium",
+     "file": "connector/src/agents.rs",
+     "line": 100,
+     "short": "terminal.start install gate timing-dependent and unlike the launch",
+     "verified": "yes: detect() returned the login-shell answer for 60 s after an agents.detect, the PATH lookup otherwise, while the start ran the bare registry argv on the core's PATH (no login shell); detect_with also marked an agent installed when only this process's PATH had it",
+     "outcome": "fixed",
+     "fix": [
+      "agents.rs: the start gate is agents::installed(id) = detect_login() (the login-shell check agents.detect answers with, single flight, cached 60 s; a shell that did not answer falls back to the PATH, true or null, cached 15 s)",
+      "agents.rs: agents::launch wraps the registry argv in the desktop's and the Hub's login-shell launch script (src/remote_shell.rs launch, gateway registry::launch; the existing drift test now covers the three launch pieces); Windows keeps the bare argv (PATH/PATHEXT check there)",
+      "agents.rs: when the shell answered, installed = found by that shell (no '|| on this process's PATH')",
+      "agents.rs: detect() is the hello's informational list only (cached check, else PATH with null for not found); it gates nothing",
+      "workspace.rs: start_argv() does the TM-25 agent checks (registry, one-word task, installed) and returns the launch argv; ops.rs audits a refusal as op_refused/invalid 'terminal.start agent: <why>' before anything reaches the core"
+     ],
+     "tests": [
+      "connector agents::tests::the_gate_and_the_launch_use_the_same_login_shell (gate before/after detect_login, launch runs the rc-file-only agent with a literal task, concurrent checks share one answer, fallback cached FALLBACK_CACHE_MS)",
+      "connector agents::tests::the_login_shell_check_is_the_desktops_and_is_read_strictly (launch pieces in the drift check)",
+      "connector tests/workspace.rs an_agent_start_is_gated_and_launched_by_the_same_login_shell (in-process connector, fake core: terminal.run gets the wrapper; not installed / unknown / one-word task refused invalid, audited, nothing run; same before and after agents.detect)"
+     ],
+     "by": "S11 fixer, 2026-11-27 (+05:30)"
+    },
+    {
+     "n": 2,
+     "severity": "medium",
+     "file": "web/src/app/ui/terminal-view.ts",
+     "line": 313,
+     "short": "Needs-you bar said 'Sent' on 202 unknown, 'Not sent' on a network failure",
+     "verified": "yes: HubApi.answer used api.v2 and dropped the status; any 2xx flashed 'Sent', an ApiError(0,'offline') flashed 'Not sent'",
+     "outcome": "fixed",
+     "fix": "hub.ts: answer() uses api.v2raw and returns 'sent' only for 200 {sent:true}, 'unknown' for any other 2xx (202 {status:'unknown'}) and for ApiError status 0; refusals still throw. terms.ts answerOutcomeText(); terminal-view shows 'Outcome unknown: look at the terminal before answering again' and never retries.",
+     "tests": [
+      "web core/hub.spec.ts HubApi.answer outcome (4 cases: 200 sent, 202 and 200-without-sent unknown, network failure unknown, refusal throws; one request each)",
+      "web core/terms.spec.ts '\"Sent\" only for a delivered answer; an unknown outcome says to look first'"
+     ],
+     "by": "S11 fixer, 2026-11-27 (+05:30)"
+    },
+    {
+     "n": 3,
+     "severity": "low",
+     "file": ".github/workflows/ci-connector.yml",
+     "line": 83,
+     "short": "CI never runs the connector with --features test-adapters",
+     "verified": "yes: both jobs run cargo test with default features; .github is outside S11's paths",
+     "outcome": "deferred",
+     "why": ".github/ is outside S11's paths; open-items row 24 (a) gives the lead or S17 the two commands to add to both ci-connector jobs (keeping the default run)",
+     "by": "S11 fixer, 2026-11-27 (+05:30)"
+    },
+    {
+     "n": 4,
+     "severity": "low",
+     "file": "web/e2e/m08-answer.spec.ts",
+     "line": 12,
+     "short": "m08-answer helper not committed; skips everywhere else",
+     "verified": "yes: the helper and the test-adapters connector lived only under the git-ignored .tools/",
+     "outcome": "fixed",
+     "fix": "Committed scripts/m08/answer-cmd.sh (REA_ANSWER_CMD; M08_SANDBOX_ROOT, REA_RUN, REA_PORT, REA_ANSWER_CONNECTOR = a --features test-adapters build; throwaway HOME, SHELL=/bin/bash), scripts/m08/pair-cmd.sh (S16's REA_PAIR_CMD, same problem; REA_PAIR_CONNECTOR) and scripts/m08/neutral-shell.sh; web/e2e/run-m08.sh exports M08_SANDBOX_ROOT/REA_RUN/REA_PORT and uses the helpers when REA_ANSWER_CONNECTOR / REA_PAIR_CONNECTOR is set. ci-web still skips both specs until CI builds the connectors: open-items row 24 (b).",
+     "tests": [
+      "the round-1 Playwright run used only the committed helpers (no .tools scripts) with run-m08.sh's default spec list: see review-1-runs.json web"
+     ],
+     "by": "S11 fixer, 2026-11-27 (+05:30)"
+    },
+    {
+     "n": 5,
+     "severity": "low",
+     "file": "gateway/src/agents.rs",
+     "line": 551,
+     "short": "answer route's lost-reply path untested",
+     "verified": "yes: the test only looped over three connector refusals",
+     "outcome": "fixed",
+     "fix": "Test only (the path was correct).",
+     "tests": [
+      "gateway agents::tests::connector_refusals_and_lost_replies: outcome_unknown (link timeout) and the link ending after the request went out (Lost) each answer 202 {status:'unknown', op_id}, keep one op_log row, a replay of the op_id returns the stored 202 with nothing sent, and no answer_sent audit row"
+     ],
+     "by": "S11 fixer, 2026-11-27 (+05:30)"
+    },
+    {
+     "n": 6,
+     "severity": "low",
+     "file": "connector/src/agents.rs",
+     "line": 188,
+     "short": "detect_login without single flight; failures never cached",
+     "verified": "yes: no lock across the shell run; only an answered check was cached",
+     "outcome": "fixed",
+     "fix": "A tokio Mutex (FLIGHT) is held across the check, and the cache is re-read under it, so concurrent callers share one shell run; a check the shell did not answer is cached FALLBACK_CACHE_MS (15 s), an answer 60 s.",
+     "tests": [
+      "connector agents::tests::the_gate_and_the_launch_use_the_same_login_shell (8 concurrent detect_login calls give one answer; the fallback is cached with a 15 s TTL and asked again once gone)"
+     ],
+     "by": "S11 fixer, 2026-11-27 (+05:30)"
+    },
+    {
+     "n": 7,
+     "severity": "low",
+     "file": "connector/src/answers.rs",
+     "line": 101,
+     "short": "'answered once' lived only in process memory",
+     "verified": "yes: static ANSWERED; a restarted connector accepted a second answer for a prompt still waiting",
+     "outcome": "fixed",
+     "fix": "answers::Answered: (core id, address, turn, status_ms) of each answered prompt in connector/answered.json (0600, atomic write, at most 1024), loaded by the daemon at start, shared by its sessions (SessionCtx/OpCtx.answered), written before core.input; a claim that cannot be written refuses the answer (internal, nothing sent).",
+     "tests": [
+      "connector answers::tests::answered_prompts_survive_a_restart (reopened record refuses the prompt, 0600, bounded to 1024, unwritable record refuses)",
+      "connector tests/answers.rs a_prompt_answered_before_a_restart_is_not_answered_again (test-adapters: answer, Env::restart on the same home and core, control again, the same prompt gets stale_prompt with no second key; a new prompt is answered)"
+     ],
+     "by": "S11 fixer, 2026-11-27 (+05:30)"
+    },
+    {
+     "n": 8,
+     "severity": "low",
+     "file": "docs/ECOSYSTEM-SECURITY.md",
+     "line": 101,
+     "short": "TM-25 e2e leg missing",
+     "verified": "yes: no S11 leg covered the three refusals on both routes, and the not-installed refusal was tested nowhere",
+     "outcome": "fixed (connector route and Hub-core route); Hub-core 'not installed' deferred",
+     "fix": [
+      "scripts/m08/s11-agents-e2e.mjs A12: through desktop B's connector an unknown agent, a registry agent B's login shell does not find, the task --dangerously-skip-permissions and a one-word task; on the Hub core an unknown agent, the task flag and a one-word task: each 422 invalid, nothing started, audited (connector audit.jsonl op_refused with the reason, or the Hub's new terminal_start_refused row), no task text in either audit",
+      "gateway workspace_ops.rs: the Hub audits the agent starts it refuses itself (terminal_start_refused '<op_id> <agent|-> <why>'); while adding the leg, the Hub-owned start path was found to launch a one-word task ('claude update') that the connector refuses: it now refuses it too (shared rea_protocol::wire_connector::task_is_one_word)",
+      "Hub core 'not installed': not refused there (the agent starts in that machine's login shell, so a missing one launches nothing; a refusal would need a login-shell check before every start): open-items row 23, deferred to the lead"
+     ],
+     "tests": [
+      "e2e A12 (review-1-runs.json, e2e-gui.json)",
+      "gateway workspace_ops::tests::hub_core_agent_starts_follow_the_connector_rules",
+      "gateway workspace_ops::tests::terminal_start_input_is_checked_like_the_connector_path (task flag audited, no task text)",
+      "connector tests/workspace.rs an_agent_start_is_gated_and_launched_by_the_same_login_shell"
+     ],
+     "by": "S11 fixer, 2026-11-27 (+05:30)"
+    },
+    {
+     "n": 9,
+     "severity": "low",
+     "file": "web/src/app/ui/terminal-view.ts",
+     "line": 144,
+     "short": "remembered take epoch never forgotten",
+     "verified": "yes: LeaseService.taken was only ever set, and heldEpoch fell back to it whatever the sync state said",
+     "outcome": "fixed",
+     "fix": "lease.ts: claimTaken(ref) offers the epoch once (deleted when read), only within TAKEN_TTL_MS (10 s) of the take, never when the sync state shows a lease that is not this tab's at that epoch or later (or another holder without an epoch); release() forgets it. terminal-view heldEpoch uses claimTaken.",
+     "tests": [
+      "web core/lease.spec.ts LeaseService.claimTaken (once, TTL, newer lease / other holder / released, stale sync state still offered, forgotten on release)"
+     ],
+     "by": "S11 fixer, 2026-11-27 (+05:30)"
+    },
+    {
+     "n": 10,
+     "severity": "low",
+     "file": "protocol/rea-protocol/src/wire_connector.rs",
+     "line": 361,
+     "short": "adapter matching failed open on an unknown 7501 kind",
+     "verified": "yes: every kind other than permission/auth mapped to question",
+     "outcome": "fixed",
+     "fix": "Adapter::blocked_kind returns Option: None (no kind) is question, permission/question/auth are themselves, any other word is None and matches no adapter.",
+     "tests": [
+      "protocol wire_connector::tests::adapters_match_app_kind_and_only_the_any_version_range ('plan', '', 'Question', 'permission ', 'always' match nothing, even for an adapter listing every kind)"
+     ],
+     "by": "S11 fixer, 2026-11-27 (+05:30)"
+    },
+    {
+     "n": 11,
+     "severity": "low",
+     "file": "scripts/m08/s11-agents-e2e.mjs",
+     "line": 267,
+     "short": "e2e Hub ran the person's login shell",
+     "verified": "yes: hub-start got process.env, so the Hub core's agent check (A10) ran the person's SHELL with their HOME",
+     "outcome": "fixed",
+     "fix": "hub-start now gets SHELL=scripts/m08/neutral-shell.sh (bash --norc --noprofile; the check takes the plain sh branch); the header says so and records that runs e1, e3 and f1 gave the Hub the person's SHELL; host-safety.json corrected for those runs.",
+     "tests": [
+      "the round-1 e2e run (e2e-gui.json 'shells')"
+     ],
+     "by": "S11 fixer, 2026-11-27 (+05:30)"
+    },
+    {
+     "n": 12,
+     "severity": "low",
+     "file": "web/src/app/core/terms.ts",
+     "line": 43,
+     "short": "web 'seen' rule differed from the Hub's",
+     "verified": "yes: a missing or garbage herdr.seen was NaN, so a done turn 0 showed as done",
+     "outcome": "fixed",
+     "fix": "terms.ts seenTurn(): a decimal number (as Rust u64 parse: optional '+', digits), anything else 0; agentState uses it.",
+     "tests": [
+      "web core/terms.spec.ts 'Agent state from OSC 7501 reports': turn 0 with no label and with a garbage label is idle, turn 2 with garbage/empty is done, '0x10' is 0, seenTurn table"
+     ],
+     "by": "S11 fixer, 2026-11-27 (+05:30)"
+    },
+    {
+     "n": 13,
+     "severity": "low",
+     "file": "docs/evidence/m08/s11/e2e-gui-propagation-samples.json",
+     "line": 1,
+     "short": "raw p95 samples without label, command, run id, times",
+     "verified": "yes (numbers were right)",
+     "outcome": "fixed",
+     "fix": "The e2e writes its samples file with what, label 'newly executed', run_id, command, start, end, count and missing; e2e-gui.json carries the same run_id. The file now holds the round-1 run's samples.",
+     "by": "S11 fixer, 2026-11-27 (+05:30)"
+    },
+    {
+     "n": 14,
+     "severity": "low",
+     "file": "web/e2e/run-m08.sh",
+     "line": 22,
+     "short": "run-m08.sh changed after the last recorded run",
+     "verified": "yes: the last edit (comment and default list) came after the final Playwright run, whose explicit list had the same seven specs",
+     "outcome": "fixed",
+     "fix": "run-m08.sh changed again in this round (helpers); the round-1 web run called it with no spec arguments (its own default list) after the last edit, through heavy.sh: web.json / review-1-runs.json.",
+     "by": "S11 fixer, 2026-11-27 (+05:30)"
+    }
+   ],
+   "also_changed": [
+    "gateway workspace_ops.rs: the Hub-owned start path refuses a one-word task for an agent without a task flag (it launched 'claude update' while the connector refused it); found while adding the TM-25 leg (finding 8)",
+    "scripts/m08/s8-workspace-e2e.mjs check 4: an unnamed tab in the core is compared as the desktop lists it (its number, src/model.rs tab_name); the regression run counted 2 such rounds as desktop/core mismatches (core '' vs desktop '1'); the rerun hit the same case and passed"
+   ],
+   "results": {
+    "protocol": "145 passed, 0 failed, 1 ignored; clippy 0 warnings",
+    "connector": "100 passed, 0 failed, 4 ignored; clippy 0",
+    "connector --features test-adapters": "102 passed, 0 failed, 4 ignored; clippy 0",
+    "gateway": "137 passed, 0 failed; clippy 0",
+    "m08-connector": "54/0",
+    "gateway_pairing.mjs": "18/0",
+    "m08-pairing": "72/0",
+    "m08-sync": "47/0",
+    "M07 e2e.mjs": "52/0",
+    "m08-migrate": "14/0",
+    "sandbox_core/tls_hub/keystore": "1/1/2 passed",
+    "windows cargo check (protocol, connector, connector+test-adapters)": "rc 0; only the 4 autostart.rs warnings already at HEAD",
+    "S8 GUI e2e": "17/1 in the regression (test comparison, see also_changed), 18/0 rerun",
+    "S10 GUI e2e": "20/0",
+    "web unit": "14 files, 92 tests passed",
+    "web production build": "rc 0",
+    "Playwright (run-m08.sh default list, Chrome, 1 worker)": "15 passed, 0 failed, 0 skipped",
+    "S11 agents e2e": "15/0 (A12 TM-25 new)"
+   }
+  },
+  {
+   "round": "review-fix-2",
+   "date": "2026-11-27",
+   "by": "S11 fixer, 2026-11-27 (+05:30)",
+   "evidence": "review-2-runs.json, e2e-gui.json, e2e-runs.json, web.json",
+   "findings": [
+    {
+     "n": 1,
+     "severity": "medium",
+     "file": "connector/src/agents.rs",
+     "line": 242,
+     "short": "login-shell check stops on SIGTTIN when the connector has a controlling terminal",
+     "verified": "yes: reproduced by the new pty test against the round-1 code (process_group(0)): ask_shell answered None after 5.00 s (the timeout) instead of {claude}",
+     "outcome": "fixed",
+     "fix": [
+      "agents.rs own_session(): the check's shell starts in its own session (pre_exec setsid, as daemon.rs spawn_detached; #[allow(unsafe_code)]); pgid = its pid, so the timeout's kill -KILL -- -<pid> still ends the whole group",
+      "agents.rs tests: the launch in the_gate_and_the_launch_use_the_same_login_shell runs through run_alone() (its own session, 20 s timeout, group killed on timeout) instead of a plain .output() in the test runner's session"
+     ],
+     "tests": [
+      "connector agents::tests::the_login_shell_check_answers_under_a_controlling_terminal (Linux): the test binary runs itself again as a session leader with a new pseudo-terminal as its controlling terminal (posix_openpt, setsid, TIOCSCTTY); there ask_shell answers {claude} in < 4 s, the gate opens for an rc-file-only agent and refuses codex, a launch runs with its task literal. Newly executed against the round-1 code: FAILED (left None, 5.00 s); with the fix: ok"
+     ],
+     "by": "S11 fixer, 2026-11-27 (+05:30)"
+    },
+    {
+     "n": 2,
+     "severity": "low",
+     "file": "connector/src/answers.rs",
+     "line": 185,
+     "short": "answer checks once, then claims (fsync) and writes the key unchecked",
+     "verified": "yes: order core.get, holder, stream, claim (write_atomic + sync_all under the std Mutex on a worker), core.input, sent:true; ops run in their own tasks",
+     "outcome": "fixed",
+     "fix": [
+      "answers.rs answer(): check() (prompt, adapter, arbiter holder, own control stream) runs again after the claim, after a fresh core.get, immediately before core.input; a refusal there (stale_prompt / not_holder / not_found / capability_disabled / core error) keeps the claim (fail-safe: that prompt is not answered from this connector again)",
+      "answers.rs Answered::claim() is async: the prompt is reserved in memory under the lock, then the whole list is written with tokio::task::spawn_blocking behind a tokio Mutex (one write at a time); a failed write releases the reservation and refuses (internal, nothing sent)",
+      "the optional part: after core.input, a core link that is no longer alive answers outcome_unknown (the Hub turns it into 202 {status:'unknown'}), never sent:true; ops.rs audits it answer_sent/unknown"
+     ],
+     "tests": [
+      "connector tests/answers.rs a_change_after_the_claim_stops_the_key (test-adapters; the fake core holds the answer's second terminal.get): a new prompt landing there -> stale_prompt, no key; B's lease.take landing there -> not_holder, no key; the claim stays (B then gets stale_prompt for that prompt); the core link ending there -> outcome_unknown with the key handed over once, a repeat stale_prompt; the next prompt is sent; audit answer_refused stale_prompt/not_holder, answer_sent unknown/ok. Newly executed without the re-check: FAILED (the second terminal.get never came: timeout); with the fix: ok",
+      "connector answers::tests a_prompt_is_claimed_once and answered_prompts_survive_a_restart (now async: reservation, file, bound, failed write released)",
+      "connector tests/common/mod.rs FakeCore::pause_get (new test hook)"
+     ],
+     "by": "S11 fixer, 2026-11-27 (+05:30)"
+    },
+    {
+     "n": 3,
+     "severity": "low",
+     "file": "web/src/app/core/hub.ts",
+     "line": 92,
+     "short": "a proxy 502 or a Hub 500 internal after a delivered answer showed 'Not sent'",
+     "verified": "yes: only ApiError status 0 mapped to unknown",
+     "outcome": "fixed",
+     "fix": "hub.ts answerRefused(): throw (\"Not sent\") only for a Hub JSON error code in ANSWER_REFUSALS (stale_prompt, not_holder, expired, capability_disabled, machine_offline, busy, rate_limited, invalid, bad_request, not_found, too_large, unauthenticated, csrf, identity_conflict) or reauth_* / not_available (nothing went out); anything else (no Hub error body: proxy pages, 5xx without JSON, status 0; internal; duplicate; unknown) is 'unknown' -> 'Outcome unknown: look at the terminal before answering again'",
+     "tests": [
+      "web core/hub.spec.ts 'every definite Hub refusal throws, and a cancelled password step-up too' and 'a proxy error page (502, no JSON) and a Hub 500 internal are unknown, never a refusal' (also 409 duplicate and a 504 without JSON); the refusal case now uses the Hub's JSON body as Api.send builds it. Newly executed with the round-1 mapping: the 502 test FAILED; with the fix: 14 files, 94 tests passed"
+     ],
+     "by": "S11 fixer, 2026-11-27 (+05:30)"
+    },
+    {
+     "n": 4,
+     "severity": "low",
+     "file": "scripts/m08/s11-agents-e2e.mjs",
+     "line": 371,
+     "short": "A1 'none missing' could not catch a report dropped mid-cycle",
+     "verified": "yes: an emit could match the same state's event two reports later; only lat.length/missing/p95 were asserted",
+     "outcome": "fixed",
+     "fix": "A1 accepts an event only within [report, the agent's next report) (the last report: within 1200 ms), so each event matches at most one report; the record also asserts max <= 1200 ms next to p95 <= 1000 ms; metrics carry the match window",
+     "tests": [
+      "the round-2 S11 e2e run (e2e-gui.json A1)"
+     ],
+     "by": "S11 fixer, 2026-11-27 (+05:30)"
+    },
+    {
+     "n": 5,
+     "severity": "low",
+     "file": "scripts/m08/s11-agents-e2e.mjs",
+     "line": 523,
+     "short": "A7 'no key after reconnect' could not fail",
+     "verified": "yes: C1's socket was closed with 1011 on the link loss and never reopened; op_log checked for op7 only",
+     "outcome": "fixed",
+     "fix": "A7: after B is back online, C1's client takes control again on a new rea-terminal.v2 stream (mode take) and the test waits 4 s; then keys still 2, op_log has no row for either offline op_id, the Hub audit has no answer_sent row for them, and B's connector audit.jsonl has no line (answer_* or other) with those op_ids; the second offline answer's code (machine_offline) is asserted too",
+     "tests": [
+      "the round-2 S11 e2e run (e2e-gui.json A7)"
+     ],
+     "by": "S11 fixer, 2026-11-27 (+05:30)"
+    },
+    {
+     "n": 6,
+     "severity": "low",
+     "file": "connector/src/agents.rs",
+     "line": 387,
+     "short": "single-flight (FLIGHT) untested",
+     "verified": "yes: the 8 concurrent calls only compared answers",
+     "outcome": "fixed",
+     "fix": "Test only: the throwaway .bashrc appends a line to $HOME/runs each time it is read; after set_test_env and 8 concurrent detect_login() calls the file holds exactly one line",
+     "tests": [
+      "connector agents::tests::the_gate_and_the_launch_use_the_same_login_shell. Newly executed with the FLIGHT lock removed: FAILED (8 runs, expected 1); with it: ok"
+     ],
+     "by": "S11 fixer, 2026-11-27 (+05:30)"
+    },
+    {
+     "n": 7,
+     "severity": "low",
+     "file": "docs/evidence/m08/s11/e2e-runs.json",
+     "line": 106,
+     "short": "e2e run index stale",
+     "verified": "yes",
+     "outcome": "fixed",
+     "fix": "r1f got its own command (heavy.sh 5400 <scratchpad>/s11r1/final.sh -> e2e.sh: node scripts/m08/s11-agents-e2e.mjs 47941 211 <out>), 'command_note' says the top-level command is the one e1..f1 used, the round-2 run r2f was added with its command, and 'final' names the run e2e-gui.json now holds (r2f; r1f's summary stays in this index and review-1-runs.json)",
+     "by": "S11 fixer, 2026-11-27 (+05:30)"
+    }
+   ],
+   "results": {
+    "protocol": "145 passed, 0 failed, 1 ignored; clippy 0 warnings",
+    "connector": "101 passed, 0 failed, 4 ignored (regress.sh and again on the final tree in connector-final.sh); clippy 0 on the final tree (clippy-final.sh; regress.sh's run failed on clippy::result_large_err at answers::check and connector-final.sh's default run on a test-adapters-only test helper: both fixed by attributes, see review-2-runs.json note)",
+    "connector --features test-adapters": "104 passed, 0 failed, 4 ignored (both runs); clippy 0 (connector-final.sh and clippy-final.sh)",
+    "gateway": "137 passed, 0 failed; clippy 0",
+    "builds": "gateway debug, connector test-adapters (copied to .tools/m08/s11/build) then default: rc 0",
+    "m08-connector": "54/0",
+    "gateway_pairing.mjs": "18/0",
+    "m08-pairing": "72/0",
+    "m08-sync": "47/0",
+    "M07 e2e.mjs": "52/0",
+    "m08-migrate": "14/0",
+    "sandbox_core/tls_hub/keystore": "1/1/2 passed",
+    "S8 GUI e2e": "18/0",
+    "S10 GUI e2e": "20/0",
+    "web unit": "14 files, 94 tests passed",
+    "web production build": "rc 0",
+    "Playwright (run-m08.sh default list, Chrome, 1 worker)": "15 passed, 0 failed, 0 skipped, 0 flaky",
+    "S11 agents e2e": "15/0 (run r2f; A1 p95 42 ms, max 50 ms, 160 samples, 0 missing; A7 with control taken again)",
+    "windows cargo check (protocol, connector, connector+test-adapters)": "rc 0; only the 4 autostart.rs warnings already at HEAD",
+    "host snapshots": "identical around regress.sh and final.sh (and in the S8, S10, S11 suites' own snapshots); 0 leftover processes",
+    "mutation checks (newly executed, then restored)": "tty test FAILED on round-1 ask_shell (process_group(0)); single-flight assertion FAILED without FLIGHT (8 runs); race test FAILED without the re-check; web 502 test FAILED with the round-1 mapping"
+   }
+  },
+  {
+   "round": "review-fix-3",
+   "date": "2026-11-27",
+   "by": "S11 fixer, 2026-11-27 (+05:30)",
+   "evidence": "review-3-runs.json, e2e-gui.json, e2e-runs.json; corrections in review-2-runs.json and web.json",
+   "findings": [
+    {
+     "n": 1,
+     "severity": "low",
+     "file": "connector/src/answers.rs",
+     "line": 227,
+     "short": "an answer could be written after its op deadline or after agent_answer was turned off",
+     "verified": "yes: answer() had no time or live-policy test after the gate; both terminal.get calls used the 15 s default; the op task outlives the link's 15 s outcome_unknown; turning agent_answer off with control on changes neither the lease view nor the streams. Reproduced by the new tests with the fix taken out: the late answer was sent (audit answer_sent ok) after the Hub had been told outcome_unknown, and the answer went through after answers were turned off",
+     "outcome": "fixed",
+     "fix": [
+      "ops.rs OpCtx.deadline (std Instant): set in link.rs where the job is spawned, = now + Op::timeout_ms (when the link would answer outcome_unknown)",
+      "answers.rs KEY_MARGIN = 3 s: the key is handed to the core no later than deadline - 3 s; answers::read() runs both terminal.get calls with call_with(remaining) and maps a read that ends after that time to expired; last_check() (right before core.input, nothing awaited after it) tests the prompt/holder/stream (check), then the live policy, then the deadline last -> expired, nothing written",
+      "answers.rs Answered::set_live/allows: the online session's (remote_access, capabilities); allows() applies the gate's own rule (allowed_by with Op::AgentAnswer: remote access, agent_answer, control); None (no session online) refuses capability_disabled",
+      "link.rs: set_live(Some(policy)) when the session goes online and on every policy change in on_control (also the remote-access-off branch), set_live(None) when the session ends (before finish); race() takes the session's Answered and passes a policy it holds for the loop on at once (snapshot, doc/status read, rotation steps), so an answer on its way never waits for the loop",
+      "contract-amendments.md 'S11 review round 3': 'an answer is never written after its op deadline or after agent_answer is turned off', with the margin and the 5 s Hub-side slack"
+     ],
+     "tests": [
+      "connector tests/answers.rs an_answer_is_never_written_after_its_deadline (test-adapters): the answer's second terminal.get is held past the deadline; the Hub gets outcome_unknown at ~15 s; once released the op writes nothing, ends expired (audited; a replay of its op_id gets duplicate with original expired), and the same prompt is then answered once. Newly executed with the deadline test taken out of last_check: FAILED (the key went out: audit answer_sent ok)",
+      "connector tests/answers.rs turning_answers_off_stops_an_answer_on_its_way (test-adapters): agent_answer turned off (control still on) while the answer waits between its claim and its key: capability_disabled, no key; both terminal.get calls had a limit <= 12 s (FakeCore.get_timeouts); on again: answered once. Newly executed without allows() in last_check: FAILED (sent:true); with core.get instead of call_with(remaining): FAILED (limits [15s, 15s])",
+      "connector tests/answers.rs answers_turned_off_while_the_session_waits_stop_the_key (test-adapters): the policy arrives while the session loop waits on another terminal's status read (race); the answer on its way is refused at once. Newly executed with race() not passing the policy on: FAILED (a key went out)",
+      "connector answers::tests::answers_follow_the_live_policy (unit): no session -> refused; agent_answer, control or remote_access off -> capability_disabled; on -> allowed; session ended -> refused",
+      "connector tests/common/mod.rs: FakeCore.get_timeouts (the limit of each terminal.get) and pause_get for several addresses at once"
+     ],
+     "by": "S11 fixer, 2026-11-27 (+05:30)"
+    },
+    {
+     "n": 2,
+     "severity": "low",
+     "file": "connector/src/answers.rs",
+     "line": 221,
+     "short": "a refusal after the claim kept the prompt claimed although no key was written",
+     "verified": "yes: the core.get(..)? and check(..)? after the claim returned without touching Answered; the round-2 test asserted the new holder's stale_prompt on purpose. Reproduced with the release taken out: the same tab's answer after a core read error got stale_prompt 'answered already'",
+     "outcome": "fixed",
+     "fix": [
+      "answers.rs Answered::release(self: &Arc<Self>, prompt): removes the prompt from memory at once (a retry right after the refusal is not refused) and rewrites answered.json in the background through the same persist() (write mutex + spawn_blocking) claim uses; a rewrite that fails leaves it claimed (the safe side). claim() now shares persist()",
+      "answers.rs answer(): every refusal after the claim and before core.input (read error, stale_prompt, not_holder, capability_disabled from the live policy, expired) gives the claim back; only a key handed to the core keeps it (outcome_unknown included). OpCtx.answered is passed as &Arc<Answered>",
+      "the Ok(false) message is now 'this prompt was answered already (or an answer to it is on its way); nothing more was sent' (a concurrent answer still in flight also gets it)",
+      "contract-amendments.md: the 'S11 review round 2' bullet now says a refusal there gives the claim back (round 3), and the round-3 section describes release"
+     ],
+     "tests": [
+      "connector tests/answers.rs a_change_after_the_claim_stops_the_key (rewritten): a core read error after the claim -> not_found, no key, then the same tab answers that prompt (sent); B's take during A's answer -> not_holder, then the new holder B answers that prompt once (sent) and a repeat is stale_prompt; a newer prompt landing -> stale_prompt; the core link ending while the key is handed over -> outcome_unknown, the claim stays (repeat stale_prompt). Newly executed with the release taken out: FAILED (the retry got stale_prompt 'answered already')",
+      "connector answers::tests::a_released_prompt_can_be_answered_again (unit): free in memory before the file write, the file follows, answered once again after that, a restart sees it free, an in-memory record writes nothing"
+     ],
+     "by": "S11 fixer, 2026-11-27 (+05:30)"
+    },
+    {
+     "n": 3,
+     "severity": "low",
+     "file": "docs/evidence/m08/s11/review-2-runs.json",
+     "line": 334,
+     "short": "round-2 GUI and browser evidence named a default connector; it was the test-adapters build",
+     "verified": "yes from the build order (connector-final.sh ended with cargo test --features test-adapters at 09:07:09; clippy-final.sh builds no binary; gui.sh set no GUI_CONNECTOR; final.sh copied target/debug at 09:14:27). Rounds 0 and 1 ran S8/S10 after the default-feature sandbox-test builds, so their attribution holds by the same reasoning; only round 2 was wrong",
+     "outcome": "fixed",
+     "fix": [
+      "review-2-runs.json: s8-e2e, s10-e2e and web-playwright now carry connector_used (the --features test-adapters build) and correction_round3; the web-playwright command no longer says '<default connector copy>'; a top-level 'corrections' entry records the finding and the round-3 reviewer's Playwright re-run (15/0, conn-default 0 adapter strings, conn-adapters 1, snapshot identical; label: executed by the reviewer, read from its output files)",
+      "web.json line 5 (command) corrected the same way; web.json now points to review-3-runs.json for the round-3 re-run",
+      "round-3 runners: regress.sh builds the test-adapters copy, then a plain cargo build and its copy <repo>/.tools/m08/s11/build/herdr-rea-connector-default; verify-bins.sh checks grep -c -a rea-fake-agentpermission = 0 on that copy and >= 1 on the test-adapters copy (positive control) before the node suites and again before the GUI suites; S8/S10 run with GUI_CONNECTOR = the default copy; Playwright with REA_PAIR_CONNECTOR = a copy of it (checked 0 again) and REA_ANSWER_CONNECTOR = the test-adapters copy",
+      "scripts/m08/s8-workspace-e2e.mjs, s10-control-e2e.mjs: their output names the connector they really copied (GUI_CONNECTOR or target/debug, which 'holds whichever feature set cargo built last') and records connector_build {sha256, test_adapter_strings, feature_set}",
+      "contract-amendments.md 'S11 review round 3': the evidence rule for suites that run a connector"
+     ],
+     "tests": [
+      "the S8 and S10 GUI suites and the Playwright run of round 3 with the verified default connector: see results"
+     ],
+     "by": "S11 fixer, 2026-11-27 (+05:30)"
+    }
+   ],
+   "results": {
+    "protocol": "145 passed, 0 failed, 1 ignored; clippy 0 warnings",
+    "connector": "103 passed, 0 failed, 4 ignored; clippy 0",
+    "connector --features test-adapters": "109 passed, 0 failed, 4 ignored; clippy 0",
+    "gateway": "137 passed, 0 failed; clippy 0",
+    "builds": "gateway debug; connector test-adapters (copy in .tools/m08/s11/build, 1 adapter string) then default (verified copy, 0 adapter strings, sha256 19712d30...; deleted after final.sh): rc 0",
+    "m08-connector": "54/0",
+    "gateway_pairing.mjs": "18/0",
+    "m08-pairing": "72/0",
+    "m08-sync": "47/0",
+    "M07 e2e.mjs": "52/0",
+    "m08-migrate": "14/0",
+    "sandbox_core/tls_hub/keystore": "1/1/2 passed",
+    "S8 GUI e2e (GUI_CONNECTOR = verified default copy; the suite recorded connector_build feature_set default, 0 adapter strings)": "18/0",
+    "S10 GUI e2e (same connector)": "20/0",
+    "web unit": "14 files, 94 tests passed",
+    "web production build": "rc 0",
+    "Playwright (run-m08.sh default list, Chrome, 1 worker; m08-pair with the verified default copy, m08-answer with the test-adapters copy)": "15 passed, 0 failed, 0 skipped, 0 flaky",
+    "S11 agents e2e": "15/0 (run r3f; A1 p95 19 ms, max 37 ms, 160 samples, 0 missing)",
+    "windows cargo check (protocol, connector, connector+test-adapters)": "rc 0; only the 4 autostart.rs warnings already at HEAD",
+    "host snapshots": "identical around regress.sh and final.sh, and in the S8, S10, S11 suites' own snapshots; 0 leftover processes",
+    "mutation checks (newly executed, sources restored and compared after each)": "the deadline test FAILED without the deadline check (the late key went out); the policy test FAILED without allows() (sent:true) and with core.get's 15 s default (limits [15s, 15s]); the race test FAILED without release (retry got stale_prompt 'answered already'); the session-wait test FAILED with race() not passing the policy on (a key went out); all 7 answers integration tests passed on the restored sources",
+    "reviewer's round-3 Playwright re-run (round-2 tree; read from its output, not executed by the fixer)": "15/0 with conn-default 0 adapter strings (recorded in review-2-runs.json corrections)"
+   }
+  }
+ ]
+}

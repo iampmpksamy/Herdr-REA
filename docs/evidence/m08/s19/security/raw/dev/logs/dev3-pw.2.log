@@ -1,0 +1,10 @@
+{"hub":"http://127.0.0.1:47969","session":"rea-m08-pw-hub","data":"<repo>/.tools/m08/s19s/pw/hub/hub/data","setup_token_file":"<repo>/.tools/m08/s19s/pw/hub/hub/data/setup-token","workspace":"<repo>/.tools/m08/s19s/pw/hub/hub/ws","log":"<repo>/.tools/m08/s19s/pw/hub/hub/gateway.log"}
+
+Running 2 tests using 1 worker
+
+  ✓  1 [chrome] › e2e/m08-security.spec.ts:42:1 › TM-16: OSC 52, OSC 8 and OSC 0/2 from a terminal program (6.7s)
+  ✓  2 [chrome] › e2e/m08-security.spec.ts:169:1 › TM-15: a hostile core names a space and a tab with markup and U+202E: inert text (3.0s)
+
+  2 passed (10.6s)
+{"session":"rea-m08-pw-hub","hc_server_stop":{"stopped":true},"hc_rc":0,"leftovers_ended":"","remaining":""}
+destroyed pw

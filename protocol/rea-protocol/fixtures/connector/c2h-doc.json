@@ -1,0 +1,34 @@
+{
+  "t": "doc",
+  "snap": 1,
+  "name": "herdr-app",
+  "version": 7,
+  "value": {
+    "spaces": [
+      {
+        "id": "sp1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a",
+        "name": "api",
+        "folder": "/home/user/src/api",
+        "tabs": [
+          {
+            "id": "tb3c3c3c3c3c3c3c3c3c3c3c3c3c3c3c3c",
+            "name": "",
+            "root": {
+              "id": "tb3c3c3c3c3c3c3c3c3c3c3c3c3c3c3c3c",
+              "type": "row",
+              "children": [
+                {
+                  "id": "p6f6f6f6f6f6f6f6f6f6f6f6f6f6f6f6f",
+                  "type": "block",
+                  "content": {
+                    "terminal": "t1"
+                  }
+                }
+              ]
+            }
+          }
+        ]
+      }
+    ]
+  }
+}

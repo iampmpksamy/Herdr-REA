@@ -1,0 +1,103 @@
+{
+ "slice": "s18",
+ "label": "newly executed after the review fixes (except build.json: executed by the interrupted first attempt, re-checked)",
+ "written": "2026-11-26T18:46:47+05:30",
+ "results": [
+  {
+   "file": "drill-casaos.json",
+   "command": "HEAVY_WAIT_LOCK=14400 scripts/heavy.sh 1800 scripts/m08-migrate-drill.sh run casaos",
+   "started": "2026-11-26T18:45:02+05:30",
+   "ended": "2026-11-26T18:45:29+05:30",
+   "exit": 0,
+   "pass": 43,
+   "fail": 0,
+   "note": 2,
+   "checks": 43
+  },
+  {
+   "file": "drill-selfhost.json",
+   "command": "HEAVY_WAIT_LOCK=14400 scripts/heavy.sh 1800 scripts/m08-migrate-drill.sh run selfhost",
+   "started": "2026-11-26T18:45:47+05:30",
+   "ended": "2026-11-26T18:46:17+05:30",
+   "exit": 0,
+   "pass": 41,
+   "fail": 0,
+   "note": 2,
+   "checks": 41
+  },
+  {
+   "file": "scripts-test.json",
+   "command": "scripts/m08-migrate-drill.sh scripts-test",
+   "started": "2026-11-26T18:46:24+05:30",
+   "ended": "2026-11-26T18:46:25+05:30",
+   "pass": 28,
+   "fail": 0
+  },
+  {
+   "file": "build.json",
+   "command": "docker buildx build --builder rea-capped ... -t herdr-rea-gateway:0.8.0-dev-uid1000 (through heavy.sh)",
+   "started": "2026-11-26T15:32:18+05:30",
+   "ended": "2026-11-26T15:35:36+05:30",
+   "exit": 0,
+   "source_revision": "1c6ab7bc79631eb7bf209ddb36606223f5df2418"
+  },
+  {
+   "file": "network-facts.json",
+   "what": "default Docker address pools exhausted; chosen production subnet 172.31.92.0/24 free; docker-proxy serves 127.0.0.1:8792"
+  }
+ ],
+ "also_checked": [
+  {
+   "label": "newly executed",
+   "started": "2026-11-26T18:46:37+05:30",
+   "ended": "2026-11-26T18:46:37+05:30",
+   "what": "self-host compose.yaml, copy without .env, REA_PROJECT and COMPOSE_PROJECT_NAME unset: docker compose config --quiet",
+   "observed": "error while interpolating name: required variable COMPOSE_PROJECT_NAME is missing a value: set REA_PROJECT in .env (see .env.example) rc=1"
+  },
+  {
+   "label": "newly executed",
+   "what": "same copy: docker compose ps -a (read-only; before the fix it listed the live CasaOS container herdr-rea-gateway)",
+   "observed": "error while interpolating name: required variable COMPOSE_PROJECT_NAME is missing a value: set REA_PROJECT in .env (see .env.example) rc=1"
+  },
+  {
+   "label": "newly executed",
+   "what": "same copy: docker compose -p rea-ci config (the CI smoke-test form)",
+   "observed": "rea-ci rc=0"
+  },
+  {
+   "label": "newly executed",
+   "what": ".env from .env.example: docker compose config (project name, services)",
+   "observed": "herdr-rea ['gateway'] rc=0"
+  },
+  {
+   "label": "newly executed",
+   "what": "docker compose --profile https config --quiet",
+   "observed": "rc=0"
+  },
+  {
+   "label": "newly executed",
+   "what": "COMPOSE_PROFILES=https in .env: docker compose config --services (install.sh starts every active service)",
+   "observed": "gateway https rc=0"
+  },
+  {
+   "label": "newly executed",
+   "what": "deployment/casaos/docker-compose.yml: docker compose config --quiet",
+   "observed": "rc=0"
+  },
+  {
+   "label": "newly executed",
+   "what": "install.sh network templates checked read-only (docker inspect / network inspect) on a running container",
+   "observed": "subnet and gateway printed as expected"
+  },
+  {
+   "label": "not re-run",
+   "what": "caddy validate: deployment/self-host/Caddyfile unchanged since the earlier run (Valid configuration)"
+  }
+ ],
+ "gate_27": "Database migration, backup, restore and deployment rollback verified in the drill (both shapes, all checks PASS). The live CasaOS upgrade was NOT performed: it waits for the person's approval (docs/MIGRATION-GUIDE.md runbook).",
+ "observations": [
+  "The 0.8.0-dev image (HEAD 1c6ab7b) reports version 0.7.0 (gateway/Cargo.toml): bump before building the release image.",
+  "Self-host without REA_HUB_NAME: the migrated Hub is named after the container id (e.g. 12 hex characters) until renamed in Settings."
+ ],
+ "review": "review.json: outcome of each review finding (10 fixed)"
+}

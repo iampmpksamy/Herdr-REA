@@ -1,0 +1,532 @@
+{
+ "slice": "s19",
+ "part": "release",
+ "label": "newly executed by this part in two runs (run 1 and run 2 below); nothing cited from other slices",
+ "what": "Linux release artifacts of this tree at 0.8.0: herdr-app release build, its headless suite in a sandbox device, the connector release build, scripts/package-linux.py (DEB, TAR.GZ, manifest, SHA256SUMS.txt) and the checks ci-linux.yml runs, a manifest-to-contents check and (run 2) a check that the packaged app is the release build. Outputs stay in <repo>/.tools/m08/s19-release/out (not committed).",
+ "current_outputs": "run 2 (out/). Run 1's packages are SUPERSEDED (superseded-run1-out/): they shipped the wrong herdr-app.",
+ "finding_1": {
+  "what": "run 1 packaged target/linux/x86_64-unknown-linux-gnu/release/herdr-app AFTER desktop-test: `cargo test --release` re-linked that path at 16:51:58 with the dev-dependency features (gpui test-support, gpui-shell render-test-support), so the run-1 DEB and TAR.GZ shipped sha256 26854395102c214062f18867669a5958068cde5b89c1f2f8364b1362750b13bf, not the release build ce6d7dd10ae90c197ae0cdde057e7b09cdd66c6051d70502bc0bc6f1ef45fb85 that desktop-version reported",
+  "fix": "run-linux-release.sh copies the release build to bin/herdr-app right after `cargo build --release` (desktop-copy), packages that copy (--app), and app-is-release-build checks manifest files[herdr-rea] == the copy's sha256 == the sha256 desktop-version printed; ci-linux.yml now packages before the headless tests and checks the packaged sha256 against build-linux.sh's record",
+  "check_on_run1_packages": "newly executed 2026-11-28T17:18:12+05:30: app-is-release-build.py on the run-1 packages -> equal false, exit 1 (manifest 26854395..., release build ce6d7dd1...)"
+ },
+ "run1": {
+  "label": "newly executed by this part, 2026-11-28T16:48:39+05:30 .. 2026-11-28T16:56:12+05:30 (records: linux.jsonl, logs/)",
+  "command": "RUSTUP_TOOLCHAIN=1.95.0 CARGO_INCREMENTAL=0 HEAVY_WAIT_LOCK=14400 scripts/heavy.sh 5400 .tools/m08/s19-release/run-linux-release.sh all",
+  "start": "2026-11-28T16:48:39+05:30",
+  "end": "2026-11-28T16:56:12+05:30",
+  "status": "the desktop release build (ce6d7dd1...), the desktop headless suite and the connector release build (bin/herdr-rea-connector 991c7dd9...) stand; its packaging rows and outputs are SUPERSEDED by run 2",
+  "runs": [
+   {
+    "label": "newly executed (run 1)",
+    "name": "desktop-release-build",
+    "command": "source .tools/env.sh && source scripts/rea-env.sh && unset HERDR_APP_RELEASE && cargo build --locked --offline --release --target x86_64-unknown-linux-gnu -j 2",
+    "start": "2026-11-28T16:48:39+05:30",
+    "end": "2026-11-28T16:49:47+05:30",
+    "exit_code": 0,
+    "output_tail": [
+     "warning: `quickjs-jit-runtime` (lib) generated 3 warnings (run `cargo fix --lib -p quickjs-jit-runtime` to apply 1 suggestion)",
+     "   Compiling herdr-app v0.8.0 (<repo>)",
+     "    Finished `release` profile [optimized] target(s) in 1m 08s"
+    ]
+   },
+   {
+    "label": "newly executed (run 1)",
+    "name": "desktop-version",
+    "command": "target/linux/x86_64-unknown-linux-gnu/release/herdr-app --version && sha256sum target/linux/x86_64-unknown-linux-gnu/release/herdr-app && stat -c %s target/linux/x86_64-unknown-linux-gnu/release/herdr-app",
+    "start": "2026-11-28T16:49:47+05:30",
+    "end": "2026-11-28T16:49:47+05:30",
+    "exit_code": 0,
+    "output_tail": [
+     "herdr-app 0.8.0 (Herdr REA)",
+     "ce6d7dd10ae90c197ae0cdde057e7b09cdd66c6051d70502bc0bc6f1ef45fb85  target/linux/x86_64-unknown-linux-gnu/release/herdr-app",
+     "99580680"
+    ]
+   },
+   {
+    "label": "newly executed (run 1)",
+    "name": "desktop-test",
+    "command": "M08_SANDBOX_ROOT=<repo>/.tools/m08/s19-rl scripts/m08-sandbox.sh exec rl t bash -c 'cd <repo> && source .tools/env.sh && source scripts/rea-env.sh && export HERDR_TEST_TMPDIR=<repo>/.tools/m08/s19-release/test-tmp HERDR_CORE_DIRS=<repo>/.tools/vendor-core-linux/0.1.22 PYTHONDONTWRITEBYTECODE=1 && mkdir -p $HERDR_TEST_TMPDIR && cargo test --locked --offline --release --target x86_64-unknown-linux-gnu --no-fail-fast -j 2'",
+    "start": "2026-11-28T16:49:47+05:30",
+    "end": "2026-11-28T16:52:53+05:30",
+    "exit_code": 101,
+    "passed": 617,
+    "failed": 5,
+    "ignored": 3,
+    "filtered_out": 0,
+    "binaries": 5,
+    "failed_tests": [
+     "terminal::tests::each_terminal_keeps_its_find_bar_inside_its_own_pane",
+     "terminal::tests::find_bar_chevrons_step_older_up_and_newer_down",
+     "terminal::tests::shipped_find_binding_opens_search_but_ctrl_f_reaches_the_program",
+     "window::tests::fitted_popups_use_their_rendered_size_at_the_window_edge",
+     "window::tests::popup_at_right_edge_snaps_inside"
+    ],
+    "known_upstream_headless_failures": [
+     "terminal::tests::each_terminal_keeps_its_find_bar_inside_its_own_pane",
+     "terminal::tests::find_bar_chevrons_step_older_up_and_newer_down",
+     "terminal::tests::shipped_find_binding_opens_search_but_ctrl_f_reaches_the_program",
+     "window::tests::fitted_popups_use_their_rendered_size_at_the_window_edge",
+     "window::tests::popup_at_right_edge_snaps_inside"
+    ],
+    "new_failures": [],
+    "sandbox": {
+     "M08_SANDBOX_ROOT": "<repo>/.tools/m08/s19-rl",
+     "device": "rl/t",
+     "HC_SESSION": "rea-m08-rl-t"
+    },
+    "tm17_decode_test": {
+     "label": "cited from this run's own log (run 1, newly executed by the release part 2026-11-28T16:49:47-16:52:53+05:30); the lines were copied into this file by the S19 reports review fixes (newly executed edit, 2026-11-28T18:23:51+05:30)",
+     "log": "<repo>/.tools/m08/s19-release/logs/desktop-test.log (not committed; mtime 2026-11-28T16:52:53+05:30)",
+     "line_154": "test mirror::tests::every_protocol_fixture_decodes_and_keeps_unknown_fields ... ok",
+     "line_673": "test result: FAILED. 587 passed; 5 failed; 2 ignored; 0 measured; 0 filtered out; finished in 16.85s",
+     "why": "TM-17's target names the desktop's mirror::Document decode of the golden fixtures; tm-results.json had cited it from CI only (finding 6 of the S19 reports review)"
+    }
+   },
+   {
+    "label": "newly executed (run 1)",
+    "name": "desktop-sandbox-destroy",
+    "command": "M08_SANDBOX_ROOT=<repo>/.tools/m08/s19-rl scripts/m08-sandbox.sh destroy rl; rm -rf <repo>/.tools/m08/s19-release/test-tmp; rmdir <repo>/.tools/m08/s19-rl",
+    "start": "2026-11-28T16:52:53+05:30",
+    "end": "2026-11-28T16:52:53+05:30",
+    "exit_code": 0,
+    "output_tail": [
+     "destroyed rl"
+    ]
+   },
+   {
+    "label": "newly executed (run 1)",
+    "name": "connector-release-build",
+    "command": "cd connector && cargo build --locked --offline --release -j 2",
+    "start": "2026-11-28T16:52:53+05:30",
+    "end": "2026-11-28T16:55:39+05:30",
+    "exit_code": 0,
+    "output_tail": [
+     "   Compiling tokio-rustls v0.26.6",
+     "   Compiling herdr-rea-connector v0.8.0 (<repo>/connector)",
+     "    Finished `release` profile [optimized] target(s) in 2m 45s"
+    ]
+   },
+   {
+    "label": "newly executed (run 1)",
+    "name": "connector-copy",
+    "command": "cp connector/target/release/herdr-rea-connector <repo>/.tools/m08/s19-release/bin/herdr-rea-connector && sha256sum <repo>/.tools/m08/s19-release/bin/herdr-rea-connector && stat -c %s <repo>/.tools/m08/s19-release/bin/herdr-rea-connector",
+    "start": "2026-11-28T16:55:39+05:30",
+    "end": "2026-11-28T16:55:39+05:30",
+    "exit_code": 0,
+    "output_tail": [
+     "991c7dd96e6f04d7831e0ec273507f50d4fc6f680ed87cb9e482d55db470852f  <repo>/.tools/m08/s19-release/bin/herdr-rea-connector",
+     "15074136"
+    ]
+   },
+   {
+    "label": "newly executed (run 1)",
+    "name": "package-linux",
+    "command": "python3 scripts/package-linux.py --core-dir .tools/vendor-core-linux/0.1.22 --core-sha256 b8a6ed378e1c8be04452aa23cf12ddec87f1479627d6b4f9ed7ab65abe8f619f --connector <repo>/.tools/m08/s19-release/bin/herdr-rea-connector --output <repo>/.tools/m08/s19-release/out",
+    "start": "2026-11-28T16:55:39+05:30",
+    "end": "2026-11-28T16:56:09+05:30",
+    "exit_code": 0,
+    "output_tail": [
+     ".tools/m08/s19-release/out/HerdrREA-0.8.0-linux-x86_64.deb",
+     ".tools/m08/s19-release/out/HerdrREA-0.8.0-linux-x86_64.manifest.json",
+     ".tools/m08/s19-release/out/SHA256SUMS.txt"
+    ],
+    "superseded_by_run2": true
+   },
+   {
+    "label": "newly executed (run 1)",
+    "name": "sha256sum-c",
+    "command": "cd <repo>/.tools/m08/s19-release/out && sha256sum -c SHA256SUMS.txt",
+    "start": "2026-11-28T16:56:09+05:30",
+    "end": "2026-11-28T16:56:09+05:30",
+    "exit_code": 0,
+    "output_tail": [
+     "HerdrREA-0.8.0-linux-x86_64.tar.gz: OK",
+     "HerdrREA-0.8.0-linux-x86_64.deb: OK",
+     "HerdrREA-0.8.0-linux-x86_64.manifest.json: OK"
+    ],
+    "superseded_by_run2": true
+   },
+   {
+    "label": "newly executed (run 1)",
+    "name": "dpkg-info",
+    "command": "cd <repo>/.tools/m08/s19-release/out && dpkg-deb --info ./*.deb",
+    "start": "2026-11-28T16:56:09+05:30",
+    "end": "2026-11-28T16:56:09+05:30",
+    "exit_code": 0,
+    "output_tail": [
+     "  Independent Apache-2.0 derivative, not an official Herdr release.",
+     "  Includes herdr-rea-connector (optional remote access through a Herdr REA Hub,",
+     "  off until this computer is paired; no service or autostart is installed)."
+    ],
+    "superseded_by_run2": true
+   },
+   {
+    "label": "newly executed (run 1)",
+    "name": "dpkg-contents",
+    "command": "cd <repo>/.tools/m08/s19-release/out && dpkg-deb --contents ./*.deb",
+    "start": "2026-11-28T16:56:09+05:30",
+    "end": "2026-11-28T16:56:09+05:30",
+    "exit_code": 0,
+    "output_tail": [
+     "-rw-r--r-- root/root      5926 2026-11-24 21:03 ./usr/share/icons/hicolor/256x256/apps/herdr-rea.png",
+     "lrwxrwxrwx root/root         0 2026-11-28 16:55 ./usr/bin/herdr-rea -> /opt/herdr-rea/herdr-rea",
+     "lrwxrwxrwx root/root         0 2026-11-28 16:55 ./usr/bin/herdr-rea-connector -> /opt/herdr-rea/herdr-rea-connector"
+    ],
+    "superseded_by_run2": true
+   },
+   {
+    "label": "newly executed (run 1)",
+    "name": "deb-has-connector",
+    "command": "grep -q ' ./opt/herdr-rea/herdr-rea-connector$' <repo>/.tools/m08/s19-release/logs/dpkg-contents.log",
+    "start": "2026-11-28T16:56:09+05:30",
+    "end": "2026-11-28T16:56:09+05:30",
+    "exit_code": 0,
+    "output_tail": [],
+    "superseded_by_run2": true
+   },
+   {
+    "label": "newly executed (run 1)",
+    "name": "deb-has-connector-link",
+    "command": "grep -q ' ./usr/bin/herdr-rea-connector -> /opt/herdr-rea/herdr-rea-connector$' <repo>/.tools/m08/s19-release/logs/dpkg-contents.log",
+    "start": "2026-11-28T16:56:10+05:30",
+    "end": "2026-11-28T16:56:10+05:30",
+    "exit_code": 0,
+    "output_tail": [],
+    "superseded_by_run2": true
+   },
+   {
+    "label": "newly executed (run 1)",
+    "name": "tar-has-connector",
+    "command": "cd <repo>/.tools/m08/s19-release/out && tar -tzf ./*.tar.gz | grep -q '^HerdrREA-[^/]*/herdr-rea-connector$'",
+    "start": "2026-11-28T16:56:10+05:30",
+    "end": "2026-11-28T16:56:10+05:30",
+    "exit_code": 0,
+    "output_tail": [],
+    "superseded_by_run2": true
+   },
+   {
+    "label": "newly executed (run 1)",
+    "name": "manifest-check",
+    "command": "cd <repo>/.tools/m08/s19-release/out && tar -xzf ./*.tar.gz -C <repo>/.tools/m08/s19-release/pkg-x && dpkg-deb -x ./*.deb <repo>/.tools/m08/s19-release/pkg-x/deb && python3 -I <repo>/.tools/m08/s19-release/manifest-check.py <repo>/.tools/m08/s19-release/out <repo>/.tools/m08/s19-release/pkg-x",
+    "start": "2026-11-28T16:56:10+05:30",
+    "end": "2026-11-28T16:56:12+05:30",
+    "exit_code": 0,
+    "output_tail": [
+     " \"source_dirty\": true,",
+     " \"cargo_lock_sha256\": \"fd468115d354c4aa2eda0669f7a1e6177b87e2084279597929c9130bf4331d49\"",
+     "}"
+    ],
+    "result": {
+     "manifest_files": 31,
+     "tar_mismatches": [],
+     "deb_mismatches": [],
+     "connector_in_files": true,
+     "connector_sha_matches_files": true,
+     "connector": {
+      "file": "herdr-rea-connector",
+      "version": "0.8.0",
+      "protocol": "rea-connector.v1",
+      "sha256": "991c7dd96e6f04d7831e0ec273507f50d4fc6f680ed87cb9e482d55db470852f",
+      "cargo_lock_sha256": "cc25c76d3c47a2cb9e03f01a3299354f287afce5abbf40b6ba8c614a568323ed",
+      "same_version_as_app": true
+     },
+     "tar_mode": "0o755",
+     "deb_mode": "0o755",
+     "embedded_manifest_equals_companion": true,
+     "version": "0.8.0",
+     "version_probes": {
+      "app": "herdr-app 0.8.0 (Herdr REA)",
+      "core": "hc 0.1.22"
+     },
+     "source_commit": "f6b4de857a190eaa8a94f6f34dbe5b98c4926d93",
+     "source_dirty": true,
+     "cargo_lock_sha256": "fd468115d354c4aa2eda0669f7a1e6177b87e2084279597929c9130bf4331d49"
+    },
+    "superseded_by_run2": true
+   },
+   {
+    "label": "newly executed (run 1)",
+    "name": "deb-field-version",
+    "command": "dpkg-deb --field <repo>/.tools/m08/s19-release/out/*.deb Package Version Architecture",
+    "start": "2026-11-28T16:56:12+05:30",
+    "end": "2026-11-28T16:56:12+05:30",
+    "exit_code": 0,
+    "output_tail": [
+     "Package: herdr-rea",
+     "Version: 0.8.0",
+     "Architecture: amd64"
+    ],
+    "superseded_by_run2": true
+   },
+   {
+    "label": "newly executed (run 1)",
+    "name": "listing",
+    "command": "ls -la <repo>/.tools/m08/s19-release/out",
+    "start": "2026-11-28T16:56:12+05:30",
+    "end": "2026-11-28T16:56:12+05:30",
+    "exit_code": 0,
+    "output_tail": [
+     "-rw-r--r-- 1 <user> <user>     4002 Nov 28 16:56 HerdrREA-0.8.0-linux-x86_64.manifest.json",
+     "-rw-r--r-- 1 <user> <user> 47723247 Nov 28 16:56 HerdrREA-0.8.0-linux-x86_64.tar.gz",
+     "-rw-r--r-- 1 <user> <user>      307 Nov 28 16:56 SHA256SUMS.txt"
+    ],
+    "superseded_by_run2": true
+   }
+  ],
+  "superseded_outputs": {
+   "dir": "<repo>/.tools/m08/s19-release/superseded-run1-out",
+   "sha256sums": [
+    "2f8a3a8df473cafa191af459656b578e807bc235f592ccefe6bd4ffb679ecbaa  HerdrREA-0.8.0-linux-x86_64.tar.gz",
+    "2c3f51e417822ffe9b74778f168011fc6f5c57b401443326f27499e8759b19c0  HerdrREA-0.8.0-linux-x86_64.deb",
+    "da57618a9ec405d08f20a325be75305a57f83b4fb171d3278adae5d6418ed50a  HerdrREA-0.8.0-linux-x86_64.manifest.json"
+   ],
+   "bytes": {
+    "HerdrREA-0.8.0-linux-x86_64.deb": 32630080,
+    "HerdrREA-0.8.0-linux-x86_64.manifest.json": 4002,
+    "HerdrREA-0.8.0-linux-x86_64.tar.gz": 47723247,
+    "SHA256SUMS.txt": 307,
+    "SUPERSEDED.txt": 283
+   }
+  }
+ },
+ "run2": {
+  "label": "newly executed by this part (S19 review, finding 1)",
+  "command": "RUSTUP_TOOLCHAIN=1.95.0 CARGO_INCREMENTAL=0 REA_REL_RUN=run2 HEAVY_WAIT_LOCK=14400 scripts/heavy.sh 3600 .tools/m08/s19-release/run-linux-release.sh desktop-build package",
+  "start": "2026-11-28T17:18:27+05:30",
+  "end": "2026-11-28T17:19:03+05:30",
+  "exit": 0,
+  "heavy_log": "2026-11-28T11:48:27Z start .. 11:49:03Z end rc=0",
+  "note": "cargo build --release was fresh (no crate compiled, 1.24 s) and re-linked target/.../release/herdr-app from the run-1 release build (ce6d7dd1..., the same sha256 run 1's desktop-version printed); copied before anything else ran. The connector input is run 1's bin/herdr-rea-connector (991c7dd9..., unchanged). desktop-test and the connector build were not re-run.",
+  "runs": [
+   {
+    "label": "newly executed (run 2)",
+    "name": "desktop-release-build",
+    "command": "source .tools/env.sh && source scripts/rea-env.sh && unset HERDR_APP_RELEASE && cargo build --locked --offline --release --target x86_64-unknown-linux-gnu -j 2",
+    "start": "2026-11-28T17:18:27+05:30",
+    "end": "2026-11-28T17:18:29+05:30",
+    "exit_code": 0,
+    "output_tail": [
+     "",
+     "warning: `quickjs-jit-runtime` (lib) generated 3 warnings (run `cargo fix --lib -p quickjs-jit-runtime` to apply 1 suggestion)",
+     "    Finished `release` profile [optimized] target(s) in 1.24s"
+    ]
+   },
+   {
+    "label": "newly executed (run 2)",
+    "name": "desktop-version",
+    "command": "target/linux/x86_64-unknown-linux-gnu/release/herdr-app --version && sha256sum target/linux/x86_64-unknown-linux-gnu/release/herdr-app && stat -c %s target/linux/x86_64-unknown-linux-gnu/release/herdr-app",
+    "start": "2026-11-28T17:18:29+05:30",
+    "end": "2026-11-28T17:18:29+05:30",
+    "exit_code": 0,
+    "output_tail": [
+     "herdr-app 0.8.0 (Herdr REA)",
+     "ce6d7dd10ae90c197ae0cdde057e7b09cdd66c6051d70502bc0bc6f1ef45fb85  target/linux/x86_64-unknown-linux-gnu/release/herdr-app",
+     "99580680"
+    ]
+   },
+   {
+    "label": "newly executed (run 2)",
+    "name": "desktop-copy",
+    "command": "cp target/linux/x86_64-unknown-linux-gnu/release/herdr-app <repo>/.tools/m08/s19-release/bin/herdr-app && cmp target/linux/x86_64-unknown-linux-gnu/release/herdr-app <repo>/.tools/m08/s19-release/bin/herdr-app && sha256sum <repo>/.tools/m08/s19-release/bin/herdr-app && stat -c %s <repo>/.tools/m08/s19-release/bin/herdr-app",
+    "start": "2026-11-28T17:18:29+05:30",
+    "end": "2026-11-28T17:18:29+05:30",
+    "exit_code": 0,
+    "output_tail": [
+     "ce6d7dd10ae90c197ae0cdde057e7b09cdd66c6051d70502bc0bc6f1ef45fb85  <repo>/.tools/m08/s19-release/bin/herdr-app",
+     "99580680"
+    ]
+   },
+   {
+    "label": "newly executed (run 2)",
+    "name": "bin-inputs",
+    "command": "sha256sum <repo>/.tools/m08/s19-release/bin/herdr-app <repo>/.tools/m08/s19-release/bin/herdr-rea-connector",
+    "start": "2026-11-28T17:18:29+05:30",
+    "end": "2026-11-28T17:18:30+05:30",
+    "exit_code": 0,
+    "output_tail": [
+     "ce6d7dd10ae90c197ae0cdde057e7b09cdd66c6051d70502bc0bc6f1ef45fb85  <repo>/.tools/m08/s19-release/bin/herdr-app",
+     "991c7dd96e6f04d7831e0ec273507f50d4fc6f680ed87cb9e482d55db470852f  <repo>/.tools/m08/s19-release/bin/herdr-rea-connector"
+    ]
+   },
+   {
+    "label": "newly executed (run 2)",
+    "name": "package-linux",
+    "command": "python3 scripts/package-linux.py --app <repo>/.tools/m08/s19-release/bin/herdr-app --core-dir .tools/vendor-core-linux/0.1.22 --core-sha256 b8a6ed378e1c8be04452aa23cf12ddec87f1479627d6b4f9ed7ab65abe8f619f --connector <repo>/.tools/m08/s19-release/bin/herdr-rea-connector --output <repo>/.tools/m08/s19-release/out",
+    "start": "2026-11-28T17:18:30+05:30",
+    "end": "2026-11-28T17:19:00+05:30",
+    "exit_code": 0,
+    "output_tail": [
+     ".tools/m08/s19-release/out/HerdrREA-0.8.0-linux-x86_64.deb",
+     ".tools/m08/s19-release/out/HerdrREA-0.8.0-linux-x86_64.manifest.json",
+     ".tools/m08/s19-release/out/SHA256SUMS.txt"
+    ]
+   },
+   {
+    "label": "newly executed (run 2)",
+    "name": "sha256sum-c",
+    "command": "cd <repo>/.tools/m08/s19-release/out && sha256sum -c SHA256SUMS.txt",
+    "start": "2026-11-28T17:19:00+05:30",
+    "end": "2026-11-28T17:19:00+05:30",
+    "exit_code": 0,
+    "output_tail": [
+     "HerdrREA-0.8.0-linux-x86_64.tar.gz: OK",
+     "HerdrREA-0.8.0-linux-x86_64.deb: OK",
+     "HerdrREA-0.8.0-linux-x86_64.manifest.json: OK"
+    ]
+   },
+   {
+    "label": "newly executed (run 2)",
+    "name": "dpkg-info",
+    "command": "cd <repo>/.tools/m08/s19-release/out && dpkg-deb --info ./*.deb",
+    "start": "2026-11-28T17:19:00+05:30",
+    "end": "2026-11-28T17:19:00+05:30",
+    "exit_code": 0,
+    "output_tail": [
+     "  Independent Apache-2.0 derivative, not an official Herdr release.",
+     "  Includes herdr-rea-connector (optional remote access through a Herdr REA Hub,",
+     "  off until this computer is paired; no service or autostart is installed)."
+    ]
+   },
+   {
+    "label": "newly executed (run 2)",
+    "name": "dpkg-contents",
+    "command": "cd <repo>/.tools/m08/s19-release/out && dpkg-deb --contents ./*.deb",
+    "start": "2026-11-28T17:19:00+05:30",
+    "end": "2026-11-28T17:19:00+05:30",
+    "exit_code": 0,
+    "output_tail": [
+     "-rw-r--r-- root/root      5926 2026-11-24 21:03 ./usr/share/icons/hicolor/256x256/apps/herdr-rea.png",
+     "lrwxrwxrwx root/root         0 2026-11-28 17:18 ./usr/bin/herdr-rea -> /opt/herdr-rea/herdr-rea",
+     "lrwxrwxrwx root/root         0 2026-11-28 17:18 ./usr/bin/herdr-rea-connector -> /opt/herdr-rea/herdr-rea-connector"
+    ]
+   },
+   {
+    "label": "newly executed (run 2)",
+    "name": "deb-has-connector",
+    "command": "grep -q ' ./opt/herdr-rea/herdr-rea-connector$' <repo>/.tools/m08/s19-release/logs/run2/dpkg-contents.log",
+    "start": "2026-11-28T17:19:00+05:30",
+    "end": "2026-11-28T17:19:00+05:30",
+    "exit_code": 0,
+    "output_tail": []
+   },
+   {
+    "label": "newly executed (run 2)",
+    "name": "deb-has-connector-link",
+    "command": "grep -q ' ./usr/bin/herdr-rea-connector -> /opt/herdr-rea/herdr-rea-connector$' <repo>/.tools/m08/s19-release/logs/run2/dpkg-contents.log",
+    "start": "2026-11-28T17:19:00+05:30",
+    "end": "2026-11-28T17:19:00+05:30",
+    "exit_code": 0,
+    "output_tail": []
+   },
+   {
+    "label": "newly executed (run 2)",
+    "name": "tar-has-connector",
+    "command": "cd <repo>/.tools/m08/s19-release/out && tar -tzf ./*.tar.gz | grep -q '^HerdrREA-[^/]*/herdr-rea-connector$'",
+    "start": "2026-11-28T17:19:00+05:30",
+    "end": "2026-11-28T17:19:01+05:30",
+    "exit_code": 0,
+    "output_tail": []
+   },
+   {
+    "label": "newly executed (run 2)",
+    "name": "manifest-check",
+    "command": "cd <repo>/.tools/m08/s19-release/out && tar -xzf ./*.tar.gz -C <repo>/.tools/m08/s19-release/pkg-x && dpkg-deb -x ./*.deb <repo>/.tools/m08/s19-release/pkg-x/deb && python3 -I <repo>/.tools/m08/s19-release/manifest-check.py <repo>/.tools/m08/s19-release/out <repo>/.tools/m08/s19-release/pkg-x",
+    "start": "2026-11-28T17:19:01+05:30",
+    "end": "2026-11-28T17:19:03+05:30",
+    "exit_code": 0,
+    "output_tail": [
+     " \"source_dirty\": true,",
+     " \"cargo_lock_sha256\": \"fd468115d354c4aa2eda0669f7a1e6177b87e2084279597929c9130bf4331d49\"",
+     "}"
+    ],
+    "result": {
+     "manifest_files": 31,
+     "tar_mismatches": [],
+     "deb_mismatches": [],
+     "connector_in_files": true,
+     "connector_sha_matches_files": true,
+     "connector": {
+      "file": "herdr-rea-connector",
+      "version": "0.8.0",
+      "protocol": "rea-connector.v1",
+      "sha256": "991c7dd96e6f04d7831e0ec273507f50d4fc6f680ed87cb9e482d55db470852f",
+      "cargo_lock_sha256": "cc25c76d3c47a2cb9e03f01a3299354f287afce5abbf40b6ba8c614a568323ed",
+      "same_version_as_app": true
+     },
+     "tar_mode": "0o755",
+     "deb_mode": "0o755",
+     "embedded_manifest_equals_companion": true,
+     "version": "0.8.0",
+     "version_probes": {
+      "app": "herdr-app 0.8.0 (Herdr REA)",
+      "core": "hc 0.1.22"
+     },
+     "source_commit": "f6b4de857a190eaa8a94f6f34dbe5b98c4926d93",
+     "source_dirty": true,
+     "cargo_lock_sha256": "fd468115d354c4aa2eda0669f7a1e6177b87e2084279597929c9130bf4331d49"
+    }
+   },
+   {
+    "label": "newly executed (run 2)",
+    "name": "app-is-release-build",
+    "command": "python3 -I <repo>/.tools/m08/s19-release/app-is-release-build.py <repo>/.tools/m08/s19-release/out <repo>/.tools/m08/s19-release/bin/herdr-app <repo>/.tools/m08/s19-release/logs/run2/desktop-version.log",
+    "start": "2026-11-28T17:19:03+05:30",
+    "end": "2026-11-28T17:19:03+05:30",
+    "exit_code": 0,
+    "output_tail": [
+     " \"manifest_version_probe\": \"herdr-app 0.8.0 (Herdr REA)\",",
+     " \"equal\": true",
+     "}"
+    ],
+    "result": {
+     "manifest_files_herdr_rea": "ce6d7dd10ae90c197ae0cdde057e7b09cdd66c6051d70502bc0bc6f1ef45fb85",
+     "copy_sha256": "ce6d7dd10ae90c197ae0cdde057e7b09cdd66c6051d70502bc0bc6f1ef45fb85",
+     "desktop_version_sha256": "ce6d7dd10ae90c197ae0cdde057e7b09cdd66c6051d70502bc0bc6f1ef45fb85",
+     "desktop_version_line": "herdr-app 0.8.0 (Herdr REA)",
+     "manifest_version_probe": "herdr-app 0.8.0 (Herdr REA)",
+     "equal": true
+    }
+   },
+   {
+    "label": "newly executed (run 2)",
+    "name": "deb-field-version",
+    "command": "dpkg-deb --field <repo>/.tools/m08/s19-release/out/*.deb Package Version Architecture",
+    "start": "2026-11-28T17:19:03+05:30",
+    "end": "2026-11-28T17:19:03+05:30",
+    "exit_code": 0,
+    "output_tail": [
+     "Package: herdr-rea",
+     "Version: 0.8.0",
+     "Architecture: amd64"
+    ]
+   },
+   {
+    "label": "newly executed (run 2)",
+    "name": "listing",
+    "command": "ls -la <repo>/.tools/m08/s19-release/out",
+    "start": "2026-11-28T17:19:03+05:30",
+    "end": "2026-11-28T17:19:03+05:30",
+    "exit_code": 0,
+    "output_tail": [
+     "-rw-r--r-- 1 <user> <user>     4002 Nov 28 17:18 HerdrREA-0.8.0-linux-x86_64.manifest.json",
+     "-rw-r--r-- 1 <user> <user> 47547607 Nov 28 17:18 HerdrREA-0.8.0-linux-x86_64.tar.gz",
+     "-rw-r--r-- 1 <user> <user>      307 Nov 28 17:19 SHA256SUMS.txt"
+    ]
+   }
+  ]
+ },
+ "outputs": {
+  "dir": "<repo>/.tools/m08/s19-release/out",
+  "sha256sums": [
+   "49f79bbb1cfd0c295b05767c66ec3155ea650ddc7c20bbacc9b1039e2fcaa1d1  HerdrREA-0.8.0-linux-x86_64.tar.gz",
+   "469bd378c1d7e9a9353935005201d22d9a883844ded66fb24e55e5f0aa76f43e  HerdrREA-0.8.0-linux-x86_64.deb",
+   "0843c12ff3db3f113b34d5e4f23348fc901b2fef5905799954a5eeb1026f1b0e  HerdrREA-0.8.0-linux-x86_64.manifest.json"
+  ],
+  "bytes": {
+   "HerdrREA-0.8.0-linux-x86_64.deb": 32577870,
+   "HerdrREA-0.8.0-linux-x86_64.manifest.json": 4002,
+   "HerdrREA-0.8.0-linux-x86_64.tar.gz": 47547607,
+   "SHA256SUMS.txt": 307
+  }
+ }
+}

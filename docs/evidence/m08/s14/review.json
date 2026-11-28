@@ -1,0 +1,1100 @@
+{
+ "slice": "S14",
+ "fix_rounds": [
+  {
+   "round": "review-fix-1",
+   "date": "2026-11-27",
+   "by": "S14 fixer, 2026-11-27 (+05:30)",
+   "evidence": "review-1-runs.json (development runs and the mutation check), unit-and-clippy.json, suites.json, e2e.json, gui-suites.json, web.json, windows-cross-check.json, host-safety.json (all regenerated from this round's full regression, <scratchpad>/s14/r1/reg)",
+   "slice_run_before_this_round": "protocol 154/0/1, connector 161/0/4, connector+test-adapters 167/0/4, gateway 181/0, m08-connector 54/0, gateway_pairing 18/0, m08-pairing 72/0, m08-sync 47/0, M07 52/0, m08-migrate 14/0, sandbox_core/tls_hub/keystore 1/1/2, m08-files 31/0, S8 18/0, S10 20/0, web 18 files/115 tests, Playwright 21/0/0/0 (2026-11-27 20:15-20:37)",
+   "also_changed": [
+    "connector paths.rs Home::uploads_json (connector/uploads.json, the upload journal)",
+    "connector files/linux.rs: the fallback walk answers ELOOP (refused) for a link opened as a folder, not ENOTDIR 'a part of the path is not a folder' (found by the extended race test); force_fallback_walk_on_this_thread (tests only, doc-hidden, only ever stricter)",
+    "gateway import.rs: impl CoreCalls for Arc<T>; workspace scripts and git functions generic over CoreCalls; the v1 git routes pass the configured roots to the wrapper",
+    "web core/files.ts: isGitDirName, inGitDir",
+    "docs/ECOSYSTEM-SECURITY.md TM-19 (threat row and test row), contract-amendments 'S14 review round 1' (and the renamed test in 'From S14'), open-items row 27 (a), (e), (h) and its owners"
+   ],
+   "results": {
+    "protocol cargo test --all-features": "155 passed, 0 failed, 1 ignored; clippy -D warnings 0 warnings",
+    "connector cargo test": "169 passed, 0 failed, 4 ignored; clippy 0",
+    "connector cargo test --features test-adapters": "175 passed, 0 failed, 4 ignored; clippy 0",
+    "gateway cargo test": "186 passed, 0 failed; clippy 0; build rc 0",
+    "connector builds + verify-bins": "rc 0; default copy 0 adapter strings, test-adapters copy 1",
+    "m08-connector": "first run 53 passed, 1 failed ('4409 hijack ... B keeps its own core id': B reached identity_conflict as expected, one of the other conditions did not hold at that instant; S7's suite, no S14 code on that path); run again right after through heavy.sh: 54 passed, 0 failed",
+    "gateway_pairing.mjs": "18/0",
+    "m08-pairing": "72/0",
+    "m08-sync": "47/0",
+    "M07 e2e.mjs": "52/0",
+    "m08-migrate": "14/0",
+    "sandbox_core/tls_hub/keystore": "1/1/2 passed",
+    "m08-files (Hub core, sandbox desktop, Hub-SSH on the sshd fixture)": "35 passed, 0 failed (was 31: four new checks, three extended)",
+    "S8 GUI e2e": "18/0",
+    "S10 GUI e2e": "20/0",
+    "web unit (ng test)": "18 files, 116 tests passed",
+    "web production build": "rc 0",
+    "Playwright (run-m08.sh default list incl. m08-files and m08-machines, Chrome, 1 worker)": "21 passed, 0 failed, 0 skipped, 0 flaky",
+    "Windows cross-check (cargo check / clippy --target x86_64-pc-windows-msvc, zig cc)": "rc 0 for protocol, connector, connector clippy, gateway; only the 4 known autostart.rs warnings",
+    "mutation check": "16 mutations: 12 caught at first; 4 shadowed by another check of the same fix (M2, M10 the top-level check, M8b timed_out, M9 the inner budget check): cases added (core.worktree = the folder around the root, a time-out with an exit code) and M9b (no budget at all); re-run 4 of 4 caught; every file restored byte for byte",
+    "host snapshots": "regress, gui, final and the m08-connector re-run: every pair identical, the person's core runtime and state included; 0 leftover processes; .tools/ssh-test sha256 unchanged; the fixture removed; build copies and screenshots deleted; 37 GB free"
+   },
+   "new_open_risk": "open-items row 27 (h), owner lead: hook setups that read their commands from the working tree (husky .husky/*, pre-commit's .pre-commit-config.yaml, lefthook) can be edited through Files, so with Files and Git both on a Hub commit can run a command a client wrote although control and start are off; not changed here (a product decision: Hub commits without hooks would skip the person's own checks)",
+   "findings": [
+    {
+     "n": 1,
+     "severity": "high",
+     "file": "connector/src/files/mod.rs",
+     "line": 307,
+     "short": "Files writes never refused a .git component; git trusted what was planted there (filter driver, gitdir file)",
+     "verified": "yes: run_with re-applied only lexical(); rename .git/config away, then write_begin .git/config, mkdir/create/upload of .git all reached the file system; git.rs only checked --is-inside-work-tree; the M07 change script and files_v2 checked() had the same gap. Reproduced in the new tests' positive controls: a filter in .git/config runs on git add; a .git file `gitdir: <elsewhere>` makes plain git diff show the other repository",
+     "outcome": "fixed",
+     "fix": [
+      "protocol paths::check_write_path / is_git_dir_name: a write's path refused when any component is .git (ASCII case-insensitive, HFS-ignorable code points removed, trailing dots/spaces dropped) or git~1",
+      "connector files::run_with: every FILES_WRITE_OPS path and `to` through check_write_path, answered refused(...) (audited op_refused, path_class refused)",
+      "gateway files_v2: files/change (path and to) and files/upload (path) refused before anything is sent, for every machine; workspace::change (M07 REMOTE, also /api/v1/files/change) refuses .git below the root (in_git_dir)",
+      "web files.ts: badName refuses .git/git~1; FilesService.change and upload refuse a path in .git before sending (inGitDir)",
+      "connector git::repo_is_root + check_repo (every op): rev-parse --is-inside-work-tree --show-toplevel --absolute-git-dir --git-common-dir; the top level must be the root; <root>/.git a real folder that is the git dir, or a real .git file whose git dir and common dir lie under the policy's roots/start_roots; else 404 not_found NOT_A_REPO",
+      "gateway workspace GIT wrapper: the same checks in sh ($3 = count of that machine's REA_GW_ROOTS, then the roots: a linked worktree's/submodule's repository must lie under one), set -f",
+      "workspace.rs comment and the test name that claimed repo programs never run corrected (the_git_wrapper_uses_only_the_root_itself_without_textconv_or_external_diff)",
+      "contract-amendments 'S14 review round 1' and ECOSYSTEM-SECURITY TM-19 (threat row and test row) record the rule"
+     ],
+     "tests": [
+      "protocol paths::tests::writes_never_name_the_git_folder",
+      "connector tests/files.rs git_folder_writes_are_refused_so_no_filter_can_be_installed (uploads/mkdir/create/rename/move/trash/duplicate into .git, .GIT, git~1 refused; .git/config and .git listing unchanged; .gitattributes `* filter=x` uploaded; stage/diff/status run nothing; positive control: the same filter planted locally runs on plain git add)",
+      "connector tests/files.rs a_gitdir_file_or_a_separator_in_the_parent_never_reaches_another_repository (a .git file naming a repository outside the roots: every op not_found, nothing staged or committed there; control: plain git diff shows -TOPSECRET; core.worktree = the folder around the root: not_found, control: plain git's top level is the parent; a linked worktree works only once its repository is shared)",
+      "connector git::tests::the_repository_must_be_the_root_itself (pure repo_is_root)",
+      "gateway files_v2::tests::writes_into_the_git_folder_never_leave_the_hub; files_v2::tests::hub_writes_whose_outcome_is_unknown_are_202_never_a_failure (a .git create never reaches the scripted core)",
+      "gateway workspace::tests::the_git_wrapper_refuses_any_repository_but_the_roots_own (':' parent, planted gitdir, core.worktree elsewhere and = the parent, linked worktree with/without its repository among the roots; positive controls), git_folder_paths_are_found_below_the_root",
+      "gateway/tests/m08-files.mjs: .git writes refused on the Hub core, the Hub-SSH machine and the desktop (config unchanged); a desktop root whose .git file names a repository outside the roots is 404 (control: plain git follows it)",
+      "web core/files.spec.ts 'nothing in .git is written ...'",
+      "mutations M1, M2, M3, M10, M10b, M13, M14 caught (review-1-runs.json)"
+     ],
+     "by": "S14 fixer, 2026-11-27 (+05:30)"
+    },
+    {
+     "n": 2,
+     "severity": "medium",
+     "file": "connector/src/files/mod.rs",
+     "line": 313,
+     "short": "uploads under way were not tied to the live policy, survived clear() races, and left temporary files behind",
+     "verified": "yes: write_chunk/finish/abort returned before root_path(); clear() only from on_control; the offline Policy handlers and run_session's re-reads never cleared; chunk() took the transfer out and put it back after a concurrent clear; no Drop, no clear on Shutdown, no sweep",
+     "outcome": "fixed",
+     "fix": [
+      "Transfer records the root's canonical folder and its folder's components; still_shared(live policy) on chunk, finish and abort: the root still in policy.roots at the same canonical folder and the upload's folder resolved again beneath it the same folder (Linux: dev+inode against the held descriptor; Windows: canonical paths); else the upload is dropped with its temporary file, 404 not_found",
+      "Transfers::policy_changed(old, new): ends every upload when remote access or Files goes off or the roots change; called from on_control, the daemon's core-wait loop and wait() (offline), and run_session's two re-reads of policy.json",
+      "a generation counter bumped by clear(); put() of a transfer from an older generation aborts it (temporary file removed) and answers not_found",
+      "the daemon clears on exit; Drop for Transfers clears; a journal connector/uploads.json (temporary files under way, rewritten at begin/end) is swept at the next start (only regular files whose name is an upload temporary name)",
+      "doc comments corrected; contract-amendments 'S14 review round 1'"
+     ],
+     "tests": [
+      "connector tests/files.rs an_upload_ends_when_its_folder_stops_being_shared_or_moves (root removed, folder moved out of the root, root folder replaced at its path, policy_changed for files off / roots changed / remote access off vs git off)",
+      "connector tests/files.rs an_upload_ends_when_its_folder_stops_being_shared_offline_and_with_the_connector (through the link: the roots change while the link is down; the temporary file is gone before the link is back; finish not_found; a restart removes an upload's temporary file)",
+      "connector tests/files.rs upload_temporary_files_never_outlive_the_connector (Drop; the journal sweep removes only upload temporary regular files)",
+      "connector files::tests::a_cleared_upload_is_never_put_back",
+      "mutations M4, M5, M6, M7 caught"
+     ],
+     "by": "S14 fixer, 2026-11-27 (+05:30)"
+    },
+    {
+     "n": 3,
+     "severity": "medium",
+     "file": "gateway/src/files_v2.rs",
+     "line": 715,
+     "short": "Hub-core/Hub-SSH writes with a lost reply or a time-out were answered as definite failures",
+     "verified": "yes: hub_change/hub_git_write mapped every hc::Unavailable to 503 'nothing was queued', the stage loop mapped every error to 422, workspace::exec ignored timed_out (code -1 -> 422), a commit whose rev-parse failed reported a failure",
+     "outcome": "fixed",
+     "fix": [
+      "files_v2::hub_write_err: hc::Unavailable or workspace::OutcomeUnknown -> 202 {status:'unknown', op_id} (stored in the op log, never retried); the core's error kinds unavailable/machine_unknown/needs_update -> 503 machine_offline; 'not a git repository' -> 404; otherwise 422 refused; used by hub_change and hub_git_write (every path of the stage loop, the commit)",
+      "workspace: exec_full/exec_result read ExecResult.timed_out; script() answers OutcomeUnknown for a time-out or a signal (code null); exec keeps its shape (code -1)",
+      "workspace::git_commit returns Option: a commit that ran but whose rev-parse failed is 200 {commit: null} (also /api/v1/git/commit)",
+      "reads that time out: 504 unknown 'The machine did not answer in time'",
+      "the workspace scripts take any import::CoreCalls (impl for Arc<T> added) so a scripted core tests them"
+     ],
+     "tests": [
+      "gateway files_v2::tests::hub_writes_whose_outcome_is_unknown_are_202_never_a_failure (scripted core: lost reply, timed_out with code null and with code 124, machine_unknown/unavailable/needs_update, a script refusal; stage and commit; a commit whose hash was lost -> {commit:null}; the wrapper gets the machine's roots)",
+      "gateway workspace::tests::exec_results_say_when_the_time_ran_out",
+      "mutations M8, M8b caught"
+     ],
+     "by": "S14 fixer, 2026-11-27 (+05:30)"
+    },
+    {
+     "n": 4,
+     "severity": "medium",
+     "file": "connector/src/files/windows.rs",
+     "line": 122,
+     "short": "Windows writes re-resolved checked paths later (junction swap race)",
+     "verified": "yes by reading: one canonicalize then path-based create/rename/copy/trash/finish; only read() re-checked the handle",
+     "outcome": "fixed (the 'at minimum' set, compile-checked only) + residual risk recorded",
+     "fix": [
+      "every write pins the folder it acts in: open_pinned (FILE_FLAG_OPEN_REPARSE_POINT|FILE_FLAG_BACKUP_SEMANTICS, share READ|WRITE without DELETE: it cannot be renamed, moved, deleted or swapped while held), not a reparse point, final path inside the root, right before the write",
+      "created entries (create, mkdir, the upload's temporary file, duplicate files and folders) opened without following a reparse point and checked inside on their own handle; outside: deleted through the handle (FileDispositionInfo) and refused",
+      "duplicate sources opened with FILE_FLAG_OPEN_REPARSE_POINT, refused when a reparse point, final path checked inside; copy_dir pins each source folder while reading it",
+      "write_finish pins the folder, checks it is the folder the upload began in and still holds the temporary file, then MoveFileExW without replace",
+      "residual risks (an ancestor rename during an op; the Recycle Bin prompt) recorded in TM-19, the module doc, contract-amendments and open-items row 27 (a); a junction-swap race test added to S17's Windows list"
+     ],
+     "tests": [
+      "none runnable here (no Windows host): cargo check and clippy --target x86_64-pc-windows-msvc (windows-cross-check.json); the race test is on S17's list (open-items row 27 (a))"
+     ],
+     "by": "S14 fixer, 2026-11-27 (+05:30)"
+    },
+    {
+     "n": 5,
+     "severity": "medium",
+     "file": "connector/src/git.rs",
+     "line": 79,
+     "short": "GIT_CEILING_DIRECTORIES split at ':' (';' on Windows) let git walk up to an enclosing repository",
+     "verified": "yes: reproduced in the new tests' positive controls (plain git with the ceiling at <base>/c:x/outer finds outer)",
+     "outcome": "fixed",
+     "fix": [
+      "the repository-is-the-root check of finding 1 (top level = the root, git dir = <root>/.git or an allowed .git file) in the connector and the M07 wrapper"
+     ],
+     "tests": [
+      "connector tests/files.rs a_gitdir_file_or_a_separator_in_the_parent_never_reaches_another_repository (':' in the parent: status, diff, commit not_found, nothing committed)",
+      "gateway workspace::tests::the_git_wrapper_refuses_any_repository_but_the_roots_own (':' parent: exit 3, nothing committed)",
+      "mutations M2, M10 caught (after the core.worktree-parent case was added: the first M2/M10 runs were not caught because the .git check alone also refuses the ':' case)"
+     ],
+     "by": "S14 fixer, 2026-11-27 (+05:30)"
+    },
+    {
+     "n": 6,
+     "severity": "low",
+     "file": "connector/src/files/windows.rs",
+     "line": 262,
+     "short": "FOF_WANTNUKEWARNING can show a 'permanently delete?' prompt for an item too large for the Recycle Bin",
+     "verified": "yes by the documented flag semantics (not run: no Windows host)",
+     "outcome": "deferred",
+     "why": "the safe fix (IFileOperation with FOFX_RECYCLEONDELETE|FOF_NO_UI and an IFileOperationProgressSink whose PreDeleteItem fails without TSF_DELETE_RECYCLE_IF_POSSIBLE) is a hand-written COM vtable that cannot be run or tested on this host; dropping FOF_WANTNUKEWARNING without it would delete such items for good silently, which is worse. Today nothing is deleted unless the desktop's person answers yes to the prompt. Recorded with the planned fix in the windows.rs module doc, contract-amendments 'S14 review round 1' and open-items row 27 (a) (owner S17, with an over-size test)",
+     "by": "S14 fixer, 2026-11-27 (+05:30)"
+    },
+    {
+     "n": 7,
+     "severity": "low",
+     "file": "connector/src/git.rs",
+     "line": 213,
+     "short": "parse_status capped entries but not the reply size",
+     "verified": "yes: 5,000 entries of ~190-byte paths exceed 1 MiB",
+     "outcome": "fixed",
+     "fix": [
+      "parse_status counts each entry against files::REPLY_BUDGET (8 KiB for the branch fields and envelope), then truncated; empty records skipped, so exactly 5,000 short paths are not marked truncated"
+     ],
+     "tests": [
+      "connector git::tests::a_status_of_long_paths_fits_the_reply",
+      "mutation M9b caught (M9, the inner check alone, was not: the loop's top check still bounded the reply)"
+     ],
+     "by": "S14 fixer, 2026-11-27 (+05:30)"
+    },
+    {
+     "n": 8,
+     "severity": "low",
+     "file": "connector/tests/files.rs",
+     "line": 424,
+     "short": "the textconv test's positive control could pass through the external diff alone",
+     "verified": "yes",
+     "outcome": "fixed",
+     "fix": [
+      "connector: two separate controls (git diff --no-ext-diff creates the textconv marker and not the external one; plain git diff creates the external marker)",
+      "gateway workspace test: diff.external added and the same two controls",
+      "m08-files.mjs: positive controls on the Hub core (plain git diff --no-ext-diff on the workspace), the Hub-SSH machine (on the fixture) and the desktop (a tracked .bin changed: the connector's diff runs no driver, plain git does)"
+     ],
+     "tests": [
+      "connector git_runs_a_fixed_argv_without_textconv_external_diff_or_pathspec_magic",
+      "gateway workspace::tests::the_git_wrapper_uses_only_the_root_itself_without_textconv_or_external_diff",
+      "m08-files.mjs (three legs)"
+     ],
+     "by": "S14 fixer, 2026-11-27 (+05:30)"
+    },
+    {
+     "n": 9,
+     "severity": "low",
+     "file": "gateway/tests/m08-files.mjs",
+     "line": 432,
+     "short": "the 2 s kill-switch check accepted 2.5 s and never checked the error code",
+     "verified": "yes",
+     "outcome": "fixed",
+     "fix": [
+      "the until predicate requires 403 with error.code capability_disabled; the record requires files_off_ms <= 2000 and the code"
+     ],
+     "tests": [
+      "m08-files.mjs 'files turned off on the desktop ...'"
+     ],
+     "by": "S14 fixer, 2026-11-27 (+05:30)"
+    },
+    {
+     "n": 10,
+     "severity": "low",
+     "file": "connector/tests/files.rs",
+     "line": 203,
+     "short": "the race test covered only preview, list, create and mkdir, and never the fallback walk",
+     "verified": "yes",
+     "outcome": "fixed",
+     "fix": [
+      "race_rounds: preview, list, create, rename (same folder), move (out of the racing folder), mkdir, duplicate of a file and of a folder (then trash of the copy), upload begin/chunk/finish, all on paths under the swapped folder; outside contents compared byte for byte, and no file in the root or the trash holds outside content",
+      "a second run with the fallback walk forced on the test thread (files::force_fallback_walk_on_this_thread, doc-hidden, only ever stricter)",
+      "found by it: the fallback walk answered a link opened as a folder 'a part of the path is not a folder' (ENOTDIR); it now reports ELOOP (refused, as openat2), and the_fallback_walk_follows_no_link asserts ELOOP"
+     ],
+     "tests": [
+      "connector a_folder_swapped_for_a_link_mid_race_never_lets_an_op_out (1,500 rounds openat2 + 800 rounds fallback)",
+      "files::linux::tests::the_fallback_walk_follows_no_link",
+      "mutations M11, M12 caught"
+     ],
+     "by": "S14 fixer, 2026-11-27 (+05:30)"
+    },
+    {
+     "n": 11,
+     "severity": "low",
+     "file": "gateway/src/files_v2.rs",
+     "line": 235,
+     "short": "the S14 amendment missed files/stat 501 and the Hub-route list/preview shapes",
+     "verified": "yes",
+     "outcome": "fixed (documentation)",
+     "fix": [
+      "contract-amendments 'S14 review round 1' (Hub-owned machines, result shapes), open-items row 27 (e), the files_v2 module doc"
+     ],
+     "tests": [],
+     "by": "S14 fixer, 2026-11-27 (+05:30)"
+    }
+   ]
+  },
+  {
+   "round": "review-fix-2",
+   "date": "2026-11-27",
+   "by": "S14 fixer, 2026-11-27 (+05:30)",
+   "evidence": "review-2-runs.json (development runs and the mutation check), unit-and-clippy.json, suites.json, e2e.json, gui-suites.json, web.json, windows-cross-check.json, host-safety.json (all regenerated from this round's full regression, <scratchpad>/s14/r2/reg)",
+   "slice_run_before_this_round": "round 1: protocol 155/0/1, connector 169/0/4, connector+test-adapters 175/0/4, gateway 186/0, m08-connector 54/0 (after one rerun), gateway_pairing 18/0, m08-pairing 72/0, m08-sync 47/0, M07 52/0, m08-migrate 14/0, sandbox_core/tls_hub/keystore 1/1/2, m08-files 35/0, S8 18/0, S10 20/0, web 18 files/116 tests, Playwright 21/0/0/0",
+   "also_changed": [
+    "protocol paths.rs: is_head_name, UPLOAD_TEMP_MARK, is_upload_temp_name; check_write_path refuses a last component HEAD and components holding .rea-upload-",
+    "connector files/linux.rs: Root::wdir/wparent (writes walk with O_NOFOLLOW, git_free on every folder), Protected, Upload identity (dev, ino), temp_is_ours, remove_left_temp, the openat2 probe (OPENAT2 OnceLock), EAGAIN -> busy",
+    "connector files/mod.rs: GIT_DIR_MARKERS, IN_GIT_DIR, SHARED_FOLDER, above_root_in_git_dir, protected_folders, JournalEntry {path, dev, ino}; module doc",
+    "connector files/windows.rs: list through the folder's handle (FileIdBothDirectoryInfo), parent_pinned refuses links/junctions and git directories on the way, Protected, identity, open_attrs, remove_left_temp, abort only through the handle",
+    "connector git.rs: Repo, check_repo answers it, run_in (--git-dir/--work-tree), command(root, repo, ..), -c safe.bareRepository=explicit, repo_is_root -> Option<git dir> with a `protected` judgement, under_files, holds_head; module doc corrected",
+    "gateway workspace.rs: GUARD + GUARDED_REMOTE (change takes every root), check_write, the GIT wrapper (held HEAD, safe.bareRepository=explicit, GIT_DIR/GIT_WORK_TREE exported), ExecOut.truncated, script_cut, nul_records, list -> (entries, truncated), git_diff -> (diff, truncated), parse_status(bytes, cut); in_git_dir replaced by check_write",
+    "gateway files_v2.rs: hub_files_read, hub_git_read (truncated carried through), hub_change takes the roots; gateway api.rs v1 list/diff/change follow",
+    "web core/files.ts: isHeadName, isUploadTempName, writeRefusal (change and upload check it before sending), badName refuses HEAD and upload temporary names",
+    ".tools/m08/s14/desktop-safe-bare-repository.patch (defaults/mods/files/main.js, defaults/mods/changes/main.js: -c safe.bareRepository=explicit on every git call; for the desktop owners, not applied)",
+    "docs: ECOSYSTEM-SECURITY.md TM-19 (threat row and test row), contract-amendments 'S14 review round 2' (and a note on round 1), open-items row 27 (a), (e), (h)"
+   ],
+   "results": {
+    "protocol cargo test --all-features": "156 passed, 0 failed, 1 ignored; clippy -D warnings 0 warnings",
+    "connector cargo test": "174 passed, 0 failed, 4 ignored; clippy 0",
+    "connector cargo test --features test-adapters": "180 passed, 0 failed, 4 ignored; clippy 0",
+    "gateway cargo test": "191 passed, 0 failed; clippy 0; build rc 0",
+    "connector builds + verify-bins": "rc 0; default copy 0 adapter strings, test-adapters copy >= 1",
+    "m08-connector": "first run 53 passed, 1 failed (the same flaky S7 check as in round 1: '4409 hijack ... B keeps its own core id', identity_conflict reached; no S14 code on that path); run again through heavy.sh right after the chain: 54 passed, 0 failed",
+    "gateway_pairing.mjs": "18/0",
+    "m08-pairing": "72/0",
+    "m08-sync": "47/0",
+    "M07 e2e.mjs": "52/0",
+    "m08-migrate": "14/0",
+    "sandbox_core/tls_hub/keystore": "1/1/2 passed",
+    "m08-files (Hub core, sandbox desktop, Hub-SSH on the sshd fixture)": "37 passed, 0 failed (was 35: two new checks: HEAD, a link into .git and a folder holding HEAD, on the Hub core and on the desktop)",
+    "S8 GUI e2e": "18/0",
+    "S10 GUI e2e": "20/0",
+    "web unit (ng test)": "18 files, 117 tests passed",
+    "web production build": "rc 0",
+    "Playwright (run-m08.sh default list incl. m08-files and m08-machines, Chrome, 1 worker)": "21 passed, 0 failed, 0 skipped, 0 flaky",
+    "Windows cross-check (cargo check / clippy --target x86_64-pc-windows-msvc, zig cc)": "rc 0 for protocol, connector, connector clippy, gateway; only the 4 known autostart.rs warnings",
+    "mutation check": "19 mutations, 19 caught (R1-R4 the race test's resolution paths: existing() and parent(to) by path following links, Upload::finish and abort by path; U1-U3 upload identity, reserved names, the journal sweep; G1-G3 git directories; H1 HEAD; P1-P3 nested roots and pinning; E1 the openat2 probe; T1-T2 truncation; W1-W2 the Hub machines' guard and wrapper); every file restored byte for byte; W1's first attempt did not apply and was run again",
+    "host snapshots": "regress: strict part and the person's core runtime/state identical, only the person's login.keyring rewritten by its daemon at 23:20:11 (its 55-minute cadence; no step used it); gui, final, rerun identical; 0 leftover processes; .tools/ssh-test sha256 unchanged; the fixture removed; build copies and screenshots deleted; 37 GB free"
+   },
+   "mutation_check": "19/19 caught (review-2-runs.json)",
+   "findings": [
+    {
+     "n": 1,
+     "raw": "raw findings 1, 5 and 9 (merged)",
+     "severity": "high",
+     "file": "connector/src/git.rs",
+     "line": 348,
+     "short": "a .git file's git/common dir could be any folder under the roots, and Files could write it (no .git name: .bare, proj.git; or through an in-root link g -> .git)",
+     "verified": "yes (code read; the raw finding's reproduction is now the positive control of the new test: the same filter planted locally in .bare/config or proj.git/config runs on plain git add)",
+     "outcome": "fixed",
+     "fix": [
+      "the broader rule the finding proposes: no Files write acts inside a git directory. Linux: Root::wdir walks a write's folder from the root with O_NOFOLLOW (no link at all, also in-root ones) and refuses any folder on the way, the root included, that holds HEAD or commondir (statat on that folder's descriptor before the next step); a root whose canonical path lies inside such a folder refuses every write; Windows: the pinned folder's final path must be <root>\\<components> and no folder from the root down may hold HEAD/commondir",
+      "check_write_path refuses a last component named HEAD (any case/spelling), so no client can make a folder a git directory",
+      "repo_is_root: a .git file's git dir and common dir must be `protected` (under the policy and holding HEAD, or outside every Files root); a .git folder's common dir, when elsewhere, too",
+      "M07: GUARD before REMOTE (physical chain from the root: no HEAD/commondir/.git, and none above the root) and the wrapper's held HEAD checks",
+      "TM-19, the git.rs module doc and the amendments corrected (round 1's text marked superseded in part)"
+     ],
+     "tests": [
+      "connector tests/files.rs no_write_reaches_a_git_directory_through_a_link_or_a_bare_layout (g -> .git and h -> .git/hooks: 9 writes refused; .bare and proj.git with a worktree root: 10 writes into the repository folder refused each, .gitattributes `* filter=x` uploaded, status/diff/stage run nothing, positive control; the single-root .git: gitdir: ./.bare layout; a common dir without HEAD makes the worktree not a repository)",
+      "connector tests/files.rs links_are_followed_only_inside_and_never_written_through (writes through an in-root link now refused; the test asserted the opposite before)",
+      "connector git::tests::the_repository_must_be_the_root_itself (protected judgement)",
+      "gateway workspace::tests::the_guard_keeps_changes_out_of_git_directories_and_workspace_roots (with REMOTE alone as the control), the_git_wrapper_pins_the_checked_repository",
+      "gateway/tests/m08-files.mjs: HEAD, a link into .git and a folder holding HEAD on the Hub core and the desktop",
+      "mutations G1, G2, G3, W1"
+     ],
+     "by": "S14 fixer, 2026-11-27 (+05:30)"
+    },
+    {
+     "n": 2,
+     "raw": "raw finding 6",
+     "severity": "medium",
+     "file": "connector/src/git.rs",
+     "line": 370,
+     "short": "the checked repository was not pinned: every git run found the repository again from the root's path, and Files could swap a nested root",
+     "verified": "yes (code read; reproduced in the new test with a planted bare repository put at the root's path after the check: plain git takes it and runs its filter)",
+     "outcome": "fixed",
+     "fix": [
+      "check_repo answers Repo {root, git_dir}; every later run of the op passes --git-dir=<git dir> --work-tree=<root> (run_in): no discovery again",
+      "-c safe.bareRepository=explicit on every git the connector and the M07 wrapper run",
+      "Files never renames, moves or trashes a policy shared or start folder, or a folder above one (Linux by device+inode, Windows by canonical path; Hub machines: GUARD refuses taking a workspace root or a folder holding one)",
+      "the M07 wrapper exports GIT_DIR=$g GIT_WORK_TREE=$r before exec"
+     ],
+     "residual": "git itself opens files by path while it runs; with shared folders unmovable from the Hub and HEAD never creatable, what remains is a person's own repository put at a git dir's path by renaming the person's own folders (never attacker config); on Hub machines the guard and the change run one after the other (open item 27 (e))",
+     "tests": [
+      "connector tests/files.rs a_nested_shared_folder_never_moves_and_git_stays_on_the_checked_repository (rename/move/trash of the nested root, its folder and a start folder refused; after a local swap the pinned run and the discovery run (safe.bareRepository) run nothing; positive control)",
+      "connector git::tests::the_argv_is_fixed_and_paths_are_literal (--git-dir/--work-tree before the subcommand)",
+      "gateway workspace::tests::the_git_wrapper_pins_the_checked_repository",
+      "mutations P1, P2, P3, W2"
+     ],
+     "by": "S14 fixer, 2026-11-27 (+05:30)"
+    },
+    {
+     "n": 3,
+     "raw": "raw finding 2",
+     "severity": "medium",
+     "file": "protocol/rea-protocol/src/paths.rs",
+     "line": 107,
+     "short": "with Files alone a client could plant a complete bare repository (HEAD, objects, refs, config) that the person's next git trusts",
+     "verified": "yes (reproduced in the new test's positive control with the desktop panels' exact argv: with a HEAD the filter runs from the folder and below it; with safe.bareRepository=explicit git refuses it)",
+     "outcome": "fixed",
+     "fix": [
+      "check_write_path refuses HEAD as a last component (any case, HFS-ignorable code points, trailing dots/spaces) for every write's path and to: connector, files_v2 (every machine), M07 change (check_write), web (badName, writeRefusal)",
+      "no write inside a folder that holds HEAD or commondir (finding 1's rule)",
+      "-c safe.bareRepository=explicit in the connector's and the M07 wrapper's argv",
+      "patch file .tools/m08/s14/desktop-safe-bare-repository.patch for the desktop owners (defaults/mods/{files,changes}/main.js; git apply --check passes)"
+     ],
+     "tests": [
+      "protocol paths::tests::writes_never_create_a_head_or_take_an_upload_temporary_name",
+      "connector tests/files.rs no_client_can_build_a_repository_without_a_dot_git_name",
+      "gateway files_v2::tests::hub_changes_never_name_head_and_run_behind_the_guard",
+      "web files.spec.ts 'no HEAD and no upload temporary name is written'",
+      "mutation H1"
+     ],
+     "by": "S14 fixer, 2026-11-27 (+05:30)"
+    },
+    {
+     "n": 4,
+     "raw": "raw finding 3",
+     "severity": "medium",
+     "file": "connector/src/files/linux.rs",
+     "line": 592,
+     "short": "abort and a failed finish unlinked the upload's temporary NAME, which a client could have pointed at the person's file",
+     "verified": "yes (code read; reproduced by the new test with a local swap: before the fix write_abort would unlink the swapped-in file)",
+     "outcome": "fixed",
+     "fix": [
+      "upload temporary names reserved: check_write_path refuses any component holding .rea-upload- (connector, files_v2, M07 change, web)",
+      "Linux: the temporary file's dev+ino recorded at begin; abort, a failed finish and every drop unlink only while statat(NOFOLLOW) shows that regular file; finish links in only then (else 'the upload's temporary file was changed on this machine; nothing was written', nothing removed)",
+      "journal entries {path, dev, ino}; the start-up sweep removes only that identity (an older paths-only journal removes nothing)",
+      "Windows: delete only through the handle (path fallbacks removed), identity (volume serial, file index) in the journal and the sweep, finish checks the name still names its file"
+     ],
+     "tests": [
+      "connector tests/files.rs an_upload_removes_or_links_in_only_its_own_temporary_file (names reserved; swap-then-abort; swap-then-finish; a taken name removes only its own file)",
+      "upload_temporary_files_never_outlive_the_connector (identity in the journal; a file under a recorded name with another identity survives; old journal format)",
+      "mutations U1, U2, U3"
+     ],
+     "by": "S14 fixer, 2026-11-27 (+05:30)"
+    },
+    {
+     "n": 5,
+     "raw": "raw finding 4",
+     "severity": "low",
+     "file": "docs/evidence/m08/open-items.md",
+     "line": 33,
+     "short": "row 27 (h) understated: work-tree programs of filter/diff drivers and includes run on diff/status/stage too",
+     "verified": "yes by reading git's documented behaviour and the finding's reproduction (not re-run)",
+     "outcome": "fixed (documentation); the product decision stays with the lead",
+     "fix": [
+      "open-items row 27 (h) rewritten with the wider scope and the options (warning on the Ecosystem page; --attr-source=HEAD with hooks off for Hub-initiated ops, which does not cover a driver's own script; Git requiring Files off)",
+      "TM-19 'Not covered' clause",
+      "git.rs module doc 'What this does not cover'",
+      "contract-amendments 'S14 review round 2' Not changed"
+     ],
+     "by": "S14 fixer, 2026-11-27 (+05:30)"
+    },
+    {
+     "n": 6,
+     "raw": "raw finding 7",
+     "severity": "low",
+     "file": "gateway/src/files_v2.rs",
+     "line": 670,
+     "short": "Hub-core/Hub-SSH outputs the core cut at 8 MB were reported as complete",
+     "verified": "yes (code read)",
+     "outcome": "fixed",
+     "fix": [
+      "ExecOut.truncated from machine.exec; script_cut; list, git status and git diff answer truncated as the core said; nul_records drops the last, possibly cut, record of a cut listing or status (and a rename whose original path was cut)",
+      "files_v2 reads on Hub machines factored into hub_files_read / hub_git_read (testable with a scripted core); /api/v1/files/list adds truncated"
+     ],
+     "tests": [
+      "gateway workspace::tests::cut_outputs_say_so_and_drop_their_last_record",
+      "gateway files_v2::tests::hub_reads_the_core_cut_say_truncated",
+      "mutations T1, T2"
+     ],
+     "by": "S14 fixer, 2026-11-27 (+05:30)"
+    },
+    {
+     "n": 7,
+     "raw": "raw finding 10",
+     "severity": "low",
+     "file": "connector/tests/files.rs",
+     "line": 233,
+     "short": "the race test could not catch a regression of source, target-folder, upload-temp or final-entry resolution",
+     "verified": "yes (code read)",
+     "outcome": "fixed",
+     "fix": [
+      "every name an op acts on (rename and move sources, trash and duplicate sources, upload temporary names once known) also exists under outside as a SECRET decoy; moves into the racing folder too; uploads finished and aborted each round; the swapper also swaps the final entry sub/f for a link out while it is duplicated; a gate lets the test put files into the real sub; outside must equal its start plus the decoys, nothing SECRET inside or in the trash"
+     ],
+     "tests": [
+      "a_folder_swapped_for_a_link_mid_race_never_lets_an_op_out",
+      "mutations R1 (existing() by path, following links), R2 (parent(to) the same), R3 (Upload::finish by path), R4 (Upload::abort by path)"
+     ],
+     "by": "S14 fixer, 2026-11-27 (+05:30)"
+    },
+    {
+     "n": 8,
+     "raw": "raw finding 8",
+     "severity": "low",
+     "file": "connector/src/files/windows.rs",
+     "line": 226,
+     "short": "Windows list re-resolved the path after the check",
+     "verified": "yes (code read)",
+     "outcome": "fixed (compile-checked only, cross-check clippy for x86_64-pc-windows-msvc)",
+     "fix": [
+      "list opens the folder pinned (no reparse point followed, no FILE_SHARE_DELETE), checks the handle's final path inside the root and enumerates through that handle with GetFileInformationByHandleEx(FileIdBothDirectoryInfo/RestartInfo); kind, size and mtime come from the records (no per-entry lookup by path); open-items row 27 (a) lists the case for S17's runner"
+     ],
+     "tests": [
+      "none runnable here (open item 27 (a), S17)"
+     ],
+     "by": "S14 fixer, 2026-11-27 (+05:30)"
+    },
+    {
+     "n": 9,
+     "raw": "raw finding 9",
+     "severity": "low",
+     "file": "connector/src/files/linux.rs",
+     "line": 118,
+     "short": "one EPERM from any op switched the whole process to the fallback walk",
+     "verified": "yes (code read; reproduced by the new unit test with O_NOATIME on a file this user does not own)",
+     "outcome": "fixed",
+     "fix": [
+      "openat2 probed once, on the first root opened (OPENAT2 OnceLock); only its ENOSYS/EPERM selects the walk; later EPERMs are that op's 'permission denied'; EAGAIN after four tries is busy"
+     ],
+     "tests": [
+      "connector files::linux::tests::one_eperm_never_switches_off_openat2",
+      "mutation E1"
+     ],
+     "by": "S14 fixer, 2026-11-27 (+05:30)"
+    }
+   ]
+  },
+  {
+   "round": "review-fix-3",
+   "date": "2026-11-28",
+   "by": "S14 fixer, 2026-11-28 (+05:30)",
+   "evidence": "review-3-runs.json (development runs and the mutation check), unit-and-clippy.json, suites.json, e2e.json, gui-suites.json, web.json, windows-cross-check.json, host-safety.json (all regenerated from this round's full regression, <scratchpad>/s14/r3/reg)",
+   "slice_run_before_this_round": "round 2: protocol 156/0/1, connector 174/0/4, connector+test-adapters 180/0/4, gateway 191/0, m08-connector 54/0 (after one rerun), gateway_pairing 18/0, m08-pairing 72/0, m08-sync 47/0, M07 52/0, m08-migrate 14/0, sandbox_core/tls_hub/keystore 1/1/2, m08-files 37/0, S8 18/0, S10 20/0, web 18 files/117 tests, Playwright 21/0/0/0",
+   "also_changed": [
+    "protocol paths.rs: is_commondir_name, DUP_TEMP_MARK, is_dup_temp_name; check_write_path refuses a last component commondir and components holding .rea-dup-; is_head_name and check_write_path docs corrected",
+    "connector files/mod.rs: Private {hidden, kept}, planned, dup_temp_name, IS_GIT_DIR, HOLDS_GIT_DIR, APP_HOME, GIT_SETTINGS; run(.., app_home), run_with(.., app_home), run_guarded(.., &Private); module doc corrected",
+    "connector files/linux.rs: has_git_marker, is_git_dir_at, Protected with private ancestors and messages, Root {private, private_ids}, with_private, readable, walk_step, wparent answers the path, existing answers the path, movable, duplicate rewritten (copyable, measure and copy_dir as methods, the hidden build, the NOREPLACE probe, remove_tree, empty_dir), copy_file answers the identity and removes a failed copy, rename_noreplace split into noreplace + link_then_unlink (FALLBACK lock, identity check), tests-only hooks force_rename_fallback_on_this_thread and after_measure_on_this_thread",
+    "connector files/windows.rs: the same rules by path (compile-checked only)",
+    "connector ops.rs (files::run gets ctx.app_home), git.rs (worktree_add refuses a folder in a private folder; module doc), policy.rs root_warnings, cli.rs policy set answers warnings and refuses a root inside the app home",
+    "gateway workspace.rs: GUARD gholds (duplicate) and the rename/move/delete gmark check; module doc",
+    "web core/files.ts: isCommondirName, isDupTempName, writeRefusal and badName",
+    "defaults/frame/settings/ecosystem.js setPolicy shows the connector's warnings (the Files roots row of the Ecosystem page); scripts/ecosystem.test.ts one test for it",
+    "docs: ECOSYSTEM-SECURITY.md TM-11 and TM-19 (threat row and test row), contract-amendments 'S14 review round 3' (and round 2's claim marked superseded in part), open-items row 27 (h) corrected and (i) added"
+   ],
+   "results": {
+    "protocol cargo test --all-features": "157 passed, 0 failed, 1 ignored; clippy -D warnings 0 warnings",
+    "connector cargo test": "180 passed, 0 failed, 4 ignored; clippy 0",
+    "connector cargo test --features test-adapters": "186 passed, 0 failed, 4 ignored; clippy 0",
+    "gateway cargo test": "192 passed, 0 failed; clippy 0; build rc 0",
+    "connector builds + verify-bins": "rc 0; default copy 0 adapter strings, test-adapters copy >= 1",
+    "m08-connector": "54 passed, 0 failed (first run)",
+    "gateway_pairing.mjs": "18/0",
+    "m08-pairing": "72/0",
+    "m08-sync": "47/0",
+    "M07 e2e.mjs": "52/0",
+    "m08-migrate": "14/0",
+    "sandbox_core/tls_hub/keystore": "1/1/2 passed",
+    "m08-files (Hub core, sandbox desktop, Hub-SSH on the sshd fixture)": "40 passed, 0 failed (was 37: three new checks: Hub core and desktop duplicate/rename/trash of git directories, commondir and copy names; a shared folder holding the desktop's app home)",
+    "S8 GUI e2e": "18/0",
+    "S10 GUI e2e": "20/0",
+    "web unit (ng test)": "18 files, 118 tests passed",
+    "web production build": "rc 0",
+    "desktop Ecosystem page (bun test scripts/ecosystem.test.ts)": "31 passed, 0 failed",
+    "Playwright (run-m08.sh default list incl. m08-files and m08-machines, Chrome, 1 worker)": "21 passed, 0 failed, 0 skipped, 0 flaky",
+    "Windows cross-check (cargo check / clippy --target x86_64-pc-windows-msvc, zig cc)": "rc 0 for protocol, connector, connector clippy, gateway; only the 4 known autostart.rs warnings",
+    "mutation check": "14 mutations, 14 caught (D1-D6 duplicate/copy/move of git directories, G1-G2 the Hub guard, A1-A4 the app home, F1-F2 the rename fallback); D2 and D6 were caught only after a deterministic after-measure hook and explicit commondir writes were added; every file restored byte for byte",
+    "host snapshots": "regress and final pairs identical; gui pair: strict part and the person's core runtime/state identical, only the person's keyrings folder times (login.keyring rewritten by its daemon at 01:10:11, its 55-minute cadence; no step used it); 0 leftover processes; .tools/ssh-test sha256 unchanged; the fixture removed; build copies and screenshots deleted; 37 GB free"
+   },
+   "mutation_check": "14/14 caught, all files restored: True (review-3-runs.json; D2 and D6 needed stronger tests first, see its note)",
+   "findings": [
+    {
+     "n": 1,
+     "raw": "raw findings 2, 4 and 5 (merged)",
+     "severity": "high",
+     "file": "connector/src/files/linux.rs",
+     "line": 340,
+     "short": "a duplicate of the person's git directory, raced by a client's rename into the copy, produced a repository with the client's config; two renames swapped it in and git ran its filter",
+     "verified": "yes (code read: duplicate checked only the source's parents, copy_dir made the copy name first and copied in readdir order with no marker check, rename/move/trash never checked the source, a failed copy stayed; the judge's PoC run.out reproduced the chain; not re-run here as an exploit, the new test runs the same race against the fixed code)",
+     "outcome": "fixed",
+     "fix": [
+      "a duplicate refuses a folder that is or holds a git directory (HEAD or commondir): the source (Root::copyable), every folder measure visits, and every folder the copy reads again (copy_dir), all on their descriptors; Hub machines: GUARD `gholds` (find without following links, any case) before REMOTE's cp -R",
+      "every copy is built under a reserved hidden name `.<name>.rea-dup-<16 hex>` (files::dup_temp_name; check_write_path refuses `.rea-dup-` in any component, so no client can write into it) and renamed to its copy name with RENAME_NOREPLACE only once complete (a taken name: the next copy name); a failed copy is removed (remove_tree, only while its name still names it, nothing followed); a folder duplicate on a file system without RENAME_NOREPLACE is refused before anything is copied (a probe rename of the empty hidden folder)",
+      "a rename, move or trash refuses a source that is itself a git directory (Root::movable: is_git_dir_at); Hub machines: GUARD `gmark \"$3\"` for rename, move and delete",
+      "check_write_path refuses a last component `commondir` (any case or spelling, like HEAD); the gateway, the M07 change script and the web follow",
+      "check_repo is unchanged (the finding's optional item 4): with these rules a folder that holds HEAD is again one the person or their git made",
+      "Windows: the same rules by path (compile-checked only, open item 27 (a)/(i))",
+      "TM-19, files/mod.rs, protocol paths.rs (is_head_name, check_write_path), git.rs and workspace.rs module docs, open-items 27 (h) and contract-amendments (round 2's claim marked superseded in part, new 'S14 review round 3') corrected"
+     ],
+     "behaviour_change": "a folder that holds a git directory (a project with .git) is no longer duplicated from the Hub (copy it on the machine); on NFS/sshfs shared folders folders are no longer duplicated from the Hub",
+     "tests": [
+      "connector tests/files.rs no_duplicate_or_move_ever_makes_a_git_directory (the judge's race for .bare, proj.git and a folder holding a repository while a client renames config/commondir into the copy: refused, nothing copied, nothing moved in; a repository moved into a folder while it is copied, raced and deterministically between measure and copy; the judge's swap refused; commondir writes refused; check_repo still answers the person's .bare and git runs nothing)",
+      "connector tests/files.rs a_copy_is_built_out_of_reach_and_never_left_half_made (writes into the hidden copy refused while copies are built, a copy complete when it appears, a failed copy removed)",
+      "protocol paths::tests::writes_never_create_a_commondir_or_take_a_copy_temporary_name",
+      "gateway workspace::tests::the_guard_never_copies_or_moves_a_git_directory (REMOTE alone as the control) and the check_write cases",
+      "gateway/tests/m08-files.mjs: the Hub core and the desktop refuse duplicate/rename/trash of a git directory and a folder holding one, commondir and copy names",
+      "web files.spec.ts 'no commondir and no copy temporary name is written'",
+      "mutations D1-D6, G1, G2 caught"
+     ],
+     "by": "S14 fixer, 2026-11-28 (+05:30)"
+    },
+    {
+     "n": 2,
+     "raw": "raw finding (app home inside a shared folder)",
+     "severity": "high",
+     "file": "connector/src/files/mod.rs",
+     "line": 492,
+     "short": "Files reads and writes were never refused inside the connector's own app home: a client could replace policy.json (applied live), read device.key, trash connector/, write the desktop's mods and settings and ~/.gitconfig",
+     "verified": "yes (code read: no app-home comparison in files/, policy::load checks only v and wire().check(), the daemon applies policy.json changes live; the judge's PoC A; the new test runs the judge's chain against the fixed code)",
+     "outcome": "fixed",
+     "fix": [
+      "files::run takes the app home (ctx.app_home); files::Private holds `hidden` (the app home: never read or written) and `kept` (~/.gitconfig, ~/.config/git, $XDG_CONFIG_HOME/git: never written, created, moved or deleted), canonical or as they would be once made (files::planned)",
+      "a root inside the app home refuses every op; Linux reads check the opened descriptor's path (an in-root link into the app home is caught), writes check the entry's path in its walked parent and the walk refuses a private folder by device and inode (a bind mount too); a rename, move or trash never takes a private folder or one that holds one (path and device/inode), nor renames anything to a path in or above one; a duplicate never copies a folder that holds the app home; Windows by canonical and final paths",
+      "git.worktree_add refuses a worktree folder in a private folder",
+      "policy set roots refuses a root at or inside the app home and answers warnings for a root that holds the home folder (dotfiles that run programs) or the app home; policy set capabilities.files answers the same warnings; the Ecosystem page shows them",
+      "ECOSYSTEM-SECURITY TM-11 and TM-19 document it, including that a shared home folder with Files on lets a client write the person's other dotfiles (open item 27 (i), the lead's to extend)"
+     ],
+     "tests": [
+      "connector tests/files.rs the_app_home_is_never_read_or_written_and_git_settings_never_written (the judge's chain: preview policy.json, read device.key, upload p2.json, rename over policy.json; links into the app home; trash/rename/duplicate of folders holding it; a root inside it; ~/.gitconfig and ~/.config/git stand-ins never written, moved or trashed, still readable; policy.json unchanged)",
+      "connector tests/files.rs unmerged_records_and_worktrees_stay_under_the_policy (a worktree folder inside the app home refused)",
+      "connector policy::tests::shared_folders_around_the_app_home_are_refused_or_warned_about",
+      "gateway/tests/m08-files.mjs: a shared folder holding the desktop's app home: policy set warns; nothing in it read, listed, uploaded, renamed or trashed through the Hub; policy.json unchanged",
+      "scripts/ecosystem.test.ts: the Ecosystem page shows the warning",
+      "mutations A1-A4 caught"
+     ],
+     "by": "S14 fixer, 2026-11-28 (+05:30)"
+    },
+    {
+     "n": 3,
+     "raw": "raw finding (NFS/FUSE rename fallback)",
+     "severity": "low",
+     "file": "connector/src/files/linux.rs",
+     "line": 441,
+     "short": "the link-then-unlink fallback of a file system without RENAME_NOREPLACE unlinked the old name by name, so three racing ops could remove a person's file's last link",
+     "verified": "yes (code read; not run on NFS or sshfs: none in the sandbox; reproduced with the fallback forced per thread: the round-2 code (no lock, no identity check) lost the victim in the new race test, mutation F2)",
+     "outcome": "fixed (another fix than the finding's preferred one)",
+     "fix": [
+      "every fallback holds one process-wide lock (FALLBACK): every Files op of this connector that renames on such a file system goes through it, so none can move the old name away or put another file under it between the link and the unlink",
+      "the old name is unlinked only while both names still name the file checked before the link (device and inode); else the link made is taken back and the op answers 429 busy, nothing moved",
+      "folders stay refused there; documented in the rename_noreplace doc, contract-amendments 'S14 review round 3', ECOSYSTEM-SECURITY TM-19 and open item 27 (i)"
+     ],
+     "why_not_refused": "refusing regular files on this path (the finding's preferred fix) would make every rename, move, trash and upload (whose finish is a rename) fail on NFS and sshfs shared folders; the lock closes the race the finding describes (all three ops are this connector's), and the identity check leaves only another program on that machine (or another machine on the same NFS export) renaming within the instant between the check and the unlink",
+     "residual": "another program or machine renaming on the same NFS export between the identity check and the unlink",
+     "tests": [
+      "connector files::linux::tests::the_rename_fallback_unlinks_only_the_file_it_linked (a swap at the worst moment between link and unlink: the victim survives, the link made is taken back; folders refused; no overwrite)",
+      "connector tests/files.rs the_rename_fallback_never_loses_a_file (rename, move, trash, upload, duplicate through the forced fallback; folders refused; three ops racing on the same names: both files survive, once each)",
+      "mutations F1 and F2 caught"
+     ],
+     "by": "S14 fixer, 2026-11-28 (+05:30)"
+    }
+   ]
+  },
+  {
+   "round": "review-fix-4",
+   "date": "2026-11-28",
+   "by": "S14 fixer, 2026-11-28 (+05:30)",
+   "evidence": "review-4-runs.json (development runs), unit-and-clippy.json, suites.json, e2e.json, gui-suites.json, web.json, windows-cross-check.json, host-safety.json (regenerated from this round's full regression, <scratchpad>/s14/r4/reg)",
+   "slice_run_before_this_round": "round 3: protocol 157/0/1, connector 180/0/4, connector+test-adapters 186/0/4, gateway 192/0, m08-connector 54/0, gateway_pairing 18/0, m08-pairing 72/0, m08-sync 47/0, M07 52/0, m08-migrate 14/0, sandbox_core/tls_hub/keystore 1/1/2, m08-files 40/0, S8 18/0, S10 20/0, web 18 files/118 tests, eco 31/0, Playwright 21/0/0/0",
+   "design_decision": "open item 27 (i): a newly added Files root that is or holds the home folder is refused unless the person passes --allow-home-root (chosen as the safest default that keeps project folders working; the lead decides whether to keep it, return to warn-only or widen it to home dot-folders); no existing refusal was weakened",
+   "also_changed": [
+    "connector files/mod.rs: Places (home, XDG_CONFIG_HOME, ZDOTDIR, system git config), Private {hidden, kept, startup, trash} with for_places, with_trash, kept_all, git_refuses; git_named (git config -f --get-regexp, cached by file stamps), planned_all, is_trash_name; STARTUP, TRASH, GIT_APP_HOME, HOME_STARTUP, CONFIG_STARTUP; run_guarded refuses .Trash/.Trash-<n> components and keeps the home trash for writes; module doc",
+    "connector files/linux.rs: Protected and private_ids from kept_all; readable checks by device and inode along the path from the root; stat checks the entry; trash removes its info file only by identity; test hook after_trash_info_on_this_thread",
+    "connector files/windows.rs: Protected from kept_all (compile-checked only)",
+    "connector git.rs: execute refuses a root in or holding the app home (Private::git_refuses) before the repository check; worktree_add reuses that Private; module doc",
+    "connector ops.rs: agents.detect asks the login shell only with start; agents.rs module doc",
+    "connector policy.rs: HOME_ROOT, check_roots/check_roots_for (home-holding root refused without --allow-home-root for new roots), root_warnings/root_warnings_for (home, dot and XDG folders, app home with Git, kept files in project or dotfiles folders); cli.rs: --allow-home-root, policy get answers warnings, policy set answers warnings for every key",
+    "connector tests: files.rs (5 new tests), new person_home.rs (stand-in HOME), policy unit test rewritten, files unit test a_cleared_upload_is_never_put_back given its own trash",
+    "gateway workspace.rs: GUARD link refusal, gmv/mv/cp no-clobber functions, set -C; MACHINE_LOCKS per-machine lock in change; two new tests (slow mv/cp shims; a scripted core counting runs in flight)",
+    "gateway corewatch.rs: Watch.listed_aliases, listed_core, set_listed (apply_lines); endpoint.rs alias_route uses the listed core and the core history",
+    "gateway api.rs: v1 reads (files list/preview, git status/diff/worktrees, agents) check the holds; the holds test rewritten through corewatch::apply_lines with reads",
+    "gateway workspace_ops.rs: machine_path (404 before the body) for workspace ops and terminal start, shared with files_v2::begin_write; files_v2 test extended",
+    "gateway/tests/m08-files.mjs: the app-home folder's warnings and git status refused there",
+    "defaults/frame/settings/ecosystem.js: rootWarnings shown under the roots in the warning style, from policy get and every policy set; scripts/ecosystem.test.ts test rewritten",
+    "docs: ECOSYSTEM-SECURITY.md TM-11 and TM-19 (threat and test rows), DESKTOP-CONNECTOR.md (CLI, capabilities, Security page), SYNC-PROTOCOL.md (agents.detect), contract-amendments 'S14 review round 4', open-items row 27 (e), (f), (h), (i) and its owner column"
+   ],
+   "results": {
+    "protocol cargo test --all-features": "158 passed, 0 failed, 1 ignored; clippy -D warnings 0 warnings",
+    "connector cargo test": "188 passed, 0 failed, 4 ignored; clippy 0 (includes the new person_home binary and 5 new files.rs tests)",
+    "connector cargo test --features test-adapters": "194 passed, 0 failed, 4 ignored; clippy 0",
+    "gateway cargo test": "197 passed, 0 failed; clippy 0; build rc 0",
+    "connector builds + verify-bins": "rc 0; default copy 0 adapter strings, test-adapters copy >= 1",
+    "m08-connector": "54 passed, 0 failed (first run)",
+    "gateway_pairing.mjs": "18/0",
+    "m08-pairing": "72/0",
+    "m08-sync": "47/0",
+    "M07 e2e.mjs": "52/0",
+    "m08-migrate": "14/0",
+    "sandbox_core/tls_hub/keystore": "1/1/2 passed",
+    "m08-files (Hub core, sandbox desktop, Hub-SSH on the sshd fixture)": "40 passed, 0 failed (one check extended: the app-home folder's warnings and git status refused there)",
+    "S8 GUI e2e": "18/0",
+    "S10 GUI e2e": "20/0",
+    "web unit (ng test)": "18 files, 119 tests passed",
+    "web production build": "rc 0",
+    "desktop Ecosystem page (bun test scripts/ecosystem.test.ts)": "31 passed, 0 failed",
+    "Playwright (run-m08.sh default list incl. m08-files and m08-machines, Chrome, 1 worker)": "21 passed, 0 failed, 0 skipped, 0 flaky",
+    "Windows cross-check (cargo check / clippy --target x86_64-pc-windows-msvc, zig cc)": "rc 0 for protocol, connector, connector clippy, gateway; only the 4 known autostart.rs warnings",
+    "mutation check": "16 mutations, 16 caught (K1-K2 git includes, S1-S2 startup/agents.detect, G1 Git and the app home, H1-H3 the Hub guard and lock, T1-T2 trash, A1-A2 listed aliases and v1 reads, P1-P2 policy, R1 reads by identity, W1 machine_path); every file restored byte for byte",
+    "host snapshots": "regress, gui and final pairs byte-identical; 0 leftover processes; .tools/ssh-test sha256 unchanged; the fixture removed; build copies and screenshots deleted; 37 GB free"
+   },
+   "mutation_check": "16/16 caught, all files restored: True (review-4-runs.json)",
+   "findings": [
+    {
+     "n": 1,
+     "raw": "raw findings 1, 4 and 9 (merged)",
+     "severity": "high",
+     "file": "connector/src/files/mod.rs",
+     "line": 222,
+     "short": "git reads files its global/system config includes (includeIf gitdir:~/work/ -> ~/work/.gitconfig) and paths it names (hooksPath, attributesFile, excludesFile); Files could plant one in a plain shared ~/work and git.status ran its filter",
+     "verified": "yes (code read: Private::new kept three fixed paths; the judge's plain-git repro case B; re-run here as the positive control of the new test through the connector's own git command)",
+     "outcome": "fixed",
+     "fix": [
+      "files::Private.kept is derived from what git reads: ~/.gitconfig, <config>/git (XDG_CONFIG_HOME and ~/.config), /etc/gitconfig, and every include.path / includeIf.<cond>.path target (any condition, recursively: depth 10, 64 files; also not yet existing ones; ~/ expanded; relative to the including file's folder as named and as canonical) and the absolute core.hooksPath, core.attributesFile, core.excludesFile (files::git_named; git config -f <file> --null --get-regexp with the connector's git environment; nothing runs)",
+      "cached per process until one of the files read changes (size, mtime, inode of the link and of its target)",
+      "every kept path stored with files::planned (canonical, or the deepest existing folder canonical plus the rest) and, for a link, the link's own name too (planned_all)",
+      "policy::root_warnings_for warns when a project or dotfiles folder holds such a file; the Ecosystem page shows it next to the roots",
+      "a relative core.hooksPath is inside each repository: still open item 27 (h)"
+     ],
+     "tests": [
+      "connector tests/files.rs files_that_git_settings_include_and_startup_files_are_never_written (create, upload, rename over, move over, trash, rename away; an include of an include; hooksPath and attributesFile; the control: round 3's list let the include target be created)",
+      "connector tests/person_home.rs shared_folders_never_plant_what_git_or_a_login_shell_runs (a stand-in HOME with the includeIf recipe, ~/work and ~/work/proj shared: the positive control runs the planted filter on a status through git::run, the connector's own argv and env; through Files every planting is refused; git.status, git.stage and git.diff --cached with the client's .gitattributes run nothing)",
+      "policy::tests::shared_folders_around_the_app_home_and_the_home_folder_are_refused_or_warned_about (the warning)"
+     ],
+     "by": "S14 fixer, 2026-11-28 (+05:30)"
+    },
+    {
+     "n": 2,
+     "raw": "raw finding 6",
+     "severity": "high",
+     "file": "connector/src/ops.rs",
+     "line": 182,
+     "short": "agents.detect (View only) ran the person's login and interactive shell; with Files on a folder holding a startup file a client could replace it and run it on demand with GET /api/v2/agents",
+     "verified": "yes (code read; the reviewer's sandbox PoC rce-poc.json; the new test's control with start on runs the planted profile)",
+     "outcome": "fixed",
+     "fix": [
+      "ops::execute answers agents.detect with agents::detect_login() only when the policy allows start; otherwise agents::detect() (the cached or PATH answer; runs nothing)",
+      "files::Private.startup (never created, written, moved or trashed; reads stay): ~/.profile, .bash_profile, .bash_login, .bashrc, .bash_logout, .zshenv, .zprofile, .zshrc, .zlogin, .zlogout (also under $ZDOTDIR), .xprofile, .xsessionrc, .xsession, .xinitrc, .pam_environment, ~/.ssh, and under $XDG_CONFIG_HOME and ~/.config: fish, autostart, autostart-scripts, systemd, environment.d, plasma-workspace, herdr-core; link targets covered (planned)",
+      "policy warning text, ECOSYSTEM-SECURITY TM-19 and open item 27 (i) corrected: on demand, not only at the next login"
+     ],
+     "tests": [
+      "connector tests/person_home.rs (Files on, start off: .bashrc create, .profile upload, .bash_profile rename and trash, .bash_login rename over, .config/fish mkdir refused; agents.detect runs no shell; the control: with start on agents.detect runs the person's .bash_profile)",
+      "connector tests/files.rs files_that_git_settings_include_and_startup_files_are_never_written (the startup list, $ZDOTDIR, ~/.ssh, the config folders)"
+     ],
+     "by": "S14 fixer, 2026-11-28 (+05:30)"
+    },
+    {
+     "n": 3,
+     "raw": "raw findings 5 and 8 (merged)",
+     "severity": "medium",
+     "file": "connector/src/git.rs",
+     "line": 416,
+     "short": "git::execute never applied files::Private: with Git on a repository holding the app home (dotfiles at ~/.config), stage then staged diff showed device.key and policy.json; a root inside the app home was not refused for Git",
+     "verified": "yes (code read; the judge's repro case A)",
+     "outcome": "fixed",
+     "fix": [
+      "git::execute builds files::Private (spawn_blocking) right after root_path and answers 422 refused 'this shared folder holds this app's own folder (its local consent, keys and settings): Git is not offered for it' when the root lies in the app home or holds it (Private::git_refuses), for every op, before the repository check",
+      "worktree_add reuses that Private",
+      "root_warnings and the Ecosystem page say Git is not offered there; TM-19 records that Git alone reveals any non-ignored work-tree file (stage, then the staged diff) even with Files off"
+     ],
+     "tests": [
+      "connector tests/files.rs git_is_never_offered_for_a_folder_holding_the_app_home (status, path-less diff, staged diff, stage of the file and of the folder, commit, branch: refused, nothing staged; a root inside the app home refused; the control: with the app home elsewhere stage + staged diff read the key store)",
+      "gateway/tests/m08-files.mjs (git status on the shared folder holding the desktop's app home: 422 'not offered')"
+     ],
+     "by": "S14 fixer, 2026-11-28 (+05:30)"
+    },
+    {
+     "n": 4,
+     "raw": "raw finding 3",
+     "severity": "medium",
+     "file": "gateway/src/workspace.rs",
+     "line": 317,
+     "short": "on Hub machines REMOTE checks then acts on names with no serialisation: two concurrent moves to one free name lost a file (both 200); a link renamed onto a duplicate's copy name let cp write outside the root",
+     "verified": "yes (code read; the judge's race.sh both_rc0=52 person_file_lost=27; reproduced here as the controls of the new tests: REMOTE alone with slowed mv/cp loses the file)",
+     "outcome": "fixed",
+     "fix": [
+      "workspace::change holds a per-machine async lock (MACHINE_LOCKS keyed by root.machine) around the guarded script: the v1 /api/v1/files/change and the v2 files/change (files_v2::hub_change) share it",
+      "GUARD refuses rename, move and delete of a link ('refused: a link is never written through or changed from the Hub'), as the connector does",
+      "GUARD defines mv and cp functions that REMOTE's calls resolve to: gmv is a no-clobber rename (GNU coreutils: mv -n -T, renameat2 RENAME_NOREPLACE, then the source must be gone; elsewhere a check right before a plain mv); cp builds the copy under .<name>.rea-dup-<16 hex> (a name no client can write) and renames it no-clobber, removing it on failure",
+      "GUARD ends with set -C (the .trashinfo write never replaces a file)",
+      "no ops.js patch: the desktop's own REMOTE is driven by the person's own clicks (single user); the Hub's copy is hardened in the gateway"
+     ],
+     "tests": [
+      "gateway workspace::tests::the_guard_never_overwrites_under_racing_changes (slowed mv/cp shims: two moves racing for one name keep both files, one fails 'already exists'; a duplicate raced by a rename onto its copy name keeps the renamed file and leaves no reserved copy; a link is never renamed, moved or deleted; a delete still trashes; each with REMOTE alone as the control, which loses the file / renames the link)",
+      "gateway workspace::tests::files_changes_run_one_at_a_time_per_machine (a scripted core counting runs in flight: never two on one machine, the second move 'already exists', both files kept; the control: two machines overlap)"
+     ],
+     "by": "S14 fixer, 2026-11-28 (+05:30)",
+     "residual": "another program of that machine renaming between the guard and the change, and on a machine without GNU coreutils mv a check right before a plain mv (open item 27 (e))"
+    },
+    {
+     "n": 5,
+     "raw": "raw finding 2",
+     "severity": "medium",
+     "file": "connector/src/files/linux.rs",
+     "line": 661,
+     "short": "trash cleanup unlinked its .trashinfo by name; a client with Files in a trash folder (home trash in a shared home, or a top .Trash-uid) could swap it for a person's file, which was then deleted for good",
+     "verified": "yes (code read; the reviewer's r4_confine probe; the new hook test makes the swap deterministic)",
+     "outcome": "fixed (refusal by name for top trashes instead of by device and inode)",
+     "fix": [
+      "no client write in a trash folder: the home trash (the one the op would use: files::home_trash or the test's) is in Private.trash (by path, and by device and inode on the write walk); a path component named .Trash or .Trash-<digits> (files::is_trash_name) refuses any write ('refused: it is a trash folder of this computer ...'); reads stay",
+      "Root::trash takes the info file's (dev, ino) with fstat and removes it after a failed write or move only while statat(info, name, NOFOLLOW) still shows that identity",
+      "test hook files::after_trash_info_on_this_thread (between writing the info file and the move)"
+     ],
+     "tests": [
+      "connector tests/files.rs a_trash_op_never_removes_a_file_put_under_its_info_name (the info file swapped for a person's file at the worst moment, the first name taken: the person's file survives, the op uses the next name)",
+      "connector tests/files.rs trash_folders_are_never_written_by_a_client (home trash inside the shared folder: rename, move into, mkdir, create, upload, trash and move out refused; .Trash-1000 and .Trash by name; reads stay; a trash op still works; look-alike names are ordinary)"
+     ],
+     "by": "S14 fixer, 2026-11-28 (+05:30)",
+     "why_by_name": "the top-of-file-system trash folders have fixed names (the freedesktop.org specification) and may sit on any file system a shared folder holds (mount points inside it); refusing them by name covers every one without enumerating mounts; the home trash, whose name is generic, is refused by its place and identity",
+     "residual": "another program of that machine replacing the info file between the identity check and the unlink"
+    },
+    {
+     "n": 6,
+     "raw": "raw findings 12 and 13 (merged)",
+     "severity": "medium",
+     "file": "gateway/src/endpoint.rs",
+     "line": 214,
+     "short": "alias_route knew only aliases the watcher applied as Row: an alias of a desktop's core (OtherRoute) and a second alias of a held Hub-SSH machine's core went on to the Hub core; the committed test hid it with a hand-made set_core",
+     "verified": "yes (code read; the reviewer's scratch logs driving corewatch::apply_lines)",
+     "outcome": "fixed",
+     "fix": [
+      "corewatch::Watch keeps listed_aliases: every alias of each machine.list with its core id, whatever the watcher made of the line (Row, Held, OtherRoute, and lines one_alias_per_core drops); a settled poll replaces it, an unsettled one adds to it (Watch::listed_core)",
+      "endpoint::alias_route checks a row's alias against the applied and the listed core; for an alias without a row it looks the listed (or applied) core up in the machines and their core history (machines::holder_of_core): another route's machine is identity_conflict, a held Hub-SSH machine its hold, a core in a machine's history only identity_conflict, an accepted machine its id"
+     ],
+     "tests": [
+      "gateway api::tests::the_m07_routes_honour_the_registrys_holds_and_audit_their_writes rewritten: machine.list lines go through corewatch::apply_lines (nas, a second alias nas2 of its core, dk of a desktop's core; no hand-made set_core for them); every v1 route (writes, reads, agents) answers the hold for nas and nas2 in four states and identity_conflict for dk; accepted, nas2 goes on"
+     ],
+     "by": "S14 fixer, 2026-11-28 (+05:30)",
+     "note": "persist_hold still returns early when the core is bound; after a restart such an alias is resolved through the listed map to that machine's own route and holds"
+    },
+    {
+     "n": 7,
+     "raw": "raw finding 7",
+     "severity": "medium",
+     "file": "connector/src/policy.rs",
+     "line": 139,
+     "short": "Files warnings covered only a root holding $HOME or the app home and reassured for ~/.config; ~/.ssh, ~/.local, dotfiles folders got none; the Ecosystem page showed warnings as a passing success message",
+     "verified": "yes (code read; the reviewer's debug-connector answers; the vendored herdr-core's config.toml 'shell' override)",
+     "outcome": "fixed (with a default refusal chosen for the owner's decision 27 (i))",
+     "fix": [
+      "policy set refuses a newly added shared folder that is or holds the home folder unless --allow-home-root (the person's opt-in on this computer); a folder already shared stays when other keys or roots change; the inside-the-app-home refusal is unchanged (the safest default that keeps project folders working; the lead may return to warn-only)",
+      "kept (never written): autostart, autostart-scripts, systemd (the connector's own unit among them), environment.d, plasma-workspace, fish and herdr-core under $XDG_CONFIG_HOME and ~/.config; the shell startup files; ~/.ssh (finding 2's list)",
+      "policy get and every policy set answer warnings (policy::root_warnings_for): a folder holding the home folder; one that is, holds or lies in a home dot-folder or $XDG_CONFIG_HOME/$XDG_DATA_HOME/$XDG_STATE_HOME; one holding the app home (Git not offered); a project or dotfiles folder holding a file git's settings read or a startup file's link target; each names what is never written",
+      "Ecosystem page (defaults/frame/settings/ecosystem.js): warnings kept under the roots in the warning style (rootWarnings, from policy get on load and every policy set, capabilities included), no longer an ok:true message",
+      "docs: ECOSYSTEM-SECURITY TM-11 and TM-19, open item 27 (i) with the refused, warned and still-exposed lists"
+     ],
+     "tests": [
+      "connector policy::tests::shared_folders_around_the_app_home_and_the_home_folder_are_refused_or_warned_about (stand-in home: refusal without the opt-in, kept with it, ~/.ssh ~/.config ~/.config/autostart ~/.local warned, the app home's Git warning, ~/work's include warned, a dotfiles folder warned)",
+      "scripts/ecosystem.test.ts 'security: the connector's warnings about the shared folders stay next to the roots, as warnings' (on load, after a capability change, after adding a root, gone when none; a refused home root shows the refusal)",
+      "gateway/tests/m08-files.mjs (the app-home folder's warnings: app home, Git not offered, configuration folders)"
+     ],
+     "by": "S14 fixer, 2026-11-28 (+05:30)"
+    },
+    {
+     "n": 8,
+     "raw": "raw finding 10",
+     "severity": "low",
+     "file": "connector/src/files/linux.rs",
+     "line": 251,
+     "short": "reads checked the hidden app home by path only; a bind mount of the app home inside a shared folder could be listed, previewed and downloaded",
+     "verified": "yes (code read; not executed: a bind mount needs privileges)",
+     "outcome": "fixed",
+     "fix": [
+      "Root::readable (list, preview, read_chunk, stat) also compares what was opened and every folder from the root down to it (opened from the root without following a link, along the opened fd's real path) with the app home's device and inode; stat also checks the entry itself; the path check stays first"
+     ],
+     "tests": [
+      "connector tests/files.rs reads_never_reach_the_app_home_through_a_second_path (the app home named by a path elsewhere leading into the shared folder, as a bind mount would: list, preview, download and stat refused, its parent listed; the control: by path alone it is read)"
+     ],
+     "by": "S14 fixer, 2026-11-28 (+05:30)",
+     "open": "a real bind-mount case needs privileges: a manual or privileged check for S17"
+    },
+    {
+     "n": 9,
+     "raw": "raw finding 11",
+     "severity": "low",
+     "file": "gateway/src/api.rs",
+     "line": 567,
+     "short": "the M07 read routes (files/list, files/preview, git/status, git/diff, git/worktrees) and GET /api/v1/agents (runs the machine's login shell) never checked the registry's holds",
+     "verified": "yes (code read; open item 27 (f))",
+     "outcome": "fixed",
+     "fix": [
+      "each calls v1_machine(...).1? right after the session check, before anything runs: a held alias answers 409 pending_review / identity_conflict (with finding 6's alias_route)"
+     ],
+     "tests": [
+      "gateway api::tests::the_m07_routes_honour_the_registrys_holds_and_audit_their_writes (all six reads per alias and state)"
+     ],
+     "by": "S14 fixer, 2026-11-28 (+05:30)"
+    },
+    {
+     "n": 10,
+     "raw": "raw finding 14",
+     "severity": "low",
+     "file": "gateway/src/workspace_ops.rs",
+     "line": 365,
+     "short": "POST /api/v2/machines/{id}/workspace/ops and /terminals stored an owner-chosen path segment as op_log.machine_id",
+     "verified": "yes (code read; the reviewer's scratch test)",
+     "outcome": "fixed",
+     "fix": [
+      "workspace_ops::machine_path answers 404 not_found before the body is read when the segment is no machine id; workspace_ops, start_terminal and files_v2::begin_write share it"
+     ],
+     "tests": [
+      "gateway files_v2::tests::writes_to_a_path_that_names_no_machine_store_nothing_under_it (workspace/ops and terminals added to the non-id cases: 404, no op_log row)"
+     ],
+     "by": "S14 fixer, 2026-11-28 (+05:30)",
+     "note": "POST /api/v2/terminals/{core_id}/{address}/lease (S10's route) also passes its raw core_id segment to op_begin; not in this finding, left as is and reported"
+    }
+   ]
+  },
+  {
+   "round": "narrowing-review-fixes",
+   "date": "2026-11-28",
+   "by": "S14 narrowing review fixer, 2026-11-28 (+05:30)",
+   "evidence": "narrowing-review-fixes.json (newly executed: the full regression, the mutation checks and the reproductions); contract-amendments \"S14 narrowing review (2026-11-28)\"; open-items row 27 (g), (j), (k)",
+   "owner_decisions": [
+    "strict dotfiles stay for 0.8.0 (no allowlist; .env, .gitignore, .github, .vscode read-only from Files)",
+    "live Hub git writes stay off (REA_GW_GIT_WRITE empty in deployment/casaos and deployment/self-host; documented how to turn it on)"
+   ],
+   "results": {
+    "protocol cargo test --all-features": "161 passed, 0 failed, 1 ignored (job A2, after the clippy fix; job A also 161/0/1); clippy -D warnings 0",
+    "connector cargo test": "195 passed, 0 failed, 4 ignored; clippy 0",
+    "connector cargo test --features test-adapters": "201 passed, 0 failed, 4 ignored; clippy 0",
+    "gateway cargo test": "206 passed, 0 failed (jobs A and A2); clippy 0; build rc 0",
+    "Windows cross-check (x86_64-pc-windows-msvc, zig cc)": "protocol check 0 warnings; connector check and clippy rc 0, only the 4 pre-existing autostart.rs warnings; gateway check and clippy rc 0 after the cfg(unix) fix of its test helpers (job A: E0425 test_home, from the narrowing)",
+    "connector sandbox-only": "sandbox_core 1/0, tls_hub 1/0, keystore 2/0",
+    "node suites": "m08-connector 54/0, gateway_pairing 18/0, m08-pairing 72/0, m08-sync 47/0, m08-files 50/0 (with the Hub-SSH leg), m08-migrate 14/0, M07 e2e 53/0 (REA_GW_GIT_WRITE=@hub)",
+    "web": "ng test 18 files / 126 tests passed; ng build rc 0; bun scripts/ecosystem.test.ts 31/0; bun scripts/changes.test.ts + files.test.ts 19/0",
+    "Playwright (Chrome, 1 worker)": "run-m08.sh 17 expected, 0 unexpected, 4 skipped (the SSH specs without a target); s13-machines-e2e.sh web 4 expected, 0 unexpected",
+    "GUI suites": "S8 18/0, S10 20/0 (their own sandbox roots)",
+    "mutation checks": "6 of 6 caught (B4 connector, B2, B3, F8, B7, B4 gateway); files restored byte-identical"
+   },
+   "findings": [
+    {
+     "id": "B1",
+     "severity": "high",
+     "title": "Windows: AppData, the Startup folder and PowerShell profiles were writable; check_roots did not warn",
+     "verified_first": "by code reading (Windows; HOME_STARTUP/CONFIG_STARTUP/in_home_dot_folder are Unix-only)",
+     "outcome": "fixed: Places.app_data/win_startup from SHGetKnownFolderPath (RoamingAppData, LocalAppData, Startup, Documents); AppData never written and a shared folder in it read-only; Startup and Documents\\PowerShell, Documents\\WindowsPowerShell in the startup set; policy warns; a non-dot global core.hooksPath is kept (git_named, confirmed). Compile-checked for x86_64-pc-windows-msvc here; the Windows tests run on the GitHub-hosted runner (not run here)",
+     "tests": [
+      "connector/tests/windows.rs the_known_folders_are_found, startup_profiles_and_app_data_are_never_written (runner)",
+      "files::tests::windows_places_cover_app_data_startup_and_powershell, read_only_roots_cover_app_data_and_capped_links (Linux)"
+     ]
+    },
+    {
+     "id": "B2",
+     "severity": "medium",
+     "title": "dotfile_links failed open after 4096 entries (this host: 6,483 entries walked, 18 links missed)",
+     "verified_first": "reproduced (the reviewer's bfs_emulate.py: 6,483 entries, 44 links looked at, 18 past the cap)",
+     "outcome": "fixed: the cap counts links (4096; 200,000 entries); capped -> no write in a shared folder under the home folder (protected_path), said by policy get/set and files/roots; cache-like folders skipped; ~/.config and ~/.local/bin first; this host now: 159 folders, 980 entries, 62 links, not capped; on Hub machines the guard refuses every change past 4096 links (it looked at the first 4096 only)",
+     "tests": [
+      "connector/tests/narrowing.rs dotfile_link_walk",
+      "workspace::tests::the_guard_resolves_dangling_dotfile_links_and_needs_home (4097 links)",
+      "mutation: read_only_root ignoring links_capped -> caught"
+     ]
+    },
+    {
+     "id": "F10",
+     "severity": "regression",
+     "title": "dotfile_links walked the home folder for every op (each download chunk too)",
+     "verified_first": "by code reading (Private::new per op)",
+     "outcome": "fixed: cached with folder stamps (size, time, inode), 60 s at most, racy folder times not trusted",
+     "tests": [
+      "connector/tests/narrowing.rs dotfile_link_walk (reuse and re-walk)"
+     ]
+    },
+    {
+     "id": "B3",
+     "severity": "medium",
+     "title": "files the shell startup files source were writable",
+     "verified_first": "reproduced by the reviewer; covered by the new test's refusals",
+     "outcome": "fixed: literal source/. targets (~/, $HOME/, ${HOME}/, absolute) followed recursively (64 files, 10 deep, cached) into the startup set; policy warns",
+     "tests": [
+      "connector/tests/narrowing.rs sourced_files_are_never_written",
+      "files::tests::sourced_targets_take_literal_paths_only",
+      "mutation: sourced files not added -> caught"
+     ]
+    },
+    {
+     "id": "B4",
+     "severity": "low-medium",
+     "title": "git add of a submodule (or a folder holding one) and git rm --cached before the first commit ran the submodule's clean filter",
+     "verified_first": "reproduced with the reviewer's sub_stage.sh and sub_more.sh (git 2.43): add -- sub, add -- libs and rm --cached -r -q -- sub ran clean; restore --staged and commit did not",
+     "outcome": "fixed: ls-files -s -z first (index only), a path that is or holds a mode-160000 entry refused (connector and the M07 wrapper); rm --cached -r -q -f",
+     "tests": [
+      "connector/tests/narrowing.rs submodules_never_run_anything (dirty, not moved on; libs; no HEAD; controls with the connector's argv)",
+      "workspace::tests::the_git_wrapper_never_runs_anything_in_a_submodule",
+      "files_v2 hub_writes_whose_outcome_is_unknown_are_202_never_a_failure",
+      "mutations (connector and gateway) -> caught"
+     ]
+    },
+    {
+     "id": "B5",
+     "severity": "low",
+     "title": "the Hub GUARD skipped a dangling dotfile link whose target folder is missing",
+     "verified_first": "reproduced with the reviewer's hub_dangling2.sh: the rename went through and ~/.vimrc read the client's file; guarded_remote_fixed.sh refused it (exit 4)",
+     "outcome": "fixed: readlink -m, then -f, then a fallback without GNU readlink",
+     "tests": [
+      "workspace::tests::the_guard_resolves_dangling_dotfile_links_and_needs_home (with the fallback and the old-guard control)"
+     ]
+    },
+    {
+     "id": "B6",
+     "severity": "low",
+     "title": "links in a non-dot $XDG_CONFIG_HOME inside home were never scanned",
+     "verified_first": "reproduced in the new test's control (the home walk alone misses it)",
+     "outcome": "fixed: $XDG_CONFIG_HOME always queued (after ~/.config and ~/.local/bin)",
+     "tests": [
+      "connector/tests/narrowing.rs dotfile_link_walk"
+     ]
+    },
+    {
+     "id": "B7/F7",
+     "severity": "low",
+     "title": "the Hub forwarded git writes to desktops whose reported policy has git_write off",
+     "verified_first": "by code reading (files_v2 git_write)",
+     "outcome": "fixed: 403 capability_disabled GIT_WRITE_OFF from the Hub, nothing sent",
+     "tests": [
+      "files_v2::tests::git_writes_to_a_desktop_with_git_write_off_never_leave_the_hub",
+      "mutation -> caught"
+     ]
+    },
+    {
+     "id": "B8",
+     "severity": "low",
+     "title": "is_short_name used find('~'): ~LOCKX~1.ODT and A~B~1 passed",
+     "verified_first": "reproduced by the protocol test before the change (the reviewer's cases)",
+     "outcome": "fixed: rfind, empty stem allowed (protocol and web)",
+     "tests": [
+      "paths::tests::writes_never_name_a_dot_component_or_a_short_name",
+      "web core/files.spec.ts"
+     ]
+    },
+    {
+     "id": "B9",
+     "severity": "low",
+     "title": "the Hub GUARD failed open with HOME unset",
+     "verified_first": "by code reading; the new test's control",
+     "outcome": "fixed: exit 4 when HOME is unset or not a folder; the containerised-core case documented (images set HOME from their user)",
+     "tests": [
+      "workspace::tests::the_guard_resolves_dangling_dotfile_links_and_needs_home"
+     ]
+    },
+    {
+     "id": "27 (k)",
+     "severity": "medium (reviewer)",
+     "title": "the desktop's own Changes panel polled git status without submodule flags",
+     "verified_first": "by code reading; two further routes reproduced in a throwaway home (status runs the person's clean filter for a same-size change; diff --numstat and the preview diff run it for every changed file)",
+     "outcome": "fixed (flags in defaults/mods/changes/main.js and the Files panel's shared poll in defaults/mods/files/main.js); 27 (k) updated with the assessment and the two routes (they need the person's own filter config into the work tree: open item 27 (h)); the reviewer's own list of the two routes was not in the scratch folder",
+     "tests": [
+      "scripts/changes.test.ts the status poll of Changes and Files never looks inside a submodule (the stale harness repaired: 11 of 12 failed at HEAD without the 'checking' import)"
+     ]
+    },
+    {
+     "id": "F1",
+     "severity": "high",
+     "title": "ci-web.yml started the gateways without REA_GW_GIT_WRITE=@hub (e2e git: stage failed, workspace.spec timed out)",
+     "verified_first": "by the reviewer's ci-shape.sh (rc 1 for both)",
+     "outcome": "fixed: both m07-gateway-run.sh starts export REA_GW_GIT_WRITE=@hub",
+     "tests": [
+      "not run in GitHub CI here; the local M07 e2e and Playwright ran with @hub"
+     ]
+    },
+    {
+     "id": "F2",
+     "severity": "high (test safety)",
+     "title": "m08-files.mjs restarted the Hub without sshEnv (the Hub-SSH leg would use ~/.ssh)",
+     "verified_first": "by the reviewer's nrr.sh (the leg as written failed)",
+     "outcome": "fixed: restarts pass sshEnv; run-m08.sh's isolated-ssh check before the leg",
+     "tests": [
+      "gateway/tests/m08-files.mjs Hub-SSH leg (newly executed)"
+     ]
+    },
+    {
+     "id": "F3",
+     "severity": "medium",
+     "title": "the Hub-SSH leg needed REA_GW_GIT_WRITE=@hub,fxf and dotfile/git-off checks",
+     "verified_first": "by the reviewer's m08-files-gw-fxf.mjs",
+     "outcome": "fixed: fxf dotfile 422 protected_path, git writes off with @hub, on with @hub,fxf",
+     "tests": [
+      "gateway/tests/m08-files.mjs"
+     ]
+    },
+    {
+     "id": "F4",
+     "severity": "medium",
+     "title": "adapted tests no longer proved the older rules alone (the denylist fired first)",
+     "verified_first": "by reading the adapted assertions",
+     "outcome": "fixed: non-dot fixtures (cfg/herdr-rea, $XDG_CONFIG_HOME=cfg, data/Trash, person_home's ~/cfg) with non-dot positive controls",
+     "tests": [
+      "connector/tests/files.rs the_app_home_without_a_dot_is_never_read_or_written, startup_folders_without_a_dot_are_never_written, a_trash_folder_without_a_dot_is_never_written_by_a_client",
+      "connector/tests/person_home.rs"
+     ]
+    },
+    {
+     "id": "F5",
+     "severity": "low",
+     "title": "REA_GW_GIT_WRITE undocumented and not passed through",
+     "verified_first": "by reading",
+     "outcome": "fixed: GATEWAY-ARCHITECTURE, WEB-INSTALLATION, MIGRATION-GUIDE (new setting and an upgrade note), self-host compose.yaml and .env.example (empty by default), CasaOS docker-compose.yml (empty, an optional setting), open item 27 (j)",
+     "tests": []
+    },
+    {
+     "id": "F6",
+     "severity": "low",
+     "title": "a newer connector with git_write on breaks an older M08 Hub's hello",
+     "verified_first": "by reading (deny_unknown_fields)",
+     "outcome": "documented in open item 27 (g) (also policy.read_only); M08 development builds only",
+     "tests": []
+    },
+    {
+     "id": "F8",
+     "severity": "low",
+     "title": "no route-level test of the Hub-owned git-write guard",
+     "verified_first": "by reading",
+     "outcome": "fixed: files_v2::hub_git_route (the routes' Hub-owned arm) and its test",
+     "tests": [
+      "files_v2::tests::the_hub_git_write_route_guard_keeps_writes_off_unless_named",
+      "mutation -> caught"
+     ]
+    },
+    {
+     "id": "F9",
+     "severity": "low",
+     "title": "stale warning texts; the web did not know read-only roots",
+     "verified_first": "by reading",
+     "outcome": "fixed: warning texts; Policy.read_only in the hello and policy.changed; files/roots answers read_only; the Files panel disables writes with the reason",
+     "tests": [
+      "web ui/panels.spec.ts, core/files.spec.ts",
+      "wire_connector read_only_roots_are_checked_and_left_out_while_empty",
+      "policy::tests"
+     ]
+    },
+    {
+     "id": "F11",
+     "severity": "low",
+     "title": "SYNC-PROTOCOL lacked protected_path and git_write",
+     "verified_first": "by reading",
+     "outcome": "fixed: error codes, REST mapping, the git write ops row, policy.read_only; amendments 'Changed: dirty submodules no longer show in Changes'",
+     "tests": []
+    }
+   ]
+  }
+ ]
+}

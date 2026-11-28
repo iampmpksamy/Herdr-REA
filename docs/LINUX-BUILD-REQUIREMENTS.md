@@ -78,6 +78,12 @@ inside `.tools/vendor-core-linux/0.1.22`, stage packages with:
 python3 scripts/package-linux.py --core-dir .tools/vendor-core-linux/0.1.22 --core-sha256 REVIEWED_EXECUTABLE_SHA256
 ```
 
+Package right after `build-linux.sh`, before `test-linux.sh` (as ci-linux.yml does): `cargo test
+--release` re-links `target/linux/x86_64-unknown-linux-gnu/release/herdr-app` with the
+dev-dependency features (gpui `test-support`), and the packager's default `--app` is that path.
+The manifest's `files["herdr-rea"]` must equal the sha256 `build-linux.sh` wrote to
+`docs/evidence/m06/linux-binary.log`.
+
 The supplied checksum must be independently reviewed; matching a caller-supplied hash alone
 does not establish upstream authenticity. The packager checks ELF x86-64 headers, refuses existing
 output artifacts, and creates a genuine .deb through dpkg-deb plus a portable tar.gz, manifest and
