@@ -1,0 +1,15 @@
+{"hub":"http://127.0.0.1:47969","session":"rea-m08-pw-hub","data":"<repo>/.tools/m08/s19s/pw/hub/hub/data","setup_token_file":"<repo>/.tools/m08/s19s/pw/hub/hub/data/setup-token","workspace":"<repo>/.tools/m08/s19s/pw/hub/hub/ws","log":"<repo>/.tools/m08/s19s/pw/hub/hub/gateway.log"}
+
+Running 6 tests using 1 worker
+
+  ✓  1 [chrome] › e2e/m08-inbox.spec.ts:22:1 › a blocked agent shows as Needs you everywhere; answered in its terminal (7.2s)
+  ✓  2 [chrome] › e2e/m08-security.spec.ts:42:1 › TM-16: OSC 52, OSC 8 and OSC 0/2 from a terminal program (6.2s)
+  ✓  3 [chrome] › e2e/m08-security.spec.ts:169:1 › TM-15: a hostile core names a space and a tab with markup and U+202E: inert text (2.9s)
+  ✓  4 [chrome] › e2e/m08-sync.spec.ts:12:1 › setup, a real terminal by keyboard, reload keeps the program, nothing replayed (3.7s)
+  ✓  5 [chrome] › e2e/m08-sync.spec.ts:43:1 › a second browser sees a new space, a rename, a split and an unplaced terminal live (4.9s)
+  ✓  6 [chrome] › e2e/m08-sync.spec.ts:95:1 › the palette opens spaces and commands with the keyboard (1.7s)
+
+  6 passed (27.4s)
+{"session":"rea-m08-pw-hub","hc_server_stop":{"stopped":true},"hc_rc":0,"leftovers_ended":"","remaining":""}
+m08-sandbox: ending leftover processes of hub: 1185602 
+destroyed pw

@@ -1,0 +1,34 @@
+PASS  setup: Ed25519 helper matches the crate's auth vectors
+PASS  setup: sandbox Hub up, owner made, signed in: 200 200
+PASS  TM-12: the session cookie is __Host-rea_session with HttpOnly, Secure, SameSite=Strict and Path=/ and no Domain (REA_GW_COOKIE_SECURE=1): Path=/; HttpOnly; SameSite=Strict; Max-Age=43200; Secure
+PASS  TM-12: the database holds the session token's SHA-256 only (sessions.id), never the token: 1 session row(s)
+PASS  TM-26: the setup token file is gone once the owner exists: removed
+PASS  TM-12: all 10 step-up routes of /api/v2 without a step-up give 403 reauth_required (settings, pairing window and approval, device rename and revoke, rebind, add, forget, import, merge); nothing changed (connections still off): 10 x 403 reauth_required
+PASS  TM-12: step-up with a wrong password is refused (401): 401 bad_credentials
+PASS  setup: desktops a and b paired with the real connector (file key store), online and reviewed: online online
+PASS  setup: A's local policy (control, start, end, a start root) reaches the Hub: {"view":true,"layout_edit":true,"control":true,"start":true,"end":true,"files":false,"git":false,"agent_answer":false}
+PASS  setup: a shell in a new space on desktop A, started through the Hub: 200 {"ref":"a650a2287156ae57226a463180444b99/t1","pid":247594,"created_ms":1795851091031,"placed":true,"space_id":"sp5265cb74c4617a26e2b0f6bc9563a463","tab_id":"tbe
+PASS  TM-15: a hostile title (OSC 2: markup and U+202E, 700 characters) from a program on desktop A: the Hub's view keeps the markup as text, strips the override, caps it at 256 characters; the sync bus carries the same text: length 256, bus same
+INFO  TM-15: the same with a 10 KB title: the core kept no title from the 10 KB OSC string (title ""): nothing reached the Hub
+PASS  TM-13: Origin https://evil.example on /api/v2/events, /api/v2/attach and /api/v1/attach is 403 and never upgrades; Origin null, another port and no Origin are refused too (the Hub's own Origin upgrades: control): {"eventsEvil":403,"eventsNull":403,"eventsNone":403,"eventsPort":403,"v2Evil":403,"v1Evil":403,"eventsOk":101,"v2Ok":101}
+PASS  TM-13: the device route /api/v2/connector with Origin https://evil.example or null is 403 (without an Origin it upgrades: control): 403 403 101
+PASS  TM-10: a device signature on /api/v2/machines is 401 device_credential_refused (with and without the owner's cookie); a Bearer header too: 401 401 401
+PASS  TM-10: with layout_edit off in A's local policy, its workspace is read-only (capability_disabled) and a workspace op through /api/v2 is 403 capability_disabled; nothing written (doc version unchanged); with it on, the same op applied (control): on 200; off capability_disabled 403 capability_disabled v2->2
+PASS  TM-27: control: the holder's typed marker reaches the desktop's PTY; an observer's never does: mode control true true
+OBSERVED  TM-30: AR-2 (documented negative test, not a control): while a web client holds control of a desktop terminal, `hc send` on the owning machine still types into it (the lease is unchanged): typed true; lease epoch 1795851102384 -> 1795851102384
+PASS  TM-12: a revoked session's cookie is refused at once (401): 200 401
+PASS  TM-27: destructive op: space.remove with terminals end through /api/v2 ended the shell on desktop A: 200 [{"edit_index":0,"outcome":"applied"}]
+PASS  TM-01: raw proofs with B's real key for another hub_id, with a ts 125 s in the future, and a proof for an unknown device id: each 4401, no welcome: {"otherHub":[4401,"bad_signature",false],"future":[4401,"bad_signature",false],"unknown":[4401,"unknown_device",false]}
+FAIL  TM-31: a hello with desktop_lease_support=false (app 0.8.0) makes the Hub report lease_enforced=false for that machine (Machines API and sync bus); controls: app 0.7.9 false, a supporting 0.8.0 hello true: no support: api true bus true; app 0.7.9: false; supported 0.8.0: true
+PASS  TM-20: after hello.ack: a binary DATA frame of exactly 64 KiB passes (the link stays, a ping is answered); 64 KiB + 1 closes 4413; another binary kind and a 3-byte frame close 4400: {"exactOk":true,"tooBig":[4413,"too large"],"badKind":[4400,"bad message"],"short":[4400,"bad message"]}
+PASS  TM-06: an expired credential (never revoked): a raw proof with B's key is 4401 credential_expired, and B's real connector stops in auth_required credential_expired (no retry loop): [4401,"credential_expired",false] connector auth_required credential_expired
+PASS  TM-27: destructive op: forgetting machine B (step-up) answers forgotten: 200 
+PASS  TM-11: remote_access=false written on desktop A: the real Hub sees the machine offline within 2 s, the relayed stream is lost, the connector stops; the terminal keeps running: 499 ms; stream 1011 {"type":"lost","reason":"machine_offline","_at":1795851112376}; connector disabled
+PASS  TM-27: destructive op: revoking device A (step-up) answers 200: 200
+FAIL  TM-27: every destructive op of the run has its audit entry: space.remove (Hub workspace_op and the connector's op line), the session revoke, the forgotten machine, the revoked device (and the connector logged the lease taken): {"space_remove_hub":true,"space_remove_connector":false,"session_revoked":true,"machine_forgotten":true,"device_revoked":true,"lease_taken_connector":true}
+PASS  TM-27: the markers typed during the run (by the holder, by an observer, by `hc send`) are in neither audit store (the Hub's audit table, the connectors' audit.jsonl): 3 markers, 28 Hub rows, 21 connector lines
+PASS  TM-27: nor in the Hub log, connector.log or status.json (input bytes are never logged): none
+PASS  TM-26: a scan of every file the run made (Hub data and a full SQL dump of gateway.db, the Hub log, both connector homes with connector.log, audit.jsonl, status.json and registry.json, the app homes and the cores' state): no owner password, setup token, pairing code, session token, device seed or Hub seed outside their own key files: 38 files, 914 KiB, 21 secret forms; controls true
+PASS  TM-11: wiping the Hub's database leaves the desktop's audit.jsonl untouched (same SHA-256, every line): 21 lines
+
+28 passed, 1 observed (AR-2), 2 failed

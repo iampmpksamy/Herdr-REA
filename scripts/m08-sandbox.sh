@@ -21,7 +21,8 @@
 #   scripts/m08-sandbox.sh hub-stop    <run>                 the Hub and its core session
 #   scripts/m08-sandbox.sh ca-init     <run>                 internal CA + 127.0.0.1/localhost leaf (openssl)
 #   scripts/m08-sandbox.sh scope       <cpu%> <mem> <cmd...> cmd in a systemd --user scope (200% 3G, ...)
-#   scripts/m08-sandbox.sh snapshot                          inode+mtime of the protected host paths (JSON)
+#   scripts/m08-sandbox.sh snapshot                          inode+mtime of the protected host paths, size+mtime
+#                                                            of ~/.bash_history (JSON)
 #   scripts/m08-sandbox.sh self-test   [run]                 S0 self-test: guards, one core up and down
 #   scripts/m08-sandbox.sh keyring-test [run]                secret-tool store/lookup in the private keyring
 #   scripts/m08-sandbox.sh destroy     <run>                 stop every device of <run>, delete its folder
@@ -261,8 +262,15 @@ strict = [st(p) for p in sorted(glob.glob(core + "/*"))]
 info_paths = [home + "/.config/herdr-rea", home + "/.local/share/keyrings"] + sorted(glob.glob(home + "/.local/share/keyrings/*"))
 info = [st(p) for p in info_paths if os.path.lexists(p)]
 def names(d): return sorted(os.listdir(d)) if os.path.isdir(d) else None
+# S19 review: the person's shell history (size and mtime only, never its content). A test shell that
+# runs with the person's HOME and saves its history there changes it; so does the person's own shell.
+def hist(p):
+    if not os.path.lexists(p): return {"path": p, "exists": False}
+    s = os.lstat(p)
+    return {"path": p, "size": s.st_size, "mtime_ns": s.st_mtime_ns}
 print(json.dumps({"strict": strict, "person_core_runtime": names(core),
-                  "person_core_state": names(home + "/.local/state/herdr-core"), "info": info}, sort_keys=True))
+                  "person_core_state": names(home + "/.local/state/herdr-core"), "info": info,
+                  "shell_history": [hist(home + "/.bash_history")]}, sort_keys=True))
 PY
 }
 

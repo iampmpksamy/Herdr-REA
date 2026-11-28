@@ -1,0 +1,1 @@
+control (bash --norc --noprofile -i): history written; neutral-shell.sh -i: history none

@@ -23,7 +23,7 @@
 #     check passed (REA_SSH_ISOLATED=1). REA_SSH_CHECK_ONLY=1 runs this check alone (exit 0 or 2).
 # Start the sandbox Hub with SHELL=<repo>/scripts/m08/neutral-shell.sh so no shell files of the person
 # are read, and with REA_GW_GIT_WRITE=@hub (S14 narrowing: Git is read-only on the Hub's own machine
-# otherwise, and workspace.spec commits there). Default specs: m08-sync m08-lease m08-inbox m08-answer m08-pair m08-prefs m08-files m08-machines m08-mobile workspace.
+# otherwise, and workspace.spec commits there). Default specs: m08-sync m08-lease m08-inbox m08-answer m08-pair m08-prefs m08-files m08-machines m08-mobile m08-security workspace.
 set -euo pipefail
 cd "$(dirname "$0")/.."
 ROOT=$(cd .. && pwd)
@@ -91,5 +91,5 @@ fi
 [[ ${REA_SSH_CHECK_ONLY:-} != 1 ]] || { echo "run-m08.sh: the isolated-ssh check passed${REA_SSH_TARGET:+ for $REA_SSH_TARGET}"; exit 0; }
 mkdir -p "$REA_SHOTS" "$(dirname "$REA_PW_JSON")"
 specs=("$@")
-[[ ${#specs[@]} -gt 0 ]] || specs=(m08-sync m08-lease m08-inbox m08-answer m08-pair m08-prefs m08-files m08-machines m08-mobile workspace)
+[[ ${#specs[@]} -gt 0 ]] || specs=(m08-sync m08-lease m08-inbox m08-answer m08-pair m08-prefs m08-files m08-machines m08-mobile m08-security workspace)
 exec npx playwright test -c e2e --project="$project" --workers=1 "${specs[@]}"

@@ -73,6 +73,44 @@ async fn a_welcome_not_bound_to_our_nonce_is_refused() {
     assert_eq!(env.core.call_count(), 0, "no hello, no snapshot, no core call");
 }
 
+/// TM-10 (S19): each link is bound to this device's own machine. A welcome signed by the pinned
+/// Hub key and bound to our nonce, but naming another machine, is refused before the hello: no
+/// snapshot, no core call, auth_required / server_identity_changed, and no redial. Ops never
+/// carry a machine id, so this binding is what keeps another machine's ops off this core.
+#[tokio::test(flavor = "multi_thread", worker_threads = 2)]
+async fn a_welcome_for_another_machine_is_refused() {
+    let mut env = start(LocalPolicy::default(), "other-machine").await;
+    let mut conn = env.hub.accept().await;
+    conn.challenge(&env.hub.key, &env.hub.hub_id, now()).await;
+    let Some(ConnectorMsg::AuthProof(p)) = conn.recv(10).await else { panic!("no proof") };
+    let other = rea_protocol::ids::new_id(rea_protocol::ids::IdKind::Machine);
+    assert_ne!(other, env.hub.machine_id);
+    let session_id = rea_protocol::ids::new_id(rea_protocol::ids::IdKind::ConnectorSession);
+    let w = rea_protocol::wire_connector::Welcome {
+        session_id: session_id.clone(),
+        machine_id: other.clone(),
+        hub_epoch: "1".into(),
+        server_time_ms: now(),
+        heartbeat_ms: 15_000,
+        limits: Default::default(),
+        hub_sig2: auth::sign_welcome(&env.hub.key, &env.hub.hub_id, &p.device_nonce, &session_id, &other),
+    };
+    // The welcome itself verifies: only the machine differs.
+    auth::verify_welcome(&env.hub.key.public_b64u(), &env.hub.hub_id, &p.device_nonce, &w).expect("a genuine welcome");
+    conn.send(&HubMsg::Welcome(w)).await;
+    match conn.frame(10).await {
+        Some(Message::Close(f)) => assert_eq!(u16::from(f.unwrap().code), 4401),
+        other => panic!("expected a 4401 close and no hello, got {other:?}"),
+    }
+    assert_eq!(env.ended(10).await, EXIT_STOPPED);
+    let st = env.status();
+    assert_eq!(st["state"], "auth_required");
+    assert_eq!(st["error"]["code"], "server_identity_changed");
+    assert_eq!(env.core.call_count(), 0, "no hello, no snapshot, no core call");
+    assert!(tokio::time::timeout(Duration::from_secs(3), env.hub.listener.accept()).await.is_err(), "no redial");
+    assert!(env.audit().iter().any(|l| l["kind"] == "hub_identity_refused"));
+}
+
 #[tokio::test(flavor = "multi_thread", worker_threads = 2)]
 async fn a_refused_credential_is_retried_three_times_then_auth_required() {
     let mut env = start(LocalPolicy::default(), "auth3").await;

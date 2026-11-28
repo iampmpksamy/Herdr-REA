@@ -232,9 +232,12 @@ on purpose for the backup and restore scripts:
 Never run a plain `docker compose` command for the tile from `deployment/self-host`.
 
 1. **Image (no live change).** The release commit's `gateway/Cargo.toml` (and `Cargo.lock`) and
-   `web/package.json` must say 0.8.0: the M08 dev image still reports 0.7.0 on `--version` and in
-   `/api/v2/hub`. Build from a clean export of that commit with the capped builder, one heavy job
-   at a time, never re-tagging 0.7.0:
+   `web/package.json` say 0.8.0 (bumped in S19), so the image reports 0.8.0 on `--version` and in
+   `/api/v2/hub`; step 2's drill checks that. Build from a clean export of that commit with the
+   capped builder, one heavy job at a time, never re-tagging 0.7.0. Always build
+   `0.8.0-uid1000` here, from the release commit: S19's pre-release image is
+   `herdr-rea-gateway:0.8.0-s19-uid1000` (f6b4de8 plus the version bump only, without the other
+   S19 changes) and is never the live image. Its revision label must name the release commit:
 
    ```sh
    ctx=$(mktemp -d) && git archive HEAD web gateway protocol/rea-protocol defaults/programs.json \
@@ -246,6 +249,7 @@ Never run a plain `docker compose` command for the tile from `deployment/self-ho
    docker buildx stop rea-capped
    docker images herdr-rea-gateway        # 0.8.0-uid1000 new; 0.7.0-uid1000 and 0.7.0-uid1000-prev unchanged
    docker run --rm --network none --entrypoint /opt/herdr-rea/herdr-rea-gateway herdr-rea-gateway:0.8.0-uid1000 --version
+   docker image inspect -f '{{index .Config.Labels "org.opencontainers.image.revision"}}' herdr-rea-gateway:0.8.0-uid1000   # = git rev-parse HEAD
    ```
 
 2. **Pre-checks (no live change).** The fixed subnet is free; the drill passes on this image:
@@ -253,8 +257,14 @@ Never run a plain `docker compose` command for the tile from `deployment/self-ho
    ```sh
    docker network ls -q | xargs docker network inspect -f '{{.Name}} {{range .IPAM.Config}}{{.Subnet}}{{end}}' | grep 172.31.92.   # nothing
    ip -4 route | grep '^172\.31\.92\.'                                                                                           # nothing
-   REA_DRILL_NEW_IMAGE=herdr-rea-gateway:0.8.0-uid1000 HEAVY_WAIT_LOCK=14400 scripts/heavy.sh 1800 scripts/m08-migrate-drill.sh run casaos
+   REA_DRILL_NEW_IMAGE=herdr-rea-gateway:0.8.0-uid1000 REA_DRILL_EXPECT_VERSION=0.8.0 \
+     REA_DRILL_SLICE=release REA_DRILL_BASE=.tools/m08/release REA_DRILL_EVID=docs/evidence/m08/release/precheck \
+     HEAVY_WAIT_LOCK=14400 scripts/heavy.sh 1800 scripts/m08-migrate-drill.sh run casaos
    ```
+
+   It writes `docs/evidence/m08/release/precheck/drill-casaos.json`, 0 FAIL, including the PASS
+   "the new image reports version 0.8.0". It refuses to replace an existing evidence file (a
+   second attempt: a new `REA_DRILL_EVID` folder, or `REA_DRILL_OVERWRITE=1` on purpose).
 
    Ask for approval now, naming the downtime, the backup folder and the rollback.
 
@@ -404,14 +414,30 @@ approval: if `access set` answers `"restart_needed": true`, restart the connecto
 ## The upgrade drill
 
 ```sh
+export REA_DRILL_SLICE=s19 REA_DRILL_BASE=.tools/m08/s19-x REA_DRILL_EVID=docs/evidence/m08/s19/x   # this run's own folders
 HEAVY_WAIT_LOCK=14400 scripts/heavy.sh 3600 scripts/m08-migrate-drill.sh build            # herdr-rea-gateway:0.8.0-dev-uid1000 from HEAD
 HEAVY_WAIT_LOCK=14400 scripts/heavy.sh 1800 scripts/m08-migrate-drill.sh run casaos       # or: run selfhost
 scripts/m08-migrate-drill.sh clean                                                        # after a run with REA_DRILL_KEEP=1
-scripts/m08-migrate-drill.sh scripts-test                                                 # offline: backup/restore/install refusals and guard
+scripts/m08-migrate-drill.sh scripts-test                                                 # offline: backup/restore/install refusals and guards
 ```
 
+| Setting | Default | Meaning |
+|---|---|---|
+| `REA_DRILL_SLICE` | `s18` | the `slice` label in the evidence (`s<N>` or `release`) |
+| `REA_DRILL_BASE` | `.tools/m08/s18` | work data (`drill/`, `scripts-test/`); a folder directly in `.tools/m08` |
+| `REA_DRILL_EVID` | `docs/evidence/m08/s18` | evidence: `drill-<shape>.json`, `scripts-test.json`; inside `docs/evidence/m08` |
+| `REA_DRILL_NEW_IMAGE` | `herdr-rea-gateway:0.8.0-dev-uid1000` | the image upgraded to (never a 0.7.0 or `latest` tag) |
+| `REA_DRILL_EXPECT_VERSION` | (none) | e.g. `0.8.0`: the version the new image reports becomes a PASS/FAIL check (otherwise a NOTE) |
+| `REA_DRILL_OVERWRITE` | `0` | `1` replaces an existing evidence file on purpose |
+| `REA_DRILL_KEEP` | `0` | `1` keeps the drill project and folder after the run (then `clean`) |
+
+A run, and `scripts-test`, refuse (exit 3, before any Docker call) when their evidence file exists
+already. The defaults are S18's folders, which hold S18's committed evidence, so a new run sets the
+three folder settings (or `REA_DRILL_OVERWRITE=1`). Each evidence file's `command` lists the
+`REA_DRILL_*` settings it ran with.
+
 Compose project `rea-m08-drill` on `127.0.0.1:18792` (`18793` for Caddy), data under
-`.tools/m08/s18/drill`, never the live app, its volumes, CasaOS or `6dainas-cli`. It builds a v1
+`$REA_DRILL_BASE/drill`, never the live app, its volumes, CasaOS or `6dainas-cli`. It builds a v1
 fixture with the real 0.7.0 image (owner, a session, a failed sign-in), runs `backup.sh`, upgrades
 to the new image, checks the migration and its automatic backup, owner sign-in, the old session,
 `/api/v2/hub`, the 404 routes and the client address, backs up with `hub.key`, shows that 0.7.0
@@ -422,5 +448,6 @@ back with `restore.sh --no-start --workspace` and the 0.7.0 image (and the older
 and 0.7.0 under the new file), and checks sign-in each time. The first backup includes the
 workspace (streamed out of the container), and the rollback brings a changed workspace file back. `selfhost` also puts Caddy in front and sends forged
 `X-Forwarded-For`, `CF-Connecting-IP` and `True-Client-IP`. Each step is a PASS/FAIL record with
-the database's SHA-256 before and after (`docs/evidence/m08/s18/drill-<shape>.json`). Afterwards
+the database's SHA-256 before and after (`$REA_DRILL_EVID/drill-<shape>.json`; S18's are in
+`docs/evidence/m08/s18`). Afterwards
 it removes the project's containers, volumes, networks and folder.

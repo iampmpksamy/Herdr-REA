@@ -1,0 +1,56 @@
+PASS  Ed25519 helper matches the crate's auth vectors
+PASS  sandbox Hub up: owner, step-up, connectors on: 200 200 200 200
+PASS  desktop cores a and b up in the sandbox (own sessions, vendored 0.1.22)
+PASS  pair A: real connector request, owner approval, signed approval collected (device.json): 201 200 {"ok":true,"request_id":"pr_255tq4skf4yp4xb208db1pge0n","fingerprint":"728A-D9DA-CA79-71C2","expires_at":1795855953004,"
+PASS  A goes online: mutual authentication, welcome.machine_id = device.json's, hello.ack: online: 3243 ms after the approval returned (3391 ms from the start of pairing)
+PASS  Devices.online is true and machine A is online (route connector, its core): {"online":true,"state":"online","route":"connector"}
+PASS  before the owner's review: A's workspace is not routed (409 pending_review) and none of its terminals are listed: 409 pending_review
+PASS  owner review accepts A (reviewed): 200
+PASS  a terminal started on desktop A's core reaches the sync bus through the connector (TerminalView with A's machine and core): 14 ms {"ref":"6d34639f664a12337be4d84792171ed6/t1","machine_id":"mc_0cham0v1hfr81ysfqqtcpe9gwq","core_id":"6d34639f664a12337be4d84792171ed6","address":"t1","name":"s7mark","state":"live","pid":1100584,"crea
+PASS  the sync bus shows A's machine online and its workspace summary: {"machine_id":"mc_0cham0v1hfr81ysfqqtcpe9gwq","core_id":"6d34639f664a12337be4d84792171ed6","version":0,"stale":true,"editable":false}
+PASS  GET /terminals?machine and GET /workspace of A are served (workspace live through the link, its core's version): 200 v0/0 live
+PASS  GET /api/v2/sync/status: A on route connector, online, rea-connector.v1, versions, a snapshot: {"machine_id":"mc_0cham0v1hfr81ysfqqtcpe9gwq","display_name":"S7 Desk A","route":"connector","state":"online","online":true,"held":null,"pending_core_id":null,"last_snapshot_ms":1795855356243,"last_event_ms":179585535637
+PASS  the registry push reaches A (connector/registry.json lists machine A and device A)
+PASS  sync/status needs the owner's session: 401
+PASS  v2 attach through the connector: hello pid and created_ms equal terminal.get's, mode observe, the output marker continues: pid 1100584/1100584 marks 2->7 bytes 337 closed null ["hello","size"]
+PASS  observer input is dropped: nothing reaches the PTY, the Hub counts it (input_refused): input_refused 1
+PASS  v2 auto on a machine whose policy has control off: capability_disabled, watching only: ["error:capability_disabled","hello:observe","size:undefined"]
+PASS  v1 relay: /api/v1/attach/<core_id>/tN of a desktop terminal (hello ref, watching, live output): {"type":"hello","protocol":"rea-terminal.v1","mode":"observe","terminal":{"address":"t1","ref":"6d34639f664a12337be4d84792171ed6/t1","cols":100,"rows":30,"state":"live"},"_at":1795855359815} [{"type":"hello","protocol":"
+PASS  credit chain: a 3 MB burst arrives whole through the connector (end marker, >= 3 MB, data_dropped 0): 3060296 bytes in 2112 ms, dropped 0
+PASS  busy streams: two `yes` terminals watched for 30 s through the connector, the link stays up (same link, connector online, no 4429), output keeps flowing in the second half, nothing dropped: {"seconds":30,"bytes":[302188886,299638684],"browser_frames":[30569,30360],"mb_per_s":[9.83,9.75],"frames_per_s":[1018,1011]} closed , lost [null,null] link same
+PASS  connector restart: the machine went offline (browser streams lost), then online with a fresh snapshot; the terminal is listed again with its pid: snapshots 0 -> new link undefined; lost {"type":"lost","reason":"machine_offline","_at":1795855393620}
+PASS  rotate: device.rotate, rotate.ack, the key promoted, rotate.done (the Hub holds the new key; one slot): 728A-D9DA-CA79-71C2 -> AEE8-A0B6-9A8C-72A3 slots current
+PASS  after rotation the connector authenticates with the new key
+PASS  auth.challenge verifies with the Hub key (v 1, this Hub, 32-byte nonce, fresh ts)
+PASS  an impostor key for A's device id: 4401 bad_signature, nothing else sent: 4401 bad_signature
+PASS  a valid proof replayed on another socket (another challenge): 4401 bad_signature: 4401 bad_signature
+PASS  a stale proof (ts 125 s old): 4401 bad_signature: 4401 bad_signature
+PASS  the key before the rotation no longer authenticates (rotate.done cleared it): 4401: 4401 bad_signature
+PASS  pre-auth limits: a text over 4 KiB and a binary frame before authentication close 4401: 4401 4401
+PASS  pre-auth timeout: no proof within 10 s closes 4401: 4401 after 10004 ms
+PASS  the device route refuses a Cookie (403) and an Origin (403); another subprotocol 400: 403 403 400
+PASS  A's link was never disturbed by the negatives
+PASS  pair B on its own core: online
+PASS  4409 hijack: device B claiming A's core id is closed 4409 identity_conflict and stops; B keeps its own core id: {"started":true,"state":true,"coreB":true,"onlineA":true} ensure-running={"code":0,"running":true,"started":true} state=identity_conflict error={"code":"identity_conflict","message":"another connection or machine claims 
+PASS  the hijack is audited (identity_conflict naming B and A's core): ["identity_conflict","device_connected","pairing_approved","pairing_requested","pairing_window_opened"]
+PASS  after the hijack attempt A keeps its route (online, attach works): 1100584
+PASS  raw client as B: welcome binds B's machine and our nonce (hub_sig2), hello.ack for B's own core: true true
+PASS  over 300 messages per second (burst 2000) closes 4429: 4429 rate limit
+PASS  TM-20: after hello.ack a 1.1 MiB text frame closes 4413: true 4413 too large
+PASS  a wiped core (new core id) is held: hold core_identity_changed, the machine identity_conflict, not routed, sync/status names the core it waits for: online held=core_identity_changed identity_conflict {"held":"core_identity_changed","pending":true}
+PASS  rebind to a core id the machine does not wait for: 409 not_held: 409 not_held
+PASS  POST /rebind (step-up) binds the new core: the link resumes, the machine is online with the new core id: 200 online undefined
+PASS  a socket authenticated before connectors were turned off and saying hello after it: closed 4404, no hello.ack: true 4404 connectors disabled
+PASS  connectors off: the live links close (connector server_disabled) and the endpoint answers 404: 200 server_disabled 404
+PASS  connectors on again: A reconnects (after its restart)
+PASS  revocation cuts the link within 1 s: the relayed stream gets lost machine_revoked and 4403: 200 4403 in 5 ms
+PASS  revocation leaves the terminal running: same pid and created_ms (read through A's own HC_SESSION): 1100584/1100584 live
+PASS  a socket authenticated before the revoke and saying hello after it gets the signed revoked and 4403 (no hello.ack, registry or prefs), with A's core and with a new core id: [true,true] closes 4403,4403 A revoked online false
+PASS  the revoked machine is not held for the new core id and cannot be rebound (409; still revoked, no pending core): 409 revoked revoked
+PASS  after the revoke the marker keeps counting (read through A's own HC_SESSION): 186 -> 194
+PASS  the revocation is audited (device_revoked): ["reauth","device_revoked","reauth","connectors_enabled","connectors_enabled","machine_rebound"]
+PASS  the connector deletes its credential (revoked, no device.json, no key) and the Hub shows the device revoked and offline: revoked
+PASS  re-authentication after revocation is refused: signed revoked over our nonce, then 4403: 4403 revoked
+PASS  more than 30 upgrades a minute from one address: 429: 9 tries, last 429
+
+54 passed, 0 failed

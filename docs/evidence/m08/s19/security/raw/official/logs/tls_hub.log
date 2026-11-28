@@ -1,0 +1,9 @@
+    Finished `test` profile [unoptimized + debuginfo] target(s) in 0.09s
+     Running tests/tls_hub.rs (connector/target/debug/deps/tls_hub-bebdaa80a261af08)
+
+running 1 test
+S6-EVIDENCE {"tls_ca_file_verified":true,"by_ip_and_name":true,"platform_verifier_refused":true,"other_bundle_refused":true,"san_mismatch_refused":true,"wss_dial_verified":true,"codes":{"refused_certificate":"tls","missing_ca_file":"tls"}}
+test the_hub_certificate_is_verified_with_the_ca_file_and_refused_without_it ... ok
+
+test result: ok. 1 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.09s
+

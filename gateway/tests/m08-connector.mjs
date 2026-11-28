@@ -494,8 +494,15 @@ try {
   mach = (await A.call("GET", "/api/v2/machines")).json;
   const mB = (mach || []).find((m) => m.machine_id === MB);
   ss = (await A.call("GET", "/api/v2/sync/status")).json;
+  // `started`, not `running` (S19): the daemon lives about 50 ms here (start, hello, 4409, stop), so
+  // ensure-running's 50 ms poll can miss it. An S19 review rerun showed that race (running=false, every
+  // other condition true); that it caused this check's one failure in the S19 security run is an
+  // inference (that run's detail did not say which condition failed), so the detail names every
+  // condition (S19 review).
+  const hijOk = { started: hij.json?.started === true, state: stB?.state === "identity_conflict", coreB: mB?.core_id === CB, onlineA: ssA()?.online === true };
   record("4409 hijack: device B claiming A's core id is closed 4409 identity_conflict and stops; B keeps its own core id",
-    hij.json?.running === true && stB?.state === "identity_conflict" && mB?.core_id === CB && ssA()?.online === true, `${stB?.state} ${JSON.stringify(stB?.error)}`);
+    Object.values(hijOk).every(Boolean),
+    `${JSON.stringify(hijOk)} ensure-running=${JSON.stringify({ code: hij.code, running: hij.json?.running, started: hij.json?.started, error: hij.json?.error })} state=${stB?.state} error=${JSON.stringify(stB?.error)} coreB=${mB?.core_id === CB}${mB ? "" : " (B's machine not listed)"} Aonline=${ssA()?.online}`);
   const auditRows = async () => (await A.call("GET", "/api/v1/admin/info")).json?.audit ?? [];
   let rows = await auditRows();
   record("the hijack is audited (identity_conflict naming B and A's core)", rows.some((r) => r.event === "identity_conflict" && String(r.detail).includes(DB) && String(r.detail).includes(CA)),

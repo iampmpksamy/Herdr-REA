@@ -1,0 +1,35 @@
+{"hub":"http://127.0.0.1:47969","session":"rea-m08-pw-hub","data":"<repo>/.tools/m08/s19s/pw/hub/hub/data","setup_token_file":"<repo>/.tools/m08/s19s/pw/hub/hub/data/setup-token","workspace":"<repo>/.tools/m08/s19s/pw/hub/hub/ws","log":"<repo>/.tools/m08/s19s/pw/hub/hub/gateway.log"}
+
+Running 23 tests using 1 worker
+
+  ✓   1 [chrome] › e2e/m08-answer.spec.ts:14:1 › Take control & answer: Approve goes once from the terminal, never an Always (9.6s)
+  ✓   2 [chrome] › e2e/m08-files.spec.ts:17:1 › Files and Changes on a desktop: off until it allows them, then confined, with upload, download and a commit on the click (10.0s)
+  ✓   3 [chrome] › e2e/m08-inbox.spec.ts:22:1 › a blocked agent shows as Needs you everywhere; answered in its terminal (6.6s)
+  ✓   4 [chrome] › e2e/m08-lease.spec.ts:10:1 › observe, take control in place, demotion, release; nothing typed while watching is sent (6.0s)
+  ✓   5 [chrome] › e2e/m08-lease.spec.ts:68:1 › a phone observer: the banner, take control, fit=keep by default with "Fit to this screen" (3.9s)
+  -   6 [chrome] › e2e/m08-machines.spec.ts:50:1 › add an SSH machine: the host key as a 4x4 grid, confirmed only once shown, then step-up
+  -   7 [chrome] › e2e/m08-machines.spec.ts:112:1 › merge refusals, forget through the dialog, and the same server back for review: preview and Accept
+  -   8 [chrome] › e2e/m08-machines.spec.ts:180:1 › import: nothing is picked for the owner, Add to the Hub needs a shown and confirmed host key, per-item results
+  -   9 [chrome] › e2e/m08-machines.spec.ts:261:1 › the add dialog on a phone: the host key grid fits, no sideways scrolling
+  ✓  10 [chrome] › e2e/m08-mobile.spec.ts:16:1 › 390x844 touch phone: bottom tabs, Spaces first, 44 px targets on every screen (7.0s)
+  ✓  11 [chrome] › e2e/m08-mobile.spec.ts:87:3 › 768x1024 touch tablet: the docked 300 px sidebar, no top nav, no drawer, 44 px targets (3.0s)
+  ✓  12 [chrome] › e2e/m08-mobile.spec.ts:87:3 › 1180x820 touch tablet: the docked 300 px sidebar, no top nav, no drawer, 44 px targets (2.9s)
+  ✓  13 [chrome] › e2e/m08-mobile.spec.ts:111:1 › 1440x900 web: the top nav, home, workspace, machines, settings (3.6s)
+  ✓  14 [chrome] › e2e/m08-pair.spec.ts:33:1 › pair a computer: window, code, fingerprint, step-up, approve, revoke (6.4s)
+S12 theme web → desktop settings.json: 74 ms
+  ✓  15 [chrome] › e2e/m08-prefs.spec.ts:16:1 › Shared preferences: a theme from the web reaches a sharing desktop within 2 s, never one that opted out (14.7s)
+  ✓  16 [chrome] › e2e/m08-security.spec.ts:42:1 › TM-16: OSC 52, OSC 8 and OSC 0/2 from a terminal program (5.9s)
+  ✓  17 [chrome] › e2e/m08-security.spec.ts:169:1 › TM-15: a hostile core names a space and a tab with markup and U+202E: inert text (3.0s)
+  ✓  18 [chrome] › e2e/m08-sync.spec.ts:12:1 › setup, a real terminal by keyboard, reload keeps the program, nothing replayed (3.7s)
+  ✓  19 [chrome] › e2e/m08-sync.spec.ts:43:1 › a second browser sees a new space, a rename, a split and an unplaced terminal live (4.9s)
+  ✓  20 [chrome] › e2e/m08-sync.spec.ts:95:1 › the palette opens spaces and commands with the keyboard (1.8s)
+
+  ✓  21 [chrome] › e2e/workspace.spec.ts:12:1 › files, changes with an explicit commit, palette (2.8s)
+  ✓  22 [chrome] › e2e/workspace.spec.ts:50:1 › settings, sessions, sign out leaves nothing cached (2.0s)
+  ✓  23 [chrome] › e2e/workspace.spec.ts:98:1 › responsive layouts at the M07 sizes (16.1s)
+
+  4 skipped
+  19 passed (1.9m)
+{"session":"rea-m08-pw-hub","hc_server_stop":{"stopped":true},"hc_rc":0,"leftovers_ended":"","remaining":""}
+m08-sandbox: ending leftover processes of hub: 652750 
+destroyed pw

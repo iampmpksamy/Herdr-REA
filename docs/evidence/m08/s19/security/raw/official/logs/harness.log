@@ -1,0 +1,34 @@
+PASS    Hub up: owner set up, signed in, step-up, connectors turned on: setup 200 login 200 reauth 200 ecosystem 200
+PASS    a: device core up (herdr-core 0.1.22, its own session): version 0.1.22
+PASS    a: a pairing window opens and the connector sends a signed request (pair): window 201; pair exit 0 in 85 ms; {"ok":true,"request_id":"pr_0d2nn16tkvcdbrbzpdymwqg8kf","fingerprint":"D228-B5A7-34ED-2EDE","expires_at":1795853610706,"key_store":"file","daemon_running":true}
+PASS    a: pair returns within 15 s and closes its output (the daemon it starts holds no inherited pipe): 85 ms, output closed late: false
+PASS    a: owner approval; the daemon collects the signed approval (device.json): approve 200; device.json true
+PASS    a: the connector goes online (mutual authentication, hello.ack): online after 2618 ms; key store file
+PASS    a: the device key is in the opt-in file store (device.key): key_store file
+PASS    a: the owner reviews the new machine: 200
+PASS    a: Devices lists the device online
+PASS    a: local policy set (control, start, start root) with `policy set`: {"ok":true,"policy":{"v":1,"remote_access":true,"capabilities":{"view":true,"layout_edit":true,"control":true,"start":true,"end":false,"files":false,"git":false,"agent_answer":false},"roots":[],"start
+PASS    a: the policy change reaches the Hub (machine capabilities control and start): {"view":true,"layout_edit":true,"control":true,"start":true,"end":false,"files":false,"git":false,"agent_answer":false}
+PASS    a: a terminal on the desktop core is listed by the Hub through the connector (same pid): pid 639347/639347
+PASS    a: attach through the Hub and the connector: hello pid and created_ms equal terminal.get's, the marker counts: pid 639347/639347, marks 2 -> 7, closed null
+PASS    a: an observer's input never reaches the PTY
+PASS    a: take control through the connector: hello mode control, the input reaches the PTY: mode control
+PASS    a: a space with a new terminal made through the Hub lands in the desktop core's herdr-app (doc.get): 200 {"ref":"90b5fd2aacdd6762c87b6dd00a3428c2/t2","pid":640105,"created_ms":1795853018641,"placed":true,"space_id":"sp813e13d992c0d432b2911e3fc74368c4","tab_id":"tb3f333eb73fb9276b115f36c77cba87ba"}
+PASS    a: the terminal started through the Hub runs in the requested folder: cwd <repo>/.tools/m08/s19s/k/a/ws
+INFO    a: the started terminal's cwd as the core reports it: plain path
+PASS    a: rename through the Hub's workspace ops (space.rename) is read back with doc.get on the desktop core: 200 {"applied_version":2,"results":[{"edit_index":0,"outcome":"applied"}]} doc v2
+PASS    a: revocation cuts the relayed stream (4403) and the connector reports revoked: revoke 200; stream closed 4403 after 4 ms; connector revoked
+PASS    a: after the revoke the terminal still runs: same pid and created_ms, the process is alive, the marker counts: pid 639347/639347 alive true marks 14 -> 19
+PASS    a: the connector deleted its credential (no device.json, no key) and the Hub lists the device revoked and offline: key gone true; revoked true; online false
+PASS    b: a pairing window opens and the connector sends a signed request (pair): window 201; pair exit 0 in 84 ms; {"ok":true,"request_id":"pr_3jp4x0xtrjjph73hph3tesax44","fingerprint":"A0CF-F401-4A97-5D2B","expires_at":1795853621172,"key_store":"file","daemon_running":true}
+PASS    b: pair returns within 15 s and closes its output (the daemon it starts holds no inherited pipe): 84 ms, output closed late: false
+PASS    b: owner approval; the daemon collects the signed approval (device.json): approve 200; device.json true
+PASS    b: the connector goes online (mutual authentication, hello.ack): online after 3021 ms; key store file
+PASS    b: the device key is in the opt-in file store (device.key): key_store file
+PASS    b: the owner reviews the new machine: 200
+PASS    b: `stop` ends the daemon gracefully and the terminal keeps running: stop {"ok":true,"was_running":true,"stopped":true}; pid 641295 alive true
+PASS    b: `ensure-running` from a launcher starts the daemon, which goes online: ensure {"ok":true,"running":true,"started":true,"pid":641334}; online pid 641334
+PASS    b: detached survival: the daemon outlives its launcher killed with its process tree (still online, same pid, the Hub sees the device online): daemon 641334 alive true; launcher alive false; online pid 641334
+PASS    b: after the launcher is gone the surviving daemon still relays the terminal (pid, marker): pid 641295/641295
+
+homelab Linux host, m08-sandbox devices (S19): {"PASS":31,"INFO":1}

@@ -1,0 +1,222 @@
+{
+ "suite": "m08-machines (S13)",
+ "label": "newly executed",
+ "started": "2026-11-28T08:00:24.102Z",
+ "ended": "2026-11-28T08:02:12.019Z",
+ "passed": 40,
+ "failed": 0,
+ "metrics": {
+  "add_ms": 339,
+  "possible_add_outcome": "already_added",
+  "possible_add_after_forget": "core_mismatch",
+  "review_to_terminals_ms": 259,
+  "second_spelling_outcome": "already_added",
+  "already_known_outcome": "already_known",
+  "desktop_back_for_review_ms": 1508,
+  "wipe_to_identity_conflict_ms": 4026,
+  "rekey_to_unreachable_ms": 5021,
+  "failed_add_outcome": "refused"
+ },
+ "results": [
+  {
+   "check": "sandbox Hub up (its ssh: the isolated wrapper, known_hosts empty): owner, step-up, connectors on",
+   "result": "PASS",
+   "detail": "200 200 200 200"
+  },
+  {
+   "check": "host-key preview: the key the machine shows (as ssh-keygen -lf prints it inside the container), unknown to the Hub, StrictHostKeyChecking on",
+   "result": "PASS",
+   "detail": "200 SHA256:4T3ud9IIR1Mmle+KMb1/i8NeKQvi9XbDm3x3nXLIgIY unknown [127.0.0.1]:22313 true"
+  },
+  {
+   "check": "TM-18: adding without a confirmed fingerprint (none, or `true`) is 422 fingerprint_required; known_hosts untouched, nothing added",
+   "result": "PASS",
+   "detail": "422 fingerprint_required / 422 fingerprint_required"
+  },
+  {
+   "check": "another fingerprint than the machine shows is 409 fingerprint_mismatch; known_hosts untouched",
+   "result": "PASS",
+   "detail": "409 fingerprint_mismatch"
+  },
+  {
+   "check": "adding with the confirmed fingerprint: a hub-ssh row, and exactly that key written to the Hub's known_hosts",
+   "result": "PASS",
+   "detail": "200 hub-ssh online 339 ms"
+  },
+  {
+   "check": "the add is bound at once (online within 10 s)",
+   "result": "PASS",
+   "detail": ""
+  },
+  {
+   "check": "host-key preview now says trusted",
+   "result": "PASS",
+   "detail": "trusted"
+  },
+  {
+   "check": "a terminal starts on the Hub-SSH machine (routed through the Hub core)",
+   "result": "PASS",
+   "detail": "200 ce4a91546c257b2c589564fb98f6ffc8/t1"
+  },
+  {
+   "check": "a newly paired desktop's review preview: its spaces and live terminals (from its link, not bound), the space name the Hub's core uses too, the theme it sets otherwise than the Hub",
+   "result": "PASS",
+   "detail": "{\"spaces\":[\"api\",\"\"],\"live\":1,\"names\":[\"api\"],\"prefs\":[{\"key\":\"theme\",\"hub\":null,\"here\":\"moss\"}],\"duplicates\":[{\"machine_id\":\"mc_34exhc5h36bfzkneyk1t7s9ggc\",\"reason\":\"same_hostname\"}]}"
+  },
+  {
+   "check": "the owner accepts the desktop; it goes online",
+   "result": "PASS",
+   "detail": "200"
+  },
+  {
+   "check": "the desktop's own core adds the same server (default session there)",
+   "result": "PASS",
+   "detail": "0 ce4a91546c257b2c589564fb98f6ffc8"
+  },
+  {
+   "check": "import preview asks the online desktop for its machine list; the same core is `certain`, matched to the Hub-SSH machine",
+   "result": "PASS",
+   "detail": "{\"sighting_id\":\"sg_0smrwtkm3yezqk4684nqqcnamv\",\"alias\":\"fxd\",\"core_id\":\"ce4a91546c257b2c589564fb98f6ffc8\",\"host\":\"e39e46db01d4\",\"target\":\"ssh://rea@127.0.0.1:22313\",\"seen_by\":\"mc_79atbc4ycm5336m9wyyyzj9j6c\",\"classification\":\"certain\",\"match_machine_id\":\"mc_5jrcfs3n8epq0s7xnvh7qhc6pn\",\"reason\":\"same_core_id\",\"state\":\"connecting\",\"last_seen\":1795852857876,\"addable\":true}"
+  },
+  {
+   "check": "add_to_hub of a `certain` sighting is refused (422 already_known): link it instead",
+   "result": "PASS",
+   "detail": "422 already_known"
+  },
+  {
+   "check": "link: the sighting is that machine; no row is added or merged",
+   "result": "PASS",
+   "detail": "200 [{\"sighting_id\":\"sg_0smrwtkm3yezqk4684nqqcnamv\",\"ok\":true,\"machine_id\":\"mc_5jrcfs3n8epq0s7xnvh7qhc6pn\"}] rows=3"
+  },
+  {
+   "check": "same host name with another core is only `possible` (a hint), matched by host name",
+   "result": "PASS",
+   "detail": "{\"sighting_id\":\"sg_12grq9p70bat9xhv8qw5qnyq30\",\"alias\":\"fxo\",\"core_id\":\"9c8b9376dfbe996dfe8d658b053c79da\",\"host\":\"e39e46db01d4\",\"target\":\"ssh://rea@127.0.0.1:22313\",\"seen_by\":\"mc_79atbc4ycm5336m9wyyyzj9j6c\",\"classification\":\"possible\",\"match_machine_id\":\"mc_5jrcfs3n8epq0s7xnvh7qhc6pn\",\"reason\":\"same_hostname\",\"state\":\"connecting\",\"last_seen\":1795852858155,\"addable\":true}"
+  },
+  {
+   "check": "a `possible` sighting is never linked or merged: link is 422 not_certain, and after a poll the registry is unchanged (3 rows, the Hub-SSH machine keeps its core)",
+   "result": "PASS",
+   "detail": "422 not_certain rows=3"
+  },
+  {
+   "check": "add_to_hub of the `possible` sighting while the Hub core already has that target: herdr-core refuses it before dialling (already_added), nothing added",
+   "result": "PASS",
+   "detail": "200 {\"sighting_id\":\"sg_12grq9p70bat9xhv8qw5qnyq30\",\"ok\":false,\"error\":{\"code\":\"already_added\",\"message\":\"The Hub core already has this machine\"}}"
+  },
+  {
+   "check": "forget a Hub-SSH machine: tombstone (410), its alias leaves the Hub core, its terminal keeps running there",
+   "result": "PASS",
+   "detail": "200 {\"machine_id\":\"mc_5jrcfs3n8epq0s7xnvh7qhc6pn\",\"forgotten\":true,\"alias_removed\":\"fx\",\"returns_on_connect\":false} get=410"
+  },
+  {
+   "check": "its terminals leave the sync state",
+   "result": "PASS",
+   "detail": ""
+  },
+  {
+   "check": "add_to_hub naming another target than the sighting's: 409 sighting_changed with what it names, nothing done (no alias, no row, known_hosts unchanged)",
+   "result": "PASS",
+   "detail": "409 sighting_changed ssh://rea@127.0.0.1:22313"
+  },
+  {
+   "check": "add_to_hub of the `possible` sighting reaching another core than it names: 409 core_mismatch, the alias removed again (machine.list has no fxp), no row added after a poll, the sighting still new",
+   "result": "PASS",
+   "detail": "200 {\"sighting_id\":\"sg_12grq9p70bat9xhv8qw5qnyq30\",\"ok\":false,\"error\":{\"code\":\"core_mismatch\",\"message\":\"The Hub reached another core at that target than the desktop sees (another hc session there?): nothing was added\"}} aliases=[]"
+  },
+  {
+   "check": "added again, the forgotten core comes back as a NEW row in pending_review (known_hosts unchanged: the key was trusted)",
+   "result": "PASS",
+   "detail": "200 pending_review mc_4mn3604h3s8fx36kwzep4w5dq3"
+  },
+  {
+   "check": "held for review, the line is never bound: no terminals in the sync state, workspace and starts answer 409 pending_review (S5 SshUpsert::Held)",
+   "result": "PASS",
+   "detail": "0 409 409"
+  },
+  {
+   "check": "its review preview reads the machine through the Hub core without binding it: the live terminal there, no duplicates (the old record is a tombstone)",
+   "result": "PASS",
+   "detail": "{\"machine_id\":\"mc_4mn3604h3s8fx36kwzep4w5dq3\",\"spaces\":[],\"terminals_live\":1,\"duplicates\":[],\"conflicting_space_names\":[],\"prefs_differences\":[],\"source\":\"live\",\"prefs_known\":false}"
+  },
+  {
+   "check": "open item 9: after the review the line is bound and its terminals are read again (terminal.list through the alias): the terminal started before the forget is back",
+   "result": "PASS",
+   "detail": "259 ms"
+  },
+  {
+   "check": "the same server added again under a second target spelling (fxalias): herdr-core refuses it itself (409 already_added); no second alias on the Hub core (fx2 only), FX2 online, known_hosts unchanged",
+   "result": "PASS",
+   "detail": "409 {\"error\":{\"code\":\"already_added\",\"message\":\"The Hub core already has this machine\"}} aliases=[\"fx2\"]"
+  },
+  {
+   "check": "a known server whose name the Hub core lost, added under another name: 409 already_known naming FX2, the new alias removed again (machine.list empty), no row added after a poll; fx2 put back, FX2 online again",
+   "result": "PASS",
+   "detail": "lost=true 409 {\"error\":{\"code\":\"already_known\",\"message\":\"This machine is in the registry already as fx2: nothing was added\"},\"machine_id\":\"mc_4mn3604h3s8fx36kwzep4w5dq3\"} aliases=[] rows=3/3 back=true"
+  },
+  {
+   "check": "forget a paired desktop's machine: its link closes, the connector reconnects and the machine is back as pending_review with the same id",
+   "result": "PASS",
+   "detail": "200 {\"machine_id\":\"mc_79atbc4ycm5336m9wyyyzj9j6c\",\"forgotten\":true,\"returns_on_connect\":true} 1508 ms"
+  },
+  {
+   "check": "while back for review it is not routed (409); its preview shows its spaces again, and no preference difference: at the first review its theme (set only there) went to the Hub (first-sync rule)",
+   "result": "PASS",
+   "detail": "409 [\"api\",\"\"] [] hub theme=moss"
+  },
+  {
+   "check": "accepted again, online",
+   "result": "PASS",
+   "detail": ""
+  },
+  {
+   "check": "a wiped core behind the alias (herdr-core refuses it: 'a different core answers there'): identity_conflict naming the new core, never bound (no terminals, starts 409 identity_conflict)",
+   "result": "PASS",
+   "detail": "7ac391172cc7d214af7e1e4dd04d9a4e \"a different core answers there (\"7ac391172cc7d214af7e1e4dd04d9a4e\")\" 409 identity_conflict 4026 ms"
+  },
+  {
+   "check": "a rebind to another core than the one it waits for is 409 not_held (nothing changed on the Hub core)",
+   "result": "PASS",
+   "detail": "409 not_held"
+  },
+  {
+   "check": "rebind (step-up) to the core it waits for: the same machine id, online, routed again; the Hub core has one name for the server (fx2, no second alias)",
+   "result": "PASS",
+   "detail": "200 200 7ac391172cc7d214af7e1e4dd04d9a4e/t1 aliases=[\"fx2\"]"
+  },
+  {
+   "check": "after the fixture's host key rotates the machine goes unreachable with a host-key reason",
+   "result": "PASS",
+   "detail": "unreachable \"cannot reach ssh://rea@127.0.0.1:22313: Host key verification failed.\" 5021 ms"
+  },
+  {
+   "check": "reconnect now (machine.connect through the Hub core) is refused by ssh too: the line stays unreachable",
+   "result": "PASS",
+   "detail": "200 {\"machine_id\":\"mc_4mn3604h3s8fx36kwzep4w5dq3\",\"state\":\"unreachable\",\"why\":\"cannot reach ssh://rea@127.0.0.1:22313: Host key verification failed.\"}"
+  },
+  {
+   "check": "nothing reconnects silently: never online again over 20 s, the Hub's known_hosts unchanged (one line, the old key)",
+   "result": "PASS",
+   "detail": ""
+  },
+  {
+   "check": "host-key preview: `changed`, the new key shown with the key the Hub trusts",
+   "result": "PASS",
+   "detail": "changed true"
+  },
+  {
+   "check": "adding with the new key confirmed is refused (409 host_key_changed), by import too; known_hosts still unchanged, no row added",
+   "result": "PASS",
+   "detail": "409 host_key_changed {\"sighting_id\":\"sg_658zfxfc6zbt7ssje65tyymvnz\",\"ok\":false,\"error\":{\"code\":\"host_key_changed\",\"message\":\"The machine shows SHA256:FSJ+V+zFm4Cb0WYagPDsQ5qRgrvlVmXXNJC+yo9JVgY, but the Hub already trusts another key for it (SHA256:4T3ud9IIR1Mmle+KMb1/i8NeKQvi9XbDm3x3nXLIgIY). A changed host key is refused; if the machine was really reinstalled, remove its old key from the Hub's known_hosts first\"}}"
+  },
+  {
+   "check": "a wiped machine whose host key then changed: the rebind to the core it waits for is 409 host_key_changed; fx2 stays the Hub core's only name, known_hosts unchanged, FX2 still waits (identity_conflict)",
+   "result": "PASS",
+   "detail": "key back=true online=true held=true rekeyed=true 409 host_key_changed aliases=[\"fx2\"] state=identity_conflict"
+  },
+  {
+   "check": "an add that fails after its key was confirmed and appended (a user the machine refuses): the line is taken back (known_hosts byte for byte as before), nothing added",
+   "result": "PASS",
+   "detail": "unknown fxnouser-key 502 refused \"fxnouser wants a login typed by a person (a password or a code)\" aliases=[\"fx2\"]"
+  }
+ ]
+}

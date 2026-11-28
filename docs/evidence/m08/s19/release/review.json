@@ -1,0 +1,214 @@
+{
+ "slice": "s19",
+ "part": "release",
+ "file": "review.json",
+ "rounds": [
+  {
+   "round": 1,
+   "written": "2026-11-28T17:27:00+05:30",
+   "written_note": "date -Is when this round was appended",
+   "label": "every verification and re-run below newly executed by this part on 2026-11-28 (17:12-17:26 IST) unless a line says cited",
+   "committed": "nothing (no commit, push, tag, merge, release, dispatch or PR change)",
+   "findings": [
+    {
+     "n": 1,
+     "severity": "high",
+     "file": ".tools/m08/s19-release/run-linux-release.sh",
+     "verdict": "CONFIRMED",
+     "outcome": "fixed",
+     "verification": [
+      "2026-11-28T17:12:22+05:30 sha256sum target/linux/x86_64-unknown-linux-gnu/release/herdr-app -> 26854395102c2140..., 100050904 bytes, mtime 16:51:58 (inside desktop-test 16:49:47-16:52:53), link count 2",
+      "deps/herdr_app-787b72d124cd3166 -> ce6d7dd10ae90c19... (99580680 bytes, 16:49:47, the release build); deps/herdr_app-ae7165d07e07b258 -> 26854395... (the test-time build)",
+      "run-1 manifest files[herdr-rea] = 26854395102c214062f18867669a5958068cde5b89c1f2f8364b1362750b13bf; logs/desktop-test.log:29 'Compiling herdr-app v0.8.0'",
+      "ci-linux.yml had the same order (build-linux.sh, test-linux.sh, then package-linux.py with the default --app); release-windows.yml packages straight after cargo build --release"
+     ],
+     "changes": [
+      ".tools/m08/s19-release/run-linux-release.sh (not committed): parts desktop-build/desktop-test/connector/package; desktop-copy copies the release build to bin/herdr-app right after the build (cmp); package-linux.py gets --app bin/herdr-app; new step app-is-release-build; REA_REL_RUN keeps a re-run's records apart (linux-run2.jsonl, logs/run2); the script now exits 1 when any step other than desktop-test fails",
+      ".tools/m08/s19-release/app-is-release-build.py (new, not committed): manifest files[herdr-rea] == sha256 of the copy == the sha256 desktop-version printed",
+      ".github/workflows/ci-linux.yml: build (id build) -> connector -> packages (+ check: the manifest's herdr-rea sha256 must be in docs/evidence/m06/linux-binary.log, which build-linux.sh writes) -> headless tests (if !cancelled() && steps.build.outcome == 'success') -> upload",
+      "scripts/test-linux.sh: comment only (cargo test --release re-links the release binary; package before it)",
+      "docs/LINUX-BUILD-REQUIREMENTS.md: package right after build-linux.sh, before test-linux.sh; the manifest sha256 rule",
+      "evidence: linux-artifacts.json regenerated (run 1 with its packaging rows marked superseded_by_run2, run 2, current outputs, run 1's superseded sums); summary.json corrected"
+     ],
+     "reruns": [
+      {
+       "command": "python3 -I .tools/m08/s19-release/app-is-release-build.py <run-1 out> target/.../release/deps/herdr_app-787b72d124cd3166 logs/desktop-version.log",
+       "at": "2026-11-28T17:18:12+05:30",
+       "result": "equal false, exit 1 (manifest 26854395..., release build ce6d7dd1...)",
+       "label": "newly executed",
+       "what": "the new check on the run-1 packages (negative control)"
+      },
+      {
+       "command": "RUSTUP_TOOLCHAIN=1.95.0 CARGO_INCREMENTAL=0 REA_REL_RUN=run2 HEAVY_WAIT_LOCK=14400 scripts/heavy.sh 3600 .tools/m08/s19-release/run-linux-release.sh desktop-build package",
+       "start": "2026-11-28T17:18:27+05:30",
+       "end": "2026-11-28T17:19:03+05:30",
+       "exit": 0,
+       "label": "newly executed",
+       "counts": "15 steps, 15 rc 0. cargo build --release: fresh (0 crates compiled, 1.24 s), re-linked ce6d7dd1... (99580680 bytes, 'herdr-app 0.8.0 (Herdr REA)'); copy cmp-equal; packages: manifest 31 files, 0 tar and 0 deb mismatches, connector 0755 and same_version_as_app true, app-is-release-build equal true (ce6d7dd1... everywhere); dpkg Package herdr-rea Version 0.8.0 amd64",
+       "outputs": [
+        "49f79bbb1cfd0c295b05767c66ec3155ea650ddc7c20bbacc9b1039e2fcaa1d1  HerdrREA-0.8.0-linux-x86_64.tar.gz",
+        "469bd378c1d7e9a9353935005201d22d9a883844ded66fb24e55e5f0aa76f43e  HerdrREA-0.8.0-linux-x86_64.deb",
+        "0843c12ff3db3f113b34d5e4f23348fc901b2fef5905799954a5eeb1026f1b0e  HerdrREA-0.8.0-linux-x86_64.manifest.json"
+       ],
+       "superseded": "run 1's packages moved to .tools/m08/s19-release/superseded-run1-out (SUPERSEDED.txt)"
+      },
+      {
+       "command": "the two new ci-linux.yml lines (extracted from the workflow by a yaml parse) run with bash -eo pipefail against a linux-binary.log holding the release build's sha256",
+       "at": "2026-11-28T17:19:39+05:30",
+       "result": "run-2 packages: PASS; run-1 packages: 'packaged herdr-rea 26854395... is not the release build', exit 1",
+       "label": "newly executed (local simulation; the workflow itself first runs on the lead's push)"
+      },
+      {
+       "command": "python3 yaml.safe_load(.github/workflows/ci-linux.yml)",
+       "result": "parses; step order checkout, toolchain, zig, apt, core, build(id build), connector, packages, tests, upload",
+       "label": "newly executed"
+      }
+     ],
+     "not_rerun": "desktop-test (617 passed, 5 known failed, 3 ignored in run 1) and the connector build were not re-run: the fix does not change what they test or build. The packaged app is now the run-1 release build itself (same sha256)."
+    },
+    {
+     "n": 2,
+     "severity": "medium",
+     "file": "docs/evidence/m08/s19/release/summary.json",
+     "verdict": "CONFIRMED",
+     "outcome": "fixed",
+     "verification": [
+      "docker image inspect herdr-rea-gateway:0.8.0-uid1000 -> sha256:7bd94c76..., labels revision f6b4de8 and io.herdr-rea.uncommitted '0.8.0 version bump only'",
+      "git diff --stat HEAD -- gateway/src: api_v2.rs 4, link.rs 4, machines.rs 98, main.rs 7 lines; gateway/src/main.rs:225 calls machines::connectors_offline_at_start on every start; none in image-overlay.patch (version lines only)",
+      "deployment/casaos/docker-compose.yml:11 image herdr-rea-gateway:0.8.0-uid1000 (pull_policy never); build-image.sh refused an existing tag"
+     ],
+     "changes": [
+      "docker tag herdr-rea-gateway:0.8.0-uid1000 herdr-rea-gateway:0.8.0-s19-uid1000; docker rmi herdr-rea-gateway:0.8.0-uid1000 (untag only) at 2026-11-28T17:19:52+05:30, after checking 0 containers used the image; the release tag is free again, so a skipped runbook step 1 fails at step 4 instead of starting this image",
+      ".tools/m08/s19-release/build-image.sh: builds 0.8.0-s19-uid1000 and refuses the release tag, 0.7.0 tags and latest",
+      "docs/MIGRATION-GUIDE.md step 1: the release commit reports 0.8.0; always build 0.8.0-uid1000 there; S19's image is 0.8.0-s19-uid1000 and never the live image; check the revision label",
+      "summary.json open_item_14: 'bump done in the working tree; image and drill to repeat at the release commit ... Not done'; image.json tag_history and why_retagged"
+     ],
+     "reruns": [
+      {
+       "command": "REA_DRILL_BASE=.tools/m08/s19-release REA_DRILL_EVID=docs/evidence/m08/s19/release/rerun REA_DRILL_EXPECT_VERSION=0.8.0 REA_DRILL_NEW_IMAGE=herdr-rea-gateway:0.8.0-s19-uid1000 REA_DRILL_SLICE=s19 HEAVY_WAIT_LOCK=14400 scripts/heavy.sh 1800 scripts/m08-migrate-drill.sh run casaos",
+       "start": "2026-11-28T17:21:21+05:30",
+       "end": "2026-11-28T17:21:39+05:30",
+       "exit": 0,
+       "counts": "44 PASS, 0 FAIL, 1 NOTE; 'the new image reports version 0.8.0' PASS",
+       "label": "newly executed"
+      },
+      {
+       "command": "same, run selfhost",
+       "start": "2026-11-28T17:21:39+05:30",
+       "end": "2026-11-28T17:21:59+05:30",
+       "exit": 0,
+       "counts": "42 PASS, 0 FAIL, 1 NOTE; version check PASS",
+       "label": "newly executed"
+      }
+     ],
+     "open": "after the lead commits: MIGRATION-GUIDE step 1 (build herdr-rea-gateway:0.8.0-uid1000 from the release commit) and step 2 (both drill shapes with REA_DRILL_EXPECT_VERSION=0.8.0). open-items.md was not edited (the lead's file)."
+    },
+    {
+     "n": 3,
+     "severity": "medium",
+     "file": "scripts/m08-migrate-drill.sh",
+     "verdict": "CONFIRMED",
+     "outcome": "fixed",
+     "verification": [
+      "EVID defaulted to docs/evidence/m08/s18 with no existence check; drill-$SHAPE.json and scripts-test.json written unconditionally; MIGRATION-GUIDE step 2 and 'The upgrade drill' commands set no REA_DRILL_EVID/SLICE/EXPECT_VERSION; docs/evidence/m08/s18 holds the three files (committed in 3d42f43)"
+     ],
+     "changes": [
+      "scripts/m08-migrate-drill.sh: never_overwrite() refuses (exit 3, before any Docker call) when $EVID/drill-<shape>.json or $EVID/scripts-test.json exists, unless REA_DRILL_OVERWRITE=1 (validated 0/1); REA_DRILL_SLICE also accepts 'release'; REA_DRILL_EVID may be up to 3 levels inside docs/evidence/m08; drill_env() shared by both evidence writers; 4 new scripts-test checks (safe by construction: the fake docker has no images and the nested scripts-test shares the existing work folder)",
+      "docs/MIGRATION-GUIDE.md: step 2 command with REA_DRILL_EXPECT_VERSION=0.8.0 and its own folders (REA_DRILL_SLICE=release, .tools/m08/release, docs/evidence/m08/release/precheck); 'The upgrade drill' gets a settings table and the overwrite rule"
+     ],
+     "reruns": [
+      {
+       "command": "REA_DRILL_SLICE=s19 REA_DRILL_BASE=.tools/m08/s19-release REA_DRILL_EVID=docs/evidence/m08/s19/release/rerun scripts/m08-migrate-drill.sh scripts-test",
+       "start": "2026-11-28T17:21:07+05:30",
+       "end": "2026-11-28T17:21:08+05:30",
+       "exit": 0,
+       "counts": "32 PASS, 0 FAIL (28 earlier + 4 guard checks)",
+       "label": "newly executed (fake docker; not through heavy.sh, as before)"
+      },
+      {
+       "command": "the documented default commands, no REA_DRILL_* set: PATH=<fake docker>:$PATH scripts/m08-migrate-drill.sh run casaos; same run selfhost; scripts/m08-migrate-drill.sh scripts-test",
+       "at": "2026-11-28T17:21:17+05:30",
+       "result": "exit 3 each with 'docs/evidence/m08/s18/<file> exists: set REA_DRILL_SLICE, REA_DRILL_BASE and REA_DRILL_EVID ...'; 0 docker calls; git status of docs/evidence/m08/s18 empty",
+       "label": "newly executed"
+      },
+      {
+       "command": "the runbook step-2 settings with no subcommand (validation only)",
+       "result": "exit 2 (settings accepted, usage shown); no folder created",
+       "label": "newly executed"
+      },
+      {
+       "command": "both drill shapes (finding 2's re-run) exercised the changed run path and finish()",
+       "result": "44 and 42 PASS, 0 FAIL; command fields carry the REA_DRILL_* settings",
+       "label": "newly executed"
+      }
+     ]
+    },
+    {
+     "n": 4,
+     "severity": "low",
+     "file": "docs/evidence/m08/s19/release/summary.json",
+     "verdict": "CONFIRMED",
+     "outcome": "fixed",
+     "verification": [
+      "stat: summary.json mtime 2026-11-28 17:04:27.121 +0530, recorded 'written' 2026-11-28T17:10:00+05:30 (later than the write; not date -Is output)"
+     ],
+     "changes": [
+      "summary.json 'written' is now the date -Is output at its rewrite (2026-11-28T17:25:46+05:30) with written_note naming the earlier invented value and the real mtime"
+     ]
+    },
+    {
+     "n": 5,
+     "severity": "low",
+     "file": "docs/evidence/m08/s19/release/host-safety.json",
+     "verdict": "CONFIRMED",
+     "outcome": "fixed",
+     "verification": [
+      "gates.jsonl: connector-test 16:36:21-16:42:21, connector-test-adapters 16:42:21-16:48:39; logs/connector-test-adapters.log: the 2 keystore tests 'ignored, needs scripts/m08-sandbox.sh keyring'",
+      "scripts-test.json command was plain 'scripts/m08-migrate-drill.sh scripts-test' although REA_DRILL_* were set"
+     ],
+     "changes": [
+      "host-safety.json: names connector-test-adapters as the step running at 16:45 (with a 'corrected' note); the conclusion (no step used the login keyring) stands",
+      "scripts/m08-migrate-drill.sh scripts-test writer prefixes the command with the REA_DRILL_* settings and redacts <repo> and ~ (rerun/scripts-test.json shows it)",
+      "the run-1 scripts-test.json got a command_note (its exact REA_DRILL_* values were not recorded) and superseded_by rerun/scripts-test.json"
+     ]
+    },
+    {
+     "n": 6,
+     "severity": "low",
+     "file": "docs/MIGRATION-GUIDE.md",
+     "verdict": "CONFIRMED",
+     "outcome": "fixed",
+     "verification": [
+      "MIGRATION-GUIDE.md:235 'the M08 dev image still reports 0.7.0'; LINUX-INSTALLATION.md lines 11, 34, 35 HerdrREA-0.6.0; README.md:3 M06 / v0.6.0 status; packaging/release-page/index.html lines 27, 31, 35 hardcode 0.1.17; build-msi.ps1:109 copied it unchanged",
+      "cited from GitHub (read-only gh release list, run between 17:12 and 17:18): v0.5.0 Latest, v0.6.0 Draft"
+     ],
+     "changes": [
+      "docs/MIGRATION-GUIDE.md step 1 (see finding 2)",
+      "docs/LINUX-INSTALLATION.md: HerdrREA-0.8.0 file names; a row for the connector (/opt/herdr-rea/herdr-rea-connector and the /usr/bin link, as the run-2 deb contents show); the clean-container verification is scoped to 0.6.0 (M06) and says 0.8.0 has not had it",
+      "README.md: status line 'M08 IN_PROGRESS ...; 0.8.0 is being prepared and is not released. The latest published release is v0.5.0 (Windows); v0.6.0 is a draft.'",
+      "packaging/release-page/index.html: {{VERSION}} placeholders; packaging/windows/build-msi.ps1 substitutes $version, throws if a placeholder is left or the HerdrREA-$version-x64.msi link is missing, writes UTF-8 without BOM (working copy kept CRLF per .gitattributes)"
+     ],
+     "reruns": [
+      {
+       "command": "python3 simulation of the substitution on the page with version 0.8.0",
+       "at": "2026-11-28T17:23:32+05:30",
+       "result": "3 placeholders, none left, link HerdrREA-0.8.0-x64.msi present",
+       "label": "newly executed"
+      }
+     ],
+     "not_executed": "build-msi.ps1 itself: no PowerShell on this host; it runs only in release-windows.yml (dispatch, not done)"
+    }
+   ],
+   "host": {
+    "snapshots": "before 2026-11-28T17:18:24+05:30, after 17:23:57+05:30: identical (the person's core sockets, runtime and state names, shell history, keyring files)",
+    "live_app": "herdr-rea-gateway on 0.7.0-uid1000, same start time 2026-11-24T22:25:47Z",
+    "drill_leftovers": "0",
+    "heavy_jobs": "11:48:27Z-11:49:03Z run-linux-release run2; 11:51:21Z-11:52:00Z drill casaos+selfhost; all rc 0"
+   },
+   "patches": {
+    "review-fixes.patch": ".tools/m08/s19-release/review-fixes.patch (tracked files changed in this round, git diff HEAD; sha256 9ff781ce...)",
+    "drill-script.patch": "refreshed (sha256 41f33e71...)"
+   }
+  }
+ ]
+}

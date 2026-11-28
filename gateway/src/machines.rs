@@ -124,7 +124,8 @@ impl MachineRow {
             capabilities: serde_json::from_str(&self.capabilities).unwrap_or(Value::Object(Default::default())),
             roots,
             reviewed: self.reviewed,
-            lease_enforced: lease_enforced(self.route(), self.app_version.as_deref()),
+            // TM-31 (S19): also what the desktop said in its connector's latest hello.
+            lease_enforced: lease_enforced(self.route(), self.app_version.as_deref()) && !(self.route() == Route::Connector && desktop_lease_refused(&self.id)),
             app_version: self.app_version.clone(),
             rev: self.rev,
         }
@@ -141,6 +142,34 @@ pub fn lease_enforced(route: Route, app_version: Option<&str>) -> bool {
         Route::Connector => app_version.is_some_and(|v| rea_protocol::wire_connector::semver(v) >= (0, 8, 0)),
         Route::HubSsh | Route::None => false,
     }
+}
+
+/// One connector link (its hello): the desktop takes part in the lease (`desktop_lease_support`)
+/// and is 0.8.0 or newer. link.rs uses it for the link's streams, and [`MachineRow::view`] with
+/// [`note_desktop_lease`] for the machine, so the Machines page never claims enforcement the
+/// terminals do not have (TM-31).
+pub fn connector_lease_enforced(desktop_lease_support: bool, app_version: &str) -> bool {
+    desktop_lease_support && lease_enforced(Route::Connector, Some(app_version))
+}
+
+/// TM-31 (S19): connector machines whose latest hello said `desktop_lease_support: false`. The
+/// registry has no column for it (schema 2), so the Hub keeps it in memory from each hello on.
+/// Before a machine's first hello after a Hub start only the version rule applies; the machine
+/// is offline then, so none of its terminals can be controlled through this Hub.
+static NO_DESKTOP_LEASE: std::sync::Mutex<std::collections::BTreeSet<String>> = std::sync::Mutex::new(std::collections::BTreeSet::new());
+
+/// Records what a connector's hello said about its desktop's lease support (link.rs).
+pub fn note_desktop_lease(machine_id: &str, supported: bool) {
+    let mut s = NO_DESKTOP_LEASE.lock().unwrap_or_else(|e| e.into_inner());
+    if supported {
+        s.remove(machine_id);
+    } else {
+        s.insert(machine_id.to_owned());
+    }
+}
+
+fn desktop_lease_refused(machine_id: &str) -> bool {
+    NO_DESKTOP_LEASE.lock().unwrap_or_else(|e| e.into_inner()).contains(machine_id)
 }
 
 pub fn parse_route(s: &str) -> Route {
@@ -541,6 +570,23 @@ pub fn set_state(db: &Connection, id: &str, state: MachineState, why: Option<&st
         params![s, why, now as i64, id],
     )?;
     Ok(n > 0)
+}
+
+/// At Hub start no connector link exists yet, so no connector machine is online. A row the
+/// database still lists as `online` was left by the previous process, which ended without its
+/// links' disconnect step (a crash, a kill, or a shutdown: axum does not wait for upgraded
+/// sockets). Without this the Machines API and the first sync snapshot after a restart claimed
+/// "online" for a desktop whose link had not come back (S19-PERF-1: about 0.4 s after the
+/// restart, while the links returned seconds later depending on the connector's backoff; see
+/// docs/evidence/m08/s19/performance/fixes.json), and for one that never comes back, for good.
+/// Its link's hello sets it online again (link.rs). Held, pending and revoked rows keep their
+/// state. Returns how many machines changed.
+pub fn connectors_offline_at_start(db: &Connection, now: u64) -> Result<usize> {
+    Ok(db.execute(
+        "UPDATE machines SET state = 'offline', why = 'the Hub restarted', state_since = ?1, rev = rev + 1
+         WHERE route = 'connector' AND deleted IS NULL AND state = 'online'",
+        params![now as i64],
+    )?)
 }
 
 // ---- connector machines (S7) ------------------------------------------------------------------------
@@ -1035,6 +1081,37 @@ mod tests {
         let _ = std::fs::remove_dir_all(dir);
     }
 
+    /// S19 (performance run): at Hub start a connector machine the database lists as online is
+    /// offline until its link connects again ("the Hub restarted"); a held connector row, a
+    /// forgotten one and a machine on another route keep their state; a second start changes
+    /// nothing; the link's hello makes it online again.
+    #[test]
+    fn connector_machines_are_offline_after_a_hub_start_until_their_link_connects() {
+        let (dir, db) = open("mc-start");
+        let set = |id: &str, state: &str| {
+            db.lock().execute("UPDATE machines SET state = ?1 WHERE id = ?2", params![state, id]).unwrap();
+        };
+        let desk = tests_support::insert_machine(&db.lock(), "s19-start-desk", "desktop", "connector", Some(C1), Some("desk"), None);
+        let held = tests_support::insert_machine(&db.lock(), "s19-start-held", "desktop", "connector", Some(C2), Some("held"), None);
+        let gone = tests_support::insert_machine(&db.lock(), "s19-start-gone", "desktop", "connector", Some(C3), Some("gone"), None);
+        let ssh = tests_support::insert_machine(&db.lock(), "s19-start-ssh", "ssh-server", "hub-ssh", None, Some("ssh"), Some("fx"));
+        set(&desk, "online");
+        set(&held, "identity_conflict");
+        set(&gone, "online");
+        set(&ssh, "online");
+        db.lock().execute("UPDATE machines SET deleted = 5 WHERE id = ?1", params![gone]).unwrap();
+        assert_eq!(connectors_offline_at_start(&db.lock(), 100).unwrap(), 1);
+        let row = get(&db.lock(), &desk).unwrap().unwrap();
+        assert_eq!((row.state.as_str(), row.why.as_deref(), row.state_since), ("offline", Some("the Hub restarted"), Some(100)));
+        assert_eq!(get(&db.lock(), &held).unwrap().unwrap().state, "identity_conflict");
+        assert_eq!(get(&db.lock(), &gone).unwrap().unwrap().state, "online", "a forgotten row is left alone");
+        assert_eq!(get(&db.lock(), &ssh).unwrap().unwrap().state, "online", "Hub-SSH machines follow the Hub core (corewatch)");
+        assert_eq!(connectors_offline_at_start(&db.lock(), 200).unwrap(), 0);
+        assert!(set_state(&db.lock(), &desk, MachineState::Online, None, 300).unwrap(), "the link's hello sets it online again");
+        assert_eq!(get(&db.lock(), &desk).unwrap().unwrap().state, "online");
+        let _ = std::fs::remove_dir_all(dir);
+    }
+
     /// S7 review: a revoked machine is never made rebindable (a hello after the revoke cannot
     /// turn `revoked` into `identity_conflict`), a rebind of a revoked machine or of a machine
     /// whose device is revoked is refused, and a `pending_review` row keeps its state.
@@ -1369,5 +1446,24 @@ mod tests {
         assert_eq!(line_state("needs_login"), MachineState::NeedsLogin);
         assert_eq!(line_state("weird"), MachineState::Offline);
         assert!(lease_enforced(Route::Connector, Some("0.8.0")) && !lease_enforced(Route::Connector, Some("0.6.0")) && !lease_enforced(Route::HubSsh, None));
+    }
+
+    /// TM-31 (S19): a connector whose hello says its desktop does not take part in the lease is
+    /// never reported as enforcing control, whatever its version (gateway/tests/m08-security.mjs
+    /// found the Machines API saying "enforced" while the link's streams said not); its next
+    /// supporting hello is enforced again.
+    #[test]
+    fn a_desktop_without_lease_support_is_never_reported_as_enforced() {
+        let (dir, db) = open("mc-tm31");
+        let m = tests_support::insert_machine(&db.lock(), "s19-tm31-no-desktop-lease", "desktop", "connector", Some(C3), Some("desk"), None);
+        db.lock().execute("UPDATE machines SET app_version = '0.8.0' WHERE id = ?1", params![m]).unwrap();
+        let enforced = || get(&db.lock(), &m).unwrap().unwrap().view().lease_enforced;
+        assert!(enforced(), "0.8.0 and no hello yet: the version rule");
+        note_desktop_lease(&m, false);
+        assert!(!enforced(), "desktop_lease_support=false");
+        note_desktop_lease(&m, true);
+        assert!(enforced(), "a supporting hello");
+        assert!(connector_lease_enforced(true, "0.8.0") && !connector_lease_enforced(false, "0.8.0") && !connector_lease_enforced(true, "0.7.9") && !connector_lease_enforced(false, "0.7.9"));
+        let _ = std::fs::remove_dir_all(dir);
     }
 }

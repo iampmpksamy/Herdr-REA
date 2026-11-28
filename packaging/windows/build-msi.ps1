@@ -104,9 +104,12 @@ $manifest = [ordered]@{
     zip = [ordered]@{ file = (Split-Path -Leaf $zip); sha256 = (Get-FileHash $zip -Algorithm SHA256).Hash.ToLower(); bytes = (Get-Item $zip).Length }
 }
 $manifest | ConvertTo-Json -Depth 5 | Set-Content (Join-Path $dist 'build-manifest.json') -Encoding utf8
-# The release page (dist\index.html) that links the installer, checksums and screenshots.
+# The release page (dist\index.html) that links the installer, checksums and screenshots. Its
+# version and installer name are this build's ($version from Cargo.toml), never fixed in the page.
 New-Item -ItemType Directory -Force (Join-Path $dist 'site') | Out-Null
-Copy-Item packaging\release-page\index.html (Join-Path $dist 'index.html')
+$page = [IO.File]::ReadAllText((Join-Path $app 'packaging\release-page\index.html')).Replace('{{VERSION}}', $version)
+if ($page.Contains('{{') -or -not $page.Contains("HerdrREA-$version-x64.msi")) { throw "release page: a placeholder is left or the link to HerdrREA-$version-x64.msi is missing" }
+[IO.File]::WriteAllText((Join-Path $dist 'index.html'), $page)
 Copy-Item assets\icons\herdr-rea.ico (Join-Path $dist 'favicon.ico')
 Copy-Item assets\icons\herdr-rea.png (Join-Path $dist 'site\herdr-rea.png')
 # Local evidence screenshots are not in git, so CI builds skip them.

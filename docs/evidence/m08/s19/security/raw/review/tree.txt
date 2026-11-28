@@ -1,0 +1,25 @@
+head=f6b4de857a190eaa8a94f6f34dbe5b98c4926d93
+diff_sha256=53d71651972c8cd8bb2603ec2cd5ec6317ff145f39419f85f1cd2993d6c528c5
+19bc86d5dd29d023cbb4cf1c9545ca5cde46c16a67eea7fb22cd9147af28b6f3  gateway/tests/m08-security.mjs
+804660230f4ae1ca75fe330b4ca42fbe6e6b88f003757d48c90633bdf0a924f5  web/e2e/m08-security.spec.ts
+2cc301cb26d9baa0e106dc7e7145681197600a6c77834e8ea8a9031ba37f8e5b  gateway/tests/m08-connector.mjs
+d67650a935e64054d43f4d2af8f8eadf7b9a3f17eb2cd6b999ca312ddb5f4d86  scripts/m08/neutral-shell.sh
+cefae232d00bf4bae09e6cb42f09f6c86b5bf39e78d87aa7d4dd98aab74a3855  scripts/m08-sandbox.sh
+1ff6c0ddd351635c1157ae8384f9d1c1e4d99e6c48ca3781fb74661089d47c90  connector/tests/impostor_hub.rs
+6d3094774f57fa584b393ca37bda3dc3112b44de14bfe3aacb40323eb3013d10  gateway/src/machines.rs
+f5ca3e0e109c059ab35ecf4aa8c56d0fb2e9094dd4cf40a416305c0d71c2aee5  gateway/src/link.rs
+43c7bb0bf52c2a9c862ed464580acd3ad65f1697b0f6c3d9c43a4ee340c96e5b  gateway/src/api_v2.rs
+6b3950d2ffaf97181dd31a05a65aa88b40743e187c20eff646d38ba6749cc584  web/e2e/run-m08.sh
+35a967723b6c26143d523aa365295e2df16455f916f4b72ed4df4ded0c373928  docs/ECOSYSTEM-SECURITY.md
+ M connector/tests/impostor_hub.rs
+ M docs/ECOSYSTEM-SECURITY.md
+ M gateway/src/api_v2.rs
+ M gateway/src/link.rs
+ M gateway/src/machines.rs
+ M gateway/tests/m08-connector.mjs
+ M scripts/m08-sandbox.sh
+ M scripts/m08/neutral-shell.sh
+ M web/e2e/run-m08.sh
+?? docs/evidence/m08/s19/
+?? gateway/tests/m08-security.mjs
+?? web/e2e/m08-security.spec.ts

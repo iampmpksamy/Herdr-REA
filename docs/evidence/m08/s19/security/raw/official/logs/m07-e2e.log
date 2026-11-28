@@ -1,0 +1,60 @@
+PASS  health without a session: {"status":"ok"}
+PASS  terminals refused without a session: 401
+PASS  first run needs setup
+PASS  setup with a wrong token refused: 403
+PASS  weak password refused: Use at least 12 characters
+PASS  setup from another origin refused: bad_origin
+PASS  setup with the local token: 200
+PASS  second setup refused: 403
+PASS  wrong password refused: 401
+PASS  login sets an HttpOnly SameSite=Strict cookie: rea_session=<cookie>; Path=/; HttpOnly; SameSite=Strict; Max-Age=43200
+PASS  security headers: default-src 'self'; script-src 'self'; style-src 'self' 'unsafe-inline'; img-src 'self' data:; font-src 'self'; connect-src 'self'; worker-src 'self'; manifest-
+PASS  change without CSRF token refused: bad_csrf
+PASS  change from another origin refused: bad_origin
+PASS  arbitrary argv refused (no generic exec): kind must be shell or agent
+PASS  unregistered agent refused: Unknown agent
+PASS  real shell terminal created: {"address":"t1","state":"live","pid":625041}
+PASS  WebSocket without a session refused: closed null
+PASS  cross-site WebSocket (other Origin) refused: closed null
+PASS  WebSocket attaches: {"type":"hello","protocol":"rea-terminal.v1","mode":"control","terminal":{"address":"t1","ref":"bb75871276f5957bd9eb778c16ece2dc/t1","cols":120,"rows":30,"state
+PASS  first viewer controls
+PASS  real command output: 3GH[H$ [1;3H[0m[?9001l[K$ echo E2E_$((6*7))
+[?2004lE2E_42
+[?2004h$ 
+PASS  Tamil and Unicode round trip
+PASS  true-colour sequence passes through
+PASS  resize reaches the program: 21 77
+PASS  Ctrl+C interrupts (130)
+PASS  50,000 lines through the browser stream: 0.15 s, 2499 KiB/s
+PASS  round-trip latency (type → echo back): median 51.8 ms, p95 52.2 ms (loopback)
+PASS  second viewer watches
+PASS  observer cannot type
+PASS  take control moves it: {"type":"control","mode":"observe","reason":"taken by another device"}
+PASS  new controller types
+PASS  browser close keeps the program; reattach restores history: pid 625041 -> 625041, 4 ticks, gaps 0
+PASS  no command replay after reconnect: runs.txt lines: 1
+PASS  files: list a workspace: escape,hello.txt,runs.txt,shellpid.txt,tick.txt
+PASS  files: preview
+PASS  files: traversal refused: 422 refused: not an absolute path inside a workspace
+PASS  files: absolute outside refused: 422 refused: outside the configured workspaces
+PASS  files: symlinked folder refused: 422 refused: a linked folder outside the workspace
+PASS  files: create through a symlinked folder refused: refused: planted.txt is in a linked folder outside <repo>/.tools/m08/s19s/m7/hub/hub/ws
+PASS  files: metacharacter name created literally: <repo>/.tools/m08/s19s/m7/hub/hub/ws/x $(touch PWNED) & ; `id`.txt
+PASS  files: duplicate: <repo>/.tools/m08/s19s/m7/hub/hub/ws/hello copy.txt
+PASS  files: rename onto existing refused: hello.txt already exists
+PASS  files: delete goes to trash
+PASS  files: a dotfile is never written from the Hub (S14 narrowing: 422 protected_path, nothing made): protected_path protected_path
+PASS  git: status: {"branch":"main","files":[{"path":"escape","index":"?","worktree":"?"},{"path":"hello.txt","index":"?","worktree":"?"},{
+PASS  git: stage
+PASS  git: option-like path refused
+PASS  git: explicit commit: 172b459 e2e commit
+PASS  agents: registry with detection: codex
+PASS  end terminal needs confirm
+PASS  revoked session is refused at once: 401
+PASS  revoked session's terminal WebSocket closes (≤ 30 s check): close 4401
+PASS  login rate limited
+
+53 pass, 0 fail
+{"session":"rea-m08-m7-hub","hc_server_stop":{"stopped":true},"hc_rc":0,"leftovers_ended":"","remaining":""}
+m08-sandbox: ending leftover processes of hub: 630125 637571 
+destroyed m7

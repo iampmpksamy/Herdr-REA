@@ -59,6 +59,16 @@ export interface MachineVM {
 /** Extra reads after one that ended behind the Hub's summary (a burst of quick edits). */
 export const CATCH_UP_READS = 3;
 
+/** A terminal this browser saw appear less than this long ago is not listed as Unplaced yet. The
+ *  Hub announces a new terminal before the layout that places it can be read, so a split made in
+ *  another browser (or on a desktop) used to flash an "Unplaced" row (123-267 ms in 100 measured
+ *  Firefox rounds), and at page load every terminal did until the layout arrived. On a list scrolled to its end that row moved
+ *  the rows under the pointer: a press on one space and the release on the next went to no link
+ *  (S19 performance run; the CI Firefox wait at m08-sync.spec.ts:72). A terminal that really stays
+ *  unplaced is listed once this has passed; one that was placed before is listed at once when it
+ *  leaves its pane. */
+export const UNPLACED_GRACE_MS = 1500;
+
 const TILES = ['#4f7ee8', '#8b5cf6', '#e07a3f', '#13a89e'];
 const NAMED: Record<string, string> = { blue: '#4f7ee8', violet: '#8b5cf6', purple: '#8b5cf6', orange: '#e07a3f', teal: '#13a89e' };
 
@@ -113,8 +123,18 @@ export class WorkspaceStore {
   private inflight = new Map<string, Promise<void>>();
   /** The summary state (editable, stale) each machine was last read for. */
   private readFor = new Map<string, string>();
+  /** When this browser first saw each live terminal (by ref), for {@link UNPLACED_GRACE_MS}. */
+  private firstSeen = new Map<string, number>();
+  /** The clock `tree` compares against; moved forward when a grace period ends. */
+  private readonly graceClock = signal(Date.now());
+  private graceTimer: ReturnType<typeof setTimeout> | null = null;
 
   constructor() {
+    // First sightings of live terminals, and a wake-up when the earliest grace period ends.
+    effect(() => {
+      const live = this.sync.terminals().filter((t) => t.state === 'live');
+      untracked(() => this.noteSeen(live.map((t) => t.ref), Date.now()));
+    });
     // A workspace summary with a version this browser has not read, or whose editable/stale
     // state changed at the same version (the desktop turned layout edits off, the Hub fell back
     // to its cache): read it.
@@ -201,8 +221,33 @@ export class WorkspaceStore {
     }
   }
 
+  /** Records first sightings (refs no longer live are forgotten) and arms the grace wake-up. */
+  noteSeen(refs: string[], now: number) {
+    const live = new Set(refs);
+    for (const r of this.firstSeen.keys()) if (!live.has(r)) this.firstSeen.delete(r);
+    for (const r of refs) if (!this.firstSeen.has(r)) this.firstSeen.set(r, now);
+    const pending = [...this.firstSeen.values()].map((t) => t + UNPLACED_GRACE_MS).filter((t) => t > this.graceClock());
+    if (this.graceTimer) clearTimeout(this.graceTimer);
+    this.graceTimer = null;
+    if (pending.length) {
+      const at = Math.min(...pending);
+      this.graceTimer = setTimeout(() => {
+        this.graceTimer = null;
+        this.graceClock.set(Math.max(this.graceClock(), at, Date.now()));
+        this.noteSeen([...this.firstSeen.keys()], Date.now());
+      }, Math.max(0, at - Date.now()));
+    }
+  }
+
+  /** Unplaced for the lists: not in the layout, and seen for at least {@link UNPLACED_GRACE_MS}. */
+  private settled(ref: string, clock: number): boolean {
+    const seen = this.firstSeen.get(ref);
+    return seen !== undefined && clock - seen >= UNPLACED_GRACE_MS;
+  }
+
   /** Every machine with its spaces (document order), unplaced terminals and states. */
   readonly tree = computed<MachineVM[]>(() => {
+    const clock = this.graceClock();
     const docs = this.docs();
     const byMachine = new Map<string, TerminalView[]>();
     for (const t of this.sync.terminals()) {
@@ -237,7 +282,7 @@ export class WorkspaceStore {
         };
       });
       const placed = doc?.decoded.terminals ?? new Set<string>();
-      const unplaced = terminals.filter((t) => !placed.has(t.address));
+      const unplaced = terminals.filter((t) => !placed.has(t.address) && this.settled(t.ref, clock));
       // The Hub's summary is the latest word on whether edits are allowed (it changes with the
       // desktop's policy without a new version).
       const summary = this.sync.workspaces()[machine.machine_id];

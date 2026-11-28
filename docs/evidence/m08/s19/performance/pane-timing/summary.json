@@ -1,0 +1,587 @@
+{
+ "what": "second browser opens a space: ms from the click (B's page clock) to the URL change, the first and the second .pane; percentiles over the rounds that navigated (scripts/m08/measure.mjs summary, nearest rank); Unplaced flashes from the spec's layout timeline",
+ "label": "computed by scripts/m08/s19-pane-summary.mjs from the variants' raw samples, which were newly executed by the S19 performance part on 2026-11-28 (each variant's own start/finish below)",
+ "spec": "web/e2e/s19-pane-timing.spec.ts",
+ "runner": "scripts/m08/s19-pane-run.sh (the S19 runs used the same steps from <repo>/.tools/m08/s19-perf/pane-run.sh; moved into the repo in the S19 review); sandbox Hub run w, release gateway built from f6b4de8",
+ "resource_limits": "browsers A and B (one Playwright process) share one systemd scope of 2 CPUs and 3 GiB (CPUQuota=200%, MemoryMax=3G); the Hub runs in its own scope of 2 CPUs and 2 GiB (CPUQuota=200%, MemoryMax=2G, the sandbox default)",
+ "flash_definition": "a cold round flashed when B's Spaces list showed an Unplaced row within 1 s before the click; cold_split_flash_ms is the length of the last Unplaced segment that started within that second (the split's new terminal). Warm rounds make no split before the click, so they cannot show it and are counted apart",
+ "totals": {
+  "firefox_before_fix_cold_rounds_with_layout": 100,
+  "firefox_before_fix_cold_flashes": 100,
+  "firefox_before_fix_warm_flashes": 0,
+  "after_fix_cold": [
+   {
+    "label": "firefox-fixed",
+    "cold_rounds": 60,
+    "flashes": 0,
+    "no_panes": 0
+   },
+   {
+    "label": "chrome-fixed",
+    "cold_rounds": 20,
+    "flashes": 0,
+    "no_panes": 0
+   },
+   {
+    "label": "firefox-final-fixed",
+    "cold_rounds": 20,
+    "flashes": 0,
+    "no_panes": 0
+   }
+  ],
+  "chrome_before_fix_flash": "not recorded (chrome-sw-allow and chrome-sw-block had no layout timeline)"
+ },
+ "variants": [
+  {
+   "label": "chrome-sw-allow",
+   "what": "Chrome, service worker allowed (as CI), web/dist before the fix",
+   "browser": "chromium",
+   "service_workers": "allow",
+   "started": "2026-11-28T09:03:06.731Z",
+   "finished": "2026-11-28T09:03:52.866Z",
+   "cold_rounds": 20,
+   "warm_rounds": 20,
+   "cold_no_panes_30s": [],
+   "warm_no_panes_30s": [],
+   "cold_clicks_that_reached_no_link": [],
+   "cold_rounds_with_unplaced_flash_within_1s": "not recorded",
+   "warm_rounds_with_unplaced_flash_within_1s": "not recorded",
+   "cold_split_flash_ms": "not recorded",
+   "cold_split_flash_started_before_click_ms": "not recorded",
+   "cold_click_to_first_pane_ms": {
+    "n": 20,
+    "min": 72.6,
+    "p50": 82.1,
+    "p95": 112.2,
+    "p99": 119.9,
+    "max": 119.9,
+    "mean": 85.4
+   },
+   "cold_click_to_two_panes_ms": {
+    "n": 20,
+    "min": 101.4,
+    "p50": 118,
+    "p95": 137.2,
+    "p99": 158.8,
+    "max": 158.8,
+    "mean": 119.4
+   },
+   "cold_click_to_url_ms": {
+    "n": 20,
+    "min": 31.7,
+    "p50": 34.6,
+    "p95": 46,
+    "p99": 47,
+    "max": 47,
+    "mean": 37
+   },
+   "warm_click_to_two_panes_ms": {
+    "n": 20,
+    "min": 29.9,
+    "p50": 32.6,
+    "p95": 41.1,
+    "p99": 124.3,
+    "max": 124.3,
+    "mean": 37.9
+   },
+   "sw_controlled_at_click": 20
+  },
+  {
+   "label": "chrome-sw-block",
+   "what": "Chrome, service workers blocked, web/dist before the fix",
+   "browser": "chromium",
+   "service_workers": "block",
+   "started": "2026-11-28T09:04:07.998Z",
+   "finished": "2026-11-28T09:04:38.289Z",
+   "cold_rounds": 20,
+   "warm_rounds": 20,
+   "cold_no_panes_30s": [],
+   "warm_no_panes_30s": [],
+   "cold_clicks_that_reached_no_link": [],
+   "cold_rounds_with_unplaced_flash_within_1s": "not recorded",
+   "warm_rounds_with_unplaced_flash_within_1s": "not recorded",
+   "cold_split_flash_ms": "not recorded",
+   "cold_split_flash_started_before_click_ms": "not recorded",
+   "cold_click_to_first_pane_ms": {
+    "n": 20,
+    "min": 66.2,
+    "p50": 87.8,
+    "p95": 112.5,
+    "p99": 132.4,
+    "max": 132.4,
+    "mean": 89.7
+   },
+   "cold_click_to_two_panes_ms": {
+    "n": 20,
+    "min": 100.1,
+    "p50": 117,
+    "p95": 150.7,
+    "p99": 151.5,
+    "max": 151.5,
+    "mean": 119.6
+   },
+   "cold_click_to_url_ms": {
+    "n": 20,
+    "min": 32.9,
+    "p50": 39.7,
+    "p95": 65.8,
+    "p99": 97.6,
+    "max": 97.6,
+    "mean": 47.7
+   },
+   "warm_click_to_two_panes_ms": {
+    "n": 20,
+    "min": 30.8,
+    "p50": 32.9,
+    "p95": 41.7,
+    "p99": 126.6,
+    "max": 126.6,
+    "mean": 38
+   },
+   "sw_controlled_at_click": 0
+  },
+  {
+   "label": "firefox-sw-allow",
+   "what": "Firefox, before the fix (first instrumentation: no press/release or layout capture)",
+   "browser": "firefox",
+   "service_workers": "allow",
+   "started": "2026-11-28T09:39:26.192Z",
+   "finished": "2026-11-28T09:40:54.424Z",
+   "cold_rounds": 20,
+   "warm_rounds": 20,
+   "cold_no_panes_30s": [
+    15
+   ],
+   "warm_no_panes_30s": [],
+   "cold_clicks_that_reached_no_link": [
+    15
+   ],
+   "cold_rounds_with_unplaced_flash_within_1s": "not recorded",
+   "warm_rounds_with_unplaced_flash_within_1s": "not recorded",
+   "cold_split_flash_ms": "not recorded",
+   "cold_split_flash_started_before_click_ms": "not recorded",
+   "cold_click_to_first_pane_ms": {
+    "n": 19,
+    "min": 116,
+    "p50": 144,
+    "p95": 216,
+    "p99": 216,
+    "max": 216,
+    "mean": 152.1
+   },
+   "cold_click_to_two_panes_ms": {
+    "n": 19,
+    "min": 116,
+    "p50": 144,
+    "p95": 216,
+    "p99": 216,
+    "max": 216,
+    "mean": 152.1
+   },
+   "cold_click_to_url_ms": {
+    "n": 19,
+    "min": 56,
+    "p50": 73,
+    "p95": 132,
+    "p99": 132,
+    "max": 132,
+    "mean": 77.5
+   },
+   "warm_click_to_two_panes_ms": {
+    "n": 20,
+    "min": 39,
+    "p50": 45,
+    "p95": 68,
+    "p99": 153,
+    "max": 153,
+    "mean": 53.3
+   },
+   "sw_controlled_at_click": 19
+  },
+  {
+   "label": "firefox-sw-allow-2",
+   "what": "Firefox, before the fix, layout timeline",
+   "browser": "firefox",
+   "service_workers": "allow",
+   "started": "2026-11-28T09:41:51.684Z",
+   "finished": "2026-11-28T09:43:21.728Z",
+   "cold_rounds": 30,
+   "warm_rounds": 30,
+   "cold_no_panes_30s": [],
+   "warm_no_panes_30s": [],
+   "cold_clicks_that_reached_no_link": [],
+   "cold_rounds_with_unplaced_flash_within_1s": 30,
+   "warm_rounds_with_unplaced_flash_within_1s": 0,
+   "cold_split_flash_ms": {
+    "n": 30,
+    "min": 134,
+    "p50": 152,
+    "p95": 206,
+    "p99": 215,
+    "max": 215,
+    "mean": 158.8
+   },
+   "cold_split_flash_started_before_click_ms": {
+    "min": 137,
+    "max": 291
+   },
+   "cold_click_to_first_pane_ms": {
+    "n": 30,
+    "min": 119,
+    "p50": 140,
+    "p95": 180,
+    "p99": 225,
+    "max": 225,
+    "mean": 145.4
+   },
+   "cold_click_to_two_panes_ms": {
+    "n": 30,
+    "min": 119,
+    "p50": 141,
+    "p95": 180,
+    "p99": 225,
+    "max": 225,
+    "mean": 145.4
+   },
+   "cold_click_to_url_ms": {
+    "n": 30,
+    "min": 56,
+    "p50": 68,
+    "p95": 88,
+    "p99": 96,
+    "max": 96,
+    "mean": 69.1
+   },
+   "warm_click_to_two_panes_ms": {
+    "n": 30,
+    "min": 41,
+    "p50": 48,
+    "p95": 98,
+    "p99": 158,
+    "max": 158,
+    "mean": 56.8
+   },
+   "sw_controlled_at_click": 30
+  },
+  {
+   "label": "firefox-sw-allow-3",
+   "what": "Firefox, before the fix, layout timeline and press/release capture",
+   "browser": "firefox",
+   "service_workers": "allow",
+   "started": "2026-11-28T09:44:55.167Z",
+   "finished": "2026-11-28T09:48:32.087Z",
+   "cold_rounds": 60,
+   "warm_rounds": 60,
+   "cold_no_panes_30s": [
+    15
+   ],
+   "warm_no_panes_30s": [],
+   "cold_clicks_that_reached_no_link": [
+    15
+   ],
+   "cold_rounds_with_unplaced_flash_within_1s": 60,
+   "warm_rounds_with_unplaced_flash_within_1s": 0,
+   "cold_split_flash_ms": {
+    "n": 60,
+    "min": 123,
+    "p50": 176,
+    "p95": 241,
+    "p99": 267,
+    "max": 267,
+    "mean": 184.9
+   },
+   "cold_split_flash_started_before_click_ms": {
+    "min": 115,
+    "max": 405
+   },
+   "cold_click_to_first_pane_ms": {
+    "n": 59,
+    "min": 119,
+    "p50": 145,
+    "p95": 193,
+    "p99": 218,
+    "max": 218,
+    "mean": 150.9
+   },
+   "cold_click_to_two_panes_ms": {
+    "n": 59,
+    "min": 119,
+    "p50": 145,
+    "p95": 193,
+    "p99": 218,
+    "max": 218,
+    "mean": 150.9
+   },
+   "cold_click_to_url_ms": {
+    "n": 59,
+    "min": 55,
+    "p50": 67,
+    "p95": 93,
+    "p99": 102,
+    "max": 102,
+    "mean": 69.6
+   },
+   "warm_click_to_two_panes_ms": {
+    "n": 60,
+    "min": 41,
+    "p50": 54,
+    "p95": 73,
+    "p99": 150,
+    "max": 150,
+    "mean": 57.5
+   },
+   "sw_controlled_at_click": 59
+  },
+  {
+   "label": "firefox-fixed",
+   "what": "Firefox, fixed web build (UNPLACED_GRACE_MS)",
+   "browser": "firefox",
+   "service_workers": "allow",
+   "started": "2026-11-28T09:51:20.119Z",
+   "finished": "2026-11-28T09:54:28.067Z",
+   "cold_rounds": 60,
+   "warm_rounds": 60,
+   "cold_no_panes_30s": [],
+   "warm_no_panes_30s": [],
+   "cold_clicks_that_reached_no_link": [],
+   "cold_rounds_with_unplaced_flash_within_1s": 0,
+   "warm_rounds_with_unplaced_flash_within_1s": 0,
+   "cold_split_flash_ms": {
+    "n": 0,
+    "min": null,
+    "p50": null,
+    "p95": null,
+    "p99": null,
+    "max": null,
+    "mean": null
+   },
+   "cold_split_flash_started_before_click_ms": null,
+   "cold_click_to_first_pane_ms": {
+    "n": 60,
+    "min": 123,
+    "p50": 147,
+    "p95": 203,
+    "p99": 213,
+    "max": 213,
+    "mean": 154.3
+   },
+   "cold_click_to_two_panes_ms": {
+    "n": 60,
+    "min": 123,
+    "p50": 147,
+    "p95": 203,
+    "p99": 213,
+    "max": 213,
+    "mean": 154.3
+   },
+   "cold_click_to_url_ms": {
+    "n": 60,
+    "min": 54,
+    "p50": 64,
+    "p95": 90,
+    "p99": 116,
+    "max": 116,
+    "mean": 68.8
+   },
+   "warm_click_to_two_panes_ms": {
+    "n": 60,
+    "min": 45,
+    "p50": 53,
+    "p95": 84,
+    "p99": 135,
+    "max": 135,
+    "mean": 57.9
+   },
+   "sw_controlled_at_click": 60
+  },
+  {
+   "label": "chrome-fixed",
+   "what": "Chrome, fixed web build",
+   "browser": "chromium",
+   "service_workers": "allow",
+   "started": "2026-11-28T09:54:30.922Z",
+   "finished": "2026-11-28T09:55:17.619Z",
+   "cold_rounds": 20,
+   "warm_rounds": 20,
+   "cold_no_panes_30s": [],
+   "warm_no_panes_30s": [],
+   "cold_clicks_that_reached_no_link": [],
+   "cold_rounds_with_unplaced_flash_within_1s": 0,
+   "warm_rounds_with_unplaced_flash_within_1s": 0,
+   "cold_split_flash_ms": {
+    "n": 0,
+    "min": null,
+    "p50": null,
+    "p95": null,
+    "p99": null,
+    "max": null,
+    "mean": null
+   },
+   "cold_split_flash_started_before_click_ms": null,
+   "cold_click_to_first_pane_ms": {
+    "n": 20,
+    "min": 73.5,
+    "p50": 88.1,
+    "p95": 109.1,
+    "p99": 113,
+    "max": 113,
+    "mean": 90.3
+   },
+   "cold_click_to_two_panes_ms": {
+    "n": 20,
+    "min": 84.2,
+    "p50": 109.1,
+    "p95": 152,
+    "p99": 153.4,
+    "max": 153.4,
+    "mean": 114.4
+   },
+   "cold_click_to_url_ms": {
+    "n": 20,
+    "min": 32.6,
+    "p50": 35.7,
+    "p95": 52.5,
+    "p99": 57.9,
+    "max": 57.9,
+    "mean": 38.6
+   },
+   "warm_click_to_two_panes_ms": {
+    "n": 20,
+    "min": 28.8,
+    "p50": 32.3,
+    "p95": 40.6,
+    "p99": 88.2,
+    "max": 88.2,
+    "mean": 35.7
+   },
+   "sw_controlled_at_click": 20
+  },
+  {
+   "label": "firefox-final-old",
+   "what": "final spec (with the Unplaced-flash check), Firefox, web/dist before the fix",
+   "browser": "firefox",
+   "service_workers": "allow",
+   "started": "2026-11-28T09:55:52.631Z",
+   "finished": "2026-11-28T09:56:26.081Z",
+   "cold_rounds": 10,
+   "warm_rounds": 10,
+   "cold_no_panes_30s": [],
+   "warm_no_panes_30s": [],
+   "cold_clicks_that_reached_no_link": [],
+   "cold_rounds_with_unplaced_flash_within_1s": 10,
+   "warm_rounds_with_unplaced_flash_within_1s": 0,
+   "cold_split_flash_ms": {
+    "n": 10,
+    "min": 144,
+    "p50": 156,
+    "p95": 177,
+    "p99": 177,
+    "max": 177,
+    "mean": 159.1
+   },
+   "cold_split_flash_started_before_click_ms": {
+    "min": 124,
+    "max": 229
+   },
+   "cold_click_to_first_pane_ms": {
+    "n": 10,
+    "min": 127,
+    "p50": 142,
+    "p95": 212,
+    "p99": 212,
+    "max": 212,
+    "mean": 152.4
+   },
+   "cold_click_to_two_panes_ms": {
+    "n": 10,
+    "min": 127,
+    "p50": 142,
+    "p95": 212,
+    "p99": 212,
+    "max": 212,
+    "mean": 152.4
+   },
+   "cold_click_to_url_ms": {
+    "n": 10,
+    "min": 59,
+    "p50": 69,
+    "p95": 112,
+    "p99": 112,
+    "max": 112,
+    "mean": 72.9
+   },
+   "warm_click_to_two_panes_ms": {
+    "n": 10,
+    "min": 44,
+    "p50": 49,
+    "p95": 136,
+    "p99": 136,
+    "max": 136,
+    "mean": 59.2
+   },
+   "sw_controlled_at_click": 10
+  },
+  {
+   "label": "firefox-final-fixed",
+   "what": "final spec, Firefox, fixed web build",
+   "browser": "firefox",
+   "service_workers": "allow",
+   "started": "2026-11-28T09:56:29.039Z",
+   "finished": "2026-11-28T09:57:28.206Z",
+   "cold_rounds": 20,
+   "warm_rounds": 20,
+   "cold_no_panes_30s": [],
+   "warm_no_panes_30s": [],
+   "cold_clicks_that_reached_no_link": [],
+   "cold_rounds_with_unplaced_flash_within_1s": 0,
+   "warm_rounds_with_unplaced_flash_within_1s": 0,
+   "cold_split_flash_ms": {
+    "n": 0,
+    "min": null,
+    "p50": null,
+    "p95": null,
+    "p99": null,
+    "max": null,
+    "mean": null
+   },
+   "cold_split_flash_started_before_click_ms": null,
+   "cold_click_to_first_pane_ms": {
+    "n": 20,
+    "min": 117,
+    "p50": 134,
+    "p95": 160,
+    "p99": 164,
+    "max": 164,
+    "mean": 138.6
+   },
+   "cold_click_to_two_panes_ms": {
+    "n": 20,
+    "min": 117,
+    "p50": 134,
+    "p95": 160,
+    "p99": 164,
+    "max": 164,
+    "mean": 138.7
+   },
+   "cold_click_to_url_ms": {
+    "n": 20,
+    "min": 55,
+    "p50": 62,
+    "p95": 81,
+    "p99": 93,
+    "max": 93,
+    "mean": 64.8
+   },
+   "warm_click_to_two_panes_ms": {
+    "n": 20,
+    "min": 40,
+    "p50": 47,
+    "p95": 70,
+    "p99": 150,
+    "max": 150,
+    "mean": 54.1
+   },
+   "sw_controlled_at_click": 20
+  }
+ ]
+}

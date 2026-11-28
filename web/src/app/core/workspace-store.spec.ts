@@ -1,9 +1,11 @@
 import { TestBed } from '@angular/core/testing';
-import { beforeEach, describe, expect, it, vi } from 'vitest';
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
+import basic from '../../../../protocol/rea-protocol/fixtures/herdr-app/desktop-basic.json';
+import empty from '../../../../protocol/rea-protocol/fixtures/herdr-app/empty.json';
 import { Api } from './api';
 import { SyncService } from './sync';
-import { Machine, WorkspaceSummary } from './wire';
-import { CATCH_UP_READS, WorkspaceStore } from './workspace-store';
+import { Machine, TerminalView, WorkspaceSummary } from './wire';
+import { CATCH_UP_READS, UNPLACED_GRACE_MS, WorkspaceStore } from './workspace-store';
 
 const M = 'mc_01hzx4p0a8m3k6r9t2w5y7z1c6';
 const CORE = '0f1e2d3c4b5a69788796a5b4c3d2e1f0';
@@ -89,5 +91,72 @@ describe('WorkspaceStore', () => {
     await done;
     expect(reads.length).toBe(1 + CATCH_UP_READS);
     expect(store.docs()[M].version).toBe(11);
+  });
+});
+
+/** S19 (performance run, the CI Firefox wait at m08-sync.spec.ts:72): a terminal that just appeared
+ *  is not an "Unplaced" row until UNPLACED_GRACE_MS have passed, so a split made elsewhere no longer
+ *  flashes a row (and moves the list under the pointer) while this browser reads the layout. */
+describe('WorkspaceStore unplaced grace', () => {
+  let reads: ((v: unknown) => void)[];
+  let store: WorkspaceStore;
+  let sync: SyncService;
+  const term = (address: string): TerminalView => ({ ref: `${CORE}/${address}`, machine_id: M, core_id: CORE, address, state: 'live', labels: {} }) as unknown as TerminalView;
+  const unplaced = () => (store.machine(M)?.unplaced ?? []).map((t) => t.address);
+  const layout = async (value: unknown, version: number) => {
+    sync.workspaces.set(summary(version));
+    TestBed.flushEffects();
+    await vi.waitFor(() => expect(reads.length).toBeGreaterThan(0));
+    reads.splice(0).forEach((r) => r({ status: 200, etag: `"v${version}"`, body: { core_id: CORE, version, editable: true, value } }));
+    await vi.waitFor(() => expect(store.docs()[M]?.version).toBe(version));
+  };
+
+  beforeEach(async () => {
+    vi.useFakeTimers({ shouldAdvanceTime: true });
+    reads = [];
+    const api = { v2raw: () => new Promise((resolve) => reads.push(resolve)), issuedAt: () => 0 };
+    TestBed.configureTestingModule({ providers: [{ provide: Api, useValue: api }] });
+    sync = TestBed.inject(SyncService);
+    store = TestBed.inject(WorkspaceStore);
+    sync.machines.set([{ machine_id: M, core_id: CORE, state: 'online' } as Machine]);
+    await layout(empty, 1);
+  });
+  afterEach(() => vi.useRealTimers());
+
+  it('a new terminal the layout does not place is listed only once the grace period has passed', () => {
+    sync.terminals.set([term('t1')]);
+    TestBed.flushEffects();
+    expect(unplaced()).toEqual([]);
+    vi.advanceTimersByTime(UNPLACED_GRACE_MS - 100);
+    expect(unplaced()).toEqual([]);
+    vi.advanceTimersByTime(200);
+    expect(unplaced()).toEqual(['t1']);
+  });
+
+  it('a terminal the layout places within the grace period is never listed (no row appears and goes)', async () => {
+    sync.terminals.set([term('t1')]);
+    TestBed.flushEffects();
+    vi.advanceTimersByTime(200);
+    await layout(basic, 2);
+    vi.advanceTimersByTime(UNPLACED_GRACE_MS * 2);
+    expect(unplaced()).toEqual([]);
+    expect(store.machine(M)?.spaces[0].terminals).toEqual(['t1']);
+  });
+
+  it('a terminal that leaves its pane later is listed at once; one that ends and comes back new waits again', async () => {
+    sync.terminals.set([term('t1')]);
+    TestBed.flushEffects();
+    await layout(basic, 2);
+    vi.advanceTimersByTime(UNPLACED_GRACE_MS + 10);
+    expect(unplaced()).toEqual([]);
+    await layout(empty, 3);
+    expect(unplaced()).toEqual(['t1']);
+    sync.terminals.set([]);
+    TestBed.flushEffects();
+    sync.terminals.set([term('t1')]);
+    TestBed.flushEffects();
+    expect(unplaced()).toEqual([]);
+    vi.advanceTimersByTime(UNPLACED_GRACE_MS + 10);
+    expect(unplaced()).toEqual(['t1']);
   });
 });

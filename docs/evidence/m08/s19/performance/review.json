@@ -1,0 +1,191 @@
+{
+ "slice": "S19",
+ "part": "performance: review rounds",
+ "rounds": [
+  {
+   "round": 1,
+   "label": "verification recomputed by the review from the kept evidence (cited files, their own timestamps); reruns newly executed as named; nothing committed",
+   "runs": [
+    "shake-down: same harness at smoke scale (.tools/m08/s19-perf/rv-smoke), 16:05:22-16:09:02, rc=1: checks 19/19, targets 2/4",
+    "full-run-review: M08_SANDBOX_ROOT=<repo>/.tools/m08/s19-pf GUI_GATEWAY=<repo>/.tools/m08/s19-perf/bin-fix/herdr-rea-gateway HEAVY_WAIT_LOCK=14400 scripts/heavy.sh 3000 node scripts/m08/s19-perf.mjs 18962 1931 .tools/m08/s19-perf/full3 full, 2026-11-28T16:09:46+05:30-16:21:18+05:30, rc=1: 22 passed, 1 failed = checks 19/19, Phase P targets 3/4 (outage streams missed)",
+    "review-verify: HEAVY_WAIT_LOCK=14400 scripts/heavy.sh 2400 .tools/m08/s19-perf/review-verify.sh, 16:21:47-16:22:48, rc=0: gateway cargo test 208 passed 0 failed, clippy -D warnings clean, web ng test 129/129 (18 files)",
+    "pane summary: HEAVY_WAIT_LOCK=14400 scripts/heavy.sh 300 node scripts/m08/s19-pane-summary.mjs summary, 16:24:16, rc=0: 9 variants, 0 differences in the old fields",
+    "runner check: PANE_WEB=<repo>/.tools/m08/s19-perf/web-dist/browser HEAVY_WAIT_LOCK=14400 scripts/heavy.sh 1200 scripts/m08/s19-pane-run.sh 18961 .tools/m08/s19-perf/pane/review-runner-check allow 5 firefox, 16:24:22-16:24:42, rc=0: 1 passed, 5 cold + 5 warm rounds with 2 panes, 0 flashes, 0 misses"
+   ],
+   "host": "every run through scripts/heavy.sh; no watchdog stop; full-run-review: host snapshot identical, person's core sockets and state unchanged, leftover processes 0; the runner check: host snapshot identical, leftover none",
+   "findings": [
+    {
+     "n": 1,
+     "severity": "medium",
+     "file": "scripts/m08/s19-perf.mjs",
+     "line": 960,
+     "issue": "The 10 s outage check passed with no time limit and ignored streams; nothing compared the outage leg with the brief's 5 s reconnection target, which was missed; the outage row was missing from the report.",
+     "verification": "CONFIRMED (recomputed from the kept files). full-run: links 4119/3946 ms after `up`, all 11 streams 5537-5550 ms, first echo 5588 ms. full-run-fixed: links A 3869, B 5885 ms; A's 8 streams 5516-5567 ms; B's 3 streams reattach_ms null and B's first echo null, yet PASS (the check tested only online_after_up_ms). restart-fix/control-run.json Hub restart: links B 13565, A 15764 ms, streams up to 30612 ms after the restart.",
+     "outcome": "fixed",
+     "fix": "Harness: after `up` it now waits (bounded, 60 s after `up`) for both links AND every closed stream, records metrics.outage_10s.wait (links_back, every_closed_stream_back, wait_ended_after_up_ms, last_stream_back_after_up_ms, streams_not_back); the outage check requires links, every stream and an answered echo on both desktops. New 'target' results check the brief's Phase P 5 s target per leg (link resets, client-path resets, outage from `up`, Hub restart from the Hub answering) for links/sync and streams (metrics.phase_p_reconnect_5s; run.json 'checks' and 'targets' counts). README: outage row added to the results table (5 s target missed in both runs), a Phase P table over all kept runs, a 'Gate inputs' section saying to report it as a missed target, not as 19/19 PASS (the gate table in MILESTONE-08-PLAN.md is the lead's and was not edited), and open items 1-2 (outage streams; restart with grown backoff).",
+     "rerun": "newly executed by the S19 performance review round 1 (2026-11-28): shake-down: same harness at smoke scale (.tools/m08/s19-perf/rv-smoke), 16:05:22-16:09:02, rc=1: checks 19/19, targets 2/4; full-run-review: M08_SANDBOX_ROOT=<repo>/.tools/m08/s19-pf GUI_GATEWAY=<repo>/.tools/m08/s19-perf/bin-fix/herdr-rea-gateway HEAVY_WAIT_LOCK=14400 scripts/heavy.sh 3000 node scripts/m08/s19-perf.mjs 18962 1931 .tools/m08/s19-perf/full3 full, 2026-11-28T16:09:46+05:30-16:21:18+05:30, rc=1: 22 passed, 1 failed = checks 19/19, Phase P targets 3/4 (outage streams missed). Outage in full-run-review: links 4846/4967 ms after `up`; every one of the 11 streams re-attached 5532-5549 ms after `up` (wait ended 5570 ms); first echo A 5774, B 5590 ms; target: links met, streams missed (11/11 over 5 s)."
+    },
+    {
+     "n": 2,
+     "severity": "medium",
+     "file": "docs/evidence/m08/s19/performance/README.md",
+     "line": 130,
+     "issue": "B's streams 'returned 20.5 s after' `up` was stated as observed; it was inferred from the backoff schedule.",
+     "verification": "CONFIRMED: full-run-fixed reconnect-samples.json outage_10s.streams C1-outB, C2-outB, C3-echoB reattach_ms null; metrics taken about 8.9 s after `up` (B online 5885 ms + 3000 ms sleep); .tools/m08/s19-perf/full2/gateway.log (44 lines) has no attach/stream line; the pause began 65.0 s after `up` (10:09:34.984Z).",
+     "outcome": "fixed",
+     "fix": "README open item 1, fixes.json not_bugs_but_open[0] and the report now say: not re-attached when measured 8.9 s after `up`; by the schedule (0.5, 1.5, 3.5, 7.5, 15.5, 30.5 s) the next attempt was 30.5 s after the cut, 20.5 s after `up` (inferred, not measured). The harness now waits for and records every stream's re-attach (finding 1).",
+     "rerun": "newly executed by the S19 performance review round 1 (2026-11-28): full-run-review: M08_SANDBOX_ROOT=<repo>/.tools/m08/s19-pf GUI_GATEWAY=<repo>/.tools/m08/s19-perf/bin-fix/herdr-rea-gateway HEAVY_WAIT_LOCK=14400 scripts/heavy.sh 3000 node scripts/m08/s19-perf.mjs 18962 1931 .tools/m08/s19-perf/full3 full, 2026-11-28T16:09:46+05:30-16:21:18+05:30, rc=1: 22 passed, 1 failed = checks 19/19, Phase P targets 3/4 (outage streams missed). In this run both links came back within 5 s of `up`, so every stream re-attached at the 15.5 s attempt (5532-5549 ms after `up`); the 30.5 s path was not exercised, so the 20.5 s figure stays inferred."
+    },
+    {
+     "n": 3,
+     "severity": "medium",
+     "file": "scripts/m08/s19-perf.mjs",
+     "line": 497,
+     "issue": "run.json's `command` was a hard-coded template, not the command that ran (no GUI_GATEWAY; wrong wrapper for restart-fix).",
+     "verification": "CONFIRMED: all four kept run.json files had the same template; heavy.log shows full1 09:19:30Z, restart-ab.sh 09:33:55Z (heavy.sh 1800), full2 10:00:28Z; runs.json shows GUI_GATEWAY=bin-fix for full-run-fixed; restart-ab.sh sets GUI_GATEWAY per leg; only binaries.gateway.sha256 told the Hubs apart.",
+     "outcome": "fixed",
+     "fix": "Harness: `command` is built from the real environment (M08_SANDBOX_ROOT, GUI_APP, GUI_CONNECTOR, GUI_GATEWAY, HEAVY_WAIT_LOCK, RUSTUP_TOOLCHAIN, CARGO_INCREMENTAL when set) and argv; new `outer_command` from S19_OUTER_CMD (or 'not given'). The four kept run.json files (full-run, full-run-fixed, restart-fix/control-run, restart-fix/fixed-run) now carry the real command and a `command_note` naming the source (runs.json, heavy.log, restart-ab.sh). runs.json has run_json_command_note and restart-ab's inner commands.",
+     "rerun": "newly executed by the S19 performance review round 1 (2026-11-28): full-run-review: M08_SANDBOX_ROOT=<repo>/.tools/m08/s19-pf GUI_GATEWAY=<repo>/.tools/m08/s19-perf/bin-fix/herdr-rea-gateway HEAVY_WAIT_LOCK=14400 scripts/heavy.sh 3000 node scripts/m08/s19-perf.mjs 18962 1931 .tools/m08/s19-perf/full3 full, 2026-11-28T16:09:46+05:30-16:21:18+05:30, rc=1: 22 passed, 1 failed = checks 19/19, Phase P targets 3/4 (outage streams missed); its run.json command = 'M08_SANDBOX_ROOT=<repo>/.tools/m08/s19-pf GUI_GATEWAY=<repo>/.tools/m08/s19-perf/bin-fix/herdr-rea-gateway HEAVY_WAIT_LOCK=14400 node scripts/m08/s19-perf.mjs 18962 1931 .tools/m08/s19-perf/full3 full', outer_command = the heavy.sh 3000 line."
+    },
+    {
+     "n": 4,
+     "severity": "low",
+     "file": "docs/evidence/m08/s19/performance/README.md",
+     "line": 34,
+     "issue": "MemAvailable and RSS labelled GB/MB but are MiB.",
+     "verification": "CONFIRMED: s19-perf.mjs divides MemAvailable kB by 1024 and RSS bytes by 1048576; full-run host_peak mem_available_mb_min 11308 = 11308 MiB = 11.04 GiB = 11.86 GB.",
+     "outcome": "fixed",
+     "fix": "README: 'Memory figures are MiB', a table of the lowest MemAvailable per run (11 308 MiB (11.0 GiB), 12 069, 12 204 MiB), RSS columns in MiB; runs.json 'scale' corrected; the harness's resources.json `what` now says rss_mb and mem_available_mb are MiB (field names kept for comparability).",
+     "rerun": "none needed (labels); the review run's resources.json carries the corrected `what`."
+    },
+    {
+     "n": 5,
+     "severity": "low",
+     "file": "docs/evidence/m08/s19/performance/README.md",
+     "line": 117,
+     "issue": "'0 flashes in 120 Firefox rounds and 40 Chrome rounds' counted warm rounds, which cannot flash; Chrome had no before-fix flash measurement.",
+     "verification": "CONFIRMED (recomputed with a script from pane-timing/*.samples.json.gz): before the fix warm rounds flashed 0/30 (sw-allow-2), 0/60 (sw-allow-3), 0/10 (final-old); cold 30/30, 60/60, 10/10; chrome-sw-allow/-block have no layout timeline. After the fix: Firefox cold 0/60 (firefox-fixed) and 0/20 (final-fixed), Chrome cold 0/20.",
+     "outcome": "fixed",
+     "fix": "README, fixes.json (S19-PERF-2 tests) and the report: 'Unplaced flash in 0 of 60 Firefox cold rounds (firefox-fixed), 0 of 20 in the final spec, and 0 of 20 Chrome cold rounds; Chrome's flash was not measured before the fix'; before the fix 100 of 100 cold, warm rounds (no split) 0 of 100; misses counted separately (0 in Firefox 80 cold + 80 warm, Chrome 20 + 20). summary.json now has warm_rounds_with_unplaced_flash_within_1s and totals; the spec header says warm rounds cannot show it.",
+     "rerun": "newly executed by the S19 performance review round 1 (2026-11-28): pane summary: HEAVY_WAIT_LOCK=14400 scripts/heavy.sh 300 node scripts/m08/s19-pane-summary.mjs summary, 16:24:16, rc=0: 9 variants, 0 differences in the old fields."
+    },
+    {
+     "n": 6,
+     "severity": "low",
+     "file": "web/src/app/core/workspace-store.ts",
+     "line": 64,
+     "issue": "The flash length '100-250 ms' did not match the recorded timelines.",
+     "verification": "CONFIRMED: last Unplaced segment starting within 1 s before the click, every instrumented cold round before the fix: sw-allow-2 134-215 ms (p50 152), sw-allow-3 123-267 (p50 176), final-old 144-177 (p50 156); overall 123-267 ms; it began 115-405 ms before the click.",
+     "outcome": "fixed",
+     "fix": "workspace-store.ts comment: '123-267 ms in 100 measured Firefox rounds'; README, fixes.json (cause) and the spec header use 123-267 ms (p50 152-176 ms per run); summary.json has cold_split_flash_ms and cold_split_flash_started_before_click_ms per variant (scripts/m08/s19-pane-summary.mjs).",
+     "rerun": "newly executed by the S19 performance review round 1 (2026-11-28): review-verify: HEAVY_WAIT_LOCK=14400 scripts/heavy.sh 2400 .tools/m08/s19-perf/review-verify.sh, 16:21:47-16:22:48, rc=0: gateway cargo test 208 passed 0 failed, clippy -D warnings clean, web ng test 129/129 (18 files) (ng test after the comment edit); pane summary: HEAVY_WAIT_LOCK=14400 scripts/heavy.sh 300 node scripts/m08/s19-pane-summary.mjs summary, 16:24:16, rc=0: 9 variants, 0 differences in the old fields."
+    },
+    {
+     "n": 7,
+     "severity": "low",
+     "file": "docs/evidence/m08/s19/performance/README.md",
+     "line": 54,
+     "issue": "'nothing was lost' in the pause row was shown only for echoes; 39 status reports in the pause had no own event, and the harness could not tell late from lost.",
+     "verification": "CONFIRMED: full-run-fixed and full-run status_propagation_ms.by_phase.pause missing 39 = A 9 x 3 clients + B 4 x 3 clients; went_offline false for both links.",
+     "outcome": "fixed",
+     "fix": "README pause rows: echoes 38/38 [40/40] answered; status: 39 [39] reports without their own event before the next report, not classifiable in those runs. Harness: each missing report is classified 'late' (an unclaimed event with its state arrived later, before any event a later report matched, within 30 s; late_ms) or 'not_seen' (coalesced or lost); by_phase has missing/late/not_seen/late_ms.",
+     "rerun": "newly executed by the S19 performance review round 1 (2026-11-28): full-run-review: M08_SANDBOX_ROOT=<repo>/.tools/m08/s19-pf GUI_GATEWAY=<repo>/.tools/m08/s19-perf/bin-fix/herdr-rea-gateway HEAVY_WAIT_LOCK=14400 scripts/heavy.sh 3000 node scripts/m08/s19-perf.mjs 18962 1931 .tools/m08/s19-perf/full3 full, 2026-11-28T16:09:46+05:30-16:21:18+05:30, rc=1: 22 passed, 1 failed = checks 19/19, Phase P targets 3/4 (outage streams missed). Pause: 39 missing = 15 late (late_ms 3366-3964, p50 3598: they arrived when the pause ended; B's 4 reports x 3 clients and one A report x 3) + 24 not seen (all desktop A's, superseded inside the pause by a later report whose event arrived: consistent with coalescing, not proven). Outage phase: 171 not seen (links down)."
+    },
+    {
+     "n": 8,
+     "severity": "low",
+     "file": "docs/evidence/m08/s19/performance/README.md",
+     "line": 69,
+     "issue": "The burst CPU came from one 1 s sample out of step with the ~1 s burst.",
+     "verification": "CONFIRMED: full-run-fixed burst 10:01:38.769-39.834Z, the 'output' sample at 39.567Z covers 38.568-39.567; the next sample still shows core-A 6 %, core-B 7 %, hub 2 %; full-run: burst 41.318-42.382Z, sample 41.023-42.049.",
+     "outcome": "fixed",
+     "fix": "Harness: tick snapshots of every classified process just before `go` and when every watcher has seen every end marker (polled every 20 ms); metrics.output_burst_cpu gives CPU-seconds and the rate over that exact window. README CPU table: the old 1 s figures are labelled 'one 1 s sample' and explained as out of step; the review run's exact-window column added.",
+     "rerun": "newly executed by the S19 performance review round 1 (2026-11-28): full-run-review: M08_SANDBOX_ROOT=<repo>/.tools/m08/s19-pf GUI_GATEWAY=<repo>/.tools/m08/s19-perf/bin-fix/herdr-rea-gateway HEAVY_WAIT_LOCK=14400 scripts/heavy.sh 3000 node scripts/m08/s19-perf.mjs 18962 1931 .tools/m08/s19-perf/full3 full, 2026-11-28T16:09:46+05:30-16:21:18+05:30, rc=1: 22 passed, 1 failed = checks 19/19, Phase P targets 3/4 (outage streams missed). Exact window 0.91 s (last end marker 857 ms after go; snapshot reads 24/22 ms): Hub 30 % (0.27 CPU-s), cores 65-67 %, connectors 13-14 %, desktop window 68 %, cutproxies 48 %, harness 54 %, output writers 32-34 %; host busy 82.8 %. The 1 s sample in full-run-fixed had Hub 26 %, cores 53-57 %, connectors 9-11 %."
+    },
+    {
+     "n": 9,
+     "severity": "low",
+     "file": "gateway/src/machines.rs",
+     "line": 580,
+     "issue": "Stale-online timings cited inconsistently (13.6-18.6 s with 18.6 s from an unkept shake-down run; '16-18 s' in the code comment).",
+     "verification": "CONFIRMED: kept restart-fix/control-run.json links_actual_ms B 13565, A 15764; fixed-run 14060/14598; 18634 ms only in .tools/m08/s19-perf/smoke3/run.json; smoke2 had links online events 15720/17645; machines.rs said 16-18 s.",
+     "outcome": "fixed",
+     "fix": "machines.rs doc comment now points to the evidence ('seconds later depending on the connector's backoff; see docs/evidence/m08/s19/performance/fixes.json') with no hard-coded range. New cited excerpt shakedown/hub-restart-excerpt.json (smoke2 and smoke3 Hub-restart metrics with their own start/finish). README and fixes.json: 1.1-1.3 s (full-run), 13.6-15.8 s (kept control run), 16.4-18.6 s (shake-down run 3, cited excerpt).",
+     "rerun": "newly executed by the S19 performance review round 1 (2026-11-28): review-verify: HEAVY_WAIT_LOCK=14400 scripts/heavy.sh 2400 .tools/m08/s19-perf/review-verify.sh, 16:21:47-16:22:48, rc=0: gateway cargo test 208 passed 0 failed, clippy -D warnings clean, web ng test 129/129 (18 files) (after the doc-comment edit)."
+    },
+    {
+     "n": 10,
+     "severity": "low",
+     "file": "docs/evidence/m08/s19/performance/ci-firefox-m08-sync.json",
+     "line": 1,
+     "issue": "The report stated as fact that the CI failure was a click that opened nothing; 'blocking the service worker changed nothing' was measured in Chrome only.",
+     "verification": "CONFIRMED: the CI artifact kept only browser A's page; the local miss came from s19-pane-timing (scroll clamp 402 -> 338 with 15+ spaces); only chrome-sw-block used 'block'.",
+     "outcome": "fixed",
+     "fix": "ci-firefox-m08-sync.json has an 'attribution' block (most likely cause, an inference; reproduced locally in a different spec; CI kept no evidence of browser B; confirmation step = watch CI Firefox; the service-worker statement limited to Chrome). README, fixes.json title and the spec header use 'most likely cause'; README says blocking service workers made no difference in Chrome and nothing about Firefox. No Firefox 'block' variant was run.",
+     "rerun": "none (wording); no new CI run (dispatching workflows is not allowed)."
+    },
+    {
+     "n": 11,
+     "severity": "low",
+     "file": "docs/evidence/m08/s19/performance/pane-timing/summary.json",
+     "line": 4,
+     "issue": "The browsers' 2 CPU / 3 GiB scope and the Hub's 2 CPU / 2 GiB scope were not recorded; the runner lived only in .tools.",
+     "verification": "CONFIRMED: .tools/m08/s19-perf/pane-run.sh ran 'bash $SBX scope 200% 3G bash web/e2e/run-m08.sh ...' and hub-start without M08_SCOPE=0 (scripts/m08-sandbox.sh hub-start: CPUQuota=200%, MemoryMax=2G); summary.json had no scope/limit text.",
+     "outcome": "fixed",
+     "fix": "New scripts/m08/s19-pane-run.sh (the runner, same steps, parameterized: PANE_GW, PANE_WEB, PANE_SCOPE_CPU/MEM; the S19 variant invocations in its header, including pane-fixed/pane-final's) and scripts/m08/s19-pane-summary.mjs (copies a variant's samples and writes rounds/percentiles; regenerates summary.json). summary.json now has resource_limits ('browsers A and B share one 2 CPU / 3 GiB scope; Hub 2 CPU / 2 GiB'), runner, flash_definition and totals; README states the limits.",
+     "rerun": "newly executed by the S19 performance review round 1 (2026-11-28): pane summary: HEAVY_WAIT_LOCK=14400 scripts/heavy.sh 300 node scripts/m08/s19-pane-summary.mjs summary, 16:24:16, rc=0: 9 variants, 0 differences in the old fields; runner check: PANE_WEB=<repo>/.tools/m08/s19-perf/web-dist/browser HEAVY_WAIT_LOCK=14400 scripts/heavy.sh 1200 scripts/m08/s19-pane-run.sh 18961 .tools/m08/s19-perf/pane/review-runner-check allow 5 firefox, 16:24:22-16:24:42, rc=0: 1 passed, 5 cold + 5 warm rounds with 2 panes, 0 flashes, 0 misses."
+    },
+    {
+     "n": 12,
+     "severity": "low",
+     "file": "docs/evidence/m08/s19/performance/README.md",
+     "line": 38,
+     "issue": "Promised bracketed full-run figures and a bracketed peak RSS were missing; RSS cells mixed statistics.",
+     "verification": "CONFIRMED: no brackets in the README; recomputed full-run vs full-run-fixed: echo burst p50 73 vs 42, status burst 59/206 vs 42/174, burst delay p95 114-232 vs 96-178, link offline p95 41 vs 15, client sync 575/666 vs 529/638; Hub RSS '37-43 MB' = baseline p50 36.5 to whole-run peak 42.8 MiB.",
+     "outcome": "fixed",
+     "fix": "README results table: full-run in [brackets] on every row; CPU/RSS table with separate labelled columns (baseline CPU p50, burst one 1 s sample, burst exact window, RSS baseline p50, RSS peak over the whole run) and [full-run] / review values.",
+     "rerun": "none needed (recomputed from the kept run.json files by the review)."
+    },
+    {
+     "n": 13,
+     "severity": "low",
+     "file": "scripts/m08/s19-perf.mjs",
+     "line": 864,
+     "issue": "The stale-online check read each client's latest snapshot, not the first after the restart.",
+     "verification": "CONFIRMED by reading the code (lastSnapshot overwritten on every snapshot); in the kept runs at_ms equals the resync time, so their data are right.",
+     "outcome": "fixed",
+     "fix": "Sync keeps every snapshot (arrival + machine states) and firstSnapshotAfter(t); first_snapshot_states now uses the first snapshot at or after the restart and records snapshots_since_restart; a client with no snapshot after the restart fails the check (nothing to check).",
+     "rerun": "newly executed by the S19 performance review round 1 (2026-11-28): shake-down: same harness at smoke scale (.tools/m08/s19-perf/rv-smoke), 16:05:22-16:09:02, rc=1: checks 19/19, targets 2/4; full-run-review: M08_SANDBOX_ROOT=<repo>/.tools/m08/s19-pf GUI_GATEWAY=<repo>/.tools/m08/s19-perf/bin-fix/herdr-rea-gateway HEAVY_WAIT_LOCK=14400 scripts/heavy.sh 3000 node scripts/m08/s19-perf.mjs 18962 1931 .tools/m08/s19-perf/full3 full, 2026-11-28T16:09:46+05:30-16:21:18+05:30, rc=1: 22 passed, 1 failed = checks 19/19, Phase P targets 3/4 (outage streams missed): PASS, first snapshots at 606/659/646 ms (1 each) said offline for A and B; links at 930/1004 ms."
+    },
+    {
+     "n": 14,
+     "severity": "low",
+     "file": "docs/evidence/m08/s19/performance/fixes.json",
+     "line": 34,
+     "issue": "The window's 0.8-1.1 cores 'while idle' was put down to llvmpipe without a control; the window was not idle.",
+     "verification": "CONFIRMED: no phase had the window up with quiet agents; desktop-A cpu p50 79-107 % in every phase of full-run-fixed.",
+     "outcome": "fixed",
+     "fix": "Harness: four 30 s controls (window-idle, agents-quiet, agents-working, agents-done) and a per-thread-group CPU breakdown of the window (metrics.desktop_window_cpu). fixes.json, README and the report now state the measured result and call the remaining part (what repaints; the GPU cost) unprofiled.",
+     "rerun": "newly executed by the S19 performance review round 1 (2026-11-28): full-run-review: M08_SANDBOX_ROOT=<repo>/.tools/m08/s19-pf GUI_GATEWAY=<repo>/.tools/m08/s19-perf/bin-fix/herdr-rea-gateway HEAVY_WAIT_LOCK=14400 scripts/heavy.sh 3000 node scripts/m08/s19-perf.mjs 18962 1931 .tools/m08/s19-perf/full3 full, 2026-11-28T16:09:46+05:30-16:21:18+05:30, rc=1: 22 passed, 1 failed = checks 19/19, Phase P targets 3/4 (outage streams missed). Window CPU p50 (p95): window-idle 1 % (4), agents-quiet 1 % (9), agents-working 64 % (78) of which llvmpipe 61 %, agents-done 1 % (16), baseline 77 % (133) of which llvmpipe 73 %. So the window repaints continuously only while an agent is 'working', rendered in software; idle or done it uses about 1 %. Not a confirmed desktop bug (not profiled); src/ frozen, no patch."
+    },
+    {
+     "n": 15,
+     "severity": "low",
+     "file": "docs/evidence/m08/s19/performance/runs.json",
+     "line": 121,
+     "issue": "The Firefox install was reported as 113.5 MiB (the download) and left out of the clean-up list.",
+     "verification": "CONFIRMED: newly measured 2026-11-28T16:13:44+05:30: du -s --block-size=1 ~/.cache/ms-playwright/firefox-1572 = 331 943 936 bytes (du -sh 317M = 317 MiB; --si 332M).",
+     "outcome": "fixed",
+     "fix": "runs.json (the Firefox entry and a du entry) and README open item 7: 113.5 MiB download, 317 MiB (332 MB) installed in ~/.cache/ms-playwright/firefox-1572, outside the repository, kept for future Firefox e2e runs unless the person wants it removed; the target dirs (793 MiB + 1.1 GiB, about 1.9 GiB) listed with it.",
+     "rerun": "du (above)."
+    }
+   ],
+   "summary": {
+    "findings": 15,
+    "fixed": 15,
+    "skipped": 0,
+    "new_results": "Phase P 5 s target missed after the 10 s outage in every full run (streams 5.5 s); desktop window repaints continuously only while an agent is working; 15 of 39 pause reports late, 24 not seen (coalesced or lost)"
+   }
+  }
+ ]
+}

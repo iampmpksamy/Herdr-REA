@@ -1,0 +1,21 @@
+   Compiling herdr-rea-connector v0.8.0 (<repo>/connector)
+    Finished `test` profile [unoptimized + debuginfo] target(s) in 2.55s
+     Running tests/impostor_hub.rs (target/debug/deps/impostor_hub-16f0b380bfa12139)
+
+running 13 tests
+test an_expired_credential_stops_at_once ... ok
+test a_welcome_not_bound_to_our_nonce_is_refused ... ok
+test a_challenge_for_another_hub_or_stale_is_refused ... ok
+test a_4403_before_the_welcome_keeps_the_keys_and_device_json ... ok
+test a_signed_revocation_before_the_welcome_deletes_an_unsigned_one_does_not ... ok
+test conflict_and_upgrade_closes_stop_with_their_state ... ok
+test an_unproven_4401_never_deletes_next ... ok
+test conflict_or_upgrade_before_the_welcome_backs_off ... ok
+test a_hub_with_another_key_gets_nothing ... ok
+test a_welcome_for_another_machine_is_refused ... ok
+test revocation_detaches_clears_leases_and_deletes_the_keys ... ok
+test disabled_connectors_wait_and_other_drops_back_off ... ok
+test a_refused_credential_is_retried_three_times_then_auth_required ... ok
+
+test result: ok. 13 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 6.98s
+

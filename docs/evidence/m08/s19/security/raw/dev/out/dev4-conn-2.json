@@ -1,0 +1,308 @@
+{
+ "suite": "S7 Hub connector endpoint with the real connector (m08-connector.mjs)",
+ "label": "newly executed",
+ "started": "2026-11-28T08:17:15.936Z",
+ "ended": "2026-11-28T08:18:21.525Z",
+ "passed": 54,
+ "failed": 0,
+ "metrics": {
+  "pairing_start_to_online_ms": 3479,
+  "approval_to_online_ms": 3364,
+  "created_event_ms": 15,
+  "burst_ms": 2108,
+  "burst_bytes": 3060296,
+  "busy_streams": {
+   "seconds": 30,
+   "bytes": [
+    306315073,
+    305116750
+   ],
+   "browser_frames": [
+    30506,
+    30311
+   ],
+   "mb_per_s": [
+    9.97,
+    9.93
+   ],
+   "frames_per_s": [
+    1016,
+    1010
+   ]
+  },
+  "preauth_timeout_ms": 10003,
+  "revoke_cut_ms": 5
+ },
+ "results": [
+  {
+   "check": "Ed25519 helper matches the crate's auth vectors",
+   "result": "PASS",
+   "detail": ""
+  },
+  {
+   "check": "sandbox Hub up: owner, step-up, connectors on",
+   "result": "PASS",
+   "detail": "200 200 200 200"
+  },
+  {
+   "check": "desktop cores a and b up in the sandbox (own sessions, vendored 0.1.22)",
+   "result": "PASS",
+   "detail": ""
+  },
+  {
+   "check": "pair A: real connector request, owner approval, signed approval collected (device.json)",
+   "result": "PASS",
+   "detail": "201 200 {\"ok\":true,\"request_id\":\"pr_1nx3w35wwj9gacwqn9s2ctrhf8\",\"fingerprint\":\"90C0-7893-D123-CF77\",\"expires_at\":1795854438670,\""
+  },
+  {
+   "check": "A goes online: mutual authentication, welcome.machine_id = device.json's, hello.ack",
+   "result": "PASS",
+   "detail": "online: 3364 ms after the approval returned (3479 ms from the start of pairing)"
+  },
+  {
+   "check": "Devices.online is true and machine A is online (route connector, its core)",
+   "result": "PASS",
+   "detail": "{\"online\":true,\"state\":\"online\",\"route\":\"connector\"}"
+  },
+  {
+   "check": "before the owner's review: A's workspace is not routed (409 pending_review) and none of its terminals are listed",
+   "result": "PASS",
+   "detail": "409 pending_review"
+  },
+  {
+   "check": "owner review accepts A (reviewed)",
+   "result": "PASS",
+   "detail": "200"
+  },
+  {
+   "check": "a terminal started on desktop A's core reaches the sync bus through the connector (TerminalView with A's machine and core)",
+   "result": "PASS",
+   "detail": "15 ms {\"ref\":\"90074e8dcd23bbca11acdd735e663a3f/t1\",\"machine_id\":\"mc_5wfv7jzbm74r9p6jrabfpwgb5f\",\"core_id\":\"90074e8dcd23bbca11acdd735e663a3f\",\"address\":\"t1\",\"name\":\"s7mark\",\"state\":\"live\",\"pid\":813806,\"creat"
+  },
+  {
+   "check": "the sync bus shows A's machine online and its workspace summary",
+   "result": "PASS",
+   "detail": "{\"machine_id\":\"mc_5wfv7jzbm74r9p6jrabfpwgb5f\",\"core_id\":\"90074e8dcd23bbca11acdd735e663a3f\",\"version\":0,\"stale\":true,\"editable\":false}"
+  },
+  {
+   "check": "GET /terminals?machine and GET /workspace of A are served (workspace live through the link, its core's version)",
+   "result": "PASS",
+   "detail": "200 v0/0 live"
+  },
+  {
+   "check": "GET /api/v2/sync/status: A on route connector, online, rea-connector.v1, versions, a snapshot",
+   "result": "PASS",
+   "detail": "{\"machine_id\":\"mc_5wfv7jzbm74r9p6jrabfpwgb5f\",\"display_name\":\"S7 Desk A\",\"route\":\"connector\",\"state\":\"online\",\"online\":true,\"held\":null,\"pending_core_id\":null,\"last_snapshot_ms\":1795853841788,\"last_event_ms\":1795853842129,\"event_lag_ms\":null,\"rtt_ms\":null,\"doc_version\":0,\"doc_stale\":true,\"conflicts_"
+  },
+  {
+   "check": "the registry push reaches A (connector/registry.json lists machine A and device A)",
+   "result": "PASS",
+   "detail": ""
+  },
+  {
+   "check": "sync/status needs the owner's session",
+   "result": "PASS",
+   "detail": "401"
+  },
+  {
+   "check": "v2 attach through the connector: hello pid and created_ms equal terminal.get's, mode observe, the output marker continues",
+   "result": "PASS",
+   "detail": "pid 813806/813806 marks 2->7 bytes 337 closed null [\"hello\",\"size\"]"
+  },
+  {
+   "check": "observer input is dropped: nothing reaches the PTY, the Hub counts it (input_refused)",
+   "result": "PASS",
+   "detail": "input_refused 1"
+  },
+  {
+   "check": "v2 auto on a machine whose policy has control off: capability_disabled, watching only",
+   "result": "PASS",
+   "detail": "[\"error:capability_disabled\",\"hello:observe\",\"size:undefined\"]"
+  },
+  {
+   "check": "v1 relay: /api/v1/attach/<core_id>/tN of a desktop terminal (hello ref, watching, live output)",
+   "result": "PASS",
+   "detail": "{\"type\":\"hello\",\"protocol\":\"rea-terminal.v1\",\"mode\":\"observe\",\"terminal\":{\"address\":\"t1\",\"ref\":\"90074e8dcd23bbca11acdd735e663a3f/t1\",\"cols\":100,\"rows\":30,\"state\":\"live\"},\"_at\":1795853845546} [{\"type\":\"hello\",\"protocol\":\"rea-terminal.v1\",\"mode\":\"observe\",\"terminal\":{\"address\":\"t1\",\"ref\":\"90074e8dcd23bbca11acdd735e663a3f/t1\",\"cols\":100,\"rows\":30,\"state\":\"live\"},\"_at\":1795853845546}] closed null"
+  },
+  {
+   "check": "credit chain: a 3 MB burst arrives whole through the connector (end marker, >= 3 MB, data_dropped 0)",
+   "result": "PASS",
+   "detail": "3060296 bytes in 2108 ms, dropped 0"
+  },
+  {
+   "check": "busy streams: two `yes` terminals watched for 30 s through the connector, the link stays up (same link, connector online, no 4429), output keeps flowing in the second half, nothing dropped",
+   "result": "PASS",
+   "detail": "{\"seconds\":30,\"bytes\":[306315073,305116750],\"browser_frames\":[30506,30311],\"mb_per_s\":[9.97,9.93],\"frames_per_s\":[1016,1010]} closed , lost [null,null] link same"
+  },
+  {
+   "check": "connector restart: the machine went offline (browser streams lost), then online with a fresh snapshot; the terminal is listed again with its pid",
+   "result": "PASS",
+   "detail": "snapshots 0 -> new link undefined; lost {\"type\":\"lost\",\"reason\":\"machine_offline\",\"_at\":1795853879215}"
+  },
+  {
+   "check": "rotate: device.rotate, rotate.ack, the key promoted, rotate.done (the Hub holds the new key; one slot)",
+   "result": "PASS",
+   "detail": "90C0-7893-D123-CF77 -> 06C3-1A5E-D722-F8DD slots current"
+  },
+  {
+   "check": "after rotation the connector authenticates with the new key",
+   "result": "PASS",
+   "detail": ""
+  },
+  {
+   "check": "auth.challenge verifies with the Hub key (v 1, this Hub, 32-byte nonce, fresh ts)",
+   "result": "PASS",
+   "detail": ""
+  },
+  {
+   "check": "an impostor key for A's device id: 4401 bad_signature, nothing else sent",
+   "result": "PASS",
+   "detail": "4401 bad_signature"
+  },
+  {
+   "check": "a valid proof replayed on another socket (another challenge): 4401 bad_signature",
+   "result": "PASS",
+   "detail": "4401 bad_signature"
+  },
+  {
+   "check": "a stale proof (ts 125 s old): 4401 bad_signature",
+   "result": "PASS",
+   "detail": "4401 bad_signature"
+  },
+  {
+   "check": "the key before the rotation no longer authenticates (rotate.done cleared it): 4401",
+   "result": "PASS",
+   "detail": "4401 bad_signature"
+  },
+  {
+   "check": "pre-auth limits: a text over 4 KiB and a binary frame before authentication close 4401",
+   "result": "PASS",
+   "detail": "4401 4401"
+  },
+  {
+   "check": "pre-auth timeout: no proof within 10 s closes 4401",
+   "result": "PASS",
+   "detail": "4401 after 10003 ms"
+  },
+  {
+   "check": "the device route refuses a Cookie (403) and an Origin (403); another subprotocol 400",
+   "result": "PASS",
+   "detail": "403 403 400"
+  },
+  {
+   "check": "A's link was never disturbed by the negatives",
+   "result": "PASS",
+   "detail": ""
+  },
+  {
+   "check": "pair B on its own core: online",
+   "result": "PASS",
+   "detail": ""
+  },
+  {
+   "check": "4409 hijack: device B claiming A's core id is closed 4409 identity_conflict and stops; B keeps its own core id",
+   "result": "PASS",
+   "detail": "identity_conflict {\"code\":\"identity_conflict\",\"message\":\"another connection or machine claims this identity\"} hij={\"code\":0,\"json\":{\"ok\":true,\"running\":true,\"started\":true,\"pid\":823851}} mBcore=true mB={\"machine_id\":\"mc_2v3y29n61dsvpz47ccwvvvtx7g\",\"display_name\":\"S7 Desk B\",\"role\":\"desktop\",\"route\":\"connector\",\"core_id\":\"7c5c001da644a3600a6b714365083214\",\"core_name\":\"<host>\",\"core_ver"
+  },
+  {
+   "check": "the hijack is audited (identity_conflict naming B and A's core)",
+   "result": "PASS",
+   "detail": "[\"identity_conflict\",\"device_connected\",\"pairing_approved\",\"pairing_requested\",\"pairing_window_opened\"]"
+  },
+  {
+   "check": "after the hijack attempt A keeps its route (online, attach works)",
+   "result": "PASS",
+   "detail": "813806"
+  },
+  {
+   "check": "raw client as B: welcome binds B's machine and our nonce (hub_sig2), hello.ack for B's own core",
+   "result": "PASS",
+   "detail": "true true"
+  },
+  {
+   "check": "over 300 messages per second (burst 2000) closes 4429",
+   "result": "PASS",
+   "detail": "4429 rate limit"
+  },
+  {
+   "check": "TM-20: after hello.ack a 1.1 MiB text frame closes 4413",
+   "result": "PASS",
+   "detail": "true 4413 too large"
+  },
+  {
+   "check": "a wiped core (new core id) is held: hold core_identity_changed, the machine identity_conflict, not routed, sync/status names the core it waits for",
+   "result": "PASS",
+   "detail": "online held=core_identity_changed identity_conflict {\"held\":\"core_identity_changed\",\"pending\":true}"
+  },
+  {
+   "check": "rebind to a core id the machine does not wait for: 409 not_held",
+   "result": "PASS",
+   "detail": "409 not_held"
+  },
+  {
+   "check": "POST /rebind (step-up) binds the new core: the link resumes, the machine is online with the new core id",
+   "result": "PASS",
+   "detail": "200 online undefined"
+  },
+  {
+   "check": "a socket authenticated before connectors were turned off and saying hello after it: closed 4404, no hello.ack",
+   "result": "PASS",
+   "detail": "true 4404 connectors disabled"
+  },
+  {
+   "check": "connectors off: the live links close (connector server_disabled) and the endpoint answers 404",
+   "result": "PASS",
+   "detail": "200 server_disabled 404"
+  },
+  {
+   "check": "connectors on again: A reconnects (after its restart)",
+   "result": "PASS",
+   "detail": ""
+  },
+  {
+   "check": "revocation cuts the link within 1 s: the relayed stream gets lost machine_revoked and 4403",
+   "result": "PASS",
+   "detail": "200 4403 in 5 ms"
+  },
+  {
+   "check": "revocation leaves the terminal running: same pid and created_ms (read through A's own HC_SESSION)",
+   "result": "PASS",
+   "detail": "813806/813806 live"
+  },
+  {
+   "check": "a socket authenticated before the revoke and saying hello after it gets the signed revoked and 4403 (no hello.ack, registry or prefs), with A's core and with a new core id",
+   "result": "PASS",
+   "detail": "[true,true] closes 4403,4403 A revoked online false"
+  },
+  {
+   "check": "the revoked machine is not held for the new core id and cannot be rebound (409; still revoked, no pending core)",
+   "result": "PASS",
+   "detail": "409 revoked revoked"
+  },
+  {
+   "check": "after the revoke the marker keeps counting (read through A's own HC_SESSION)",
+   "result": "PASS",
+   "detail": "185 -> 193"
+  },
+  {
+   "check": "the revocation is audited (device_revoked)",
+   "result": "PASS",
+   "detail": "[\"reauth\",\"device_revoked\",\"reauth\",\"connectors_enabled\",\"connectors_enabled\",\"machine_rebound\"]"
+  },
+  {
+   "check": "the connector deletes its credential (revoked, no device.json, no key) and the Hub shows the device revoked and offline",
+   "result": "PASS",
+   "detail": "revoked"
+  },
+  {
+   "check": "re-authentication after revocation is refused: signed revoked over our nonce, then 4403",
+   "result": "PASS",
+   "detail": "4403 revoked"
+  },
+  {
+   "check": "more than 30 upgrades a minute from one address: 429",
+   "result": "PASS",
+   "detail": "9 tries, last 429"
+  }
+ ]
+}

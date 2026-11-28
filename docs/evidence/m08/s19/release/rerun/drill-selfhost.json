@@ -1,0 +1,589 @@
+{
+ "label": "newly executed",
+ "slice": "s19",
+ "command": "REA_DRILL_BASE=.tools/m08/s19-release REA_DRILL_EVID=docs/evidence/m08/s19/release/rerun REA_DRILL_EXPECT_VERSION=0.8.0 REA_DRILL_NEW_IMAGE=herdr-rea-gateway:0.8.0-s19-uid1000 REA_DRILL_SLICE=s19 HEAVY_WAIT_LOCK=14400 scripts/heavy.sh 1800 scripts/m08-migrate-drill.sh run selfhost",
+ "old_image": "herdr-rea-gateway:0.7.0-uid1000",
+ "old_image_id": "sha256:4eb541d363ca48d5abbd8bafe7c4ae3899b3f6170e8664184335bce05dd7226d",
+ "prev_image": "herdr-rea-gateway:0.7.0-uid1000-prev",
+ "prev_image_id": "sha256:13536add8283110e8540e85809462b951dfd3ade2c1b59c3816066c18ec294c2",
+ "new_image": "herdr-rea-gateway:0.8.0-s19-uid1000",
+ "new_image_id": "sha256:7bd94c76fe88e6942ece351ecfb1eef2446f4f4c5a307724ade20fff671f9272",
+ "new_image_revision": "f6b4de857a190eaa8a94f6f34dbe5b98c4926d93",
+ "old_ref": "0918a49",
+ "started": "2026-11-28T17:21:39+05:30",
+ "shape": "selfhost",
+ "ended": "2026-11-28T17:21:59+05:30",
+ "exit": 0,
+ "summary": {
+  "pass": 42,
+  "fail": 0,
+  "note": 1,
+  "checks": 42
+ },
+ "db_checksums": [
+  {
+   "point": "1 v1 fixture at rest (0.7.0 stopped)",
+   "gateway_db_sha256": "a429c24b6e7d414d59993cc8762828934b186f4fc84c66f4b0a6d9618f518a8e"
+  },
+  {
+   "point": "2 backup.sh copy of the running 0.7.0 database (v1 backup)",
+   "gateway_db_sha256": "28e52f70e6b8ea8d47f178b531300a5ae950d1822a867e32695817fc4f49725f"
+  },
+  {
+   "point": "3 v2 at rest after the upgrade (new image stopped)",
+   "gateway_db_sha256": "ed4fcc1a4b3b4157a9528db52c4bd852592ae27fabcc897e8bce4f4f95238d63"
+  },
+  {
+   "point": "4 automatic pre-migration backup (backups/gateway-v1-*.db)",
+   "gateway_db_sha256": "3eb5b979078e6942f40d9fcc9e1d78d341088e4f930fffd6d38cb97533c4cacc"
+  },
+  {
+   "point": "5 backup.sh copy of the running 0.8.0 database (v2 backup, with hub.key)",
+   "gateway_db_sha256": "a864bfd8c39cd7f0c096590735ed75408c4aa39338da28ef15fd34c2d85b96e9"
+  },
+  {
+   "point": "6a before 0.7.0 is started on the schema-2 database",
+   "gateway_db_sha256": "bc5f78db448020201de193e431f118a6d12985b19297c3a963143c499196b788"
+  },
+  {
+   "point": "6b after 0.7.0 refused it",
+   "gateway_db_sha256": "bc5f78db448020201de193e431f118a6d12985b19297c3a963143c499196b788"
+  },
+  {
+   "point": "7 rollback: restored v1 database (restore.sh --no-start), must equal 2",
+   "gateway_db_sha256": "28e52f70e6b8ea8d47f178b531300a5ae950d1822a867e32695817fc4f49725f"
+  },
+  {
+   "point": "8 after the 0.7.0 rollback run (sign-ins changed it)",
+   "gateway_db_sha256": "1a198e4eac5183c3c04973fa1029d42075a3f0ee3bd703031247d4f6ef522e10"
+  },
+  {
+   "point": "9 after the -prev 0.7.0 run",
+   "gateway_db_sha256": "5f94cb2f751eb741f86421d0e4e1333b8fd7bcede359cf503f412bd81e40b897"
+  }
+ ],
+ "steps": [
+  {
+   "step": "drill compose files",
+   "result": "PASS",
+   "detail": "generated from deployment/self-host/compose.yaml (0.7.0 stage: git 0918a49); compose config ok; no live path, name or port"
+  },
+  {
+   "step": "0.7.0 starts",
+   "result": "PASS",
+   "detail": "container image sha256:4eb541d363ca"
+  },
+  {
+   "step": "v1: owner created with the setup token",
+   "result": "PASS",
+   "detail": "POST /api/v1/setup -> 200"
+  },
+  {
+   "step": "v1: a failed sign-in is refused",
+   "result": "PASS",
+   "detail": "-> 401"
+  },
+  {
+   "step": "v1: owner signs in (the fixture session)",
+   "result": "PASS",
+   "detail": "-> 200, cookie rea_session"
+  },
+  {
+   "step": "v1: the Hub's TCP peer is the docker network gateway",
+   "result": "PASS",
+   "detail": "0.7.0 recorded 172.31.194.1 for a request to 127.0.0.1:18792 (expected 172.31.194.1)"
+  },
+  {
+   "step": "v1: the container's core answers hello",
+   "result": "PASS",
+   "detail": "core id sha256 prefix d483cf230ed8"
+  },
+  {
+   "step": "v1: database at rest",
+   "result": "PASS",
+   "detail": "schema 1, integrity ok, 1 owner, audit [\"setup\",\"login_failed\",\"login\"]; gateway.db sha256 a429c24b6e7d414d59993cc8762828934b186f4fc84c66f4b0a6d9618f518a8e",
+   "files": {
+    "gateway.db": {
+     "sha256": "a429c24b6e7d414d59993cc8762828934b186f4fc84c66f4b0a6d9618f518a8e",
+     "mode": "600",
+     "size": 20480
+    }
+   },
+   "digest": {
+    "user_version": 1,
+    "integrity": "ok",
+    "tables": [
+     "audit",
+     "owner",
+     "sessions"
+    ],
+    "owner_digest": "fcb22b9abb073dcfa73e7149c8890a4a3e3ae0dbf3f9dc20898f1e719ea213cd",
+    "fixture_sessions_found": 1,
+    "fixture_sessions_digest": "e44b3749cfc4b15db0a4082d1ad350fd9b719640c0ea3e456152e0b4e5f35afd",
+    "audit_rows": 3,
+    "fixture_audit_digest": "46cc68fb9775accbcde7173444bcb856e2280e12a0cecac344acd364c1f0aad9",
+    "fixture_audit_events": [
+     "setup",
+     "login_failed",
+     "login"
+    ],
+    "owners": 1
+   },
+   "core_state_files": "/home/rea/.local/state/herdr-core/rea-m08-drill/core.json "
+  },
+  {
+   "step": "backup.sh on 0.7.0 (schema 1, no hub.key yet)",
+   "result": "PASS",
+   "detail": "backed up to /data/backup-20261128T115143Z.db backup: <repo>/.tools/m08/s19-release/drill/backups/20261128T115143Z (database schema 1) ; files gateway.db INFO SHA256SUMS workspace.tar.gz ",
+   "gateway_db_sha256": "28e52f70e6b8ea8d47f178b531300a5ae950d1822a867e32695817fc4f49725f",
+   "digest": {
+    "user_version": 1,
+    "integrity": "ok",
+    "tables": [
+     "audit",
+     "owner",
+     "sessions"
+    ],
+    "owner_digest": "fcb22b9abb073dcfa73e7149c8890a4a3e3ae0dbf3f9dc20898f1e719ea213cd",
+    "fixture_sessions_found": 1,
+    "fixture_sessions_digest": "e44b3749cfc4b15db0a4082d1ad350fd9b719640c0ea3e456152e0b4e5f35afd",
+    "audit_rows": 3,
+    "fixture_audit_digest": "46cc68fb9775accbcde7173444bcb856e2280e12a0cecac344acd364c1f0aad9",
+    "fixture_audit_events": [
+     "setup",
+     "login_failed",
+     "login"
+    ],
+    "owners": 1
+   }
+  },
+  {
+   "step": "backup.sh --workspace: streamed out of the container, nothing left in /data",
+   "result": "PASS",
+   "detail": "workspace.tar.gz in SHA256SUMS and INFO; fixture.txt in it: fixture-v1; backup-*/workspace-* files left in /data: 0"
+  },
+  {
+   "step": "backup.sh leaves an existing REA_BACKUP_DIR's mode as it is",
+   "result": "PASS",
+   "detail": "backup root mode before 755, after 755; new backup folder 700"
+  },
+  {
+   "step": "upgrade: the new image starts",
+   "result": "PASS",
+   "detail": "container image sha256:7bd94c76fe88; networks rea-m08-drill_default=172.31.194.2 gw=172.31.194.1 "
+  },
+  {
+   "step": "upgrade: the log names the automatic backup and its sha256",
+   "result": "PASS",
+   "detail": "gateway.db migrated from schema 1 to 2; the previous database is backed up at /data/backups/gateway-v1-20261128T115144Z.db (sha256 3eb5b979078e6942f40d9fcc9e1d78d341088e4f930fffd6d38cb97533c4cacc)"
+  },
+  {
+   "step": "v2: owner signs in with the same password",
+   "result": "PASS",
+   "detail": "-> 200"
+  },
+  {
+   "step": "v2: the v1 fixture session still works",
+   "result": "PASS",
+   "detail": "GET /api/v1/auth/me with the 0.7.0 cookie -> 200 owner"
+  },
+  {
+   "step": "v2: GET /api/v2/hub",
+   "result": "PASS",
+   "detail": "-> 200 name \"740303fbd023\", version 0.8.0, fingerprint A685-3924-1697-C..., connectors_enabled false, pairing_open false, protocols rea-connector.v1,rea-sync.v1,rea-terminal.v2"
+  },
+  {
+   "step": "v2: the new image reports version 0.8.0",
+   "result": "PASS",
+   "detail": "/api/v2/hub version 0.8.0, herdr-rea-gateway --version: herdr-rea-gateway 0.8.0"
+  },
+  {
+   "step": "v2: connector and pairing routes are off (TM-29)",
+   "result": "PASS",
+   "detail": "GET /api/v2/connector -> 404, POST /api/v2/pairing/requests -> 404"
+  },
+  {
+   "step": "v2 client address: the published port's peer is the network gateway",
+   "result": "PASS",
+   "detail": "no header -> 172.31.194.1 (trusted list 172.31.194.0/24, header x-forwarded-for)"
+  },
+  {
+   "step": "v2: the Hub core keeps its id across the image upgrade",
+   "result": "PASS",
+   "detail": "hello id d483cf230ed8 (v1 d483cf230ed8); registry hub-container core_id d483cf230ed8; state file(s): /home/rea/.local/state/herdr-core/rea-m08-drill/core.json "
+  },
+  {
+   "step": "v2: automatic pre-migration backup",
+   "result": "PASS",
+   "detail": "backups/gateway-v1-20261128T115144Z.db: 0600 in a 0700 folder, sha256 = log = .sha256 file: yes; schema 1 with the v1 owner, sessions and audit digests",
+   "auto_backup_sha256": "3eb5b979078e6942f40d9fcc9e1d78d341088e4f930fffd6d38cb97533c4cacc",
+   "digest": {
+    "user_version": 1,
+    "integrity": "ok",
+    "tables": [
+     "audit",
+     "owner",
+     "sessions"
+    ],
+    "owner_digest": "fcb22b9abb073dcfa73e7149c8890a4a3e3ae0dbf3f9dc20898f1e719ea213cd",
+    "fixture_sessions_found": 1,
+    "fixture_sessions_digest": "e44b3749cfc4b15db0a4082d1ad350fd9b719640c0ea3e456152e0b4e5f35afd",
+    "audit_rows": 3,
+    "fixture_audit_digest": "46cc68fb9775accbcde7173444bcb856e2280e12a0cecac344acd364c1f0aad9",
+    "fixture_audit_events": [
+     "setup",
+     "login_failed",
+     "login"
+    ],
+    "owners": 1
+   }
+  },
+  {
+   "step": "v2: database at rest",
+   "result": "PASS",
+   "detail": "schema 2, integrity ok; owner, fixture sessions and fixture audit rows unchanged; hub row {\"hub_id_prefix\":\"hb_\",\"name\":\"740303fbd023\",\"connectors_enabled\":0}; hub.key 0600; gateway.db sha256 ed4fcc1a4b3b4157a9528db52c4bd852592ae27fabcc897e8bce4f4f95238d63",
+   "files": {
+    "gateway.db": {
+     "sha256": "ed4fcc1a4b3b4157a9528db52c4bd852592ae27fabcc897e8bce4f4f95238d63",
+     "mode": "600",
+     "size": 126976
+    },
+    "hub.key": {
+     "sha256": "not recorded (key file)",
+     "mode": "600",
+     "size": 32
+    },
+    "backups": {
+     "sha256": "dir",
+     "mode": "700",
+     "size": 0
+    },
+    "backups/gateway-v1-20261128T115144Z.db": {
+     "sha256": "3eb5b979078e6942f40d9fcc9e1d78d341088e4f930fffd6d38cb97533c4cacc",
+     "mode": "600",
+     "size": 20480
+    },
+    "backups/gateway-v1-20261128T115144Z.db.sha256": {
+     "sha256": "b79e43a0fb05efdb63669733cd1e124c91263c2e6819dd235e19ee1c0fff96f3",
+     "mode": "600",
+     "size": 97
+    }
+   },
+   "digest": {
+    "user_version": 2,
+    "integrity": "ok",
+    "tables": [
+     "audit",
+     "devices",
+     "hub",
+     "machine_cores",
+     "machine_sightings",
+     "machines",
+     "op_log",
+     "owner",
+     "pairing_requests",
+     "pairing_windows",
+     "prefs",
+     "sessions",
+     "workspace_cache"
+    ],
+    "owner_digest": "fcb22b9abb073dcfa73e7149c8890a4a3e3ae0dbf3f9dc20898f1e719ea213cd",
+    "fixture_sessions_found": 1,
+    "fixture_sessions_digest": "e44b3749cfc4b15db0a4082d1ad350fd9b719640c0ea3e456152e0b4e5f35afd",
+    "audit_rows": 6,
+    "fixture_audit_digest": "46cc68fb9775accbcde7173444bcb856e2280e12a0cecac344acd364c1f0aad9",
+    "fixture_audit_events": [
+     "setup",
+     "login_failed",
+     "login"
+    ],
+    "owners": 1,
+    "hub_row": {
+     "hub_id_prefix": "hb_",
+     "name": "740303fbd023",
+     "connectors_enabled": 0
+    },
+    "db_migrated_audit": [
+     "schema 1 -> 2; backup gateway-v1-20261128T115144Z.db sha256 3eb5b979078e6942f40d9fcc9e1d78d341088e4f930fffd6d38cb97533c4cacc"
+    ]
+   }
+  },
+  {
+   "step": "caddy: forged X-Forwarded-For/CF-Connecting-IP/True-Client-IP do not become the client",
+   "result": "PASS",
+   "detail": "login via Caddy -> 200, recorded 172.31.194.1 (Caddy's view of the client, expected 172.31.194.1)"
+  },
+  {
+   "step": "caddy: header_up strips CF-Connecting-IP (gateway in cf-connecting-ip mode)",
+   "result": "PASS",
+   "detail": "via Caddy -> 172.31.194.1; control, same header straight to the gateway from the trusted peer -> 203.0.113.7"
+  },
+  {
+   "step": "backup.sh on 0.8.0 (schema 2 with hub.key)",
+   "result": "PASS",
+   "detail": "backed up to /data/backup-20261128T115149Z.db, and the Hub identity key to /data/backup-20261128T115149Z.db.hub.key (sensitive; a restore needs both) backup: <repo>/.tools/; files gateway.db hub.key INFO SHA256SUMS ; hub.key = /data/hub.key: yes; temporary copies left in /data: 0",
+   "gateway_db_sha256": "a864bfd8c39cd7f0c096590735ed75408c4aa39338da28ef15fd34c2d85b96e9",
+   "hub_key_matches": true
+  },
+  {
+   "step": "0.7.0 refuses the schema-2 database and leaves it unchanged",
+   "result": "PASS",
+   "detail": "exit 1: newer gateway (schema 2); refusing to change it; gateway.db sha256 before bc5f78db448020201de193e431f118a6d12985b19297c3a963143c499196b788 after bc5f78db448020201de193e431f118a6d12985b19297c3a963143c499196b788"
+  },
+  {
+   "step": "loss: the gateway restarts on the empty data folder with a new Hub identity",
+   "result": "PASS",
+   "detail": "GET /api/v2/hub -> 200; a new hub id: yes; a new key fingerprint: yes"
+  },
+  {
+   "step": "restore.sh of the v2 backup over the new Hub",
+   "result": "PASS",
+   "detail": "restore exit 0; original Hub id and fingerprint back: yes; owner login -> 200; fixture session -> 200;  Container rea-m08-drill-gateway-1 Stopping   Container rea-m08-drill-gateway-1 Stopped  restore: the current gateway.db is kept as gateway.db.replaced-20261128T115152Z restore: the current hub.key is kept as hub.key.replaced-20261128T11515"
+  },
+  {
+   "step": "restore.sh keeps the new Hub's hub.key and gateway.db aside (0600), not deleted",
+   "result": "PASS",
+   "detail": "kept key hub.key.replaced-20261128T115152Z (mode 600, 32 bytes, the new Hub's key: yes); hub.key now the backup's: yes; kept database gateway.db.replaced-20261128T115152Z (mode 600, schema and hub: 2, the new Hub)"
+  },
+  {
+   "step": "rollback: restore.sh --no-start puts the v1 database back byte for byte",
+   "result": "PASS",
+   "detail": "restore exit 0; gateway.db sha256 28e52f70e6b8ea8d47f178b531300a5ae950d1822a867e32695817fc4f49725f (v1 backup 28e52f70e6b8ea8d47f178b531300a5ae950d1822a867e32695817fc4f49725f); the Hub's hub.key moved aside as hub.key.replaced-20261128T115154Z; gateway stopped: yes",
+   "files": {
+    "gateway.db": {
+     "sha256": "28e52f70e6b8ea8d47f178b531300a5ae950d1822a867e32695817fc4f49725f",
+     "mode": "600",
+     "size": 20480
+    },
+    "hub.key.replaced-20261128T115152Z": {
+     "sha256": "not recorded (key file)",
+     "mode": "600",
+     "size": 32
+    },
+    "hub.key.replaced-20261128T115154Z": {
+     "sha256": "not recorded (key file)",
+     "mode": "600",
+     "size": 32
+    },
+    "gateway.db.replaced-20261128T115152Z": {
+     "sha256": "66d9f58bffcb21d94000bbe4bd56a44d707baf48ee5066519f366d79071bfc21",
+     "mode": "600",
+     "size": 126976
+    },
+    "gateway.db.replaced-20261128T115154Z": {
+     "sha256": "a16a8c8a0abd378fd9dc709db9c0e3962f6fa812790d463cf3b5726155678d16",
+     "mode": "600",
+     "size": 126976
+    },
+    "backups": {
+     "sha256": "dir",
+     "mode": "700",
+     "size": 0
+    },
+    "backups/gateway-v1-20261128T115144Z.db": {
+     "sha256": "3eb5b979078e6942f40d9fcc9e1d78d341088e4f930fffd6d38cb97533c4cacc",
+     "mode": "600",
+     "size": 20480
+    },
+    "backups/gateway-v1-20261128T115144Z.db.sha256": {
+     "sha256": "b79e43a0fb05efdb63669733cd1e124c91263c2e6819dd235e19ee1c0fff96f3",
+     "mode": "600",
+     "size": 97
+    }
+   }
+  },
+  {
+   "step": "rollback: the schema-2 database is kept aside, not deleted",
+   "result": "PASS",
+   "detail": "kept as gateway.db.replaced-20261128T115154Z (mode 600); schema 2 of the original Hub: yes"
+  },
+  {
+   "step": "rollback: 0.7.0 starts on the restored v1 database",
+   "result": "PASS",
+   "detail": "container image sha256:4eb541d363ca; networks rea-m08-drill_default=172.31.194.2 "
+  },
+  {
+   "step": "rollback: owner signs in on 0.7.0",
+   "result": "PASS",
+   "detail": "-> 200"
+  },
+  {
+   "step": "rollback: the v1 fixture session still works",
+   "result": "PASS",
+   "detail": "-> 200"
+  },
+  {
+   "step": "rollback: no /api/v2 (0.7.0 serves the web app's index there)",
+   "result": "PASS",
+   "detail": "-> 200 <!doctype html>"
+  },
+  {
+   "step": "rollback: the core id is the v1 one",
+   "result": "PASS",
+   "detail": "hello id d483cf230ed8"
+  },
+  {
+   "step": "rollback: restore.sh --workspace brings the v1 workspace back",
+   "result": "PASS",
+   "detail": "fixture.txt after the rollback: fixture-v1 (changed to fixture-v2 on 0.8.0)"
+  },
+  {
+   "step": "rollback: database at rest",
+   "result": "PASS",
+   "detail": "schema 1, integrity ok, v1 owner, sessions and audit digests equal; gateway.db sha256 1a198e4eac5183c3c04973fa1029d42075a3f0ee3bd703031247d4f6ef522e10 (changed by the sign-ins since)",
+   "files": {
+    "gateway.db": {
+     "sha256": "1a198e4eac5183c3c04973fa1029d42075a3f0ee3bd703031247d4f6ef522e10",
+     "mode": "600",
+     "size": 20480
+    },
+    "hub.key.replaced-20261128T115152Z": {
+     "sha256": "not recorded (key file)",
+     "mode": "600",
+     "size": 32
+    },
+    "hub.key.replaced-20261128T115154Z": {
+     "sha256": "not recorded (key file)",
+     "mode": "600",
+     "size": 32
+    },
+    "gateway.db.replaced-20261128T115152Z": {
+     "sha256": "66d9f58bffcb21d94000bbe4bd56a44d707baf48ee5066519f366d79071bfc21",
+     "mode": "600",
+     "size": 126976
+    },
+    "gateway.db.replaced-20261128T115154Z": {
+     "sha256": "a16a8c8a0abd378fd9dc709db9c0e3962f6fa812790d463cf3b5726155678d16",
+     "mode": "600",
+     "size": 126976
+    },
+    "backups": {
+     "sha256": "dir",
+     "mode": "700",
+     "size": 0
+    },
+    "backups/gateway-v1-20261128T115144Z.db": {
+     "sha256": "3eb5b979078e6942f40d9fcc9e1d78d341088e4f930fffd6d38cb97533c4cacc",
+     "mode": "600",
+     "size": 20480
+    },
+    "backups/gateway-v1-20261128T115144Z.db.sha256": {
+     "sha256": "b79e43a0fb05efdb63669733cd1e124c91263c2e6819dd235e19ee1c0fff96f3",
+     "mode": "600",
+     "size": 97
+    }
+   },
+   "digest": {
+    "user_version": 1,
+    "integrity": "ok",
+    "tables": [
+     "audit",
+     "owner",
+     "sessions"
+    ],
+    "owner_digest": "fcb22b9abb073dcfa73e7149c8890a4a3e3ae0dbf3f9dc20898f1e719ea213cd",
+    "fixture_sessions_found": 1,
+    "fixture_sessions_digest": "e44b3749cfc4b15db0a4082d1ad350fd9b719640c0ea3e456152e0b4e5f35afd",
+    "audit_rows": 4,
+    "fixture_audit_digest": "46cc68fb9775accbcde7173444bcb856e2280e12a0cecac344acd364c1f0aad9",
+    "fixture_audit_events": [
+     "setup",
+     "login_failed",
+     "login"
+    ],
+    "owners": 1
+   }
+  },
+  {
+   "step": "rollback: the -prev 0.7.0 image starts on the v1 data, owner signs in",
+   "result": "PASS",
+   "detail": "container image sha256:13536add8283; owner login -> 200; v1 fixture session -> 200"
+  },
+  {
+   "step": "rollback (-prev): database at rest",
+   "result": "PASS",
+   "detail": "schema 1, integrity ok; gateway.db sha256 5f94cb2f751eb741f86421d0e4e1333b8fd7bcede359cf503f412bd81e40b897",
+   "files": {
+    "gateway.db": {
+     "sha256": "5f94cb2f751eb741f86421d0e4e1333b8fd7bcede359cf503f412bd81e40b897",
+     "mode": "600",
+     "size": 20480
+    },
+    "hub.key.replaced-20261128T115152Z": {
+     "sha256": "not recorded (key file)",
+     "mode": "600",
+     "size": 32
+    },
+    "hub.key.replaced-20261128T115154Z": {
+     "sha256": "not recorded (key file)",
+     "mode": "600",
+     "size": 32
+    },
+    "gateway.db.replaced-20261128T115152Z": {
+     "sha256": "66d9f58bffcb21d94000bbe4bd56a44d707baf48ee5066519f366d79071bfc21",
+     "mode": "600",
+     "size": 126976
+    },
+    "gateway.db.replaced-20261128T115154Z": {
+     "sha256": "a16a8c8a0abd378fd9dc709db9c0e3962f6fa812790d463cf3b5726155678d16",
+     "mode": "600",
+     "size": 126976
+    },
+    "backups": {
+     "sha256": "dir",
+     "mode": "700",
+     "size": 0
+    },
+    "backups/gateway-v1-20261128T115144Z.db": {
+     "sha256": "3eb5b979078e6942f40d9fcc9e1d78d341088e4f930fffd6d38cb97533c4cacc",
+     "mode": "600",
+     "size": 20480
+    },
+    "backups/gateway-v1-20261128T115144Z.db.sha256": {
+     "sha256": "b79e43a0fb05efdb63669733cd1e124c91263c2e6819dd235e19ee1c0fff96f3",
+     "mode": "600",
+     "size": 97
+    }
+   },
+   "digest": {
+    "user_version": 1,
+    "integrity": "ok",
+    "tables": [
+     "audit",
+     "owner",
+     "sessions"
+    ],
+    "owner_digest": "fcb22b9abb073dcfa73e7149c8890a4a3e3ae0dbf3f9dc20898f1e719ea213cd",
+    "fixture_sessions_found": 1,
+    "fixture_sessions_digest": "e44b3749cfc4b15db0a4082d1ad350fd9b719640c0ea3e456152e0b4e5f35afd",
+    "audit_rows": 5,
+    "fixture_audit_digest": "46cc68fb9775accbcde7173444bcb856e2280e12a0cecac344acd364c1f0aad9",
+    "fixture_audit_events": [
+     "setup",
+     "login_failed",
+     "login"
+    ],
+    "owners": 1
+   }
+  },
+  {
+   "step": "rollback in place: 0.7.0 image under the new deployment file, owner signs in",
+   "result": "PASS",
+   "detail": "container image sha256:4eb541d363ca; networks rea-m08-drill_default=172.31.194.2 ; owner login -> 200; v1 fixture session -> 200"
+  },
+  {
+   "step": "the live app and the person's core sockets are unchanged",
+   "result": "PASS",
+   "detail": "container herdr-rea-gateway id/start time/image identical: yes; m08-sandbox snapshot of the person's core (2 socket(s) before, 2 after; inode, times, mode, runtime and state names) identical: yes"
+  },
+  {
+   "step": "desktop config and keyring files (not touched by the drill)",
+   "result": "NOTE",
+   "detail": "~/.config/herdr-rea and keyring file times identical: yes"
+  }
+ ],
+ "cleanup": {
+  "project_volumes_networks_folder_removed": true,
+  "kept_image": "herdr-rea-gateway:0.8.0-s19-uid1000"
+ }
+}

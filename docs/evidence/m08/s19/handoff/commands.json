@@ -1,0 +1,78 @@
+{
+  "slice": "S19",
+  "part": "handoff",
+  "label": "newly executed (read-only git and gh only); everything else in docs/MILESTONE-08-HANDOFF.md is cited from the evidence files listed under cited_files",
+  "written": "2026-11-28T17:53:11+05:30",
+  "output": "docs/MILESTONE-08-HANDOFF.md",
+  "not_run": "no test, build, sandbox, Hub, core, GUI, docker or heavy.sh job; nothing committed, pushed, tagged, dispatched or published; no PR, issue or release changed",
+  "commands_newly_executed": [
+    {
+      "id": "h1",
+      "command": "date -Is; git rev-parse --short HEAD; git status --short; git log --oneline -8; ls docs docs/evidence/m08 docs/evidence/m08/s19 docs/evidence/m08/s19/*/",
+      "start": "2026-11-28T17:46:56+05:30",
+      "end": "2026-11-28T17:46:56+05:30",
+      "observed": "HEAD f6b4de8; 29 modified tracked files and 7 untracked paths; docs/ has MILESTONE-08-PLAN.md and no other MILESTONE-08 document"
+    },
+    {
+      "id": "h2",
+      "command": "gh -R iampmpksamy/Herdr-REA issue list --state open --limit 100; gh -R iampmpksamy/Herdr-REA issue list --state closed --limit 40",
+      "start": "2026-11-28T17:47:12+05:30",
+      "end": "2026-11-28T17:47:13+05:30",
+      "observed": "open: 17, 18, 19, 20, 21, 24-33, 53-58; closed include 3-10, 48, 59, 60, 61 (security) and 34-52 (M08 slices except S19 #53)"
+    },
+    {
+      "id": "h3",
+      "command": "gh -R iampmpksamy/Herdr-REA issue view 53 54 55 56 57 58 31 30 (title and body)",
+      "start": "2026-11-28T17:47:19+05:30",
+      "end": "2026-11-28T17:47:23+05:30",
+      "observed": "#54 OWN-01 live Hub upgrade to 0.8.0; #55 OWN-02 final OK to publish v0.6.0 and merge PR #2 (decided 2026-11-26: after M08); #56 OWN-03 Docker build cache prune; #57 SEC-08 desktop dependency update (fix/desktop-security-deps, RSA RUSTSEC-2023-0071); #58 TEST-07 real devices; #31 M09 rebrand to OpTermix; #30 M08 milestone; #53 S19"
+    },
+    {
+      "id": "h4",
+      "command": "gh -R iampmpksamy/Herdr-REA pr checks 62; gh pr view 62 --json number,title,state,isDraft,headRefOid,baseRefName,mergeable; gh pr view 2 --json number,title,state,isDraft,mergedAt,baseRefName,headRefName; gh release list --limit 5; git ls-remote --tags origin; git rev-parse origin/feature/m08-unified-ecosystem; git fetch --dry-run",
+      "start": "2026-11-28T17:47:41+05:30",
+      "end": "2026-11-28T17:47:45+05:30",
+      "observed": "8 of 8 checks pass; PR #62 draft, open, base feature/m07-web-gateway, head f6b4de8, MERGEABLE; PR #2 open, mergedAt null; v0.6.0 Draft, v0.5.0 Latest; tags v0.3.0, v0.4.0, v0.5.0, v0.6.0 only; origin/feature/m08-unified-ecosystem = f6b4de8; fetch --dry-run printed nothing"
+    },
+    {
+      "id": "h5",
+      "command": "git -C ~/herdr-rea-linux/deps-wt status -sb; git ls-remote --heads origin fix/desktop-security-deps | wc -l; gh run list --branch feature/m08-unified-ecosystem --limit 6; gh run list --workflow release-windows.yml --limit 3; df -h /",
+      "start": "2026-11-28T17:47:51+05:30",
+      "end": "2026-11-28T17:47:54+05:30",
+      "observed": "deps-wt on fix/desktop-security-deps with ' M Cargo.lock'; branch not on origin (0 lines); security-check 46117738428, ci-connector 46117738375, ci-web 46117738327, ci-linux 46117738364, ci-windows 46117738352 completed success on f6b4de8; release-windows only 45485693819 on d6b308c (2026-11-24, success); / 29G available, 94% used"
+    },
+    {
+      "id": "h6",
+      "command": "gh -R iampmpksamy/Herdr-REA issue view 24 25 26 27 28 29 17 18 (title and body)",
+      "start": "2026-11-28T17:48:20+05:30",
+      "end": "2026-11-28T17:48:24+05:30",
+      "observed": "#27 TEST-05 MSI uninstall, DPI, reboot; #29 REL-02 the MSI is unsigned; #17 M06 open: logged-in desktop and reboot checks; #18 M07: PR #2 open, v0.7.0 not tagged"
+    },
+    {
+      "id": "h7",
+      "command": "git status --short (counts); git rev-parse --short HEAD; ls docs/MILESTONE-08-*; ls docs/evidence/m08/shots | wc -l; git diff --stat | tail -1",
+      "start": "2026-11-28T17:49:59+05:30",
+      "end": "2026-11-28T17:49:59+05:30",
+      "observed": "29 modified, 7 untracked; HEAD f6b4de8; only docs/MILESTONE-08-PLAN.md; 72 shots; 29 files changed, 492 insertions(+), 108 deletions(-)"
+    }
+  ],
+  "cited_files": [
+    {"path": "docs/evidence/m08/s19/gates.json", "timestamp": "written 2026-11-28T17:45:40+05:30"},
+    {"path": "docs/MILESTONE-08-PLAN.md", "timestamp": "mtime 2026-11-28T17:46:16+05:30 (uncommitted)"},
+    {"path": "docs/evidence/m08/s19/security/tm-results.json", "timestamp": "mtime 2026-11-28T14:21:45+05:30"},
+    {"path": "docs/evidence/m08/s19/security/runs.json", "timestamp": "mtime 2026-11-28T14:21:45+05:30"},
+    {"path": "docs/evidence/m08/s19/security/findings.json", "timestamp": "mtime 2026-11-28T14:20:50+05:30"},
+    {"path": "docs/evidence/m08/s19/performance/README.md", "timestamp": "mtime 2026-11-28T16:27:09+05:30"},
+    {"path": "docs/evidence/m08/s19/performance/review.json", "timestamp": "mtime 2026-11-28T16:26:47+05:30"},
+    {"path": "docs/evidence/m08/s19/performance/runs.json", "timestamp": "mtime 2026-11-28T16:25:23+05:30"},
+    {"path": "docs/evidence/m08/s19/release/summary.json", "timestamp": "written 2026-11-28T17:25:46+05:30"},
+    {"path": "docs/evidence/m08/s19/release/review.json", "timestamp": "mtime 2026-11-28T17:27:05+05:30"},
+    {"path": "docs/evidence/m08/s19/release/host-safety.json", "timestamp": "mtime 2026-11-28T17:25:05+05:30"},
+    {"path": "docs/evidence/m08/s19/release/rerun/drill-casaos.json", "timestamp": "mtime 2026-11-28T17:21:39+05:30"},
+    {"path": "docs/evidence/m08/s19/release/rerun/drill-selfhost.json", "timestamp": "mtime 2026-11-28T17:22:00+05:30"},
+    {"path": "docs/evidence/m08/open-items.md", "timestamp": "mtime 2026-11-28T12:09:00+05:30"},
+    {"path": "docs/ECOSYSTEM-SECURITY.md", "timestamp": "mtime 2026-11-28T13:12:07+05:30 (uncommitted)"},
+    {"path": "docs/MIGRATION-GUIDE.md", "timestamp": "mtime 2026-11-28T17:22:40+05:30 (uncommitted)"},
+    {"path": "docs/MASTER-ROADMAP.md", "timestamp": "last commit 349c787, 2026-11-27T02:49:58+05:30"}
+  ]
+}

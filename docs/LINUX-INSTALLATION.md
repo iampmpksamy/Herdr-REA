@@ -8,7 +8,7 @@ SHA-256 sums before installing.
 
 ```sh
 sha256sum -c SHA256SUMS.txt            # in the folder with the downloads
-sudo apt install ./HerdrREA-0.6.0-linux-x86_64.deb
+sudo apt install ./HerdrREA-0.8.0-linux-x86_64.deb
 ```
 
 `apt` installs the declared dependencies (libc6 ≥ 2.39, libxcb1, libxkbcommon0,
@@ -20,6 +20,7 @@ recommends `mesa-vulkan-drivers` and `libegl1`.
 | App | `/opt/herdr-rea/herdr-rea` |
 | Launcher | `/usr/bin/herdr-rea` → the app |
 | Bundled herdr-core 0.1.22 (`herdr-core`, `hc`) | `/opt/herdr-rea/core/` |
+| Desktop connector (0.8.0; optional remote access, off until paired) | `/opt/herdr-rea/herdr-rea-connector`, `/usr/bin/herdr-rea-connector` → it |
 | Menu entry / icon | `/usr/share/applications/herdr-rea.desktop`, `/usr/share/icons/hicolor/*/apps/herdr-rea.png` |
 | Licenses and notices | `/opt/herdr-rea/` (LICENSE, THIRD-PARTY-NOTICES, NOTICE-REA.md, licenses/, core/) |
 
@@ -30,8 +31,8 @@ Start it from the applications menu (Herdr REA) or run `herdr-rea`.
 ## Portable archive
 
 ```sh
-tar -xzf HerdrREA-0.6.0-linux-x86_64.tar.gz
-./HerdrREA-0.6.0-linux-x86_64/herdr-rea
+tar -xzf HerdrREA-0.8.0-linux-x86_64.tar.gz
+./HerdrREA-0.8.0-linux-x86_64/herdr-rea
 ```
 
 The archive carries the same app and core. Install the runtime libraries listed above first
@@ -57,6 +58,7 @@ core session, `~/.local/bin/hc`). Both can be installed and running at the same 
   **running terminals are not ended** (the core that holds them keeps running until you close
   them or log out). To also delete your settings: `rm -r ~/.config/herdr-rea`.
 
-Verified in a clean `ubuntu:24.04` container: install, launcher, menu entry, icon, first start,
-terminal, reinstall, upgrade from 0.5.0, uninstall and the portable archive — see
-[MILESTONE-06-TEST-REPORT.md](MILESTONE-06-TEST-REPORT.md).
+Verified for 0.6.0 (M06) in a clean `ubuntu:24.04` container: install, launcher, menu entry, icon,
+first start, terminal, reinstall, upgrade from 0.5.0, uninstall and the portable archive — see
+[MILESTONE-06-TEST-REPORT.md](MILESTONE-06-TEST-REPORT.md). The 0.8.0 packages (with the
+connector) have not had this install test yet.

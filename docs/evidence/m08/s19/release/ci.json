@@ -1,0 +1,179 @@
+{
+ "slice": "s19",
+ "part": "release",
+ "label": "cited from GitHub Actions (read-only gh queries newly executed by this part; the CI runs themselves ran on GitHub-hosted runners, not here)",
+ "queried": {
+  "start": "2026-11-28T16:31:00+05:30",
+  "end": "2026-11-28T16:49:01+05:30",
+  "commands": [
+   "gh -R iampmpksamy/Herdr-REA pr checks 62",
+   "gh -R iampmpksamy/Herdr-REA pr view 62 --json headRefOid,isDraft,state",
+   "gh -R iampmpksamy/Herdr-REA run list --commit f6b4de857a190eaa8a94f6f34dbe5b98c4926d93 --json ...",
+   "gh -R iampmpksamy/Herdr-REA run list --workflow release-windows.yml --json ...",
+   "gh api repos/iampmpksamy/Herdr-REA/actions/runs/<id>/artifacts --jq ...",
+   "gh -R iampmpksamy/Herdr-REA run view <id> --json databaseId,workflowName,conclusion,createdAt,updatedAt,headSha,url,jobs"
+  ]
+ },
+ "pr_62": {
+  "head": "f6b4de857a190eaa8a94f6f34dbe5b98c4926d93",
+  "draft": true,
+  "state": "OPEN",
+  "checks": "8 of 8 pass (security-check: secrets-and-files, dependencies; ci-connector: Linux, Windows; ci-web: web-gateway, self-host-image; ci-linux: ubuntu; ci-windows: windows)"
+ },
+ "runs_on_f6b4de8": [
+  {
+   "conclusion": "success",
+   "created": "2026-11-28T06:41:01Z",
+   "head": "f6b4de857a190eaa8a94f6f34dbe5b98c4926d93",
+   "id": 46117738428,
+   "jobs": [
+    {
+     "completed": "2026-11-28T06:41:12Z",
+     "conclusion": "success",
+     "name": "secrets-and-files",
+     "started": "2026-11-28T06:41:04Z"
+    },
+    {
+     "completed": "2026-11-28T06:45:45Z",
+     "conclusion": "success",
+     "name": "dependencies",
+     "started": "2026-11-28T06:41:03Z"
+    }
+   ],
+   "updated": "2026-11-28T06:45:46Z",
+   "url": "https://github.com/iampmpksamy/Herdr-REA/actions/runs/46117738428",
+   "workflow": "security-check",
+   "artifacts": []
+  },
+  {
+   "conclusion": "success",
+   "created": "2026-11-28T06:41:01Z",
+   "head": "f6b4de857a190eaa8a94f6f34dbe5b98c4926d93",
+   "id": 46117738375,
+   "jobs": [
+    {
+     "completed": "2026-11-28T06:50:37Z",
+     "conclusion": "success",
+     "name": "Windows (GitHub-hosted runner, windows-2022)",
+     "started": "2026-11-28T06:41:03Z"
+    },
+    {
+     "completed": "2026-11-28T06:49:59Z",
+     "conclusion": "success",
+     "name": "Linux (GitHub-hosted runner, ubuntu-24.04)",
+     "started": "2026-11-28T06:41:04Z"
+    }
+   ],
+   "updated": "2026-11-28T06:50:37Z",
+   "url": "https://github.com/iampmpksamy/Herdr-REA/actions/runs/46117738375",
+   "workflow": "ci-connector",
+   "artifacts": [
+    {
+     "name": "ci-connector-github-hosted-linux-runner",
+     "bytes": 17201
+    },
+    {
+     "name": "ci-connector-github-hosted-windows-runner",
+     "bytes": 27001
+    }
+   ]
+  },
+  {
+   "conclusion": "success",
+   "created": "2026-11-28T06:41:01Z",
+   "head": "f6b4de857a190eaa8a94f6f34dbe5b98c4926d93",
+   "id": 46117738327,
+   "jobs": [
+    {
+     "completed": "2026-11-28T06:45:25Z",
+     "conclusion": "success",
+     "name": "self-host-image",
+     "started": "2026-11-28T06:41:03Z"
+    },
+    {
+     "completed": "2026-11-28T06:52:17Z",
+     "conclusion": "success",
+     "name": "web-gateway",
+     "started": "2026-11-28T06:41:04Z"
+    }
+   ],
+   "updated": "2026-11-28T06:52:18Z",
+   "url": "https://github.com/iampmpksamy/Herdr-REA/actions/runs/46117738327",
+   "workflow": "ci-web",
+   "artifacts": [
+    {
+     "name": "web-e2e",
+     "bytes": 1913
+    }
+   ]
+  },
+  {
+   "conclusion": "success",
+   "created": "2026-11-28T06:41:01Z",
+   "head": "f6b4de857a190eaa8a94f6f34dbe5b98c4926d93",
+   "id": 46117738364,
+   "jobs": [
+    {
+     "completed": "2026-11-28T07:06:47Z",
+     "conclusion": "success",
+     "name": "ubuntu",
+     "started": "2026-11-28T06:41:03Z"
+    }
+   ],
+   "updated": "2026-11-28T07:06:48Z",
+   "url": "https://github.com/iampmpksamy/Herdr-REA/actions/runs/46117738364",
+   "workflow": "ci-linux",
+   "artifacts": [
+    {
+     "name": "herdr-rea-linux-x86_64",
+     "bytes": 80148557
+    }
+   ]
+  },
+  {
+   "conclusion": "success",
+   "created": "2026-11-28T06:41:01Z",
+   "head": "f6b4de857a190eaa8a94f6f34dbe5b98c4926d93",
+   "id": 46117738352,
+   "jobs": [
+    {
+     "completed": "2026-11-28T07:11:03Z",
+     "conclusion": "success",
+     "name": "windows",
+     "started": "2026-11-28T06:41:03Z"
+    }
+   ],
+   "updated": "2026-11-28T07:11:04Z",
+   "url": "https://github.com/iampmpksamy/Herdr-REA/actions/runs/46117738352",
+   "workflow": "ci-windows",
+   "artifacts": [
+    {
+     "name": "test-log",
+     "bytes": 12865
+    }
+   ]
+  }
+ ],
+ "note_on_versions": "Every run above is on f6b4de8, BEFORE the 0.8.0 bump (uncommitted here). ci-linux's herdr-rea-linux-x86_64 artifact therefore holds the 0.6.0-numbered DEB/TAR.GZ (inferred from Cargo.toml at f6b4de8 = 0.6.0; the 80 MB artifact was not downloaded). No CI run has seen the 0.8.0 tree yet: it runs when the lead pushes the bump.",
+ "windows_msi_zip": {
+  "status": "NOT PRODUCED for 0.8.0",
+  "why": "ci-windows.yml builds and tests but uploads only test-log; the MSI and ZIP come only from release-windows.yml, which is workflow_dispatch-only (input version must equal Cargo.toml) and also creates a DRAFT GitHub release (gh release create --draft). This part dispatches nothing.",
+  "release_windows_runs": [
+   {
+    "id": 45485693819,
+    "head_branch": "v0.6.0",
+    "head": "d6b308c775918f4f64a615e0a4552909226e77b5",
+    "conclusion": "success",
+    "created": "2026-11-24T20:54:51Z",
+    "artifacts": [
+     {
+      "name": "herdr-rea-0.6.0-windows-x64",
+      "bytes": 56572491,
+      "expired": false
+     }
+    ]
+   }
+  ],
+  "next": "after the lead commits and pushes the 0.8.0 bump, a release-windows.yml dispatch with version=0.8.0 at that commit (needs the person's approval, since it creates a draft release) gives herdr-rea-0.8.0-windows-x64 (HerdrREA-0.8.0-x64.msi, HerdrREA-0.8.0-x64.zip, SHA256SUMS.txt, build-manifest.json); MSI install/uninstall on real Windows needs the person."
+ }
+}

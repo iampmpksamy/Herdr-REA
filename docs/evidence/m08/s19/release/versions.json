@@ -1,0 +1,119 @@
+{
+ "slice": "s19",
+ "part": "release",
+ "label": "newly executed",
+ "what": "open item 14: the 0.8.0 version bump. Uncommitted here; the lead commits it.",
+ "head": "f6b4de857a190eaa8a94f6f34dbe5b98c4926d93",
+ "components": [
+  {
+   "component": "desktop app (herdr-app)",
+   "file": "Cargo.toml",
+   "before": "0.6.0",
+   "after": "0.8.0",
+   "lockfile": "Cargo.lock: the herdr-app entry 0.6.0 -> 0.8.0 (1 line; nothing else)",
+   "reports": "herdr-app 0.8.0 (Herdr REA) (release binary, --version)"
+  },
+  {
+   "component": "Hub (herdr-rea-gateway)",
+   "file": "gateway/Cargo.toml",
+   "before": "0.7.0",
+   "after": "0.8.0",
+   "lockfile": "gateway/Cargo.lock: the herdr-rea-gateway entry 0.7.0 -> 0.8.0 (1 line; nothing else)",
+   "reports": "herdr-rea-gateway 0.8.0 (debug build and the image, --version); /api/v2/hub version 0.8.0 (drill)"
+  },
+  {
+   "component": "web app (herdr-rea-web)",
+   "file": "web/package.json",
+   "before": "0.7.0",
+   "after": "0.8.0",
+   "lockfile": "web/package-lock.json: the root \"version\" and packages[\"\"].version 0.7.0 -> 0.8.0 (2 lines; edited by hand, no npm install)"
+  },
+  {
+   "component": "desktop connector (herdr-rea-connector)",
+   "file": "connector/Cargo.toml",
+   "before": "0.8.0",
+   "after": "0.8.0 (unchanged)",
+   "lockfile": "connector/Cargo.lock unchanged (herdr-rea-connector 0.8.0, rea-protocol 0.8.0)",
+   "reports": "version probe 0.8.0, protocol rea-connector.v1; same_version_as_app true in the Linux manifest (was false in S17)"
+  },
+  {
+   "component": "rea-protocol",
+   "file": "protocol/rea-protocol/Cargo.toml",
+   "before": "0.8.0",
+   "after": "0.8.0 (unchanged)",
+   "lockfile": "protocol/rea-protocol/Cargo.lock and the gateway/connector lock entries already 0.8.0"
+  },
+  {
+   "component": "in-app release notes",
+   "file": "CHANGELOG.md",
+   "before": "first entry [0.6.0] - 2026-11-24",
+   "after": "new first entry [0.8.0] - 2026-11-28 (4 New items: pairing with a Hub, per-capability remote-access switches, the Watching banner and Take control, the rest of Settings > Ecosystem; no spotlight marker, so What's new does not open by itself)",
+   "why": "src/update_notes.rs test curated_markdown_and_remote_media asserts the first CHANGELOG version equals CARGO_PKG_VERSION, and the desktop shows CHANGELOG.md as What's new; the desktop suite run shows it passing"
+  }
+ ],
+ "src_version_strings": "none edited: every version in src/ comes from env!(\"CARGO_PKG_VERSION\") (main.rs --version, update.rs, update_notes.rs, telemetry.rs, feedback.rs, mods.rs, window.rs)",
+ "already_0_8_0_before_this_part": [
+  "deployment/casaos/docker-compose.yml image herdr-rea-gateway:0.8.0-uid1000",
+  "deployment/self-host/compose.yaml default REA_VERSION 0.8.0",
+  "deployment/self-host/.env.example REA_VERSION=0.8.0",
+  "docs/MIGRATION-GUIDE.md"
+ ],
+ "packaging_reads_versions_from": {
+  "Linux": "scripts/package-linux.py reads Cargo.toml (package and file names) and checks the app's --version and the connector's version probe",
+  "Windows": "packaging/windows/build-msi.ps1 and release-windows.yml read Cargo.toml (MSI/ZIP names; the workflow input must equal it)"
+ },
+ "lockfile_commands": [
+  {
+   "label": "newly executed",
+   "command": "RUSTUP_TOOLCHAIN=1.95.0 CARGO_INCREMENTAL=0 HEAVY_WAIT_LOCK=14400 scripts/heavy.sh 300 bash -c 'cd gateway && cargo update -p herdr-rea-gateway --offline --dry-run; cd .. && CARGO_HOME=<repo>/.tools/cargo-linux cargo update -p herdr-app --offline --dry-run'",
+   "start": "2026-11-28T16:32:11+05:30",
+   "end": "2026-11-28T16:32:13+05:30",
+   "exit": 0,
+   "output": [
+    "Updating herdr-rea-gateway v0.7.0 -> v0.8.0 (Locking 1 package)",
+    "Updating herdr-app v0.6.0 -> v0.8.0 (Locking 1 package)"
+   ]
+  },
+  {
+   "label": "newly executed",
+   "command": "same without --dry-run",
+   "start": "2026-11-28T16:32:16+05:30",
+   "end": "2026-11-28T16:32:17+05:30",
+   "exit": 0,
+   "result": "git diff: Cargo.lock 1 line, gateway/Cargo.lock 1 line"
+  }
+ ],
+ "lockfile_note": "--precise does not apply to path packages: cargo update -p <member> --offline was used for the two bumped workspace members and changed only their own entry. Every later cargo step ran with --locked --offline (tests.json, linux-artifacts.json), which proves the lockfiles consistent.",
+ "patches": {
+  "version_bump": {
+   "files": [
+    "CHANGELOG.md",
+    "Cargo.lock",
+    "Cargo.toml",
+    "gateway/Cargo.lock",
+    "gateway/Cargo.toml",
+    "web/package-lock.json",
+    "web/package.json"
+   ],
+   "stat": "7 files, 15 insertions, 7 deletions",
+   "sha256": "24cde8a76db8c823be36d17145a787aa408fd5aed4c6e315e2471a53fcd3b249",
+   "copy": "<repo>/.tools/m08/s19-release/version-0.8.0.patch (not committed)"
+  },
+  "image_overlay": {
+   "files": [
+    "gateway/Cargo.toml",
+    "gateway/Cargo.lock",
+    "web/package.json",
+    "web/package-lock.json"
+   ],
+   "stat": "5 added, 5 removed lines",
+   "sha256": "ab2c83c4b41439698f2d20bbf9ef9f786910e1b1c0b6f5a97dc4da350076a9ca"
+  },
+  "drill_script": {
+   "file": "scripts/m08-migrate-drill.sh",
+   "stat": "24 insertions, 6 deletions",
+   "sha256": "11f40a69c17c6fb707da5cf28dbc7b12e68736767ac6b931ba5209e314b8615e",
+   "change": "REA_DRILL_SLICE / REA_DRILL_BASE / REA_DRILL_EVID (guarded: a folder directly in .tools/m08, evidence only under docs/evidence/m08) so a re-run never overwrites docs/evidence/m08/s18; REA_DRILL_EXPECT_VERSION=x.y.z turns the NOTE on the version the new image reports into a PASS/FAIL check; the evidence records the REA_DRILL_* settings in its command. Defaults keep S18's behaviour. Guards checked by hand: a base outside .tools/m08, an evidence path escaping docs/evidence, a bad slice and a bad version each exit 3; valid values reach the usage text (exit 2)."
+  }
+ }
+}

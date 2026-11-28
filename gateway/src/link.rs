@@ -1235,7 +1235,7 @@ async fn run(st: AppState, ws: Ws, budget: Arc<AtomicUsize>, permit: OwnedSemaph
     let (out_tx, out_rx) = mpsc::channel::<Out>(OUT_QUEUE);
     let writer = tokio::spawn(write_loop(sink, out_rx));
     let (cmd_tx, cmd_rx) = mpsc::unbounded_channel();
-    let enforced = hello.desktop_lease_support && semver(&hello.app_version) >= (0, 8, 0);
+    let enforced = machines::connector_lease_enforced(hello.desktop_lease_support, &hello.app_version);
     let link = Arc::new(Link {
         device_id: device_id.clone(),
         machine_id: machine.id.clone(),
@@ -1371,6 +1371,8 @@ async fn write_loop(mut sink: Sink, mut rx: mpsc::Receiver<Out>) {
 // ---- connect, bind, disconnect -------------------------------------------------------------------
 
 fn on_connected(st: &AppState, link: &Link, hello: &Hello, used: KeyUsed, now: u64) {
+    // TM-31: the machine's lease_enforced follows this hello too (published below).
+    machines::note_desktop_lease(&link.machine_id, hello.desktop_lease_support);
     let caps = serde_json::to_string(&hello.policy.capabilities).unwrap_or_else(|_| "{}".into());
     let roots: Vec<Value> = hello.policy.roots.iter().map(|r| json!({"id": r.id, "label": r.label})).collect();
     {

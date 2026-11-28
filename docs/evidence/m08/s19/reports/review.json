@@ -1,0 +1,713 @@
+{
+ "slice": "S19",
+ "part": "reports (TEST-REPORT, SECURITY-REPORT, RELEASE, HANDOFF and the PLAN status): review fixes",
+ "label": "newly executed where a command is listed; nothing committed, pushed or dispatched",
+ "rounds": [
+  {
+   "round": 1,
+   "input": "33 review findings (reviewer A: findings 1-15; reviewer B: 16-33), passed in by the workflow. The reviewers' own checks (for example A's strings check 18:08:24-18:10:08 and B's gh run view 18:01:57-18:01:59) are theirs; where a finding was verified here, the command is listed in this file.",
+   "start": "2026-11-28T18:13:36+05:30",
+   "end": "2026-11-28T18:34:31+05:30",
+   "findings": [
+    {
+     "n": 1,
+     "reviewer": "A",
+     "severity": "high",
+     "file": "docs/MILESTONE-08-HANDOFF.md",
+     "line": 225,
+     "issue": "The person is asked to OK publishing v0.6.0 'with the verified Linux packages' while the S19 packaging finding (tests before packaging ship the test-feature app) may apply to that set; ci-linux 0.6.0 packages on f6b4de8 listed without caveat.",
+     "verification": "CONFIRMED, newly executed 18:17:26-18:17:34: strings | grep -cE 'TestAppContext|VisualTestContext|test_support' on herdr-rea from release/v0.6.0/linux (sha256 db05e48b..., equal to the manifest's files[herdr-rea]) = 1 hit, gpui::app::test_context::VisualTestContext::simulate_close; superseded run-1 test build 26854395... = 1 hit; run-2 release build ce6d7dd1... = 0. b787985 (the manifest's source_commit, a PR merge commit): resolver 2, gpui/gpui_platform/gpui_wgpu test-support and gpui-shell render-test-support only under [dev-dependencies]; its ci-linux runs 'Headless regression tests' before 'Linux packages'; ci-linux.yml at HEAD (f6b4de8) the same. Copies were extracted to <scratchpad>/s19-reports-fix and deleted at 18:17:40. That the v0.6.0 app is a test build stays an inference.",
+     "outcome": "fixed",
+     "fix": "Caveat and a lead check before the person's v0.6.0 OK added to HANDOFF section 5 item 2 and section 6 first steps, PLAN 'What needs the person' row 1, RELEASE section 3.4, known issue 23 and section 9, TEST-REPORT section 9 (ci-linux row caveat and a paragraph) and section 12 item 9, SECURITY-REPORT section 4 and section 10 item 7.",
+     "files_changed": [
+      "docs/MILESTONE-08-HANDOFF.md",
+      "docs/MILESTONE-08-PLAN.md",
+      "docs/MILESTONE-08-RELEASE.md",
+      "docs/MILESTONE-08-TEST-REPORT.md",
+      "docs/MILESTONE-08-SECURITY-REPORT.md"
+     ]
+    },
+    {
+     "n": 2,
+     "reviewer": "A",
+     "severity": "medium",
+     "file": "docs/MILESTONE-08-PLAN.md",
+     "line": 116,
+     "issue": "Gate 9 PASS basis says the follow-up passed the original strict predicate; the 6 later passes all used the relaxed started:true check; review run 4 would have failed the original.",
+     "verification": "CONFIRMED: security/findings.json S19-SEC-3 follow_up 'm08-connector.mjs with started=true: 54/0'; security/runs.json tree.note (m08-connector.mjs changed after 13:11:24, run again in the follow-up); raw/review/out/m08-connector-4.json running=false, started=true; the follow-up's detail has the old format and does not print running.",
+     "outcome": "fixed (the 'state plainly' option; no re-run: there is no release commit yet)",
+     "fix": "gates.json gate 9 evidence[0].observed and why corrected and caveats_on_pass[3] rewritten (each recorded in gates.json 'corrections' with the old text); TEST-REPORT summary, results table, section 3 table and 'About the one failure', section 12 item 5; RELEASE section 7; HANDOFF section 3 (gate 9 row, caveat) and section 4; PLAN gate 9 cell; SECURITY-REPORT TM-08 row and S19-SEC-3 row now say the passes came after the check was weakened, that the original check failed in 2 of the 8 runs where its value is known, and that the PASS rests on an inference. HANDOFF section 6 item 4 suggests re-running the original predicate at the release commit.",
+     "files_changed": [
+      "docs/evidence/m08/s19/gates.json",
+      "docs/MILESTONE-08-TEST-REPORT.md",
+      "docs/MILESTONE-08-RELEASE.md",
+      "docs/MILESTONE-08-HANDOFF.md",
+      "docs/MILESTONE-08-PLAN.md",
+      "docs/MILESTONE-08-SECURITY-REPORT.md"
+     ]
+    },
+    {
+     "n": 3,
+     "reviewer": "A",
+     "severity": "medium",
+     "file": "docs/MILESTONE-08-PLAN.md",
+     "line": 137,
+     "issue": "Status documents contradict the reports: PLAN gate 30 'no M08 release documents', S19 row 'not started', phase rows N, O, P, R, T; HANDOFF says the three reports do not exist, step 4 'write the M08 release documents', no links.",
+     "verification": "CONFIRMED (the four reports exist, uncommitted; PLAN and HANDOFF texts as quoted).",
+     "outcome": "fixed",
+     "fix": "PLAN: gate 30 cell (documents written, uncommitted; stays PARTIAL), S19 slice row, every phase row, a reports line at the top; gates.json gate 30 why (c5's 17:4x observation kept). HANDOFF: 'Documents' bullet replaced by links, section 7 step 4 now 'update MILESTONE-08-RELEASE.md section 3.5 with the final sums', a 'Related reports' line.",
+     "files_changed": [
+      "docs/MILESTONE-08-PLAN.md",
+      "docs/MILESTONE-08-HANDOFF.md",
+      "docs/evidence/m08/s19/gates.json"
+     ]
+    },
+    {
+     "n": 4,
+     "reviewer": "A",
+     "severity": "medium",
+     "file": "docs/MILESTONE-08-HANDOFF.md",
+     "line": 105,
+     "issue": "The PASS-gate caveat names two later changes (not S19-PERF-2) and says only the gateway unit tests and performance runs re-ran; Playwright legs cited for gates 10 and 19 ran before the web change.",
+     "verification": "CONFIRMED: performance/runs.json e2e-both 15:27:47-15:30:02 ran m08-sync, m08-lease, m08-inbox, m08-mobile and workspace only; security/runs.json web-playwright 13:34:11-13:36:09 and web-machines 13:36:09-13:36:28; release/tests.json 16:34:56-16:48:39; gates.json caveats_on_pass[0] is the source of the wording.",
+     "outcome": "fixed",
+     "fix": "gates.json caveats_on_pass[0] rewritten (three changes, what re-ran before and after the bump, what never re-ran); HANDOFF caveat rewritten to match; TEST-REPORT section 1 and section 11 row; SECURITY-REPORT section 2 and section 9.",
+     "files_changed": [
+      "docs/evidence/m08/s19/gates.json",
+      "docs/MILESTONE-08-HANDOFF.md",
+      "docs/MILESTONE-08-TEST-REPORT.md",
+      "docs/MILESTONE-08-SECURITY-REPORT.md"
+     ]
+    },
+    {
+     "n": 5,
+     "reviewer": "A",
+     "severity": "medium",
+     "file": "docs/MILESTONE-08-HANDOFF.md",
+     "line": 220,
+     "issue": "HANDOFF section 5 omits 27(h) and 27(i), which SECURITY-REPORT section 10 asks the person to decide; HANDOFF assigns them to the lead.",
+     "verification": "CONFIRMED: open-items.md row 27 owner column '(h) lead', '(i) lead', '(k) lead'; contract-amendments.md (S14 review round 4): the --allow-home-root refusal is 'the default chosen for M08 until the owner decides otherwise'; no person decision recorded for (h).",
+     "outcome": "fixed (settled: 27(h) is the lead's; 27(i) is an optional decision for the person, prepared by the lead)",
+     "fix": "27(h): the lead decides the technical response (open-items owners of (h) and (k)); the person sees it as the residual under AR-3 (SECURITY-REPORT sections 5, 7, 10 item 2 'for information'; HANDOFF section 5 item 4). 27(i): the binding contract text keeps the default until the owner decides otherwise, so HANDOFF section 5 item 17 and a PLAN 'What needs the person' row list it as optional, SECURITY-REPORT section 7 and section 10 item 3 say the same. open-items.md not edited: HANDOFF section 6 item 5 asks the lead to align row 27 (i)'s owner column.",
+     "files_changed": [
+      "docs/MILESTONE-08-HANDOFF.md",
+      "docs/MILESTONE-08-SECURITY-REPORT.md",
+      "docs/MILESTONE-08-PLAN.md"
+     ]
+    },
+    {
+     "n": 6,
+     "reviewer": "A",
+     "severity": "medium",
+     "file": "docs/MILESTONE-08-SECURITY-REPORT.md",
+     "line": 135,
+     "issue": "TM-17 is PARTIAL only because the desktop decode test was cited from CI, but the S19 release part ran it on this host.",
+     "verification": "CONFIRMED: <repo>/.tools/m08/s19-release/logs/desktop-test.log line 154 'test mirror::tests::every_protocol_fixture_decodes_and_keeps_unknown_fields ... ok' (log mtime 16:52:53), inside release/linux-artifacts.json run1 desktop-test (16:49:47-16:52:53, 617 passed). TM-17's target (ECOSYSTEM-SECURITY.md row 17) names 'golden fixtures decoded by the desktop's mirror::Document in both desktop CIs'; TM-09 likewise keeps a cited Windows CI leg and is PASS.",
+     "outcome": "fixed (TM-17 re-evaluated PARTIAL -> PASS)",
+     "fix": "The log lines 154 and 673 copied into release/linux-artifacts.json run1 desktop-test 'tm17_decode_test'. tm-results.json: TM-17 tests split into the Linux leg (newly executed by the release part) and the CI leg (cited), row_status PASS, status_before_reevaluation kept, 'reevaluations' entry (set by hand, not by make_results.py). gates.json gate 28: new evidence entry, why says 13 PARTIAL. Counts updated: SECURITY-REPORT sections 1 and 3, PLAN gate 28, TEST-REPORT summary table and sections 2, 6, 11 (row removed), RELEASE section 7, HANDOFF sections 3 and 4. Gate 28 stays PARTIAL.",
+     "files_changed": [
+      "docs/MILESTONE-08-SECURITY-REPORT.md",
+      "docs/MILESTONE-08-PLAN.md",
+      "docs/MILESTONE-08-TEST-REPORT.md",
+      "docs/MILESTONE-08-RELEASE.md",
+      "docs/MILESTONE-08-HANDOFF.md",
+      "docs/evidence/m08/s19/gates.json",
+      "docs/evidence/m08/s19/security/tm-results.json",
+      "docs/evidence/m08/s19/release/linux-artifacts.json"
+     ]
+    },
+    {
+     "n": 7,
+     "reviewer": "A",
+     "severity": "medium",
+     "file": "docs/MILESTONE-08-SECURITY-REPORT.md",
+     "line": 193,
+     "issue": "The sign-off sheet presents untested claims: AR-2 'Mods never handle the device secret'; AR-3 omits the 27(h) residual.",
+     "verification": "CONFIRMED (TM-26 and TM-30 'open' entries in tm-results.json; SECURITY-REPORT TM-26 and TM-30 rows).",
+     "outcome": "fixed",
+     "fix": "AR-2: 'a design claim, not tested (TM-26, TM-30)'. AR-3: 'Residual: open item 27(h), section 7'.",
+     "files_changed": [
+      "docs/MILESTONE-08-SECURITY-REPORT.md"
+     ]
+    },
+    {
+     "n": 8,
+     "reviewer": "A",
+     "severity": "low",
+     "file": "docs/MILESTONE-08-HANDOFF.md",
+     "line": 344,
+     "issue": "Useful commands give the security suite without heavy.sh.",
+     "verification": "CONFIRMED (security/runs.json scripts: each job through heavy.sh 5400).",
+     "outcome": "fixed",
+     "fix": "Security example now with RUSTUP_TOOLCHAIN=1.95.0 CARGO_INCREMENTAL=0 HEAVY_WAIT_LOCK=14400 scripts/heavy.sh 5400 and a note that it needs the debug gateway and connector builds (its header); the performance example gained HEAVY_WAIT_LOCK=14400. Same as finding 27.",
+     "files_changed": [
+      "docs/MILESTONE-08-HANDOFF.md"
+     ]
+    },
+    {
+     "n": 9,
+     "reviewer": "A",
+     "severity": "low",
+     "file": "docs/MILESTONE-08-TEST-REPORT.md",
+     "line": 423,
+     "issue": "The coverage grep at 17:53:28 is labelled 'Read now' but has no evidence file.",
+     "verification": "CONFIRMED: ci-pr62.json listed g1-g3 only.",
+     "outcome": "fixed",
+     "fix": "Re-ran the grep (newly executed 18:18:30, exit 1, 0 files; a first attempt at 18:18:26 named a file that does not exist and exited 2) and added it as g4 in test-report/ci-pr62.json with the original 17:53:28 run noted; the 'Read now' label and section 10 updated.",
+     "files_changed": [
+      "docs/MILESTONE-08-TEST-REPORT.md",
+      "docs/evidence/m08/s19/test-report/ci-pr62.json"
+     ]
+    },
+    {
+     "n": 10,
+     "reviewer": "A",
+     "severity": "low",
+     "file": "docs/MILESTONE-08-SECURITY-REPORT.md",
+     "line": 269,
+     "issue": "The #59 row cites ci-connector 46112286738 without saying that run failed.",
+     "verification": "CONFIRMED, newly executed 18:17:44-18:17:48: gh run view 46112286738 conclusion failure, head e916e95, Windows job failed in step 'Connector harness (owner, pairing, attach, take, ops, revoke, survival, job object, autostart)', Linux success; 46117738375 success on f6b4de8.",
+     "outcome": "fixed",
+     "fix": "Note added to the #59 row (SEC-09 tests passed there; the Windows job failed in its harness step, fixed in f6b4de8; the whole job passed in 46117738375). Same as finding 24.",
+     "files_changed": [
+      "docs/MILESTONE-08-SECURITY-REPORT.md"
+     ]
+    },
+    {
+     "n": 11,
+     "reviewer": "A",
+     "severity": "low",
+     "file": "docs/MILESTONE-08-SECURITY-REPORT.md",
+     "line": 3,
+     "issue": "Header says 'started 17:53'; the report's own commands start at 17:46:54.",
+     "verification": "CONFIRMED.",
+     "outcome": "fixed",
+     "fix": "Header now 'started 17:46 +05:30'. Same as finding 32.",
+     "files_changed": [
+      "docs/MILESTONE-08-SECURITY-REPORT.md"
+     ]
+    },
+    {
+     "n": 12,
+     "reviewer": "A",
+     "severity": "low",
+     "file": "docs/MILESTONE-08-TEST-REPORT.md",
+     "line": 327,
+     "issue": "'In the full run, the Hub's peak RSS was 42.8 MiB' is the full-run-fixed figure.",
+     "verification": "CONFIRMED: performance/README.md CPU/RSS table, Hub row '42.8 [41.6]; 42.2 MiB'.",
+     "outcome": "fixed",
+     "fix": "'In full-run-fixed, the Hub's peak RSS was 42.8 MiB (full-run 41.6, full-run-review 42.2; ...)'.",
+     "files_changed": [
+      "docs/MILESTONE-08-TEST-REPORT.md"
+     ]
+    },
+    {
+     "n": 13,
+     "reviewer": "A",
+     "severity": "low",
+     "file": "docs/MILESTONE-08-TEST-REPORT.md",
+     "line": 382,
+     "issue": "'The one extra check' (and RELEASE 'The new check'): the S18 version NOTE was reclassified, not added.",
+     "verification": "CONFIRMED: s18/drill-casaos.json 45 steps, 43 PASS, 2 NOTE incl. 'v2: the version the new image reports' NOTE 0.7.0; s19 first run and rerun 45 steps, 44 PASS, 1 NOTE, the step PASS 0.8.0; release/summary.json 'the version NOTE is now a check and passes'.",
+     "outcome": "fixed",
+     "fix": "TEST-REPORT section 8 and RELEASE section 4.4 now say the S18 version NOTE became a passing check (45 steps both).",
+     "files_changed": [
+      "docs/MILESTONE-08-TEST-REPORT.md",
+      "docs/MILESTONE-08-RELEASE.md"
+     ]
+    },
+    {
+     "n": 14,
+     "reviewer": "A",
+     "severity": "low",
+     "file": "docs/MILESTONE-08-TEST-REPORT.md",
+     "line": 122,
+     "issue": "The xwin window 08:14:23-08:15:32 covered protocol and gateway only.",
+     "verification": "CONFIRMED: s14/narrowing-review-fixes.json xwin-protocol 08:14:23-08:14:43, xwin-gateway 08:14:43-08:15:23, xwin-gateway-clippy 08:15:23-08:15:32; xwin-connector 08:10:19-08:10:53, xwin-connector-clippy 08:10:53-08:11:01.",
+     "outcome": "fixed",
+     "fix": "Connector's own window 08:10:19-08:11:01 given.",
+     "files_changed": [
+      "docs/MILESTONE-08-TEST-REPORT.md"
+     ]
+    },
+    {
+     "n": 15,
+     "reviewer": "A",
+     "severity": "low",
+     "file": "docs/MILESTONE-08-PLAN.md",
+     "line": 136,
+     "issue": "Gate 29's Ceiling still says the allow-list was not yet observed on this branch in CI.",
+     "verification": "CONFIRMED: test-report/ci-pr62.json, ci-linux 46117738364: 'Known upstream headless failures (if any): 5 of 5 allow-listed.'",
+     "outcome": "fixed",
+     "fix": "PLAN gate 29 Ceiling and gates.json gate 29 ceiling (correction recorded) now 'PASS (... observed green in ci-linux 46117738364 on f6b4de8)'; PLAN text under the table updated. Same as finding 25.",
+     "files_changed": [
+      "docs/MILESTONE-08-PLAN.md",
+      "docs/evidence/m08/s19/gates.json"
+     ]
+    },
+    {
+     "n": 16,
+     "reviewer": "B",
+     "severity": "high",
+     "file": "docs/MILESTONE-08-SECURITY-REPORT.md",
+     "line": 192,
+     "issue": "AR-1 and AR-3 say 'Desktops allow nothing by default'; after pairing remote access, view and layout_edit are on.",
+     "verification": "CONFIRMED by reading the code: protocol/rea-protocol/src/wire_connector.rs Capabilities::default {view: true, layout_edit: true, control/start/end/files/git/agent_answer/git_write: false} and LocalPolicy::default {remote_access: true}; connector/src/policy.rs write_default_if_absent saves LocalPolicy::default at approval (a missing policy denies everything: policy::effective -> denied). tm-results.json TM-05 open note; RELEASE section 6.3. ECOSYSTEM-SECURITY.md says 'default-deny capabilities' in its trust-boundary table and rows TM-03, TM-05, TM-11, AR-1, AR-3.",
+     "outcome": "fixed",
+     "fix": "SECURITY-REPORT: AR-1 and AR-3 state the real default and what it exposes; new section 7 row 'The pairing default policy (TM-05)'; summary line softened; TM-05 row points to section 7; section 9 and section 10 item 1 mention it. ECOSYSTEM-SECURITY.md not edited: flagged for the lead in SECURITY-REPORT sections 7 and 9, HANDOFF sections 3 (gate 3 row) and 6. HANDOFF section 4 and section 5 item 4, PLAN 'What needs the person' AR row mention the default.",
+     "files_changed": [
+      "docs/MILESTONE-08-SECURITY-REPORT.md",
+      "docs/MILESTONE-08-HANDOFF.md",
+      "docs/MILESTONE-08-PLAN.md"
+     ]
+    },
+    {
+     "n": 17,
+     "reviewer": "B",
+     "severity": "medium",
+     "file": "docs/MILESTONE-08-PLAN.md",
+     "line": 79,
+     "issue": "PLAN slice table says 'not started' for S0, S1, S3-S19; phase table 'not started'; line 11 'all design, not yet implemented'.",
+     "verification": "CONFIRMED.",
+     "outcome": "fixed",
+     "fix": "Slice Status column: 'done (<commit>; evidence sN/)' for S0, S1, S3-S18 from git log of f6b4de8; S2 'written (2c9e511), not reviewed; amendments not folded in (gate 3)'; S19 'in progress ... all uncommitted'. Phase rows B-T updated with their gates. Line 11: implemented in S3-S18, amendments in contract-amendments.md not all folded in (open items 7 and 15, gate 3).",
+     "files_changed": [
+      "docs/MILESTONE-08-PLAN.md"
+     ]
+    },
+    {
+     "n": 18,
+     "reviewer": "B",
+     "severity": "medium",
+     "file": "docs/MILESTONE-08-HANDOFF.md",
+     "line": 298,
+     "issue": "Handoff and plan say the other M08 reports do not exist; no report links the others.",
+     "verification": "CONFIRMED.",
+     "outcome": "fixed",
+     "fix": "As finding 3, plus a 'Related reports' line at the top of each of the four reports and of the PLAN.",
+     "files_changed": [
+      "docs/MILESTONE-08-HANDOFF.md",
+      "docs/MILESTONE-08-PLAN.md",
+      "docs/MILESTONE-08-TEST-REPORT.md",
+      "docs/MILESTONE-08-SECURITY-REPORT.md",
+      "docs/MILESTONE-08-RELEASE.md"
+     ]
+    },
+    {
+     "n": 19,
+     "reviewer": "B",
+     "severity": "medium",
+     "file": "docs/MILESTONE-08-HANDOFF.md",
+     "line": 105,
+     "issue": "PASS-gate caveat disagrees with TEST-REPORT section 1 and SECURITY-REPORT section 2; gate 19 rests partly on Playwright m08-answer and m08-inbox, which ran before the web change.",
+     "verification": "PARTLY CONFIRMED: the caveat was incomplete (as finding 4). Not confirmed for m08-inbox: it re-ran after S19-PERF-2 in e2e-both (15:27:47-15:30:02, Chrome and Firefox 13/13); m08-answer did not re-run. The suggested 'web unit 129/129 ... after' list also needed splitting: the Playwright specs and the performance runs ran before the bump.",
+     "outcome": "fixed (as finding 4, with the m08-inbox correction)",
+     "fix": "HANDOFF caveat says gate 10's m08-machines and gate 19's m08-answer ran before the changes and m08-inbox ran again.",
+     "files_changed": [
+      "docs/MILESTONE-08-HANDOFF.md",
+      "docs/evidence/m08/s19/gates.json"
+     ]
+    },
+    {
+     "n": 20,
+     "reviewer": "B",
+     "severity": "medium",
+     "file": "docs/MILESTONE-08-SECURITY-REPORT.md",
+     "line": 339,
+     "issue": "Reports disagree on who decides 27(h) and 27(i).",
+     "verification": "CONFIRMED (as finding 5).",
+     "outcome": "fixed (as finding 5)",
+     "fix": "See finding 5.",
+     "files_changed": [
+      "docs/MILESTONE-08-SECURITY-REPORT.md",
+      "docs/MILESTONE-08-HANDOFF.md",
+      "docs/MILESTONE-08-PLAN.md"
+     ]
+    },
+    {
+     "n": 21,
+     "reviewer": "B",
+     "severity": "medium",
+     "file": "docs/MILESTONE-08-SECURITY-REPORT.md",
+     "line": 295,
+     "issue": "The 27(h) row says no severity is recorded; open-items row 27 records the reviewer's 'Medium' for the desktop-panel route.",
+     "verification": "CONFIRMED: open-items.md row 27: 'The desktop's own Changes and Files panels ... the reviewer's assessment: **Medium**'.",
+     "outcome": "fixed",
+     "fix": "'The S14 narrowing review rated the desktop-panel route Medium (open-items row 27); the Hub git-read route has no recorded severity.' The advice not to turn on Files and Git together for untrusted repositories kept.",
+     "files_changed": [
+      "docs/MILESTONE-08-SECURITY-REPORT.md"
+     ]
+    },
+    {
+     "n": 22,
+     "reviewer": "B",
+     "severity": "medium",
+     "file": "docs/MILESTONE-08-TEST-REPORT.md",
+     "line": 323,
+     "issue": "'Missed in one case' while two cases are listed; RELEASE 'target missed in one leg'.",
+     "verification": "CONFIRMED: performance/README.md Phase P table (full-run-fixed links 3.9 / 5.9 s; restart smoke links 13.1 / 15.3 s, missed).",
+     "outcome": "fixed",
+     "fix": "One wording: 'Missed in two cases: after a 10 s outage (every full run; streams 5.5 s or more, and in full-run-fixed one link took 5.9 s), and after a Hub restart once the connector's backoff had grown (smoke scale, links 13-15 s).' In TEST-REPORT summary, results table, section 7 (target and case rows) and section 10; RELEASE section 7 heading; PLAN phase P row and gate 21 cell.",
+     "files_changed": [
+      "docs/MILESTONE-08-TEST-REPORT.md",
+      "docs/MILESTONE-08-RELEASE.md",
+      "docs/MILESTONE-08-PLAN.md"
+     ]
+    },
+    {
+     "n": 23,
+     "reviewer": "B",
+     "severity": "medium",
+     "file": "docs/MILESTONE-08-TEST-REPORT.md",
+     "line": 22,
+     "issue": "Raw S19 outputs said to be redacted still hold the scratchpad path (s8-e2e) and the login name (ls -l owner columns); gate 12's screenshot only in the scratchpad.",
+     "verification": "CONFIRMED: security/raw/official/logs/s8-e2e.log:11 and out/s8-e2e.json:72 (session scratchpad path); release/linux-artifacts.json 6 'ls -l' lines with owner and group. Also found: the lower-case host name as core_name/hostname in raw/official/logs/m08-sync.log (1), out/gateway-pairing.json (1), out/m08-sync.json (2), raw/dev/out/dev4-conn-1.json (1) and dev4-conn-2.json (1), which copy_raw.py's case-sensitive host pattern missed. The screenshot's shell prompts showed the login and host name.",
+     "outcome": "fixed",
+     "fix": "Scratchpad path -> '<scratchpad>/s19sec/run/out/s8-shot.png (copy with the shell prompt redacted: docs/evidence/m08/shots/s19-s8-web-space-on-desktop.png)'; owner/group -> '<user> <user>'; host name -> '<host>' (7 places in 5 files). The screenshot copied to docs/evidence/m08/shots/s19-s8-web-space-on-desktop.png with both prompts painted over and '[shell prompt redacted]' written, as the committed S8 shot. After the edits a scan of docs/evidence/m08/s19 for the home path, the login (outside the repo slug), the scratchpad path, the session id and the host name found nothing except '/var/lib/6dainas-os' in release/host-safety.json (a system path in the not-touched list). gates.json caveats_on_pass[4] updated.",
+     "files_changed": [
+      "docs/evidence/m08/s19/security/raw/official/logs/s8-e2e.log",
+      "docs/evidence/m08/s19/security/raw/official/out/s8-e2e.json",
+      "docs/evidence/m08/s19/security/raw/official/logs/m08-sync.log",
+      "docs/evidence/m08/s19/security/raw/official/out/gateway-pairing.json",
+      "docs/evidence/m08/s19/security/raw/official/out/m08-sync.json",
+      "docs/evidence/m08/s19/security/raw/dev/out/dev4-conn-1.json",
+      "docs/evidence/m08/s19/security/raw/dev/out/dev4-conn-2.json",
+      "docs/evidence/m08/s19/release/linux-artifacts.json",
+      "docs/evidence/m08/shots/s19-s8-web-space-on-desktop.png",
+      "docs/evidence/m08/s19/gates.json",
+      "docs/MILESTONE-08-TEST-REPORT.md",
+      "docs/MILESTONE-08-SECURITY-REPORT.md",
+      "docs/MILESTONE-08-HANDOFF.md"
+     ]
+    },
+    {
+     "n": 24,
+     "reviewer": "B",
+     "severity": "low",
+     "file": "docs/MILESTONE-08-SECURITY-REPORT.md",
+     "line": 269,
+     "issue": "#59 verification rests on a failed run.",
+     "verification": "CONFIRMED (as finding 10).",
+     "outcome": "fixed (as finding 10)",
+     "fix": "See finding 10.",
+     "files_changed": [
+      "docs/MILESTONE-08-SECURITY-REPORT.md"
+     ]
+    },
+    {
+     "n": 25,
+     "reviewer": "B",
+     "severity": "low",
+     "file": "docs/MILESTONE-08-PLAN.md",
+     "line": 136,
+     "issue": "Gate 29 Ceiling stale; lines 146-148 say the ceiling 'may have risen'.",
+     "verification": "CONFIRMED (as finding 15).",
+     "outcome": "fixed (as finding 15)",
+     "fix": "PLAN text under the gate table now says gate 29 reached PASS.",
+     "files_changed": [
+      "docs/MILESTONE-08-PLAN.md",
+      "docs/evidence/m08/s19/gates.json"
+     ]
+    },
+    {
+     "n": 26,
+     "reviewer": "B",
+     "severity": "low",
+     "file": "docs/MILESTONE-08-SECURITY-REPORT.md",
+     "line": 309,
+     "issue": "'no advisories' vs the connector's 3 allowed 'unmaintained' warnings.",
+     "verification": "CONFIRMED: test-report/ci-pr62.json dependencies job: connector 196 crates, 0 vulnerabilities, 3 allowed 'unmaintained' warnings (zbus_names, zvariant, zvariant_derive).",
+     "outcome": "fixed",
+     "fix": "'0 vulnerabilities in the gateway (155 crates), the connector (196) and protocol/rea-protocol (55). The connector has 3 allowed \"unmaintained\" warnings (...)'.",
+     "files_changed": [
+      "docs/MILESTONE-08-SECURITY-REPORT.md"
+     ]
+    },
+    {
+     "n": 27,
+     "reviewer": "B",
+     "severity": "low",
+     "file": "docs/MILESTONE-08-HANDOFF.md",
+     "line": 344,
+     "issue": "Useful commands: security suite without heavy.sh; performance example without HEAVY_WAIT_LOCK.",
+     "verification": "CONFIRMED (as finding 8; scripts/m08/s19-perf.mjs header line 5 uses HEAVY_WAIT_LOCK=14400; m08-security.mjs header: gateway/target/debug and connector/target/debug).",
+     "outcome": "fixed (as finding 8)",
+     "fix": "See finding 8.",
+     "files_changed": [
+      "docs/MILESTONE-08-HANDOFF.md"
+     ]
+    },
+    {
+     "n": 28,
+     "reviewer": "B",
+     "severity": "low",
+     "file": "docs/MILESTONE-08-SECURITY-REPORT.md",
+     "line": 29,
+     "issue": "'The S14 Files and Git security work is closed' overstates; 27(h) and 27(a) open.",
+     "verification": "CONFIRMED.",
+     "outcome": "fixed",
+     "fix": "'All 10 S14 security issues (#3-#9, #59-#61) are closed with fix comments, but Files and Git risks remain open: the residual 27(h) and the unwritten Windows Files cases 27(a) (section 7).'",
+     "files_changed": [
+      "docs/MILESTONE-08-SECURITY-REPORT.md"
+     ]
+    },
+    {
+     "n": 29,
+     "reviewer": "B",
+     "severity": "low",
+     "file": "docs/MILESTONE-08-RELEASE.md",
+     "line": 5,
+     "issue": "The opening calls the Hub image a build of the working tree; it is f6b4de8 plus the bump only.",
+     "verification": "CONFIRMED (RELEASE section 2; release/image.json).",
+     "outcome": "fixed",
+     "fix": "'The Linux packages below are pre-release builds of that working tree; the Hub image is f6b4de8 plus the version bump only (no S19 fixes).'",
+     "files_changed": [
+      "docs/MILESTONE-08-RELEASE.md"
+     ]
+    },
+    {
+     "n": 30,
+     "reviewer": "B",
+     "severity": "low",
+     "file": "docs/MILESTONE-08-SECURITY-REPORT.md",
+     "line": 165,
+     "issue": "'The one part left' ignores finding 8's open TM-31 Playwright banner check.",
+     "verification": "CONFIRMED: security/review.json round 1 finding 8 fix '... the Playwright banner check was not written in this round (open)'.",
+     "outcome": "fixed",
+     "fix": "'All 10 were confirmed. Two parts stay open: the throwaway HOME for every suite's Hub (finding 7) and the TM-31 Playwright banner check (finding 8).'",
+     "files_changed": [
+      "docs/MILESTONE-08-SECURITY-REPORT.md"
+     ]
+    },
+    {
+     "n": 31,
+     "reviewer": "B",
+     "severity": "low",
+     "file": "docs/MILESTONE-08-TEST-REPORT.md",
+     "line": 542,
+     "issue": "docs/evidence/m07 is gitignored, so those citations do not resolve in the repository.",
+     "verification": "CONFIRMED: git check-ignore -v docs/evidence/m07/gateway-ssh-e2e.json -> .gitignore:28:/docs/evidence/m07/. The counts are in the committed docs/MILESTONE-07-TEST-REPORT.md lines 26-28 (ssh-e2e 20/20, agents-e2e 9/9, lifetime-e2e 10/10).",
+     "outcome": "fixed",
+     "fix": "Evidence-list entry marked 'local only, gitignored; not in the repository' with the committed MILESTONE-07-TEST-REPORT.md lines; section 11 rows cite that report.",
+     "files_changed": [
+      "docs/MILESTONE-08-TEST-REPORT.md"
+     ]
+    },
+    {
+     "n": 32,
+     "reviewer": "B",
+     "severity": "low",
+     "file": "docs/MILESTONE-08-SECURITY-REPORT.md",
+     "line": 3,
+     "issue": "Header start time 17:53 contradicts section 11 (17:46:54).",
+     "verification": "CONFIRMED (as finding 11).",
+     "outcome": "fixed (as finding 11)",
+     "fix": "See finding 11.",
+     "files_changed": [
+      "docs/MILESTONE-08-SECURITY-REPORT.md"
+     ]
+    },
+    {
+     "n": 33,
+     "reviewer": "B",
+     "severity": "low",
+     "file": "docs/MILESTONE-08-PLAN.md",
+     "line": 109,
+     "issue": "Gate 2's Ceiling is PASS although its last item needs the person's push approval (plan 'What needs the person', gates 1 and 2).",
+     "verification": "CONFIRMED: PLAN defines Ceiling as the best status without new approvals from the person; the 'What needs the person' row 'Commit and push the deps-wt lockfile ... | 1, 2 | push approval'; MILESTONE-06-07-CLOSURE.md lists 'Push fix/desktop-security-deps | push approval'; issue #57 (read 18:17:58) open, Backlog. No repository record that this push is already approved.",
+     "outcome": "fixed",
+     "fix": "PLAN gate 2 Ceiling and gates.json gate 2 ceiling (correction recorded) now PARTIAL (the push needs the person's approval; PASS once given); HANDOFF gate 2 row marked '(ceiling)' and section 5 item 3 lets the person say whether an earlier push approval covers the branch.",
+     "files_changed": [
+      "docs/MILESTONE-08-PLAN.md",
+      "docs/evidence/m08/s19/gates.json",
+      "docs/MILESTONE-08-HANDOFF.md"
+     ]
+    }
+   ],
+   "summary": {
+    "findings": 33,
+    "confirmed": 32,
+    "partly_confirmed": 1,
+    "not_confirmed": 0,
+    "fixed": 33,
+    "duplicates": {
+     "20": 5,
+     "24": 10,
+     "25": 15,
+     "27": 8,
+     "32": 11,
+     "18": 3,
+     "19": 4
+    }
+   },
+   "commands_newly_executed": [
+    {
+     "id": "r1",
+     "label": "newly executed (read-only)",
+     "command": "date -Is; git rev-parse --short HEAD; git status --short; ls docs/evidence/m08/s19; wc -l docs/MILESTONE-08-*.md; df -h /",
+     "start": "2026-11-28T18:13:36+05:30",
+     "end": "2026-11-28T18:13:36+05:30",
+     "observed": "HEAD f6b4de8; 29 modified tracked files; untracked: the 4 reports, docs/evidence/m08/s19/, gateway/tests/m08-security.mjs, 3 scripts/m08/s19-* files, 2 web/e2e specs; 29G free on / (94 % used)"
+    },
+    {
+     "id": "r2",
+     "label": "newly executed (read-only)",
+     "command": "python3 -I reads of docs/evidence/m08/s19/**, open-items.md row 27, contract-amendments.md, performance/README.md, s18 and s19 drill JSON, s14/narrowing-review-fixes.json; git show HEAD:gateway/tests/m08-connector.mjs, git diff gateway/tests/m08-connector.mjs; sed of protocol/rea-protocol/src/wire_connector.rs and connector/src/policy.rs; git check-ignore; grep of docs/MILESTONE-07-TEST-REPORT.md",
+     "start": "2026-11-28T18:13:36+05:30",
+     "end": "2026-11-28T18:22:19+05:30",
+     "observed": "the verifications quoted per finding"
+    },
+    {
+     "id": "r3",
+     "label": "newly executed (read-only)",
+     "command": "tar -tzf of release/v0.6.0/linux/HerdrREA-0.6.0-linux-x86_64.tar.gz, .tools/m08/s19-release/superseded-run1-out/…tar.gz, .tools/m08/s19-release/out/…tar.gz; tar -xzf of each herdr-rea into <scratchpad>/s19-reports-fix/x060|xrun1|xrun2; sha256sum; strings | grep -cE 'TestAppContext|VisualTestContext|test_support'",
+     "start": "2026-11-28T18:17:18+05:30",
+     "end": "2026-11-28T18:17:34+05:30",
+     "observed": "v0.6.0 db05e48b435e6a4e… (99,869,096 bytes): 1 hit; run-1 26854395102c2140… (100,050,904): 1 hit; run-2 ce6d7dd10ae90c19… (99,580,680): 0 hits; the hit in both is drop_in_place<Option<gpui::app::test_context::VisualTestContext::simulate_close::{{closure}}>>; v0.6.0 manifest files[herdr-rea] = db05e48b…, source_commit b787985, source_dirty false"
+    },
+    {
+     "id": "r4",
+     "label": "newly executed (read-only)",
+     "command": "git show b787985:Cargo.toml (resolver, dev-dependencies) and b787985:.github/workflows/ci-linux.yml (step names); rm -rf of the three extract folders",
+     "start": "2026-11-28T18:17:40+05:30",
+     "end": "2026-11-28T18:17:40+05:30",
+     "observed": "resolver = \"2\"; test-support / render-test-support only under [dev-dependencies] (lines 45-51); ci-linux at b787985: 'Headless regression tests' before 'Linux packages'; extracts deleted"
+    },
+    {
+     "id": "r5",
+     "label": "newly executed (read-only gh)",
+     "command": "gh -R iampmpksamy/Herdr-REA run view 46112286738 --json conclusion,headSha,jobs; run view 46117738375 --json conclusion,headSha; pr checks 62; pr view 62 --json headRefOid,isDraft,state",
+     "start": "2026-11-28T18:17:44+05:30",
+     "end": "2026-11-28T18:17:48+05:30",
+     "observed": "46112286738 failure on e916e95 (Windows job failed in 'Connector harness (...)', Linux success); 46117738375 success on f6b4de8; PR #62 draft, open, head f6b4de8"
+    },
+    {
+     "id": "r6",
+     "label": "newly executed (read-only gh)",
+     "command": "gh -R iampmpksamy/Herdr-REA pr checks 62",
+     "start": "2026-11-28T18:17:50+05:30",
+     "end": "2026-11-28T18:17:51+05:30",
+     "observed": "8 of 8 pass: Linux and Windows (ci-connector), dependencies, secrets-and-files, self-host-image, ubuntu (ci-linux), web-gateway, windows (ci-windows); no newer run than f6b4de8"
+    },
+    {
+     "id": "r7",
+     "label": "newly executed (read-only gh)",
+     "command": "gh -R iampmpksamy/Herdr-REA issue view 57 --json title,state,body",
+     "start": "2026-11-28T18:17:58+05:30",
+     "end": "2026-11-28T18:17:59+05:30",
+     "observed": "[SEC-08] Desktop dependency security update, OPEN, Status Backlog"
+    },
+    {
+     "id": "r8",
+     "label": "newly executed (read-only)",
+     "command": "the coverage-tool grep, test-report/ci-pr62.json g4",
+     "start": "2026-11-28T18:18:26+05:30",
+     "end": "2026-11-28T18:18:30+05:30",
+     "observed": "first attempt exit 2 (a non-existent file named); repeat exit 1, 0 files"
+    },
+    {
+     "id": "r9",
+     "label": "newly executed (scratchpad only)",
+     "command": "python3 -I with PIL: paint over both shell prompts of <scratchpad>/s19sec/run/out/s8-shot.png and write '[shell prompt redacted]'",
+     "start": "2026-11-28T18:20+05:30",
+     "end": "2026-11-28T18:20+05:30",
+     "observed": "<scratchpad>/s19-reports-fix/s19-s8-web-space-on-desktop.png, 1216x720, viewed before copying"
+    },
+    {
+     "id": "r10",
+     "label": "newly executed",
+     "command": "M08_SANDBOX_ROOT=<repo>/.tools/m08/s19-rp scripts/m08-sandbox.sh snapshot",
+     "start": "2026-11-28T18:22:19+05:30",
+     "end": "2026-11-28T18:22:20+05:30",
+     "observed": "before-snapshot (info, person_core_runtime, person_core_state, shell_history, strict)"
+    },
+    {
+     "id": "r11",
+     "label": "newly executed (evidence edits)",
+     "command": "python3 -I <scratchpad>/s19-reports-fix/fix_evidence.py <repo> <redacted shot> <time>",
+     "start": "2026-11-28T18:23:51+05:30",
+     "end": "2026-11-28T18:23:51+05:30",
+     "observed": "screenshot copied; 2 scratchpad paths, 6 owner columns, 6 host names (in 5 files) redacted; tm17_decode_test added; g4 added; 9 gates.json corrections; TM-17 re-evaluated; tm-results counts after: PASS 15, flaky 1, PARTIAL 13, accepted 2, references 408 newly executed and 12 cited"
+    },
+    {
+     "id": "r12",
+     "label": "newly executed (heavy.sh, sandbox device rp/d)",
+     "command": "M08_SANDBOX_ROOT=<repo>/.tools/m08/s19-rp RUSTUP_TOOLCHAIN=1.95.0 CARGO_INCREMENTAL=0 HEAVY_WAIT_LOCK=14400 scripts/heavy.sh 900 scripts/m08-sandbox.sh exec rp d bash -c 'cd <repo> && .tools/bun/bin/bun test scripts/docs.test.ts; .tools/bun/bin/bun scripts/docs.ts check .tools/m08/s19-release/bin/herdr-app'",
+     "start": "2026-11-28T18:30:11+05:30",
+     "end": "2026-11-28T18:30:11+05:30",
+     "heavy_log": "2026-11-28T13:00:11Z start .. 13:00:11Z end rc=1",
+     "observed": "docs.test.ts 4 pass, 0 fail; docs.ts check 11 errors: 10 in documents S19 did not touch and docs/MILESTONE-08-TEST-REPORT.md:394 (`herdr-app 0.8.0 (Herdr REA)` in a code span, read as a command); exit 1. The line was changed to plain text."
+    },
+    {
+     "id": "r13",
+     "label": "newly executed (heavy.sh, sandbox device rp/d)",
+     "command": "the same as r12",
+     "start": "2026-11-28T18:30:32+05:30",
+     "end": "2026-11-28T18:30:32+05:30",
+     "heavy_log": "2026-11-28T13:00:32Z end rc=1",
+     "observed": "docs.test.ts 4 pass, 0 fail; docs.ts check 10 errors, all in older documents (ECOSYSTEM-GAP-AUDIT.md:89, LINUX-PRODUCT-IDENTITY.md:12, MILESTONE-02-TEST-REPORT.md:117, MILESTONE-04-RELEASE.md:14, MILESTONE-04-TEST-REPORT.md:11, MILESTONE-05-RELEASE.md:14, MILESTONE-06-DEVELOPER-REPORT.md:62 and :99, MILESTONE-06-TEST-REPORT.md:24, UPSTREAM-SYNC.md:29), none in an M08 document; docs/commands.md not stale; exit 1"
+    },
+    {
+     "id": "r14",
+     "label": "newly executed",
+     "command": "scripts/m08-sandbox.sh destroy rp; rmdir .tools/m08/s19-rp; scripts/m08-sandbox.sh snapshot; compare with r10; pgrep -af rea-m08-rp",
+     "start": "2026-11-28T18:30:46+05:30",
+     "end": "2026-11-28T18:30:46+05:30",
+     "observed": "destroyed rp; folder gone; snapshot identical to r10 (person's core runtime and state, keyrings incl. login.keyring, ~/.bash_history); no process left"
+    },
+    {
+     "id": "r15",
+     "label": "newly executed (read-only)",
+     "command": "python3 -I link, anchor and personal-data check of the four reports and the PLAN; json.load of every docs/evidence/m08/s19 JSON file",
+     "start": "2026-11-28T18:30:55+05:30",
+     "end": "2026-11-28T18:34:21+05:30",
+     "observed": "first pass: 311 relative links, 5 missing (all to this file, not yet written); 0 personal paths; every JSON file parses; final pass at 18:34:21 (after this file and the last edits): 312 relative links, 0 missing or bad anchors, 0 personal paths or names in the five documents; all 111 JSON files under docs/evidence/m08/s19 parse"
+    },
+    {
+     "id": "r16",
+     "label": "newly executed (heavy.sh, sandbox device rp/d; snapshot before and after; destroyed)",
+     "command": "the same as r12, on the final text of the documents; then scripts/m08-sandbox.sh destroy rp and a snapshot comparison",
+     "start": "2026-11-28T18:34:07+05:30",
+     "end": "2026-11-28T18:34:08+05:30",
+     "heavy_log": "2026-11-28T13:04:08Z end rc=1",
+     "observed": "docs.test.ts 4 pass, 0 fail; docs.ts check the same 10 errors in older documents, none in an M08 document; exit 1; destroyed rp; snapshot identical before and after"
+    }
+   ],
+   "files_changed": [
+    "docs/MILESTONE-08-HANDOFF.md",
+    "docs/MILESTONE-08-PLAN.md",
+    "docs/MILESTONE-08-RELEASE.md",
+    "docs/MILESTONE-08-SECURITY-REPORT.md",
+    "docs/MILESTONE-08-TEST-REPORT.md",
+    "docs/evidence/m08/s19/gates.json",
+    "docs/evidence/m08/s19/release/linux-artifacts.json",
+    "docs/evidence/m08/s19/reports/review.json",
+    "docs/evidence/m08/s19/security/raw/dev/out/dev4-conn-1.json",
+    "docs/evidence/m08/s19/security/raw/dev/out/dev4-conn-2.json",
+    "docs/evidence/m08/s19/security/raw/official/logs/m08-sync.log",
+    "docs/evidence/m08/s19/security/raw/official/logs/s8-e2e.log",
+    "docs/evidence/m08/s19/security/raw/official/out/gateway-pairing.json",
+    "docs/evidence/m08/s19/security/raw/official/out/m08-sync.json",
+    "docs/evidence/m08/s19/security/raw/official/out/s8-e2e.json",
+    "docs/evidence/m08/s19/security/tm-results.json",
+    "docs/evidence/m08/s19/test-report/ci-pr62.json",
+    "docs/evidence/m08/shots/s19-s8-web-space-on-desktop.png"
+   ],
+   "not_changed": [
+    "src/ (frozen)",
+    "docs/ECOSYSTEM-SECURITY.md ('default-deny capabilities' wording flagged for the lead)",
+    "docs/evidence/m08/open-items.md (row 27 (i) owner column flagged for the lead)",
+    "docs/evidence/m08/contract-amendments.md",
+    "the security part's own findings.json, runs.json and review.json"
+   ],
+   "host_safety": "One sandbox device (.tools/m08/s19-rp, run rp, device d; no core started) for the docs check, used three times (18:30:11, 18:30:32, 18:34:07) through heavy.sh and destroyed after each use; host snapshots before and after identical both times (18:22:19 / 18:30:46; just before 18:34:07 / 18:34:08); the login.keyring mtime did not change in these windows. No Hub, core, GUI, Docker, SSH fixture or listener. The v0.6.0, run-1 and run-2 archives were only read; the three extracted binaries were deleted. Nothing committed, pushed, merged, tagged, published or dispatched; PR #62 and the live Hub untouched.",
+   "open": [
+    "v0.6.0 Linux set: the lead compares its herdr-rea (db05e48b...) with a clean release build of b787985 before the person's final OK (finding 1).",
+    "Gate 9: re-run m08-connector.mjs with the original running:true predicate and every condition printed at the release commit, or keep the PASS explicitly as resting on an inference (finding 2).",
+    "TM-17's PASS is set by a recorded re-evaluation; make_results.py would compute PARTIAL again unless it reads the release part's desktop run (finding 6).",
+    "ECOSYSTEM-SECURITY.md 'default-deny capabilities' (trust boundaries, TM-03, TM-05, TM-11, AR-1, AR-3) and open-items row 27 (i)'s owner column are for the lead (findings 16, 5).",
+    "just docs-check fails on 10 examples in documents S19 did not touch (r13)."
+   ]
+  }
+ ]
+}

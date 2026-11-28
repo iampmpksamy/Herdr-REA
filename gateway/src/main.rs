@@ -220,6 +220,13 @@ async fn main() -> Result<()> {
     if opened.key_created {
         tracing::info!("created the Hub identity key {} (fingerprint {}); keep it with the data folder's backups", opened.key.path.display(), opened.key.fingerprint);
     }
+    // No desktop link exists yet: desktops the last process left "online" are offline until
+    // their link connects again (S19).
+    match machines::connectors_offline_at_start(&opened.db.lock(), db::now_ms()) {
+        Ok(0) => {}
+        Ok(n) => tracing::info!("{n} desktop machine(s) offline until their link connects again"),
+        Err(e) => tracing::warn!("could not reset desktop machine states: {e:#}"),
+    }
     let auth = auth::Auth::new(opened.db.clone(), &cfg.data_dir, cfg.session_max, cfg.session_idle)?;
     if let Some(path) = auth.ensure_setup_token()? {
         // Appliance installs (CasaOS / 6DAiNAS-OS) show container logs to the admin but give no

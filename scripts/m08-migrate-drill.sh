@@ -4,7 +4,8 @@
 #   scripts/m08-migrate-drill.sh build                    build herdr-rea-gateway:0.8.0-dev-uid1000
 #                                                         from HEAD with the capped builder rea-capped
 #   scripts/m08-migrate-drill.sh run [casaos|selfhost]    the drill; PASS/FAIL records with database
-#                                                         checksums into docs/evidence/m08/s18/
+#                                                         checksums into $REA_DRILL_EVID/drill-<shape>.json
+#                                                         (default docs/evidence/m08/s18, S18's own)
 #   scripts/m08-migrate-drill.sh clean                    remove the drill project, volumes, networks, folder
 #   scripts/m08-migrate-drill.sh scripts-test             offline checks of backup.sh/restore.sh/install.sh
 #                                                         (refusals, same-project-name guard; fake docker)
@@ -40,9 +41,18 @@ ROOT=$(cd "$(dirname "$SELF")/.." && pwd -P)
 PROJECT=rea-m08-drill
 PORT=${REA_DRILL_PORT:-18792}
 HTTPS_PORT=${REA_DRILL_HTTPS_PORT:-18793}
-BASE_DIR=$ROOT/.tools/m08/s18
+# Where a run writes (defaults: S18's folders). A later run uses folders of its own:
+#   REA_DRILL_SLICE=s19 (or release)   the "slice" label in the evidence
+#   REA_DRILL_BASE=.tools/m08/<folder>   work data (the drill folder, scripts-test's folder)
+#   REA_DRILL_EVID=docs/evidence/m08/<folder>[/<sub>[/<sub>]]   evidence (drill-<shape>.json, scripts-test.json)
+#   REA_DRILL_EXPECT_VERSION=0.8.0   turns the NOTE on the version the new image reports into a check
+# A run refuses (exit 3, before any Docker call) when its evidence file exists already, so the
+# defaults never replace S18's committed evidence; REA_DRILL_OVERWRITE=1 replaces it on purpose.
+SLICE=${REA_DRILL_SLICE:-s18}
+BASE_DIR=${REA_DRILL_BASE:-$ROOT/.tools/m08/s18}
 WORK=$BASE_DIR/drill
-EVID=$ROOT/docs/evidence/m08/s18
+EVID=${REA_DRILL_EVID:-$ROOT/docs/evidence/m08/s18}
+EXPECT_VERSION=${REA_DRILL_EXPECT_VERSION:-}
 OLD_IMAGE=herdr-rea-gateway:0.7.0-uid1000
 # The 0.7.0 image before its last rebuild (the contract's "-prev" rollback image): run once more
 # on the restored v1 data at the end.
@@ -59,8 +69,21 @@ CORE_SESSION=rea-m08-drill
 die() { echo "m08-migrate-drill: $*" >&2; exit 3; }
 [[ $PORT =~ ^1879[0-9]$ && $HTTPS_PORT =~ ^1879[0-9]$ && $PORT != "$HTTPS_PORT" ]] || die "ports must be two different ports in 18790-18799"
 case $NEW_IMAGE in herdr-rea-gateway:0.7.0*|*:latest) die "refusing image $NEW_IMAGE" ;; esac
+[[ $SLICE =~ ^(s[0-9]{1,2}|release)$ ]] || die "REA_DRILL_SLICE must look like s19 (or be release)"
+[[ ${REA_DRILL_OVERWRITE:-0} =~ ^[01]$ ]] || die "REA_DRILL_OVERWRITE must be 0 or 1"
+[[ -z $EXPECT_VERSION || $EXPECT_VERSION =~ ^[0-9]+\.[0-9]+\.[0-9]+$ ]] || die "REA_DRILL_EXPECT_VERSION must be x.y.z"
+# Work data only under .tools/m08/<folder>, evidence only under docs/evidence/m08/<folder>.
+[[ $(realpath -m "$BASE_DIR") =~ ^"$ROOT"/\.tools/m08/[a-z0-9-]+$ ]] || die "REA_DRILL_BASE must be a folder directly in .tools/m08"
+[[ $(realpath -m "$EVID") =~ ^"$ROOT"/docs/evidence/m08/[a-z0-9-]+(/[a-z0-9-]+){0,2}$ ]] || die "REA_DRILL_EVID must be inside docs/evidence/m08"
+BASE_DIR=$(realpath -m "$BASE_DIR"); WORK=$BASE_DIR/drill; EVID=$(realpath -m "$EVID")
 
 dc() { local f=$1; shift; docker compose -p "$PROJECT" -f "$f" "$@"; }
+# never_overwrite <evidence file>: refuse before anything runs (S19 review finding 3).
+never_overwrite() {
+  [[ ! -e $1 || ${REA_DRILL_OVERWRITE:-0} == 1 ]] || die "${1#"$ROOT"/} exists: set REA_DRILL_SLICE, REA_DRILL_BASE and REA_DRILL_EVID to folders of this run (docs/MIGRATION-GUIDE.md), or REA_DRILL_OVERWRITE=1 to replace it"
+}
+# The REA_DRILL_* settings of this run, for the evidence's "command".
+drill_env() { compgen -e | grep -E '^REA_DRILL_' | while read -r v; do printf '%s=%s ' "$v" "${!v}"; done; }
 
 cmd_build() {
   local ctx=$BASE_DIR/ctx rev
@@ -343,6 +366,7 @@ gen() {
 cmd_run() {
   SHAPE=${1:-casaos}
   [[ $SHAPE == casaos || $SHAPE == selfhost ]] || die "shape is casaos or selfhost"
+  never_overwrite "$EVID/drill-$SHAPE.json"
   local started; started=$(date -Is)
   mkdir -p "$EVID"
   [[ ! -e $WORK ]] || die "$WORK exists: run 'clean' first"
@@ -458,7 +482,13 @@ cmd_run() {
   local hub1; hub1=$(cat "$WORK/body")
   rec "v2: GET /api/v2/hub" "$(is test "$ST" = 200 -a "$(jb '.hub_id | startswith("hb_")')" = true -a "$(jb .connectors_enabled)" = false -a "$(jb .pairing_open)" = false)" "-> $ST name \"$(jb .name)\", version $(jb .version), fingerprint $(jb .hub_fpr | cut -c1-16)..., connectors_enabled $(jb .connectors_enabled), pairing_open $(jb .pairing_open), protocols $(jb '.protocols|join(",")')"
   local fpr1 hubid1; fpr1=$(jq -r .hub_fpr <<<"$hub1"); hubid1=$(jq -r .hub_id <<<"$hub1")
-  rec "v2: the version the new image reports" NOTE "/api/v2/hub version $(jq -r .version <<<"$hub1"), herdr-rea-gateway --version: $(docker run --rm --network none --entrypoint /opt/herdr-rea/herdr-rea-gateway "$NEW_IMAGE" --version 2>&1 | head -n1) (gateway/Cargo.toml decides it; a 0.8.0 release needs it bumped)"
+  local hubver binver; hubver=$(jq -r .version <<<"$hub1")
+  binver=$(docker run --rm --network none --entrypoint /opt/herdr-rea/herdr-rea-gateway "$NEW_IMAGE" --version 2>&1 | head -n1)
+  if [[ -n $EXPECT_VERSION ]]; then
+    rec "v2: the new image reports version $EXPECT_VERSION" "$(is test "$hubver" = "$EXPECT_VERSION" -a "$binver" = "herdr-rea-gateway $EXPECT_VERSION")" "/api/v2/hub version $hubver, herdr-rea-gateway --version: $binver"
+  else
+    rec "v2: the version the new image reports" NOTE "/api/v2/hub version $hubver, herdr-rea-gateway --version: $binver (gateway/Cargo.toml decides it; a 0.8.0 release needs it bumped)"
+  fi
   local s404a s404b
   ORIGIN_SAVE=$ORIGIN; ORIGIN=""
   req GET /api/v2/connector "" "" ""; s404a=$ST
@@ -665,6 +695,7 @@ cmd_caddy_checks() {
 # backup folder and caller-relative paths) with a fake `docker` on PATH: no Docker call is made.
 cmd_scripts_test() (
   set +e -uo pipefail
+  never_overwrite "$EVID/scripts-test.json"
   local W=$BASE_DIR/scripts-test
   [[ ! -e $W ]] || die "$W exists; remove it first"
   local started; started=$(date -Is)
@@ -728,6 +759,16 @@ EOF
     [[ $ok == PASS ]] || { echo "    output: ${out:0:400}"; }
   }
   incaller() { (cd "$W/caller" && "$@"); }
+  # The drill's own evidence guard, against S18's committed evidence. Safe even if the guard broke:
+  # the fake docker has no images (run dies at "images missing" before writing anything), and the
+  # nested scripts-test shares this run's work folder, which exists (it dies there).
+  t "drill run: existing drill evidence (S18's, the defaults) is never overwritten; refused before any docker call" 3 "drill-casaos.json exists: set REA_DRILL_SLICE" no -- \
+    env -u REA_DRILL_OVERWRITE -u REA_DRILL_SLICE REA_DRILL_BASE="$BASE_DIR" REA_DRILL_EVID="$ROOT/docs/evidence/m08/s18" "$SELF" run casaos
+  if [[ ! -s $LOG ]]; then note PASS "drill run refusal: no docker call at all"; else note FAIL "drill run refusal: docker was called: $(head -c 200 "$LOG")"; fi
+  t "drill scripts-test: existing scripts-test.json (S18's) is never overwritten" 3 "scripts-test.json exists: set REA_DRILL_SLICE" no -- \
+    env -u REA_DRILL_OVERWRITE -u REA_DRILL_SLICE REA_DRILL_BASE="$BASE_DIR" REA_DRILL_EVID="$ROOT/docs/evidence/m08/s18" "$SELF" scripts-test
+  t "drill: REA_DRILL_OVERWRITE other than 0/1 refused" 3 "REA_DRILL_OVERWRITE must be 0 or 1" no -- \
+    env REA_DRILL_OVERWRITE=yes REA_DRILL_BASE="$BASE_DIR" REA_DRILL_EVID="$ROOT/docs/evidence/m08/s18" "$SELF" run casaos
   B=$W/backups
   mk_backup "$B/v1" 1 none
   mk_backup "$B/v2nokey" 2 none
@@ -802,8 +843,8 @@ EOF
   p=0 f=0; for r in "${results[@]}"; do [[ $r == PASS ]] && p=$((p+1)) || f=$((f+1)); done
   echo "scripts tests: $p PASS, $f FAIL" | tee -a "$W/out.txt"
   mkdir -p "$EVID"
-  python3 -I -c 'import json,sys; print(json.dumps({"slice": "s18", "label": "newly executed", "command": "scripts/m08-migrate-drill.sh scripts-test", "started": sys.argv[1], "ended": sys.argv[2], "summary": {"pass": int(sys.argv[3]), "fail": int(sys.argv[4])}, "what": "backup.sh/restore.sh/install.sh refusals, the same-project-name guard, install.sh version and rollback-image checks, --no-build, backup root mode and caller-relative paths, against a fake docker (no Docker call made)", "lines": sys.argv[5].splitlines()}, indent=1))' \
-    "$started" "$(date -Is)" "$p" "$f" "$(cat "$W/out.txt")" > "$EVID/scripts-test.json"
+  DRILL_SLICE=$SLICE DRILL_ENV="$(drill_env)" python3 -I -c 'import json,os,sys; print(json.dumps({"slice": os.environ["DRILL_SLICE"], "label": "newly executed", "command": os.environ["DRILL_ENV"] + "scripts/m08-migrate-drill.sh scripts-test", "started": sys.argv[1], "ended": sys.argv[2], "summary": {"pass": int(sys.argv[3]), "fail": int(sys.argv[4])}, "what": "backup.sh/restore.sh/install.sh refusals, the same-project-name guard, install.sh version and rollback-image checks, --no-build, backup root mode and caller-relative paths, and the drill evidence overwrite guard, against a fake docker (no Docker call made)", "lines": sys.argv[5].splitlines()}, indent=1).replace(sys.argv[6], "<repo>").replace(sys.argv[7], "~"))' \
+    "$started" "$(date -Is)" "$p" "$f" "$(cat "$W/out.txt")" "$ROOT" "$HOME" > "$EVID/scripts-test.json"
   [[ $f == 0 ]]
 )
 
@@ -830,6 +871,7 @@ finish() {
   local cleaned=false
   if [[ ${REA_DRILL_KEEP:-0} != 1 ]]; then
     # The evidence first (the work folder goes with clean).
+    DRILL_SLICE=$SLICE DRILL_ENV="$(drill_env)" \
     python3 -I - "$WORK/records.final.jsonl" "$WORK/meta.json" "$out" "$ended" "$rc" "$WORK/checksums.jsonl" "$ROOT" "$HOME" <<'PY'
 import json, os, sys
 recs = [json.loads(l) for l in open(sys.argv[1]) if l.strip()]
@@ -842,8 +884,8 @@ def redact(x):
     if isinstance(x, list):
         return [redact(v) for v in x]
     return x
-out = {"label": "newly executed", "slice": "s18",
-       "command": "HEAVY_WAIT_LOCK=14400 scripts/heavy.sh 1800 scripts/m08-migrate-drill.sh run " + meta["shape"],
+out = {"label": "newly executed", "slice": os.environ["DRILL_SLICE"],
+       "command": os.environ["DRILL_ENV"] + "HEAVY_WAIT_LOCK=14400 scripts/heavy.sh 1800 scripts/m08-migrate-drill.sh run " + meta["shape"],
        **meta, "ended": sys.argv[4], "exit": int(sys.argv[5]),
        "summary": {"pass": sum(r["result"] == "PASS" for r in recs), "fail": sum(r["result"] not in ("PASS", "NOTE") for r in recs),
                    "note": sum(r["result"] == "NOTE" for r in recs), "checks": sum(r["result"] != "NOTE" for r in recs)},

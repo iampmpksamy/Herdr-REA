@@ -1,0 +1,224 @@
+{
+  "harness": "scripts/ci/connector-harness.mjs",
+  "label": "newly executed",
+  "environment": "homelab Linux host, m08-sandbox devices (S19)",
+  "platform": {
+    "os": "linux",
+    "arch": "x64",
+    "node": "v22.23.5",
+    "runner_os": null,
+    "runner_environment": null,
+    "image": null,
+    "image_version": null
+  },
+  "mode": "sandbox (scripts/m08-sandbox.sh)",
+  "key_store": "file",
+  "phases": [
+    "flow",
+    "survival"
+  ],
+  "started": "2026-11-28T08:03:27.835Z",
+  "finished": "2026-11-28T08:03:48.996Z",
+  "versions": {
+    "connector": {
+      "ok": true,
+      "connector_version": "0.8.0",
+      "protocol": "rea-connector.v1",
+      "min_core": "0.1.22",
+      "features": [
+        "prefs"
+      ]
+    },
+    "hub": {
+      "version": "0.7.0",
+      "protocols": [
+        "rea-connector.v1",
+        "rea-sync.v1",
+        "rea-terminal.v2"
+      ]
+    }
+  },
+  "metrics": {
+    "a_approval_to_online_ms": 2618,
+    "revoke_cut_ms": 4,
+    "b_approval_to_online_ms": 3021
+  },
+  "observed": {
+    "devices": {
+      "a": {
+        "machine_id": "mc_6afs565sp5mnqarxdnvsw3twpe"
+      },
+      "b": {
+        "machine_id": "mc_0jbzd3xrz7qqknhq7w6pa32krj"
+      }
+    },
+    "started_terminal_cwd": "<repo>/.tools/m08/s19s/k/a/ws"
+  },
+  "counts": {
+    "PASS": 31,
+    "INFO": 1
+  },
+  "fatal": null,
+  "results": [
+    {
+      "check": "Hub up: owner set up, signed in, step-up, connectors turned on",
+      "result": "PASS",
+      "detail": "setup 200 login 200 reauth 200 ecosystem 200"
+    },
+    {
+      "check": "a: device core up (herdr-core 0.1.22, its own session)",
+      "result": "PASS",
+      "detail": "version 0.1.22"
+    },
+    {
+      "check": "a: a pairing window opens and the connector sends a signed request (pair)",
+      "result": "PASS",
+      "detail": "window 201; pair exit 0 in 85 ms; {\"ok\":true,\"request_id\":\"pr_0d2nn16tkvcdbrbzpdymwqg8kf\",\"fingerprint\":\"D228-B5A7-34ED-2EDE\",\"expires_at\":1795853610706,\"key_store\":\"file\",\"daemon_running\":true}"
+    },
+    {
+      "check": "a: pair returns within 15 s and closes its output (the daemon it starts holds no inherited pipe)",
+      "result": "PASS",
+      "detail": "85 ms, output closed late: false"
+    },
+    {
+      "check": "a: owner approval; the daemon collects the signed approval (device.json)",
+      "result": "PASS",
+      "detail": "approve 200; device.json true"
+    },
+    {
+      "check": "a: the connector goes online (mutual authentication, hello.ack)",
+      "result": "PASS",
+      "detail": "online after 2618 ms; key store file"
+    },
+    {
+      "check": "a: the device key is in the opt-in file store (device.key)",
+      "result": "PASS",
+      "detail": "key_store file"
+    },
+    {
+      "check": "a: the owner reviews the new machine",
+      "result": "PASS",
+      "detail": "200"
+    },
+    {
+      "check": "a: Devices lists the device online",
+      "result": "PASS",
+      "detail": ""
+    },
+    {
+      "check": "a: local policy set (control, start, start root) with `policy set`",
+      "result": "PASS",
+      "detail": "{\"ok\":true,\"policy\":{\"v\":1,\"remote_access\":true,\"capabilities\":{\"view\":true,\"layout_edit\":true,\"control\":true,\"start\":true,\"end\":false,\"files\":false,\"git\":false,\"agent_answer\":false},\"roots\":[],\"start"
+    },
+    {
+      "check": "a: the policy change reaches the Hub (machine capabilities control and start)",
+      "result": "PASS",
+      "detail": "{\"view\":true,\"layout_edit\":true,\"control\":true,\"start\":true,\"end\":false,\"files\":false,\"git\":false,\"agent_answer\":false}"
+    },
+    {
+      "check": "a: a terminal on the desktop core is listed by the Hub through the connector (same pid)",
+      "result": "PASS",
+      "detail": "pid 639347/639347"
+    },
+    {
+      "check": "a: attach through the Hub and the connector: hello pid and created_ms equal terminal.get's, the marker counts",
+      "result": "PASS",
+      "detail": "pid 639347/639347, marks 2 -> 7, closed null"
+    },
+    {
+      "check": "a: an observer's input never reaches the PTY",
+      "result": "PASS",
+      "detail": ""
+    },
+    {
+      "check": "a: take control through the connector: hello mode control, the input reaches the PTY",
+      "result": "PASS",
+      "detail": "mode control"
+    },
+    {
+      "check": "a: a space with a new terminal made through the Hub lands in the desktop core's herdr-app (doc.get)",
+      "result": "PASS",
+      "detail": "200 {\"ref\":\"90b5fd2aacdd6762c87b6dd00a3428c2/t2\",\"pid\":640105,\"created_ms\":1795853018641,\"placed\":true,\"space_id\":\"sp813e13d992c0d432b2911e3fc74368c4\",\"tab_id\":\"tb3f333eb73fb9276b115f36c77cba87ba\"}"
+    },
+    {
+      "check": "a: the terminal started through the Hub runs in the requested folder",
+      "result": "PASS",
+      "detail": "cwd <repo>/.tools/m08/s19s/k/a/ws"
+    },
+    {
+      "check": "a: the started terminal's cwd as the core reports it",
+      "result": "INFO",
+      "detail": "plain path"
+    },
+    {
+      "check": "a: rename through the Hub's workspace ops (space.rename) is read back with doc.get on the desktop core",
+      "result": "PASS",
+      "detail": "200 {\"applied_version\":2,\"results\":[{\"edit_index\":0,\"outcome\":\"applied\"}]} doc v2"
+    },
+    {
+      "check": "a: revocation cuts the relayed stream (4403) and the connector reports revoked",
+      "result": "PASS",
+      "detail": "revoke 200; stream closed 4403 after 4 ms; connector revoked"
+    },
+    {
+      "check": "a: after the revoke the terminal still runs: same pid and created_ms, the process is alive, the marker counts",
+      "result": "PASS",
+      "detail": "pid 639347/639347 alive true marks 14 -> 19"
+    },
+    {
+      "check": "a: the connector deleted its credential (no device.json, no key) and the Hub lists the device revoked and offline",
+      "result": "PASS",
+      "detail": "key gone true; revoked true; online false"
+    },
+    {
+      "check": "b: a pairing window opens and the connector sends a signed request (pair)",
+      "result": "PASS",
+      "detail": "window 201; pair exit 0 in 84 ms; {\"ok\":true,\"request_id\":\"pr_3jp4x0xtrjjph73hph3tesax44\",\"fingerprint\":\"A0CF-F401-4A97-5D2B\",\"expires_at\":1795853621172,\"key_store\":\"file\",\"daemon_running\":true}"
+    },
+    {
+      "check": "b: pair returns within 15 s and closes its output (the daemon it starts holds no inherited pipe)",
+      "result": "PASS",
+      "detail": "84 ms, output closed late: false"
+    },
+    {
+      "check": "b: owner approval; the daemon collects the signed approval (device.json)",
+      "result": "PASS",
+      "detail": "approve 200; device.json true"
+    },
+    {
+      "check": "b: the connector goes online (mutual authentication, hello.ack)",
+      "result": "PASS",
+      "detail": "online after 3021 ms; key store file"
+    },
+    {
+      "check": "b: the device key is in the opt-in file store (device.key)",
+      "result": "PASS",
+      "detail": "key_store file"
+    },
+    {
+      "check": "b: the owner reviews the new machine",
+      "result": "PASS",
+      "detail": "200"
+    },
+    {
+      "check": "b: `stop` ends the daemon gracefully and the terminal keeps running",
+      "result": "PASS",
+      "detail": "stop {\"ok\":true,\"was_running\":true,\"stopped\":true}; pid 641295 alive true"
+    },
+    {
+      "check": "b: `ensure-running` from a launcher starts the daemon, which goes online",
+      "result": "PASS",
+      "detail": "ensure {\"ok\":true,\"running\":true,\"started\":true,\"pid\":641334}; online pid 641334"
+    },
+    {
+      "check": "b: detached survival: the daemon outlives its launcher killed with its process tree (still online, same pid, the Hub sees the device online)",
+      "result": "PASS",
+      "detail": "daemon 641334 alive true; launcher alive false; online pid 641334"
+    },
+    {
+      "check": "b: after the launcher is gone the surviving daemon still relays the terminal (pid, marker)",
+      "result": "PASS",
+      "detail": "pid 641295/641295"
+    }
+  ]
+}

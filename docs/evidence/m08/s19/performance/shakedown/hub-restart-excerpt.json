@@ -1,0 +1,138 @@
+{
+ "what": "Excerpt of the S19 performance harness shake-down runs 2 and 3 (smoke scale, harness development): the Hub-restart leg only, kept because fixes.json and the README cite the 15.7-18.6 s link return after a restart from them. The full run.json files stay in <repo>/.tools/m08/s19-perf/smoke2 and smoke3 (not committed).",
+ "label": "cited: copied in the S19 performance review round 1 (2026-11-28) from runs newly executed by the S19 performance part; each run's own start/finish below; not re-run",
+ "heavy_log": {
+  "smoke2": "2026-11-28T09:11:24Z start / 09:13:49Z end rc=0 :: node scripts/m08/s19-perf.mjs 18962 1931 .tools/m08/s19-perf/smoke2 smoke",
+  "smoke3": "2026-11-28T09:16:42Z start / 09:19:23Z end rc=0 :: node scripts/m08/s19-perf.mjs 18962 1931 .tools/m08/s19-perf/smoke3 smoke"
+ },
+ "command_note": "both ran without GUI_GATEWAY, so with the f6b4de8 gateway (binaries.gateway.sha256 below); their run.json 'command' field was the harness's fixed template",
+ "runs": [
+  {
+   "run": "smoke2",
+   "run_id": "s19perf-20261128T091124",
+   "scale": "smoke",
+   "started": "2026-11-28T09:11:24.166Z",
+   "finished": "2026-11-28T09:13:49.605Z",
+   "passed": 15,
+   "failed": 0,
+   "gateway_sha256": "9e46d0dc8e47c6df288a02203c213df5b668a1c63a39ab684c72c24fe9e8814d",
+   "gateway_source": "<repo>/.tools/m08/s19-perf/bin/herdr-rea-gateway",
+   "hub_restart": {
+    "restart_command_exit": 0,
+    "hub_answering_ms": 438,
+    "clients": [
+     {
+      "client": "C1",
+      "resumed_ms": 652,
+      "resync": [
+       "epoch"
+      ]
+     },
+     {
+      "client": "C2",
+      "resumed_ms": 507,
+      "resync": [
+       "epoch"
+      ]
+     },
+     {
+      "client": "C3",
+      "resumed_ms": 553,
+      "resync": [
+       "epoch"
+      ]
+     }
+    ],
+    "links": {
+     "A": {
+      "online_event_ms": 15720,
+      "state_now": "online"
+     },
+     "B": {
+      "online_event_ms": 17645,
+      "state_now": "online"
+     }
+    },
+    "links_api_online_ms": {
+     "A": 443,
+     "B": 443
+    }
+   },
+   "note": "links_actual_ms (the Hub log's 'connector link ... online' line) and first_snapshot_states were added to the harness in run 3; run 2 has only the clients' machines event (links.online_event_ms)"
+  },
+  {
+   "run": "smoke3",
+   "run_id": "s19perf-20261128T091642",
+   "scale": "smoke",
+   "started": "2026-11-28T09:16:42.738Z",
+   "finished": "2026-11-28T09:19:23.238Z",
+   "passed": 18,
+   "failed": 0,
+   "gateway_sha256": "9e46d0dc8e47c6df288a02203c213df5b668a1c63a39ab684c72c24fe9e8814d",
+   "gateway_source": "<repo>/.tools/m08/s19-perf/bin/herdr-rea-gateway",
+   "hub_restart": {
+    "restart_command_exit": 0,
+    "hub_answering_ms": 439,
+    "clients": [
+     {
+      "client": "C1",
+      "resumed_ms": 656,
+      "resync": [
+       "epoch"
+      ]
+     },
+     {
+      "client": "C2",
+      "resumed_ms": 486,
+      "resync": [
+       "epoch"
+      ]
+     },
+     {
+      "client": "C3",
+      "resumed_ms": 606,
+      "resync": [
+       "epoch"
+      ]
+     }
+    ],
+    "links": {
+     "A": {
+      "online_event_ms": 18633,
+      "state_now": "online"
+     },
+     "B": {
+      "online_event_ms": 16403,
+      "state_now": "online"
+     }
+    },
+    "links_api_online_ms": {
+     "A": 443,
+     "B": 443
+    },
+    "links_actual_ms": {
+     "B": 16403,
+     "A": 18634
+    },
+    "first_snapshot_states": [
+     {
+      "client": "C1",
+      "A": "online",
+      "B": "online"
+     },
+     {
+      "client": "C2",
+      "A": "online",
+      "B": "online"
+     },
+     {
+      "client": "C3",
+      "A": "online",
+      "B": "online"
+     }
+    ]
+   },
+   "note": "first_snapshot_states here is each client's latest snapshot (that harness version read lastSnapshot and kept no arrival time)"
+  }
+ ]
+}

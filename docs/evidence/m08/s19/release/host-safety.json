@@ -1,0 +1,99 @@
+{
+ "slice": "s19",
+ "part": "release",
+ "label": "newly executed",
+ "snapshots": {
+  "command": "M08_SANDBOX_ROOT=<repo>/.tools/m08/s19-release scripts/m08-sandbox.sh snapshot",
+  "before": "2026-11-28T16:30:54+05:30",
+  "after": "2026-11-28T17:02:35+05:30",
+  "unchanged": [
+   "strict (the person's herdr-core sockets /run/user/<uid>/herdr-core/default.sock and its holder socket: inode, mode, ctime, mtime)",
+   "person_core_runtime (2 names)",
+   "person_core_state (2 names)",
+   "shell_history (size, mtime)",
+   "~/.local/share/keyrings/user.keystore"
+  ],
+  "changed": [
+   {
+    "path": "~/.local/share/keyrings/login.keyring (and its folder)",
+    "mtime_before": "2026-11-28T15:50:11+05:30",
+    "mtime_after": "2026-11-28T16:45:11+05:30",
+    "why": "the periodic rewrite by another program on this host, exactly 55 minutes after the previous one (seen since S7). No step of this part used the login keyring: at 16:45 connector-test-adapters was running (16:42:21-16:48:39; gates.jsonl), whose 2 keystore tests were ignored there (logs/connector-test-adapters.log: 'ignored, needs scripts/m08-sandbox.sh keyring'; 216 passed, 4 ignored). The default connector-test had ended at 16:42:21.",
+    "corrected": "2026-11-28 (S19 review finding 5): the earlier text named the default connector cargo test as running at 16:45; it was connector-test-adapters"
+   }
+  ]
+ },
+ "live_app": {
+  "container": "herdr-rea-gateway",
+  "image": "herdr-rea-gateway:0.7.0-uid1000",
+  "started_at": "2026-11-24T22:25:47.790431777Z",
+  "how_checked": "read-only docker inspect before the build, after it, and by the drill before and after each shape (identical id, start time and image: yes)",
+  "touched": false
+ },
+ "images": {
+  "built": "herdr-rea-gateway:0.8.0-uid1000 (new tag; did not exist before); retagged 2026-11-28T17:19:52+05:30 to herdr-rea-gateway:0.8.0-s19-uid1000 and the 0.8.0-uid1000 tag removed (same image id sha256:7bd94c76fe88...; image.json)",
+  "untouched": {
+   "0.7.0-uid1000": "sha256:4eb541d363ca...",
+   "0.7.0-uid1000-prev": "sha256:13536add8283... (also tagged 0.7.0)"
+  },
+  "rea-capped builder": "stopped again after the build"
+ },
+ "drill": {
+  "project": "rea-m08-drill",
+  "ports": "127.0.0.1:18792 (and 18793 for the selfhost https profile)",
+  "data": "<repo>/.tools/m08/s19-release/drill (a fresh v1 fixture made by the real 0.7.0 image; no live path, volume or name)",
+  "after": "0 drill containers, volumes and networks; the work folder removed; no listener on 18790-18799 (ss)"
+ },
+ "sandbox_devices": {
+  "desktop tests": "device rl/t under <repo>/.tools/m08/s19-rl (HC_SESSION=rea-m08-rl-t, vendored core 0.1.22 only); destroyed and the folder removed (rmdir exit 0). <repo>/.tools/m08/s19-release was too long for the core socket path (110 > 107 bytes, refused by the guard before anything ran)"
+ },
+ "heavy_jobs": [
+  "2026-11-28T11:02:11Z..11:02:13Z cargo update --dry-run (rc 0)",
+  "2026-11-28T11:02:16Z..11:02:17Z cargo update (rc 0)",
+  "2026-11-28T11:04:56Z..11:18:39Z run-gates.sh all (rc 0)",
+  "2026-11-28T11:18:39Z..11:26:12Z run-linux-release.sh all (rc 0)",
+  "2026-11-28T11:26:12Z..11:30:56Z build-image.sh (rc 0)",
+  "2026-11-28T11:31:19Z..11:31:41Z m08-migrate-drill.sh run casaos (rc 0)",
+  "2026-11-28T11:31:56Z..11:32:17Z m08-migrate-drill.sh run selfhost (rc 0)"
+ ],
+ "heavy_jobs_note": "every cargo, ng/npx, docker build and drill run went through scripts/heavy.sh (one at a time, -j 2, nice); no WATCHDOG line in <repo>/.tools/m08/heavy.log since 11:00Z; free space on / 34 GB before, 32 GB after. scripts-test (fake docker, no Docker call) and python/dpkg/tar checks ran outside heavy.sh.",
+ "not_touched": [
+  "/DATA/AppData/herdr-rea",
+  "/var/lib/6dainas-os",
+  "CasaOS",
+  "cloudflared",
+  "~/.ssh",
+  "~/.gitconfig",
+  "~/.config/herdr-rea (drill NOTE: file times identical)",
+  "the person's herdr-core (~/.local/bin/herdr-core, /run/user/<uid>/herdr-core)",
+  "git: no commit, push, tag, merge or release; no workflow dispatched; PR #62 unchanged"
+ ],
+ "left_on_disk": [
+  "<repo>/.tools/m08/s19-release/out (run 2: DEB, TAR.GZ, manifest, SHA256SUMS.txt; ~80 MB, not committed)",
+  "<repo>/.tools/m08/s19-release/superseded-run1-out (run 1's packages with the test-feature herdr-app; SUPERSEDED.txt says never use them; ~80 MB)",
+  "<repo>/.tools/m08/s19-release/bin/herdr-app (the release build copy, 99.6 MB) and bin/herdr-rea-connector (15 MB)",
+  "<repo>/.tools/m08/s19-release/logs (run 1), logs/run2, and records",
+  "the image herdr-rea-gateway:0.8.0-s19-uid1000 (325 MB; was tagged 0.8.0-uid1000)",
+  "rebuilt caches: target/linux release herdr-app, connector/target/release, gateway/target/debug (now 0.8.0), web/dist"
+ ],
+ "review_round_1": {
+  "label": "newly executed (S19 review fixes)",
+  "snapshots": {
+   "command": "M08_SANDBOX_ROOT=<repo>/.tools/m08/s19-release scripts/m08-sandbox.sh snapshot",
+   "before": "2026-11-28T17:18:24+05:30",
+   "after": "2026-11-28T17:23:57+05:30",
+   "result": "identical: strict (the person's core sockets), person_core_runtime, person_core_state, shell_history, info (keyring files incl. login.keyring: no rewrite in this window)"
+  },
+  "heavy_jobs": [
+   "2026-11-28T11:48:27Z..11:49:03Z run-linux-release.sh desktop-build package (REA_REL_RUN=run2; rc 0)",
+   "2026-11-28T11:51:21Z..11:51:39Z m08-migrate-drill.sh run casaos (rc 0)",
+   "2026-11-28T11:51:39Z..11:52:00Z m08-migrate-drill.sh run selfhost (rc 0)"
+  ],
+  "outside_heavy": "scripts-test (fake docker, no Docker call), the guard probes (exit 3 before any Docker call; run probes with a fake docker first on PATH), docker tag/rmi of the S19 image's tag, python/sha256sum/dpkg/tar checks",
+  "live_app": "herdr-rea-gateway still on herdr-rea-gateway:0.7.0-uid1000, started 2026-11-24T22:25:47.790431777Z (read-only docker inspect before and after; the drill also checked it per shape)",
+  "drill_after": "0 drill containers, volumes and networks; no listener on 18790-18799",
+  "rea-capped builder": "stopped (not used)",
+  "s18_evidence": "git status of docs/evidence/m08/s18 empty before and after (the guard probes ran against it and refused)",
+  "free_space": "30 GB on / before, 29 GB after"
+ }
+}
