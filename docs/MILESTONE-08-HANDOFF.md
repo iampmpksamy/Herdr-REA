@@ -272,6 +272,8 @@ Both include the database checksums, the restore, and rollback to the `-prev` 0.
 | 16 | Say when M09 (the OpTermix rename) may start | — | #31 |
 | 17 | Optional: the `--allow-home-root` default (open item 27(i)). Today a desktop refuses a new shared folder that is or holds its home folder unless `policy set` gets `--allow-home-root`. That default holds "until the owner decides otherwise" ([contract-amendments.md](evidence/m08/contract-amendments.md)); no action keeps it. The lead may propose keeping it or going back to a warning only | 23, 28 | — |
 
+**Decided by the owner on 2026-11-28 (after S19):** v0.6.0 published with the Linux set as it was (no repackage); fonts: Geist and JetBrains Mono (what the web already uses; the FigCraft file keeps Inter/Liberation Mono only because FigCraft lacks Geist); AR-1 to AR-7 signed; live Hub upgrade to 0.8.0 approved; PR #2 and PR #62 to be merged and v0.7.0 / v0.8.0 tagged; the 0.8.0 gateway image published to GHCR as a private package; release-windows run for 0.8.0 approved; M09 may start after the release.
+
 **Already decided, no need to ask again** (cited: [open-items.md](evidence/m08/open-items.md), row
 27(k), 12:09:00):
 
