@@ -453,6 +453,18 @@ impl HubConn {
         }
     }
 
+    /// After the connector's close frame: it ends the connection in order (the rest of what this
+    /// Hub sent read, then its FIN), within `secs`: the stream ends (`None`), never with a reset.
+    /// A connector that drops its socket with the Hub's bytes unread resets the connection, and on
+    /// Windows a reset drops what the Hub had not read yet, the close frame too (S17's first
+    /// Windows run: `an_oversized_message_closes_4413_and_bad_frames_close_4400`).
+    pub async fn ends_in_order(&mut self, secs: u64) {
+        match tokio::time::timeout(Duration::from_secs(secs), self.ws.next()).await {
+            Ok(None) => {}
+            other => panic!("the connector did not end the connection in order: {other:?}"),
+        }
+    }
+
     /// Sends a challenge signed by `key` for `hub_id` at `ts`.
     pub async fn challenge(&mut self, key: &KeyPair, hub_id: &str, ts: u64) -> AuthChallenge {
         let hub_nonce = auth::new_nonce();

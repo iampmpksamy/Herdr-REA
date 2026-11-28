@@ -48,6 +48,63 @@ pub struct Lock {
     _file: std::fs::File,
 }
 
+/// Windows: the one byte of `connector.lock` that is locked, far past the pid at its start. A lock
+/// on Windows is mandatory for the range it covers, and std's `try_lock` covers the whole file, so
+/// no other handle could read the pid while the daemon ran: `status` and `ensure-running` said
+/// pid 0 (S17's first Windows run, `the_lock_admits_one_daemon_per_home`). Locking past the end of
+/// a file is allowed; 1 GiB (SQLite's lock bytes sit there too) also fits a FAT32 volume. An older
+/// connector's whole-file lock still overlaps this byte, so the two exclude each other.
+#[cfg(windows)]
+const LOCK_BYTE: u64 = 0x4000_0000;
+
+/// Takes the single-instance lock on `f` without waiting: on Linux the whole file (flock, which
+/// leaves the file readable), on Windows [`LOCK_BYTE`].
+#[cfg(not(windows))]
+fn try_lock(f: &std::fs::File) -> Result<(), std::fs::TryLockError> {
+    f.try_lock()
+}
+
+#[cfg(windows)]
+#[allow(unsafe_code)]
+fn try_lock(f: &std::fs::File) -> Result<(), std::fs::TryLockError> {
+    use std::os::windows::io::AsRawHandle;
+    use windows_sys::Win32::Foundation::{ERROR_IO_PENDING, ERROR_LOCK_VIOLATION};
+    use windows_sys::Win32::Storage::FileSystem::LockFile;
+    // SAFETY: the handle belongs to `f`, which outlives the call; LockFile takes no pointers.
+    if unsafe { LockFile(f.as_raw_handle() as _, LOCK_BYTE as u32, (LOCK_BYTE >> 32) as u32, 1, 0) } != 0 {
+        return Ok(());
+    }
+    // As std's own `try_lock` reads LockFileEx's answer.
+    let e = std::io::Error::last_os_error();
+    match e.raw_os_error() {
+        Some(c) if c == ERROR_LOCK_VIOLATION as i32 || c == ERROR_IO_PENDING as i32 => Err(std::fs::TryLockError::WouldBlock),
+        _ => Err(std::fs::TryLockError::Error(e)),
+    }
+}
+
+/// Releases what [`try_lock`] took (closing the file releases it as well).
+#[cfg(not(windows))]
+fn unlock(f: &std::fs::File) {
+    let _ = f.unlock();
+}
+
+#[cfg(windows)]
+#[allow(unsafe_code)]
+fn unlock(f: &std::fs::File) {
+    use std::os::windows::io::AsRawHandle;
+    use windows_sys::Win32::Storage::FileSystem::UnlockFile;
+    // SAFETY: the handle belongs to `f`, which outlives the call; UnlockFile takes no pointers.
+    unsafe { UnlockFile(f.as_raw_handle() as _, LOCK_BYTE as u32, (LOCK_BYTE >> 32) as u32, 1, 0) };
+}
+
+/// Released as the daemon ends (and by the system if it dies): explicitly, so a `stop` waiting
+/// for the lock sees it free at once on Windows too.
+impl Drop for Lock {
+    fn drop(&mut self) {
+        unlock(&self._file);
+    }
+}
+
 impl Lock {
     /// Ok(None): another daemon of this home holds it. A `status` or `stop` that probes the
     /// lock ([`Lock::holder`]) holds it for an instant, so a busy lock is retried for 250 ms
@@ -56,7 +113,7 @@ impl Lock {
         let mut f = std::fs::OpenOptions::new().read(true).write(true).create(true).truncate(false).open(home.lock()).context("cannot open connector.lock")?;
         let deadline = Instant::now() + Duration::from_millis(250);
         loop {
-            match f.try_lock() {
+            match try_lock(&f) {
                 Ok(()) => {
                     let _ = f.set_len(0);
                     let _ = write!(f, "{}", std::process::id());
@@ -69,12 +126,13 @@ impl Lock {
         }
     }
 
-    /// The running daemon's pid, if one holds the lock.
+    /// The running daemon's pid, if one holds the lock (0 when its pid cannot be read: a daemon
+    /// that has not written it yet, or an older one that locks the whole file on Windows).
     pub fn holder(home: &Home) -> Option<u32> {
         let f = std::fs::OpenOptions::new().read(true).write(true).open(home.lock()).ok()?;
-        match f.try_lock() {
+        match try_lock(&f) {
             Ok(()) => {
-                let _ = f.unlock();
+                unlock(&f);
                 None
             }
             Err(_) => Some(std::fs::read_to_string(home.lock()).ok().and_then(|s| s.trim().parse().ok()).unwrap_or(0)),
@@ -802,6 +860,9 @@ mod tests {
         assert!(Lock::holder(&home).is_none());
         let l = Lock::acquire(&home).unwrap().unwrap();
         assert!(Lock::acquire(&home).unwrap().is_none());
+        // Another handle reads the pid while the lock is held (S17's first Windows run: a
+        // whole-file lock made it unreadable there, and status said pid 0).
+        assert_eq!(std::fs::read_to_string(home.lock()).unwrap().trim(), std::process::id().to_string());
         assert_eq!(Lock::holder(&home), Some(std::process::id()));
         drop(l);
         assert!(Lock::holder(&home).is_none());

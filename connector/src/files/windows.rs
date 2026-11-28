@@ -82,6 +82,19 @@ pub fn known_places(home: Option<&Path>) -> (Vec<PathBuf>, Vec<PathBuf>) {
     super::Places::windows_places(known_folder(&FOLDERID_RoamingAppData).as_deref(), known_folder(&FOLDERID_LocalAppData).as_deref(), documents.as_deref(), known_folder(&FOLDERID_Startup).as_deref())
 }
 
+/// A name as Windows compares names (S17 review): each UTF-16 unit through the system's upcase
+/// table (`RtlUpcaseUnicodeChar`; NTFS compares names with the copy each volume was formatted
+/// with). ASCII directly (the table maps only `a`-`z` there).
+pub fn upcase(name: &str) -> String {
+    use windows_sys::Wdk::System::SystemServices::RtlUpcaseUnicodeChar;
+    if name.is_ascii() {
+        return name.to_ascii_uppercase();
+    }
+    // SAFETY: RtlUpcaseUnicodeChar takes one UTF-16 unit by value and returns one; no pointers.
+    let units: Vec<u16> = name.encode_utf16().map(|u| unsafe { RtlUpcaseUnicodeChar(u) }).collect();
+    String::from_utf16_lossy(&units)
+}
+
 fn io(e: std::io::Error, name: &str) -> Fail {
     use std::io::ErrorKind::*;
     match e.kind() {

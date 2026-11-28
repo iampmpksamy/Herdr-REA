@@ -443,6 +443,11 @@ fn startup_profiles_and_app_data_are_never_written() {
     let (app_data, win_startup) = Places::windows_places(Some(&roaming), Some(&local), Some(&docs), Some(&startup));
     let places = Places { home: Some(home.clone()), app_data, win_startup, ..Default::default() };
     let app_home = base.join("apphome");
+    // git reads the settings of the canonical (\\?\) home: S17's first Windows run (46102454309)
+    // found it did not (git for Windows does not open a \\?\ path), so the hooks folder below was
+    // not kept. Asked of git directly, so a failure says which half broke.
+    let named = files::git_named(&[home.join(".gitconfig")], std::slice::from_ref(&home));
+    assert!(named.iter().any(|n| policy::within(n, &hooks)), "git's settings were not read: {named:?}");
     let private = Private::for_places(Some(&app_home), &places);
     let planned = |p: &Path| files::planned(p);
     for p in [
@@ -471,5 +476,72 @@ fn startup_profiles_and_app_data_are_never_written() {
     // `policy set` warns, and the Hub's view names the read-only folder.
     let w = policy::root_warnings_for(&policy, &app_home, &places);
     assert!(w.iter().any(|w| w.contains("read-only from the Hub") && w.contains("AppData")), "{w:?}");
+    let _ = std::fs::remove_dir_all(&base);
+}
+
+/// S17 review: git for Windows and Git Bash read their own home folder (`%HOME%`, else
+/// `%HOMEDRIVE%%HOMEPATH%` when it is a folder), which need not be `%USERPROFILE%` (MSYS2, Cygwin
+/// or Emacs users, a corporate home share): the hooks folder its `.gitconfig` names, that file
+/// itself, its `.config\git` and Git Bash's startup files there are never written. The control:
+/// the same folders while git's home is the user's own are not kept.
+#[test]
+fn git_and_git_bash_read_their_own_home() {
+    use herdr_rea_connector::files::{self, Places, Private};
+    let base = std::fs::canonicalize(scratch("ghome")).unwrap();
+    let (home, ghome) = (base.join("home"), base.join("ghome"));
+    for d in [&home, &ghome] {
+        std::fs::create_dir_all(d).unwrap();
+    }
+    let ghooks = base.join("ghooks");
+    std::fs::write(ghome.join(".gitconfig"), format!("[core]\n\thooksPath = {}\n", plain(&ghooks).replace('\\', "/"))).unwrap();
+    let ghome_plain = plain(&ghome);
+    let (drive, path) = ghome_plain.split_at(2);
+    // HOME (as MSYS2 or Emacs set it), then HOMEDRIVE and HOMEPATH (a home share) without HOME.
+    for env in [vec![("HOME", ghome_plain.clone())], vec![("HOMEDRIVE", drive.to_owned()), ("HOMEPATH", path.to_owned()), ("USERPROFILE", plain(&home))]] {
+        let get = |k: &str| env.iter().find(|(n, _)| *n == k).map(|(_, v)| std::ffi::OsString::from(v));
+        let mut places = Places::from_env(Some(home.clone()), &get);
+        assert!(places.git_home.as_deref().is_some_and(|g| policy::within(g, &ghome) && policy::within(&ghome, g)), "{env:?}: {:?}", places.git_home);
+        // This runner's own AppData holds %TEMP%: left out, so only git's home keeps these.
+        places.app_data.clear();
+        places.win_startup.clear();
+        let private = Private::for_places(Some(&base.join("apphome")), &places);
+        for p in [ghooks.join("pre-commit"), ghome.join(".gitconfig"), ghome.join(r".config\git\config"), ghome.join(".bashrc"), ghome.join(".bash_profile")] {
+            assert!(private.keeps(&files::planned(&p)).is_some(), "{env:?}: {p:?} is never written");
+        }
+        assert!(private.keeps(&files::planned(&base.join(r"other\x.txt"))).is_none(), "the control: a folder git's settings do not name");
+    }
+    // HOME is the user's own folder: no second home, and git's settings there name nothing.
+    let same = |k: &str| (k == "HOME").then(|| std::ffi::OsString::from(plain(&home)));
+    let mut places = Places::from_env(Some(home.clone()), &same);
+    assert_eq!(places.git_home, None);
+    places.app_data.clear();
+    places.win_startup.clear();
+    let private = Private::for_places(Some(&base.join("apphome")), &places);
+    assert!(private.keeps(&files::planned(&ghooks.join("pre-commit"))).is_none(), "the control: ghome's settings are not git's here");
+    let _ = std::fs::remove_dir_all(&base);
+}
+
+/// S17 review (test gap): a hooks folder git's settings name by an 8.3 short name that does not
+/// exist yet (`MYHOOK~1`) keeps the folder above it, so the Hub cannot create the long name
+/// (`myhooks`) that spelling would reach; and an include under the canonical (`\\?\`) home spelled
+/// with `/` and `..` (`sub/../inc.gitconfig`) is read (the hooks folder it names is kept) and is
+/// kept itself (its `\\?\` spelling is normalised by its plain one before canonicalize).
+#[test]
+fn short_named_hooks_and_dotted_includes_are_kept() {
+    use herdr_rea_connector::files::{self, Places, Private};
+    let base = std::fs::canonicalize(scratch("b1s")).unwrap();
+    let (home, deep, inchooks) = (base.join("home"), base.join("deep"), base.join("inchooks"));
+    for d in [&home.join("sub"), &deep] {
+        std::fs::create_dir_all(d).unwrap();
+    }
+    let fwd = |p: &Path| plain(p).replace('\\', "/");
+    std::fs::write(home.join(".gitconfig"), format!("[core]\n\thooksPath = {}/MYHOOK~1\n[include]\n\tpath = sub/../inc.gitconfig\n", fwd(&deep))).unwrap();
+    std::fs::write(home.join("inc.gitconfig"), format!("[core]\n\thooksPath = {}\n", fwd(&inchooks))).unwrap();
+    let places = Places { home: Some(home.clone()), ..Default::default() };
+    let private = Private::for_places(Some(&base.join("apphome")), &places);
+    for p in [deep.join("myhooks"), deep.join(r"myhooks\pre-commit"), deep.join(r"MYHOOK~1\pre-commit"), home.join("inc.gitconfig"), inchooks.join("pre-commit")] {
+        assert!(private.keeps(&files::planned(&p)).is_some(), "{p:?} is never written");
+    }
+    assert!(private.keeps(&files::planned(&base.join(r"other\x.txt"))).is_none(), "the control: a folder git's settings do not name");
     let _ = std::fs::remove_dir_all(&base);
 }

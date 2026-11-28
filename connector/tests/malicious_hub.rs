@@ -208,6 +208,9 @@ async fn an_oversized_message_closes_4413_and_bad_frames_close_4400() {
     let big = format!("{{\"t\":\"req\",\"id\":1,\"op\":\"workspace.get\",\"op_id\":null,\"issued_at\":1,\"client\":{{\"client_id\":\"cl_01hzx4mmq2k7d9f3b8c6v5n4r2\",\"session\":\"0011aabb\",\"device_id\":null,\"label\":\"x\"}},\"params\":{{\"pad\":\"{}\"}}}}", "x".repeat(1_100_000));
     conn.send_text(big).await;
     assert_eq!(conn.close_code(10).await, Some(4413));
+    // The rest of the oversized message is read and the connection ends in order (S17's first
+    // Windows run: a reset there lost the close frame).
+    conn.ends_in_order(5).await;
     assert!(env.core.methods_since(before).is_empty());
     // The daemon reconnects (backoff 1 s): a binary frame of an unknown kind closes 4400.
     let mut conn = env.hub.accept().await;
@@ -228,6 +231,43 @@ async fn an_oversized_message_closes_4413_and_bad_frames_close_4400() {
 }
 
 use futures_util::SinkExt;
+
+/// S17 review: a protocol error before hello.ack (here "expected auth.challenge" and "expected
+/// hello.ack") closes 4400 and ends the connection in order too: what the Hub sent after the bad
+/// message, more than the 32 KiB pre-auth read budget, is read and dropped. Dropping the socket
+/// with it unread resets the connection, and a Windows Hub then loses the close frame (as 4413 was
+/// lost on S17's first Windows run).
+#[tokio::test(flavor = "multi_thread", worker_threads = 2)]
+async fn a_protocol_error_during_authentication_ends_the_connection_in_order() {
+    let env = start(LocalPolicy::default(), "preauth-linger").await;
+    let mut conn = env.hub.accept().await;
+    burst(&mut conn, &HubMsg::HelloAck(Default::default())).await;
+    assert_eq!(conn.close_code(10).await, Some(4400));
+    conn.ends_in_order(5).await;
+    // The daemon dials again (backoff): a request where hello.ack belongs.
+    let mut conn = env.hub.accept().await;
+    conn.challenge(&env.hub.key, &env.hub.hub_id, now()).await;
+    let Some(ConnectorMsg::AuthProof(p)) = conn.recv(10).await else { panic!("no auth.proof") };
+    conn.welcome(&env.hub, &p.device_nonce).await;
+    let Some(ConnectorMsg::Hello(_)) = conn.recv(10).await else { panic!("no hello") };
+    let before = env.core.call_count();
+    let req = rea_protocol::wire_connector::Request { id: 1, op: "workspace.get".into(), op_id: None, issued_at: now(), client: client(), params: json!({}) };
+    burst(&mut conn, &HubMsg::Req(req)).await;
+    assert_eq!(conn.close_code(10).await, Some(4400));
+    conn.ends_in_order(5).await;
+    assert!(env.core.methods_since(before).is_empty());
+    env.stop().await;
+}
+
+/// Sends `first`, then 40 KiB more in 20 text messages the connector never gets to, in one flush.
+async fn burst(conn: &mut HubConn, first: &HubMsg) {
+    conn.ws.feed(Message::Text(serde_json::to_string(first).unwrap().into())).await.unwrap();
+    let pad = json!({"t": "ping", "ts": 1, "pad": "x".repeat(2000)}).to_string();
+    for _ in 0..20 {
+        conn.ws.feed(Message::Text(pad.clone().into())).await.unwrap();
+    }
+    conn.ws.flush().await.unwrap();
+}
 
 #[tokio::test(flavor = "multi_thread", worker_threads = 2)]
 async fn input_for_streams_that_do_not_exist_is_dropped_and_audited() {
@@ -472,6 +512,7 @@ async fn a_request_flood_closes_4429() {
         conn.request(2000 + i, "workspace.get", json!({"bogus": 1}), None, now()).await;
     }
     assert_eq!(conn.close_code(10).await, Some(4429));
+    conn.ends_in_order(5).await;
     assert!(env.audit().iter().any(|l| l["kind"] == "hub_protocol_error" && l["detail"] == "4429"));
     let refused = env.audit().iter().filter(|l| l["kind"] == "op_refused").count();
     assert!(refused <= herdr_rea_connector::audit::NOISY_PER_MIN as usize + 1, "{refused}");

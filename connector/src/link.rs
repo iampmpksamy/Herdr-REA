@@ -495,11 +495,16 @@ pub enum Out {
 struct Writer {
     tx: Option<mpsc::UnboundedSender<Out>>,
     queued: Arc<AtomicUsize>,
-    task: tokio::task::JoinHandle<()>,
+    task: tokio::task::JoinHandle<Option<SplitSink<Ws, Message>>>,
     joined: bool,
+    /// The socket's write half once the task ended in time ([`Writer::shutdown`]): after a
+    /// protocol error it is put back together with the read half to close gracefully ([`linger`]).
+    sink: Option<SplitSink<Ws, Message>>,
 }
 
-async fn write_loop(mut sink: SplitSink<Ws, Message>, mut rx: mpsc::UnboundedReceiver<Out>, queued: Arc<AtomicUsize>) {
+/// Sends what the session queues; returns the write half when the queue ends (a close frame sent,
+/// the queue dropped) or a write failed.
+async fn write_loop(mut sink: SplitSink<Ws, Message>, mut rx: mpsc::UnboundedReceiver<Out>, queued: Arc<AtomicUsize>) -> Option<SplitSink<Ws, Message>> {
     // A single write that does not complete within the dead-link time: the Hub stopped reading.
     let stall = Duration::from_millis(limits::LINK_DEAD_MS);
     while let Some(o) = rx.recv().await {
@@ -517,19 +522,20 @@ async fn write_loop(mut sink: SplitSink<Ws, Message>, mut rx: mpsc::UnboundedRec
             Out::Close(code, why) => {
                 let frame = CloseFrame { code: CloseCode::from(code), reason: why.into() };
                 let _ = tokio::time::timeout(Duration::from_secs(1), sink.send(Message::Close(Some(frame)))).await;
-                return;
+                return Some(sink);
             }
         };
         let ok = matches!(tokio::time::timeout(stall, sink.send(m)).await, Ok(Ok(())));
         queued.fetch_sub(n, Ordering::Relaxed);
         if !ok {
-            return;
+            return Some(sink);
         }
         if let Some(a) = ack {
             let _ = a.send(());
         }
     }
     let _ = tokio::time::timeout(Duration::from_secs(1), sink.close()).await;
+    Some(sink)
 }
 
 impl Writer {
@@ -537,7 +543,7 @@ impl Writer {
         let (tx, rx) = mpsc::unbounded_channel();
         let queued = Arc::new(AtomicUsize::new(0));
         let task = tokio::spawn(write_loop(sink, rx, queued.clone()));
-        Writer { tx: Some(tx), queued, task, joined: false }
+        Writer { tx: Some(tx), queued, task, joined: false, sink: None }
     }
 
     fn queued(&self) -> usize {
@@ -561,15 +567,18 @@ impl Writer {
     }
 
     /// Lets the queue drain (a close frame last, if one was pushed) for at most `budget`, then
-    /// drops the socket's write half whatever is pending.
+    /// drops the socket's write half whatever is pending (it is kept in [`Writer::sink`] when the
+    /// task ended in time).
     async fn shutdown(&mut self, budget: Duration) {
         self.tx = None;
         if self.joined {
             return;
         }
         self.joined = true;
-        if tokio::time::timeout(budget, &mut self.task).await.is_err() {
-            self.task.abort();
+        match tokio::time::timeout(budget, &mut self.task).await {
+            Ok(Ok(sink)) => self.sink = sink,
+            Ok(Err(_)) => {}
+            Err(_) => self.task.abort(),
         }
     }
 }
@@ -677,7 +686,7 @@ async fn run_session<C: CoreApi>(ctx: &mut SessionCtx<'_, C>, held_ctl: &mut Vec
             close_with(&mut ws, close::NORMAL, why).await;
             return Ended::Shutdown(why);
         }
-        Ok(Err(e)) => return e,
+        Ok(Err(e)) => return lingered(ws, e).await,
         Ok(Ok(x)) => x,
     };
     // Rotation crash recovery: 'next' authenticated, so the Hub holds it.
@@ -748,7 +757,7 @@ async fn run_session<C: CoreApi>(ctx: &mut SessionCtx<'_, C>, held_ctl: &mut Vec
             close_with(&mut ws, close::NORMAL, why).await;
             return Ended::Shutdown(why);
         }
-        Ok(Err(e)) => return e,
+        Ok(Err(e)) => return lingered(ws, e).await,
         Ok(Ok(h)) => h.map(|r| rea_protocol::sanitize::display(&r, limits::SHORT_TEXT_MAX_CHARS)),
     };
     ws.get_ref().lift();
@@ -818,16 +827,69 @@ async fn run_session<C: CoreApi>(ctx: &mut SessionCtx<'_, C>, held_ctl: &mut Vec
     ctx.prefs.session_ended();
     // What the session did not get to goes back to the daemon (see `run`).
     held_ctl.extend(session.held.drain(..));
-    let end = session.finish(ctx, end).await;
+    let (end, sink) = session.finish(ctx, end).await;
     if matches!(end, Ended::ProtocolError(..)) {
-        // We stopped reading mid-stream: what the Hub still sent (and its close reply) is read
-        // and dropped, 1 s at most, before the socket closes. Closing with unread bytes makes the
-        // kernel reset the connection, and the Hub could lose our close frame and its code (open
-        // item 17: `a_request_flood_closes_4429` saw no close at all, 2 runs in 15).
-        let _ = tokio::time::timeout(Duration::from_secs(1), async { while let Some(Ok(_)) = stream.next().await {} }).await;
+        linger(stream, sink).await;
     }
-    drop(stream);
     end
+}
+
+/// After a protocol-error close (4400, 4413, 4429): we stopped reading mid-stream, and closing a
+/// socket with unread bytes makes the OS reset the connection, so the Hub could lose our close
+/// frame and its code (open item 17: `a_request_flood_closes_4429` saw no close at all, 2 runs in
+/// 15 on Linux; S17's first Windows run: `an_oversized_message_closes_4413...` saw none, as
+/// Windows drops what the Hub had not read yet when the reset arrives). So, 1 s at most: the two
+/// halves are put back together, our side is shut down for writing (TLS close_notify, then FIN:
+/// the close frame is followed by an orderly end of stream), and whatever the Hub still sends is
+/// read as raw bytes and dropped until it ends its side. Raw bytes, not WebSocket frames: after a
+/// message over the limit tungstenite answers every read with the same capacity error and reads
+/// nothing more, which left the oversized message's rest unread. Without the write half (its task
+/// did not end in time) the frames are drained as before.
+async fn linger(stream: futures_util::stream::SplitStream<Ws>, sink: Option<SplitSink<Ws, Message>>) {
+    // Both halves come from one split, so they always fit back together.
+    let joined = match sink {
+        Some(s) => s.reunite(stream).map_err(|e| e.1),
+        None => Err(stream),
+    };
+    match joined {
+        Ok(ws) => linger_whole(ws).await,
+        Err(mut stream) => {
+            let _ = tokio::time::timeout(LINGER, async { while let Some(Ok(_)) = stream.next().await {} }).await;
+        }
+    }
+}
+
+/// How long [`linger`] waits for the Hub to end its side.
+const LINGER: Duration = Duration::from_secs(1);
+
+/// [`linger`] for the whole socket: our side shut down for writing (TLS close_notify, then FIN),
+/// then raw bytes read and dropped until the Hub ends its side, [`LINGER`] at most. Also after a
+/// protocol error before `hello.ack`, where the socket was never split ([`lingered`]; S17 review).
+/// The pre-auth read budget ([`Capped`]) is lifted first: what is drained is dropped, never
+/// buffered, and a drain the budget stopped would leave bytes unread, the reset this avoids.
+async fn linger_whole(ws: Ws) {
+    use tokio::io::{AsyncReadExt, AsyncWriteExt};
+    ws.get_ref().lift();
+    let mut io = ws.into_inner();
+    let _ = tokio::time::timeout(LINGER, async {
+        let _ = io.shutdown().await;
+        let mut buf = vec![0u8; 64 * 1024];
+        while matches!(io.read(&mut buf).await, Ok(n) if n > 0) {}
+    })
+    .await;
+}
+
+/// How a session that failed before `hello.ack` ends: after a protocol error (a pre-auth message
+/// too large or malformed, binary before authentication, `expected auth.challenge`, `expected
+/// welcome`, `expected hello.ack`: our close frame sent with the Hub's bytes maybe unread) the
+/// socket lingers ([`linger_whole`]) instead of being dropped at once, which would reset the
+/// connection, and a Windows Hub would lose the close frame (S17 review; as 4413 was lost on
+/// S17's first Windows run).
+async fn lingered(ws: Ws, e: Ended) -> Ended {
+    if matches!(e, Ended::ProtocolError(..)) {
+        linger_whole(ws).await;
+    }
+    e
 }
 
 struct Session {
@@ -1587,8 +1649,9 @@ impl Session {
         self.writer.shutdown(deadline.saturating_duration_since(Instant::now()).min(flush)).await;
     }
 
-    /// How the socket goes when the session ends.
-    async fn finish<C: CoreApi>(mut self, ctx: &mut SessionCtx<'_, C>, end: Ended) -> Ended {
+    /// How the socket goes when the session ends; with the socket's write half when the writer
+    /// ended in time ([`linger`] needs it after a protocol error).
+    async fn finish<C: CoreApi>(mut self, ctx: &mut SessionCtx<'_, C>, end: Ended) -> (Ended, Option<SplitSink<Ws, Message>>) {
         // Every stream is detached (the programs keep running); the Hub ends its relays itself.
         // When the link dropped (not a local stop or a revocation), the channels of clients
         // that still hold their lease are kept by the arbiter until they come back or expire.
@@ -1616,7 +1679,7 @@ impl Session {
             }
             _ => self.writer.shutdown(Duration::from_millis(500)).await,
         }
-        end
+        (end, self.writer.sink.take())
     }
 }
 

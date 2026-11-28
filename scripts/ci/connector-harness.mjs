@@ -677,8 +677,9 @@ async function phaseSurvival() {
   await until(async () => (st = await connStatus(d))?.state === "online" && Number.isInteger(st?.pid) && st.pid > 0, 30000, 400);
   const daemon = st?.pid;
   check("b: `ensure-running` from a launcher starts the daemon, which goes online", ens?.ok === true && ens?.started === true && st?.state === "online", `ensure ${JSON.stringify(ens)}; ${st?.state} pid ${daemon}`);
-  if (!WIN && ens?.pid && ens.pid !== daemon) record("b: ensure-running reports the daemon's pid", "INFO", `ensure-running ${ens.pid}, status.json ${daemon}`);
-  if (WIN && ens?.pid === 0) record("b: ensure-running reports the daemon's pid", "INFO", "pid 0: connector.lock cannot be read while the daemon holds its lock on Windows; status.json has the pid");
+  // Windows too since the S17 first-run fixes: the daemon locks one byte past its pid, so the pid
+  // stays readable (it said pid 0 before).
+  if (ens?.pid !== undefined && ens.pid !== daemon) record("b: ensure-running reports the daemon's pid", "INFO", `ensure-running ${ens?.pid}, status.json ${daemon}`);
   if (WIN) await runProgram("taskkill", ["/PID", String(L.pid), "/T", "/F"], { timeoutMs: 15000 });
   else {
     try {

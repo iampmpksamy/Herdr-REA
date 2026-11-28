@@ -280,12 +280,14 @@ pub fn under_start_roots(policy: &LocalPolicy, folder: &str) -> Result<PathBuf, 
     if canonical.is_dir() && roots.iter().any(|root| within(&canonical, root)) { Ok(canonical) } else { Err(NOT_UNDER_START_ROOTS.into()) }
 }
 
-/// Whether `p` is `root` or below it (component-wise; case-insensitive on Windows).
+/// Whether `p` is `root` or below it (component-wise). On Windows whatever the spelling of either
+/// ([`crate::files::win_within`]): with or without the `\\?\` prefix canonicalize adds, in any case
+/// (NTFS compares names case-insensitively), `/` or `\` (S17's first Windows run: a plain
+/// `C:\...` never matched a canonical `\\?\C:\...`).
 pub fn within(p: &Path, root: &Path) -> bool {
     #[cfg(windows)]
     {
-        let lower = |x: &Path| PathBuf::from(x.to_string_lossy().to_lowercase());
-        lower(p).starts_with(lower(root))
+        crate::files::win_within(&p.to_string_lossy(), &root.to_string_lossy())
     }
     #[cfg(not(windows))]
     {
