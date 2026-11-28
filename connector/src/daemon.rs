@@ -1,7 +1,10 @@
 //! The daemon (`run`): one per app home (the `connector.lock` single-instance lock), started
 //! detached by `ensure-running` (setsid on Linux; on Windows DETACHED_PROCESS,
-//! CREATE_NEW_PROCESS_GROUP, CREATE_BREAKAWAY_FROM_JOB and CREATE_NO_WINDOW), or in the
-//! foreground by an autostart entry.
+//! CREATE_NEW_PROCESS_GROUP, CREATE_BREAKAWAY_FROM_JOB and CREATE_NO_WINDOW, inheriting
+//! `\\.\NUL` alone: detach.rs), or in the foreground by an autostart entry. A detached daemon has
+//! no console at all (Windows ignores CREATE_NO_WINDOW next to DETACHED_PROCESS), so every console
+//! program it starts (`hc connect`, `hc --version`, git) is started with CREATE_NO_WINDOW itself;
+//! without it Windows would open a visible console window for that program.
 //!
 //! It waits for pairing approval when a request is pending, then keeps one session with the Hub:
 //! reconnecting with backoff (1, 2, 4, 8, 16, 30, 60 s, ±20%, reset after 60 s online), acting on
@@ -142,19 +145,27 @@ impl Lock {
 
 /// Starts `<this exe> run --home <home> --session <session> [--hc <hc>]` detached, without
 /// waiting for it. stdin, stdout and stderr are null; HC_TERMINAL_ID and HC_SOCKET are removed.
+/// On Windows the daemon holds no handle of its caller's: `detach::spawn` lets it inherit
+/// `\\.\NUL` alone (std's `Command` passes every inheritable handle, so the daemon held this
+/// command's output pipes and a caller reading them to their end waited until the daemon ended:
+/// S17, ci-connector run 46112286738). On Linux it holds none of its caller's stdin, stdout or
+/// stderr: descriptors 0-2 become /dev/null and every descriptor std opens is close-on-exec, but a
+/// descriptor of 3 or more that a caller passed to this command without close-on-exec still
+/// reaches the daemon (not closed here; node, std and the desktop set close-on-exec on them).
 #[allow(unsafe_code)]
 pub fn spawn_detached(home: &Home, session: &str, hc: Option<&Path>) -> Result<u32> {
+    use std::ffi::OsStr;
     let exe = std::env::current_exe().context("cannot find this program")?;
-    let mut cmd = std::process::Command::new(exe);
-    cmd.arg("run").arg("--home").arg(&home.app_home).arg("--session").arg(session);
+    let mut args = vec![OsStr::new("run"), OsStr::new("--home"), home.app_home.as_os_str(), OsStr::new("--session"), OsStr::new(session)];
     if let Some(h) = hc {
-        cmd.arg("--hc").arg(h);
+        args.extend([OsStr::new("--hc"), h.as_os_str()]);
     }
-    cmd.stdin(std::process::Stdio::null()).stdout(std::process::Stdio::null()).stderr(std::process::Stdio::null());
-    cmd.env_remove("HC_TERMINAL_ID").env_remove("HC_SOCKET").current_dir(&home.dir);
     #[cfg(unix)]
     {
         use std::os::unix::process::CommandExt;
+        let mut cmd = std::process::Command::new(exe);
+        cmd.args(&args).stdin(std::process::Stdio::null()).stdout(std::process::Stdio::null()).stderr(std::process::Stdio::null());
+        cmd.env_remove("HC_TERMINAL_ID").env_remove("HC_SOCKET").current_dir(&home.dir);
         // SAFETY: setsid is async-signal-safe and touches no memory of the parent.
         unsafe {
             cmd.pre_exec(|| if libc::setsid() == -1 { Err(std::io::Error::last_os_error()) } else { Ok(()) });
@@ -163,17 +174,17 @@ pub fn spawn_detached(home: &Home, session: &str, hc: Option<&Path>) -> Result<u
     }
     #[cfg(windows)]
     {
-        use std::os::windows::process::CommandExt;
         use windows_sys::Win32::System::Threading::{CREATE_BREAKAWAY_FROM_JOB, CREATE_NEW_PROCESS_GROUP, CREATE_NO_WINDOW, DETACHED_PROCESS};
-        cmd.creation_flags(DETACHED_PROCESS | CREATE_NEW_PROCESS_GROUP | CREATE_BREAKAWAY_FROM_JOB | CREATE_NO_WINDOW);
-        match cmd.spawn() {
-            Ok(c) => Ok(c.id()),
+        // CREATE_NO_WINDOW does nothing next to DETACHED_PROCESS (Windows ignores it): the daemon
+        // has no console, and gives each console program it starts CREATE_NO_WINDOW itself
+        // (rea_protocol::hc, core_link.rs, git.rs, files/mod.rs). Kept so the flags stay those the Windows
+        // runs and scripts/ci/job-survival.ps1 used.
+        let flags = DETACHED_PROCESS | CREATE_NEW_PROCESS_GROUP | CREATE_NO_WINDOW;
+        let remove =["HC_TERMINAL_ID", "HC_SOCKET"];
+        crate::detach::spawn(&exe, &args, &home.dir, &remove, flags | CREATE_BREAKAWAY_FROM_JOB)
             // A job that forbids breakaway: start without it (the job may then end us with it).
-            Err(_) => {
-                cmd.creation_flags(DETACHED_PROCESS | CREATE_NEW_PROCESS_GROUP | CREATE_NO_WINDOW);
-                Ok(cmd.spawn().context("cannot start the connector daemon")?.id())
-            }
-        }
+            .or_else(|_| crate::detach::spawn(&exe, &args, &home.dir, &remove, flags))
+            .context("cannot start the connector daemon")
     }
 }
 

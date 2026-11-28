@@ -35,12 +35,15 @@ the desktop on a logged-in Windows PC is a separate, manual check.
 | `device_unc_and_verbatim_prefixes_are_refused` | `\\?\`, `\\.\`, `\\?\UNC\`, `\\localhost\C$`, `//localhost/C$`, `\??\`, trailing dot or space, drive-relative `C:x`, rooted `\x`, forward slashes after the drive, `..`; the plain spelling of the same folder is accepted |
 | `autostart_writes_and_removes_its_own_hkcu_run_value` | `HerdrREAConnector-<tag>` for a non-default home, the value read with `reg query`, the daemon it starts finds the value again, disable removes it |
 | `the_default_homes_autostarted_daemon_finds_its_run_value` | ignored, known issue (below); fails if a `HerdrREAConnector` value already exists (a fresh runner has none, so it leaked) |
+| `the_daemon_holds_no_handle_of_its_caller` | `ensure-running` with piped stdout and stderr plus one more inheritable pipe end (a handle a caller leaked to it): all three reach their end within 5 s of its exit while the daemon it started still runs (it inherits `\\.\NUL` alone: `connector/src/detach.rs`); `stop` then ends the daemon. It checks `detach::spawn`'s handle list only: `detach::stdio_not_inherited` (the caller's std handles not inheritable, for the `hc` and `git` a command starts) is defensive and not covered by a test |
 
 `credential_manager_round_trip`, `autostart_writes_and_removes_its_own_hkcu_run_value` and the
-ignored test write to the user's Credential Manager or HKCU Run key, so they run only on a
+ignored test write to the user's Credential Manager or HKCU Run key, and
+`the_daemon_holds_no_handle_of_its_caller` starts a background daemon, so they run only on a
 GitHub-hosted runner (`GITHUB_ACTIONS=true` and `RUNNER_ENVIRONMENT=github-hosted`) and print
-"skipped" anywhere else, including `cargo test` on a person's PC. Each removes what it wrote with a
-drop guard (`CredDeleteW`, `autostart disable` and `reg delete /f`), also when an assertion fails.
+"skipped" anywhere else, including `cargo test` on a person's PC. Each removes what it wrote or
+started with a drop guard (`CredDeleteW`, `autostart disable` and `reg delete /f`, `stop` then
+TerminateProcess while the daemon holds its lock), also when an assertion fails.
 
 ### scripts/ci/connector-harness.mjs
 

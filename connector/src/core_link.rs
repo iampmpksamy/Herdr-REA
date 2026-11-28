@@ -417,16 +417,20 @@ fn exe_name(base: &str) -> String {
 
 /// `hc --version` of a candidate: `hc 0.1.22` or later. A candidate that does not answer within
 /// 5 s is killed and skipped (find_hc runs inside the 15 s CLI budget and at daemon start).
+/// Windows: without a window (CREATE_NO_WINDOW), as git; the daemon has no console, so the
+/// candidate would otherwise get a new, visible console window.
 fn hc_version_ok(path: &Path) -> bool {
     use std::io::Read;
-    let child = std::process::Command::new(path)
-        .arg("--version")
+    let mut cmd = std::process::Command::new(path);
+    cmd.arg("--version")
         .env_remove("HC_TERMINAL_ID")
         .env_remove("HC_SOCKET")
         .stdin(std::process::Stdio::null())
         .stdout(std::process::Stdio::piped())
-        .stderr(std::process::Stdio::null())
-        .spawn();
+        .stderr(std::process::Stdio::null());
+    #[cfg(windows)]
+    std::os::windows::process::CommandExt::creation_flags(&mut cmd, 0x0800_0000); // CREATE_NO_WINDOW
+    let child = cmd.spawn();
     let Ok(mut child) = child else { return false };
     let deadline = std::time::Instant::now() + Duration::from_secs(5);
     let status = loop {

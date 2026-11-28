@@ -8,6 +8,7 @@
 //!
 //! - [`cli`]: the commands (every one with `--json`, within 15 s);
 //! - [`daemon`]: lock, detach, signals, pairing wait, sessions with backoff, the core supervisor;
+//! - `detach` (Windows): the daemon started with `\\.\NUL` as its only inherited handle;
 //! - [`link`]: one authenticated session (mutual auth, hello, snapshot, events, ops, kill switch,
 //!   rotation, graceful shutdown);
 //! - [`ops`], [`workspace`], [`snapshot`], [`events`], [`streams`]: what a session does;
@@ -32,6 +33,8 @@ pub mod autostart;
 pub mod cli;
 pub mod core_link;
 pub mod daemon;
+#[cfg(any(windows, test))]
+pub mod detach;
 pub mod events;
 pub mod files;
 pub mod git;

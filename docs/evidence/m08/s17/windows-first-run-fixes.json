@@ -295,5 +295,266 @@
     ],
     "not_covered": "A HOME without a drive (relative to each git's own drive); a core.hooksPath starting with / on Windows (the repository's drive); dotfile links under git's own home (only the user's home is walked); a person's own GIT_CONFIG_GLOBAL / GIT_CONFIG_SYSTEM (removed from the connector's git environment, as before).",
     "limits": "Linux tests and a Windows compile check only: git_install, RtlUpcaseUnicodeChar, the two new tests/windows.rs tests and the Windows halves of the unit tests run on the next ci-connector Windows run."
+  },
+  "pipe_inheritance_fix": {
+    "label": "newly executed",
+    "date": "2026-11-28",
+    "what": "The second Windows run of ci-connector, the first full Windows run of scripts/ci/connector-harness.mjs (run 46112286738, job 140878296839 'Windows (GitHub-hosted runner, windows-2022)', draft PR #62, commit e916e95): the connector tests passed on Windows; the harness passed 37 of 39 checks (INFO 2). Both failures were the same check, for devices a and b. Fixed in the connector, then reviewed (4 findings, `review` below), checked on Linux and cross-checked for Windows here on the final tree; nothing committed, nothing dispatched.",
+    "tree": "git e916e95 + the working tree: connector/src/detach.rs (new), connector/src/{cli,core_link,daemon,lib}.rs, connector/tests/windows.rs, protocol/rea-protocol/src/hc.rs (review finding 1), docs/WINDOWS-CONNECTOR-CI.md, docs/evidence/m08/open-items.md (rows 10, 27) and this section; scripts/ci/connector-harness.mjs unchanged (its check stays as it is); Cargo.toml and Cargo.lock files unchanged; src/ (desktop) and gateway/ unchanged",
+    "ci_run": {
+      "run": 46112286738,
+      "job": 140878296839,
+      "commit": "e916e95",
+      "runner": "windows-2022",
+      "connector_tests": "passed (step 'Connector tests'): lib 89, tests/windows.rs 12 passed and 1 ignored (the known issue), malicious_hub 18, impostor_hub 12, prefs 9, control 8, pairing 8, rotation 3, workspace 3, answers 1, streams 1; sandbox_core and tls_hub 1 ignored each; cli, files, keystore, narrowing and person_home are Linux-only (0 run)",
+      "confirmed_on_windows": [
+        "fixes item 1 (SEC-09): tests/windows.rs startup_profiles_and_app_data_are_never_written ok",
+        "fixes item 2: files::tests::sourced_targets_take_literal_paths_only ok",
+        "fixes item 3: daemon::tests::the_lock_admits_one_daemon_per_home ok",
+        "fixes item 4: malicious_hub an_oversized_message_closes_4413_and_bad_frames_close_4400 ok",
+        "review_fixes: git_and_git_bash_read_their_own_home, short_named_hooks_and_dotted_includes_are_kept, a_protocol_error_during_authentication_ends_the_connection_in_order ok"
+      ],
+      "known_issue_step": "the_default_homes_autostarted_daemon_finds_its_run_value, run with --ignored --exact: ok (the harness's autostart phase: INFO 'how the Run value spells its paths: plain paths'); it stays #[ignore] here, the lead decides",
+      "harness": {
+        "PASS": 37,
+        "FAIL": 2,
+        "INFO": 2,
+        "failed": [
+          "a: pair returns within 15 s and closes its output (the daemon it starts holds no inherited pipe): 2207 ms, output closed late: true",
+          "b: pair returns within 15 s and closes its output (the daemon it starts holds no inherited pipe): 2133 ms, output closed late: true"
+        ],
+        "passed_related": [
+          "a, b: pair exit 0 ('daemon_running': true), approval collected, online",
+          "b: ensure-running from a launcher; the daemon survives the launcher killed with its tree",
+          "job: the daemon started inside a kill-on-close job broke away (CREATE_BREAKAWAY_FROM_JOB) and survived"
+        ]
+      }
+    },
+    "cause": "std::process::Command on Windows calls CreateProcessW with bInheritHandles = TRUE: the child gets every inheritable handle of its parent, whatever its own stdin, stdout and stderr are. node (libuv) starts the connector with stdout and stderr pipes whose connector-side ends are inheritable (they had to be, to reach it), and they stay inheritable in the connector. `pair` (and `ensure-running`, `enable`, `repair`) started the daemon through std's Command (DETACHED_PROCESS, CREATE_NEW_PROCESS_GROUP, CREATE_BREAKAWAY_FROM_JOB, CREATE_NO_WINDOW, stdio null): the daemon's std handles were NUL, but it also inherited both pipe ends (and would inherit any other handle a caller leaked to the connector), so the pipes reached their end only when the daemon ended: the harness saw the output still open 2 s after `pair` exited, and a caller that reads to the end (the desktop's Ecosystem exec, defaults/frame/settings/ecosystem.js, 15 s) waits for its own timeout. On Linux the pipes are the connector's descriptors 1 and 2, which the daemon gets as /dev/null (and std opens everything close-on-exec), so the check passes there. S17 predicted it.",
+    "fix": [
+      "connector/src/detach.rs spawn (Windows): the daemon is started with CreateProcessW and a STARTUPINFOEXW whose PROC_THREAD_ATTRIBUTE_HANDLE_LIST names one handle, `\\\\.\\NUL` (opened for reading and writing, inheritable only for the call), which is also its stdin, stdout and stderr (STARTF_USESTDHANDLES); bInheritHandles stays TRUE, as the list requires. Same flags as before (DETACHED_PROCESS | CREATE_NEW_PROCESS_GROUP | CREATE_NO_WINDOW, first with CREATE_BREAKAWAY_FROM_JOB, again without it when that fails) plus CREATE_UNICODE_ENVIRONMENT | EXTENDED_STARTUPINFO_PRESENT. Built as std builds them: the program in quotes and each argument quoted for the MSVC runtime's splitting; this process's environment without HC_TERMINAL_ID and HC_SOCKET (ASCII case ignored), sorted by name; the current folder the home's connector folder, a `\\\\?\\` prefix stripped when GetFullPathNameW reads the plain spelling unchanged (std's make_dirp). Why not std: its handle list (std::os::windows::process::ProcThreadAttributeList, spawn_with_attributes) is unstable in 1.95: rustc 1.95.0 for x86_64-pc-windows-msvc answers E0658 'windows_process_extensions_raw_attribute' (and Command has no raw_attribute).",
+      "connector/src/daemon.rs spawn_detached: Windows calls detach::spawn; Linux unchanged (std Command, null stdio, HC_TERMINAL_ID and HC_SOCKET removed, the connector folder as current folder, setsid in pre_exec), only the argument list is now built once for both.",
+      "connector/src/detach.rs stdio_not_inherited, first in cli::main (Windows, every command): HANDLE_FLAG_INHERIT is cleared on this process's stdin, stdout and stderr and on the handles of the C runtime's descriptor table in STARTUPINFO lpReserved2, as libuv's uv_disable_stdio_inheritance (node runs it at startup), so the short-lived programs a command starts (`hc --version`, `hc connect`, git) should not get the caller's pipes either; std still passes a handle it is told to (Stdio::inherit duplicates it). Defensive: no test covers it (review finding 2).",
+      "Review finding 1: protocol/rea-protocol/src/hc.rs Core::connect (`hc connect`) and connector/src/core_link.rs hc_version_ok (`hc --version`) pass CREATE_NO_WINDOW on Windows, as git.rs and files/mod.rs already did, so the detached daemon (which has no console) no longer gives them a new, visible console window."
+    ],
+    "why_it_passes_on_windows": "With PROC_THREAD_ATTRIBUTE_HANDLE_LIST, CreateProcessW passes only the listed handles even with bInheritHandles TRUE (the documented pattern, e.g. Raymond Chen's CreateProcessWithExplicitHandles; the std handles named in STARTUPINFO are in the list). The daemon's only inherited handle is the NUL handle; the connector's own copies of the caller's pipe ends close when `pair` or `ensure-running` exits, so the caller reads to the end right then while the daemon runs on (it holds connector.lock and logs to connector.log, never to stdout or stderr). Its command line, environment, current folder and creation flags are what std gave it before, so `run --home <home> --session <s> [--hc <hc>]` starts as before (the job-object breakaway included).",
+    "tests": {
+      "linux_unit": [
+        "detach::tests::the_command_line_quotes_as_the_msvc_runtime_splits (exact spellings of the hard cases; a reference splitter of the MSVC runtime's rules reads every argument back)",
+        "detach::tests::a_quote_or_nul_is_refused",
+        "detach::tests::the_current_folder_loses_a_verbatim_prefix_only_when_it_reads_the_same",
+        "detach::tests::the_environment_block_drops_the_terminals_variables_and_is_sorted",
+        "detach::tests::the_runtimes_descriptor_table_is_read_only_when_whole"
+      ],
+      "windows": "tests/windows.rs the_daemon_holds_no_handle_of_its_caller (GitHub-hosted runner only, like the Credential Manager and HKCU Run tests; a drop guard stops the daemon): a paired home with the file key store and a missing core, `ensure-running --json` spawned with piped stdout and stderr (std makes the connector's ends inheritable, as node does) and with one more inheritable pipe write end that is none of its std handles (a handle a caller leaked); all three must reach their end within 5 s of the connector's exit, the daemon must still run (alive, holding the home's lock with the printed pid), nothing is written to the leaked pipe, then `stop` ends it. On e916e95 all three would stay open (the daemon waits up to an hour for its core); with only stdio_not_inherited the leaked pipe would. It checks detach::spawn's handle list only: the daemon is the only program `ensure-running` starts there (`--hc` is given, so find_hc runs nothing), so it also passes without stdio_not_inherited (review finding 2). Not run here (Windows): the next ci-connector Windows run runs it, and the harness check, unchanged."
+    },
+    "review": {
+      "label": "newly executed",
+      "date": "2026-11-28",
+      "what": "Review of the pipe fix: 4 findings, each verified against the code (and Microsoft's process creation flags documentation for finding 1); all 4 fixed, 2 in code and 2 in docs and this evidence. Nothing committed.",
+      "findings": [
+        {
+          "n": 1,
+          "severity": "medium",
+          "where": "protocol/rea-protocol/src/hc.rs Core::connect; connector/src/core_link.rs hc_version_ok; connector/src/daemon.rs spawn_detached",
+          "finding": "Windows ignores CREATE_NO_WINDOW next to DETACHED_PROCESS, so the detached daemon has no console; a console program it starts without CREATE_NO_WINDOW gets a new console, a visible window on a desktop: `hc connect` (for the whole core link; closing the window ends it and the link reconnects with a new window) and `hc --version`. Older than the pipe fix; the CI runner's non-interactive session hides it.",
+          "verified": "Yes. The flag documentation says CREATE_NO_WINDOW is ignored with CREATE_NEW_CONSOLE or DETACHED_PROCESS, and a console process whose creator has no console gets a new one. The daemon's Windows spawns: hc connect and hc --version without the flag; git (git.rs) and the files helper (files/mod.rs quiet) already with it; agents.rs spawns are unix-only. One correction: find_hc runs `hc --version` only for an hc found on PATH; `--hc` and the bundled <exe dir>/core/hc are taken without it.",
+          "fix": "`#[cfg(windows)]` CREATE_NO_WINDOW (0x0800_0000) on the tokio Command in Core::connect and the std Command in hc_version_ok. The daemon's own flags are unchanged (CREATE_NO_WINDOW kept, with a comment that DETACHED_PROCESS makes Windows ignore it, so they stay those the Windows runs and scripts/ci/job-survival.ps1 used); daemon.rs's module doc says the daemon has no console and why its console programs take the flag.",
+          "outcome": "fixed; compiled for Windows (cross-check below), not run on Windows"
+        },
+        {
+          "n": 2,
+          "severity": "low",
+          "where": "connector/tests/windows.rs the_daemon_holds_no_handle_of_its_caller; connector/src/detach.rs stdio_not_inherited",
+          "finding": "The new test still passes with stdio_not_inherited deleted (the handle list alone makes it pass), while detach.rs and open-items row 10 claimed `hc` and `git` children no longer get the caller's pipes.",
+          "verified": "Yes: with `--hc` given the daemon is the only program ensure-running starts, and its handles come from detach::spawn's list.",
+          "fix": "Documented as defensive and untested: detach.rs module doc, the cli.rs comment, docs/WINDOWS-CONNECTOR-CI.md (the test's row), open-items rows 10 and 27, this section. No test added: it needs a command whose child leaves a long-lived program behind while the caller reads its output, i.e. an hc or git stand-in executable on the runner (find_hc looks for hc.exe, std's Command for git.exe), which could not be built or run here.",
+          "outcome": "fixed (documented)"
+        },
+        {
+          "n": 3,
+          "severity": "low",
+          "where": "connector/src/daemon.rs spawn_detached doc comment",
+          "finding": "The doc said the daemon holds none of its caller's pipes on Linux too; there only descriptors 0-2 become /dev/null, and a descriptor of 3 or more a caller leaked without close-on-exec reaches the daemon through setsid and exec.",
+          "verified": "Yes (fork and exec keep descriptors without FD_CLOEXEC; pre_exec only calls setsid).",
+          "fix": "Reworded: on Windows no handle of the caller's; on Linux none of its stdin, stdout or stderr, a descriptor 3+ without close-on-exec still reaches it. Linux behaviour unchanged (the optional close_range(3, ~0, CLOSE_RANGE_CLOEXEC) parity was not added: the pipe fix keeps Linux's spawn as it was, and the harness check passes there).",
+          "outcome": "fixed (doc)"
+        },
+        {
+          "n": 4,
+          "severity": "low",
+          "where": "docs/evidence/m08/open-items.md row 10",
+          "finding": "Row 10 cited windows-first-run-fixes.json `pipe_inheritance_fix`, which did not exist, and the only finished Windows cross-check (11:26) ran before detach.rs's last change (11:30); the final run had not finished.",
+          "verified": "Yes: the key was absent; xwin ran 11:25:57-11:27:04 and detach.rs was last written at 11:30:32; the interrupted final run had finished only clippy (its tests were cut off, heavy.log has no end line).",
+          "fix": "Everything re-run on the final tree (pipe fix plus these review fixes; `runs` below), this section appended, row 10 cites it with the counts.",
+          "outcome": "fixed"
+        }
+      ]
+    },
+    "runs": [
+      {
+        "command": "cargo clippy --locked -j 2 --all-features --all-targets -- -D warnings",
+        "dir": "protocol/rea-protocol",
+        "target": "linux",
+        "start": "2026-11-28T11:51:36+05:30",
+        "end": "2026-11-28T11:51:43+05:30",
+        "rc": 0
+      },
+      {
+        "command": "cargo clippy --locked -j 2 --all-targets -- -D warnings",
+        "dir": "connector",
+        "target": "linux",
+        "start": "2026-11-28T11:51:43+05:30",
+        "end": "2026-11-28T11:51:56+05:30",
+        "rc": 0
+      },
+      {
+        "command": "cargo clippy --locked -j 2 --all-targets --features test-adapters -- -D warnings",
+        "dir": "connector",
+        "target": "linux",
+        "start": "2026-11-28T11:51:56+05:30",
+        "end": "2026-11-28T11:52:07+05:30",
+        "rc": 0
+      },
+      {
+        "command": "cargo test --locked -j 2",
+        "dir": "protocol/rea-protocol",
+        "target": "linux",
+        "start": "2026-11-28T11:52:07+05:30",
+        "end": "2026-11-28T11:52:23+05:30",
+        "rc": 0,
+        "passed": 145,
+        "failed": 0,
+        "ignored": 0
+      },
+      {
+        "command": "cargo test --locked -j 2 --all-features",
+        "dir": "protocol/rea-protocol",
+        "target": "linux",
+        "start": "2026-11-28T11:52:23+05:30",
+        "end": "2026-11-28T11:52:40+05:30",
+        "rc": 0,
+        "passed": 161,
+        "failed": 0,
+        "ignored": 1
+      },
+      {
+        "command": "cargo test --locked -j 2 --no-fail-fast",
+        "dir": "connector",
+        "target": "linux",
+        "start": "2026-11-28T11:52:40+05:30",
+        "end": "2026-11-28T11:59:31+05:30",
+        "rc": 0,
+        "passed": 209,
+        "failed": 0,
+        "ignored": 4
+      },
+      {
+        "command": "cargo test --locked -j 2 --no-fail-fast --features test-adapters",
+        "dir": "connector",
+        "target": "linux",
+        "start": "2026-11-28T11:59:31+05:30",
+        "end": "2026-11-28T12:06:32+05:30",
+        "rc": 0,
+        "passed": 215,
+        "failed": 0,
+        "ignored": 4
+      },
+      {
+        "command": "cargo check --locked -j 2 --all-targets",
+        "dir": "gateway",
+        "target": "linux",
+        "start": "2026-11-28T12:06:32+05:30",
+        "end": "2026-11-28T12:06:43+05:30",
+        "rc": 0
+      },
+      {
+        "command": "cargo check --locked -j 2 --target x86_64-pc-windows-msvc --all-features --all-targets",
+        "dir": "protocol/rea-protocol",
+        "target": "x86_64-pc-windows-msvc",
+        "start": "2026-11-28T12:06:43+05:30",
+        "end": "2026-11-28T12:07:00+05:30",
+        "rc": 0,
+        "warnings": []
+      },
+      {
+        "command": "cargo clippy --locked -j 2 --target x86_64-pc-windows-msvc --all-features --all-targets",
+        "dir": "protocol/rea-protocol",
+        "target": "x86_64-pc-windows-msvc",
+        "start": "2026-11-28T12:07:00+05:30",
+        "end": "2026-11-28T12:07:07+05:30",
+        "rc": 0,
+        "warnings": []
+      },
+      {
+        "command": "cargo check --locked -j 2 --target x86_64-pc-windows-msvc --all-targets",
+        "dir": "connector",
+        "target": "x86_64-pc-windows-msvc",
+        "start": "2026-11-28T12:07:07+05:30",
+        "end": "2026-11-28T12:07:37+05:30",
+        "rc": 0,
+        "warnings": [
+          "function `desktop_quote` is never used (src/autostart.rs:33)",
+          "function `systemd_quote` is never used (src/autostart.rs:28)",
+          "function `unit_name` is never used (src/autostart.rs:18)",
+          "unused import: `PathBuf` (src/autostart.rs:16)"
+        ]
+      },
+      {
+        "command": "cargo clippy --locked -j 2 --target x86_64-pc-windows-msvc --all-targets",
+        "dir": "connector",
+        "target": "x86_64-pc-windows-msvc",
+        "start": "2026-11-28T12:07:37+05:30",
+        "end": "2026-11-28T12:07:45+05:30",
+        "rc": 0,
+        "warnings": [
+          "function `desktop_quote` is never used (src/autostart.rs:33)",
+          "function `systemd_quote` is never used (src/autostart.rs:28)",
+          "function `unit_name` is never used (src/autostart.rs:18)",
+          "unused import: `PathBuf` (src/autostart.rs:16)"
+        ]
+      },
+      {
+        "command": "cargo check --locked -j 2 --target x86_64-pc-windows-msvc --all-targets --features test-adapters",
+        "dir": "connector",
+        "target": "x86_64-pc-windows-msvc",
+        "start": "2026-11-28T12:07:45+05:30",
+        "end": "2026-11-28T12:07:51+05:30",
+        "rc": 0,
+        "warnings": [
+          "function `desktop_quote` is never used (src/autostart.rs:33)",
+          "function `systemd_quote` is never used (src/autostart.rs:28)",
+          "function `unit_name` is never used (src/autostart.rs:18)",
+          "unused import: `PathBuf` (src/autostart.rs:16)"
+        ]
+      },
+      {
+        "command": "cargo clippy --locked -j 2 --target x86_64-pc-windows-msvc --all-targets --features test-adapters",
+        "dir": "connector",
+        "target": "x86_64-pc-windows-msvc",
+        "start": "2026-11-28T12:07:51+05:30",
+        "end": "2026-11-28T12:07:58+05:30",
+        "rc": 0,
+        "warnings": [
+          "function `desktop_quote` is never used (src/autostart.rs:33)",
+          "function `systemd_quote` is never used (src/autostart.rs:28)",
+          "function `unit_name` is never used (src/autostart.rs:18)",
+          "unused import: `PathBuf` (src/autostart.rs:16)"
+        ]
+      },
+      {
+        "command": "cargo check --locked -j 2 --target x86_64-pc-windows-msvc --all-targets",
+        "dir": "gateway",
+        "target": "x86_64-pc-windows-msvc",
+        "start": "2026-11-28T12:07:58+05:30",
+        "end": "2026-11-28T12:08:34+05:30",
+        "rc": 0,
+        "warnings": []
+      }
+    ],
+    "windows_cross_check": "As S17 ran it: RUSTUP_TOOLCHAIN=1.95.0, CARGO_INCREMENTAL=0, target x86_64-pc-windows-msvc, C (ring, SQLite) compiled by zig cc through <repo>/.tools/m08/s17/xbin/zcc and zar; nothing linked or run; the repository's protocol, connector and gateway folders (no snapshot or patch), a separate target folder deleted afterwards. Each run's warnings are listed with it.",
+    "environment": "Linux host, every cargo command through scripts/heavy.sh with -j 2 (one heavy job at a time); script <scratchpad>/m08/s17rv/all.sh; connector and protocol sources (Cargo.toml, src, src/files, tests; protocol Cargo.toml and src) sha256 33eabd166cac33d9 for every run above.",
+    "not_covered": "stdio_not_inherited has no test (review finding 2). A handle a caller leaked to a connector command beyond its std handles and the runtime's table still reaches the short-lived programs that command starts (hc, git: waited for, or ended with the command); only the daemon gets an explicit list. Linux is unchanged: a descriptor a caller leaves without FD_CLOEXEC beyond 0-2 still reaches the daemon there (node, std and the desktop set close-on-exec on everything but 0-2). The desktop's own spawn of `ensure-running` (src/, R2: null stdio, not waited for) is unchanged. The CREATE_NO_WINDOW change cannot show on the CI runner (no interactive desktop); a person's Windows PC shows it.",
+    "limits": "Linux tests and a Windows compile check only: detach::spawn, stdio_not_inherited, the CREATE_NO_WINDOW spawns and the new Windows test run first on the next ci-connector Windows run, which also re-runs the harness check (not dispatched here)."
   }
 }

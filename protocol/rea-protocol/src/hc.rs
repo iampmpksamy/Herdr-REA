@@ -243,10 +243,15 @@ impl std::fmt::Debug for Core {
 impl Core {
     /// Spawns `<hc> connect` for `session` (explicitly; the caller's HC_SESSION, HC_TERMINAL_ID and
     /// HC_SOCKET are never inherited), says hello in framed mode and checks the core.
+    ///
+    /// Windows: `hc` gets a console of its own without a window (CREATE_NO_WINDOW). The connector's
+    /// daemon has no console (DETACHED_PROCESS), so without the flag Windows would give `hc` (and
+    /// the core it starts) a new, visible console window for the whole link, and closing that
+    /// window would end them.
     pub async fn connect(hc: &Path, session: &str, opts: &ConnectOptions) -> Result<Arc<Core>> {
         check_session(session, opts.allow_sessions)?;
-        let mut child = Command::new(hc)
-            .arg("connect")
+        let mut cmd = Command::new(hc);
+        cmd.arg("connect")
             .env("HC_SESSION", session)
             .env_remove("HC_TERMINAL_ID")
             .env_remove("HC_SOCKET")
@@ -254,9 +259,10 @@ impl Core {
             .stdout(Stdio::piped())
             // Discarded: the core's stderr may name paths.
             .stderr(Stdio::null())
-            .kill_on_drop(true)
-            .spawn()
-            .with_context(|| format!("cannot run `{} connect`", hc.display()))?;
+            .kill_on_drop(true);
+        #[cfg(windows)]
+        cmd.creation_flags(0x0800_0000); // CREATE_NO_WINDOW
+        let mut child = cmd.spawn().with_context(|| format!("cannot run `{} connect`", hc.display()))?;
         let mut stdin = child.stdin.take().context("no stdin")?;
         let mut reader = BufReader::new(child.stdout.take().context("no stdout")?);
         stdin.write_all(b"{\"jsonrpc\":\"2.0\",\"id\":0,\"method\":\"hello\",\"params\":{\"framed\":true}}\n").await?;

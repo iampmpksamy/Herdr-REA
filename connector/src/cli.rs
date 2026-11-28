@@ -92,6 +92,10 @@ impl Args {
 
 /// The process entry point. Returns the exit code.
 pub fn main() -> i32 {
+    // Windows: the caller's stdin, stdout and stderr are made not inheritable, so a program this
+    // command starts gets them only when it is given them (detach.rs; defensive, no test covers it).
+    #[cfg(windows)]
+    crate::detach::stdio_not_inherited();
     let argv: Vec<String> = std::env::args().skip(1).collect();
     let args = match Args::parse(&argv) {
         Ok(a) => a,

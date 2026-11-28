@@ -6,12 +6,16 @@
 //!   junctions (`mklink /J`) out of and inside a root, a directory symlink when the runner may
 //!   create one, alternate data streams (`file.txt:ads`), device names (`CON`, `NUL`, `COM1`,
 //!   `con.txt`), `\\?\`, `\\.\` and UNC prefixes, trailing dots and spaces, case, `..`;
-//! - the HKCU Run autostart value of a non-default home (`autostart enable/disable`).
+//! - the HKCU Run autostart value of a non-default home (`autostart enable/disable`);
+//! - the daemon `ensure-running` starts holds none of its caller's handles (its output pipes, a
+//!   handle the caller leaked to it), so a caller reading the output to its end is not held up.
 //!
 //! The Credential Manager and HKCU Run tests write to the signed-in user's store and Run key, so
 //! they run only on a GitHub-hosted runner (`GITHUB_ACTIONS=true`, `RUNNER_ENVIRONMENT=
 //! github-hosted`) and print "skipped" elsewhere; each removes what it wrote with a drop guard,
-//! also when an assertion fails half-way. The start-root tests only use folders under %TEMP%.
+//! also when an assertion fails half-way. The daemon test starts a background process, so it is
+//! gated the same way (its guard stops the daemon). The start-root tests only use folders under
+//! %TEMP%.
 //!
 //! On other systems this file compiles to nothing.
 #![cfg(windows)]
@@ -24,7 +28,7 @@ use rea_protocol::auth::KeyPair;
 use rea_protocol::paths::check_path;
 use rea_protocol::wire_connector::{KeyStore, LocalPolicy};
 use std::path::{Path, PathBuf};
-use std::process::Command;
+use std::process::{Command, Stdio};
 
 const RUN_KEY: &str = r"HKCU\Software\Microsoft\Windows\CurrentVersion\Run";
 
@@ -544,4 +548,167 @@ fn short_named_hooks_and_dotted_includes_are_kept() {
     }
     assert!(private.keeps(&files::planned(&base.join(r"other\x.txt"))).is_none(), "the control: a folder git's settings do not name");
     let _ = std::fs::remove_dir_all(&base);
+}
+
+// ---- the daemon holds nothing of its caller's ------------------------------------------------------
+
+const BIN: &str = env!("CARGO_BIN_EXE_herdr-rea-connector");
+const PIPE_SESSION: &str = "rea-m08-s17-pipes";
+
+/// The connector for `dir`'s home, with a core that does not exist (`--hc`): its daemon waits for
+/// that core and never dials the Hub.
+fn connector(dir: &Path, args: &[&str]) -> Command {
+    let mut c = Command::new(BIN);
+    c.arg("--home").arg(dir).arg("--session").arg(PIPE_SESSION).arg("--hc").arg(dir.join("no-such-hc.exe")).args(args);
+    c.env_remove("HC_SESSION").env_remove("HC_SOCKET").env_remove("HC_TERMINAL_ID").env_remove("HERDR_APP_HOME");
+    c
+}
+
+/// Whether process `pid` still runs.
+fn alive(pid: u32) -> bool {
+    use windows_sys::Win32::Foundation::{CloseHandle, STILL_ACTIVE};
+    use windows_sys::Win32::System::Threading::{GetExitCodeProcess, OpenProcess, PROCESS_QUERY_LIMITED_INFORMATION};
+    // SAFETY: OpenProcess takes no pointer; the handle is closed below.
+    let h = unsafe { OpenProcess(PROCESS_QUERY_LIMITED_INFORMATION, 0, pid) };
+    if h.is_null() {
+        return false;
+    }
+    let mut code = 0u32;
+    // SAFETY: `h` is the process handle opened above; `code` outlives the call.
+    let ok = unsafe { GetExitCodeProcess(h, &mut code) } != 0;
+    // SAFETY: opened above, closed once.
+    unsafe { CloseHandle(h) };
+    ok && code == STILL_ACTIVE as u32
+}
+
+/// Stops the test's daemon when dropped (`stop`, then TerminateProcess while it still holds its
+/// home's lock), also when an assertion fails half-way, then removes the home.
+struct DaemonGuard {
+    dir: PathBuf,
+}
+
+impl Drop for DaemonGuard {
+    fn drop(&mut self) {
+        let _ = connector(&self.dir, &["stop", "--json"]).stdin(Stdio::null()).stdout(Stdio::null()).stderr(Stdio::null()).status();
+        if let Some(pid) = herdr_rea_connector::daemon::Lock::holder(&Home::resolve(Some(&self.dir))).filter(|p| *p != 0) {
+            use windows_sys::Win32::Foundation::CloseHandle;
+            use windows_sys::Win32::System::Threading::{OpenProcess, PROCESS_TERMINATE, TerminateProcess};
+            // SAFETY: the handle is opened, used and closed here.
+            unsafe {
+                let h = OpenProcess(PROCESS_TERMINATE, 0, pid);
+                if !h.is_null() {
+                    TerminateProcess(h, 1);
+                    CloseHandle(h);
+                }
+            }
+        }
+        let _ = std::fs::remove_dir_all(&self.dir);
+    }
+}
+
+/// S17 (first full Windows harness run, ci-connector run 46112286738: "pair returns within 15 s and
+/// closes its output ... output closed late: true"): std's `Command` passes every inheritable
+/// handle on, so the daemon `pair` and `ensure-running` started held their callers' output pipes,
+/// and a caller reading them to the end (the desktop's Ecosystem `exec`) waited for its timeout.
+/// Here `ensure-running` runs with piped stdout and stderr (std makes the connector's ends
+/// inheritable, as node does) and with one more inheritable pipe end that is none of its std
+/// handles (a handle a caller leaked to it, as a shell or a .NET parent leaks its own output
+/// pipe): all three reach their end within 5 s of the connector's exit while the daemon it
+/// started still runs, and the daemon is stopped afterwards.
+#[test]
+fn the_daemon_holds_no_handle_of_its_caller() {
+    use herdr_rea_connector::state::DeviceFile;
+    use rea_protocol::ids::{self, IdKind};
+    use std::io::Read;
+    use std::time::{Duration, Instant};
+    if !hosted_runner("the_daemon_holds_no_handle_of_its_caller") {
+        return;
+    }
+    let dir = scratch("pipes");
+    let home = Home::resolve(Some(&dir));
+    home.ensure().unwrap();
+    let _cleanup = DaemonGuard { dir: dir.clone() };
+    // A paired home (file key store: no Credential Manager item): `ensure-running` starts a daemon,
+    // which waits for its missing core (up to an hour) and never dials the Hub.
+    let (hub_key, _) = KeyPair::generate();
+    let device = DeviceFile {
+        v: 1,
+        hub_url: "https://127.0.0.1:9".into(),
+        hub_id: ids::new_id(IdKind::Hub),
+        hub_pubkey: hub_key.public_b64u(),
+        hub_name: "S17 pipe test".into(),
+        device_id: ids::new_id(IdKind::Device),
+        machine_id: ids::new_id(IdKind::Machine),
+        ca_file: None,
+        key_store: KeyStore::File,
+        paired_at: paths::now_ms(),
+        device_name: Some("Runner".into()),
+        key_created_at: None,
+        insecure_loopback: false,
+    };
+    device.save(&home).unwrap();
+    policy::save(&home, &LocalPolicy::default()).unwrap();
+
+    // The leaked handle: a pipe's write end, made inheritable just for this spawn (another test's
+    // program started meanwhile may get it too: those end within seconds).
+    let (leaked_r, leaked_w) = std::io::pipe().unwrap();
+    {
+        use std::os::windows::io::AsRawHandle;
+        use windows_sys::Win32::Foundation::{HANDLE_FLAG_INHERIT, SetHandleInformation};
+        // SAFETY: the handle is `leaked_w`'s, open for the call; no pointer is passed.
+        assert_ne!(unsafe { SetHandleInformation(leaked_w.as_raw_handle() as _, HANDLE_FLAG_INHERIT, HANDLE_FLAG_INHERIT) }, 0);
+    }
+    let t0 = Instant::now();
+    let mut child = connector(&dir, &["ensure-running", "--json"]).stdin(Stdio::null()).stdout(Stdio::piped()).stderr(Stdio::piped()).spawn().unwrap();
+    drop(leaked_w);
+    let (tx, rx) = std::sync::mpsc::channel::<(&'static str, Vec<u8>)>();
+    let ends: [(&'static str, Box<dyn Read + Send>); 3] =
+        [("stdout", Box::new(child.stdout.take().unwrap())), ("stderr", Box::new(child.stderr.take().unwrap())), ("the leaked pipe", Box::new(leaked_r))];
+    for (name, mut end) in ends {
+        let tx = tx.clone();
+        std::thread::spawn(move || {
+            let mut bytes = Vec::new();
+            let _ = end.read_to_end(&mut bytes);
+            let _ = tx.send((name, bytes));
+        });
+    }
+    drop(tx);
+    let status = loop {
+        if let Some(s) = child.try_wait().unwrap() {
+            break s;
+        }
+        assert!(t0.elapsed() < Duration::from_secs(15), "ensure-running answers within 15 s");
+        std::thread::sleep(Duration::from_millis(20));
+    };
+    let exited = Instant::now();
+    let mut closed = std::collections::BTreeMap::new();
+    while closed.len() < 3 {
+        match rx.recv_timeout((exited + Duration::from_secs(5)).saturating_duration_since(Instant::now())) {
+            Ok((name, bytes)) => {
+                closed.insert(name, (bytes, exited.elapsed()));
+            }
+            Err(_) => break,
+        }
+    }
+    let open: Vec<&str> = ["stdout", "stderr", "the leaked pipe"].into_iter().filter(|n| !closed.contains_key(n)).collect();
+    let stdout = closed.get("stdout").map(|(b, _)| String::from_utf8_lossy(b).into_owned()).unwrap_or_default();
+    assert!(open.is_empty(), "still open 5 s after ensure-running exited ({status}): {open:?}; a process it started holds the caller's handle. stdout: {stdout:?}");
+    eprintln!("ensure-running exited after {:?}; ends closed {:?} after its exit", exited - t0, closed.iter().map(|(n, (_, d))| (*n, *d)).collect::<Vec<_>>());
+
+    let v: serde_json::Value = serde_json::from_str(stdout.trim()).unwrap_or_else(|e| panic!("ensure-running printed no JSON ({e}): {stdout:?}"));
+    assert_eq!((status.code(), v["started"].as_bool(), v["running"].as_bool()), (Some(0), Some(true), Some(true)), "{v}");
+    let pid = v["pid"].as_u64().unwrap() as u32;
+    // The ends closed because the daemon holds none of them, not because it ended.
+    assert!(alive(pid), "the daemon (pid {pid}) still runs");
+    assert_eq!(herdr_rea_connector::daemon::Lock::holder(&home), Some(pid), "and holds its home's lock");
+    assert!(closed["the leaked pipe"].0.is_empty(), "nothing wrote to the leaked pipe");
+
+    let out = connector(&dir, &["stop", "--json"]).stdin(Stdio::null()).stderr(Stdio::null()).output().unwrap();
+    let v: serde_json::Value = serde_json::from_slice(&out.stdout).unwrap();
+    assert_eq!((v["was_running"].as_bool(), v["stopped"].as_bool()), (Some(true), Some(true)), "{v}");
+    let deadline = Instant::now() + Duration::from_secs(5);
+    while alive(pid) && Instant::now() < deadline {
+        std::thread::sleep(Duration::from_millis(50));
+    }
+    assert!(!alive(pid), "the daemon ended after stop");
 }
