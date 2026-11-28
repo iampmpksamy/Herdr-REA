@@ -48,6 +48,10 @@
 # `verify` accepts one listener outside the device: the X11 socket (/tmp/.X11-unix/X<n>, and its
 # abstract twin) of a private Xvfb started as the device (m06-gui.sh x11 runs); it is listed apart.
 set -euo pipefail
+# Shells started inside sandbox cores and Hubs (terminals the tests open and type into) must never
+# write the person's ~/.bash_history (S19-SEC-4). Empty, not unset: bash then saves no history.
+# Inherited by every core, Hub and desktop this script starts.
+export HISTFILE=
 SELF=$(realpath -e "${BASH_SOURCE[0]}")
 ROOT=$(cd "$(dirname "$SELF")/.." && pwd -P)
 M08=$ROOT/.tools/m08

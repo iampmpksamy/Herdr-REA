@@ -31,7 +31,7 @@ case "${1:-}" in
     cat > "$S/launch.sh" <<LAUNCH
 cd "$ROOT"
 PATH="$S/bin:$extra$(printf '%s' "$PATH" | tr ':' '\n' | grep -vx "$HOME/.local/bin" | paste -sd: -)" \\
-XDG_STATE_HOME=$S/state XDG_CONFIG_HOME=$S/config XDG_DATA_HOME=$S/xdg-data \\
+HISTFILE= XDG_STATE_HOME=$S/state XDG_CONFIG_HOME=$S/config XDG_DATA_HOME=$S/xdg-data \\
 REA_GW_BIND=127.0.0.1:$port REA_GW_DATA=$S/data REA_GW_HC=$S/bin/hc REA_GW_CORE_SESSION=rea-m07-$name \\
 REA_GW_ROOTS=$ws${REA_EXTRA_ROOTS:+,$REA_EXTRA_ROOTS} REA_GW_COOKIE_SECURE=0 REA_GW_WEB=${REA_GW_WEB:-} REA_GW_LOG=${REA_GW_LOG:-info} \\
   nohup "$BIN" >> "$S/gateway.log" 2>&1 &
