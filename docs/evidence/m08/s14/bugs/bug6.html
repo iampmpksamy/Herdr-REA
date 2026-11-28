@@ -1,0 +1,30 @@
+<!doctype html><html><head><meta charset="utf-8"><style>
+*{box-sizing:border-box}body{margin:0;font:15px/1.5 Inter,Segoe UI,system-ui,sans-serif;background:#0b111a;color:#e6edf3;padding:32px;width:1280px}
+.top{display:flex;gap:10px;align-items:center;margin-bottom:6px}.tag{font:600 12px Inter,sans-serif;padding:3px 9px;border-radius:99px;letter-spacing:.3px}
+.hi{background:#5c1d1d;color:#ffb4b4}.p0{background:#4a2a00;color:#ffcf80}.p1{background:#3a3300;color:#f3e27a}.st{background:#14324a;color:#9fd2ff}.ok{background:#123d2c;color:#7ee2b8}
+h1{font-size:26px;margin:6px 0 4px}.sub{color:#9aa7b4;margin-bottom:22px}
+.grid{display:grid;grid-template-columns:1fr 1fr;gap:18px}.card{background:#121a25;border:1px solid #233142;border-radius:12px;padding:18px 20px}
+.card h2{font-size:13px;text-transform:uppercase;letter-spacing:.8px;color:#44e5ae;margin:0 0 10px}
+.steps{counter-reset:s;list-style:none;padding:0;margin:0}.steps li{counter-increment:s;position:relative;padding:8px 0 8px 40px;border-left:2px solid #2b3a4d;margin-left:13px}
+.steps li:before{content:counter(s);position:absolute;left:-14px;top:6px;width:26px;height:26px;border-radius:50%;background:#1d2a3a;border:2px solid #44e5ae;color:#44e5ae;font-weight:700;display:flex;align-items:center;justify-content:center;font-size:13px}
+.steps li.bad:before{border-color:#ff6b6b;color:#ff6b6b}.steps li.bad{color:#ffb4b4;font-weight:600}
+pre{background:#070b11;border:1px solid #1f2b3a;border-radius:8px;padding:12px 14px;font:12.5px/1.45 'Liberation Mono',Consolas,monospace;white-space:pre-wrap;word-break:break-word;margin:6px 0 0;color:#cfe3f5}
+.lbl{font:600 12px Inter,sans-serif;color:#9aa7b4;margin-top:12px}.full{grid-column:1/3}.pass{color:#ff8a8a;font-weight:700}
+code{font-family:'Liberation Mono',monospace;background:#1b2634;padding:1px 5px;border-radius:4px;font-size:13px}
+ul{margin:4px 0 0 18px;padding:0}li{margin:3px 0}.foot{color:#6f7d8c;font-size:12px;margin-top:18px}
+</style></head><body>
+<div class="top"><span class="tag hi">Severity: high</span><span class="tag p0">Priority P0</span><span class="tag p1">Fixed, not committed yet</span><span class="tag st">M08 · S14 Files &amp; Git · not released</span></div>
+<h1>Bug 6 · Opening the Agents page could run a planted shell startup file</h1><div class="sub">A browser client with <b>only Files access</b> (control, start and git all off) could make the desktop run its own command, just by the owner opening the Agents page.</div>
+<div class="grid"><div class="card"><h2>How the attack works</h2><ol class="steps"><li class="">The owner shares a folder that holds a shell startup file, e.g. a dotfiles folder (<code>.bash_profile</code>) or the whole home folder.</li><li class="">The client renames the real startup file aside and uploads its own version (Files: rename + upload, all allowed).</li><li class="">Anyone opens the Agents page (or calls <code>GET /api/v2/agents</code>).</li><li class="">The connector looks for installed agents by starting the person's login shell (<code>$SHELL -lic</code>), which reads the startup file.</li><li class="bad">The client's command runs on the desktop as the owner.</li></ol></div>
+<div class="card"><h2>Fix status</h2><ul><li><b>Round-4 fix (in the working tree, not committed):</b> the login-shell lookup runs only when the <code>start</code> capability is on. Otherwise a lookup that runs nothing is used.</li><li><b>S14 narrowing (in progress):</b> Files can no longer write any dotfile or dot-folder, so startup files cannot be planted at all.</li><li><b>Done when:</b> the attack test above is re-run and fails at step 2 and step 4.</li></ul></div>
+<div class="card full"><h2>Evidence</h2><div class="lbl">Real attack test on the code before the fix: connector + sandbox Hub, Files on and everything else off (review round 4, 2026-11-28 03:23–03:25 IST). PASS = that step of the attack behaved as the reviewer predicted, so legs A and B mean the attack worked; "marker=present" / "ran as &lt;user&gt;" is the proof the planted command ran.</div><pre>PASS  setup: desktop paired and online; policy files=true, control/start/agent_answer/git false: pair=0 approve=200 online=true caps={&quot;view&quot;:true,&quot;layout_edit&quot;:true,&quot;control&quot;:false,&quot;start&quot;:false,&quot;end&quot;:false,&quot;files&quot;:true,&quot;git&quot;:false,&quot;agent_answer&quot;:false}
+PASS  Leg A: policy set roots=[dotfiles folder] answers no warning: []
+PASS  Leg A: with Files only, rename + upload of the symlinked profile, then GET /api/v2/agents runs the client&#x27;s payload in the person&#x27;s login shell: rename=200 upload=200,200,200 agents=200 start-attempt=400/invalid marker=leg A ran as &lt;user&gt;
+PASS  Leg B: policy set roots=[home folder] warns (text says &#x27;when you next log in&#x27;): &lt;home&gt; holds your home folder: with Files on, a client of the Hub can read and change everything in it, your dotfiles included (.bashrc, .profile, autostart entries and others run programs when you next log in). This app&#x27;s own folder and git&#x27;s own settings are never read or written from the Hub. Sha
+PASS  Leg B: with a shared home folder, an uploaded ~/.bash_profile runs at the next GET /api/v2/agents (not at the next login): upload=200,200,200 agents=200 marker=present
+PASS  endpoint audit: the writes are recorded (file_write), agents.detect leaves no line: pairing_requested:file:ok policy_changed:roots,capabilities.files:ok pairing_approved::ok file_write:files.rename:ok file_write:files.write_begin:ok file_write:files.write_finish:ok policy_changed:roots:ok file_write:files.write_begin:ok file_write:files.write_finish:ok
+
+6 passed, 0 failed
+rc=0
+</pre></div></div>
+<div class="foot">Source: S14 review round 4, policy lens. Script: scratchpad m08/r4-policy/rce-poc.mjs. Details: docs/evidence/m08/s14/review.json</div></body></html>
