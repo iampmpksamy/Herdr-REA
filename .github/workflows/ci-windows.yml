@@ -57,7 +57,10 @@ jobs:
           restore-keys: rea-win-${{ env.RUST_TOOLCHAIN }}-zig${{ env.ZIG_VERSION }}-
       - name: Herdr REA identity checks
         run: |
-          grep -q 'HOME_FOLDER: &str = "herdr-rea"' src/rea.rs
+          # HERDR REA M09 (S1): the folder the app resolves, not a substring of another line.
+          # S2 changes both lines together with the one-time move of the home folder.
+          grep -q '^pub const LEGACY_HOME_FOLDER: &str = "herdr-rea";' src/rea.rs
+          tr -d '\r' < src/rea.rs | grep -A1 '^pub const fn app_home_folder() -> &.static str {$' | grep -qx '    LEGACY_HOME_FOLDER'
           grep -q 'CORE_SESSION: &str = "herdr-rea"' src/rea.rs
           ! grep -R --include=*.json -l '"telemetry": *true' defaults
       - name: Build (locked)

@@ -198,15 +198,26 @@ pub fn audit(db: &Connection, a: &Audit<'_>) -> Result<()> {
     Ok(())
 }
 
-/// The machine's host name (default Hub name): the kernel's, else `HOSTNAME`, else a fixed name.
+/// HERDR REA M09 (S1): the Hub's name when neither `REA_HUB_NAME` nor a host name gives one.
+/// The CasaOS tile sets `REA_HUB_NAME` to the same text at the 0.9.0 upgrade (S7, owner decision).
+pub const DEFAULT_HUB_NAME: &str = "OpTermix Hub";
+
+/// The machine's host name (default Hub name): the kernel's, else `HOSTNAME`, else
+/// `DEFAULT_HUB_NAME`.
 pub fn host_name() -> String {
     let raw = std::fs::read_to_string("/proc/sys/kernel/hostname")
         .or_else(|_| std::fs::read_to_string("/etc/hostname"))
         .ok()
         .or_else(|| std::env::var("HOSTNAME").ok())
         .unwrap_or_default();
+    name_or_default(&raw)
+}
+
+/// HERDR REA M09 (S1): a raw host name as a Hub name: trimmed and sanitized, else
+/// `DEFAULT_HUB_NAME` when nothing shown is left.
+fn name_or_default(raw: &str) -> String {
     let n = rea_protocol::sanitize::display(raw.trim(), rea_protocol::limits::DEVICE_NAME_MAX_CHARS);
-    if n.trim().is_empty() { "herdr-rea-hub".to_owned() } else { n.trim().to_owned() }
+    if n.trim().is_empty() { DEFAULT_HUB_NAME.to_owned() } else { n.trim().to_owned() }
 }
 
 fn set_mode(path: &Path, mode: u32) -> Result<()> {
@@ -423,6 +434,20 @@ pub fn backup(data_dir: &Path, to: &Path) -> Result<Option<PathBuf>> {
 #[cfg(test)]
 pub(crate) mod tests {
     use super::*;
+
+    /// HERDR REA M09 (S1): the default Hub name is OpTermix's and a valid `REA_HUB_NAME`.
+    #[test]
+    fn the_default_hub_name_is_optermix_hub() {
+        assert_eq!(DEFAULT_HUB_NAME, "OpTermix Hub");
+        assert_eq!(crate::config::parse_hub_name(DEFAULT_HUB_NAME).unwrap(), DEFAULT_HUB_NAME);
+        assert!(!host_name().trim().is_empty());
+        // The fallback branch itself: nothing shown is left of an empty or invisible host name.
+        for raw in ["", "  \n", "\u{202e}"] {
+            assert_eq!(name_or_default(raw), DEFAULT_HUB_NAME, "{raw:?}");
+        }
+        assert_eq!(name_or_default("box"), "box");
+        assert_eq!(name_or_default("  box\n"), "box");
+    }
 
     pub fn temp(name: &str) -> PathBuf {
         let d = std::env::temp_dir().join(format!("rea-gw-db-{name}-{}", std::process::id()));

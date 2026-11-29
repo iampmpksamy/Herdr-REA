@@ -1,0 +1,26 @@
+{
+  "slice": "M09 S1 identity module and old-name check",
+  "step": "commit gates",
+  "label": "newly executed",
+  "host_guard": "every command via scripts/heavy.sh (HEAVY_WAIT_LOCK=14400), RUSTUP_TOOLCHAIN=1.95.0, CARGO_INCREMENTAL=0, cargo -j 2; free disk on / 28 GB",
+  "runs": [
+    {"crate": "protocol/rea-protocol", "command": "cargo test --locked -j 2 --all-features", "start": "2026-11-29T06:54:22+05:30", "rc": 0, "passed": 161, "failed": 0, "ignored": 1},
+    {"crate": "protocol/rea-protocol", "command": "cargo clippy --locked -j 2 --all-targets --all-features -- -D warnings", "end": "2026-11-29T06:54:25+05:30", "rc": 0, "warnings": 0, "note": "fingerprints current; result replayed from cache"},
+    {"crate": "connector", "command": "cargo test --locked -j 2 --no-fail-fast", "start": "2026-11-29T06:54:30+05:30", "end": "2026-11-29T07:01:30+05:30", "rc": 0, "passed": 211, "failed": 0, "ignored": 4},
+    {"crate": "connector", "command": "cargo test --locked -j 2 --no-fail-fast --features test-adapters", "start": "2026-11-29T07:01:36+05:30", "end": "2026-11-29T07:08:41+05:30", "rc": 0, "passed": 217, "failed": 0, "ignored": 4},
+    {"crate": "connector", "command": "cargo clippy --locked -j 2 --all-targets -- -D warnings", "start": "2026-11-29T07:08:49+05:30", "rc": 0, "warnings": 0},
+    {"crate": "connector", "command": "cargo clippy --locked -j 2 --all-targets --features test-adapters -- -D warnings", "end": "2026-11-29T07:08:59+05:30", "rc": 0, "warnings": 0},
+    {"crate": "gateway", "command": "cargo test --locked -j 2 --no-fail-fast", "start": "2026-11-29T07:09:05+05:30", "rc": 0, "passed": 209, "failed": 0, "ignored": 0},
+    {"crate": "gateway", "command": "cargo clippy --locked -j 2 --all-targets -- -D warnings", "end": "2026-11-29T07:09:30+05:30", "rc": 0, "warnings": 0},
+    {"crate": "desktop", "command": "cargo test --locked --release --target x86_64-unknown-linux-gnu -j 2 --no-fail-fast (full suite; throwaway HOME, XDG dirs and XDG_RUNTIME_DIR under .tools/m09/s1c; HC_SESSION=rea-m09-s1c; vendored core only; no session dbus)", "start": "2026-11-29T07:09:52+05:30", "end": "2026-11-29T07:11:18+05:30", "rc": 101, "passed": 619, "failed": 5, "ignored": 3, "failed_tests_all_known_upstream": ["terminal::tests::each_terminal_keeps_its_find_bar_inside_its_own_pane", "terminal::tests::find_bar_chevrons_step_older_up_and_newer_down", "terminal::tests::shipped_find_binding_opens_search_but_ctrl_f_reaches_the_program", "window::tests::fitted_popups_use_their_rendered_size_at_the_window_edge", "window::tests::popup_at_right_edge_snaps_inside"], "verdict": "pass under the scripts/test-linux.sh rule (only the 5 allow-listed headless failures)"},
+    {"crate": "scripts", "command": "node --test scripts/name-check.test.mjs", "start": "2026-11-29T07:11:35+05:30", "rc": 0, "passed": 13, "failed": 0},
+    {"crate": "scripts", "command": "node --test scripts/delegate-plan.test.mjs", "rc": 0, "passed": 9, "failed": 0},
+    {"crate": "scripts", "command": "node scripts/name-check.mjs --report --quiet --json <scratch>", "end": "2026-11-29T07:11:36+05:30", "rc": 0, "files_scanned": 991, "text_findings": 879, "comment_findings": 75, "allowed": 278, "history": 10, "note": "report only; findings are for S4-S11"}
+  ],
+  "not_run": [
+    {"gate": "bun scripts tests", "reason": "bun is not installed on this host; the slice's script changes are node --test files, run above"},
+    {"gate": "web ng test/build", "reason": "web/ unchanged"},
+    {"gate": "desktop clippy", "reason": "the repo's CI does not run clippy on the desktop crate"}
+  ],
+  "cleanup": "one vendored core (HC_SESSION=rea-m09-s1c, sandbox HOME) left by a desktop test was stopped; sandbox dir removed; core process list identical to the before-snapshot; ~/.bash_history unchanged (15451 bytes, 06:39:01)"
+}

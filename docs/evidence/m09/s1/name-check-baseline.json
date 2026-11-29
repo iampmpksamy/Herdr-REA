@@ -1,0 +1,6733 @@
+{
+ "summary": {
+  "files_listed": 2697,
+  "files_scanned": 991,
+  "files_skipped_path": 1594,
+  "files_skipped_binary": 112,
+  "occurrences_allowed": 277,
+  "occurrences_history": 10,
+  "findings_text": 883,
+  "findings_comment": 74,
+  "failing": 883,
+  "by_area": {
+   ".github/": 31,
+   "NOTICE-REA.md": 7,
+   "README.md": 19,
+   "SECURITY.md": 7,
+   "build.rs": 7,
+   "connector/": 40,
+   "defaults/": 59,
+   "deployment/": 36,
+   "design/": 124,
+   "docs/": 414,
+   "gateway/": 12,
+   "packaging/": 64,
+   "protocol/": 6,
+   "scripts/": 81,
+   "src/": 18,
+   "web/": 32
+  }
+ },
+ "findings": [
+  {
+   "path": ".github/workflows/ci-connector.yml",
+   "line": 90,
+   "col": 44,
+   "match": "herdr-rea",
+   "kind": "text"
+  },
+  {
+   "path": ".github/workflows/ci-connector.yml",
+   "line": 90,
+   "col": 101,
+   "match": "herdr-rea",
+   "kind": "text"
+  },
+  {
+   "path": ".github/workflows/ci-connector.yml",
+   "line": 183,
+   "col": 44,
+   "match": "herdr-rea",
+   "kind": "text"
+  },
+  {
+   "path": ".github/workflows/ci-connector.yml",
+   "line": 183,
+   "col": 105,
+   "match": "herdr-rea",
+   "kind": "text"
+  },
+  {
+   "path": ".github/workflows/ci-linux.yml",
+   "line": 48,
+   "col": 33,
+   "match": "herdr-rea",
+   "kind": "comment"
+  },
+  {
+   "path": ".github/workflows/ci-linux.yml",
+   "line": 64,
+   "col": 50,
+   "match": "herdr-rea",
+   "kind": "text"
+  },
+  {
+   "path": ".github/workflows/ci-linux.yml",
+   "line": 65,
+   "col": 128,
+   "match": "herdr-rea",
+   "kind": "text"
+  },
+  {
+   "path": ".github/workflows/ci-linux.yml",
+   "line": 66,
+   "col": 87,
+   "match": "herdr-rea",
+   "kind": "text"
+  },
+  {
+   "path": ".github/workflows/ci-linux.yml",
+   "line": 71,
+   "col": 27,
+   "match": "herdr-rea",
+   "kind": "text"
+  },
+  {
+   "path": ".github/workflows/ci-linux.yml",
+   "line": 71,
+   "col": 37,
+   "match": "herdr-rea",
+   "kind": "text"
+  },
+  {
+   "path": ".github/workflows/ci-linux.yml",
+   "line": 72,
+   "col": 31,
+   "match": "herdr-rea",
+   "kind": "text"
+  },
+  {
+   "path": ".github/workflows/ci-linux.yml",
+   "line": 72,
+   "col": 59,
+   "match": "herdr-rea",
+   "kind": "text"
+  },
+  {
+   "path": ".github/workflows/ci-linux.yml",
+   "line": 72,
+   "col": 69,
+   "match": "herdr-rea",
+   "kind": "text"
+  },
+  {
+   "path": ".github/workflows/ci-linux.yml",
+   "line": 73,
+   "col": 43,
+   "match": "HerdrREA",
+   "kind": "text"
+  },
+  {
+   "path": ".github/workflows/ci-linux.yml",
+   "line": 73,
+   "col": 58,
+   "match": "herdr-rea",
+   "kind": "text"
+  },
+  {
+   "path": ".github/workflows/ci-linux.yml",
+   "line": 84,
+   "col": 17,
+   "match": "herdr-rea",
+   "kind": "text"
+  },
+  {
+   "path": ".github/workflows/ci-web.yml",
+   "line": 43,
+   "col": 72,
+   "match": "herdr-rea",
+   "kind": "text"
+  },
+  {
+   "path": ".github/workflows/ci-web.yml",
+   "line": 50,
+   "col": 81,
+   "match": "herdr-rea",
+   "kind": "text"
+  },
+  {
+   "path": ".github/workflows/ci-web.yml",
+   "line": 74,
+   "col": 65,
+   "match": "herdr-rea",
+   "kind": "text"
+  },
+  {
+   "path": ".github/workflows/ci-windows.yml",
+   "line": 1,
+   "col": 3,
+   "match": "Herdr REA",
+   "kind": "comment"
+  },
+  {
+   "path": ".github/workflows/ci-windows.yml",
+   "line": 58,
+   "col": 15,
+   "match": "Herdr REA",
+   "kind": "text"
+  },
+  {
+   "path": ".github/workflows/ci-windows.yml",
+   "line": 60,
+   "col": 41,
+   "match": "herdr-rea",
+   "kind": "text"
+  },
+  {
+   "path": ".github/workflows/ci-windows.yml",
+   "line": 61,
+   "col": 42,
+   "match": "herdr-rea",
+   "kind": "text"
+  },
+  {
+   "path": ".github/workflows/release-windows.yml",
+   "line": 1,
+   "col": 3,
+   "match": "Herdr REA",
+   "kind": "comment"
+  },
+  {
+   "path": ".github/workflows/release-windows.yml",
+   "line": 56,
+   "col": 14,
+   "match": "herdr-rea",
+   "kind": "comment"
+  },
+  {
+   "path": ".github/workflows/release-windows.yml",
+   "line": 56,
+   "col": 51,
+   "match": "herdr-rea",
+   "kind": "comment"
+  },
+  {
+   "path": ".github/workflows/release-windows.yml",
+   "line": 69,
+   "col": 17,
+   "match": "herdr-rea",
+   "kind": "text"
+  },
+  {
+   "path": ".github/workflows/release-windows.yml",
+   "line": 85,
+   "col": 17,
+   "match": "herdr-rea",
+   "kind": "text"
+  },
+  {
+   "path": ".github/workflows/release-windows.yml",
+   "line": 94,
+   "col": 53,
+   "match": "Herdr REA",
+   "kind": "text"
+  },
+  {
+   "path": ".github/workflows/release-windows.yml",
+   "line": 95,
+   "col": 52,
+   "match": "Herdr REA",
+   "kind": "text"
+  },
+  {
+   "path": ".github/workflows/security-check.yml",
+   "line": 1,
+   "col": 3,
+   "match": "Herdr REA",
+   "kind": "comment"
+  },
+  {
+   "path": "NOTICE-REA.md",
+   "line": 1,
+   "col": 3,
+   "match": "Herdr REA",
+   "kind": "text"
+  },
+  {
+   "path": "NOTICE-REA.md",
+   "line": 3,
+   "col": 1,
+   "match": "Herdr REA",
+   "kind": "text"
+  },
+  {
+   "path": "NOTICE-REA.md",
+   "line": 18,
+   "col": 1,
+   "match": "Herdr REA",
+   "kind": "text"
+  },
+  {
+   "path": "NOTICE-REA.md",
+   "line": 19,
+   "col": 12,
+   "match": "HERDR REA",
+   "kind": "text"
+  },
+  {
+   "path": "NOTICE-REA.md",
+   "line": 22,
+   "col": 39,
+   "match": "herdr-rea",
+   "kind": "text"
+  },
+  {
+   "path": "NOTICE-REA.md",
+   "line": 34,
+   "col": 1,
+   "match": "Herdr REA",
+   "kind": "text"
+  },
+  {
+   "path": "NOTICE-REA.md",
+   "line": 37,
+   "col": 8,
+   "match": "HERDR REA",
+   "kind": "text"
+  },
+  {
+   "path": "README.md",
+   "line": 1,
+   "col": 3,
+   "match": "Herdr REA",
+   "kind": "text"
+  },
+  {
+   "path": "README.md",
+   "line": 13,
+   "col": 1,
+   "match": "Herdr REA",
+   "kind": "text"
+  },
+  {
+   "path": "README.md",
+   "line": 24,
+   "col": 6,
+   "match": "HerdrREA",
+   "kind": "text"
+  },
+  {
+   "path": "README.md",
+   "line": 25,
+   "col": 26,
+   "match": "Herdr REA",
+   "kind": "text"
+  },
+  {
+   "path": "README.md",
+   "line": 25,
+   "col": 48,
+   "match": "Herdr REA",
+   "kind": "text"
+  },
+  {
+   "path": "README.md",
+   "line": 28,
+   "col": 47,
+   "match": "Herdr REA",
+   "kind": "text"
+  },
+  {
+   "path": "README.md",
+   "line": 28,
+   "col": 75,
+   "match": "Herdr REA",
+   "kind": "text"
+  },
+  {
+   "path": "README.md",
+   "line": 29,
+   "col": 36,
+   "match": "herdr-rea",
+   "kind": "text"
+  },
+  {
+   "path": "README.md",
+   "line": 32,
+   "col": 16,
+   "match": "Herdr REA",
+   "kind": "text"
+  },
+  {
+   "path": "README.md",
+   "line": 36,
+   "col": 21,
+   "match": "HerdrREA",
+   "kind": "text"
+  },
+  {
+   "path": "README.md",
+   "line": 36,
+   "col": 76,
+   "match": "herdr-rea",
+   "kind": "text"
+  },
+  {
+   "path": "README.md",
+   "line": 37,
+   "col": 2,
+   "match": "herdr-rea",
+   "kind": "text"
+  },
+  {
+   "path": "README.md",
+   "line": 37,
+   "col": 85,
+   "match": "herdr-rea",
+   "kind": "text"
+  },
+  {
+   "path": "README.md",
+   "line": 39,
+   "col": 12,
+   "match": "herdr-rea",
+   "kind": "text"
+  },
+  {
+   "path": "README.md",
+   "line": 45,
+   "col": 35,
+   "match": "Herdr REA",
+   "kind": "text"
+  },
+  {
+   "path": "README.md",
+   "line": 72,
+   "col": 66,
+   "match": "Herdr REA",
+   "kind": "text"
+  },
+  {
+   "path": "README.md",
+   "line": 77,
+   "col": 1,
+   "match": "Herdr REA",
+   "kind": "text"
+  },
+  {
+   "path": "README.md",
+   "line": 77,
+   "col": 46,
+   "match": "herdr-rea",
+   "kind": "text"
+  },
+  {
+   "path": "README.md",
+   "line": 90,
+   "col": 53,
+   "match": "HerdrREA",
+   "kind": "text"
+  },
+  {
+   "path": "SECURITY.md",
+   "line": 3,
+   "col": 1,
+   "match": "Herdr REA",
+   "kind": "text"
+  },
+  {
+   "path": "SECURITY.md",
+   "line": 3,
+   "col": 52,
+   "match": "Herdr REA",
+   "kind": "text"
+  },
+  {
+   "path": "SECURITY.md",
+   "line": 4,
+   "col": 69,
+   "match": "Herdr-REA",
+   "kind": "text"
+  },
+  {
+   "path": "SECURITY.md",
+   "line": 7,
+   "col": 13,
+   "match": "Herdr REA",
+   "kind": "text"
+  },
+  {
+   "path": "SECURITY.md",
+   "line": 7,
+   "col": 33,
+   "match": "herdr-rea",
+   "kind": "text"
+  },
+  {
+   "path": "SECURITY.md",
+   "line": 10,
+   "col": 17,
+   "match": "Herdr REA",
+   "kind": "text"
+  },
+  {
+   "path": "SECURITY.md",
+   "line": 10,
+   "col": 96,
+   "match": "Herdr REA",
+   "kind": "text"
+  },
+  {
+   "path": "build.rs",
+   "line": 46,
+   "col": 55,
+   "match": "herdr-rea",
+   "kind": "text"
+  },
+  {
+   "path": "build.rs",
+   "line": 48,
+   "col": 37,
+   "match": "herdr-rea",
+   "kind": "text"
+  },
+  {
+   "path": "build.rs",
+   "line": 49,
+   "col": 34,
+   "match": "Herdr REA",
+   "kind": "text"
+  },
+  {
+   "path": "build.rs",
+   "line": 50,
+   "col": 38,
+   "match": "Herdr REA",
+   "kind": "text"
+  },
+  {
+   "path": "build.rs",
+   "line": 51,
+   "col": 34,
+   "match": "Herdr REA",
+   "kind": "text"
+  },
+  {
+   "path": "build.rs",
+   "line": 53,
+   "col": 39,
+   "match": "herdr-rea",
+   "kind": "text"
+  },
+  {
+   "path": "build.rs",
+   "line": 54,
+   "col": 35,
+   "match": "herdr-rea",
+   "kind": "text"
+  },
+  {
+   "path": "connector/Cargo.toml",
+   "line": 2,
+   "col": 9,
+   "match": "herdr-rea",
+   "kind": "text"
+  },
+  {
+   "path": "connector/Cargo.toml",
+   "line": 8,
+   "col": 16,
+   "match": "Herdr REA",
+   "kind": "text"
+  },
+  {
+   "path": "connector/Cargo.toml",
+   "line": 14,
+   "col": 9,
+   "match": "herdr_rea",
+   "kind": "text"
+  },
+  {
+   "path": "connector/Cargo.toml",
+   "line": 18,
+   "col": 9,
+   "match": "herdr-rea",
+   "kind": "text"
+  },
+  {
+   "path": "connector/src/agents.rs",
+   "line": 244,
+   "col": 17,
+   "match": "herdr-rea",
+   "kind": "comment"
+  },
+  {
+   "path": "connector/src/agents.rs",
+   "line": 395,
+   "col": 75,
+   "match": "herdr-rea",
+   "kind": "comment"
+  },
+  {
+   "path": "connector/src/autostart.rs",
+   "line": 5,
+   "col": 76,
+   "match": "HerdrREA",
+   "kind": "comment"
+  },
+  {
+   "path": "connector/src/autostart.rs",
+   "line": 7,
+   "col": 20,
+   "match": "herdr-rea",
+   "kind": "comment"
+  },
+  {
+   "path": "connector/src/autostart.rs",
+   "line": 10,
+   "col": 35,
+   "match": "herdr-rea",
+   "kind": "comment"
+  },
+  {
+   "path": "connector/src/autostart.rs",
+   "line": 19,
+   "col": 61,
+   "match": "herdr-rea",
+   "kind": "text"
+  },
+  {
+   "path": "connector/src/autostart.rs",
+   "line": 19,
+   "col": 107,
+   "match": "herdr-rea",
+   "kind": "text"
+  },
+  {
+   "path": "connector/src/autostart.rs",
+   "line": 73,
+   "col": 27,
+   "match": "herdr-rea",
+   "kind": "text"
+  },
+  {
+   "path": "connector/src/autostart.rs",
+   "line": 73,
+   "col": 121,
+   "match": "Herdr REA",
+   "kind": "text"
+  },
+  {
+   "path": "connector/src/autostart.rs",
+   "line": 91,
+   "col": 54,
+   "match": "Herdr REA",
+   "kind": "text"
+  },
+  {
+   "path": "connector/src/autostart.rs",
+   "line": 183,
+   "col": 61,
+   "match": "HerdrREA",
+   "kind": "text"
+  },
+  {
+   "path": "connector/src/autostart.rs",
+   "line": 183,
+   "col": 105,
+   "match": "HerdrREA",
+   "kind": "text"
+  },
+  {
+   "path": "connector/src/cli.rs",
+   "line": 23,
+   "col": 29,
+   "match": "herdr-rea",
+   "kind": "text"
+  },
+  {
+   "path": "connector/src/cli.rs",
+   "line": 139,
+   "col": 28,
+   "match": "herdr-rea",
+   "kind": "text"
+  },
+  {
+   "path": "connector/src/core_link.rs",
+   "line": 403,
+   "col": 54,
+   "match": "herdr-rea",
+   "kind": "comment"
+  },
+  {
+   "path": "connector/src/core_link.rs",
+   "line": 404,
+   "col": 39,
+   "match": "herdr-rea",
+   "kind": "comment"
+  },
+  {
+   "path": "connector/src/daemon.rs",
+   "line": 436,
+   "col": 20,
+   "match": "herdr-rea",
+   "kind": "text"
+  },
+  {
+   "path": "connector/src/daemon.rs",
+   "line": 443,
+   "col": 24,
+   "match": "herdr-rea",
+   "kind": "text"
+  },
+  {
+   "path": "connector/src/detach.rs",
+   "line": 372,
+   "col": 42,
+   "match": "Herdr REA",
+   "kind": "text"
+  },
+  {
+   "path": "connector/src/detach.rs",
+   "line": 372,
+   "col": 52,
+   "match": "herdr-rea",
+   "kind": "text"
+  },
+  {
+   "path": "connector/src/detach.rs",
+   "line": 374,
+   "col": 91,
+   "match": "herdr-rea",
+   "kind": "text"
+  },
+  {
+   "path": "connector/src/detach.rs",
+   "line": 374,
+   "col": 130,
+   "match": "Herdr REA",
+   "kind": "text"
+  },
+  {
+   "path": "connector/src/detach.rs",
+   "line": 377,
+   "col": 34,
+   "match": "Herdr REA",
+   "kind": "text"
+  },
+  {
+   "path": "connector/src/detach.rs",
+   "line": 377,
+   "col": 44,
+   "match": "herdr-rea",
+   "kind": "text"
+  },
+  {
+   "path": "connector/src/detach.rs",
+   "line": 377,
+   "col": 160,
+   "match": "Herdr REA",
+   "kind": "text"
+  },
+  {
+   "path": "connector/src/http.rs",
+   "line": 153,
+   "col": 58,
+   "match": "herdr-rea",
+   "kind": "text"
+  },
+  {
+   "path": "connector/src/keystore/mod.rs",
+   "line": 8,
+   "col": 34,
+   "match": "Herdr REA",
+   "kind": "comment"
+  },
+  {
+   "path": "connector/src/keystore/mod.rs",
+   "line": 51,
+   "col": 32,
+   "match": "Herdr REA",
+   "kind": "text"
+  },
+  {
+   "path": "connector/src/keystore/mod.rs",
+   "line": 52,
+   "col": 19,
+   "match": "Herdr REA",
+   "kind": "text"
+  },
+  {
+   "path": "connector/src/lib.rs",
+   "line": 1,
+   "col": 7,
+   "match": "herdr-rea",
+   "kind": "comment"
+  },
+  {
+   "path": "connector/src/lib.rs",
+   "line": 3,
+   "col": 49,
+   "match": "Herdr REA",
+   "kind": "comment"
+  },
+  {
+   "path": "connector/src/lib.rs",
+   "line": 4,
+   "col": 6,
+   "match": "herdr-rea",
+   "kind": "comment"
+  },
+  {
+   "path": "connector/src/main.rs",
+   "line": 1,
+   "col": 6,
+   "match": "herdr-rea",
+   "kind": "comment"
+  },
+  {
+   "path": "connector/src/main.rs",
+   "line": 4,
+   "col": 24,
+   "match": "herdr_rea",
+   "kind": "text"
+  },
+  {
+   "path": "connector/src/policy.rs",
+   "line": 136,
+   "col": 386,
+   "match": "herdr-rea",
+   "kind": "text"
+  },
+  {
+   "path": "connector/src/policy.rs",
+   "line": 341,
+   "col": 38,
+   "match": "herdr-rea",
+   "kind": "text"
+  },
+  {
+   "path": "defaults/AGENTS.md",
+   "line": 4,
+   "col": 1,
+   "match": "Herdr REA",
+   "kind": "text"
+  },
+  {
+   "path": "defaults/AGENTS.md",
+   "line": 4,
+   "col": 25,
+   "match": "herdr-rea",
+   "kind": "text"
+  },
+  {
+   "path": "defaults/AGENTS.md",
+   "line": 149,
+   "col": 23,
+   "match": "Herdr REA",
+   "kind": "text"
+  },
+  {
+   "path": "defaults/AGENTS.md",
+   "line": 171,
+   "col": 3,
+   "match": "Herdr REA",
+   "kind": "text"
+  },
+  {
+   "path": "defaults/AGENTS.md",
+   "line": 877,
+   "col": 9,
+   "match": "Herdr REA",
+   "kind": "text"
+  },
+  {
+   "path": "defaults/AGENTS.md",
+   "line": 915,
+   "col": 3,
+   "match": "Herdr REA",
+   "kind": "text"
+  },
+  {
+   "path": "defaults/AGENTS.md",
+   "line": 1272,
+   "col": 50,
+   "match": "Herdr REA",
+   "kind": "text"
+  },
+  {
+   "path": "defaults/frame/feedback/main.js",
+   "line": 99,
+   "col": 135,
+   "match": "Herdr REA",
+   "kind": "text"
+  },
+  {
+   "path": "defaults/frame/palette/main.js",
+   "line": 63,
+   "col": 33,
+   "match": "Herdr REA",
+   "kind": "text"
+  },
+  {
+   "path": "defaults/frame/settings/ecosystem.js",
+   "line": 3,
+   "col": 38,
+   "match": "herdr-rea",
+   "kind": "comment"
+  },
+  {
+   "path": "defaults/frame/settings/ecosystem.js",
+   "line": 16,
+   "col": 27,
+   "match": "herdr-rea",
+   "kind": "text"
+  },
+  {
+   "path": "defaults/frame/settings/ecosystem.js",
+   "line": 68,
+   "col": 69,
+   "match": "Herdr REA",
+   "kind": "text"
+  },
+  {
+   "path": "defaults/frame/settings/ecosystem.js",
+   "line": 70,
+   "col": 77,
+   "match": "Herdr REA",
+   "kind": "text"
+  },
+  {
+   "path": "defaults/frame/settings/ecosystem.js",
+   "line": 100,
+   "col": 75,
+   "match": "Herdr REA",
+   "kind": "text"
+  },
+  {
+   "path": "defaults/frame/settings/ecosystem.js",
+   "line": 202,
+   "col": 34,
+   "match": "herdr-rea",
+   "kind": "text"
+  },
+  {
+   "path": "defaults/frame/settings/ecosystem.js",
+   "line": 202,
+   "col": 78,
+   "match": "Herdr REA",
+   "kind": "text"
+  },
+  {
+   "path": "defaults/frame/settings/ecosystem.js",
+   "line": 214,
+   "col": 49,
+   "match": "Herdr REA",
+   "kind": "text"
+  },
+  {
+   "path": "defaults/frame/settings/ecosystem.js",
+   "line": 215,
+   "col": 59,
+   "match": "Herdr REA",
+   "kind": "text"
+  },
+  {
+   "path": "defaults/frame/settings/ecosystem.js",
+   "line": 821,
+   "col": 45,
+   "match": "herdr-rea",
+   "kind": "text"
+  },
+  {
+   "path": "defaults/frame/settings/ecosystem.js",
+   "line": 821,
+   "col": 89,
+   "match": "Herdr REA",
+   "kind": "text"
+  },
+  {
+   "path": "defaults/frame/settings/ecosystem.js",
+   "line": 821,
+   "col": 153,
+   "match": "Herdr REA",
+   "kind": "text"
+  },
+  {
+   "path": "defaults/frame/settings/ecosystem.js",
+   "line": 840,
+   "col": 98,
+   "match": "Herdr REA",
+   "kind": "text"
+  },
+  {
+   "path": "defaults/frame/settings/ecosystem.js",
+   "line": 913,
+   "col": 60,
+   "match": "Herdr REA",
+   "kind": "text"
+  },
+  {
+   "path": "defaults/frame/settings/ecosystem.js",
+   "line": 935,
+   "col": 218,
+   "match": "herdr-rea",
+   "kind": "text"
+  },
+  {
+   "path": "defaults/frame/settings/ecosystem.js",
+   "line": 966,
+   "col": 186,
+   "match": "Herdr REA",
+   "kind": "text"
+  },
+  {
+   "path": "defaults/frame/settings/ecosystem.js",
+   "line": 1008,
+   "col": 87,
+   "match": "Herdr REA",
+   "kind": "text"
+  },
+  {
+   "path": "defaults/frame/settings/ecosystem.js",
+   "line": 1149,
+   "col": 116,
+   "match": "Herdr REA",
+   "kind": "text"
+  },
+  {
+   "path": "defaults/frame/settings/ecosystem.js",
+   "line": 1151,
+   "col": 127,
+   "match": "herdr-rea",
+   "kind": "text"
+  },
+  {
+   "path": "defaults/frame/settings/main.js",
+   "line": 6,
+   "col": 47,
+   "match": "herdr-rea",
+   "kind": "comment"
+  },
+  {
+   "path": "defaults/frame/settings/main.js",
+   "line": 12,
+   "col": 31,
+   "match": "Herdr-REA",
+   "kind": "text"
+  },
+  {
+   "path": "defaults/frame/settings/main.js",
+   "line": 834,
+   "col": 152,
+   "match": "Herdr REA",
+   "kind": "text"
+  },
+  {
+   "path": "defaults/frame/settings/main.js",
+   "line": 855,
+   "col": 31,
+   "match": "Herdr REA",
+   "kind": "text"
+  },
+  {
+   "path": "defaults/frame/settings/main.js",
+   "line": 858,
+   "col": 38,
+   "match": "Herdr REA",
+   "kind": "text"
+  },
+  {
+   "path": "defaults/frame/settings/main.js",
+   "line": 861,
+   "col": 187,
+   "match": "Herdr REA",
+   "kind": "text"
+  },
+  {
+   "path": "defaults/frame/settings/main.js",
+   "line": 900,
+   "col": 150,
+   "match": "Herdr REA",
+   "kind": "text"
+  },
+  {
+   "path": "defaults/frame/settings/main.js",
+   "line": 903,
+   "col": 41,
+   "match": "Herdr REA",
+   "kind": "text"
+  },
+  {
+   "path": "defaults/frame/settings/main.js",
+   "line": 983,
+   "col": 31,
+   "match": "Herdr REA",
+   "kind": "text"
+  },
+  {
+   "path": "defaults/frame/settings/main.js",
+   "line": 984,
+   "col": 27,
+   "match": "Herdr REA",
+   "kind": "text"
+  },
+  {
+   "path": "defaults/frame/settings/main.js",
+   "line": 990,
+   "col": 88,
+   "match": "Herdr REA",
+   "kind": "text"
+  },
+  {
+   "path": "defaults/frame/settings/main.js",
+   "line": 992,
+   "col": 31,
+   "match": "Herdr REA",
+   "kind": "text"
+  },
+  {
+   "path": "defaults/frame/settings/main.js",
+   "line": 998,
+   "col": 122,
+   "match": "Herdr REA",
+   "kind": "text"
+  },
+  {
+   "path": "defaults/frame/settings/main.js",
+   "line": 1001,
+   "col": 6,
+   "match": "Herdr REA",
+   "kind": "comment"
+  },
+  {
+   "path": "defaults/frame/settings/main.js",
+   "line": 1008,
+   "col": 163,
+   "match": "Herdr-REA",
+   "kind": "text"
+  },
+  {
+   "path": "defaults/frame/settings/main.js",
+   "line": 1036,
+   "col": 35,
+   "match": "Herdr REA",
+   "kind": "text"
+  },
+  {
+   "path": "defaults/frame/settings/main.js",
+   "line": 1080,
+   "col": 67,
+   "match": "Herdr REA",
+   "kind": "text"
+  },
+  {
+   "path": "defaults/frame/welcome/main.js",
+   "line": 10,
+   "col": 29,
+   "match": "herdr-rea",
+   "kind": "text"
+  },
+  {
+   "path": "defaults/frame/welcome/main.js",
+   "line": 10,
+   "col": 86,
+   "match": "Herdr REA",
+   "kind": "text"
+  },
+  {
+   "path": "defaults/frame/welcome/main.js",
+   "line": 503,
+   "col": 97,
+   "match": "Herdr REA",
+   "kind": "text"
+  },
+  {
+   "path": "defaults/herdr.d.ts",
+   "line": 32,
+   "col": 10,
+   "match": "Herdr REA",
+   "kind": "comment"
+  },
+  {
+   "path": "defaults/herdr.d.ts",
+   "line": 41,
+   "col": 7,
+   "match": "Herdr REA",
+   "kind": "comment"
+  },
+  {
+   "path": "defaults/herdr.d.ts",
+   "line": 179,
+   "col": 7,
+   "match": "Herdr REA",
+   "kind": "comment"
+  },
+  {
+   "path": "defaults/herdr.d.ts",
+   "line": 193,
+   "col": 42,
+   "match": "Herdr REA",
+   "kind": "comment"
+  },
+  {
+   "path": "defaults/herdr.d.ts",
+   "line": 212,
+   "col": 20,
+   "match": "Herdr REA",
+   "kind": "comment"
+  },
+  {
+   "path": "defaults/mods/delegate/main.js",
+   "line": 139,
+   "col": 39,
+   "match": "Herdr REA",
+   "kind": "text"
+  },
+  {
+   "path": "defaults/mods/editor/main.js",
+   "line": 12,
+   "col": 7,
+   "match": "Herdr REA",
+   "kind": "comment"
+  },
+  {
+   "path": "defaults/mods/editor/main.js",
+   "line": 177,
+   "col": 141,
+   "match": "Herdr REA",
+   "kind": "text"
+  },
+  {
+   "path": "defaults/mods/files/ops.js",
+   "line": 117,
+   "col": 5,
+   "match": "HERDR REA",
+   "kind": "text"
+  },
+  {
+   "path": "defaults/mods/machine-add/main.js",
+   "line": 312,
+   "col": 53,
+   "match": "Herdr rea",
+   "kind": "text"
+  },
+  {
+   "path": "defaults/mods/workspace-chrome/main.js",
+   "line": 50,
+   "col": 198,
+   "match": "Herdr REA",
+   "kind": "text"
+  },
+  {
+   "path": "deployment/casaos/docker-compose.yml",
+   "line": 1,
+   "col": 3,
+   "match": "Herdr REA",
+   "kind": "comment"
+  },
+  {
+   "path": "deployment/casaos/docker-compose.yml",
+   "line": 2,
+   "col": 61,
+   "match": "herdr-rea",
+   "kind": "comment"
+  },
+  {
+   "path": "deployment/casaos/docker-compose.yml",
+   "line": 11,
+   "col": 12,
+   "match": "herdr-rea",
+   "kind": "text"
+  },
+  {
+   "path": "deployment/casaos/docker-compose.yml",
+   "line": 36,
+   "col": 21,
+   "match": "Herdr REA",
+   "kind": "text"
+  },
+  {
+   "path": "deployment/casaos/docker-compose.yml",
+   "line": 121,
+   "col": 14,
+   "match": "Herdr REA",
+   "kind": "text"
+  },
+  {
+   "path": "deployment/casaos/docker-compose.yml",
+   "line": 123,
+   "col": 13,
+   "match": "Herdr REA",
+   "kind": "text"
+  },
+  {
+   "path": "deployment/casaos/docker-compose.yml",
+   "line": 139,
+   "col": 12,
+   "match": "Herdr REA",
+   "kind": "text"
+  },
+  {
+   "path": "deployment/self-host/.env.example",
+   "line": 3,
+   "col": 63,
+   "match": "herdr-rea",
+   "kind": "text"
+  },
+  {
+   "path": "deployment/self-host/.env.example",
+   "line": 6,
+   "col": 14,
+   "match": "herdr-rea",
+   "kind": "text"
+  },
+  {
+   "path": "deployment/self-host/.env.example",
+   "line": 9,
+   "col": 13,
+   "match": "herdr-rea",
+   "kind": "text"
+  },
+  {
+   "path": "deployment/self-host/.env.example",
+   "line": 30,
+   "col": 22,
+   "match": "herdr-rea",
+   "kind": "text"
+  },
+  {
+   "path": "deployment/self-host/Dockerfile",
+   "line": 36,
+   "col": 40,
+   "match": "herdr-rea",
+   "kind": "text"
+  },
+  {
+   "path": "deployment/self-host/Dockerfile",
+   "line": 37,
+   "col": 63,
+   "match": "herdr-rea",
+   "kind": "text"
+  },
+  {
+   "path": "deployment/self-host/Dockerfile",
+   "line": 38,
+   "col": 27,
+   "match": "herdr-rea",
+   "kind": "text"
+  },
+  {
+   "path": "deployment/self-host/Dockerfile",
+   "line": 39,
+   "col": 49,
+   "match": "herdr-rea",
+   "kind": "text"
+  },
+  {
+   "path": "deployment/self-host/Dockerfile",
+   "line": 39,
+   "col": 72,
+   "match": "herdr-rea",
+   "kind": "text"
+  },
+  {
+   "path": "deployment/self-host/Dockerfile",
+   "line": 39,
+   "col": 82,
+   "match": "herdr-rea",
+   "kind": "text"
+  },
+  {
+   "path": "deployment/self-host/Dockerfile",
+   "line": 40,
+   "col": 48,
+   "match": "herdr-rea",
+   "kind": "text"
+  },
+  {
+   "path": "deployment/self-host/Dockerfile",
+   "line": 41,
+   "col": 33,
+   "match": "herdr-rea",
+   "kind": "text"
+  },
+  {
+   "path": "deployment/self-host/Dockerfile",
+   "line": 43,
+   "col": 15,
+   "match": "herdr-rea",
+   "kind": "text"
+  },
+  {
+   "path": "deployment/self-host/Dockerfile",
+   "line": 47,
+   "col": 21,
+   "match": "herdr-rea",
+   "kind": "text"
+  },
+  {
+   "path": "deployment/self-host/Dockerfile",
+   "line": 48,
+   "col": 20,
+   "match": "herdr-rea",
+   "kind": "text"
+  },
+  {
+   "path": "deployment/self-host/Dockerfile",
+   "line": 53,
+   "col": 83,
+   "match": "herdr-rea",
+   "kind": "text"
+  },
+  {
+   "path": "deployment/self-host/Dockerfile",
+   "line": 53,
+   "col": 93,
+   "match": "herdr-rea",
+   "kind": "text"
+  },
+  {
+   "path": "deployment/self-host/Dockerfile",
+   "line": 55,
+   "col": 19,
+   "match": "herdr-rea",
+   "kind": "text"
+  },
+  {
+   "path": "deployment/self-host/Dockerfile",
+   "line": 55,
+   "col": 29,
+   "match": "herdr-rea",
+   "kind": "text"
+  },
+  {
+   "path": "deployment/self-host/backup.sh",
+   "line": 39,
+   "col": 4,
+   "match": "herdr-rea",
+   "kind": "comment"
+  },
+  {
+   "path": "deployment/self-host/backup.sh",
+   "line": 70,
+   "col": 37,
+   "match": "herdr-rea",
+   "kind": "text"
+  },
+  {
+   "path": "deployment/self-host/backup.sh",
+   "line": 70,
+   "col": 47,
+   "match": "herdr-rea",
+   "kind": "text"
+  },
+  {
+   "path": "deployment/self-host/compose.yaml",
+   "line": 9,
+   "col": 23,
+   "match": "herdr-rea",
+   "kind": "comment"
+  },
+  {
+   "path": "deployment/self-host/compose.yaml",
+   "line": 28,
+   "col": 12,
+   "match": "herdr-rea",
+   "kind": "text"
+  },
+  {
+   "path": "deployment/self-host/install.sh",
+   "line": 4,
+   "col": 35,
+   "match": "herdr-rea",
+   "kind": "comment"
+  },
+  {
+   "path": "deployment/self-host/install.sh",
+   "line": 30,
+   "col": 4,
+   "match": "herdr-rea",
+   "kind": "comment"
+  },
+  {
+   "path": "deployment/self-host/install.sh",
+   "line": 64,
+   "col": 93,
+   "match": "herdr-rea",
+   "kind": "text"
+  },
+  {
+   "path": "deployment/self-host/install.sh",
+   "line": 84,
+   "col": 7,
+   "match": "Herdr REA",
+   "kind": "text"
+  },
+  {
+   "path": "deployment/self-host/restore.sh",
+   "line": 35,
+   "col": 4,
+   "match": "herdr-rea",
+   "kind": "comment"
+  },
+  {
+   "path": "design/README.md",
+   "line": 6,
+   "col": 4,
+   "match": "herdr-rea",
+   "kind": "text"
+  },
+  {
+   "path": "design/README.md",
+   "line": 6,
+   "col": 143,
+   "match": "herdr-rea",
+   "kind": "text"
+  },
+  {
+   "path": "design/README.md",
+   "line": 8,
+   "col": 4,
+   "match": "herdr-rea",
+   "kind": "text"
+  },
+  {
+   "path": "design/README.md",
+   "line": 9,
+   "col": 4,
+   "match": "herdr-rea",
+   "kind": "text"
+  },
+  {
+   "path": "design/README.md",
+   "line": 9,
+   "col": 48,
+   "match": "Herdr REA",
+   "kind": "text"
+  },
+  {
+   "path": "design/build-figcraft.py",
+   "line": 2,
+   "col": 54,
+   "match": "Herdr REA",
+   "kind": "text"
+  },
+  {
+   "path": "design/build-figcraft.py",
+   "line": 124,
+   "col": 46,
+   "match": "Herdr REA",
+   "kind": "text"
+  },
+  {
+   "path": "design/build-figcraft.py",
+   "line": 311,
+   "col": 44,
+   "match": "Herdr REA",
+   "kind": "text"
+  },
+  {
+   "path": "design/build-figcraft.py",
+   "line": 334,
+   "col": 48,
+   "match": "Herdr REA",
+   "kind": "text"
+  },
+  {
+   "path": "design/figcraft-uiux-v1/build.sh",
+   "line": 9,
+   "col": 60,
+   "match": "herdr-rea",
+   "kind": "text"
+  },
+  {
+   "path": "design/figcraft-uiux-v1/build.sh",
+   "line": 12,
+   "col": 49,
+   "match": "herdr-rea",
+   "kind": "text"
+  },
+  {
+   "path": "design/herdr-rea-architecture.html",
+   "line": 5,
+   "col": 8,
+   "match": "Herdr REA",
+   "kind": "text"
+  },
+  {
+   "path": "design/herdr-rea-architecture.html",
+   "line": 55,
+   "col": 5,
+   "match": "Herdr REA",
+   "kind": "text"
+  },
+  {
+   "path": "design/herdr-rea-architecture.html",
+   "line": 58,
+   "col": 13,
+   "match": "Herdr REA",
+   "kind": "text"
+  },
+  {
+   "path": "design/herdr-rea-architecture.html",
+   "line": 69,
+   "col": 25,
+   "match": "Herdr REA",
+   "kind": "text"
+  },
+  {
+   "path": "design/herdr-rea-architecture.html",
+   "line": 86,
+   "col": 182,
+   "match": "herdr-rea",
+   "kind": "text"
+  },
+  {
+   "path": "design/herdr-rea-architecture.html",
+   "line": 86,
+   "col": 269,
+   "match": "Herdr REA",
+   "kind": "text"
+  },
+  {
+   "path": "design/herdr-rea-architecture.html",
+   "line": 91,
+   "col": 34,
+   "match": "Herdr REA",
+   "kind": "text"
+  },
+  {
+   "path": "design/herdr-rea-architecture.html",
+   "line": 92,
+   "col": 17,
+   "match": "Herdr REA",
+   "kind": "text"
+  },
+  {
+   "path": "design/herdr-rea-architecture.html",
+   "line": 97,
+   "col": 245,
+   "match": "Herdr REA",
+   "kind": "text"
+  },
+  {
+   "path": "design/herdr-rea-architecture.html",
+   "line": 97,
+   "col": 278,
+   "match": "HERDR REA",
+   "kind": "text"
+  },
+  {
+   "path": "design/herdr-rea-architecture.html",
+   "line": 101,
+   "col": 180,
+   "match": "Herdr REA",
+   "kind": "text"
+  },
+  {
+   "path": "design/herdr-rea-architecture.html",
+   "line": 117,
+   "col": 211,
+   "match": "Herdr REA",
+   "kind": "text"
+  },
+  {
+   "path": "design/herdr-rea-architecture.html",
+   "line": 143,
+   "col": 81,
+   "match": "herdr-rea",
+   "kind": "text"
+  },
+  {
+   "path": "design/herdr-rea-architecture.html",
+   "line": 162,
+   "col": 83,
+   "match": "herdr-rea",
+   "kind": "text"
+  },
+  {
+   "path": "design/herdr-rea-architecture.html",
+   "line": 210,
+   "col": 88,
+   "match": "Herdr REA",
+   "kind": "text"
+  },
+  {
+   "path": "design/herdr-rea-architecture.html",
+   "line": 210,
+   "col": 307,
+   "match": "Herdr REA",
+   "kind": "text"
+  },
+  {
+   "path": "design/herdr-rea-architecture.html",
+   "line": 313,
+   "col": 52,
+   "match": "herdr-rea",
+   "kind": "text"
+  },
+  {
+   "path": "design/herdr-rea-architecture.html",
+   "line": 313,
+   "col": 131,
+   "match": "herdr-rea",
+   "kind": "text"
+  },
+  {
+   "path": "design/herdr-rea-architecture.html",
+   "line": 364,
+   "col": 178,
+   "match": "herdr-rea",
+   "kind": "text"
+  },
+  {
+   "path": "design/herdr-rea-architecture.html",
+   "line": 368,
+   "col": 15,
+   "match": "herdr-rea",
+   "kind": "text"
+  },
+  {
+   "path": "design/herdr-rea-architecture.html",
+   "line": 370,
+   "col": 64,
+   "match": "herdr-rea",
+   "kind": "text"
+  },
+  {
+   "path": "design/herdr-rea-architecture.html",
+   "line": 423,
+   "col": 35,
+   "match": "Herdr REA",
+   "kind": "text"
+  },
+  {
+   "path": "design/herdr-rea-architecture.html",
+   "line": 433,
+   "col": 208,
+   "match": "Herdr REA",
+   "kind": "text"
+  },
+  {
+   "path": "design/herdr-rea-architecture.html",
+   "line": 491,
+   "col": 81,
+   "match": "Herdr REA",
+   "kind": "text"
+  },
+  {
+   "path": "design/herdr-rea-architecture.html",
+   "line": 514,
+   "col": 23,
+   "match": "Herdr REA",
+   "kind": "text"
+  },
+  {
+   "path": "design/herdr-rea-architecture.html",
+   "line": 530,
+   "col": 57,
+   "match": "herdr-rea",
+   "kind": "text"
+  },
+  {
+   "path": "design/herdr-rea-architecture.html",
+   "line": 578,
+   "col": 77,
+   "match": "herdr-rea",
+   "kind": "text"
+  },
+  {
+   "path": "design/herdr-rea-architecture.html",
+   "line": 591,
+   "col": 77,
+   "match": "Herdr REA",
+   "kind": "text"
+  },
+  {
+   "path": "design/herdr-rea-architecture.html",
+   "line": 599,
+   "col": 133,
+   "match": "Herdr REA",
+   "kind": "text"
+  },
+  {
+   "path": "design/herdr-rea-architecture.html",
+   "line": 600,
+   "col": 129,
+   "match": "herdr-rea",
+   "kind": "text"
+  },
+  {
+   "path": "design/herdr-rea-architecture.html",
+   "line": 601,
+   "col": 113,
+   "match": "herdr-rea",
+   "kind": "text"
+  },
+  {
+   "path": "design/herdr-rea-architecture.html",
+   "line": 602,
+   "col": 60,
+   "match": "herdr-rea",
+   "kind": "text"
+  },
+  {
+   "path": "design/herdr-rea-architecture.html",
+   "line": 627,
+   "col": 37,
+   "match": "Herdr REA",
+   "kind": "text"
+  },
+  {
+   "path": "design/herdr-rea-architecture.html",
+   "line": 664,
+   "col": 25,
+   "match": "herdr-rea",
+   "kind": "text"
+  },
+  {
+   "path": "design/herdr-rea-architecture.html",
+   "line": 664,
+   "col": 81,
+   "match": "herdr-rea",
+   "kind": "text"
+  },
+  {
+   "path": "design/herdr-rea-architecture.html",
+   "line": 666,
+   "col": 74,
+   "match": "herdr-rea",
+   "kind": "text"
+  },
+  {
+   "path": "design/herdr-rea-architecture.html",
+   "line": 667,
+   "col": 42,
+   "match": "herdr-rea",
+   "kind": "text"
+  },
+  {
+   "path": "design/herdr-rea-architecture.html",
+   "line": 669,
+   "col": 108,
+   "match": "Herdr REA",
+   "kind": "text"
+  },
+  {
+   "path": "design/herdr-rea-architecture.html",
+   "line": 670,
+   "col": 39,
+   "match": "Herdr REA",
+   "kind": "text"
+  },
+  {
+   "path": "design/herdr-rea-architecture.html",
+   "line": 670,
+   "col": 81,
+   "match": "herdr-rea",
+   "kind": "text"
+  },
+  {
+   "path": "design/herdr-rea-architecture.html",
+   "line": 672,
+   "col": 40,
+   "match": "herdr-rea",
+   "kind": "text"
+  },
+  {
+   "path": "design/herdr-rea-architecture.html",
+   "line": 680,
+   "col": 102,
+   "match": "Herdr REA",
+   "kind": "text"
+  },
+  {
+   "path": "design/herdr-rea-architecture.html",
+   "line": 700,
+   "col": 162,
+   "match": "HERDR REA",
+   "kind": "text"
+  },
+  {
+   "path": "design/herdr-rea-architecture.html",
+   "line": 703,
+   "col": 158,
+   "match": "HerdrREA",
+   "kind": "text"
+  },
+  {
+   "path": "design/herdr-rea-architecture.html",
+   "line": 704,
+   "col": 160,
+   "match": "HerdrREA",
+   "kind": "text"
+  },
+  {
+   "path": "design/herdr-rea-architecture.html",
+   "line": 719,
+   "col": 35,
+   "match": "herdr-rea",
+   "kind": "text"
+  },
+  {
+   "path": "design/herdr-rea-architecture.html",
+   "line": 723,
+   "col": 159,
+   "match": "herdr-rea",
+   "kind": "text"
+  },
+  {
+   "path": "design/herdr-rea-architecture.html",
+   "line": 724,
+   "col": 82,
+   "match": "herdr-rea",
+   "kind": "text"
+  },
+  {
+   "path": "design/herdr-rea-architecture.html",
+   "line": 752,
+   "col": 74,
+   "match": "Herdr REA",
+   "kind": "text"
+  },
+  {
+   "path": "design/uiux-v1/GUIDE.md",
+   "line": 1,
+   "col": 3,
+   "match": "Herdr REA",
+   "kind": "text"
+  },
+  {
+   "path": "design/uiux-v1/GUIDE.md",
+   "line": 3,
+   "col": 114,
+   "match": "Herdr-REA",
+   "kind": "text"
+  },
+  {
+   "path": "design/uiux-v1/GUIDE.md",
+   "line": 7,
+   "col": 88,
+   "match": "Herdr-REA",
+   "kind": "text"
+  },
+  {
+   "path": "design/uiux-v1/GUIDE.md",
+   "line": 12,
+   "col": 1,
+   "match": "Herdr REA",
+   "kind": "text"
+  },
+  {
+   "path": "design/uiux-v1/GUIDE.md",
+   "line": 13,
+   "col": 58,
+   "match": "Herdr REA",
+   "kind": "text"
+  },
+  {
+   "path": "design/uiux-v1/GUIDE.md",
+   "line": 19,
+   "col": 46,
+   "match": "Herdr REA",
+   "kind": "text"
+  },
+  {
+   "path": "design/uiux-v1/GUIDE.md",
+   "line": 42,
+   "col": 43,
+   "match": "Herdr REA",
+   "kind": "text"
+  },
+  {
+   "path": "design/uiux-v1/project/Admin-Audit.dc.html",
+   "line": 26,
+   "col": 57,
+   "match": "Herdr REA",
+   "kind": "text"
+  },
+  {
+   "path": "design/uiux-v1/project/Admin-Audit.dc.html",
+   "line": 174,
+   "col": 224,
+   "match": "Herdr REA",
+   "kind": "text"
+  },
+  {
+   "path": "design/uiux-v1/project/Admin-Devices.dc.html",
+   "line": 26,
+   "col": 57,
+   "match": "Herdr REA",
+   "kind": "text"
+  },
+  {
+   "path": "design/uiux-v1/project/Admin-Invite.dc.html",
+   "line": 27,
+   "col": 57,
+   "match": "Herdr REA",
+   "kind": "text"
+  },
+  {
+   "path": "design/uiux-v1/project/Admin-Overview.dc.html",
+   "line": 26,
+   "col": 57,
+   "match": "Herdr REA",
+   "kind": "text"
+  },
+  {
+   "path": "design/uiux-v1/project/Admin-Security.dc.html",
+   "line": 26,
+   "col": 57,
+   "match": "Herdr REA",
+   "kind": "text"
+  },
+  {
+   "path": "design/uiux-v1/project/Admin-User-Detail.dc.html",
+   "line": 26,
+   "col": 57,
+   "match": "Herdr REA",
+   "kind": "text"
+  },
+  {
+   "path": "design/uiux-v1/project/Admin-Users.dc.html",
+   "line": 26,
+   "col": 57,
+   "match": "Herdr REA",
+   "kind": "text"
+  },
+  {
+   "path": "design/uiux-v1/project/Eco-Map.dc.html",
+   "line": 5,
+   "col": 8,
+   "match": "Herdr REA",
+   "kind": "text"
+  },
+  {
+   "path": "design/uiux-v1/project/Eco-Map.dc.html",
+   "line": 20,
+   "col": 94,
+   "match": "Herdr REA",
+   "kind": "text"
+  },
+  {
+   "path": "design/uiux-v1/project/Eco-Map.dc.html",
+   "line": 21,
+   "col": 92,
+   "match": "Herdr REA",
+   "kind": "text"
+  },
+  {
+   "path": "design/uiux-v1/project/Eco-Map.dc.html",
+   "line": 23,
+   "col": 68,
+   "match": "Herdr REA",
+   "kind": "text"
+  },
+  {
+   "path": "design/uiux-v1/project/Eco-Map.dc.html",
+   "line": 25,
+   "col": 79,
+   "match": "Herdr REA",
+   "kind": "text"
+  },
+  {
+   "path": "design/uiux-v1/project/Eco-Map.dc.html",
+   "line": 26,
+   "col": 89,
+   "match": "Herdr REA",
+   "kind": "text"
+  },
+  {
+   "path": "design/uiux-v1/project/Eco-Map.dc.html",
+   "line": 27,
+   "col": 87,
+   "match": "Herdr REA",
+   "kind": "text"
+  },
+  {
+   "path": "design/uiux-v1/project/Eco-Map.dc.html",
+   "line": 29,
+   "col": 63,
+   "match": "Herdr REA",
+   "kind": "text"
+  },
+  {
+   "path": "design/uiux-v1/project/Eco-Map.dc.html",
+   "line": 33,
+   "col": 34,
+   "match": "Herdr REA",
+   "kind": "text"
+  },
+  {
+   "path": "design/uiux-v1/project/Eco-Map.dc.html",
+   "line": 34,
+   "col": 34,
+   "match": "Herdr REA",
+   "kind": "text"
+  },
+  {
+   "path": "design/uiux-v1/project/Eco-Map.dc.html",
+   "line": 35,
+   "col": 34,
+   "match": "Herdr REA",
+   "kind": "text"
+  },
+  {
+   "path": "design/uiux-v1/project/Eco-Map.dc.html",
+   "line": 38,
+   "col": 34,
+   "match": "Herdr REA",
+   "kind": "text"
+  },
+  {
+   "path": "design/uiux-v1/project/Eco-Map.dc.html",
+   "line": 39,
+   "col": 34,
+   "match": "Herdr REA",
+   "kind": "text"
+  },
+  {
+   "path": "design/uiux-v1/project/Eco-Map.dc.html",
+   "line": 47,
+   "col": 726,
+   "match": "Herdr REA",
+   "kind": "text"
+  },
+  {
+   "path": "design/uiux-v1/project/Eco-Map.dc.html",
+   "line": 60,
+   "col": 134,
+   "match": "Herdr REA",
+   "kind": "text"
+  },
+  {
+   "path": "design/uiux-v1/project/Flow-Continuity.dc.html",
+   "line": 44,
+   "col": 717,
+   "match": "Herdr REA",
+   "kind": "text"
+  },
+  {
+   "path": "design/uiux-v1/project/Invite-Accept.dc.html",
+   "line": 28,
+   "col": 73,
+   "match": "Herdr REA",
+   "kind": "text"
+  },
+  {
+   "path": "design/uiux-v1/project/Invite-Accept.dc.html",
+   "line": 33,
+   "col": 159,
+   "match": "Herdr REA",
+   "kind": "text"
+  },
+  {
+   "path": "design/uiux-v1/project/Linux-Keyring.dc.html",
+   "line": 27,
+   "col": 40,
+   "match": "Herdr REA",
+   "kind": "text"
+  },
+  {
+   "path": "design/uiux-v1/project/Linux-Keyring.dc.html",
+   "line": 67,
+   "col": 85,
+   "match": "Herdr REA",
+   "kind": "text"
+  },
+  {
+   "path": "design/uiux-v1/project/Linux-Keyring.dc.html",
+   "line": 232,
+   "col": 84,
+   "match": "Herdr REA",
+   "kind": "text"
+  },
+  {
+   "path": "design/uiux-v1/project/Linux-Welcome.dc.html",
+   "line": 25,
+   "col": 38,
+   "match": "Herdr REA",
+   "kind": "text"
+  },
+  {
+   "path": "design/uiux-v1/project/Linux-Welcome.dc.html",
+   "line": 44,
+   "col": 120,
+   "match": "Herdr REA",
+   "kind": "text"
+  },
+  {
+   "path": "design/uiux-v1/project/Linux-Welcome.dc.html",
+   "line": 111,
+   "col": 59,
+   "match": "Herdr REA",
+   "kind": "text"
+  },
+  {
+   "path": "design/uiux-v1/project/Linux-Workspace.dc.html",
+   "line": 5,
+   "col": 8,
+   "match": "Herdr REA",
+   "kind": "text"
+  },
+  {
+   "path": "design/uiux-v1/project/Linux-Workspace.dc.html",
+   "line": 27,
+   "col": 57,
+   "match": "Herdr REA",
+   "kind": "text"
+  },
+  {
+   "path": "design/uiux-v1/project/Main.dc.html",
+   "line": 5,
+   "col": 8,
+   "match": "Herdr REA",
+   "kind": "text"
+  },
+  {
+   "path": "design/uiux-v1/project/Main.dc.html",
+   "line": 27,
+   "col": 69,
+   "match": "Herdr REA",
+   "kind": "text"
+  },
+  {
+   "path": "design/uiux-v1/project/Mobile-Login.dc.html",
+   "line": 24,
+   "col": 99,
+   "match": "Herdr REA",
+   "kind": "text"
+  },
+  {
+   "path": "design/uiux-v1/project/Tablet.dc.html",
+   "line": 5,
+   "col": 8,
+   "match": "Herdr REA",
+   "kind": "text"
+  },
+  {
+   "path": "design/uiux-v1/project/Tablet.dc.html",
+   "line": 25,
+   "col": 69,
+   "match": "Herdr REA",
+   "kind": "text"
+  },
+  {
+   "path": "design/uiux-v1/project/Web-Approve.dc.html",
+   "line": 26,
+   "col": 57,
+   "match": "Herdr REA",
+   "kind": "text"
+  },
+  {
+   "path": "design/uiux-v1/project/Web-Approve.dc.html",
+   "line": 85,
+   "col": 71,
+   "match": "Herdr REA",
+   "kind": "text"
+  },
+  {
+   "path": "design/uiux-v1/project/Web-Approve.dc.html",
+   "line": 98,
+   "col": 78,
+   "match": "Herdr REA",
+   "kind": "text"
+  },
+  {
+   "path": "design/uiux-v1/project/Web-Login.dc.html",
+   "line": 28,
+   "col": 61,
+   "match": "Herdr REA",
+   "kind": "text"
+  },
+  {
+   "path": "design/uiux-v1/project/Web-Workspace.dc.html",
+   "line": 25,
+   "col": 55,
+   "match": "Herdr REA",
+   "kind": "text"
+  },
+  {
+   "path": "design/uiux-v1/project/Web.dc.html",
+   "line": 5,
+   "col": 8,
+   "match": "Herdr REA",
+   "kind": "text"
+  },
+  {
+   "path": "design/uiux-v1/project/Web.dc.html",
+   "line": 25,
+   "col": 57,
+   "match": "Herdr REA",
+   "kind": "text"
+  },
+  {
+   "path": "design/uiux-v1/project/Web.dc.html",
+   "line": 146,
+   "col": 69,
+   "match": "Herdr REA",
+   "kind": "text"
+  },
+  {
+   "path": "design/uiux-v1/project/Web.dc.html",
+   "line": 158,
+   "col": 71,
+   "match": "Herdr REA",
+   "kind": "text"
+  },
+  {
+   "path": "design/uiux-v1/project/Win-Ecosystem.dc.html",
+   "line": 26,
+   "col": 71,
+   "match": "Herdr REA",
+   "kind": "text"
+  },
+  {
+   "path": "design/uiux-v1/project/Win-Ecosystem.dc.html",
+   "line": 174,
+   "col": 122,
+   "match": "Herdr REA",
+   "kind": "text"
+  },
+  {
+   "path": "design/uiux-v1/project/Win-Ecosystem.dc.html",
+   "line": 210,
+   "col": 101,
+   "match": "Herdr REA",
+   "kind": "text"
+  },
+  {
+   "path": "design/uiux-v1/project/Win-Ecosystem.dc.html",
+   "line": 252,
+   "col": 215,
+   "match": "Herdr REA",
+   "kind": "text"
+  },
+  {
+   "path": "design/uiux-v1/project/Win-Lease.dc.html",
+   "line": 25,
+   "col": 69,
+   "match": "Herdr REA",
+   "kind": "text"
+  },
+  {
+   "path": "design/uiux-v1/project/Win-Pair.dc.html",
+   "line": 26,
+   "col": 71,
+   "match": "Herdr REA",
+   "kind": "text"
+  },
+  {
+   "path": "design/uiux-v1/project/Win-Pair.dc.html",
+   "line": 176,
+   "col": 117,
+   "match": "Herdr REA",
+   "kind": "text"
+  },
+  {
+   "path": "design/uiux-v1/project/canvas.json",
+   "line": 7,
+   "col": 12,
+   "match": "Herdr REA",
+   "kind": "text"
+  },
+  {
+   "path": "design/uiux-v1/project/canvas.json",
+   "line": 399,
+   "col": 13,
+   "match": "Herdr REA",
+   "kind": "text"
+  },
+  {
+   "path": "docs/AGENT-INTEGRATION.md",
+   "line": 3,
+   "col": 1,
+   "match": "Herdr REA",
+   "kind": "text"
+  },
+  {
+   "path": "docs/AGENT-INTEGRATION.md",
+   "line": 10,
+   "col": 80,
+   "match": "Herdr REA",
+   "kind": "text"
+  },
+  {
+   "path": "docs/AGENT-INTEGRATION.md",
+   "line": 91,
+   "col": 44,
+   "match": "Herdr rea",
+   "kind": "text"
+  },
+  {
+   "path": "docs/ARCHITECTURE-DECISIONS.md",
+   "line": 53,
+   "col": 35,
+   "match": "herdr-rea",
+   "kind": "text"
+  },
+  {
+   "path": "docs/ARCHITECTURE-DECISIONS.md",
+   "line": 94,
+   "col": 39,
+   "match": "Herdr REA",
+   "kind": "text"
+  },
+  {
+   "path": "docs/ARCHITECTURE-DECISIONS.md",
+   "line": 97,
+   "col": 3,
+   "match": "herdr-rea",
+   "kind": "text"
+  },
+  {
+   "path": "docs/ARCHITECTURE-DECISIONS.md",
+   "line": 103,
+   "col": 32,
+   "match": "Herdr REA",
+   "kind": "text"
+  },
+  {
+   "path": "docs/ARCHITECTURE-DECISIONS.md",
+   "line": 113,
+   "col": 41,
+   "match": "herdr-rea",
+   "kind": "text"
+  },
+  {
+   "path": "docs/ARCHITECTURE-DECISIONS.md",
+   "line": 115,
+   "col": 42,
+   "match": "herdr-rea",
+   "kind": "text"
+  },
+  {
+   "path": "docs/ARCHITECTURE-DECISIONS.md",
+   "line": 116,
+   "col": 43,
+   "match": "herdr-rea",
+   "kind": "text"
+  },
+  {
+   "path": "docs/ARCHITECTURE-DECISIONS.md",
+   "line": 117,
+   "col": 7,
+   "match": "herdr-rea",
+   "kind": "text"
+  },
+  {
+   "path": "docs/ARCHITECTURE-DECISIONS.md",
+   "line": 117,
+   "col": 17,
+   "match": "herdr-rea",
+   "kind": "text"
+  },
+  {
+   "path": "docs/ARCHITECTURE-DECISIONS.md",
+   "line": 122,
+   "col": 59,
+   "match": "herdr-rea",
+   "kind": "text"
+  },
+  {
+   "path": "docs/ARCHITECTURE.md",
+   "line": 1,
+   "col": 3,
+   "match": "Herdr REA",
+   "kind": "text"
+  },
+  {
+   "path": "docs/ARCHITECTURE.md",
+   "line": 31,
+   "col": 2,
+   "match": "herdr-rea",
+   "kind": "text"
+  },
+  {
+   "path": "docs/ARCHITECTURE.md",
+   "line": 34,
+   "col": 30,
+   "match": "herdr-rea",
+   "kind": "text"
+  },
+  {
+   "path": "docs/ARCHITECTURE.md",
+   "line": 43,
+   "col": 49,
+   "match": "Herdr REA",
+   "kind": "text"
+  },
+  {
+   "path": "docs/ARCHITECTURE.md",
+   "line": 43,
+   "col": 80,
+   "match": "HERDR REA",
+   "kind": "text"
+  },
+  {
+   "path": "docs/ARCHITECTURE.md",
+   "line": 44,
+   "col": 25,
+   "match": "herdr-rea",
+   "kind": "text"
+  },
+  {
+   "path": "docs/ARCHITECTURE.md",
+   "line": 46,
+   "col": 20,
+   "match": "herdr-rea",
+   "kind": "text"
+  },
+  {
+   "path": "docs/ARCHITECTURE.md",
+   "line": 46,
+   "col": 39,
+   "match": "Herdr REA",
+   "kind": "text"
+  },
+  {
+   "path": "docs/ARCHITECTURE.md",
+   "line": 47,
+   "col": 72,
+   "match": "herdr-rea",
+   "kind": "text"
+  },
+  {
+   "path": "docs/ARCHITECTURE.md",
+   "line": 74,
+   "col": 58,
+   "match": "herdr-rea",
+   "kind": "text"
+  },
+  {
+   "path": "docs/ARCHITECTURE.md",
+   "line": 87,
+   "col": 12,
+   "match": "herdr-rea",
+   "kind": "text"
+  },
+  {
+   "path": "docs/ARCHITECTURE.md",
+   "line": 94,
+   "col": 1,
+   "match": "Herdr REA",
+   "kind": "text"
+  },
+  {
+   "path": "docs/ARCHITECTURE.md",
+   "line": 95,
+   "col": 70,
+   "match": "Herdr REA",
+   "kind": "text"
+  },
+  {
+   "path": "docs/ARCHITECTURE.md",
+   "line": 123,
+   "col": 75,
+   "match": "herdr-rea",
+   "kind": "text"
+  },
+  {
+   "path": "docs/ARCHITECTURE.md",
+   "line": 126,
+   "col": 37,
+   "match": "herdr-rea",
+   "kind": "text"
+  },
+  {
+   "path": "docs/ARCHITECTURE.md",
+   "line": 136,
+   "col": 26,
+   "match": "herdr-rea",
+   "kind": "text"
+  },
+  {
+   "path": "docs/CHATGPT-CONTEXT-ANALYSIS.md",
+   "line": 11,
+   "col": 28,
+   "match": "Herdr REA",
+   "kind": "text"
+  },
+  {
+   "path": "docs/CHATGPT-CONTEXT-ANALYSIS.md",
+   "line": 20,
+   "col": 33,
+   "match": "Herdr-REA",
+   "kind": "text"
+  },
+  {
+   "path": "docs/CHATGPT-CONTEXT-ANALYSIS.md",
+   "line": 67,
+   "col": 37,
+   "match": "Herdr-REA",
+   "kind": "text"
+  },
+  {
+   "path": "docs/CHATGPT-CONTEXT-ANALYSIS.md",
+   "line": 72,
+   "col": 50,
+   "match": "Herdr REA",
+   "kind": "text"
+  },
+  {
+   "path": "docs/CI-CD-PIPELINE.md",
+   "line": 4,
+   "col": 1,
+   "match": "Herdr REA",
+   "kind": "text"
+  },
+  {
+   "path": "docs/CLIENT-ARCHITECTURE.md",
+   "line": 4,
+   "col": 27,
+   "match": "Herdr REA",
+   "kind": "text"
+  },
+  {
+   "path": "docs/CLIENT-ARCHITECTURE.md",
+   "line": 24,
+   "col": 73,
+   "match": "Herdr REA",
+   "kind": "text"
+  },
+  {
+   "path": "docs/COMMAND-REGISTRY.md",
+   "line": 3,
+   "col": 70,
+   "match": "herdr-rea",
+   "kind": "text"
+  },
+  {
+   "path": "docs/COMMAND-REGISTRY.md",
+   "line": 5,
+   "col": 15,
+   "match": "herdr-rea",
+   "kind": "text"
+  },
+  {
+   "path": "docs/COMMAND-REGISTRY.md",
+   "line": 8,
+   "col": 13,
+   "match": "Herdr REA",
+   "kind": "text"
+  },
+  {
+   "path": "docs/CROSS-PLATFORM-ARCHITECTURE.md",
+   "line": 27,
+   "col": 34,
+   "match": "herdr-rea",
+   "kind": "text"
+  },
+  {
+   "path": "docs/CROSS-PLATFORM-ARCHITECTURE.md",
+   "line": 32,
+   "col": 40,
+   "match": "herdr-rea",
+   "kind": "text"
+  },
+  {
+   "path": "docs/CROSS-PLATFORM-ARCHITECTURE.md",
+   "line": 32,
+   "col": 65,
+   "match": "herdr-rea",
+   "kind": "text"
+  },
+  {
+   "path": "docs/CROSS-PLATFORM-ARCHITECTURE.md",
+   "line": 34,
+   "col": 66,
+   "match": "herdr-rea",
+   "kind": "text"
+  },
+  {
+   "path": "docs/CROSS-PLATFORM-COMPATIBILITY.md",
+   "line": 9,
+   "col": 115,
+   "match": "herdr-rea",
+   "kind": "text"
+  },
+  {
+   "path": "docs/CROSS-PLATFORM-COMPATIBILITY.md",
+   "line": 21,
+   "col": 63,
+   "match": "herdr-rea",
+   "kind": "text"
+  },
+  {
+   "path": "docs/CROSS-PLATFORM-COMPATIBILITY.md",
+   "line": 21,
+   "col": 99,
+   "match": "herdr-rea",
+   "kind": "text"
+  },
+  {
+   "path": "docs/CROSS-PLATFORM-COMPATIBILITY.md",
+   "line": 21,
+   "col": 150,
+   "match": "herdr-rea",
+   "kind": "text"
+  },
+  {
+   "path": "docs/CROSS-PLATFORM-COMPATIBILITY.md",
+   "line": 21,
+   "col": 174,
+   "match": "herdr-rea",
+   "kind": "text"
+  },
+  {
+   "path": "docs/CROSS-PLATFORM-COMPATIBILITY.md",
+   "line": 22,
+   "col": 73,
+   "match": "herdr-rea",
+   "kind": "text"
+  },
+  {
+   "path": "docs/CROSS-PLATFORM-PROTOCOL.md",
+   "line": 3,
+   "col": 7,
+   "match": "Herdr REA",
+   "kind": "text"
+  },
+  {
+   "path": "docs/CROSS-PLATFORM-PROTOCOL.md",
+   "line": 4,
+   "col": 86,
+   "match": "Herdr REA",
+   "kind": "text"
+  },
+  {
+   "path": "docs/CROSS-PLATFORM-PROTOCOL.md",
+   "line": 5,
+   "col": 74,
+   "match": "Herdr REA",
+   "kind": "text"
+  },
+  {
+   "path": "docs/CROSS-PLATFORM-PROTOCOL.md",
+   "line": 17,
+   "col": 12,
+   "match": "Herdr REA",
+   "kind": "text"
+  },
+  {
+   "path": "docs/CROSS-PLATFORM-PROTOCOL.md",
+   "line": 35,
+   "col": 1,
+   "match": "Herdr REA",
+   "kind": "text"
+  },
+  {
+   "path": "docs/DESIGN-SYSTEM.md",
+   "line": 1,
+   "col": 3,
+   "match": "Herdr REA",
+   "kind": "text"
+  },
+  {
+   "path": "docs/DESIGN-SYSTEM.md",
+   "line": 48,
+   "col": 63,
+   "match": "Herdr REA",
+   "kind": "text"
+  },
+  {
+   "path": "docs/DESIGN-SYSTEM.md",
+   "line": 49,
+   "col": 16,
+   "match": "herdr-rea",
+   "kind": "text"
+  },
+  {
+   "path": "docs/DESIGN-SYSTEM.md",
+   "line": 78,
+   "col": 27,
+   "match": "Herdr REA",
+   "kind": "text"
+  },
+  {
+   "path": "docs/DESKTOP-CONNECTOR.md",
+   "line": 7,
+   "col": 2,
+   "match": "herdr-rea",
+   "kind": "text"
+  },
+  {
+   "path": "docs/DESKTOP-CONNECTOR.md",
+   "line": 14,
+   "col": 48,
+   "match": "herdr-rea",
+   "kind": "text"
+  },
+  {
+   "path": "docs/DESKTOP-CONNECTOR.md",
+   "line": 20,
+   "col": 51,
+   "match": "herdr-rea",
+   "kind": "text"
+  },
+  {
+   "path": "docs/DESKTOP-CONNECTOR.md",
+   "line": 28,
+   "col": 38,
+   "match": "Herdr REA",
+   "kind": "text"
+  },
+  {
+   "path": "docs/DESKTOP-CONNECTOR.md",
+   "line": 35,
+   "col": 24,
+   "match": "herdr-rea",
+   "kind": "text"
+  },
+  {
+   "path": "docs/DESKTOP-CONNECTOR.md",
+   "line": 35,
+   "col": 58,
+   "match": "herdr-rea",
+   "kind": "text"
+  },
+  {
+   "path": "docs/DESKTOP-CONNECTOR.md",
+   "line": 36,
+   "col": 17,
+   "match": "herdr-rea",
+   "kind": "text"
+  },
+  {
+   "path": "docs/DESKTOP-CONNECTOR.md",
+   "line": 36,
+   "col": 27,
+   "match": "herdr-rea",
+   "kind": "text"
+  },
+  {
+   "path": "docs/DESKTOP-CONNECTOR.md",
+   "line": 39,
+   "col": 99,
+   "match": "herdr-rea",
+   "kind": "text"
+  },
+  {
+   "path": "docs/DESKTOP-CONNECTOR.md",
+   "line": 39,
+   "col": 127,
+   "match": "herdr-rea",
+   "kind": "text"
+  },
+  {
+   "path": "docs/DESKTOP-CONNECTOR.md",
+   "line": 106,
+   "col": 68,
+   "match": "herdr-rea",
+   "kind": "text"
+  },
+  {
+   "path": "docs/DESKTOP-CONNECTOR.md",
+   "line": 223,
+   "col": 126,
+   "match": "herdr-rea",
+   "kind": "text"
+  },
+  {
+   "path": "docs/DESKTOP-CONNECTOR.md",
+   "line": 223,
+   "col": 230,
+   "match": "herdr-rea",
+   "kind": "text"
+  },
+  {
+   "path": "docs/DESKTOP-CONNECTOR.md",
+   "line": 224,
+   "col": 186,
+   "match": "herdr-rea",
+   "kind": "text"
+  },
+  {
+   "path": "docs/DESKTOP-CONNECTOR.md",
+   "line": 275,
+   "col": 17,
+   "match": "herdr-rea",
+   "kind": "text"
+  },
+  {
+   "path": "docs/DESKTOP-CONNECTOR.md",
+   "line": 305,
+   "col": 22,
+   "match": "HerdrREA",
+   "kind": "text"
+  },
+  {
+   "path": "docs/DESKTOP-CONNECTOR.md",
+   "line": 305,
+   "col": 62,
+   "match": "herdr-rea",
+   "kind": "text"
+  },
+  {
+   "path": "docs/DESKTOP-CONNECTOR.md",
+   "line": 306,
+   "col": 4,
+   "match": "herdr-rea",
+   "kind": "text"
+  },
+  {
+   "path": "docs/DESKTOP-CONNECTOR.md",
+   "line": 307,
+   "col": 38,
+   "match": "herdr-rea",
+   "kind": "text"
+  },
+  {
+   "path": "docs/DESKTOP-CONNECTOR.md",
+   "line": 308,
+   "col": 9,
+   "match": "herdr-rea",
+   "kind": "text"
+  },
+  {
+   "path": "docs/DESKTOP-CONNECTOR.md",
+   "line": 308,
+   "col": 19,
+   "match": "herdr-rea",
+   "kind": "text"
+  },
+  {
+   "path": "docs/DEVICE-PAIRING.md",
+   "line": 17,
+   "col": 37,
+   "match": "herdr-rea",
+   "kind": "text"
+  },
+  {
+   "path": "docs/DEVICE-PAIRING.md",
+   "line": 127,
+   "col": 23,
+   "match": "herdr-rea",
+   "kind": "text"
+  },
+  {
+   "path": "docs/DEVICE-PAIRING.md",
+   "line": 141,
+   "col": 8,
+   "match": "herdr-rea",
+   "kind": "text"
+  },
+  {
+   "path": "docs/DEVICE-PAIRING.md",
+   "line": 152,
+   "col": 67,
+   "match": "herdr-rea",
+   "kind": "text"
+  },
+  {
+   "path": "docs/DEVICE-PAIRING.md",
+   "line": 153,
+   "col": 44,
+   "match": "Herdr REA",
+   "kind": "text"
+  },
+  {
+   "path": "docs/DEVICE-PAIRING.md",
+   "line": 153,
+   "col": 93,
+   "match": "herdr-rea",
+   "kind": "text"
+  },
+  {
+   "path": "docs/DEVICE-PAIRING.md",
+   "line": 311,
+   "col": 36,
+   "match": "herdr-rea",
+   "kind": "text"
+  },
+  {
+   "path": "docs/DEVICE-PAIRING.md",
+   "line": 321,
+   "col": 29,
+   "match": "herdr-rea",
+   "kind": "text"
+  },
+  {
+   "path": "docs/DEVICE-PAIRING.md",
+   "line": 323,
+   "col": 26,
+   "match": "herdr-rea",
+   "kind": "text"
+  },
+  {
+   "path": "docs/DEVICE-PAIRING.md",
+   "line": 324,
+   "col": 77,
+   "match": "HerdrREA",
+   "kind": "text"
+  },
+  {
+   "path": "docs/DEVICE-PAIRING.md",
+   "line": 367,
+   "col": 71,
+   "match": "herdr-rea",
+   "kind": "text"
+  },
+  {
+   "path": "docs/ECOSYSTEM-ARCHITECTURE.md",
+   "line": 9,
+   "col": 9,
+   "match": "Herdr REA",
+   "kind": "text"
+  },
+  {
+   "path": "docs/ECOSYSTEM-ARCHITECTURE.md",
+   "line": 19,
+   "col": 51,
+   "match": "herdr-rea",
+   "kind": "text"
+  },
+  {
+   "path": "docs/ECOSYSTEM-ARCHITECTURE.md",
+   "line": 39,
+   "col": 67,
+   "match": "herdr-rea",
+   "kind": "text"
+  },
+  {
+   "path": "docs/ECOSYSTEM-ARCHITECTURE.md",
+   "line": 61,
+   "col": 14,
+   "match": "Herdr REA",
+   "kind": "text"
+  },
+  {
+   "path": "docs/ECOSYSTEM-ARCHITECTURE.md",
+   "line": 61,
+   "col": 30,
+   "match": "herdr-rea",
+   "kind": "text"
+  },
+  {
+   "path": "docs/ECOSYSTEM-ARCHITECTURE.md",
+   "line": 67,
+   "col": 37,
+   "match": "herdr-rea",
+   "kind": "text"
+  },
+  {
+   "path": "docs/ECOSYSTEM-ARCHITECTURE.md",
+   "line": 67,
+   "col": 63,
+   "match": "herdr-rea",
+   "kind": "text"
+  },
+  {
+   "path": "docs/ECOSYSTEM-ARCHITECTURE.md",
+   "line": 71,
+   "col": 49,
+   "match": "herdr-rea",
+   "kind": "text"
+  },
+  {
+   "path": "docs/ECOSYSTEM-ARCHITECTURE.md",
+   "line": 71,
+   "col": 75,
+   "match": "herdr-rea",
+   "kind": "text"
+  },
+  {
+   "path": "docs/ECOSYSTEM-ARCHITECTURE.md",
+   "line": 93,
+   "col": 3,
+   "match": "Herdr REA",
+   "kind": "text"
+  },
+  {
+   "path": "docs/ECOSYSTEM-ARCHITECTURE.md",
+   "line": 93,
+   "col": 39,
+   "match": "herdr-rea",
+   "kind": "text"
+  },
+  {
+   "path": "docs/ECOSYSTEM-ARCHITECTURE.md",
+   "line": 95,
+   "col": 4,
+   "match": "herdr-rea",
+   "kind": "text"
+  },
+  {
+   "path": "docs/ECOSYSTEM-GAP-AUDIT.md",
+   "line": 7,
+   "col": 19,
+   "match": "Herdr REA",
+   "kind": "text"
+  },
+  {
+   "path": "docs/ECOSYSTEM-GAP-AUDIT.md",
+   "line": 29,
+   "col": 28,
+   "match": "herdr-rea",
+   "kind": "text"
+  },
+  {
+   "path": "docs/ECOSYSTEM-GAP-AUDIT.md",
+   "line": 30,
+   "col": 29,
+   "match": "herdr-rea",
+   "kind": "text"
+  },
+  {
+   "path": "docs/ECOSYSTEM-GAP-AUDIT.md",
+   "line": 50,
+   "col": 80,
+   "match": "herdr-rea",
+   "kind": "text"
+  },
+  {
+   "path": "docs/ECOSYSTEM-GAP-AUDIT.md",
+   "line": 76,
+   "col": 17,
+   "match": "herdr-rea",
+   "kind": "text"
+  },
+  {
+   "path": "docs/ECOSYSTEM-GAP-AUDIT.md",
+   "line": 77,
+   "col": 6,
+   "match": "herdr-rea",
+   "kind": "text"
+  },
+  {
+   "path": "docs/ECOSYSTEM-GAP-AUDIT.md",
+   "line": 87,
+   "col": 5,
+   "match": "Herdr REA",
+   "kind": "text"
+  },
+  {
+   "path": "docs/ECOSYSTEM-GAP-AUDIT.md",
+   "line": 87,
+   "col": 46,
+   "match": "Herdr REA",
+   "kind": "text"
+  },
+  {
+   "path": "docs/ECOSYSTEM-GAP-AUDIT.md",
+   "line": 97,
+   "col": 1,
+   "match": "Herdr REA",
+   "kind": "text"
+  },
+  {
+   "path": "docs/ECOSYSTEM-GAP-AUDIT.md",
+   "line": 97,
+   "col": 51,
+   "match": "herdr-rea",
+   "kind": "text"
+  },
+  {
+   "path": "docs/ECOSYSTEM-GAP-AUDIT.md",
+   "line": 97,
+   "col": 70,
+   "match": "herdr-rea",
+   "kind": "text"
+  },
+  {
+   "path": "docs/ECOSYSTEM-GAP-AUDIT.md",
+   "line": 100,
+   "col": 31,
+   "match": "Herdr REA",
+   "kind": "text"
+  },
+  {
+   "path": "docs/ECOSYSTEM-GAP-AUDIT.md",
+   "line": 105,
+   "col": 137,
+   "match": "herdr-rea",
+   "kind": "text"
+  },
+  {
+   "path": "docs/ECOSYSTEM-GAP-AUDIT.md",
+   "line": 106,
+   "col": 206,
+   "match": "herdr-rea",
+   "kind": "text"
+  },
+  {
+   "path": "docs/ECOSYSTEM-GAP-AUDIT.md",
+   "line": 107,
+   "col": 30,
+   "match": "herdr-rea",
+   "kind": "text"
+  },
+  {
+   "path": "docs/ECOSYSTEM-GAP-AUDIT.md",
+   "line": 121,
+   "col": 24,
+   "match": "herdr-rea",
+   "kind": "text"
+  },
+  {
+   "path": "docs/ECOSYSTEM-GAP-AUDIT.md",
+   "line": 203,
+   "col": 135,
+   "match": "Herdr REA",
+   "kind": "text"
+  },
+  {
+   "path": "docs/ECOSYSTEM-GAP-AUDIT.md",
+   "line": 279,
+   "col": 244,
+   "match": "Herdr REA",
+   "kind": "text"
+  },
+  {
+   "path": "docs/ECOSYSTEM-GAP-AUDIT.md",
+   "line": 279,
+   "col": 580,
+   "match": "HerdrREA",
+   "kind": "text"
+  },
+  {
+   "path": "docs/ECOSYSTEM-GAP-AUDIT.md",
+   "line": 317,
+   "col": 238,
+   "match": "herdr-rea",
+   "kind": "text"
+  },
+  {
+   "path": "docs/ECOSYSTEM-GAP-AUDIT.md",
+   "line": 380,
+   "col": 49,
+   "match": "herdr-rea",
+   "kind": "text"
+  },
+  {
+   "path": "docs/ECOSYSTEM-GAP-AUDIT.md",
+   "line": 388,
+   "col": 225,
+   "match": "herdr-rea",
+   "kind": "text"
+  },
+  {
+   "path": "docs/ECOSYSTEM-GAP-AUDIT.md",
+   "line": 389,
+   "col": 11,
+   "match": "herdr-rea",
+   "kind": "text"
+  },
+  {
+   "path": "docs/ECOSYSTEM-GAP-AUDIT.md",
+   "line": 389,
+   "col": 139,
+   "match": "Herdr REA",
+   "kind": "text"
+  },
+  {
+   "path": "docs/EDITOR-ARCHITECTURE.md",
+   "line": 24,
+   "col": 30,
+   "match": "Herdr REA",
+   "kind": "text"
+  },
+  {
+   "path": "docs/FEATURE-PARITY.md",
+   "line": 1,
+   "col": 3,
+   "match": "Herdr REA",
+   "kind": "text"
+  },
+  {
+   "path": "docs/FEATURE-PARITY.md",
+   "line": 10,
+   "col": 75,
+   "match": "Herdr REA",
+   "kind": "text"
+  },
+  {
+   "path": "docs/FEATURE-PARITY.md",
+   "line": 37,
+   "col": 51,
+   "match": "Herdr REA",
+   "kind": "text"
+  },
+  {
+   "path": "docs/FEATURE-PARITY.md",
+   "line": 108,
+   "col": 76,
+   "match": "herdr-rea",
+   "kind": "text"
+  },
+  {
+   "path": "docs/FEATURE-PARITY.md",
+   "line": 108,
+   "col": 104,
+   "match": "herdr-rea",
+   "kind": "text"
+  },
+  {
+   "path": "docs/FEATURE-PARITY.md",
+   "line": 108,
+   "col": 123,
+   "match": "Herdr REA",
+   "kind": "text"
+  },
+  {
+   "path": "docs/GATEWAY-ARCHITECTURE.md",
+   "line": 4,
+   "col": 36,
+   "match": "herdr-rea",
+   "kind": "text"
+  },
+  {
+   "path": "docs/GITHUB-WORKFLOW.md",
+   "line": 3,
+   "col": 45,
+   "match": "Herdr-REA",
+   "kind": "text"
+  },
+  {
+   "path": "docs/GITHUB-WORKFLOW.md",
+   "line": 20,
+   "col": 21,
+   "match": "Herdr-REA",
+   "kind": "text"
+  },
+  {
+   "path": "docs/HUB-ARCHITECTURE.md",
+   "line": 16,
+   "col": 30,
+   "match": "herdr-rea",
+   "kind": "text"
+  },
+  {
+   "path": "docs/HUB-ARCHITECTURE.md",
+   "line": 93,
+   "col": 82,
+   "match": "herdr-rea",
+   "kind": "text"
+  },
+  {
+   "path": "docs/HUB-ARCHITECTURE.md",
+   "line": 506,
+   "col": 28,
+   "match": "herdr-rea",
+   "kind": "text"
+  },
+  {
+   "path": "docs/HUB-ARCHITECTURE.md",
+   "line": 568,
+   "col": 29,
+   "match": "herdr-rea",
+   "kind": "text"
+  },
+  {
+   "path": "docs/HUB-ARCHITECTURE.md",
+   "line": 569,
+   "col": 83,
+   "match": "herdr-rea",
+   "kind": "text"
+  },
+  {
+   "path": "docs/KEYBOARD-SHORTCUTS.md",
+   "line": 3,
+   "col": 64,
+   "match": "herdr-rea",
+   "kind": "text"
+  },
+  {
+   "path": "docs/LINUX-BUILD-REQUIREMENTS.md",
+   "line": 84,
+   "col": 24,
+   "match": "herdr-rea",
+   "kind": "text"
+  },
+  {
+   "path": "docs/LINUX-INSTALLATION.md",
+   "line": 1,
+   "col": 14,
+   "match": "Herdr REA",
+   "kind": "text"
+  },
+  {
+   "path": "docs/LINUX-INSTALLATION.md",
+   "line": 11,
+   "col": 20,
+   "match": "HerdrREA",
+   "kind": "text"
+  },
+  {
+   "path": "docs/LINUX-INSTALLATION.md",
+   "line": 20,
+   "col": 15,
+   "match": "herdr-rea",
+   "kind": "text"
+  },
+  {
+   "path": "docs/LINUX-INSTALLATION.md",
+   "line": 20,
+   "col": 25,
+   "match": "herdr-rea",
+   "kind": "text"
+  },
+  {
+   "path": "docs/LINUX-INSTALLATION.md",
+   "line": 21,
+   "col": 24,
+   "match": "herdr-rea",
+   "kind": "text"
+  },
+  {
+   "path": "docs/LINUX-INSTALLATION.md",
+   "line": 22,
+   "col": 58,
+   "match": "herdr-rea",
+   "kind": "text"
+  },
+  {
+   "path": "docs/LINUX-INSTALLATION.md",
+   "line": 23,
+   "col": 79,
+   "match": "herdr-rea",
+   "kind": "text"
+  },
+  {
+   "path": "docs/LINUX-INSTALLATION.md",
+   "line": 23,
+   "col": 89,
+   "match": "herdr-rea",
+   "kind": "text"
+  },
+  {
+   "path": "docs/LINUX-INSTALLATION.md",
+   "line": 23,
+   "col": 121,
+   "match": "herdr-rea",
+   "kind": "text"
+  },
+  {
+   "path": "docs/LINUX-INSTALLATION.md",
+   "line": 24,
+   "col": 48,
+   "match": "herdr-rea",
+   "kind": "text"
+  },
+  {
+   "path": "docs/LINUX-INSTALLATION.md",
+   "line": 24,
+   "col": 101,
+   "match": "herdr-rea",
+   "kind": "text"
+  },
+  {
+   "path": "docs/LINUX-INSTALLATION.md",
+   "line": 25,
+   "col": 32,
+   "match": "herdr-rea",
+   "kind": "text"
+  },
+  {
+   "path": "docs/LINUX-INSTALLATION.md",
+   "line": 29,
+   "col": 38,
+   "match": "Herdr REA",
+   "kind": "text"
+  },
+  {
+   "path": "docs/LINUX-INSTALLATION.md",
+   "line": 29,
+   "col": 57,
+   "match": "herdr-rea",
+   "kind": "text"
+  },
+  {
+   "path": "docs/LINUX-INSTALLATION.md",
+   "line": 34,
+   "col": 10,
+   "match": "HerdrREA",
+   "kind": "text"
+  },
+  {
+   "path": "docs/LINUX-INSTALLATION.md",
+   "line": 35,
+   "col": 3,
+   "match": "HerdrREA",
+   "kind": "text"
+  },
+  {
+   "path": "docs/LINUX-INSTALLATION.md",
+   "line": 35,
+   "col": 31,
+   "match": "herdr-rea",
+   "kind": "text"
+  },
+  {
+   "path": "docs/LINUX-INSTALLATION.md",
+   "line": 40,
+   "col": 56,
+   "match": "herdr-rea",
+   "kind": "text"
+  },
+  {
+   "path": "docs/LINUX-INSTALLATION.md",
+   "line": 47,
+   "col": 87,
+   "match": "herdr-rea",
+   "kind": "text"
+  },
+  {
+   "path": "docs/LINUX-INSTALLATION.md",
+   "line": 47,
+   "col": 115,
+   "match": "herdr-rea",
+   "kind": "text"
+  },
+  {
+   "path": "docs/LINUX-INSTALLATION.md",
+   "line": 51,
+   "col": 1,
+   "match": "Herdr REA",
+   "kind": "text"
+  },
+  {
+   "path": "docs/LINUX-INSTALLATION.md",
+   "line": 56,
+   "col": 32,
+   "match": "HerdrREA",
+   "kind": "text"
+  },
+  {
+   "path": "docs/LINUX-INSTALLATION.md",
+   "line": 57,
+   "col": 31,
+   "match": "herdr-rea",
+   "kind": "text"
+  },
+  {
+   "path": "docs/LINUX-INSTALLATION.md",
+   "line": 57,
+   "col": 71,
+   "match": "herdr-rea",
+   "kind": "text"
+  },
+  {
+   "path": "docs/LINUX-INSTALLATION.md",
+   "line": 59,
+   "col": 68,
+   "match": "herdr-rea",
+   "kind": "text"
+  },
+  {
+   "path": "docs/LINUX-PRODUCT-IDENTITY.md",
+   "line": 10,
+   "col": 18,
+   "match": "Herdr REA",
+   "kind": "text"
+  },
+  {
+   "path": "docs/LINUX-PRODUCT-IDENTITY.md",
+   "line": 11,
+   "col": 26,
+   "match": "herdr-rea",
+   "kind": "text"
+  },
+  {
+   "path": "docs/LINUX-PRODUCT-IDENTITY.md",
+   "line": 12,
+   "col": 42,
+   "match": "Herdr REA",
+   "kind": "text"
+  },
+  {
+   "path": "docs/LINUX-PRODUCT-IDENTITY.md",
+   "line": 13,
+   "col": 36,
+   "match": "herdr-rea",
+   "kind": "text"
+  },
+  {
+   "path": "docs/LINUX-PRODUCT-IDENTITY.md",
+   "line": 14,
+   "col": 20,
+   "match": "herdr-rea",
+   "kind": "text"
+  },
+  {
+   "path": "docs/LINUX-PRODUCT-IDENTITY.md",
+   "line": 14,
+   "col": 56,
+   "match": "herdr-rea",
+   "kind": "text"
+  },
+  {
+   "path": "docs/LINUX-PRODUCT-IDENTITY.md",
+   "line": 14,
+   "col": 74,
+   "match": "herdr-rea",
+   "kind": "text"
+  },
+  {
+   "path": "docs/LINUX-PRODUCT-IDENTITY.md",
+   "line": 15,
+   "col": 31,
+   "match": "herdr-rea",
+   "kind": "text"
+  },
+  {
+   "path": "docs/LINUX-PRODUCT-IDENTITY.md",
+   "line": 15,
+   "col": 62,
+   "match": "herdr-rea",
+   "kind": "text"
+  },
+  {
+   "path": "docs/LINUX-PRODUCT-IDENTITY.md",
+   "line": 16,
+   "col": 24,
+   "match": "herdr-rea",
+   "kind": "text"
+  },
+  {
+   "path": "docs/LINUX-PRODUCT-IDENTITY.md",
+   "line": 20,
+   "col": 44,
+   "match": "herdr-rea",
+   "kind": "text"
+  },
+  {
+   "path": "docs/LINUX-PRODUCT-IDENTITY.md",
+   "line": 22,
+   "col": 21,
+   "match": "HerdrREA",
+   "kind": "text"
+  },
+  {
+   "path": "docs/LINUX-PRODUCT-IDENTITY.md",
+   "line": 26,
+   "col": 56,
+   "match": "Herdr REA",
+   "kind": "text"
+  },
+  {
+   "path": "docs/LINUX-PRODUCT-IDENTITY.md",
+   "line": 31,
+   "col": 55,
+   "match": "Herdr REA",
+   "kind": "text"
+  },
+  {
+   "path": "docs/LINUX-PRODUCT-IDENTITY.md",
+   "line": 35,
+   "col": 18,
+   "match": "herdr-rea",
+   "kind": "text"
+  },
+  {
+   "path": "docs/LINUX-PRODUCT-IDENTITY.md",
+   "line": 36,
+   "col": 11,
+   "match": "herdr-rea",
+   "kind": "text"
+  },
+  {
+   "path": "docs/LINUX-PRODUCT-IDENTITY.md",
+   "line": 64,
+   "col": 39,
+   "match": "Herdr REA",
+   "kind": "text"
+  },
+  {
+   "path": "docs/LINUX-PRODUCT-IDENTITY.md",
+   "line": 74,
+   "col": 31,
+   "match": "herdr-rea",
+   "kind": "text"
+  },
+  {
+   "path": "docs/LINUX-PRODUCT-IDENTITY.md",
+   "line": 74,
+   "col": 44,
+   "match": "herdr-rea",
+   "kind": "text"
+  },
+  {
+   "path": "docs/LINUX-PRODUCT-IDENTITY.md",
+   "line": 74,
+   "col": 69,
+   "match": "Herdr REA",
+   "kind": "text"
+  },
+  {
+   "path": "docs/LINUX-PRODUCT-IDENTITY.md",
+   "line": 75,
+   "col": 48,
+   "match": "herdr-rea",
+   "kind": "text"
+  },
+  {
+   "path": "docs/LINUX-PRODUCT-IDENTITY.md",
+   "line": 75,
+   "col": 74,
+   "match": "Herdr REA",
+   "kind": "text"
+  },
+  {
+   "path": "docs/LINUX-PRODUCT-IDENTITY.md",
+   "line": 77,
+   "col": 28,
+   "match": "herdr-rea",
+   "kind": "text"
+  },
+  {
+   "path": "docs/LINUX-PRODUCT-IDENTITY.md",
+   "line": 77,
+   "col": 60,
+   "match": "herdr-rea",
+   "kind": "text"
+  },
+  {
+   "path": "docs/LINUX-PRODUCT-IDENTITY.md",
+   "line": 78,
+   "col": 176,
+   "match": "herdr-rea",
+   "kind": "text"
+  },
+  {
+   "path": "docs/LINUX-PRODUCT-IDENTITY.md",
+   "line": 81,
+   "col": 30,
+   "match": "herdr-rea",
+   "kind": "text"
+  },
+  {
+   "path": "docs/LINUX-TROUBLESHOOTING.md",
+   "line": 1,
+   "col": 3,
+   "match": "Herdr REA",
+   "kind": "text"
+  },
+  {
+   "path": "docs/LINUX-TROUBLESHOOTING.md",
+   "line": 9,
+   "col": 13,
+   "match": "Herdr REA",
+   "kind": "text"
+  },
+  {
+   "path": "docs/LINUX-TROUBLESHOOTING.md",
+   "line": 9,
+   "col": 143,
+   "match": "Herdr REA",
+   "kind": "text"
+  },
+  {
+   "path": "docs/LINUX-TROUBLESHOOTING.md",
+   "line": 9,
+   "col": 198,
+   "match": "herdr-rea",
+   "kind": "text"
+  },
+  {
+   "path": "docs/LINUX-TROUBLESHOOTING.md",
+   "line": 12,
+   "col": 122,
+   "match": "Herdr REA",
+   "kind": "text"
+  },
+  {
+   "path": "docs/LINUX-TROUBLESHOOTING.md",
+   "line": 17,
+   "col": 119,
+   "match": "Herdr REA",
+   "kind": "text"
+  },
+  {
+   "path": "docs/LINUX-TROUBLESHOOTING.md",
+   "line": 18,
+   "col": 120,
+   "match": "Herdr REA",
+   "kind": "text"
+  },
+  {
+   "path": "docs/LINUX-TROUBLESHOOTING.md",
+   "line": 20,
+   "col": 49,
+   "match": "herdr-rea",
+   "kind": "text"
+  },
+  {
+   "path": "docs/MASTER-ROADMAP.md",
+   "line": 1,
+   "col": 3,
+   "match": "Herdr REA",
+   "kind": "text"
+  },
+  {
+   "path": "docs/MASTER-ROADMAP.md",
+   "line": 26,
+   "col": 35,
+   "match": "Herdr REA",
+   "kind": "text"
+  },
+  {
+   "path": "docs/MASTER-ROADMAP.md",
+   "line": 27,
+   "col": 61,
+   "match": "Herdr REA",
+   "kind": "text"
+  },
+  {
+   "path": "docs/MASTER-ROADMAP.md",
+   "line": 41,
+   "col": 28,
+   "match": "Herdr REA",
+   "kind": "text"
+  },
+  {
+   "path": "docs/MASTER-ROADMAP.md",
+   "line": 41,
+   "col": 486,
+   "match": "herdr-rea",
+   "kind": "text"
+  },
+  {
+   "path": "docs/MASTER-ROADMAP.md",
+   "line": 54,
+   "col": 7,
+   "match": "Herdr REA",
+   "kind": "text"
+  },
+  {
+   "path": "docs/MASTER-ROADMAP.md",
+   "line": 54,
+   "col": 35,
+   "match": "HERDR REA",
+   "kind": "text"
+  },
+  {
+   "path": "docs/MIGRATION-GUIDE.md",
+   "line": 1,
+   "col": 13,
+   "match": "Herdr REA",
+   "kind": "text"
+  },
+  {
+   "path": "docs/MIGRATION-GUIDE.md",
+   "line": 40,
+   "col": 40,
+   "match": "herdr-rea",
+   "kind": "text"
+  },
+  {
+   "path": "docs/MIGRATION-GUIDE.md",
+   "line": 40,
+   "col": 224,
+   "match": "herdr-rea",
+   "kind": "text"
+  },
+  {
+   "path": "docs/MIGRATION-GUIDE.md",
+   "line": 41,
+   "col": 64,
+   "match": "herdr-rea",
+   "kind": "text"
+  },
+  {
+   "path": "docs/MIGRATION-GUIDE.md",
+   "line": 96,
+   "col": 18,
+   "match": "herdr-rea",
+   "kind": "text"
+  },
+  {
+   "path": "docs/MIGRATION-GUIDE.md",
+   "line": 111,
+   "col": 78,
+   "match": "herdr-rea",
+   "kind": "text"
+  },
+  {
+   "path": "docs/MIGRATION-GUIDE.md",
+   "line": 113,
+   "col": 43,
+   "match": "herdr-rea",
+   "kind": "text"
+  },
+  {
+   "path": "docs/MIGRATION-GUIDE.md",
+   "line": 126,
+   "col": 21,
+   "match": "herdr-rea",
+   "kind": "text"
+  },
+  {
+   "path": "docs/MIGRATION-GUIDE.md",
+   "line": 152,
+   "col": 65,
+   "match": "herdr-rea",
+   "kind": "text"
+  },
+  {
+   "path": "docs/MIGRATION-GUIDE.md",
+   "line": 195,
+   "col": 31,
+   "match": "herdr-rea",
+   "kind": "text"
+  },
+  {
+   "path": "docs/MIGRATION-GUIDE.md",
+   "line": 197,
+   "col": 62,
+   "match": "herdr-rea",
+   "kind": "text"
+  },
+  {
+   "path": "docs/MIGRATION-GUIDE.md",
+   "line": 203,
+   "col": 11,
+   "match": "herdr-rea",
+   "kind": "text"
+  },
+  {
+   "path": "docs/MIGRATION-GUIDE.md",
+   "line": 218,
+   "col": 45,
+   "match": "Herdr REA",
+   "kind": "text"
+  },
+  {
+   "path": "docs/MIGRATION-GUIDE.md",
+   "line": 227,
+   "col": 53,
+   "match": "herdr-rea",
+   "kind": "text"
+  },
+  {
+   "path": "docs/MIGRATION-GUIDE.md",
+   "line": 228,
+   "col": 50,
+   "match": "herdr-rea",
+   "kind": "text"
+  },
+  {
+   "path": "docs/MIGRATION-GUIDE.md",
+   "line": 231,
+   "col": 30,
+   "match": "herdr-rea",
+   "kind": "text"
+  },
+  {
+   "path": "docs/MIGRATION-GUIDE.md",
+   "line": 239,
+   "col": 5,
+   "match": "herdr-rea",
+   "kind": "text"
+  },
+  {
+   "path": "docs/MIGRATION-GUIDE.md",
+   "line": 248,
+   "col": 9,
+   "match": "herdr-rea",
+   "kind": "text"
+  },
+  {
+   "path": "docs/MIGRATION-GUIDE.md",
+   "line": 250,
+   "col": 18,
+   "match": "herdr-rea",
+   "kind": "text"
+  },
+  {
+   "path": "docs/MIGRATION-GUIDE.md",
+   "line": 251,
+   "col": 53,
+   "match": "herdr-rea",
+   "kind": "text"
+  },
+  {
+   "path": "docs/MIGRATION-GUIDE.md",
+   "line": 251,
+   "col": 63,
+   "match": "herdr-rea",
+   "kind": "text"
+  },
+  {
+   "path": "docs/MIGRATION-GUIDE.md",
+   "line": 251,
+   "col": 81,
+   "match": "herdr-rea",
+   "kind": "text"
+  },
+  {
+   "path": "docs/MIGRATION-GUIDE.md",
+   "line": 252,
+   "col": 91,
+   "match": "herdr-rea",
+   "kind": "text"
+  },
+  {
+   "path": "docs/MIGRATION-GUIDE.md",
+   "line": 260,
+   "col": 24,
+   "match": "herdr-rea",
+   "kind": "text"
+  },
+  {
+   "path": "docs/MIGRATION-GUIDE.md",
+   "line": 278,
+   "col": 37,
+   "match": "herdr-rea",
+   "kind": "text"
+  },
+  {
+   "path": "docs/MIGRATION-GUIDE.md",
+   "line": 279,
+   "col": 41,
+   "match": "herdr-rea",
+   "kind": "text"
+  },
+  {
+   "path": "docs/MIGRATION-GUIDE.md",
+   "line": 280,
+   "col": 64,
+   "match": "herdr-rea",
+   "kind": "text"
+  },
+  {
+   "path": "docs/MIGRATION-GUIDE.md",
+   "line": 280,
+   "col": 82,
+   "match": "herdr-rea",
+   "kind": "text"
+  },
+  {
+   "path": "docs/MIGRATION-GUIDE.md",
+   "line": 282,
+   "col": 64,
+   "match": "herdr-rea",
+   "kind": "text"
+  },
+  {
+   "path": "docs/MIGRATION-GUIDE.md",
+   "line": 295,
+   "col": 42,
+   "match": "herdr-rea",
+   "kind": "text"
+  },
+  {
+   "path": "docs/MIGRATION-GUIDE.md",
+   "line": 298,
+   "col": 35,
+   "match": "herdr-rea",
+   "kind": "text"
+  },
+  {
+   "path": "docs/MIGRATION-GUIDE.md",
+   "line": 298,
+   "col": 77,
+   "match": "herdr-rea",
+   "kind": "text"
+  },
+  {
+   "path": "docs/MIGRATION-GUIDE.md",
+   "line": 299,
+   "col": 68,
+   "match": "herdr-rea",
+   "kind": "text"
+  },
+  {
+   "path": "docs/MIGRATION-GUIDE.md",
+   "line": 305,
+   "col": 19,
+   "match": "herdr-rea",
+   "kind": "text"
+  },
+  {
+   "path": "docs/MIGRATION-GUIDE.md",
+   "line": 305,
+   "col": 91,
+   "match": "herdr-rea",
+   "kind": "text"
+  },
+  {
+   "path": "docs/MIGRATION-GUIDE.md",
+   "line": 306,
+   "col": 19,
+   "match": "herdr-rea",
+   "kind": "text"
+  },
+  {
+   "path": "docs/MIGRATION-GUIDE.md",
+   "line": 306,
+   "col": 119,
+   "match": "herdr-rea",
+   "kind": "text"
+  },
+  {
+   "path": "docs/MIGRATION-GUIDE.md",
+   "line": 307,
+   "col": 16,
+   "match": "herdr-rea",
+   "kind": "text"
+  },
+  {
+   "path": "docs/MIGRATION-GUIDE.md",
+   "line": 316,
+   "col": 28,
+   "match": "herdr-rea",
+   "kind": "text"
+  },
+  {
+   "path": "docs/MIGRATION-GUIDE.md",
+   "line": 325,
+   "col": 24,
+   "match": "herdr-rea",
+   "kind": "text"
+  },
+  {
+   "path": "docs/MIGRATION-GUIDE.md",
+   "line": 331,
+   "col": 21,
+   "match": "herdr-rea",
+   "kind": "text"
+  },
+  {
+   "path": "docs/MIGRATION-GUIDE.md",
+   "line": 337,
+   "col": 41,
+   "match": "herdr-rea",
+   "kind": "text"
+  },
+  {
+   "path": "docs/MIGRATION-GUIDE.md",
+   "line": 348,
+   "col": 49,
+   "match": "herdr-rea",
+   "kind": "text"
+  },
+  {
+   "path": "docs/MIGRATION-GUIDE.md",
+   "line": 353,
+   "col": 88,
+   "match": "herdr-rea",
+   "kind": "text"
+  },
+  {
+   "path": "docs/MIGRATION-GUIDE.md",
+   "line": 356,
+   "col": 24,
+   "match": "herdr-rea",
+   "kind": "text"
+  },
+  {
+   "path": "docs/MIGRATION-GUIDE.md",
+   "line": 363,
+   "col": 11,
+   "match": "herdr-rea",
+   "kind": "text"
+  },
+  {
+   "path": "docs/MIGRATION-GUIDE.md",
+   "line": 363,
+   "col": 45,
+   "match": "herdr-rea",
+   "kind": "text"
+  },
+  {
+   "path": "docs/MIGRATION-GUIDE.md",
+   "line": 364,
+   "col": 41,
+   "match": "herdr-rea",
+   "kind": "text"
+  },
+  {
+   "path": "docs/MIGRATION-GUIDE.md",
+   "line": 365,
+   "col": 47,
+   "match": "herdr-rea",
+   "kind": "text"
+  },
+  {
+   "path": "docs/MIGRATION-GUIDE.md",
+   "line": 367,
+   "col": 27,
+   "match": "herdr-rea",
+   "kind": "text"
+  },
+  {
+   "path": "docs/MIGRATION-GUIDE.md",
+   "line": 367,
+   "col": 73,
+   "match": "herdr-rea",
+   "kind": "text"
+  },
+  {
+   "path": "docs/MIGRATION-GUIDE.md",
+   "line": 381,
+   "col": 3,
+   "match": "herdr-rea",
+   "kind": "text"
+  },
+  {
+   "path": "docs/MIGRATION-GUIDE.md",
+   "line": 418,
+   "col": 93,
+   "match": "herdr-rea",
+   "kind": "text"
+  },
+  {
+   "path": "docs/MIGRATION-GUIDE.md",
+   "line": 429,
+   "col": 28,
+   "match": "herdr-rea",
+   "kind": "text"
+  },
+  {
+   "path": "docs/MOBILE-INTEGRATION-PLAN.md",
+   "line": 3,
+   "col": 14,
+   "match": "Herdr REA",
+   "kind": "text"
+  },
+  {
+   "path": "docs/MOBILE-INTEGRATION-PLAN.md",
+   "line": 9,
+   "col": 42,
+   "match": "Herdr REA",
+   "kind": "text"
+  },
+  {
+   "path": "docs/MOBILE-INTEGRATION-PLAN.md",
+   "line": 11,
+   "col": 92,
+   "match": "Herdr REA",
+   "kind": "text"
+  },
+  {
+   "path": "docs/MOBILE-INTEGRATION-PLAN.md",
+   "line": 17,
+   "col": 59,
+   "match": "Herdr REA",
+   "kind": "text"
+  },
+  {
+   "path": "docs/PROTOCOL-SPECIFICATION.md",
+   "line": 1,
+   "col": 3,
+   "match": "Herdr REA",
+   "kind": "text"
+  },
+  {
+   "path": "docs/REFERENCE-AUDIT.md",
+   "line": 1,
+   "col": 21,
+   "match": "Herdr REA",
+   "kind": "text"
+  },
+  {
+   "path": "docs/REFERENCE-AUDIT.md",
+   "line": 3,
+   "col": 60,
+   "match": "Herdr-REA",
+   "kind": "text"
+  },
+  {
+   "path": "docs/REFERENCE-AUDIT.md",
+   "line": 31,
+   "col": 109,
+   "match": "Herdr REA",
+   "kind": "text"
+  },
+  {
+   "path": "docs/REFERENCE-AUDIT.md",
+   "line": 58,
+   "col": 66,
+   "match": "Herdr REA",
+   "kind": "text"
+  },
+  {
+   "path": "docs/REFERENCE-AUDIT.md",
+   "line": 62,
+   "col": 19,
+   "match": "Herdr REA",
+   "kind": "text"
+  },
+  {
+   "path": "docs/RELEASE.md",
+   "line": 1,
+   "col": 3,
+   "match": "Herdr REA",
+   "kind": "text"
+  },
+  {
+   "path": "docs/RELEASE.md",
+   "line": 3,
+   "col": 3,
+   "match": "Herdr REA",
+   "kind": "text"
+  },
+  {
+   "path": "docs/RELEASE.md",
+   "line": 10,
+   "col": 4,
+   "match": "HerdrREA",
+   "kind": "text"
+  },
+  {
+   "path": "docs/RELEASE.md",
+   "line": 11,
+   "col": 46,
+   "match": "herdr-rea",
+   "kind": "text"
+  },
+  {
+   "path": "docs/RELEASE.md",
+   "line": 42,
+   "col": 60,
+   "match": "HerdrREA",
+   "kind": "text"
+  },
+  {
+   "path": "docs/RELEASE.md",
+   "line": 43,
+   "col": 62,
+   "match": "Herdr REA",
+   "kind": "text"
+  },
+  {
+   "path": "docs/RELEASE.md",
+   "line": 43,
+   "col": 87,
+   "match": "Herdr REA",
+   "kind": "text"
+  },
+  {
+   "path": "docs/RELEASE.md",
+   "line": 44,
+   "col": 42,
+   "match": "Herdr REA",
+   "kind": "text"
+  },
+  {
+   "path": "docs/RELEASE.md",
+   "line": 45,
+   "col": 21,
+   "match": "herdr-rea",
+   "kind": "text"
+  },
+  {
+   "path": "docs/RELEASE.md",
+   "line": 45,
+   "col": 63,
+   "match": "Herdr REA",
+   "kind": "text"
+  },
+  {
+   "path": "docs/RELEASE.md",
+   "line": 46,
+   "col": 15,
+   "match": "Herdr REA",
+   "kind": "text"
+  },
+  {
+   "path": "docs/RELEASE.md",
+   "line": 47,
+   "col": 49,
+   "match": "Herdr REA",
+   "kind": "text"
+  },
+  {
+   "path": "docs/RELEASE.md",
+   "line": 48,
+   "col": 66,
+   "match": "herdr-rea",
+   "kind": "text"
+  },
+  {
+   "path": "docs/RELEASE.md",
+   "line": 49,
+   "col": 47,
+   "match": "Herdr REA",
+   "kind": "text"
+  },
+  {
+   "path": "docs/RELEASE.md",
+   "line": 53,
+   "col": 28,
+   "match": "Herdr REA",
+   "kind": "text"
+  },
+  {
+   "path": "docs/RELEASE.md",
+   "line": 56,
+   "col": 3,
+   "match": "Herdr REA",
+   "kind": "text"
+  },
+  {
+   "path": "docs/RELEASE.md",
+   "line": 70,
+   "col": 13,
+   "match": "Herdr REA",
+   "kind": "text"
+  },
+  {
+   "path": "docs/RELEASE.md",
+   "line": 75,
+   "col": 57,
+   "match": "HerdrREA",
+   "kind": "text"
+  },
+  {
+   "path": "docs/RELEASE.md",
+   "line": 100,
+   "col": 11,
+   "match": "HerdrREA",
+   "kind": "text"
+  },
+  {
+   "path": "docs/RELEASE.md",
+   "line": 100,
+   "col": 46,
+   "match": "HerdrREA",
+   "kind": "text"
+  },
+  {
+   "path": "docs/RELEASE.md",
+   "line": 101,
+   "col": 2,
+   "match": "HerdrREA",
+   "kind": "text"
+  },
+  {
+   "path": "docs/RELEASE.md",
+   "line": 107,
+   "col": 2,
+   "match": "herdr-rea",
+   "kind": "text"
+  },
+  {
+   "path": "docs/RELEASE.md",
+   "line": 107,
+   "col": 57,
+   "match": "Herdr REA",
+   "kind": "text"
+  },
+  {
+   "path": "docs/RELEASE.md",
+   "line": 110,
+   "col": 13,
+   "match": "herdr-rea",
+   "kind": "text"
+  },
+  {
+   "path": "docs/RELEASE.md",
+   "line": 110,
+   "col": 47,
+   "match": "herdr-rea",
+   "kind": "text"
+  },
+  {
+   "path": "docs/RELEASE.md",
+   "line": 116,
+   "col": 16,
+   "match": "herdr-rea",
+   "kind": "text"
+  },
+  {
+   "path": "docs/RELEASE.md",
+   "line": 116,
+   "col": 26,
+   "match": "herdr-rea",
+   "kind": "text"
+  },
+  {
+   "path": "docs/RELEASE.md",
+   "line": 116,
+   "col": 72,
+   "match": "herdr-rea",
+   "kind": "text"
+  },
+  {
+   "path": "docs/RELEASE.md",
+   "line": 117,
+   "col": 83,
+   "match": "herdr-rea",
+   "kind": "text"
+  },
+  {
+   "path": "docs/RELEASE.md",
+   "line": 122,
+   "col": 45,
+   "match": "HerdrREA",
+   "kind": "text"
+  },
+  {
+   "path": "docs/RELEASE.md",
+   "line": 124,
+   "col": 30,
+   "match": "herdr-rea",
+   "kind": "text"
+  },
+  {
+   "path": "docs/RELEASE.md",
+   "line": 125,
+   "col": 2,
+   "match": "herdr-rea",
+   "kind": "text"
+  },
+  {
+   "path": "docs/REMOTE-CORE-MANAGEMENT.md",
+   "line": 3,
+   "col": 1,
+   "match": "Herdr REA",
+   "kind": "text"
+  },
+  {
+   "path": "docs/REMOTE-CORE-MANAGEMENT.md",
+   "line": 13,
+   "col": 53,
+   "match": "Herdr REA",
+   "kind": "text"
+  },
+  {
+   "path": "docs/REMOTE-FILES-ARCHITECTURE.md",
+   "line": 34,
+   "col": 25,
+   "match": "herdr-rea",
+   "kind": "text"
+  },
+  {
+   "path": "docs/REMOTE-GIT-INTEGRATION.md",
+   "line": 24,
+   "col": 23,
+   "match": "Herdr REA",
+   "kind": "text"
+  },
+  {
+   "path": "docs/REMOTE-SESSION-LIFECYCLE.md",
+   "line": 6,
+   "col": 3,
+   "match": "Herdr REA",
+   "kind": "text"
+  },
+  {
+   "path": "docs/SECURITY.md",
+   "line": 1,
+   "col": 3,
+   "match": "Herdr REA",
+   "kind": "text"
+  },
+  {
+   "path": "docs/SECURITY.md",
+   "line": 12,
+   "col": 17,
+   "match": "Herdr REA",
+   "kind": "text"
+  },
+  {
+   "path": "docs/SECURITY.md",
+   "line": 14,
+   "col": 62,
+   "match": "herdr-rea",
+   "kind": "text"
+  },
+  {
+   "path": "docs/SECURITY.md",
+   "line": 16,
+   "col": 52,
+   "match": "Herdr REA",
+   "kind": "text"
+  },
+  {
+   "path": "docs/SECURITY.md",
+   "line": 31,
+   "col": 68,
+   "match": "Herdr REA",
+   "kind": "text"
+  },
+  {
+   "path": "docs/SECURITY.md",
+   "line": 37,
+   "col": 8,
+   "match": "Herdr REA",
+   "kind": "text"
+  },
+  {
+   "path": "docs/SECURITY.md",
+   "line": 37,
+   "col": 59,
+   "match": "Herdr-REA",
+   "kind": "text"
+  },
+  {
+   "path": "docs/SECURITY.md",
+   "line": 49,
+   "col": 48,
+   "match": "Herdr REA",
+   "kind": "text"
+  },
+  {
+   "path": "docs/SELF-HOST-DEPLOYMENT.md",
+   "line": 1,
+   "col": 20,
+   "match": "Herdr REA",
+   "kind": "text"
+  },
+  {
+   "path": "docs/SELF-HOST-DEPLOYMENT.md",
+   "line": 12,
+   "col": 27,
+   "match": "herdr-rea",
+   "kind": "text"
+  },
+  {
+   "path": "docs/SELF-HOST-DEPLOYMENT.md",
+   "line": 12,
+   "col": 115,
+   "match": "Herdr REA",
+   "kind": "text"
+  },
+  {
+   "path": "docs/SELF-HOST-DEPLOYMENT.md",
+   "line": 12,
+   "col": 152,
+   "match": "herdr-rea",
+   "kind": "text"
+  },
+  {
+   "path": "docs/SELF-HOST-DEPLOYMENT.md",
+   "line": 12,
+   "col": 197,
+   "match": "herdr-rea",
+   "kind": "text"
+  },
+  {
+   "path": "docs/SELF-HOST-DEPLOYMENT.md",
+   "line": 28,
+   "col": 2,
+   "match": "herdr-rea",
+   "kind": "text"
+  },
+  {
+   "path": "docs/SELF-HOST-DEPLOYMENT.md",
+   "line": 28,
+   "col": 60,
+   "match": "herdr-rea",
+   "kind": "text"
+  },
+  {
+   "path": "docs/SELF-HOST-DEPLOYMENT.md",
+   "line": 40,
+   "col": 2,
+   "match": "herdr-rea",
+   "kind": "text"
+  },
+  {
+   "path": "docs/SELF-HOST-DEPLOYMENT.md",
+   "line": 64,
+   "col": 18,
+   "match": "herdr-rea",
+   "kind": "text"
+  },
+  {
+   "path": "docs/SELF-HOST-DEPLOYMENT.md",
+   "line": 91,
+   "col": 59,
+   "match": "herdr-rea",
+   "kind": "text"
+  },
+  {
+   "path": "docs/SELF-HOST-DEPLOYMENT.md",
+   "line": 105,
+   "col": 42,
+   "match": "herdr-rea",
+   "kind": "text"
+  },
+  {
+   "path": "docs/SELF-HOST-DEPLOYMENT.md",
+   "line": 134,
+   "col": 80,
+   "match": "herdr-rea",
+   "kind": "text"
+  },
+  {
+   "path": "docs/SESSION-CONTINUITY.md",
+   "line": 34,
+   "col": 109,
+   "match": "herdr-rea",
+   "kind": "text"
+  },
+  {
+   "path": "docs/SSH-ARCHITECTURE.md",
+   "line": 3,
+   "col": 1,
+   "match": "Herdr REA",
+   "kind": "text"
+  },
+  {
+   "path": "docs/SSH-ARCHITECTURE.md",
+   "line": 7,
+   "col": 1,
+   "match": "Herdr REA",
+   "kind": "text"
+  },
+  {
+   "path": "docs/SSH-ARCHITECTURE.md",
+   "line": 34,
+   "col": 33,
+   "match": "Herdr REA",
+   "kind": "text"
+  },
+  {
+   "path": "docs/SSH-ARCHITECTURE.md",
+   "line": 36,
+   "col": 10,
+   "match": "Herdr REA",
+   "kind": "text"
+  },
+  {
+   "path": "docs/SSH-SECURITY-MODEL.md",
+   "line": 5,
+   "col": 122,
+   "match": "Herdr REA",
+   "kind": "text"
+  },
+  {
+   "path": "docs/SSH-SECURITY-MODEL.md",
+   "line": 8,
+   "col": 180,
+   "match": "Herdr REA",
+   "kind": "text"
+  },
+  {
+   "path": "docs/SSH-SECURITY-MODEL.md",
+   "line": 9,
+   "col": 132,
+   "match": "Herdr REA",
+   "kind": "text"
+  },
+  {
+   "path": "docs/SSH-SECURITY-MODEL.md",
+   "line": 10,
+   "col": 93,
+   "match": "Herdr REA",
+   "kind": "text"
+  },
+  {
+   "path": "docs/SSH-SECURITY-MODEL.md",
+   "line": 11,
+   "col": 136,
+   "match": "Herdr REA",
+   "kind": "text"
+  },
+  {
+   "path": "docs/SSH-SECURITY-MODEL.md",
+   "line": 13,
+   "col": 98,
+   "match": "Herdr REA",
+   "kind": "text"
+  },
+  {
+   "path": "docs/SSH-SECURITY-MODEL.md",
+   "line": 14,
+   "col": 97,
+   "match": "Herdr REA",
+   "kind": "text"
+  },
+  {
+   "path": "docs/SYNC-CONFLICT-RESOLUTION.md",
+   "line": 155,
+   "col": 4,
+   "match": "herdr-rea",
+   "kind": "text"
+  },
+  {
+   "path": "docs/SYNC-FEATURE-PARITY.md",
+   "line": 35,
+   "col": 44,
+   "match": "Herdr-REA",
+   "kind": "text"
+  },
+  {
+   "path": "docs/SYNC-FEATURE-PARITY.md",
+   "line": 36,
+   "col": 45,
+   "match": "Herdr-REA",
+   "kind": "text"
+  },
+  {
+   "path": "docs/SYNC-FEATURE-PARITY.md",
+   "line": 37,
+   "col": 47,
+   "match": "Herdr-REA",
+   "kind": "text"
+  },
+  {
+   "path": "docs/SYNC-FEATURE-PARITY.md",
+   "line": 38,
+   "col": 48,
+   "match": "Herdr-REA",
+   "kind": "text"
+  },
+  {
+   "path": "docs/SYNC-PROTOCOL.md",
+   "line": 184,
+   "col": 61,
+   "match": "herdr-rea",
+   "kind": "text"
+  },
+  {
+   "path": "docs/TEST-REPORT.md",
+   "line": 1,
+   "col": 3,
+   "match": "Herdr REA",
+   "kind": "text"
+  },
+  {
+   "path": "docs/TEST-REPORT.md",
+   "line": 6,
+   "col": 26,
+   "match": "Herdr REA",
+   "kind": "text"
+  },
+  {
+   "path": "docs/TEST-REPORT.md",
+   "line": 8,
+   "col": 44,
+   "match": "herdr-rea",
+   "kind": "text"
+  },
+  {
+   "path": "docs/TEST-REPORT.md",
+   "line": 32,
+   "col": 26,
+   "match": "Herdr REA",
+   "kind": "text"
+  },
+  {
+   "path": "docs/TEST-REPORT.md",
+   "line": 38,
+   "col": 39,
+   "match": "Herdr REA",
+   "kind": "text"
+  },
+  {
+   "path": "docs/TEST-REPORT.md",
+   "line": 121,
+   "col": 89,
+   "match": "Herdr REA",
+   "kind": "text"
+  },
+  {
+   "path": "docs/TEST-REPORT.md",
+   "line": 121,
+   "col": 99,
+   "match": "herdr-rea",
+   "kind": "text"
+  },
+  {
+   "path": "docs/TEST-REPORT.md",
+   "line": 123,
+   "col": 45,
+   "match": "Herdr REA",
+   "kind": "text"
+  },
+  {
+   "path": "docs/TEST-REPORT.md",
+   "line": 132,
+   "col": 15,
+   "match": "Herdr REA",
+   "kind": "text"
+  },
+  {
+   "path": "docs/TEST-REPORT.md",
+   "line": 138,
+   "col": 24,
+   "match": "Herdr REA",
+   "kind": "text"
+  },
+  {
+   "path": "docs/TEST-REPORT.md",
+   "line": 141,
+   "col": 65,
+   "match": "Herdr REA",
+   "kind": "text"
+  },
+  {
+   "path": "docs/UI-UX-PARITY-REPORT.md",
+   "line": 7,
+   "col": 3,
+   "match": "Herdr REA",
+   "kind": "text"
+  },
+  {
+   "path": "docs/UI-UX-PARITY-REPORT.md",
+   "line": 7,
+   "col": 15,
+   "match": "herdr-rea",
+   "kind": "text"
+  },
+  {
+   "path": "docs/UI-UX-PARITY-REPORT.md",
+   "line": 17,
+   "col": 23,
+   "match": "Herdr REA",
+   "kind": "text"
+  },
+  {
+   "path": "docs/UI-UX-PARITY-REPORT.md",
+   "line": 28,
+   "col": 4,
+   "match": "Herdr REA",
+   "kind": "text"
+  },
+  {
+   "path": "docs/UPDATE-ARCHITECTURE.md",
+   "line": 3,
+   "col": 1,
+   "match": "Herdr REA",
+   "kind": "text"
+  },
+  {
+   "path": "docs/UPDATE-ARCHITECTURE.md",
+   "line": 9,
+   "col": 114,
+   "match": "Herdr-REA",
+   "kind": "text"
+  },
+  {
+   "path": "docs/UPDATE-ARCHITECTURE.md",
+   "line": 11,
+   "col": 77,
+   "match": "Herdr-REA",
+   "kind": "text"
+  },
+  {
+   "path": "docs/UPSTREAM-SYNC.md",
+   "line": 3,
+   "col": 1,
+   "match": "Herdr REA",
+   "kind": "text"
+  },
+  {
+   "path": "docs/UPSTREAM-SYNC.md",
+   "line": 3,
+   "col": 29,
+   "match": "Herdr REA",
+   "kind": "text"
+  },
+  {
+   "path": "docs/UPSTREAM-SYNC.md",
+   "line": 3,
+   "col": 67,
+   "match": "HERDR REA",
+   "kind": "text"
+  },
+  {
+   "path": "docs/UPSTREAM-SYNC.md",
+   "line": 12,
+   "col": 324,
+   "match": "HERDR REA",
+   "kind": "text"
+  },
+  {
+   "path": "docs/UPSTREAM-SYNC.md",
+   "line": 18,
+   "col": 85,
+   "match": "Herdr REA",
+   "kind": "text"
+  },
+  {
+   "path": "docs/UPSTREAM-SYNC.md",
+   "line": 20,
+   "col": 76,
+   "match": "HERDR REA",
+   "kind": "text"
+  },
+  {
+   "path": "docs/UPSTREAM-SYNC.md",
+   "line": 22,
+   "col": 30,
+   "match": "Herdr REA",
+   "kind": "text"
+  },
+  {
+   "path": "docs/UPSTREAM-SYNC.md",
+   "line": 22,
+   "col": 72,
+   "match": "HERDR REA",
+   "kind": "text"
+  },
+  {
+   "path": "docs/UPSTREAM-SYNC.md",
+   "line": 27,
+   "col": 95,
+   "match": "Herdr REA",
+   "kind": "text"
+  },
+  {
+   "path": "docs/WEB-INSTALLATION.md",
+   "line": 1,
+   "col": 3,
+   "match": "Herdr REA",
+   "kind": "text"
+  },
+  {
+   "path": "docs/WEB-INSTALLATION.md",
+   "line": 12,
+   "col": 16,
+   "match": "herdr-rea",
+   "kind": "text"
+  },
+  {
+   "path": "docs/WEB-INSTALLATION.md",
+   "line": 12,
+   "col": 54,
+   "match": "herdr-rea",
+   "kind": "text"
+  },
+  {
+   "path": "docs/WEB-INSTALLATION.md",
+   "line": 14,
+   "col": 50,
+   "match": "herdr-rea",
+   "kind": "text"
+  },
+  {
+   "path": "docs/WEB-INSTALLATION.md",
+   "line": 31,
+   "col": 75,
+   "match": "Herdr REA",
+   "kind": "text"
+  },
+  {
+   "path": "docs/WEB-TROUBLESHOOTING.md",
+   "line": 9,
+   "col": 82,
+   "match": "herdr-rea",
+   "kind": "text"
+  },
+  {
+   "path": "docs/WINDOWS-CONNECTOR-CI.md",
+   "line": 29,
+   "col": 164,
+   "match": "herdr-rea",
+   "kind": "text"
+  },
+  {
+   "path": "docs/WINDOWS-CONNECTOR-CI.md",
+   "line": 29,
+   "col": 246,
+   "match": "herdr-rea",
+   "kind": "text"
+  },
+  {
+   "path": "docs/WINDOWS-CONNECTOR-CI.md",
+   "line": 36,
+   "col": 60,
+   "match": "HerdrREA",
+   "kind": "text"
+  },
+  {
+   "path": "docs/WINDOWS-CONNECTOR-CI.md",
+   "line": 37,
+   "col": 106,
+   "match": "HerdrREA",
+   "kind": "text"
+  },
+  {
+   "path": "docs/WINDOWS-CONNECTOR-CI.md",
+   "line": 60,
+   "col": 2,
+   "match": "HerdrREA",
+   "kind": "text"
+  },
+  {
+   "path": "docs/WINDOWS-CONNECTOR-CI.md",
+   "line": 102,
+   "col": 38,
+   "match": "herdr-rea",
+   "kind": "text"
+  },
+  {
+   "path": "docs/WINDOWS-CONNECTOR-CI.md",
+   "line": 102,
+   "col": 71,
+   "match": "herdr-rea",
+   "kind": "text"
+  },
+  {
+   "path": "docs/WINDOWS-CONNECTOR-CI.md",
+   "line": 103,
+   "col": 15,
+   "match": "herdr-rea",
+   "kind": "text"
+  },
+  {
+   "path": "docs/WINDOWS-CONNECTOR-CI.md",
+   "line": 103,
+   "col": 25,
+   "match": "herdr-rea",
+   "kind": "text"
+  },
+  {
+   "path": "docs/WINDOWS-CONNECTOR-CI.md",
+   "line": 103,
+   "col": 64,
+   "match": "herdr-rea",
+   "kind": "text"
+  },
+  {
+   "path": "docs/WINDOWS-CONNECTOR-CI.md",
+   "line": 104,
+   "col": 13,
+   "match": "HerdrREA",
+   "kind": "text"
+  },
+  {
+   "path": "docs/WINDOWS-CONNECTOR-CI.md",
+   "line": 104,
+   "col": 39,
+   "match": "herdr-rea",
+   "kind": "text"
+  },
+  {
+   "path": "docs/WINDOWS-CONNECTOR-CI.md",
+   "line": 111,
+   "col": 57,
+   "match": "HerdrREA",
+   "kind": "text"
+  },
+  {
+   "path": "docs/WINDOWS-CONNECTOR-CI.md",
+   "line": 113,
+   "col": 2,
+   "match": "herdr-rea",
+   "kind": "text"
+  },
+  {
+   "path": "docs/WINDOWS-CONNECTOR-CI.md",
+   "line": 113,
+   "col": 68,
+   "match": "herdr-rea",
+   "kind": "text"
+  },
+  {
+   "path": "docs/WINDOWS-CONNECTOR-CI.md",
+   "line": 126,
+   "col": 8,
+   "match": "HerdrREA",
+   "kind": "text"
+  },
+  {
+   "path": "docs/WINDOWS-CONNECTOR-CI.md",
+   "line": 126,
+   "col": 59,
+   "match": "HerdrREA",
+   "kind": "text"
+  },
+  {
+   "path": "docs/android/ANDROID-CONNECTIVITY-ANALYSIS.md",
+   "line": 27,
+   "col": 9,
+   "match": "Herdr REA",
+   "kind": "text"
+  },
+  {
+   "path": "docs/android/ANDROID-CONNECTIVITY-ANALYSIS.md",
+   "line": 29,
+   "col": 14,
+   "match": "Herdr REA",
+   "kind": "text"
+  },
+  {
+   "path": "docs/android/ANDROID-CONNECTIVITY-ANALYSIS.md",
+   "line": 32,
+   "col": 68,
+   "match": "Herdr REA",
+   "kind": "text"
+  },
+  {
+   "path": "docs/android/ANDROID-CONNECTIVITY-ANALYSIS.md",
+   "line": 33,
+   "col": 41,
+   "match": "Herdr REA",
+   "kind": "text"
+  },
+  {
+   "path": "docs/android/ANDROID-FEATURE-PARITY.md",
+   "line": 1,
+   "col": 51,
+   "match": "Herdr REA",
+   "kind": "text"
+  },
+  {
+   "path": "docs/android/ANDROID-FEATURE-PARITY.md",
+   "line": 3,
+   "col": 1,
+   "match": "Herdr REA",
+   "kind": "text"
+  },
+  {
+   "path": "docs/android/ANDROID-FEATURE-PARITY.md",
+   "line": 4,
+   "col": 29,
+   "match": "Herdr REA",
+   "kind": "text"
+  },
+  {
+   "path": "docs/android/ANDROID-FEATURE-PARITY.md",
+   "line": 6,
+   "col": 64,
+   "match": "Herdr REA",
+   "kind": "text"
+  },
+  {
+   "path": "docs/android/ANDROID-FEATURE-PARITY.md",
+   "line": 6,
+   "col": 90,
+   "match": "Herdr REA",
+   "kind": "text"
+  },
+  {
+   "path": "docs/android/ANDROID-PERMISSIONS-REPORT.md",
+   "line": 6,
+   "col": 36,
+   "match": "Herdr REA",
+   "kind": "text"
+  },
+  {
+   "path": "docs/android/ANDROID-PERMISSIONS-REPORT.md",
+   "line": 20,
+   "col": 28,
+   "match": "Herdr REA",
+   "kind": "text"
+  },
+  {
+   "path": "docs/android/ANDROID-UI-UX-MAP.md",
+   "line": 19,
+   "col": 15,
+   "match": "Herdr REA",
+   "kind": "text"
+  },
+  {
+   "path": "docs/android/ANDROID-UI-UX-MAP.md",
+   "line": 21,
+   "col": 23,
+   "match": "Herdr REA",
+   "kind": "text"
+  },
+  {
+   "path": "docs/android/ANDROID-XAPK-AUDIT.md",
+   "line": 33,
+   "col": 24,
+   "match": "Herdr REA",
+   "kind": "text"
+  },
+  {
+   "path": "docs/android/ANDROID-XAPK-AUDIT.md",
+   "line": 39,
+   "col": 14,
+   "match": "Herdr REA",
+   "kind": "text"
+  },
+  {
+   "path": "docs/android/FUTURE-ANDROID-ARCHITECTURE.md",
+   "line": 1,
+   "col": 32,
+   "match": "Herdr REA",
+   "kind": "text"
+  },
+  {
+   "path": "gateway/Cargo.toml",
+   "line": 2,
+   "col": 9,
+   "match": "herdr-rea",
+   "kind": "text"
+  },
+  {
+   "path": "gateway/Cargo.toml",
+   "line": 7,
+   "col": 16,
+   "match": "Herdr REA",
+   "kind": "text"
+  },
+  {
+   "path": "gateway/src/core.rs",
+   "line": 7,
+   "col": 19,
+   "match": "herdr-rea",
+   "kind": "comment"
+  },
+  {
+   "path": "gateway/src/core.rs",
+   "line": 41,
+   "col": 64,
+   "match": "herdr-rea",
+   "kind": "comment"
+  },
+  {
+   "path": "gateway/src/db.rs",
+   "line": 389,
+   "col": 6,
+   "match": "herdr-rea",
+   "kind": "comment"
+  },
+  {
+   "path": "gateway/src/devices.rs",
+   "line": 311,
+   "col": 45,
+   "match": "herdr-rea",
+   "kind": "comment"
+  },
+  {
+   "path": "gateway/src/main.rs",
+   "line": 1,
+   "col": 5,
+   "match": "Herdr REA",
+   "kind": "comment"
+  },
+  {
+   "path": "gateway/src/main.rs",
+   "line": 1,
+   "col": 51,
+   "match": "Herdr REA",
+   "kind": "comment"
+  },
+  {
+   "path": "gateway/src/main.rs",
+   "line": 103,
+   "col": 31,
+   "match": "herdr-rea",
+   "kind": "text"
+  },
+  {
+   "path": "gateway/src/main.rs",
+   "line": 190,
+   "col": 19,
+   "match": "herdr-rea",
+   "kind": "text"
+  },
+  {
+   "path": "gateway/src/main.rs",
+   "line": 199,
+   "col": 50,
+   "match": "herdr-rea",
+   "kind": "text"
+  },
+  {
+   "path": "gateway/src/main.rs",
+   "line": 274,
+   "col": 21,
+   "match": "herdr-rea",
+   "kind": "text"
+  },
+  {
+   "path": "packaging/release-page/index.html",
+   "line": 6,
+   "col": 8,
+   "match": "Herdr REA",
+   "kind": "text"
+  },
+  {
+   "path": "packaging/release-page/index.html",
+   "line": 27,
+   "col": 97,
+   "match": "Herdr REA",
+   "kind": "text"
+  },
+  {
+   "path": "packaging/release-page/index.html",
+   "line": 27,
+   "col": 120,
+   "match": "HerdrREA",
+   "kind": "text"
+  },
+  {
+   "path": "packaging/release-page/index.html",
+   "line": 27,
+   "col": 241,
+   "match": "Herdr-REA",
+   "kind": "text"
+  },
+  {
+   "path": "packaging/release-page/index.html",
+   "line": 30,
+   "col": 21,
+   "match": "herdr-rea",
+   "kind": "text"
+  },
+  {
+   "path": "packaging/release-page/index.html",
+   "line": 31,
+   "col": 14,
+   "match": "Herdr REA",
+   "kind": "text"
+  },
+  {
+   "path": "packaging/release-page/index.html",
+   "line": 35,
+   "col": 30,
+   "match": "HerdrREA",
+   "kind": "text"
+  },
+  {
+   "path": "packaging/release-page/index.html",
+   "line": 36,
+   "col": 109,
+   "match": "Herdr REA",
+   "kind": "text"
+  },
+  {
+   "path": "packaging/release-page/index.html",
+   "line": 36,
+   "col": 135,
+   "match": "Herdr REA",
+   "kind": "text"
+  },
+  {
+   "path": "packaging/release-page/index.html",
+   "line": 37,
+   "col": 20,
+   "match": "Herdr REA",
+   "kind": "text"
+  },
+  {
+   "path": "packaging/release-page/index.html",
+   "line": 58,
+   "col": 11,
+   "match": "Herdr REA",
+   "kind": "text"
+  },
+  {
+   "path": "packaging/release-page/index.html",
+   "line": 58,
+   "col": 62,
+   "match": "Herdr REA",
+   "kind": "text"
+  },
+  {
+   "path": "packaging/release-page/index.html",
+   "line": 58,
+   "col": 130,
+   "match": "herdr-rea",
+   "kind": "text"
+  },
+  {
+   "path": "packaging/release-page/index.html",
+   "line": 60,
+   "col": 72,
+   "match": "Herdr REA",
+   "kind": "text"
+  },
+  {
+   "path": "packaging/windows/HerdrREA.wxs",
+   "line": 3,
+   "col": 3,
+   "match": "Herdr REA",
+   "kind": "text"
+  },
+  {
+   "path": "packaging/windows/HerdrREA.wxs",
+   "line": 4,
+   "col": 49,
+   "match": "Herdr REA",
+   "kind": "text"
+  },
+  {
+   "path": "packaging/windows/HerdrREA.wxs",
+   "line": 10,
+   "col": 18,
+   "match": "Herdr REA",
+   "kind": "text"
+  },
+  {
+   "path": "packaging/windows/HerdrREA.wxs",
+   "line": 11,
+   "col": 26,
+   "match": "Herdr REA",
+   "kind": "text"
+  },
+  {
+   "path": "packaging/windows/HerdrREA.wxs",
+   "line": 17,
+   "col": 38,
+   "match": "Herdr REA",
+   "kind": "text"
+  },
+  {
+   "path": "packaging/windows/HerdrREA.wxs",
+   "line": 18,
+   "col": 92,
+   "match": "Herdr REA",
+   "kind": "text"
+  },
+  {
+   "path": "packaging/windows/HerdrREA.wxs",
+   "line": 21,
+   "col": 15,
+   "match": "HerdrREA",
+   "kind": "text"
+  },
+  {
+   "path": "packaging/windows/HerdrREA.wxs",
+   "line": 21,
+   "col": 60,
+   "match": "herdr-rea",
+   "kind": "text"
+  },
+  {
+   "path": "packaging/windows/HerdrREA.wxs",
+   "line": 22,
+   "col": 42,
+   "match": "HerdrREA",
+   "kind": "text"
+  },
+  {
+   "path": "packaging/windows/HerdrREA.wxs",
+   "line": 23,
+   "col": 70,
+   "match": "Herdr-REA",
+   "kind": "text"
+  },
+  {
+   "path": "packaging/windows/HerdrREA.wxs",
+   "line": 24,
+   "col": 74,
+   "match": "Herdr-REA",
+   "kind": "text"
+  },
+  {
+   "path": "packaging/windows/HerdrREA.wxs",
+   "line": 29,
+   "col": 45,
+   "match": "Herdr REA",
+   "kind": "text"
+  },
+  {
+   "path": "packaging/windows/HerdrREA.wxs",
+   "line": 39,
+   "col": 21,
+   "match": "HerdrREA",
+   "kind": "text"
+  },
+  {
+   "path": "packaging/windows/HerdrREA.wxs",
+   "line": 40,
+   "col": 23,
+   "match": "Herdr REA",
+   "kind": "text"
+  },
+  {
+   "path": "packaging/windows/HerdrREA.wxs",
+   "line": 42,
+   "col": 40,
+   "match": "herdr-rea",
+   "kind": "text"
+  },
+  {
+   "path": "packaging/windows/HerdrREA.wxs",
+   "line": 44,
+   "col": 23,
+   "match": "HerdrREA",
+   "kind": "text"
+  },
+  {
+   "path": "packaging/windows/HerdrREA.wxs",
+   "line": 45,
+   "col": 48,
+   "match": "Herdr REA",
+   "kind": "text"
+  },
+  {
+   "path": "packaging/windows/HerdrREA.wxs",
+   "line": 51,
+   "col": 48,
+   "match": "Herdr REA",
+   "kind": "text"
+  },
+  {
+   "path": "packaging/windows/HerdrREA.wxs",
+   "line": 54,
+   "col": 31,
+   "match": "Herdr REA",
+   "kind": "text"
+  },
+  {
+   "path": "packaging/windows/build-msi.ps1",
+   "line": 1,
+   "col": 3,
+   "match": "Herdr REA",
+   "kind": "comment"
+  },
+  {
+   "path": "packaging/windows/build-msi.ps1",
+   "line": 7,
+   "col": 67,
+   "match": "herdr-rea",
+   "kind": "comment"
+  },
+  {
+   "path": "packaging/windows/build-msi.ps1",
+   "line": 10,
+   "col": 52,
+   "match": "HerdrREA",
+   "kind": "comment"
+  },
+  {
+   "path": "packaging/windows/build-msi.ps1",
+   "line": 11,
+   "col": 17,
+   "match": "HerdrREA",
+   "kind": "comment"
+  },
+  {
+   "path": "packaging/windows/build-msi.ps1",
+   "line": 21,
+   "col": 43,
+   "match": "herdr-rea",
+   "kind": "comment"
+  },
+  {
+   "path": "packaging/windows/build-msi.ps1",
+   "line": 22,
+   "col": 55,
+   "match": "herdr-rea",
+   "kind": "text"
+  },
+  {
+   "path": "packaging/windows/build-msi.ps1",
+   "line": 28,
+   "col": 81,
+   "match": "herdr-rea",
+   "kind": "text"
+  },
+  {
+   "path": "packaging/windows/build-msi.ps1",
+   "line": 42,
+   "col": 24,
+   "match": "herdr-rea",
+   "kind": "text"
+  },
+  {
+   "path": "packaging/windows/build-msi.ps1",
+   "line": 43,
+   "col": 30,
+   "match": "herdr-rea",
+   "kind": "text"
+  },
+  {
+   "path": "packaging/windows/build-msi.ps1",
+   "line": 54,
+   "col": 1,
+   "match": "Herdr REA",
+   "kind": "text"
+  },
+  {
+   "path": "packaging/windows/build-msi.ps1",
+   "line": 60,
+   "col": 21,
+   "match": "Herdr REA",
+   "kind": "text"
+  },
+  {
+   "path": "packaging/windows/build-msi.ps1",
+   "line": 60,
+   "col": 35,
+   "match": "herdr-rea",
+   "kind": "text"
+  },
+  {
+   "path": "packaging/windows/build-msi.ps1",
+   "line": 61,
+   "col": 33,
+   "match": "herdr-rea",
+   "kind": "text"
+  },
+  {
+   "path": "packaging/windows/build-msi.ps1",
+   "line": 63,
+   "col": 27,
+   "match": "herdr-rea",
+   "kind": "text"
+  },
+  {
+   "path": "packaging/windows/build-msi.ps1",
+   "line": 63,
+   "col": 76,
+   "match": "Herdr REA",
+   "kind": "text"
+  },
+  {
+   "path": "packaging/windows/build-msi.ps1",
+   "line": 66,
+   "col": 2,
+   "match": "HerdrREA",
+   "kind": "text"
+  },
+  {
+   "path": "packaging/windows/build-msi.ps1",
+   "line": 67,
+   "col": 1,
+   "match": "herdr-rea",
+   "kind": "text"
+  },
+  {
+   "path": "packaging/windows/build-msi.ps1",
+   "line": 68,
+   "col": 2,
+   "match": "herdr-rea",
+   "kind": "text"
+  },
+  {
+   "path": "packaging/windows/build-msi.ps1",
+   "line": 69,
+   "col": 47,
+   "match": "Herdr REA",
+   "kind": "text"
+  },
+  {
+   "path": "packaging/windows/build-msi.ps1",
+   "line": 72,
+   "col": 25,
+   "match": "HerdrREA",
+   "kind": "text"
+  },
+  {
+   "path": "packaging/windows/build-msi.ps1",
+   "line": 73,
+   "col": 45,
+   "match": "HerdrREA",
+   "kind": "text"
+  },
+  {
+   "path": "packaging/windows/build-msi.ps1",
+   "line": 77,
+   "col": 63,
+   "match": "herdr-rea",
+   "kind": "comment"
+  },
+  {
+   "path": "packaging/windows/build-msi.ps1",
+   "line": 78,
+   "col": 25,
+   "match": "HerdrREA",
+   "kind": "text"
+  },
+  {
+   "path": "packaging/windows/build-msi.ps1",
+   "line": 86,
+   "col": 16,
+   "match": "Herdr REA",
+   "kind": "text"
+  },
+  {
+   "path": "packaging/windows/build-msi.ps1",
+   "line": 97,
+   "col": 17,
+   "match": "herdr-rea",
+   "kind": "text"
+  },
+  {
+   "path": "packaging/windows/build-msi.ps1",
+   "line": 98,
+   "col": 40,
+   "match": "herdr-rea",
+   "kind": "text"
+  },
+  {
+   "path": "packaging/windows/build-msi.ps1",
+   "line": 111,
+   "col": 51,
+   "match": "HerdrREA",
+   "kind": "text"
+  },
+  {
+   "path": "packaging/windows/build-msi.ps1",
+   "line": 111,
+   "col": 140,
+   "match": "HerdrREA",
+   "kind": "text"
+  },
+  {
+   "path": "packaging/windows/build-msi.ps1",
+   "line": 113,
+   "col": 24,
+   "match": "herdr-rea",
+   "kind": "text"
+  },
+  {
+   "path": "packaging/windows/build-msi.ps1",
+   "line": 114,
+   "col": 24,
+   "match": "herdr-rea",
+   "kind": "text"
+  },
+  {
+   "path": "packaging/windows/build-msi.ps1",
+   "line": 114,
+   "col": 61,
+   "match": "herdr-rea",
+   "kind": "text"
+  },
+  {
+   "path": "protocol/rea-protocol/Cargo.toml",
+   "line": 8,
+   "col": 16,
+   "match": "Herdr REA",
+   "kind": "text"
+  },
+  {
+   "path": "protocol/rea-protocol/src/hc.rs",
+   "line": 8,
+   "col": 82,
+   "match": "herdr-rea",
+   "kind": "comment"
+  },
+  {
+   "path": "protocol/rea-protocol/src/hc.rs",
+   "line": 55,
+   "col": 53,
+   "match": "Herdr-Rea",
+   "kind": "comment"
+  },
+  {
+   "path": "protocol/rea-protocol/src/hc.rs",
+   "line": 85,
+   "col": 68,
+   "match": "herdr-rea",
+   "kind": "comment"
+  },
+  {
+   "path": "protocol/rea-protocol/src/lib.rs",
+   "line": 3,
+   "col": 34,
+   "match": "Herdr REA",
+   "kind": "comment"
+  },
+  {
+   "path": "protocol/rea-protocol/src/wire_connector.rs",
+   "line": 2477,
+   "col": 219,
+   "match": "herdr-rea",
+   "kind": "text"
+  },
+  {
+   "path": "scripts/ecosystem-gui.mjs",
+   "line": 4,
+   "col": 48,
+   "match": "herdr-rea",
+   "kind": "comment"
+  },
+  {
+   "path": "scripts/ecosystem-gui.mjs",
+   "line": 4,
+   "col": 78,
+   "match": "herdr-rea",
+   "kind": "comment"
+  },
+  {
+   "path": "scripts/ecosystem-gui.mjs",
+   "line": 21,
+   "col": 50,
+   "match": "herdr-rea",
+   "kind": "comment"
+  },
+  {
+   "path": "scripts/ecosystem-gui.mjs",
+   "line": 22,
+   "col": 44,
+   "match": "herdr-rea",
+   "kind": "comment"
+  },
+  {
+   "path": "scripts/ecosystem-gui.mjs",
+   "line": 90,
+   "col": 79,
+   "match": "herdr-rea",
+   "kind": "text"
+  },
+  {
+   "path": "scripts/ecosystem-gui.mjs",
+   "line": 90,
+   "col": 112,
+   "match": "herdr-rea",
+   "kind": "text"
+  },
+  {
+   "path": "scripts/ecosystem-gui.mjs",
+   "line": 91,
+   "col": 49,
+   "match": "herdr-rea",
+   "kind": "text"
+  },
+  {
+   "path": "scripts/ecosystem-gui.mjs",
+   "line": 95,
+   "col": 71,
+   "match": "herdr-rea",
+   "kind": "text"
+  },
+  {
+   "path": "scripts/ecosystem-gui.mjs",
+   "line": 117,
+   "col": 51,
+   "match": "herdr-rea",
+   "kind": "text"
+  },
+  {
+   "path": "scripts/ecosystem-gui.mjs",
+   "line": 180,
+   "col": 36,
+   "match": "herdr-rea",
+   "kind": "text"
+  },
+  {
+   "path": "scripts/make-rea-icon.ps1",
+   "line": 1,
+   "col": 3,
+   "match": "Herdr REA",
+   "kind": "comment"
+  },
+  {
+   "path": "scripts/make-rea-icon.ps1",
+   "line": 2,
+   "col": 23,
+   "match": "herdr-rea",
+   "kind": "comment"
+  },
+  {
+   "path": "scripts/make-rea-icon.ps1",
+   "line": 2,
+   "col": 64,
+   "match": "herdr-rea",
+   "kind": "comment"
+  },
+  {
+   "path": "scripts/make-rea-icon.ps1",
+   "line": 31,
+   "col": 61,
+   "match": "herdr-rea",
+   "kind": "text"
+  },
+  {
+   "path": "scripts/make-rea-icon.ps1",
+   "line": 47,
+   "col": 57,
+   "match": "herdr-rea",
+   "kind": "text"
+  },
+  {
+   "path": "scripts/package-linux.py",
+   "line": 2,
+   "col": 4,
+   "match": "HERDR REA",
+   "kind": "text"
+  },
+  {
+   "path": "scripts/package-linux.py",
+   "line": 8,
+   "col": 6,
+   "match": "herdr-rea",
+   "kind": "text"
+  },
+  {
+   "path": "scripts/package-linux.py",
+   "line": 8,
+   "col": 62,
+   "match": "herdr-rea",
+   "kind": "text"
+  },
+  {
+   "path": "scripts/package-linux.py",
+   "line": 25,
+   "col": 11,
+   "match": "herdr-rea",
+   "kind": "text"
+  },
+  {
+   "path": "scripts/package-linux.py",
+   "line": 26,
+   "col": 17,
+   "match": "herdr-rea",
+   "kind": "text"
+  },
+  {
+   "path": "scripts/package-linux.py",
+   "line": 54,
+   "col": 6,
+   "match": "Herdr REA",
+   "kind": "text"
+  },
+  {
+   "path": "scripts/package-linux.py",
+   "line": 56,
+   "col": 11,
+   "match": "herdr-rea",
+   "kind": "text"
+  },
+  {
+   "path": "scripts/package-linux.py",
+   "line": 56,
+   "col": 21,
+   "match": "herdr-rea",
+   "kind": "text"
+  },
+  {
+   "path": "scripts/package-linux.py",
+   "line": 57,
+   "col": 6,
+   "match": "herdr-rea",
+   "kind": "text"
+  },
+  {
+   "path": "scripts/package-linux.py",
+   "line": 60,
+   "col": 16,
+   "match": "herdr-rea",
+   "kind": "text"
+  },
+  {
+   "path": "scripts/package-linux.py",
+   "line": 72,
+   "col": 9,
+   "match": "herdr-rea",
+   "kind": "text"
+  },
+  {
+   "path": "scripts/package-linux.py",
+   "line": 80,
+   "col": 27,
+   "match": "herdr-rea",
+   "kind": "text"
+  },
+  {
+   "path": "scripts/package-linux.py",
+   "line": 83,
+   "col": 92,
+   "match": "herdr-rea",
+   "kind": "text"
+  },
+  {
+   "path": "scripts/package-linux.py",
+   "line": 106,
+   "col": 46,
+   "match": "Herdr REA",
+   "kind": "text"
+  },
+  {
+   "path": "scripts/package-linux.py",
+   "line": 109,
+   "col": 14,
+   "match": "HerdrREA",
+   "kind": "text"
+  },
+  {
+   "path": "scripts/package-linux.py",
+   "line": 109,
+   "col": 65,
+   "match": "HerdrREA",
+   "kind": "text"
+  },
+  {
+   "path": "scripts/package-linux.py",
+   "line": 141,
+   "col": 43,
+   "match": "herdr-rea",
+   "kind": "text"
+  },
+  {
+   "path": "scripts/package-linux.py",
+   "line": 141,
+   "col": 68,
+   "match": "herdr-rea",
+   "kind": "text"
+  },
+  {
+   "path": "scripts/package-linux.py",
+   "line": 142,
+   "col": 19,
+   "match": "herdr-rea",
+   "kind": "text"
+  },
+  {
+   "path": "scripts/package-linux.py",
+   "line": 144,
+   "col": 72,
+   "match": "herdr-rea",
+   "kind": "text"
+  },
+  {
+   "path": "scripts/package-linux.py",
+   "line": 146,
+   "col": 36,
+   "match": "herdr-rea",
+   "kind": "text"
+  },
+  {
+   "path": "scripts/package-linux.py",
+   "line": 148,
+   "col": 40,
+   "match": "herdr-rea",
+   "kind": "text"
+  },
+  {
+   "path": "scripts/package-linux.py",
+   "line": 148,
+   "col": 68,
+   "match": "herdr-rea",
+   "kind": "text"
+  },
+  {
+   "path": "scripts/package-linux.py",
+   "line": 149,
+   "col": 16,
+   "match": "Herdr REA",
+   "kind": "text"
+  },
+  {
+   "path": "scripts/package-linux.py",
+   "line": 151,
+   "col": 67,
+   "match": "herdr-rea",
+   "kind": "text"
+  },
+  {
+   "path": "scripts/package-linux.py",
+   "line": 153,
+   "col": 25,
+   "match": "Herdr REA",
+   "kind": "text"
+  },
+  {
+   "path": "scripts/package-linux.py",
+   "line": 173,
+   "col": 30,
+   "match": "herdr-rea",
+   "kind": "text"
+  },
+  {
+   "path": "scripts/package-linux.py",
+   "line": 175,
+   "col": 49,
+   "match": "herdr-rea",
+   "kind": "text"
+  },
+  {
+   "path": "scripts/package-linux.py",
+   "line": 179,
+   "col": 25,
+   "match": "herdr-rea",
+   "kind": "text"
+  },
+  {
+   "path": "scripts/package-linux.py",
+   "line": 181,
+   "col": 31,
+   "match": "Herdr REA",
+   "kind": "text"
+  },
+  {
+   "path": "scripts/package-linux.py",
+   "line": 183,
+   "col": 70,
+   "match": "herdr-rea",
+   "kind": "text"
+  },
+  {
+   "path": "scripts/package-linux.py",
+   "line": 185,
+   "col": 31,
+   "match": "herdr-rea",
+   "kind": "text"
+  },
+  {
+   "path": "scripts/package-linux.py",
+   "line": 186,
+   "col": 31,
+   "match": "herdr-rea",
+   "kind": "text"
+  },
+  {
+   "path": "scripts/package-linux.py",
+   "line": 188,
+   "col": 31,
+   "match": "herdr-rea",
+   "kind": "text"
+  },
+  {
+   "path": "scripts/package-linux.py",
+   "line": 188,
+   "col": 41,
+   "match": "herdr-rea",
+   "kind": "text"
+  },
+  {
+   "path": "scripts/package-linux.py",
+   "line": 190,
+   "col": 50,
+   "match": "herdr-rea",
+   "kind": "comment"
+  },
+  {
+   "path": "scripts/package-linux.py",
+   "line": 191,
+   "col": 61,
+   "match": "herdr-rea",
+   "kind": "text"
+  },
+  {
+   "path": "scripts/package-linux.py",
+   "line": 196,
+   "col": 24,
+   "match": "herdr-rea",
+   "kind": "text"
+  },
+  {
+   "path": "scripts/package-linux.py",
+   "line": 197,
+   "col": 27,
+   "match": "Herdr REA",
+   "kind": "text"
+  },
+  {
+   "path": "scripts/package-linux.py",
+   "line": 200,
+   "col": 55,
+   "match": "Herdr-REA",
+   "kind": "text"
+  },
+  {
+   "path": "scripts/package-linux.py",
+   "line": 204,
+   "col": 24,
+   "match": "herdr-rea",
+   "kind": "text"
+  },
+  {
+   "path": "scripts/package-linux.py",
+   "line": 204,
+   "col": 78,
+   "match": "Herdr REA",
+   "kind": "text"
+  },
+  {
+   "path": "scripts/package-linux.py",
+   "line": 221,
+   "col": 74,
+   "match": "herdr-rea",
+   "kind": "text"
+  },
+  {
+   "path": "scripts/rea-env.ps1",
+   "line": 1,
+   "col": 3,
+   "match": "Herdr REA",
+   "kind": "comment"
+  },
+  {
+   "path": "scripts/test_linux_files.py",
+   "line": 1,
+   "col": 4,
+   "match": "HERDR REA",
+   "kind": "text"
+  },
+  {
+   "path": "scripts/test_linux_packaging.py",
+   "line": 1,
+   "col": 4,
+   "match": "HERDR REA",
+   "kind": "text"
+  },
+  {
+   "path": "scripts/test_linux_packaging.py",
+   "line": 28,
+   "col": 34,
+   "match": "herdr-rea",
+   "kind": "text"
+  },
+  {
+   "path": "scripts/test_linux_packaging.py",
+   "line": 28,
+   "col": 44,
+   "match": "herdr-rea",
+   "kind": "text"
+  },
+  {
+   "path": "scripts/test_linux_packaging.py",
+   "line": 29,
+   "col": 39,
+   "match": "herdr-rea",
+   "kind": "text"
+  },
+  {
+   "path": "scripts/test_linux_packaging.py",
+   "line": 36,
+   "col": 49,
+   "match": "herdr-rea",
+   "kind": "text"
+  },
+  {
+   "path": "scripts/test_linux_packaging.py",
+   "line": 37,
+   "col": 25,
+   "match": "herdr-rea",
+   "kind": "text"
+  },
+  {
+   "path": "scripts/test_linux_packaging.py",
+   "line": 50,
+   "col": 47,
+   "match": "herdr-rea",
+   "kind": "text"
+  },
+  {
+   "path": "scripts/ui-input.ps1",
+   "line": 1,
+   "col": 3,
+   "match": "Herdr REA",
+   "kind": "comment"
+  },
+  {
+   "path": "scripts/ui-input.ps1",
+   "line": 2,
+   "col": 3,
+   "match": "Herdr REA",
+   "kind": "comment"
+  },
+  {
+   "path": "scripts/ui-input.ps1",
+   "line": 2,
+   "col": 73,
+   "match": "herdr-rea",
+   "kind": "comment"
+  },
+  {
+   "path": "scripts/ui-input.ps1",
+   "line": 37,
+   "col": 40,
+   "match": "Herdr REA",
+   "kind": "text"
+  },
+  {
+   "path": "scripts/upstream-sync.ps1",
+   "line": 1,
+   "col": 66,
+   "match": "Herdr REA",
+   "kind": "comment"
+  },
+  {
+   "path": "scripts/upstream-sync.ps1",
+   "line": 34,
+   "col": 88,
+   "match": "HERDR REA",
+   "kind": "text"
+  },
+  {
+   "path": "scripts/upstream-sync.ps1",
+   "line": 34,
+   "col": 98,
+   "match": "Herdr REA",
+   "kind": "text"
+  },
+  {
+   "path": "scripts/upstream-sync.ps1",
+   "line": 35,
+   "col": 79,
+   "match": "Herdr REA",
+   "kind": "text"
+  },
+  {
+   "path": "scripts/upstream-sync.ps1",
+   "line": 41,
+   "col": 72,
+   "match": "HERDR REA",
+   "kind": "text"
+  },
+  {
+   "path": "scripts/upstream-sync.ps1",
+   "line": 41,
+   "col": 82,
+   "match": "Herdr REA",
+   "kind": "text"
+  },
+  {
+   "path": "scripts/upstream-sync.ps1",
+   "line": 45,
+   "col": 51,
+   "match": "HERDR REA",
+   "kind": "text"
+  },
+  {
+   "path": "scripts/upstream-sync.ps1",
+   "line": 49,
+   "col": 46,
+   "match": "HERDR REA",
+   "kind": "text"
+  },
+  {
+   "path": "scripts/upstream-sync.ps1",
+   "line": 49,
+   "col": 56,
+   "match": "Herdr REA",
+   "kind": "text"
+  },
+  {
+   "path": "scripts/upstream-sync.ps1",
+   "line": 52,
+   "col": 28,
+   "match": "HERDR REA",
+   "kind": "text"
+  },
+  {
+   "path": "src/SKILL.md",
+   "line": 4,
+   "col": 35,
+   "match": "herdr-rea",
+   "kind": "text"
+  },
+  {
+   "path": "src/control_lease.rs",
+   "line": 37,
+   "col": 40,
+   "match": "Herdr REA",
+   "kind": "text"
+  },
+  {
+   "path": "src/feedback.rs",
+   "line": 120,
+   "col": 33,
+   "match": "Herdr REA",
+   "kind": "text"
+  },
+  {
+   "path": "src/feedback.rs",
+   "line": 120,
+   "col": 111,
+   "match": "Herdr-REA",
+   "kind": "text"
+  },
+  {
+   "path": "src/main.rs",
+   "line": 50,
+   "col": 12,
+   "match": "Herdr REA",
+   "kind": "text"
+  },
+  {
+   "path": "src/main.rs",
+   "line": 70,
+   "col": 17,
+   "match": "herdr-rea",
+   "kind": "text"
+  },
+  {
+   "path": "src/main.rs",
+   "line": 145,
+   "col": 12,
+   "match": "Herdr REA",
+   "kind": "comment"
+  },
+  {
+   "path": "src/main.rs",
+   "line": 285,
+   "col": 38,
+   "match": "Herdr REA",
+   "kind": "text"
+  },
+  {
+   "path": "src/mods.rs",
+   "line": 61,
+   "col": 23,
+   "match": "herdr-rea",
+   "kind": "comment"
+  },
+  {
+   "path": "src/mods.rs",
+   "line": 61,
+   "col": 51,
+   "match": "herdr-rea",
+   "kind": "comment"
+  },
+  {
+   "path": "src/mods.rs",
+   "line": 978,
+   "col": 5,
+   "match": "Herdr REA",
+   "kind": "comment"
+  },
+  {
+   "path": "src/rea.rs",
+   "line": 1,
+   "col": 28,
+   "match": "Herdr REA",
+   "kind": "comment"
+  },
+  {
+   "path": "src/rea.rs",
+   "line": 56,
+   "col": 52,
+   "match": "Herdr REA",
+   "kind": "comment"
+  },
+  {
+   "path": "src/rea.rs",
+   "line": 74,
+   "col": 21,
+   "match": "herdr-rea",
+   "kind": "comment"
+  },
+  {
+   "path": "src/rea.rs",
+   "line": 94,
+   "col": 13,
+   "match": "Herdr REA",
+   "kind": "comment"
+  },
+  {
+   "path": "src/rea.rs",
+   "line": 105,
+   "col": 25,
+   "match": "herdr-rea",
+   "kind": "comment"
+  },
+  {
+   "path": "src/rea.rs",
+   "line": 117,
+   "col": 14,
+   "match": "herdr-rea",
+   "kind": "comment"
+  },
+  {
+   "path": "src/window.rs",
+   "line": 1920,
+   "col": 64,
+   "match": "herdr-rea",
+   "kind": "text"
+  },
+  {
+   "path": "web/package-lock.json",
+   "line": 2,
+   "col": 12,
+   "match": "herdr-rea",
+   "kind": "text"
+  },
+  {
+   "path": "web/package-lock.json",
+   "line": 8,
+   "col": 16,
+   "match": "herdr-rea",
+   "kind": "text"
+  },
+  {
+   "path": "web/package.json",
+   "line": 2,
+   "col": 12,
+   "match": "herdr-rea",
+   "kind": "text"
+  },
+  {
+   "path": "web/public/manifest.webmanifest",
+   "line": 2,
+   "col": 12,
+   "match": "Herdr REA",
+   "kind": "text"
+  },
+  {
+   "path": "web/public/manifest.webmanifest",
+   "line": 3,
+   "col": 18,
+   "match": "Herdr REA",
+   "kind": "text"
+  },
+  {
+   "path": "web/src/app/app.routes.ts",
+   "line": 30,
+   "col": 59,
+   "match": "Herdr REA",
+   "kind": "text"
+  },
+  {
+   "path": "web/src/app/app.routes.ts",
+   "line": 31,
+   "col": 60,
+   "match": "Herdr REA",
+   "kind": "text"
+  },
+  {
+   "path": "web/src/app/app.routes.ts",
+   "line": 37,
+   "col": 141,
+   "match": "Herdr REA",
+   "kind": "text"
+  },
+  {
+   "path": "web/src/app/app.routes.ts",
+   "line": 38,
+   "col": 134,
+   "match": "Herdr REA",
+   "kind": "text"
+  },
+  {
+   "path": "web/src/app/app.routes.ts",
+   "line": 39,
+   "col": 119,
+   "match": "Herdr REA",
+   "kind": "text"
+  },
+  {
+   "path": "web/src/app/app.routes.ts",
+   "line": 40,
+   "col": 142,
+   "match": "Herdr REA",
+   "kind": "text"
+  },
+  {
+   "path": "web/src/app/app.routes.ts",
+   "line": 41,
+   "col": 115,
+   "match": "Herdr REA",
+   "kind": "text"
+  },
+  {
+   "path": "web/src/app/app.routes.ts",
+   "line": 42,
+   "col": 123,
+   "match": "Herdr REA",
+   "kind": "text"
+  },
+  {
+   "path": "web/src/app/app.routes.ts",
+   "line": 43,
+   "col": 133,
+   "match": "Herdr REA",
+   "kind": "text"
+  },
+  {
+   "path": "web/src/app/app.routes.ts",
+   "line": 45,
+   "col": 132,
+   "match": "Herdr REA",
+   "kind": "text"
+  },
+  {
+   "path": "web/src/app/app.routes.ts",
+   "line": 47,
+   "col": 116,
+   "match": "Herdr REA",
+   "kind": "text"
+  },
+  {
+   "path": "web/src/app/core/files.ts",
+   "line": 183,
+   "col": 139,
+   "match": "herdr-rea",
+   "kind": "text"
+  },
+  {
+   "path": "web/src/app/pages/auth-pages.ts",
+   "line": 59,
+   "col": 110,
+   "match": "Herdr REA",
+   "kind": "text"
+  },
+  {
+   "path": "web/src/app/pages/auth-pages.ts",
+   "line": 61,
+   "col": 24,
+   "match": "Herdr REA",
+   "kind": "text"
+  },
+  {
+   "path": "web/src/app/pages/auth-pages.ts",
+   "line": 118,
+   "col": 110,
+   "match": "Herdr REA",
+   "kind": "text"
+  },
+  {
+   "path": "web/src/app/pages/home.ts",
+   "line": 119,
+   "col": 98,
+   "match": "Herdr REA",
+   "kind": "text"
+  },
+  {
+   "path": "web/src/app/pages/machines.ts",
+   "line": 192,
+   "col": 73,
+   "match": "herdr-rea",
+   "kind": "text"
+  },
+  {
+   "path": "web/src/app/pages/machines.ts",
+   "line": 357,
+   "col": 84,
+   "match": "Herdr REA",
+   "kind": "text"
+  },
+  {
+   "path": "web/src/app/pages/pair.ts",
+   "line": 77,
+   "col": 47,
+   "match": "Herdr REA",
+   "kind": "text"
+  },
+  {
+   "path": "web/src/app/pages/pair.ts",
+   "line": 92,
+   "col": 95,
+   "match": "Herdr REA",
+   "kind": "text"
+  },
+  {
+   "path": "web/src/app/pages/settings.ts",
+   "line": 298,
+   "col": 21,
+   "match": "herdr-rea",
+   "kind": "text"
+  },
+  {
+   "path": "web/src/app/ui/shell.html",
+   "line": 3,
+   "col": 49,
+   "match": "Herdr REA",
+   "kind": "text"
+  },
+  {
+   "path": "web/src/app/ui/shell.html",
+   "line": 5,
+   "col": 10,
+   "match": "Herdr REA",
+   "kind": "text"
+  },
+  {
+   "path": "web/src/app/ui/shell.html",
+   "line": 36,
+   "col": 12,
+   "match": "Herdr REA",
+   "kind": "text"
+  },
+  {
+   "path": "web/src/index.html",
+   "line": 5,
+   "col": 12,
+   "match": "Herdr REA",
+   "kind": "text"
+  },
+  {
+   "path": "web/src/index.html",
+   "line": 16,
+   "col": 15,
+   "match": "Herdr REA",
+   "kind": "text"
+  },
+  {
+   "path": "web/src/styles.css",
+   "line": 1,
+   "col": 4,
+   "match": "Herdr REA",
+   "kind": "comment"
+  }
+ ],
+ "note": "newly executed; findings carry path, line, col, match and kind only (line text dropped from evidence)"
+}

@@ -1,0 +1,143 @@
+{
+  "$comment": "HERDR REA M09 (S1): the reviewed allow-list of scripts/name-check.mjs. Every entry says why. Kept identifiers follow the owner decisions of 2026-11-29 (docs/MILESTONE-09-PLAN.md). A single kept line elsewhere carries an inline 'name-check: keep (<reason>)' comment instead of an entry here.",
+  "paths": [
+    {
+      "glob": "vendor/**",
+      "why": "third-party and upstream code (herdr-core, gpui, ghostty); never renamed"
+    },
+    {
+      "glob": "docs/evidence/**",
+      "why": "records of past runs; never rewritten"
+    },
+    {
+      "glob": "docs/MILESTONE-0?-*.md",
+      "why": "milestone plans, reports and handoffs are history; the M09 plan and reports describe the rename itself"
+    },
+    {
+      "glob": "docs/M09-NAME-CHECK.md",
+      "why": "the name check compares the old and new names"
+    },
+    {
+      "glob": "docs/DEVELOPMENT-LOG.md",
+      "why": "a dated log of past work"
+    },
+    {
+      "glob": "scripts/name-check.mjs",
+      "why": "defines the old-name pattern"
+    },
+    {
+      "glob": "scripts/name-check.test.mjs",
+      "why": "tests of the old-name pattern"
+    },
+    {
+      "glob": "scripts/name-check.allow.json",
+      "why": "this list"
+    },
+    {
+      "glob": "**/tests/**",
+      "why": "test code, not shipped or shown to users; it follows the code it tests"
+    },
+    {
+      "glob": "**/*.test.*",
+      "why": "test code, not shipped or shown to users"
+    },
+    {
+      "glob": "web/e2e/**",
+      "why": "browser test code, not shipped"
+    },
+    {
+      "glob": "scripts/m0?-*",
+      "why": "milestone test harnesses and sandboxes (m08-sandbox.sh guards the production names), not shipped"
+    },
+    {
+      "glob": "scripts/m0?_*",
+      "why": "milestone test harnesses, not shipped"
+    },
+    {
+      "glob": "scripts/m08/**",
+      "why": "M08 test harnesses, not shipped"
+    },
+    {
+      "glob": "scripts/ci/**",
+      "why": "CI test harnesses, not shipped"
+    },
+    {
+      "glob": "protocol/rea-protocol/fixtures/**",
+      "why": "wire-format fixtures of 0.8.0 peers (the session field holds the kept core session)"
+    },
+    {
+      "glob": "protocol/rea-protocol/scripts/gen_fixtures.py",
+      "why": "generates the wire-format fixtures above"
+    }
+  ],
+  "history": [
+    {
+      "file": "CHANGELOG.md",
+      "from": "^## \\[?0\\.[0-8]\\.[0-9]+",
+      "why": "released entries (0.8.0 and earlier) are history; the 0.9.0 entry above them is checked"
+    }
+  ],
+  "tokens": [
+    {
+      "re": "HERDR REA",
+      "caseSensitive": true,
+      "commentOnly": true,
+      "why": "upstream-sync code markers (kept, roadmap rule)"
+    },
+    {
+      "match": "herdr-rea-web",
+      "notFiles": [
+        "web/package.json",
+        "web/package-lock.json"
+      ],
+      "why": "the Hub's core session name (kept, owner decision); the npm package of the same name is renamed (S6)"
+    },
+    {
+      "re": "(?:HC_SESSION[=: ]+|session[: ]+`?|sessions? `)herdr-rea\\b(?!-)",
+      "caseSensitive": false,
+      "why": "the desktop's core session name (kept, owner decision)"
+    },
+    {
+      "re": "\"herdr-rea\", \"herdr-rea-web\"",
+      "files": [
+        "protocol/rea-protocol/src/hc.rs"
+      ],
+      "why": "the reserved core session names (kept)"
+    },
+    {
+      "re": "\"(?:herdr-rea|Herdr-Rea|HERDR-REA-WEB)\"",
+      "caseSensitive": true,
+      "files": [
+        "connector/src/core_link.rs",
+        "protocol/rea-protocol/src/hc.rs",
+        "gateway/src/core.rs"
+      ],
+      "why": "the reserved core session names and the case variants their guard refuses (kept, owner decision)"
+    },
+    {
+      "match": "herdr-rea-connector",
+      "files": [
+        "connector/src/keystore/**"
+      ],
+      "why": "keyring item names: Secret Service application and Credential Manager target prefix (kept, owner decision)"
+    },
+    {
+      "re": "^\\s*(?:name|store_app_id):\\s*herdr-rea\\s*$",
+      "files": [
+        "deployment/casaos/**"
+      ],
+      "why": "the CasaOS app id (kept, owner decision)"
+    },
+    {
+      "re": "container_name:\\s*herdr-rea-gateway",
+      "files": [
+        "deployment/casaos/**"
+      ],
+      "why": "the CasaOS container name (kept, owner decision)"
+    },
+    {
+      "match": "/DATA/AppData/herdr-rea",
+      "why": "the CasaOS data folders (kept, owner decision)"
+    }
+  ]
+}

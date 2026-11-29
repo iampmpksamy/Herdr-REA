@@ -1,22 +1,59 @@
-//! Herdr REA: the identity of this build, kept in one place.
+//! OpTermix (until 0.8.0 "Herdr REA"): the identity of this build, kept in one place.
 //!
-//! Herdr REA is a distinct, independently installed product built from the
-//! Apache-2.0 herdr-app source. It is not an official Herdr release. It keeps
-//! its own home folder and its own herdr-core session so it can run beside an
-//! installed official Herdr without reading, changing or stopping it.
+//! OpTermix is a distinct, independently installed product built from the Apache-2.0
+//! herdr-app source. It is not an official Herdr release. It keeps its own home folder and its
+//! own herdr-core session so it can run beside an installed official Herdr without reading,
+//! changing or stopping it.
+//!
+//! HERDR REA M09 (S1): every name the rename touches is here, with its 0.8.0 value beside it
+//! (`LEGACY_*`). The 0.8.0 values stay in use where a later slice owns the switch, so this slice
+//! changes no behaviour: S2 moves the home folder (`app_home_folder`), S4 renames the binaries
+//! (`CONNECTOR`), S5 switches the visible name and the window app id (`shown_product`,
+//! `window_app_id`). Kept identifiers (`CORE_SESSION`, keyring names, env vars, wire names) never
+//! change. `connector/src/paths.rs` and `scripts/name-check.mjs` mirror these values.
 
-/// Shown in the window title, the taskbar and messages.
-pub const PRODUCT: &str = "Herdr REA";
+/// The product name: window title, taskbar, About, `--version`, messages.
+#[allow(dead_code)] // HERDR REA M09: used once S2, S4 or S5 switch to it
+pub const PRODUCT: &str = "OpTermix";
+/// The name 0.8.0 and earlier shipped under, for notices about an old install (M1: "close the
+/// old window to finish the move").
+pub const LEGACY_PRODUCT: &str = "Herdr REA"; // name-check: keep (the 0.8.0 name, for migration notices)
 /// The folder under `~/.config` (or `$XDG_CONFIG_HOME`) holding settings, layouts, keys and mods.
-pub const HOME_FOLDER: &str = "herdr-rea";
-/// The window class / app id the OS groups windows by (taskbar, dock).
-pub const APP_ID: &str = "herdr-rea";
-/// The herdr-core session (`HC_SESSION`) Herdr REA uses unless one is set:
-/// its own core process, terminals and state directory, separate from the
-/// default session an official Herdr or `hc` in a shell uses.
-pub const CORE_SESSION: &str = "herdr-rea";
+#[allow(dead_code)] // HERDR REA M09: used once S2, S4 or S5 switch to it
+pub const HOME_FOLDER: &str = "optermix";
+/// The 0.8.0 home folder: the one-time move (M1) reads it, and it stays the fallback while a
+/// move is impossible.
+pub const LEGACY_HOME_FOLDER: &str = "herdr-rea"; // name-check: keep (0.8.0 home, M1 migration)
+/// The window class / app id the OS groups windows by (taskbar, dock), and the Linux `.desktop`
+/// id and icon name. The owner chose `optermix` over a reverse-DNS id (2026-11-29).
+#[allow(dead_code)] // HERDR REA M09: used once S2, S4 or S5 switch to it
+pub const APP_ID: &str = "optermix";
+/// The 0.8.0 window class / app id (pinned dock launchers of 0.8.0 point to it).
+pub const LEGACY_APP_ID: &str = "herdr-rea"; // name-check: keep (0.8.0 app id)
+/// The herdr-core session (`HC_SESSION`) used unless one is set: its own core process, terminals
+/// and state directory, separate from the default session an official Herdr or `hc` in a shell
+/// uses. Kept from 0.8.0 on purpose: renaming it would orphan running terminals.
+pub const CORE_SESSION: &str = "herdr-rea"; // name-check: keep (core session, owner decision)
 
-/// The folder holding the herdr-core an installed Herdr REA ships with:
+/// The name the app shows today. HERDR REA M09: S5 switches it to `PRODUCT` together with the
+/// rest of the desktop text and the packaging checks of `--version`.
+pub const fn shown_product() -> &'static str {
+    LEGACY_PRODUCT
+}
+
+/// The home folder name the app resolves today. HERDR REA M09: S2 switches it to `HOME_FOLDER`
+/// together with the one-time move and the pinned home tag; until then it is the 0.8.0 folder.
+pub const fn app_home_folder() -> &'static str {
+    LEGACY_HOME_FOLDER
+}
+
+/// The window app id the app sets today (`HERDR_APP_ID` overrides it). HERDR REA M09: S5
+/// switches it to `APP_ID` together with the `.desktop` file and icon names.
+pub const fn window_app_id() -> &'static str {
+    LEGACY_APP_ID
+}
+
+/// The folder holding the herdr-core an installed OpTermix ships with:
 /// `core\` beside the app's executable, when it exists.
 pub fn bundled_core_dir() -> Option<std::path::PathBuf> {
     let exe = std::env::current_exe().ok()?;
@@ -24,8 +61,16 @@ pub fn bundled_core_dir() -> Option<std::path::PathBuf> {
     dir.is_dir().then_some(dir)
 }
 
-/// HERDR REA M08: the connector's program name, installed beside the app's executable.
-pub const CONNECTOR: &str = if cfg!(windows) { "herdr-rea-connector.exe" } else { "herdr-rea-connector" };
+/// HERDR REA M09: the connector's program name from 0.9.0 (without `.exe`).
+#[allow(dead_code)] // HERDR REA M09: used once S2, S4 or S5 switch to it
+pub const CONNECTOR_NAME: &str = "optermix-connector";
+/// The 0.8.0 connector's program name: 0.8.0 autostart entries and the compat links name it.
+pub const LEGACY_CONNECTOR_NAME: &str = "herdr-rea-connector"; // name-check: keep (0.8.0 binary, autostart migration)
+
+/// HERDR REA M08: the connector's program file, installed beside the app's executable.
+/// HERDR REA M09: still the 0.8.0 name; S4 renames the binary and switches this to `CONNECTOR_NAME`.
+/// No keep mark on purpose: the name check fails on this line until S4 switches it.
+pub const CONNECTOR: &str = if cfg!(windows) { "herdr-rea-connector.exe" } else { LEGACY_CONNECTOR_NAME };
 
 /// HERDR REA M08: `herdr-rea-connector` beside the app's executable, when it is there (MSI,
 /// ZIP, DEB, TAR and the m06-gui.sh run layout all put it there).
@@ -47,7 +92,7 @@ fn path_with_first(first: &[std::path::PathBuf], path: &std::ffi::OsStr) -> Opti
     std::env::join_paths(dirs).ok()
 }
 
-/// Selects Herdr REA's own core session when the environment names none, and
+/// Selects OpTermix's own core session when the environment names none, and
 /// puts the bundled core's folder first on PATH so `hc` in its terminals and
 /// agents is the same core. Called first thing in `main`, before any thread
 /// starts or `hc` is spawned (children inherit both).
@@ -112,16 +157,46 @@ pub fn start_connector() {
 mod tests {
     #[test]
     fn identity_is_distinct_from_official_herdr() {
-        assert_ne!(super::HOME_FOLDER, "herdr-app");
-        assert_ne!(super::APP_ID, "herdr-app");
-        assert!(super::PRODUCT.contains("REA"));
+        for name in [super::HOME_FOLDER, super::LEGACY_HOME_FOLDER, super::APP_ID, super::LEGACY_APP_ID, super::CORE_SESSION] {
+            assert_ne!(name, "herdr-app");
+            assert_ne!(name, "herdr");
+            assert_ne!(name, "default");
+        }
+    }
+
+    #[test]
+    fn m09_identity_names_optermix_and_keeps_the_compat_ids() {
+        assert_eq!(super::PRODUCT, "OpTermix");
+        assert_eq!(super::HOME_FOLDER, "optermix");
+        assert_eq!(super::APP_ID, "optermix");
+        assert_eq!(super::CONNECTOR_NAME, "optermix-connector");
+        // The 0.8.0 values the migrations read: fixed forever.
+        assert_eq!(super::LEGACY_PRODUCT, "Herdr REA"); // name-check: keep (0.8.0 name, migration notices)
+        assert_eq!(super::LEGACY_HOME_FOLDER, "herdr-rea"); // name-check: keep (0.8.0 home, M1 migration)
+        assert_eq!(super::LEGACY_APP_ID, "herdr-rea"); // name-check: keep (0.8.0 app id)
+        assert_eq!(super::LEGACY_CONNECTOR_NAME, "herdr-rea-connector"); // name-check: keep (0.8.0 binary, autostart migration)
+        // Kept on purpose (owner decision 2026-11-29): running terminals live in this session.
+        assert_eq!(super::CORE_SESSION, "herdr-rea"); // name-check: keep (core session, owner decision)
+        assert_ne!(super::HOME_FOLDER, super::LEGACY_HOME_FOLDER);
+    }
+
+    #[test]
+    fn s1_changes_no_behaviour_yet() {
+        // S2 (home move), S4 (binaries) and S5 (visible text, app id) switch these. Each slice
+        // replaces its line here with the new value, so the switch is tested, not only scanned:
+        // S2 `app_home_folder() == HOME_FOLDER`, S4 `CONNECTOR` starts with `CONNECTOR_NAME`,
+        // S5 `shown_product() == PRODUCT` and `window_app_id() == APP_ID`.
+        assert_eq!(super::shown_product(), super::LEGACY_PRODUCT);
+        assert_eq!(super::app_home_folder(), super::LEGACY_HOME_FOLDER);
+        assert_eq!(super::window_app_id(), super::LEGACY_APP_ID);
+        assert!(super::CONNECTOR.starts_with(super::LEGACY_CONNECTOR_NAME));
     }
 
     #[test]
     fn the_connector_folder_follows_the_bundled_core_on_path() {
         use std::path::PathBuf;
-        let (core, exe) = (PathBuf::from("/opt/herdr-rea/core"), PathBuf::from("/opt/herdr-rea"));
-        let path = std::env::join_paths(["/usr/bin", "/opt/herdr-rea", "/bin"]).unwrap();
+        let (core, exe) = (PathBuf::from("/opt/optermix/core"), PathBuf::from("/opt/optermix"));
+        let path = std::env::join_paths(["/usr/bin", "/opt/optermix", "/bin"]).unwrap();
         let split = |p: std::ffi::OsString| std::env::split_paths(&p).collect::<Vec<_>>();
         assert_eq!(split(super::path_with_first(&[core.clone(), exe.clone()], &path).unwrap()), [core.clone(), exe.clone(), "/usr/bin".into(), "/bin".into()]);
         // No connector beside the executable: PATH is what 0.6.0 made it.
@@ -129,6 +204,6 @@ mod tests {
         // A connector beside a build without a bundled core (m06-gui.sh): its folder alone.
         assert_eq!(split(super::path_with_first(std::slice::from_ref(&exe), &path).unwrap()), [exe.clone(), "/usr/bin".into(), "/bin".into()]);
         assert_eq!(split(super::path_with_first(&[exe.clone(), exe.clone()], &path).unwrap()), [exe, "/usr/bin".into(), "/bin".into()]);
-        assert!(super::CONNECTOR.starts_with("herdr-rea-connector"));
+        assert!(super::CONNECTOR.starts_with(super::LEGACY_CONNECTOR_NAME));
     }
 }

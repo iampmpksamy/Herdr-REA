@@ -1,0 +1,17 @@
+{
+  "slice": "M09 S1 identity module and old-name check",
+  "label": "newly executed",
+  "branch": "feature/m09-optermix (base e401a98, uncommitted)",
+  "host_guard": "every command through scripts/heavy.sh (HEAVY_WAIT_LOCK=14400), RUSTUP_TOOLCHAIN=1.95.0, CARGO_INCREMENTAL=0, -j 2; no cores, Hubs or sandboxes started",
+  "runs": [
+    {"command": "cd connector && cargo test --locked -j 2 --lib paths::", "start": "2026-11-29T06:40:04+05:30", "end": "2026-11-29T06:40:15+05:30", "exit": 0, "passed": 2, "failed": 0, "filtered": 105},
+    {"command": "cd connector && cargo test --locked -j 2 --lib", "start": "2026-11-29T06:40:24+05:30", "end": "2026-11-29T06:40:30+05:30", "exit": 0, "passed": 107, "failed": 0},
+    {"command": "cd connector && cargo clippy --locked -j 2 --all-targets -- -D warnings", "start": "2026-11-29T06:40:30+05:30", "end": "2026-11-29T06:40:40+05:30", "exit": 0, "warnings": 0},
+    {"command": "cd gateway && cargo test --locked -j 2", "start": "2026-11-29T06:40:45+05:30", "end": "2026-11-29T06:41:36+05:30", "exit": 0, "passed": 209, "failed": 0},
+    {"command": "cd gateway && cargo clippy --locked -j 2 --all-targets -- -D warnings", "start": "2026-11-29T06:41:36+05:30", "end": "2026-11-29T06:42:01+05:30", "exit": 0, "warnings": 0},
+    {"command": "source .tools/env.sh && source scripts/rea-env.sh && cargo test --locked --release --target x86_64-unknown-linux-gnu -j 2 --bin herdr-app -- rea:: window_title", "start": "2026-11-29T06:42:30+05:30", "end": "2026-11-29T06:44:26+05:30", "exit": 0, "passed": 6, "failed": 0, "filtered": 590},
+    {"command": "node --test scripts/name-check.test.mjs", "start": "2026-11-29T06:44:52+05:30", "end": "2026-11-29T06:44:52+05:30", "exit": 0, "tests": 12, "passed": 12, "failed": 0},
+    {"command": "node scripts/name-check.mjs --quiet --json <scratch>", "start": "2026-11-29T06:44:52+05:30", "end": "2026-11-29T06:44:52+05:30", "exit": 1, "expected": "FAIL until S4-S10 rename the remaining text", "files_scanned": 991, "findings_text": 883, "findings_comment": 72, "allowed": 277, "history": 10}
+  ],
+  "baseline_file": "name-check-baseline.json (report mode, run 2026-11-29T06:42:17+05:30 before two comment edits in src/rea.rs; 74 comment findings then, 72 now; text findings 883 both times)"
+}

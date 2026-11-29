@@ -63,7 +63,7 @@ pub fn note_fonts(cx: &gpui::App) {
 /// official Herdr's `~/.config/herdr-app` (settings, layouts, keys, mods).
 pub fn app_dir() -> PathBuf {
     let env = |k: &str| std::env::var_os(k).filter(|v| !v.is_empty()).map(PathBuf::from);
-    env("HERDR_APP_HOME").unwrap_or_else(|| env("XDG_CONFIG_HOME").unwrap_or_else(|| home().join(".config")).join(crate::rea::HOME_FOLDER))
+    env("HERDR_APP_HOME").unwrap_or_else(|| env("XDG_CONFIG_HOME").unwrap_or_else(|| home().join(".config")).join(crate::rea::app_home_folder()))
 }
 
 pub fn mods_dir() -> PathBuf {

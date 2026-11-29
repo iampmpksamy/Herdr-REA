@@ -1,6 +1,7 @@
 //! Where the connector keeps its state: `<app home>/connector/` (mode 0700), with the app home
 //! found by the same rule as the desktop's `src/mods.rs` `app_dir()`: `HERDR_APP_HOME`, else
-//! `$XDG_CONFIG_HOME/herdr-rea`, else `~/.config/herdr-rea`.
+//! `$XDG_CONFIG_HOME/<folder>`, else `~/.config/<folder>`, where `<folder>` is
+//! `app_home_folder()` (the 0.8.0 folder until M09 S2 moves it).
 //!
 //! Every file is written atomically (a temporary file in the same folder, then a rename), with
 //! mode 0600 on Unix. Nothing here holds a secret except `device.key`, which exists only with the
@@ -11,13 +12,32 @@ use serde::Serialize;
 use serde::de::DeserializeOwned;
 use std::path::{Path, PathBuf};
 
-/// The desktop's home folder name (src/rea.rs HOME_FOLDER).
-pub const HOME_FOLDER: &str = "herdr-rea";
+// HERDR REA M09 (S1): the identity names the connector shares with the desktop. They mirror
+// src/rea.rs (a test below compares them), since the connector is its own crate.
+
+/// The product name (src/rea.rs PRODUCT).
+pub const PRODUCT: &str = "OpTermix";
+/// The 0.8.0 product name (src/rea.rs LEGACY_PRODUCT).
+pub const LEGACY_PRODUCT: &str = "Herdr REA"; // name-check: keep (the 0.8.0 name, for migration notices)
+/// The desktop's home folder name from 0.9.0 (src/rea.rs HOME_FOLDER).
+pub const HOME_FOLDER: &str = "optermix";
+/// The 0.8.0 home folder name (src/rea.rs LEGACY_HOME_FOLDER): the M1 move reads it.
+pub const LEGACY_HOME_FOLDER: &str = "herdr-rea"; // name-check: keep (0.8.0 home, M1 migration)
+/// The connector's program name from 0.9.0 (src/rea.rs CONNECTOR_NAME).
+pub const CONNECTOR_NAME: &str = "optermix-connector";
+/// The 0.8.0 program name (src/rea.rs LEGACY_CONNECTOR_NAME): 0.8.0 autostart entries name it.
+pub const LEGACY_CONNECTOR_NAME: &str = "herdr-rea-connector"; // name-check: keep (0.8.0 binary, autostart migration)
+
+/// The home folder name the connector resolves today (src/rea.rs `app_home_folder()`).
+/// HERDR REA M09: S2 switches both to `HOME_FOLDER` with the one-time move and the pinned tag.
+pub const fn app_home_folder() -> &'static str {
+    LEGACY_HOME_FOLDER
+}
 
 /// The app home by the desktop's rule.
 pub fn default_app_home() -> PathBuf {
     let env = |k: &str| std::env::var_os(k).filter(|v| !v.is_empty()).map(PathBuf::from);
-    env("HERDR_APP_HOME").unwrap_or_else(|| env("XDG_CONFIG_HOME").unwrap_or_else(|| std::env::home_dir().unwrap_or_else(|| "/".into()).join(".config")).join(HOME_FOLDER))
+    env("HERDR_APP_HOME").unwrap_or_else(|| env("XDG_CONFIG_HOME").unwrap_or_else(|| std::env::home_dir().unwrap_or_else(|| "/".into()).join(".config")).join(app_home_folder()))
 }
 
 /// One app home's connector folder.
@@ -237,5 +257,35 @@ mod tests {
         assert_ne!(home.home_tag(), Home::resolve(Some(&dir.join("other"))).home_tag());
         assert!(std::fs::read_dir(&home.dir).unwrap().all(|e| !e.unwrap().file_name().to_string_lossy().ends_with(".tmp")));
         std::fs::remove_dir_all(&dir).unwrap();
+    }
+
+    /// HERDR REA M09 (S1): the connector's identity names are the desktop's (src/rea.rs).
+    #[test]
+    fn identity_matches_the_desktop() {
+        let rea = std::path::Path::new(env!("CARGO_MANIFEST_DIR")).join("../src/rea.rs");
+        let Ok(src) = std::fs::read_to_string(&rea) else {
+            eprintln!("skipped: {} not found (connector built outside the app tree)", rea.display());
+            return;
+        };
+        let value = |name: &str| {
+            let start = format!("pub const {name}: &str = \"");
+            let line = src.lines().find(|l| l.starts_with(&start)).unwrap_or_else(|| panic!("src/rea.rs has no {name}"));
+            line[start.len()..line[start.len()..].find('"').unwrap() + start.len()].to_owned()
+        };
+        for (name, ours) in [
+            ("PRODUCT", PRODUCT),
+            ("LEGACY_PRODUCT", LEGACY_PRODUCT),
+            ("HOME_FOLDER", HOME_FOLDER),
+            ("LEGACY_HOME_FOLDER", LEGACY_HOME_FOLDER),
+            ("CONNECTOR_NAME", CONNECTOR_NAME),
+            ("LEGACY_CONNECTOR_NAME", LEGACY_CONNECTOR_NAME),
+        ] {
+            assert_eq!(value(name), ours, "{name}");
+        }
+        assert_eq!(PRODUCT, "OpTermix");
+        assert_eq!(HOME_FOLDER, "optermix");
+        // S1 changes no behaviour: the 0.8.0 folder until S2's move lands.
+        assert_eq!(app_home_folder(), LEGACY_HOME_FOLDER);
+        assert!(src.contains("pub const fn app_home_folder() -> &'static str {\n    LEGACY_HOME_FOLDER\n}"), "desktop and connector resolve the same folder");
     }
 }
