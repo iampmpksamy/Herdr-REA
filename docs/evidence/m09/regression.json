@@ -1,62 +1,362 @@
 {
-  "milestone": "M09",
-  "step": "full regression",
-  "label": "newly executed",
-  "status": "blocked",
-  "reason": "Root disk below the 8 GB stop threshold; heavy.sh refuses every heavy job (exit 75). No cargo, npm/ng, node test runner, Playwright, upgrade harness or drill was started.",
-  "tree": {
-    "head": "dcc6e91",
-    "branch": "feature/m09-optermix",
-    "uncommitted_entries": 101,
-    "note": "The tree is not the committed tree: 101 git status entries (modified workflows, deployment, docs, connector/tests/gateway_pairing.mjs, NOTICE rename, untracked scripts/m09-upgrade-drill.sh, deployment/self-host/compose.build.yaml, docs/android/RESERVED-IDS.md, evidence s7/s8/s10/s11/s12). A regression of the committed tree needs these committed (or stashed) first."
+ "milestone": "M09",
+ "step": "full regression",
+ "label": "newly executed",
+ "status": "PASS",
+ "summary": "Every gate run passed. Desktop suite: only the 5 known headless failures. No fixes were needed.",
+ "started": "2026-12-05T00:57:00+05:30",
+ "ended": "2026-12-05T01:27:22+05:30",
+ "tree": {
+  "head": "96c5fa8",
+  "branch": "feature/m09-optermix",
+  "uncommitted_entries": 0,
+  "note": "clean committed tree (only this evidence folder was new)"
+ },
+ "environment": {
+  "toolchain": "RUSTUP_TOOLCHAIN=1.95.0, CARGO_INCREMENTAL=0, cargo -j 2, every heavy job through scripts/heavy.sh one at a time",
+  "sandbox": "HOME, XDG_CONFIG/STATE/DATA/CACHE/RUNTIME_DIR and HERDR_APP_HOME under .tools/m09/reg (removed afterwards); HC_SESSION rea-m09-reg, Hub core sessions rea-m09-reg-e2e and rea-m09-reg-web; vendored core .tools/vendor-core-linux/0.1.22 only; HISTFILE exported empty",
+  "disk_free_mb": {
+   "start": 22910,
+   "min": 18324
   },
-  "commands": [
-    {
-      "command": "df -B1 / ; df -m /",
-      "start": "2026-12-05T00:23:07+05:30",
-      "end": "2026-12-05T00:23:45+05:30",
-      "observed": { "free_bytes": 8377790464, "free_mb": 7990, "required_mb": 8192, "below_threshold": true }
-    },
-    {
-      "command": "cat /proc/loadavg",
-      "start": "2026-12-05T00:23:45+05:30",
-      "end": "2026-12-05T00:23:45+05:30",
-      "observed": { "loadavg_1_5_15": "1.77 1.47 1.52" }
-    },
-    {
-      "command": "HEAVY_WAIT_LOCK=14400 RUSTUP_TOOLCHAIN=1.95.0 CARGO_INCREMENTAL=0 scripts/heavy.sh 60 true",
-      "start": "2026-12-05T00:23:45+05:30",
-      "end": "2026-12-05T00:23:45+05:30",
-      "observed": { "exit": 75, "message": "only 7990 MB free on / (need 8192); free space first, not starting" }
-    },
-    {
-      "command": "node scripts/name-check.mjs --quiet ; node scripts/name-check.mjs --report",
-      "start": "2026-12-05T00:23:45+05:30",
-      "end": "2026-12-05T00:23:46+05:30",
-      "observed": { "exit": 0, "files_scanned": 941, "text_findings": 0, "comment_findings": 50, "allowed": 417, "in_history": 89, "result": "PASS" },
-      "note": "Read-only script (git ls-files and a regex scan), not a test runner; run under nice outside heavy.sh. Scans the working tree, which includes the 101 uncommitted entries."
-    }
-  ],
-  "not_run": [
-    "protocol: cargo test --all-features, clippy -D warnings",
-    "connector: cargo test, cargo test --features test-adapters, clippy (both)",
-    "gateway: cargo test, clippy",
-    "desktop crate: full cargo test --locked, clippy",
-    "web: npx ng test --watch=false, npx ng build",
-    "scripts: bun tests, node --test scripts/name-check.test.mjs",
-    "gateway/tests m08-connector, m08-pairing, m08-sync, m08-files, m08-migrate; M07 e2e.mjs",
-    "connector/tests/gateway_pairing.mjs; connector sandbox tests sandbox_core, tls_hub, keystore",
-    "Playwright run-m08.sh Chrome",
-    "S8 upgrade harness",
-    "S7 upgrade drill (scripts/m09-upgrade-drill.sh)"
-  ],
-  "space_on_disk_for_the_person": {
-    "connector/target/debug": "15G (deps 15G; holds pre-rename herdr_rea_* and new optermix_* artifacts)",
-    "target/linux": "5.4G",
-    ".tools/m08": "4.4G (M08 sandbox roots, including s19-perf target dirs)",
-    "target/x86_64-unknown-linux-gnu": "1.6G",
-    ".tools/cargo-linux": "2.4G"
+  "heavy_retries_exit_75": 0
+ },
+ "gates": [
+  {
+   "gate": "1 protocol",
+   "command": "HEAVY_WAIT_LOCK=14400 RUSTUP_TOOLCHAIN=1.95.0 CARGO_INCREMENTAL=0 scripts/heavy.sh <timeout> bash -c 'cd protocol/rea-protocol && cargo test --locked -j 2 && cargo test --locked --all-features -j 2 && cargo clippy --locked --all-features --all-targets -j 2 -- -D warnings'",
+   "start": "2026-12-05T00:57:09+05:30",
+   "end": "2026-12-05T00:57:27+05:30",
+   "rc": 0,
+   "free_mb_after": 22909,
+   "result": "PASS",
+   "tests_default": {
+    "passed": 145,
+    "failed": 0,
+    "ignored": 0
+   },
+   "tests_all_features": {
+    "passed": 161,
+    "failed": 0,
+    "ignored": 1
+   },
+   "clippy_warnings": 0
   },
-  "fixes_applied": [],
-  "sandboxes_started": 0
+  {
+   "gate": "1 optermix-migrate",
+   "command": "HEAVY_WAIT_LOCK=14400 RUSTUP_TOOLCHAIN=1.95.0 CARGO_INCREMENTAL=0 scripts/heavy.sh <timeout> bash -c 'cd crates/optermix-migrate && cargo test --locked -j 2 && cargo clippy --locked --all-targets -j 2 -- -D warnings'",
+   "start": "2026-12-05T00:57:34+05:30",
+   "end": "2026-12-05T00:57:35+05:30",
+   "rc": 0,
+   "free_mb_after": 22909,
+   "result": "PASS",
+   "tests": {
+    "passed": 36,
+    "failed": 0,
+    "ignored": 0
+   },
+   "clippy_warnings": 0
+  },
+  {
+   "gate": "1 connector (default)",
+   "command": "HEAVY_WAIT_LOCK=14400 RUSTUP_TOOLCHAIN=1.95.0 CARGO_INCREMENTAL=0 scripts/heavy.sh <timeout> bash -c 'cd connector && cargo test --locked --no-fail-fast -j 2'",
+   "start": "2026-12-05T00:57:38+05:30",
+   "end": "2026-12-05T01:05:44+05:30",
+   "rc": 0,
+   "free_mb_after": 20604,
+   "result": "PASS",
+   "tests": {
+    "passed": 231,
+    "failed": 0,
+    "ignored": 4
+   },
+   "note": "cold build: connector/target/debug had been deleted"
+  },
+  {
+   "gate": "1 connector (test-adapters)",
+   "command": "HEAVY_WAIT_LOCK=14400 RUSTUP_TOOLCHAIN=1.95.0 CARGO_INCREMENTAL=0 scripts/heavy.sh <timeout> bash -c 'cd connector && cargo test --locked --no-fail-fast --features test-adapters -j 2'",
+   "start": "2026-12-05T01:05:45+05:30",
+   "end": "2026-12-05T01:12:41+05:30",
+   "rc": 0,
+   "free_mb_after": 18970,
+   "result": "PASS",
+   "tests": {
+    "passed": 237,
+    "failed": 0,
+    "ignored": 4
+   }
+  },
+  {
+   "gate": "1 connector clippy (default and test-adapters)",
+   "command": "HEAVY_WAIT_LOCK=14400 RUSTUP_TOOLCHAIN=1.95.0 CARGO_INCREMENTAL=0 scripts/heavy.sh <timeout> bash -c 'cd connector && cargo clippy --locked --all-targets -j 2 -- -D warnings && cargo clippy --locked --all-targets --features test-adapters -j 2 -- -D warnings'",
+   "start": "2026-12-05T01:12:41+05:30",
+   "end": "2026-12-05T01:13:37+05:30",
+   "rc": 0,
+   "free_mb_after": 18689,
+   "result": "PASS",
+   "clippy_warnings": 0
+  },
+  {
+   "gate": "1 gateway",
+   "command": "HEAVY_WAIT_LOCK=14400 RUSTUP_TOOLCHAIN=1.95.0 CARGO_INCREMENTAL=0 scripts/heavy.sh <timeout> bash -c 'cd gateway && cargo test --locked --no-fail-fast -j 2'",
+   "start": "2026-12-05T01:13:37+05:30",
+   "end": "2026-12-05T01:14:01+05:30",
+   "rc": 0,
+   "free_mb_after": 18689,
+   "result": "PASS",
+   "tests": {
+    "passed": 209,
+    "failed": 0,
+    "ignored": 0
+   }
+  },
+  {
+   "gate": "1 gateway clippy",
+   "command": "HEAVY_WAIT_LOCK=14400 RUSTUP_TOOLCHAIN=1.95.0 CARGO_INCREMENTAL=0 scripts/heavy.sh <timeout> bash -c 'cd gateway && cargo clippy --locked --all-targets -j 2 -- -D warnings'",
+   "start": "2026-12-05T01:14:01+05:30",
+   "end": "2026-12-05T01:14:02+05:30",
+   "rc": 0,
+   "free_mb_after": 18689,
+   "result": "PASS",
+   "clippy_warnings": 0
+  },
+  {
+   "gate": "gateway release build (for e2e)",
+   "command": "HEAVY_WAIT_LOCK=14400 RUSTUP_TOOLCHAIN=1.95.0 CARGO_INCREMENTAL=0 scripts/heavy.sh <timeout> bash -c 'cd gateway && cargo build --locked --release -j 2'",
+   "start": "2026-12-05T01:14:02+05:30",
+   "end": "2026-12-05T01:16:24+05:30",
+   "rc": 0,
+   "free_mb_after": 18348,
+   "result": "PASS"
+  },
+  {
+   "gate": "2 desktop suite",
+   "command": "HEAVY_WAIT_LOCK=14400 RUSTUP_TOOLCHAIN=1.95.0 CARGO_INCREMENTAL=0 scripts/heavy.sh <timeout> bash .tools/m09/reg/desktop.sh (scripts/test-linux.sh steps with the regression sandbox env: node --test scripts/delegate-plan.test.mjs; python3 unittest test_linux_files.py, test_linux_packaging.py; source scripts/rea-env.sh; cargo test --locked --release --target x86_64-unknown-linux-gnu --no-fail-fast -j 2)",
+   "start": "2026-12-05T01:16:24+05:30",
+   "end": "2026-12-05T01:19:32+05:30",
+   "rc": 0,
+   "free_mb_after": 18346,
+   "result": "PASS (known failures only)",
+   "cargo_tests": {
+    "passed": 623,
+    "failed": 5,
+    "ignored": 3
+   },
+   "failed_tests_all_known": [
+    "terminal::tests::each_terminal_keeps_its_find_bar_inside_its_own_pane",
+    "terminal::tests::find_bar_chevrons_step_older_up_and_newer_down",
+    "terminal::tests::shipped_find_binding_opens_search_but_ctrl_f_reaches_the_program",
+    "window::tests::fitted_popups_use_their_rendered_size_at_the_window_edge",
+    "window::tests::popup_at_right_edge_snaps_inside"
+   ],
+   "new_failures": 0,
+   "delegate_plan": {
+    "passed": 9,
+    "failed": 0
+   },
+   "linux_files": {
+    "passed": 9,
+    "failed": 0
+   },
+   "linux_packaging": {
+    "passed": 9,
+    "failed": 0,
+    "skipped": 1
+   },
+   "note": "the step's own rc is 0 because the wrapper reports cargo's rc (101, the 5 known failures) in its log"
+  },
+  {
+   "gate": "3 web unit",
+   "command": "HEAVY_WAIT_LOCK=14400 RUSTUP_TOOLCHAIN=1.95.0 CARGO_INCREMENTAL=0 scripts/heavy.sh <timeout> bash -c 'cd web && npx ng test --watch=false'",
+   "start": "2026-12-05T01:19:32+05:30",
+   "end": "2026-12-05T01:19:39+05:30",
+   "rc": 0,
+   "free_mb_after": 18345,
+   "result": "PASS",
+   "tests": {
+    "files": 18,
+    "passed": 132,
+    "failed": 0
+   }
+  },
+  {
+   "gate": "3 web lint (type check)",
+   "command": "HEAVY_WAIT_LOCK=14400 RUSTUP_TOOLCHAIN=1.95.0 CARGO_INCREMENTAL=0 scripts/heavy.sh <timeout> bash -c 'cd web && npx tsc --noEmit -p tsconfig.app.json && npx tsc --noEmit -p tsconfig.spec.json'",
+   "start": "2026-12-05T01:19:39+05:30",
+   "end": "2026-12-05T01:19:44+05:30",
+   "rc": 0,
+   "free_mb_after": 18346,
+   "result": "PASS",
+   "note": "web has no lint target (angular.json: build, serve, test; no eslint); the strict TypeScript check of app and spec configs stands in for it"
+  },
+  {
+   "gate": "3 web production build",
+   "command": "HEAVY_WAIT_LOCK=14400 RUSTUP_TOOLCHAIN=1.95.0 CARGO_INCREMENTAL=0 scripts/heavy.sh <timeout> bash -c 'cd web && npx ng build'",
+   "start": "2026-12-05T01:19:44+05:30",
+   "end": "2026-12-05T01:19:51+05:30",
+   "rc": 0,
+   "free_mb_after": 18346,
+   "result": "PASS"
+  },
+  {
+   "gate": "3 gateway e2e (ci-web: gateway/tests/e2e.mjs against a real vendored herdr-core)",
+   "command": "HEAVY_WAIT_LOCK=14400 RUSTUP_TOOLCHAIN=1.95.0 CARGO_INCREMENTAL=0 scripts/heavy.sh <timeout> bash .tools/m09/reg/e2e-gw.sh (release optermix-hub on 127.0.0.1:18787, data/state under .tools/m09/reg/hub-e2e, core session rea-m09-reg-e2e, REA_GW_GIT_WRITE=@hub)",
+   "start": "2026-12-05T01:20:01+05:30",
+   "end": "2026-12-05T01:21:04+05:30",
+   "rc": 0,
+   "free_mb_after": 18344,
+   "result": "PASS",
+   "checks": {
+    "passed": 53,
+    "failed": 0
+   }
+  },
+  {
+   "gate": "3 Playwright e2e chrome (ci-web: npx playwright test -c e2e)",
+   "command": "HEAVY_WAIT_LOCK=14400 RUSTUP_TOOLCHAIN=1.95.0 CARGO_INCREMENTAL=0 scripts/heavy.sh <timeout> bash .tools/m09/reg/pw.sh chrome (fresh sandbox Hub on 127.0.0.1:18788, REA_HUB_CONNECTORS=1, REA_GW_WEB=web/dist/web/browser; --workers=1)",
+   "start": "2026-12-05T01:21:20+05:30",
+   "end": "2026-12-05T01:22:43+05:30",
+   "rc": 0,
+   "free_mb_after": 18335,
+   "result": "PASS",
+   "tests": {
+    "passed": 17,
+    "failed": 0,
+    "skipped": 10
+   }
+  },
+  {
+   "gate": "3 Playwright e2e firefox",
+   "command": "HEAVY_WAIT_LOCK=14400 RUSTUP_TOOLCHAIN=1.95.0 CARGO_INCREMENTAL=0 scripts/heavy.sh <timeout> bash .tools/m09/reg/pw.sh firefox",
+   "start": "2026-12-05T01:22:45+05:30",
+   "end": "2026-12-05T01:24:18+05:30",
+   "rc": 0,
+   "free_mb_after": 18331,
+   "result": "PASS",
+   "tests": {
+    "passed": 16,
+    "failed": 0,
+    "skipped": 11
+   }
+  },
+  {
+   "gate": "3 Playwright e2e webkit",
+   "command": "HEAVY_WAIT_LOCK=14400 RUSTUP_TOOLCHAIN=1.95.0 CARGO_INCREMENTAL=0 scripts/heavy.sh <timeout> bash .tools/m09/reg/pw.sh webkit",
+   "start": "2026-12-05T01:24:20+05:30",
+   "end": "2026-12-05T01:26:09+05:30",
+   "rc": 0,
+   "free_mb_after": 18325,
+   "result": "PASS",
+   "tests": {
+    "passed": 16,
+    "failed": 0,
+    "skipped": 11
+   }
+  },
+  {
+   "gate": "4 node script tests",
+   "command": "HEAVY_WAIT_LOCK=14400 RUSTUP_TOOLCHAIN=1.95.0 CARGO_INCREMENTAL=0 scripts/heavy.sh <timeout> bash -c 'node --test scripts/name-check.test.mjs scripts/delegate-plan.test.mjs'",
+   "start": "2026-12-05T01:19:51+05:30",
+   "end": "2026-12-05T01:19:51+05:30",
+   "rc": 0,
+   "free_mb_after": 18346,
+   "result": "PASS",
+   "tests": {
+    "passed": 22,
+    "failed": 0
+   }
+  },
+  {
+   "gate": "4 name-check (CI mode: default, fails on text findings)",
+   "command": "nice node scripts/name-check.mjs (read-only scan, not a test runner)",
+   "start": "2026-12-05T00:58:05+05:30",
+   "end": "2026-12-05T00:58:05+05:30",
+   "rc": 0,
+   "result": "PASS",
+   "observed": "943 files scanned, 0 text and 50 comment findings, 424 allowed, 89 in history"
+  },
+  {
+   "gate": "5 deployment/self-host scripts-test",
+   "command": "REA_DRILL_SLICE=s7 REA_DRILL_BASE=.tools/m09/reg REA_DRILL_EVID=docs/evidence/m09/regression HEAVY_WAIT_LOCK=14400 RUSTUP_TOOLCHAIN=1.95.0 CARGO_INCREMENTAL=0 scripts/heavy.sh <timeout> scripts/m09-upgrade-drill.sh scripts-test",
+   "start": "2026-12-05T01:26:18+05:30",
+   "end": "2026-12-05T01:26:19+05:30",
+   "rc": 0,
+   "free_mb_after": 18325,
+   "result": "PASS",
+   "checks": {
+    "passed": 38,
+    "failed": 0
+   },
+   "evidence": "regression/scripts-test.json"
+  },
+  {
+   "gate": "5 S7 drill image build",
+   "command": "DOCKER_CONFIG=~/.docker REA_DRILL_OVERWRITE=1 REA_DRILL_SLICE=s7 REA_DRILL_BASE=.tools/m09/reg REA_DRILL_EVID=docs/evidence/m09/regression HEAVY_WAIT_LOCK=14400 RUSTUP_TOOLCHAIN=1.95.0 CARGO_INCREMENTAL=0 scripts/heavy.sh <timeout> scripts/m09-upgrade-drill.sh build",
+   "start": "2026-12-05T01:26:37+05:30",
+   "end": "2026-12-05T01:26:41+05:30",
+   "rc": 0,
+   "free_mb_after": 18325,
+   "result": "PASS",
+   "first_attempt": {
+    "start": "2026-12-05T01:26:29+05:30",
+    "end": "2026-12-05T01:26:29+05:30",
+    "rc": 1,
+    "free_mb_after": 18325,
+    "error": "no builder \"rea-capped\" found: the throwaway HOME hid ~/.docker/buildx; re-run with DOCKER_CONFIG pointing at the real docker config"
+   },
+   "evidence": "regression/build.json (context = HEAD 96c5fa8, image optermix-hub:0.9.0-dev-uid1000, layers cached)"
+  },
+  {
+   "gate": "5 S7 Hub upgrade drill (gate 13 Hub part)",
+   "command": "DOCKER_CONFIG=~/.docker REA_DRILL_OVERWRITE=1 REA_DRILL_SLICE=s7 REA_DRILL_BASE=.tools/m09/reg REA_DRILL_EVID=docs/evidence/m09/regression HEAVY_WAIT_LOCK=14400 RUSTUP_TOOLCHAIN=1.95.0 CARGO_INCREMENTAL=0 scripts/heavy.sh <timeout> scripts/m09-upgrade-drill.sh run",
+   "start": "2026-12-05T01:26:45+05:30",
+   "end": "2026-12-05T01:27:07+05:30",
+   "rc": 0,
+   "free_mb_after": 18325,
+   "result": "PASS",
+   "checks": {
+    "passed": 33,
+    "failed": 0,
+    "notes": 2
+   },
+   "isolation": "own compose project rea-m09-drill, 127.0.0.1:18892, network 172.31.197.0/24, copied fixture under .tools/m09/reg/drill (removed by the drill); the live container herdr-rea-gateway was only inspected: id, start time and image identical before and after (checked by the drill and separately)",
+   "note": "with HOME set to the throwaway home, the drill's own ~/.bash_history and core-socket checks looked at the sandbox home/runtime (it records '-'); the real ~/.bash_history was checked separately (see history)",
+   "evidence": "regression/drill-casaos.json"
+  },
+  {
+   "gate": "6 syntax",
+   "command": "bash -n on the 18 changed .sh files; node --check on the 27 changed .js/.mjs files; python3 py_compile on 3 changed .py files; YAML parse (python yaml.safe_load) of 6 workflows and 4 compose files (changed since merge-base 0f2a017)",
+   "start": "2026-12-05T00:57:50+05:30",
+   "end": "2026-12-05T00:58:00+05:30",
+   "rc": 0,
+   "result": "PASS",
+   "actionlint": "not available on this host (not installed); not run"
+  }
+ ],
+ "history": {
+  "file": "~/.bash_history",
+  "before": {
+   "size": 15466,
+   "mtime": "2026-12-04T18:40:16.579078542+05:30"
+  },
+  "after": {
+   "size": 15466,
+   "mtime": "2026-12-04T18:40:16.579078542+05:30"
+  },
+  "unchanged": true
+ },
+ "untouched": "~/.config/herdr-rea, ~/.config/optermix (absent), ~/.ssh, keyring, the person's herdr-core (~/.local/bin, /run/user/1000/herdr-core), /opt/herdr-rea and the live container herdr-rea-gateway",
+ "not_run": [
+  "S8 upgrade harness (not written): gates 5, 6, 9, 10, 11, 12, 14",
+  "actionlint (not installed)",
+  "CI on GitHub (no Actions minutes; nothing dispatched)",
+  "Playwright specs that need a paired connector or ssh fixture (m08-answer, -files, -machines, -pair, -prefs, two m08-security TM cases, s19-pane-timing): skipped exactly as in ci-web, which also gives them no connector"
+ ],
+ "observations": [
+  "name-check is not yet a step in any workflow (S11 lists it); it passes locally",
+  "web has no lint target; tsc --noEmit used instead",
+  "the Hub still reports version 0.8.0 until the release commit (drill NOTE)"
+ ],
+ "fixes_applied": [],
+ "cleanup": "every Hub and core session started here was stopped; no rea-m09-reg process left; drill project removed by the drill (0 containers/volumes/networks); .tools/m09/reg removed after the run"
 }

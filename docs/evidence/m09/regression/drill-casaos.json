@@ -1,0 +1,271 @@
+{
+ "label": "newly executed",
+ "slice": "s7",
+ "command": "REA_DRILL_BASE=.tools/m09/reg REA_DRILL_EVID=docs/evidence/m09/regression REA_DRILL_OVERWRITE=1 REA_DRILL_SLICE=s7 HEAVY_WAIT_LOCK=14400 scripts/heavy.sh 1800 scripts/m09-upgrade-drill.sh run",
+ "old_image": "herdr-rea-gateway:0.8.0-uid1000",
+ "old_image_id": "sha256:8ecc8b313af138f6a615267655e3dc10089ad6cfe757e4072e3eb476fffb8381",
+ "new_image": "optermix-hub:0.9.0-dev-uid1000",
+ "new_image_id": "sha256:8120fe649a83ed11912a4d2a7a4320443de24fe7cc7aabfeffbe0290fdd2aa2e",
+ "new_image_revision": "96c5fa88404660f3eeb480fd215935b55af07313",
+ "old_deployment_file": "v0.8.0 (10e25d7)",
+ "started": "2026-12-05T01:26:45+05:30",
+ "shape": "casaos",
+ "ended": "2026-12-05T01:27:07+05:30",
+ "exit": 0,
+ "summary": {
+  "pass": 33,
+  "fail": 0,
+  "note": 2,
+  "checks": 33
+ },
+ "steps": [
+  {
+   "step": "casaos file 0.9.0 vs 0.8.0: same app id, container, data, port, network and settings",
+   "result": "PASS",
+   "detail": "ok app id (name) herdr-rea, as in 0.8.0; ok x-casaos store_app_id herdr-rea, as in 0.8.0; ok container_name herdr-rea-gateway, as in 0.8.0; ok the three data binds under /DATA/AppData/herdr-rea, as in 0.8.0; ok published on 127.0.0.1:8792 -> 8787, as in 0.8.0; ok network hub 172.31.92.0/24 gw .1, as in 0.8.0; ok core session herdr-rea-web, as in 0.8.0; ok every other service setting unchanged (limits, tmpfs, read-only, caps, restart, user); ok environment unchanged except REA_HUB_NAME; ok REA_HUB_NAME is OpTermix Hub (was Herdr REA Hub); ok image optermix-hub:0.9.0-uid1000 (was herdr-rea-gateway:0.8.0-uid1000); ok pull_policy never; ok title OpTermix; ok developer and description name OpTermix; ok tile icon and thumbnail are new (the OpTermix mark, S6); ok hostname, scheme, port_map, index, main unchanged; ok no Herdr REA in the tile texts",
+   "facts": {
+    "checks": {
+     "app id (name) herdr-rea, as in 0.8.0": true,
+     "x-casaos store_app_id herdr-rea, as in 0.8.0": true,
+     "container_name herdr-rea-gateway, as in 0.8.0": true,
+     "the three data binds under /DATA/AppData/herdr-rea, as in 0.8.0": true,
+     "published on 127.0.0.1:8792 -> 8787, as in 0.8.0": true,
+     "network hub 172.31.92.0/24 gw .1, as in 0.8.0": true,
+     "core session herdr-rea-web, as in 0.8.0": true,
+     "every other service setting unchanged (limits, tmpfs, read-only, caps, restart, user)": true,
+     "environment unchanged except REA_HUB_NAME": true,
+     "REA_HUB_NAME is OpTermix Hub (was Herdr REA Hub)": true,
+     "image optermix-hub:0.9.0-uid1000 (was herdr-rea-gateway:0.8.0-uid1000)": true,
+     "pull_policy never": true,
+     "title OpTermix": true,
+     "developer and description name OpTermix": true,
+     "tile icon and thumbnail are new (the OpTermix mark, S6)": true,
+     "hostname, scheme, port_map, index, main unchanged": true,
+     "no Herdr REA in the tile texts": true
+    },
+    "old_image": "herdr-rea-gateway:0.8.0-uid1000",
+    "new_image": "optermix-hub:0.9.0-uid1000",
+    "old_hub_name": "Herdr REA Hub",
+    "new_hub_name": "OpTermix Hub"
+   }
+  },
+  {
+   "step": "drill compose files",
+   "result": "PASS",
+   "detail": "from deployment/casaos/docker-compose.yml at v0.8.0 and in this tree: project rea-m09-drill, 127.0.0.1:18892, network 172.31.197.0/24, binds under the drill folder, core session rea-m09-drill; no live path, name, port or subnet; compose config ok"
+  },
+  {
+   "step": "fixture: 0.8.0 starts on an empty data folder",
+   "result": "PASS",
+   "detail": "container image sha256:8ecc8b313af1"
+  },
+  {
+   "step": "fixture: owner created with the setup token",
+   "result": "PASS",
+   "detail": "POST /api/v1/setup -> 200"
+  },
+  {
+   "step": "fixture: owner signs in (the session kept across the upgrade)",
+   "result": "PASS",
+   "detail": "-> 200, cookie __Host-rea_session"
+  },
+  {
+   "step": "fixture: GET /api/v2/hub on 0.8.0",
+   "result": "PASS",
+   "detail": "hub_id prefix hb_, fingerprint 6B62-6991-EA88-7..., version 0.8.0, name \"Herdr REA Hub\""
+  },
+  {
+   "step": "fixture: the container's core answers hello",
+   "result": "PASS",
+   "detail": "core id sha256 prefix f1258a52cd8a"
+  },
+  {
+   "step": "fixture at rest",
+   "result": "PASS",
+   "detail": "schema 2, integrity ok, hub row name \"Herdr REA Hub\", hub.key 32 bytes 0600; files gateway.db hub.key",
+   "files": {
+    "gateway.db": {
+     "sha256": "ea215d54d519fe42b066276c85407454e4016b152eb3528a8920e5c4c88ba87e",
+     "mode": "600",
+     "size": 126976
+    },
+    "hub.key": {
+     "sha256": "not recorded (key file)",
+     "mode": "600",
+     "size": 32
+    }
+   }
+  },
+  {
+   "step": "copied fixture: data, home and workspace copied (cp -a), the drill runs on the copy only",
+   "result": "PASS",
+   "detail": "data files identical (sha256, mode, size): yes; home entries 9 (original 9)"
+  },
+  {
+   "step": "0.8.0 on the copy: the fixture session works",
+   "result": "PASS",
+   "detail": "GET /api/v1/auth/me -> 200"
+  },
+  {
+   "step": "backup.sh (0.9.0 script) on the 0.8.0 image: uses the 0.8.0 program path, database and hub.key",
+   "result": "PASS",
+   "detail": "backed up to /data/backup-20261204T195649Z.db, and the Hub identity key to /data/backup-20261204T195649Z.db.hub.key (sensitive; a restore needs both) backup: <repo>/.tools/m09/reg/drill/backups/20261204T195649Z (database; hub.key = the fixture's: yes"
+  },
+  {
+   "step": "upgrade: the new image starts on the copied 0.8.0 data",
+   "result": "PASS",
+   "detail": "container image sha256:8120fe649a83; entrypoint [\"/opt/optermix/optermix-hub\"]; user rea; read-only true"
+  },
+  {
+   "step": "upgrade: the owner's 0.8.0 session cookie is still valid",
+   "result": "PASS",
+   "detail": "GET /api/v1/auth/me with the 0.8.0 cookie -> 200 owner"
+  },
+  {
+   "step": "upgrade: the owner signs in with the same password",
+   "result": "PASS",
+   "detail": "-> 200"
+  },
+  {
+   "step": "upgrade: the same hub_id and Hub key fingerprint",
+   "result": "PASS",
+   "detail": "hub_id unchanged: yes; fingerprint 6B62-6991-EA88-7... unchanged: yes"
+  },
+  {
+   "step": "upgrade: the Hub name is OpTermix Hub (REA_HUB_NAME of the 0.9.0 file)",
+   "result": "PASS",
+   "detail": "name \"OpTermix Hub\" (0.8.0: \"Herdr REA Hub\")"
+  },
+  {
+   "step": "upgrade: the version the new image reports",
+   "result": "NOTE",
+   "detail": "/api/v2/hub version 0.8.0; --version: optermix-hub 0.8.0 (gateway/Cargo.toml decides it; the 0.9.0 release commit bumps it)"
+  },
+  {
+   "step": "upgrade: the program is /opt/optermix/optermix-hub; the 0.8.0 path is a working link to it",
+   "result": "PASS",
+   "detail": "--version: \"optermix-hub 0.8.0\"; via the 0.8.0 path: \"optermix-hub 0.8.0\""
+  },
+  {
+   "step": "upgrade: the image's paths and web app",
+   "result": "PASS",
+   "detail": "REA_GW_HC /opt/optermix/core/hc, REA_GW_WEB /opt/optermix/web, core \"hc 0.1.22\", web <title>OpTermix</title>, 0.8.0 core path -> /opt/optermix/core/hc; /opt/optermix: core LICENSE NOTICE.md optermix-hub web "
+  },
+  {
+   "step": "upgrade: Docker's health check (the image's own command) reports healthy",
+   "result": "PASS",
+   "detail": "healthy; check [\"CMD\",\"/opt/optermix/optermix-hub\",\"healthcheck\"]"
+  },
+  {
+   "step": "upgrade: the Hub core keeps its id (same home folder)",
+   "result": "PASS",
+   "detail": "hello id f1258a52cd8a (fixture f1258a52cd8a)"
+  },
+  {
+   "step": "upgrade: connector routes still off (REA_HUB_CONNECTORS 0 in the tile file)",
+   "result": "PASS",
+   "detail": "GET /api/v2/connector -> 404"
+  },
+  {
+   "step": "backup.sh on 0.9.0: database and the same hub.key",
+   "result": "PASS",
+   "detail": "backed up to /data/backup-20261204T195656Z.db, and the Hub identity key to /data/backup-20261204T195656Z.db.hub.key (sensitive; a restore needs both) backup: <repo>/.tools/m09/reg/drill/backups/20261204T195656Z (database"
+  },
+  {
+   "step": "upgrade: database at rest: no migration, the same owner, session and Hub row; hub.key byte-identical",
+   "result": "PASS",
+   "detail": "'gateway.db migrated' log lines 0; schema 2, integrity ok; owner and fixture session digests equal; hub row hub_id equal, name \"OpTermix Hub\"; hub.key sha256 equal and 0600; no backups/ or *.replaced-* files",
+   "files": {
+    "gateway.db": {
+     "sha256": "15a517688280292dced229d6f4108d21340ce1979dc85dd829f60dba26ddecbc",
+     "mode": "600",
+     "size": 126976
+    },
+    "hub.key": {
+     "sha256": "not recorded (key file)",
+     "mode": "600",
+     "size": 32
+    }
+   }
+  },
+  {
+   "step": "rollback to the 0.8.0 image (0.8.0 file): sessions from 0.8.0 and 0.9.0, sign-in, the same Hub",
+   "result": "PASS",
+   "detail": "image sha256:8ecc8b313af1; fixture session -> 200, session made on 0.9.0 -> 200, sign-in -> 200; hub_id and fingerprint unchanged: yes; version 0.8.0; name \"Herdr REA Hub\""
+  },
+  {
+   "step": "rollback: the 0.8.0 image's health check reports healthy",
+   "result": "PASS",
+   "detail": "healthy"
+  },
+  {
+   "step": "rollback: restore.sh of the 0.9.0 backup on 0.8.0",
+   "result": "PASS",
+   "detail": "restore exit 0; the same Hub: yes; sign-in -> 200; fixture session -> 200;  Container rea-m09-drill-gateway-1 Stopping   Container rea-m09-drill-gateway-1 Stopped  restore: the current gateway.db is kept as gateway.db.replaced-20261204T195704Z  Container rea-m09-drill-gatewa"
+  },
+  {
+   "step": "rollback in place: 0.8.0 image under the 0.9.0 file",
+   "result": "PASS",
+   "detail": "image sha256:8ecc8b313af1; sign-in -> 200; fixture session -> 200; same Hub: yes; name \"OpTermix Hub\" (0.8.0 reads REA_HUB_NAME too)"
+  },
+  {
+   "step": "upgrade again after the rollback",
+   "result": "PASS",
+   "detail": "sign-in -> 200; fixture session -> 200; same Hub: yes; workspace file \"fixture-0.9.0\" (written on 0.9.0, kept through both rollbacks)"
+  },
+  {
+   "step": "end: database at rest",
+   "result": "PASS",
+   "detail": "schema 2, integrity ok, owner digest equal, hub_id equal, hub.key equal; files gateway.db gateway.db.replaced-20261204T195704Z hub.key",
+   "files": {
+    "gateway.db": {
+     "sha256": "abd3eddef59b2591b49570b20f890cadcd11a934054a39b624700fa50ae44684",
+     "mode": "600",
+     "size": 126976
+    },
+    "gateway.db.replaced-20261204T195704Z": {
+     "sha256": "160b388f1968bfbb013c386bd171ee5095731c9989673d722f311f4d75405928",
+     "mode": "600",
+     "size": 126976
+    },
+    "hub.key": {
+     "sha256": "not recorded (key file)",
+     "mode": "600",
+     "size": 32
+    }
+   }
+  },
+  {
+   "step": "the original fixture was never used after the copy",
+   "result": "PASS",
+   "detail": "fixture data identical: yes; workspace file \"fixture-0.8.0\""
+  },
+  {
+   "step": "the live app is unchanged",
+   "result": "PASS",
+   "detail": "container herdr-rea-gateway id, start time and image identical: yes"
+  },
+  {
+   "step": "the person's core sockets and state are unchanged",
+   "result": "PASS",
+   "detail": "m08-sandbox snapshot (2 socket(s) before, 2 after; inode, times, mode, runtime and state names) identical: yes"
+  },
+  {
+   "step": "~/.bash_history size and mtime unchanged",
+   "result": "PASS",
+   "detail": "size - -> -, mtime_ns - -> -"
+  },
+  {
+   "step": "desktop config and keyring files (not touched by the drill)",
+   "result": "NOTE",
+   "detail": "times identical: yes (the person's own desktop session may write them; the drill only runs containers)"
+  }
+ ],
+ "cleanup": {
+  "project_containers_network_folder_removed": true,
+  "kept_images": [
+   "optermix-hub:0.9.0-dev-uid1000",
+   "herdr-rea-gateway:0.8.0-uid1000"
+  ]
+ }
+}

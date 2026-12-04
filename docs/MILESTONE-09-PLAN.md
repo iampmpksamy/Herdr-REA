@@ -10,7 +10,8 @@ below.
 **Verdict: IN PROGRESS, not release-ready. Progress: 3/18 gates PASS (1, 8 Linux leg, 17); see
 [Gate status](#gate-status-integration-review-2026-12-05).** S1-S7, S9, S10 and S12 are built and
 committed locally; the upgrade harness (S8), CI (S11) and the release (S13) are open, so the
-upgrade-safety gates 5, 6 and 9-14 have no end-to-end evidence yet. This plan comes from a
+upgrade-safety gates 5, 6 and 9-14 have no end-to-end evidence yet. The full regression of the
+committed tree `96c5fa8` passed on 2026-12-05 ([`regression.json`](evidence/m09/regression.json)). This plan comes from a
 read-only survey of the tree on 2026-11-29; the status lines were updated by the integration review
 on 2026-12-05.
 
@@ -551,11 +552,11 @@ job at a time.
 | S4 Binary and package rename (M4, M5) | D | Cargo package and bin names; `package-linux.py` (paths, control fields, compat links, `.desktop` and icon under the new app id); `OpTermix.wxs` (same UpgradeCode, CloseApplication, stop action); `build-msi.ps1`; asset names; release page | S1 | committed (local) |
 | S5 Desktop user-visible text | D | `src/` strings, `--help` and `--version`, `defaults/frame/*` (incl. `ecosystem.js` "isn't installed beside Herdr REA" and "Install a Herdr REA package", S4 review), `defaults/AGENTS.md` and bundled mods' text, keyring label, unit description; app id switch | S1 | committed (local) |
 | S6 Web user-visible text and PWA | D | titles, pages, manifest (`id`), icons, favicon; the `herdr-rea-connector` command hints in `core/files.ts` and `pages/machines.ts` (S4 review); storage keys and cookie unchanged; Playwright checks | S1, S9 (logo) | committed (local, with S9) |
-| S7 Hub image and CasaOS (M6) | D | Dockerfile paths `/opt/optermix`, `optermix-hub`, compose files, `install.sh`/`backup.sh`/`restore.sh`, CasaOS file (same id), `m09-upgrade-drill.sh` on a copied fixture | S4 | committed (local, in the integration commit); drill `run` (gate 13) not yet run |
+| S7 Hub image and CasaOS (M6) | D | Dockerfile paths `/opt/optermix`, `optermix-hub`, compose files, `install.sh`/`backup.sh`/`restore.sh`, CasaOS file (same id), `m09-upgrade-drill.sh` on a copied fixture | S4 | committed (local, in the integration commit); drill `run` re-run on the committed tree `96c5fa8` in the full regression: 33 PASS, 0 FAIL (`regression/drill-casaos.json`); `scripts-test` 38/0 |
 | S8 Upgrade test harness (gates 5–14) | T | `scripts/m09/upgrade.sh` (Linux sandbox: install 0.8.0, pair with a sandbox Hub under gnome-keyring, enable autostart, write settings, layout, mod and lost-programs fixtures, upgrade, compare); `scripts/m09/upgrade.ps1` (windows-latest: 0.8.0 MSI → pair → autostart → 0.9.0 MSI → compare); a CI job `ci-upgrade` on both OSes | S2, S3, S4, S7 | **not written** (blocked by disk, `docs/evidence/m09/s8/blocked.json`); `scripts/m09/` does not exist. Must also add the rollback and reboot-gap (`systemctl --user start` of the old unit) steps and run on a 0.9.0-versioned build (M6 note) |
 | S9 Brand assets | P, then D | the person supplies the logo (SVG); D derives ICO, PNG sizes, hicolor, PWA, maskable, CasaOS tile and favicon; applies #44E5AE / #0B111A as accent and dark ground where the design tokens allow, without restyling the UI | P | committed (local, in the S6 commit) |
 | S10 Docs, README, NOTICE, design | L | rename in current docs; `MIGRATION-GUIDE.md` 0.8 → 0.9 section (desktop, Windows, Hub, rollback); `LINUX-PRODUCT-IDENTITY.md`; `NOTICE.md`; `MASTER-ROADMAP.md`; docs check | S1–S7 | committed (local, in the integration commit) |
-| S11 CI workflows | D | step and artifact names, identity checks, `ci-upgrade`, `name-check` | S1, S8 | partly written (workflow renames in the integration commit); `ci-upgrade` waits for S8; nothing can run while GitHub Actions has no minutes |
+| S11 CI workflows | D | step and artifact names, identity checks, `ci-upgrade`, `name-check` | S1, S8 | partly written (workflow renames in the integration commit; YAML parses, actionlint not available locally); no workflow runs `name-check` yet; `ci-upgrade` waits for S8; nothing can run while GitHub Actions has no minutes |
 | S12 Ids for M10+ | L | record the reserved ids (below) in `docs/android/` and the roadmap; no code | S0 | committed (local, in the integration commit) |
 | S13 Release, repository rename, live Hub upgrade | L, P | release commit and tag v0.9.0; the person renames the repository (M8) and publishes; live CasaOS upgrade after the drill, with the person's approval; M09 TEST-REPORT, RELEASE and HANDOFF | all | planned |
 
@@ -610,21 +611,31 @@ fails without the real logo.
 
 PASS only with evidence in `docs/evidence/m09/`. "Open" means no end-to-end evidence yet.
 
+Full regression of the committed tree `96c5fa8` (2026-12-05 00:57-01:27, newly executed,
+[`regression.json`](evidence/m09/regression.json)): protocol 145/0 and 161/0 (all features),
+`optermix-migrate` 36/0, connector 231/0 and 237/0 (test-adapters), gateway 209/0, clippy
+`-D warnings` clean on all four; desktop `--release` 623 passed with only the 5 known headless
+failures; web unit 132/0, type check and production build; gateway e2e 53/0; Playwright Chrome
+17/0, Firefox 16/0, WebKit 16/0 (one worker; connector specs skip as in `ci-web`); node script
+tests 22/0; `name-check` green; `scripts-test` 38/0; S7 drill 33/0; syntax checks clean. No fix
+was needed. This re-confirms gates 8 and 17 and the Hub part of 13 on the committed tree; it does
+not close any open gate.
+
 | # | Status | Evidence / what is missing |
 |---|---|---|
 | 1 | **PASS** | [Owner decisions (2026-11-29)](#owner-decisions-2026-11-29) |
-| 2 | open (partial) | `name-check` green (0 text findings; `integration/results.json`), desktop screenshots (`s5/`), web screenshots and Playwright brand spec (`s6/`); the CasaOS tile screenshot needs the live upgrade (S13) |
+| 2 | open (partial) | `name-check` green (0 text findings; `integration/results.json`, again in `regression.json` on `96c5fa8`), desktop screenshots (`s5/`), web screenshots and Playwright brand spec (`s6/`); the CasaOS tile screenshot needs the live upgrade (S13) |
 | 3 | open (partial) | the logo is in every icon slot of the tree (S6/S9); the PWA install, CasaOS tile and Windows Start menu were not seen |
 | 4 | open | no release commit yet; deb layout checked in `s4/deb-upgrade.json`; MSI/ZIP need the Windows runner |
 | 5 | open | S8 harness not written. Today only unit tests (`optermix-migrate` 36/0, connector autostart and paths, the new `m09_keystore_ids_stay`) and the S4 `dpkg-deb -x` replay. No real paired 0.8.0 connector has been moved through the upgrade against a Hub. Needs a 0.9.0-versioned build (M6 note) |
 | 6 | open | Windows runner (no Actions minutes); 0.8.0 MSI not yet published |
 | 7 | open (partial) | S2 unit tests and `s2/sandbox-home-move.json` (explicit homes migrate nothing); the S8 part is open |
-| 8 | **PASS (Linux)** | `optermix-migrate` unit tests 36 passed, 0 failed (`integration/results.json`; S2 cases: held lock, open window, cross-device copy, forced copy failure and rollback, both homes, read-only parent). The Windows sharing-violation case runs only on Windows CI (open) |
+| 8 | **PASS (Linux)** | `optermix-migrate` unit tests 36 passed, 0 failed (`integration/results.json`, re-run on `96c5fa8` in `regression.json`; S2 cases: held lock, open window, cross-device copy, forced copy failure and rollback, both homes, read-only parent). The Windows sharing-violation case runs only on Windows CI (open) |
 | 9 | open | S8 (rollback leg) not written |
 | 10 | open | S8 (reboot-gap leg, `systemctl --user start` of the old unit) not written; the real reboot is the person's |
 | 11 | open | S8 not written; needs a 0.9.0-versioned build (M6 note) |
 | 12 | open | Windows runner |
-| 13 | open (Hub part PASS) | `scripts/m09-upgrade-drill.sh run` on a copied fixture with the CasaOS layout: 33 PASS, 0 FAIL (`integration/drill-casaos.json`; image built from the integration tree, `integration/build.json`): owner cookie kept, sign-in, same `hub_id`, Hub key fingerprint and `hub.key` bytes, health, rollback to the 0.8.0 image (old file and in place), `restore.sh` across versions, live app untouched. Still open: "a paired sandbox desktop reconnects without re-pairing" (S8, gate 11), and the image reports 0.8.0 until the release commit |
+| 13 | open (Hub part PASS) | `scripts/m09-upgrade-drill.sh run` on a copied fixture with the CasaOS layout: 33 PASS, 0 FAIL (`integration/drill-casaos.json`; image built from the integration tree, `integration/build.json`; re-run on an image built from the committed tree `96c5fa8`: 33 PASS, 0 FAIL, `regression/drill-casaos.json`, `regression/build.json`): owner cookie kept, sign-in, same `hub_id`, Hub key fingerprint and `hub.key` bytes, health, rollback to the 0.8.0 image (old file and in place), `restore.sh` across versions, live app untouched. Still open: "a paired sandbox desktop reconnects without re-pairing" (S8, gate 11), and the image reports 0.8.0 until the release commit |
 | 14 | open | S8 / Playwright across a Hub upgrade not run (S6 only checked that storage keys and the cookie name stay) |
 | 15 | open | after the repository rename (the person) |
 | 16 | open | GitHub Actions has no minutes; nothing dispatched |
