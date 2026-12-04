@@ -7,13 +7,17 @@ check in [M09-NAME-CHECK.md](M09-NAME-CHECK.md). That check recommended against 
 because of the Termix product. The person made the decision knowing this, and the risk is listed
 below.
 
-**Verdict: IN PROGRESS, not release-ready. Progress: 3/18 gates PASS (1, 8 Linux leg, 17); see
-[Gate status](#gate-status-integration-review-2026-12-05).** S1-S7, S9, S10 and S12 are built and
-committed locally; the upgrade harness (S8), CI (S11) and the release (S13) are open, so the
-upgrade-safety gates 5, 6 and 9-14 have no end-to-end evidence yet. The full regression of the
+**Verdict: IN PROGRESS, not release-ready. Progress: 3/18 gates PASS (1, 8 Linux leg, 17), plus
+the Linux legs of 5, 9, 10, 11 and 13 (S8); see
+[Gate status](#gate-status-integration-review-2026-12-05).** S1-S10 and S12 are built and
+committed locally; CI (S11: written, never run) and the release (S13) are open. The S8 Linux
+upgrade run (2026-12-05, [`s8/upgrade.json`](evidence/m09/s8/upgrade.json), 93 PASS, 0 FAIL) moved
+paired 0.8.0 installs (deb, tar.gz, the real 0.9.0 window) to a 0.9.0 test build with the keyring
+items, settings, sessions and pairing kept, and rolled back; the Windows gates 6 and 12 and the
+Windows legs of 9 need a runner. The full regression of the
 committed tree `96c5fa8` passed on 2026-12-05 ([`regression.json`](evidence/m09/regression.json)). This plan comes from a
 read-only survey of the tree on 2026-11-29; the status lines were updated by the integration review
-on 2026-12-05.
+on 2026-12-05 and by S8.
 
 ## Scope
 
@@ -553,12 +557,54 @@ job at a time.
 | S5 Desktop user-visible text | D | `src/` strings, `--help` and `--version`, `defaults/frame/*` (incl. `ecosystem.js` "isn't installed beside Herdr REA" and "Install a Herdr REA package", S4 review), `defaults/AGENTS.md` and bundled mods' text, keyring label, unit description; app id switch | S1 | committed (local) |
 | S6 Web user-visible text and PWA | D | titles, pages, manifest (`id`), icons, favicon; the `herdr-rea-connector` command hints in `core/files.ts` and `pages/machines.ts` (S4 review); storage keys and cookie unchanged; Playwright checks | S1, S9 (logo) | committed (local, with S9) |
 | S7 Hub image and CasaOS (M6) | D | Dockerfile paths `/opt/optermix`, `optermix-hub`, compose files, `install.sh`/`backup.sh`/`restore.sh`, CasaOS file (same id), `m09-upgrade-drill.sh` on a copied fixture | S4 | committed (local, in the integration commit); drill `run` re-run on the committed tree `96c5fa8` in the full regression: 33 PASS, 0 FAIL (`regression/drill-casaos.json`); `scripts-test` 38/0 |
-| S8 Upgrade test harness (gates 5–14) | T | `scripts/m09/upgrade.sh` (Linux sandbox: install 0.8.0, pair with a sandbox Hub under gnome-keyring, enable autostart, write settings, layout, mod and lost-programs fixtures, upgrade, compare); `scripts/m09/upgrade.ps1` (windows-latest: 0.8.0 MSI → pair → autostart → 0.9.0 MSI → compare); a CI job `ci-upgrade` on both OSes | S2, S3, S4, S7 | **not written** (blocked by disk, `docs/evidence/m09/s8/blocked.json`); `scripts/m09/` does not exist. Must also add the rollback and reboot-gap (`systemctl --user start` of the old unit) steps and run on a 0.9.0-versioned build (M6 note) |
+| S8 Upgrade test harness (gates 5–14) | T | `scripts/m09/upgrade.sh` (Linux sandbox: install 0.8.0, pair with a sandbox Hub under gnome-keyring, enable autostart, write settings, layout, mod and lost-programs fixtures, upgrade, compare); `scripts/m09/upgrade.ps1` (windows-latest: 0.8.0 MSI → pair → autostart → 0.9.0 MSI → compare); a CI job `ci-upgrade` on both OSes | S2, S3, S4, S7 | committed (local). Linux run on a 0.9.0-dev test build: 93 PASS, 0 FAIL (`s8/upgrade.json`); one connector bug found and fixed (stale `connector_version` in `status`). `upgrade.ps1` and `ci-upgrade.yml` written, **never run** (no Windows here, no Actions minutes; pwsh not installed, so not even parsed) |
 | S9 Brand assets | P, then D | the person supplies the logo (SVG); D derives ICO, PNG sizes, hicolor, PWA, maskable, CasaOS tile and favicon; applies #44E5AE / #0B111A as accent and dark ground where the design tokens allow, without restyling the UI | P | committed (local, in the S6 commit) |
 | S10 Docs, README, NOTICE, design | L | rename in current docs; `MIGRATION-GUIDE.md` 0.8 → 0.9 section (desktop, Windows, Hub, rollback); `LINUX-PRODUCT-IDENTITY.md`; `NOTICE.md`; `MASTER-ROADMAP.md`; docs check | S1–S7 | committed (local, in the integration commit) |
-| S11 CI workflows | D | step and artifact names, identity checks, `ci-upgrade`, `name-check` | S1, S8 | partly written (workflow renames in the integration commit; YAML parses, actionlint not available locally); no workflow runs `name-check` yet; `ci-upgrade` waits for S8; nothing can run while GitHub Actions has no minutes |
+| S11 CI workflows | D | step and artifact names, identity checks, `ci-upgrade`, `name-check` | S1, S8 | written (workflow renames in the integration commit; S8 added `ci-upgrade.yml` and a `name-check` job in `ci-web.yml`; YAML parses, actionlint not available locally); nothing can run while GitHub Actions has no minutes |
 | S12 Ids for M10+ | L | record the reserved ids (below) in `docs/android/` and the roadmap; no code | S0 | committed (local, in the integration commit) |
 | S13 Release, repository rename, live Hub upgrade | L, P | release commit and tag v0.9.0; the person renames the repository (M8) and publishes; live CasaOS upgrade after the drill, with the person's approval; M09 TEST-REPORT, RELEASE and HANDOFF | all | planned |
+
+As built in S8 (the upgrade harness; deviations from the row above):
+- `scripts/m09/upgrade.sh build` makes the 0.9.0 test build the M6 note asks for: the five
+  manifests and three lock files of our crates are set to `0.9.0-dev` in the working tree, the
+  connector, Hub and desktop are built (`--locked`, release, `-j 2`), `package-linux.py` makes the
+  deb and tar.gz, and exactly those files are checked out again. `run` uses the published v0.8.0
+  deb and tar.gz (checked against the release's `SHA256SUMS.txt`) and the 0.8.0 Hub program and
+  web app copied out of `herdr-rea-gateway:0.8.0-uid1000` (`docker create` + `docker cp`, never <!-- name-check: keep (0.8.0 image) -->
+  started). Without root the deb install is replayed: `dpkg-deb -x` into the device's own root and
+  the 0.8.0 file list removed before the new one is unpacked; programs of that root run in bwrap
+  with it shown as `/opt` (refused without the sandbox marker), so units, links and the compat
+  paths are the real `/opt/...` ones. The dpkg database side stays with `m09-s4-deb-upgrade.sh`;
+  the real `apt install` leg is in `ci-upgrade.yml` (runner only).
+- Sandbox: per device a throwaway HOME, XDG folders and runtime folder, `HC_SESSION=rea-m09-s8-<dev>`
+  (the sandbox stands in for the kept `herdr-rea` session), `HISTFILE=`, no `HERDR_APP_HOME` (the
+  default home is what moves), a stub `systemctl` that records its arguments, and one private
+  `dbus-run-session` with a throwaway gnome-keyring as the Secret Service. Devices: u (deb; gate 5,
+  then rollback), w (deb, opened with the real 0.9.0 window on a private Xvfb), t (tar.gz with XDG
+  autostart, `/run/systemd` hidden by bwrap), g (reboot gap), n and e (fresh 0.9.0 / 0.8.0
+  connectors against the other Hub version). The Hubs are plain loopback processes on one data
+  folder (0.8.0 program, then this tree's `optermix-hub`), so "a paired desktop reconnects
+  without re-pairing" (gate 13) is checked across a Hub program upgrade; the image itself stays
+  with the S7 drill.
+- Gate 10 is simulated without the person's systemd manager: after every process of the device is
+  ended, the harness checks the 0.8.0 unit's `default.target.wants` link and
+  `ConditionFileIsExecutable`, then runs its `ExecStart` (systemd quoting) as a detached process.
+  The connector is then not inside the unit's cgroup, so the "no `daemon-reload` from the 0.8.0
+  unit's own service" branch of M3 is not exercised (it calls the stub).
+- Bug found and fixed: a daemon started from the `status.json` an older daemon left (a 0.8.0 one
+  the move stopped) kept that file's `connector_version` and `protocol`, so `optermix-connector
+  status` (and the Settings page that reads it) showed `0.8.0` for the running 0.9.0 daemon.
+  `StatusWriter::new` now sets both to its own (`connector/src/status.rs`, test
+  `m09_a_daemon_reports_its_own_version_over_an_older_status_file`). After a rollback, the 0.8.0
+  daemon keeps showing the 0.9.0 version this way until it rewrites the file; 0.8.0 cannot be
+  changed. The harness therefore takes each connector's version from the Hub's link view
+  (`/api/v2/sync/status`), not from `status`.
+- Gate 14: a Chrome tab (Playwright, channel chrome, headless, throwaway profile) stays open across
+  the Hub upgrade. The web app is served by its Angular service worker, so the first reload after
+  the upgrade still shows the cached 0.8.0 app; the new title and manifest arrive on a later reload
+  (counted in the evidence). An installed PWA is not covered (headless Chrome cannot install one).
+- Windows: `scripts/m09/upgrade.ps1` (bump and run) and the `windows` job of `ci-upgrade.yml` are
+  written but have never run: this host has no Windows and no `pwsh`, and Actions has no minutes.
 
 As built in S10 (docs; deviations from the row above):
 - `NOTICE-REA.md` is now `NOTICE.md` (the Apache-2.0 attribution kept word for word); the MSI,
@@ -621,29 +667,34 @@ tests 22/0; `name-check` green; `scripts-test` 38/0; S7 drill 33/0; syntax check
 was needed. This re-confirms gates 8 and 17 and the Hub part of 13 on the committed tree; it does
 not close any open gate.
 
+S8 (2026-12-05, newly executed, [`s8/results.json`](evidence/m09/s8/results.json)) updated rows 5,
+6 and 9-14: the Linux upgrade run on a 0.9.0-dev build of `afefe93` plus the S8 change, 93 PASS,
+0 FAIL. "PASS (Linux ...)" below means the Linux sandbox leg only; the Windows legs have never run.
+
 | # | Status | Evidence / what is missing |
 |---|---|---|
 | 1 | **PASS** | [Owner decisions (2026-11-29)](#owner-decisions-2026-11-29) |
 | 2 | open (partial) | `name-check` green (0 text findings; `integration/results.json`, again in `regression.json` on `96c5fa8`), desktop screenshots (`s5/`), web screenshots and Playwright brand spec (`s6/`); the CasaOS tile screenshot needs the live upgrade (S13) |
 | 3 | open (partial) | the logo is in every icon slot of the tree (S6/S9); the PWA install, CasaOS tile and Windows Start menu were not seen |
 | 4 | open | no release commit yet; deb layout checked in `s4/deb-upgrade.json`; MSI/ZIP need the Windows runner |
-| 5 | open | S8 harness not written. Today only unit tests (`optermix-migrate` 36/0, connector autostart and paths, the new `m09_keystore_ids_stay`) and the S4 `dpkg-deb -x` replay. No real paired 0.8.0 connector has been moved through the upgrade against a Hub. Needs a 0.9.0-versioned build (M6 note) |
-| 6 | open | Windows runner (no Actions minutes); 0.8.0 MSI not yet published |
+| 5 | **PASS (Linux sandbox)**; CI apt leg open | `s8/upgrade.json` (2026-12-05, newly executed, 0.9.0-dev build): published 0.8.0 deb paired with the Secret Service, autostart on, a live terminal and a blocked agent; package replay under the running 0.8.0 daemon; first 0.9.0 start: the 0.8.0 daemon stopped through its inbox, `~/.config/optermix` with `migrated-from.json` and the pinned tag, settings/keys/layout/mod/`rea-programs.json`/`device.json`/`policy.json` byte-identical, Secret Service items unchanged (attributes, count, label, created/modified, secret), the Hub's link shows the same machine with connector 0.9.0-dev, device list unchanged, `optermix-connector.service` with the same session, the terminal the same process. The same with the real 0.9.0 window (Xvfb) and with the tar.gz and XDG autostart. The real `apt install` leg is in `ci-upgrade.yml` (never run) |
+| 6 | open (needs Windows runner) | `scripts/m09/upgrade.ps1` and the `windows` job of `ci-upgrade.yml` written (S8), never run: no Actions minutes, no `pwsh` here. The 0.8.0 MSI is published (`v0.8.0`) |
 | 7 | open (partial) | S2 unit tests and `s2/sandbox-home-move.json` (explicit homes migrate nothing); the S8 part is open |
 | 8 | **PASS (Linux)** | `optermix-migrate` unit tests 36 passed, 0 failed (`integration/results.json`, re-run on `96c5fa8` in `regression.json`; S2 cases: held lock, open window, cross-device copy, forced copy failure and rollback, both homes, read-only parent). The Windows sharing-violation case runs only on Windows CI (open) |
-| 9 | open | S8 (rollback leg) not written |
-| 10 | open | S8 (reboot-gap leg, `systemctl --user start` of the old unit) not written; the real reboot is the person's |
-| 11 | open | S8 not written; needs a 0.9.0-versioned build (M6 note) |
-| 12 | open | Windows runner |
-| 13 | open (Hub part PASS) | `scripts/m09-upgrade-drill.sh run` on a copied fixture with the CasaOS layout: 33 PASS, 0 FAIL (`integration/drill-casaos.json`; image built from the integration tree, `integration/build.json`; re-run on an image built from the committed tree `96c5fa8`: 33 PASS, 0 FAIL, `regression/drill-casaos.json`, `regression/build.json`): owner cookie kept, sign-in, same `hub_id`, Hub key fingerprint and `hub.key` bytes, health, rollback to the 0.8.0 image (old file and in place), `restore.sh` across versions, live app untouched. Still open: "a paired sandbox desktop reconnects without re-pairing" (S8, gate 11), and the image reports 0.8.0 until the release commit |
-| 14 | open | S8 / Playwright across a Hub upgrade not run (S6 only checked that storage keys and the cookie name stay) |
+| 9 | **PASS (Linux deb)**; Windows leg open | `s8/upgrade.json`: the MIGRATION-GUIDE steps (autostart disable, stop, package back to 0.8.0, folder back, pin removed) on the upgraded device: the 0.8.0 connector authenticates with the same Secret Service items (Hub link 0.8.0), the terminal is the same process. Windows rollback is in `upgrade.ps1` (never run) |
+| 10 | **PASS (simulated)** | `s8/upgrade.json`: after the package upgrade every process of the device ended; the 0.8.0 unit (still enabled, its condition true through the compat link) started as the user manager would: `/opt/herdr-rea/herdr-rea-connector` ran the 0.9.0 connector, which moved the folder, rewrote the unit and authenticated as the same device. Not through a systemd manager (the person's is never used), so the "no `daemon-reload` from inside the old unit" branch is not exercised; the real reboot is the person's <!-- name-check: keep (0.8.0 compat path) --> |
+| 11 | **PASS (Linux)** | `s8/upgrade.json`: pairing, sync (the device's terminal listed), attach (rea-terminal.v2 observe: live output, the core's pid and created_ms) and Needs You (the blocked fake agent, kind permission) for: 0.8.0/0.8.0 (baseline), a fresh 0.9.0-dev connector with the 0.8.0 Hub, the upgraded connector with the 0.8.0 and the 0.9.0 Hub, a fresh 0.8.0 connector with the 0.9.0 Hub, and the rolled-back 0.8.0 connector with the 0.9.0 Hub. The Windows attach check is in `upgrade.ps1` |
+| 12 | open (needs Windows runner) | `upgrade.ps1` (window and daemon running, `/qb`, exit code, core alive, 0.9.0 reaches its terminal) written, never run |
+| 13 | **PASS (Linux)** | S8 (`s8/upgrade.json`): five paired desktops (0.9.0-dev upgraded, window, tar.gz, reboot-gap, fresh) reconnect to the 0.9.0 Hub program on the same data without re-pairing (same `hub_id` and key fingerprint, device list unchanged, the 0.8.0 owner cookie still valid). Hub part (S7 drill): `scripts/m09-upgrade-drill.sh run` on a copied fixture with the CasaOS layout: 33 PASS, 0 FAIL (`integration/drill-casaos.json`; image built from the integration tree, `integration/build.json`; re-run on an image built from the committed tree `96c5fa8`: 33 PASS, 0 FAIL, `regression/drill-casaos.json`, `regression/build.json`): owner cookie kept, sign-in, same `hub_id`, Hub key fingerprint and `hub.key` bytes, health, rollback to the 0.8.0 image (old file and in place), `restore.sh` across versions, live app untouched. The image reports 0.8.0 until the release commit (the S13 precheck re-runs the drill on the 0.9.0 image) |
+| 14 | open (partial) | `s8/upgrade.json`: one Chrome tab across the Hub upgrade: still signed in (same cookie, API 200), `rea.view.v1` kept, the tab's client id kept and listed again in `rea.tabs.v1`, title and manifest name OpTermix after the service worker serves the new app (a later reload), manifest identity unchanged (`/`). Not covered: an installed PWA (headless) |
 | 15 | open | after the repository rename (the person) |
 | 16 | open | GitHub Actions has no minutes; nothing dispatched |
 | 17 | **PASS** | `s10/results.json`: MIGRATION-GUIDE 0.8 -> 0.9, README, NOTICE.md, roadmap, identity docs; link check 51 files / 0 broken; `name-check` green |
 | 18 | open | release, live Hub upgrade and the person's desktops (S13, P) |
 
-**0.9.0 is not release-ready** until gates 2-6, 7, 9-16 and 18 have evidence; the upgrade-safety
-claim for existing 0.8.0 installs rests on unit tests and code review only.
+**0.9.0 is not release-ready** until gates 2-4, 6, 7, 12, 14-16 and 18 and the Windows legs of 9 have
+evidence (and gate 5 its CI `apt install` leg); the upgrade-safety claim rests on the S8 sandbox run for Linux, and on unit tests and code
+review only for Windows.
 
 ## Testing rules (homelab)
 
