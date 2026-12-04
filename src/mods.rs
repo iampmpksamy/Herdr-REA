@@ -977,7 +977,7 @@ fn known_agents(on: Option<String>, list: Vec<Value>) -> Result<Value, String> {
     ))
 }
 
-/// Herdr REA: saves a text file on another machine through the core's own
+/// HERDR REA: saves a text file on another machine through the core's own
 /// `hc file write --on` (it swaps the file in whole and keeps its mode), after checking
 /// that the file still holds what the editor loaded. The check and the write are two
 /// steps, so a change landing between them is not caught; the write itself is atomic.
@@ -987,7 +987,7 @@ fn write_remote(machine: &str, path: &str, text: &str, expected: Option<&str>) -
         return Err("Text file exceeds 1 MiB".into());
     }
     if read_remote(machine, path)?.as_deref() != expected {
-        return Err("The file changed outside Herdr. Reload before saving; your draft is still here.".into());
+        return Err(format!("The file changed outside {}. Reload before saving; your draft is still here.", crate::rea::shown_product()));
     }
     let mut child = crate::spawn::detached_command(crate::core_bin::path())
         .args(["file", "write", "--json", "--on", machine, "--", path])

@@ -64,6 +64,10 @@ jobs:
           tr -d '\r' < src/rea.rs | grep -A1 '^pub const fn app_home_folder() -> &.static str {$' | grep -qx '    HOME_FOLDER'
           grep -q '^pub const HOME_FOLDER: &str = "optermix";' crates/optermix-migrate/src/lib.rs
           grep -q 'CORE_SESSION: &str = "herdr-rea"' src/rea.rs
+          # HERDR REA M09 (S5): the window shows OpTermix and sets the optermix app id.
+          grep -q '^pub const PRODUCT: &str = "OpTermix";' src/rea.rs
+          tr -d '\r' < src/rea.rs | grep -A1 '^pub const fn shown_product() -> &.static str {$' | grep -qx '    PRODUCT'
+          tr -d '\r' < src/rea.rs | grep -A1 '^pub const fn window_app_id() -> &.static str {$' | grep -qx '    APP_ID'
           # HERDR REA M09 (S4): the program names and the installer that keeps the 0.8.0 UpgradeCode.
           grep -q '^pub const CONNECTOR: &str = if cfg!(windows) { "optermix-connector.exe" } else { CONNECTOR_NAME };' src/rea.rs
           grep -q '^name = "optermix-connector"$' connector/Cargo.toml

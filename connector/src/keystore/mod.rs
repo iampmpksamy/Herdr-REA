@@ -5,7 +5,8 @@
 //! whose pairing request waits for approval) and `cf-access` (a Cloudflare Access service token).
 //! Items are keyed by Hub id and the home tag, so two app homes never share a key:
 //! - Linux: a Secret Service item with attributes {application:'herdr-rea-connector', hub_id,
-//!   home_tag, slot}, labelled 'Herdr REA device key';
+//!   home_tag, slot}, labelled 'OpTermix device key' (0.8.0 wrote 'Herdr REA device key'; only
+//!   the attributes find an item, so 0.8.0 items keep working under their old label);
 //! - Windows: the generic credential 'herdr-rea-connector/<hub_id>/<home_tag>/<slot>'.
 //!
 //! A seed is read into a zeroizing buffer and turned into a [`KeyPair`] at once. Nothing here is
@@ -48,8 +49,8 @@ impl Slot {
 
     pub fn label(self) -> &'static str {
         match self {
-            Slot::CfAccess => "Herdr REA Cloudflare Access token",
-            _ => "Herdr REA device key",
+            Slot::CfAccess => "OpTermix Cloudflare Access token",
+            _ => "OpTermix device key",
         }
     }
 }
@@ -189,5 +190,23 @@ impl CfAccess {
     pub fn headers(&self) -> Option<[(&'static str, String); 2]> {
         let ok = |s: &str| !s.is_empty() && s.len() <= 512 && s.bytes().all(|b| b.is_ascii_graphic());
         (ok(&self.client_id) && ok(&self.client_secret)).then(|| [("CF-Access-Client-Id", self.client_id.clone()), ("CF-Access-Client-Secret", self.client_secret.clone())])
+    }
+}
+
+#[cfg(test)]
+mod m09_label_tests {
+    use super::Slot;
+
+    #[test]
+    fn m09_labels_name_optermix_and_slot_names_stay() {
+        // HERDR REA M09 (S5): only the shown label changed; items are found by the slot name
+        // attribute, which must stay so 0.8.0 items keep working.
+        for s in Slot::ALL {
+            assert!(s.label().starts_with("OpTermix "), "{}", s.label());
+        }
+        assert_eq!(Slot::Next.label(), "OpTermix device key");
+        assert_eq!(Slot::CfAccess.label(), "OpTermix Cloudflare Access token");
+        let names: Vec<_> = Slot::ALL.iter().map(|s| s.name()).collect();
+        assert_eq!(names, ["current", "next", "pending", "cf-access"]);
     }
 }

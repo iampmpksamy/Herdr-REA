@@ -67,8 +67,10 @@ class LinuxPackagingTests(unittest.TestCase):
         self.assertEqual(icons['scalable'].suffix, '.svg')
         self.assertIn(package.STAGED_ICON_SIZE, icons)
 
-    def test_version_probe_accepts_only_the_two_product_names(self):
-        self.assertEqual(package.VERSION_PRODUCTS, ('OpTermix', 'Herdr REA'))  # name-check: keep (0.8.0 name until S5)
+    def test_version_probe_accepts_only_the_new_product_name(self):
+        # M09 S5: the build says OpTermix; a 0.8.0-named build is refused.
+        self.assertEqual(package.VERSION_PRODUCTS, ('OpTermix',))
+        self.assertNotIn(package.LEGACY_PRODUCT, package.VERSION_PRODUCTS)
 
     def test_connector_version_probe_needs_its_json_answer(self):
         scratch = package.ROOT / '.tools/test-tmp/m06'

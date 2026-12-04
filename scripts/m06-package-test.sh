@@ -4,10 +4,24 @@
 # herdr-core (OFFICIAL_CORE=/path/to/herdr-core) runs in the default session to check
 # side-by-side isolation.
 #   bash scripts/m06-package-test.sh <dist-dir> [<upgrade-to-dist-dir>]
+# HERDR REA M09: this test checks the 0.8.0 package layout only (package herdr-rea,
+# /opt/herdr-rea, ~/.config/herdr-rea, "--version" naming the 0.8.0 product). It refuses an OpTermix
+# (0.9.0+) package. For the 0.8.0 -> OpTermix upgrade use scripts/m09-s4-deb-upgrade.sh.
 set -euo pipefail
 cd "$(dirname "$0")/.."
 dist=$(cd "$1" && pwd)
 up=${2:+$(cd "$2" && pwd)}
+for d in "$dist" ${up:+"$up"}; do
+  debs=("$d"/*.deb)
+  [[ -e ${debs[0]} ]] || { echo "refusing: no .deb in $d" >&2; exit 2; }
+  for deb in "${debs[@]}"; do
+    pkg=$(dpkg-deb -f "$deb" Package 2>/dev/null || true)
+    if [[ $pkg != herdr-rea ]]; then # name-check: keep (0.8.0 package name, this test's layout)
+      echo "refusing: $(basename "$deb") is package '${pkg:-?}'; this test covers the 0.8.0 layout only. Use scripts/m09-s4-deb-upgrade.sh for OpTermix packages." >&2
+      exit 2
+    fi
+  done
+done
 official=${OFFICIAL_CORE:-}
 name=rea-m06-pkgtest
 docker rm -f "$name" >/dev/null 2>&1 || true

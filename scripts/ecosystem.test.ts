@@ -580,7 +580,7 @@ test("pairing: Test connection shows the Hub, its certificate and fingerprint", 
   }
   s.fake.answers.probe = { ok: false, error: { code: "bad_hub", message: "GET /api/v2/hub answered 500" } };
   await s.click("eco-test");
-  expect(probeText()).toContain("not as a Herdr REA Hub");
+  expect(probeText()).toContain("not as an OpTermix Hub");
   expect(probeText()).not.toContain("Cloudflare Access");
 });
 

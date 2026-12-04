@@ -1,0 +1,170 @@
+{
+ "slice": "M09 S5 Desktop user-visible text",
+ "step": "commit gates",
+ "label": "newly executed",
+ "host_guard": "every heavy command via scripts/heavy.sh (HEAVY_WAIT_LOCK=14400), RUSTUP_TOOLCHAIN=1.95.0, CARGO_INCREMENTAL=0, cargo -j 2; empty HISTFILE; free disk on / 11 GB",
+ "runs": [
+  {
+   "gate": "proto_test",
+   "dir": "protocol/rea-protocol",
+   "command": "cargo test --locked -j 2 --all-features",
+   "start": "2026-12-04T21:20:44+05:30",
+   "end": "2026-12-04T21:20:47+05:30",
+   "rc": 0,
+   "passed": 161,
+   "failed": 0,
+   "ignored": 1
+  },
+  {
+   "gate": "proto_clippy",
+   "dir": "protocol/rea-protocol",
+   "command": "cargo clippy --locked -j 2 --all-targets --all-features -- -D warnings",
+   "start": "2026-12-04T21:20:47+05:30",
+   "end": "2026-12-04T21:20:47+05:30",
+   "rc": 0,
+   "warnings": 0
+  },
+  {
+   "gate": "conn_clippy",
+   "dir": "connector",
+   "command": "cargo clippy --locked -j 2 --all-targets -- -D warnings",
+   "start": "2026-12-04T21:20:47+05:30",
+   "end": "2026-12-04T21:20:47+05:30",
+   "rc": 0,
+   "warnings": 0
+  },
+  {
+   "gate": "conn_clippy_ta",
+   "dir": "connector",
+   "command": "cargo clippy --locked -j 2 --all-targets --features test-adapters -- -D warnings",
+   "start": "2026-12-04T21:20:47+05:30",
+   "end": "2026-12-04T21:20:47+05:30",
+   "rc": 0,
+   "warnings": 0
+  },
+  {
+   "gate": "conn_test",
+   "dir": "connector",
+   "command": "cargo test --locked -j 2 --no-fail-fast",
+   "start": "2026-12-04T21:20:47+05:30",
+   "end": "2026-12-04T21:26:32+05:30",
+   "rc": 0,
+   "passed": 230,
+   "failed": 0,
+   "ignored": 4
+  },
+  {
+   "gate": "conn_test_ta",
+   "dir": "connector",
+   "command": "cargo test --locked -j 2 --no-fail-fast --features test-adapters",
+   "start": "2026-12-04T21:26:32+05:30",
+   "end": "2026-12-04T21:32:53+05:30",
+   "rc": 143,
+   "note": "stopped by the heavy.sh watchdog on host load (load 14.34) after 176 tests passed, 0 failed; retried as conn_test_ta2 once the 5-min load was below 5"
+  },
+  {
+   "gate": "gw_test",
+   "dir": "gateway",
+   "command": "cargo test --locked -j 2 --no-fail-fast",
+   "start": "2026-12-04T21:32:53+05:30",
+   "end": "2026-12-04T21:34:54+05:30",
+   "rc": 0,
+   "passed": 209,
+   "failed": 0,
+   "ignored": 0
+  },
+  {
+   "gate": "gw_clippy",
+   "dir": "gateway",
+   "command": "cargo clippy --locked -j 2 --all-targets -- -D warnings",
+   "start": "2026-12-04T21:34:54+05:30",
+   "end": "2026-12-04T21:35:19+05:30",
+   "rc": 0,
+   "warnings": 0
+  },
+  {
+   "gate": "desktop_test",
+   "dir": ".",
+   "command": "bash .tools/m09/s5c/desktop.sh (cargo test --locked --release --target x86_64-unknown-linux-gnu -j 2 --no-fail-fast)",
+   "start": "2026-12-04T21:35:19+05:30",
+   "end": "2026-12-04T21:35:53+05:30",
+   "rc": 101,
+   "passed": 623,
+   "failed": 5,
+   "ignored": 3,
+   "failed_tests_all_known_upstream": [
+    "terminal::tests::each_terminal_keeps_its_find_bar_inside_its_own_pane",
+    "terminal::tests::find_bar_chevrons_step_older_up_and_newer_down",
+    "terminal::tests::shipped_find_binding_opens_search_but_ctrl_f_reaches_the_program",
+    "window::tests::fitted_popups_use_their_rendered_size_at_the_window_edge",
+    "window::tests::popup_at_right_edge_snaps_inside"
+   ],
+   "verdict": "pass under the scripts/test-linux.sh rule (only the 5 allow-listed headless failures)",
+   "env": "full suite, cargo test --locked --release --target x86_64-unknown-linux-gnu -j 2 --no-fail-fast; throwaway HOME, XDG dirs and XDG_RUNTIME_DIR under .tools/m09/s5c; HC_SESSION=rea-m09-s5c; vendored core only; no session bus"
+  },
+  {
+   "gate": "bun_test",
+   "dir": ".",
+   "command": ".tools/bun/bin/bun test scripts/ecosystem.test.ts scripts/changes.test.ts scripts/files.test.ts scripts/machine-add.test.ts scripts/picker.test.ts scripts/palette.test.ts scripts/agents.test.ts scripts/spaces.test.ts scripts/mod-storage.test.ts scripts/worktree.test.ts scripts/settings.test.ts scripts/tabs.test.ts scripts/docs.test.ts",
+   "start": "2026-12-04T21:35:53+05:30",
+   "end": "2026-12-04T21:35:57+05:30",
+   "rc": 0,
+   "passed": 217,
+   "failed": 0,
+   "files": 13
+  },
+  {
+   "gate": "nc_test",
+   "dir": ".",
+   "command": "node --test scripts/name-check.test.mjs",
+   "start": "2026-12-04T21:35:57+05:30",
+   "end": "2026-12-04T21:35:57+05:30",
+   "rc": 0,
+   "passed": 13,
+   "failed": 0
+  },
+  {
+   "gate": "dp_test",
+   "dir": ".",
+   "command": "node --test scripts/delegate-plan.test.mjs",
+   "start": "2026-12-04T21:35:57+05:30",
+   "end": "2026-12-04T21:35:58+05:30",
+   "rc": 0,
+   "passed": 9,
+   "failed": 0
+  },
+  {
+   "gate": "pkg_test",
+   "dir": ".",
+   "command": "python3 -m unittest scripts/test_linux_packaging.py",
+   "start": "2026-12-04T21:35:58+05:30",
+   "end": "2026-12-04T21:35:58+05:30",
+   "rc": 0,
+   "passed": 9,
+   "skipped": 1,
+   "failed": 0
+  },
+  {
+   "gate": "conn_test_ta2",
+   "dir": "connector",
+   "command": "cargo test --locked -j 2 --no-fail-fast --features test-adapters",
+   "start": "2026-12-04T21:36:20+05:30",
+   "end": "2026-12-04T21:42:25+05:30",
+   "rc": 0,
+   "passed": 236,
+   "failed": 0,
+   "ignored": 4
+  }
+ ],
+ "not_run": [
+  {
+   "gate": "web ng test / ng build",
+   "reason": "web/ not changed in S5"
+  },
+  {
+   "gate": "desktop clippy",
+   "reason": "the repo CI does not run clippy on the desktop crate"
+  }
+ ],
+ "cleanup": "the vendored core (HC_SESSION=rea-m09-s5c, throwaway HOME) left by a desktop test was stopped with server stop; throwaway dirs removed; ~/.bash_history 15466 bytes, mtime unchanged"
+}

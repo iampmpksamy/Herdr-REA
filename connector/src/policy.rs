@@ -347,7 +347,7 @@ mod tests {
     fn shared_folders_around_the_app_home_and_the_home_folder_are_refused_or_warned_about() {
         let base = std::fs::canonicalize(std::env::temp_dir()).unwrap().join(format!("rea-conn-pol-home-{}", paths::random_hex(4)));
         let home = base.join("home");
-        let app = home.join(".config/herdr-rea");
+        let app = home.join(".config/optermix");
         std::fs::create_dir_all(app.join("connector")).unwrap();
         for d in ["work", ".ssh", ".config/autostart", ".local", "dotfiles", "outer/inner"] {
             std::fs::create_dir_all(home.join(d)).unwrap();

@@ -6,17 +6,17 @@
 //! changing or stopping it.
 //!
 //! HERDR REA M09 (S1): every name the rename touches is here, with its 0.8.0 value beside it
-//! (`LEGACY_*`). The 0.8.0 values stay in use where a later slice owns the switch, so this slice
-//! changes no behaviour: S2 moves the home folder (`app_home_folder`), S4 renames the binaries
-//! (`CONNECTOR`), S5 switches the visible name and the window app id (`shown_product`,
-//! `window_app_id`). Kept identifiers (`CORE_SESSION`, keyring names, env vars, wire names) never
-//! change. `connector/src/paths.rs` and `scripts/name-check.mjs` mirror these values.
+//! (`LEGACY_*`). S2 moved the home folder (`app_home_folder`), S4 renamed the binaries
+//! (`CONNECTOR`), S5 switched the visible name and the window app id (`shown_product`,
+//! `window_app_id`). The `LEGACY_*` values stay for the migrations and notices only. Kept
+//! identifiers (`CORE_SESSION`, keyring names, env vars, wire names) never change. `connector/src/paths.rs` and `scripts/name-check.mjs` mirror these values.
 
 /// The product name: window title, taskbar, About, `--version`, messages.
-#[allow(dead_code)] // HERDR REA M09: used once S2, S4 or S5 switch to it
 pub const PRODUCT: &str = "OpTermix";
 /// The name 0.8.0 and earlier shipped under, for notices about an old install (M1: "close the
-/// old window to finish the move").
+/// old window to finish the move"). The move's notices come from `optermix_migrate`, which
+/// names it itself; the identity test checks that the two agree.
+#[allow(dead_code)] // HERDR REA M09 (S5): no longer shown; kept for the migration test
 pub const LEGACY_PRODUCT: &str = "Herdr REA"; // name-check: keep (the 0.8.0 name, for migration notices)
 /// The folder under `~/.config` (or `$XDG_CONFIG_HOME`) holding settings, layouts, keys and mods.
 pub const HOME_FOLDER: &str = "optermix";
@@ -25,19 +25,20 @@ pub const HOME_FOLDER: &str = "optermix";
 pub const LEGACY_HOME_FOLDER: &str = "herdr-rea"; // name-check: keep (0.8.0 home, M1 migration)
 /// The window class / app id the OS groups windows by (taskbar, dock), and the Linux `.desktop`
 /// id and icon name. The owner chose `optermix` over a reverse-DNS id (2026-11-29).
-#[allow(dead_code)] // HERDR REA M09: used once S2, S4 or S5 switch to it
 pub const APP_ID: &str = "optermix";
-/// The 0.8.0 window class / app id (pinned dock launchers of 0.8.0 point to it).
+/// The 0.8.0 window class / app id (pinned dock launchers of 0.8.0 point to it). Only the
+/// identity test names it: 0.9.0 sets `APP_ID`, and the deb installs no `herdr-rea.desktop`.
+#[allow(dead_code)] // HERDR REA M09 (S5): recorded for the migration docs and tests
 pub const LEGACY_APP_ID: &str = "herdr-rea"; // name-check: keep (0.8.0 app id)
 /// The herdr-core session (`HC_SESSION`) used unless one is set: its own core process, terminals
 /// and state directory, separate from the default session an official Herdr or `hc` in a shell
 /// uses. Kept from 0.8.0 on purpose: renaming it would orphan running terminals.
 pub const CORE_SESSION: &str = "herdr-rea"; // name-check: keep (core session, owner decision)
 
-/// The name the app shows today. HERDR REA M09: S5 switches it to `PRODUCT` together with the
-/// rest of the desktop text and the packaging checks of `--version`.
+/// The name the app shows: window title, taskbar, `--version`. HERDR REA M09 (S5): `PRODUCT`;
+/// the packaging check of `--version` (`scripts/package-linux.py`) accepts only this name.
 pub const fn shown_product() -> &'static str {
-    LEGACY_PRODUCT
+    PRODUCT
 }
 
 /// The home folder name the app resolves. HERDR REA M09 (S2): the new folder; the 0.8.0 one is
@@ -123,10 +124,11 @@ pub fn notify_move_waits_for_old_window() {
     let _ = notice;
 }
 
-/// The window app id the app sets today (`HERDR_APP_ID` overrides it). HERDR REA M09: S5
-/// switches it to `APP_ID` together with the `.desktop` file and icon names.
+/// The window app id the app sets (`HERDR_APP_ID` overrides it): Wayland app_id and X11 class.
+/// HERDR REA M09 (S5): `APP_ID`, matching the deb's `optermix.desktop` (`StartupWMClass`) and
+/// icon name, so the dock groups the window with its launcher.
 pub const fn window_app_id() -> &'static str {
-    LEGACY_APP_ID
+    APP_ID
 }
 
 /// The folder holding the herdr-core an installed OpTermix ships with:
@@ -257,15 +259,28 @@ mod tests {
     }
 
     #[test]
-    fn s1_changes_no_behaviour_yet() {
-        // S2 (home move), S4 (binaries) and S5 (visible text, app id) switch these. Each slice
-        // replaces its line here with the new value, so the switch is tested, not only scanned:
-        // S2 `app_home_folder() == HOME_FOLDER` (done), S4 `CONNECTOR` starts with
-        // `CONNECTOR_NAME` (done), S5 `shown_product() == PRODUCT` and `window_app_id() == APP_ID`.
-        assert_eq!(super::shown_product(), super::LEGACY_PRODUCT);
+    fn m09_agent_guides_name_this_apps_home_not_official_herdrs() {
+        // HERDR REA M09 (S5 review): `--skill`, the installed AGENTS.md and herdr.d.ts told agents
+        // the home was official Herdr's folder; an agent following them would edit the other app.
+        for (file, text) in [
+            ("src/SKILL.md", include_str!("SKILL.md")),
+            ("defaults/AGENTS.md", include_str!("../defaults/AGENTS.md")),
+            ("defaults/herdr.d.ts", include_str!("../defaults/herdr.d.ts")),
+        ] {
+            assert!(!text.contains(".config/herdr-app"), "{file} names official Herdr's home");
+            assert!(text.contains(".config/optermix"), "{file} should name ~/.config/optermix");
+        }
+    }
+
+    #[test]
+    fn m09_switches_are_done() {
+        // S2 (home move), S4 (binaries) and S5 (visible text, app id) switched these; each slice
+        // replaced its line here with the new value, so the switch is tested, not only scanned.
+        assert_eq!(super::shown_product(), super::PRODUCT);
         assert_eq!(super::app_home_folder(), super::HOME_FOLDER);
         assert_eq!((optermix_migrate::HOME_FOLDER, optermix_migrate::LEGACY_HOME_FOLDER, optermix_migrate::LEGACY_PRODUCT), (super::HOME_FOLDER, super::LEGACY_HOME_FOLDER, super::LEGACY_PRODUCT));
-        assert_eq!(super::window_app_id(), super::LEGACY_APP_ID);
+        assert_eq!(super::window_app_id(), super::APP_ID);
+        assert_ne!(super::window_app_id(), super::LEGACY_APP_ID);
         assert!(super::CONNECTOR.starts_with(super::CONNECTOR_NAME));
         assert!(!super::CONNECTOR.starts_with(super::LEGACY_CONNECTOR_NAME));
     }

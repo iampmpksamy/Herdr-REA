@@ -1,0 +1,168 @@
+{
+ "slice": "m09/s5",
+ "label": "newly executed",
+ "kind": "review fixes",
+ "findings": [
+  {
+   "id": 1,
+   "severity": "medium",
+   "verdict": "confirmed",
+   "outcome": "fixed",
+   "summary": "agent guides named official Herdr's home ~/.config/herdr-app",
+   "change": "src/SKILL.md (3 places; home line also names $XDG_CONFIG_HOME/optermix), defaults/AGENTS.md (5), defaults/herdr.d.ts (2) now say ~/.config/optermix",
+   "test": "rea::tests::m09_agent_guides_name_this_apps_home_not_official_herdrs (fails on .config/herdr-app in the three files)"
+  },
+  {
+   "id": 2,
+   "severity": "low",
+   "verdict": "confirmed",
+   "outcome": "fixed",
+   "summary": "plain 'Herdr' meaning this app in user-visible text",
+   "change": "src/mods.rs and src/mod_files.rs save-conflict error, src/feedback.rs image error, src/keys.rs reserved-key error now use rea::shown_product(); settings/main.js sound fallback and usage-data text say OpTermix; whatsnew title 'What's new in OpTermix' and icon frame/welcome/rea.png (its notes come from this repo's CHANGELOG.md, so they are OpTermix's)",
+   "test": "keys::tests::m09_the_reserved_reset_key_error_names_optermix; mod_files::tests::creates_updates_and_rejects_stale_text asserts 'changed outside OpTermix'",
+   "not_changed": "code comments and prose 'Herdr' in defaults/AGENTS.md (docs slices)"
+  },
+  {
+   "id": 3,
+   "severity": "low",
+   "verdict": "confirmed",
+   "outcome": "fixed (marked 0.8.0-only)",
+   "summary": "M06 package test expects 0.8.0 layout and '(Herdr REA)'",
+   "change": "scripts/m06-package-test.sh documents it covers the 0.8.0 layout only and refuses any .deb whose Package is not herdr-rea (and an empty dir) before touching docker, pointing to scripts/m09-s4-deb-upgrade.sh; inner script header note and keep mark on the 0.8.0 version check",
+   "why_not_updated": "a 0.9.0 rewrite could not be verified here (needs a built OpTermix deb and a docker run with apt downloads); the M09 deb path already has m09-s4-deb-upgrade.sh"
+  },
+  {
+   "id": 4,
+   "severity": "low",
+   "verdict": "confirmed",
+   "outcome": "fixed",
+   "summary": "no test for the setup-hint fix or keyring labels",
+   "change": "Need::words() split out of Setup::words() so it is testable",
+   "test": "setup::tests::m09_a_newer_core_points_to_optermix_releases_not_the_official_app_installer, setup::tests::m09_setup_words_name_optermix, connector keystore::m09_label_tests::m09_labels_name_optermix_and_slot_names_stay (labels + unchanged slot names)"
+  }
+ ],
+ "runs": [
+  {
+   "gate": "guard_m06_package_test",
+   "command": "bash scripts/m06-package-test.sh <dir> with stub debs built by fakeroot dpkg-deb under .tools/m09/s5r (no docker started)",
+   "start": "2026-12-04T21:05:18+05:30",
+   "end": "2026-12-04T21:05:19+05:30",
+   "cases": 3,
+   "refused": 3,
+   "rc": [
+    2,
+    2,
+    2
+   ],
+   "result": "optermix deb refused; herdr-rea dist + optermix upgrade dir refused; empty dir refused; no container created"
+  },
+  {
+   "gate": "desktop_test",
+   "command": "HEAVY_WAIT_LOCK=14400 scripts/heavy.sh <t> cargo test --locked --release --target x86_64-unknown-linux-gnu -j 2 --no-fail-fast (throwaway HOME/XDG/runtime, HC_SESSION=rea-m09-s5r, vendored core 0.1.22, no session bus)",
+   "start": "2026-12-04T21:06:26+05:30",
+   "end": "2026-12-04T21:09:47+05:30",
+   "rc": 101,
+   "passed": 623,
+   "failed": 5,
+   "ignored": 3,
+   "result": "only the 5 known upstream headless failures (3 find-bar, 2 popup), same as S4/S5; 4 new tests pass (setup x2, keys, rea guides) and mod_files stale-save test now asserts the message",
+   "failed_all_known_upstream": [
+    "terminal::tests::each_terminal_keeps_its_find_bar_inside_its_own_pane",
+    "terminal::tests::find_bar_chevrons_step_older_up_and_newer_down",
+    "terminal::tests::shipped_find_binding_opens_search_but_ctrl_f_reaches_the_program",
+    "window::tests::fitted_popups_use_their_rendered_size_at_the_window_edge",
+    "window::tests::popup_at_right_edge_snaps_inside"
+   ]
+  },
+  {
+   "gate": "conn_clippy",
+   "command": "HEAVY_WAIT_LOCK=14400 scripts/heavy.sh <t> connector: cargo clippy --locked -j 2 --all-targets -- -D warnings",
+   "start": "2026-12-04T21:09:47+05:30",
+   "end": "2026-12-04T21:10:13+05:30",
+   "rc": 0,
+   "warnings": 0
+  },
+  {
+   "gate": "conn_clippy_ta",
+   "command": "HEAVY_WAIT_LOCK=14400 scripts/heavy.sh <t> connector: cargo clippy --locked -j 2 --all-targets --features test-adapters -- -D warnings",
+   "start": "2026-12-04T21:10:13+05:30",
+   "end": "2026-12-04T21:10:24+05:30",
+   "rc": 0,
+   "warnings": 0
+  },
+  {
+   "gate": "conn_test",
+   "command": "HEAVY_WAIT_LOCK=14400 scripts/heavy.sh <t> connector: cargo test --locked -j 2 --no-fail-fast (throwaway HOME/XDG, no session bus)",
+   "start": "2026-12-04T21:10:24+05:30",
+   "end": "2026-12-04T21:10:29+05:30",
+   "rc": 143,
+   "result": "NOT RUN TO COMPLETION: stopped by the heavy.sh watchdog while compiling (host 1-min load 15.91 from other work); see retry entry"
+  },
+  {
+   "gate": "bun_test",
+   "command": "HEAVY_WAIT_LOCK=14400 scripts/heavy.sh <t> bun test scripts/{ecosystem,changes,files,machine-add,picker,palette,agents,spaces,mod-storage,worktree,settings,tabs,docs}.test.ts",
+   "start": "2026-12-04T21:10:29+05:30",
+   "end": "2026-12-04T21:11:48+05:30",
+   "rc": 0,
+   "passed": 217,
+   "failed": 0,
+   "files": 13
+  },
+  {
+   "gate": "nc_test",
+   "command": "HEAVY_WAIT_LOCK=14400 scripts/heavy.sh <t> node --test scripts/name-check.test.mjs",
+   "start": "2026-12-04T21:11:48+05:30",
+   "end": "2026-12-04T21:11:48+05:30",
+   "rc": 0,
+   "passed": 13,
+   "failed": 0
+  },
+  {
+   "gate": "pkg_test",
+   "command": "HEAVY_WAIT_LOCK=14400 scripts/heavy.sh <t> python3 -m unittest scripts/test_linux_packaging.py",
+   "start": "2026-12-04T21:11:48+05:30",
+   "end": "2026-12-04T21:11:49+05:30",
+   "rc": 0,
+   "passed": 9,
+   "skipped": 1,
+   "failed": 0
+  },
+  {
+   "gate": "conn_test",
+   "attempt": 2,
+   "command": "HEAVY_WAIT_LOCK=14400 scripts/heavy.sh 3600 connector: cargo test --locked -j 2 --no-fail-fast (throwaway HOME/XDG, no session bus)",
+   "start": "2026-12-04T21:12:39+05:30",
+   "end": "2026-12-04T21:19:29+05:30",
+   "rc": 0,
+   "passed": 230,
+   "failed": 0,
+   "ignored": 4,
+   "result": "retry after the 1-min load fell below 5; includes new keystore::m09_label_tests"
+  },
+  {
+   "gate": "name_check_report",
+   "command": "node scripts/name-check.mjs --report --quiet --json <tmp> (read-only, not through heavy.sh, <1 s)",
+   "start": "2026-12-04T21:06:30+05:30",
+   "end": "2026-12-04T21:06:31+05:30",
+   "findings_text": 659,
+   "findings_comment": 53,
+   "occurrences_allowed": 343,
+   "result": "text findings unchanged at 659 (all outside S5 scope); allowed 339 -> 343 from the new keep marks"
+  },
+  {
+   "gate": "light_checks",
+   "command": "node --check defaults/frame/settings/main.js defaults/frame/whatsnew/main.js; bash -n scripts/m06-package-test.sh scripts/m06-package-test-inner.sh",
+   "rc": 0
+  }
+ ],
+ "host_guard": {
+  "heavy": "every cargo/bun/node test via scripts/heavy.sh, HEAVY_WAIT_LOCK=14400, RUSTUP_TOOLCHAIN=1.95.0, CARGO_INCREMENTAL=0, -j 2; empty HISTFILE",
+  "disk_free_root_gb": "11-12",
+  "bash_history_size_and_mtime_unchanged": true,
+  "cleanup": "desktop tests left the vendored core of session rea-m09-s5r running in the throwaway runtime dir; stopped with 'hc server stop' and removed the throwaway HOME/XDG dirs; no other core touched"
+ },
+ "not_rerun": [
+  "desktop release build and GUI screenshots (text-only changes covered by unit tests and node --check)",
+  "connector cargo test --features test-adapters (the new test is not feature-gated; clippy with the feature passed)"
+ ]
+}

@@ -1,5 +1,7 @@
 #!/usr/bin/env bash
 # Runs inside the disposable container (see m06-package-test.sh). Prints PASS/FAIL lines.
+# HERDR REA M09: 0.8.0 package layout only (herdr-rea paths and product name); the outer script
+# refuses OpTermix packages. For OpTermix use scripts/m09-s4-deb-upgrade.sh.
 set -uo pipefail
 export DEBIAN_FRONTEND=noninteractive
 pass=0; fail=0
@@ -18,7 +20,7 @@ check "icon installed in hicolor" sh -c 'ls /usr/share/icons/hicolor/*/apps/herd
 check "no maintainer scripts" sh -c '! ls /var/lib/dpkg/info/herdr-rea.{preinst,postinst,prerm,postrm} 2>/dev/null | grep -q .'
 check "does not claim official Herdr paths" sh -c '! dpkg -L herdr-rea | grep -E "herdr-app|/usr/bin/hc$|/usr/bin/herdr-core$"'
 check "real x86-64 ELF executables" sh -c 'file /opt/herdr-rea/herdr-rea /opt/herdr-rea/core/herdr-core | grep -c "ELF 64-bit LSB pie executable, x86-64" | grep -qx 2'
-check "app version" sh -c '/usr/bin/herdr-rea --version | grep -q "(Herdr REA)"'
+check "app version" sh -c '/usr/bin/herdr-rea --version | grep -q "(Herdr REA)"' # name-check: keep (0.8.0 --version suffix, 0.8.0-only test)
 check "bundled core version" sh -c '/opt/herdr-rea/core/hc --version | grep -qx "hc 0.1.22"'
 check "all shared libraries resolve" sh -c '! ldd /opt/herdr-rea/herdr-rea | grep -q "not found"'
 

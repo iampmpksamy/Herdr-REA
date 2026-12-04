@@ -1,7 +1,8 @@
 # Herdr app
 
 <!-- HERDR REA M06: native Linux support is under development, not a release. -->
-Herdr REA uses its own `herdr-rea` app id, home and core session. On Linux,
+OpTermix uses its own `optermix` app id and home (`~/.config/optermix`) and
+its own core session `herdr-rea` (kept from earlier releases). On Linux,
 the Files panel uses Python 3 for local operations, GIO for trash (never a
 permanent-delete fallback), and xdg-open for the containing folder. Clipboard
 copy requires wl-copy on Wayland or xclip on X11 and reports an error if absent.
@@ -146,7 +147,7 @@ the highlighted line shows where it will land.
   Terminal panes are kept by their machine's core (`keep: true`). A lost
   terminal (core crash, reboot, logout) gets a shell in its last folder,
   with the same address; its original command is never run again. Splits
-  and mod panes stay. Herdr REA says which program ended there and why, once
+  and mod panes stay. OpTermix says which program ended there and why, once
   (a toast; the last 20 are kept in `data/rea-programs.json`, with what each
   terminal last ran). An exited or killed terminal is closed, not restarted.
   Focus, zoom, recent spaces, settled tabs and seen attention stay on this screen.
@@ -168,7 +169,7 @@ the highlighted line shows where it will land.
   `working`, `blocked`, `idle`, or `done` = finished while the user wasn't
   looking (it becomes `idle` once they look). A space's and a tab's
   status is the most urgent of its agents: blocked > done > working > idle.
-  Herdr REA: a known agent (`program.known_agent`: a programs.json entry with
+  OpTermix: a known agent (`program.known_agent`: a programs.json entry with
   `run`) that runs without reporting is listed in `agents()` as `unreported`
   ("No status"); its state is never guessed from its screen, and it never
   alerts or counts toward a space's or tab's status.
@@ -774,7 +775,7 @@ What's about the user, never a look:
   When an agent needs the person, or finishes while they aren't looking at
   it, Herdr plays a sound and (unless they're looking) posts a toast that
   goes there when clicked. `done` / `blocked` replace the bundled MP3s
-  (path absolute or relative to `~/.config/herdr-app`). Changes apply live,
+  (path absolute or relative to `~/.config/optermix`). Changes apply live,
   including the Play buttons in Settings > Alerts.
 - `core`: the herdr-core binary to use, when it isn't where Herdr looks
   (PATH, the login shell's PATH, `~/.local/bin`, Homebrew, mise, Nix,
@@ -874,7 +875,7 @@ What's about the user, never a look:
   scrollback — never on the alternate screen (editors, pagers) — and
   drags to move through it.
 - `telemetry`: `true` turns on anonymous usage data; `false` or absent keeps it off and deletes what wasn't
-  sent (Herdr REA: off when absent; Settings → Privacy shows each report word for
+  sent (OpTermix: off when absent; Settings → Privacy shows each report word for
   word, and `telemetry()` in mods). Once a day the app sends counts:
   version, OS, which known agents ran, how many spaces, tabs and
   terminals, which layouts, shipped mods and commands were used. Never
@@ -912,7 +913,7 @@ has 124 programs (agents, editors, runtimes, tools, databases, infra);
   inside `programs`. Use programs or shell functions, not aliases (the launcher
   does not expand them). On macOS both checks and the menu launcher load login profiles before
   running the agent and leaves an interactive login shell when it ends.
-  Herdr REA: `task` is the switch that gives an agent its first message
+  OpTermix: `task` is the switch that gives an agent its first message
   (`tab.new {task}`, the Delegate dialog), for agents that don't read it as their
   last argument: OpenCode `["--prompt"]`, Antigravity `["-i"]`. Without it the
   message goes last (`claude "…"`, `codex "…"`).
@@ -934,7 +935,7 @@ has 124 programs (agents, editors, runtimes, tools, databases, infra);
 ## Mods: `mods/<name>/`
 
 ```
-~/.config/herdr-app/mods/<name>/
+~/.config/optermix/mods/<name>/
   main.js       the mod's view, if it has one
   link.js       the terminal link handler, if it has one
   mod.json      where it first appears: { "place": "right" | "left" | "top" | "bottom" | "none", "size": 320 }
@@ -970,7 +971,7 @@ has 124 programs (agents, editors, runtimes, tools, databases, infra);
   timers keep running while hidden, so poll gently. Another layout starts its
   mods fresh (pane mods belong to their tab and stay); a block removed or given
   another mod or props starts over. `<mod>.<command>` reaches shown copies only.
-- Images and SVGs are referenced from `~/.config/herdr-app`:
+- Images and SVGs are referenced from `~/.config/optermix`:
   `image("mods/<name>/logo.svg")` (full color), `svg("mods/<name>/icon.svg")`
   (tinted with the text color). Saving an asset under `mods/` updates every
   mod showing it, including images that were missing or invalid on first load.
@@ -1026,7 +1027,7 @@ answer. A load or handler error stops the click, shows a toast and appears in
 ### Check before you finish
 
 ```sh
-herdr-app check ~/.config/herdr-app/mods/<name>
+herdr-app check ~/.config/optermix/mods/<name>
 ```
 
 Loads and renders the mod's view if it has one. It validates link rules.
@@ -1269,7 +1270,7 @@ All of it is in `herdr.d.ts`. In short:
   resolves with the files' paths or null on cancel, and rejects if the picker fails
   or a path cannot be represented as a string.
 - Files: `readTextFile(path, { on })` (here, or on that machine),
-  `writeTextFile(path, text, expected, { on })` (Herdr REA: `on` saves on that machine
+  `writeTextFile(path, text, expected, { on })` (OpTermix: `on` saves on that machine
   through herdr-core's `file write`, after the same stale-text check), and
   `watchFolder(dir)` (here only; poll a remote space's folder): resolves with the changed paths the next time anything
   under `dir` changes. On Linux, Git-ignored directories and Git objects are skipped,
@@ -1298,7 +1299,7 @@ All of it is in `herdr.d.ts`. In short:
 
 Mods are trusted code: commands and network access (including `fetch`) are unrestricted.
 Other built-ins: `localStorage` (shared by mod and props), `console.log`, `fetch`,
-`import * as fs from "fs/promises"` (read in home, write under `~/.config/herdr-app`).
+`import * as fs from "fs/promises"` (read in home, write under `~/.config/optermix`).
 
 ## herdr-core (`hc`)
 

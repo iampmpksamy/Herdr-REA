@@ -1,0 +1,166 @@
+{
+ "slice": "M09 S5 Desktop user-visible text",
+ "label": "newly executed",
+ "host_guard": "every heavy command via scripts/heavy.sh (HEAVY_WAIT_LOCK=14400), RUSTUP_TOOLCHAIN=1.95.0, CARGO_INCREMENTAL=0, cargo -j 2; empty HISTFILE; free disk on / 11-12 GB",
+ "runs": [
+  {
+   "gate": "desktop_build",
+   "command": "cargo build --locked --release --target x86_64-unknown-linux-gnu -j 2 (throwaway HOME/XDG, vendored core)",
+   "start": "2026-12-04T20:32:41+05:30",
+   "end": "2026-12-04T20:33:54+05:30",
+   "rc": 0,
+   "result": "built"
+  },
+  {
+   "gate": "desktop_test",
+   "command": "cargo test --locked --release --target x86_64-unknown-linux-gnu -j 2 --no-fail-fast (throwaway HOME/XDG/runtime, HC_SESSION=rea-m09-s5d, vendored core, no session bus)",
+   "start": "2026-12-04T20:33:54+05:30",
+   "end": "2026-12-04T20:37:06+05:30",
+   "rc": 101,
+   "passed": 619,
+   "failed": 5,
+   "ignored": 3,
+   "failed_all_known_upstream": [
+    "terminal::tests::each_terminal_keeps_its_find_bar_inside_its_own_pane",
+    "terminal::tests::find_bar_chevrons_step_older_up_and_newer_down",
+    "terminal::tests::shipped_find_binding_opens_search_but_ctrl_f_reaches_the_program",
+    "window::tests::fitted_popups_use_their_rendered_size_at_the_window_edge",
+    "window::tests::popup_at_right_edge_snaps_inside"
+   ],
+   "verdict": "pass under the scripts/test-linux.sh rule"
+  },
+  {
+   "gate": "conn_clippy",
+   "command": "connector: cargo clippy --locked -j 2 --all-targets -- -D warnings",
+   "start": "2026-12-04T20:37:06+05:30",
+   "end": "2026-12-04T20:37:41+05:30",
+   "rc": 0,
+   "warnings": 0
+  },
+  {
+   "gate": "conn_clippy_ta",
+   "command": "connector: cargo clippy --locked -j 2 --all-targets --features test-adapters -- -D warnings",
+   "start": "2026-12-04T20:37:41+05:30",
+   "end": "2026-12-04T20:37:54+05:30",
+   "rc": 0,
+   "warnings": 0
+  },
+  {
+   "gate": "conn_test",
+   "command": "connector: cargo test --locked -j 2 --no-fail-fast (throwaway HOME/XDG, no session bus)",
+   "start": "2026-12-04T20:37:54+05:30",
+   "end": "2026-12-04T20:44:46+05:30",
+   "rc": 0,
+   "passed": 229,
+   "failed": 0,
+   "ignored": 4
+  },
+  {
+   "gate": "conn_test_ta",
+   "command": "connector: cargo test --locked -j 2 --no-fail-fast --features test-adapters",
+   "start": "2026-12-04T20:44:46+05:30",
+   "end": "2026-12-04T20:50:59+05:30",
+   "rc": 143,
+   "note": "stopped by the heavy.sh watchdog (host 1-min load 15.35, not this job's fault); retried once the 5-min load fell below 5"
+  },
+  {
+   "gate": "bun_test",
+   "command": "bun test scripts/{ecosystem,changes,files,machine-add,picker,palette,agents,spaces,mod-storage,worktree,settings,tabs,docs}.test.ts",
+   "start": "2026-12-04T20:50:59+05:30",
+   "end": "2026-12-04T20:52:17+05:30",
+   "rc": 0,
+   "passed": 217,
+   "failed": 0,
+   "files": 13
+  },
+  {
+   "gate": "nc_test",
+   "command": "node --test scripts/name-check.test.mjs",
+   "start": "2026-12-04T20:52:17+05:30",
+   "end": "2026-12-04T20:52:18+05:30",
+   "rc": 0,
+   "passed": 13,
+   "failed": 0
+  },
+  {
+   "gate": "dp_test",
+   "command": "node --test scripts/delegate-plan.test.mjs",
+   "start": "2026-12-04T20:52:18+05:30",
+   "end": "2026-12-04T20:52:18+05:30",
+   "rc": 0,
+   "passed": 9,
+   "failed": 0
+  },
+  {
+   "gate": "pkg_test",
+   "command": "python3 -m unittest scripts/test_linux_packaging.py",
+   "start": "2026-12-04T20:52:18+05:30",
+   "end": "2026-12-04T20:52:18+05:30",
+   "rc": 0,
+   "passed": 9,
+   "skipped": 1,
+   "failed": 0
+  },
+  {
+   "gate": "conn_test_ta",
+   "command": "connector: cargo test --locked -j 2 --no-fail-fast --features test-adapters",
+   "start": "2026-12-04T20:54:06+05:30",
+   "end": "2026-12-04T21:00:06+05:30",
+   "rc": 0,
+   "passed": 235,
+   "failed": 0,
+   "ignored": 4
+  },
+  {
+   "gate": "shots",
+   "command": "heavy.sh 1200 bash .tools/m09/s5/shots.sh (M08 sandbox device, M08_SANDBOX_ROOT=.tools/m09/s5, HC_SESSION=rea-m08-g-a, private Xvfb, SHELL=/bin/sh, release build copied out)",
+   "start": "2026-12-04T20:34:01+05:30",
+   "end": "2026-12-04T20:37:29+05:30",
+   "rc": 0
+  },
+  {
+   "gate": "shots2",
+   "command": "heavy.sh 1200 bash .tools/m09/s5/shots2.sh (M08 sandbox device, M08_SANDBOX_ROOT=.tools/m09/s5, HC_SESSION=rea-m08-h-a, private Xvfb, SHELL=/bin/sh, release build copied out)",
+   "start": "2026-12-04T20:37:59+05:30",
+   "end": "2026-12-04T20:45:03+05:30",
+   "rc": 0
+  }
+ ],
+ "name_check": {
+  "command": "node scripts/name-check.mjs --report --json",
+  "before": {
+   "findings_text": 711,
+   "findings_comment": 61,
+   "text_by_area_s5": {
+    "src/": 12,
+    "defaults/": 50,
+    "connector/": 7,
+    "crates/": 8
+   }
+  },
+  "after": {
+   "start": "2026-12-04T21:00:25+05:30",
+   "end": "2026-12-04T21:00:25+05:30",
+   "findings_text": 659,
+   "findings_comment": 53,
+   "text_findings_in_src_defaults_connector_crates": 0,
+   "note": "the remaining text findings are in docs, web, deployment, design, README/NOTICE/SECURITY, gateway, scripts and .github: slices S6, S7, S10, S11"
+  }
+ },
+ "gui": {
+  "version": "herdr-app 0.8.0 (OpTermix)",
+  "x11_WM_CLASS": "optermix, optermix",
+  "x11_window_title": "OpTermix",
+  "screenshots": {
+   "main-welcome.png": "main window on first start, welcome overlay, sidebar name",
+   "main-terminal.png": "main window with a space and a terminal (terminal area redacted)",
+   "about.png": "Settings > About (app home path redacted)",
+   "settings-updates.png": "Settings > Updates: OpTermix releases (window edge redacted)",
+   "settings-ecosystem.png": "Settings > Ecosystem: connector-not-installed note"
+  },
+  "redaction": "the app home path (it holds the account name) and the terminal area (shell prompt) are covered; the terminal shell was /bin/sh with no rc files",
+  "sandbox_verify": "rc 1 in both runs, for the one expected listener outside the device: the window's control socket in m06-gui.sh's own app home under .tools/gui/<run> (documented in m08-sandbox.sh gui-help); core sockets inside the device",
+  "cleanup": "both GUI runs: window and Xvfb stopped, sandbox core server stop, sandbox run destroyed, .tools/gui/<run> removed; snapshot before == after (protected host paths and ~/.bash_history size+mtime unchanged)"
+ },
+ "cleanup": "the desktop test suite left its vendored core (HC_SESSION=rea-m09-s5d, throwaway runtime dir) running; stopped with server stop; throwaway dirs removed; ~/.bash_history size and mtime unchanged across the slice"
+}

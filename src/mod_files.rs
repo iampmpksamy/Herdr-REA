@@ -51,10 +51,10 @@ fn write(path: &Path, text: &str, expected: Option<&str>) -> Result<(), String> 
         return Err("Text file exceeds 1 MiB".into());
     }
     if read(path)?.as_deref() != expected {
-        return Err(
-            "The file changed outside Herdr. Reload before saving; your draft is still here."
-                .into(),
-        );
+        return Err(format!(
+            "The file changed outside {}. Reload before saving; your draft is still here.",
+            crate::rea::shown_product()
+        ));
     }
     let parent = path.parent().ok_or("File needs a parent directory")?;
     std::fs::create_dir_all(parent).map_err(|e| e.to_string())?;
@@ -156,7 +156,8 @@ mod tests {
         write(&path, "- [ ] Task\n", None).unwrap();
         assert!(write(&path, "overwrite", None).is_err());
         write(&path, "- [x] Task\n", Some("- [ ] Task\n")).unwrap();
-        assert!(write(&path, "stale", Some("- [ ] Task\n")).is_err());
+        let stale = write(&path, "stale", Some("- [ ] Task\n")).unwrap_err();
+        assert!(stale.contains("changed outside OpTermix"), "{stale}");
         assert_eq!(read(&path).unwrap().unwrap(), "- [x] Task\n");
         std::fs::remove_dir_all(root).unwrap();
     }

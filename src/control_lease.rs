@@ -34,7 +34,7 @@ const LABEL_MAX_CHARS: usize = 64;
 /// `policy.json` is read only up to this size (the connector's limit, connector/src/policy.rs).
 const POLICY_MAX_BYTES: u64 = 256 * 1024;
 /// Who controls every terminal of a core whose `rea.control` is newer than this build.
-pub const NEWER_LABEL: &str = "a newer Herdr REA";
+pub const NEWER_LABEL: &str = "a newer OpTermix";
 /// A failed read is tried again after 0.5 s, then 1 s, 2 s, 4 s, and every 5 s after that.
 const RETRY_FIRST: Duration = Duration::from_millis(500);
 const RETRY_MAX: Duration = Duration::from_secs(5);

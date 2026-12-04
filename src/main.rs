@@ -47,7 +47,7 @@ mod window;
 use gpui::*;
 
 const HELP: &str = "\
-herdr-app: Herdr REA, a desktop app for terminals and coding agents built from the
+herdr-app: OpTermix, a desktop app for terminals and coding agents built from the
 Apache-2.0 herdr-app source (not an official Herdr release). With no arguments it
 opens the window.
 
@@ -147,7 +147,7 @@ fn main() {
         // Already open on this home: that window comes to the front.
         None if control::raise_running() => return rea::notify_move_waits_for_old_window(),
         None => {}
-        // Herdr REA: a closed stdout pipe (PowerShell capturing a variable) must not panic.
+        // HERDR REA: a closed stdout pipe (PowerShell capturing a variable) must not panic.
         Some("-h" | "--help" | "help") => return quiet_print(HELP),
         Some("--skill") => return quiet_print(include_str!("SKILL.md")),
         Some("-V" | "--version" | "version") => return quiet_print(&format!("herdr-app {} ({})\n", env!("CARGO_PKG_VERSION"), rea::shown_product())),
@@ -288,6 +288,6 @@ pub fn open_main(core: std::sync::Arc<hc::Core>, requests: async_channel::Receiv
                 place::fit_once_screens_known(window, cx);
                 cx.new(|cx| window::AppWindow::new(core, requests, window, cx))
             })
-            .expect("cannot open the Herdr REA window");
+            .expect("cannot open the OpTermix window");
             cx.activate(true);
 }

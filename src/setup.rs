@@ -16,10 +16,9 @@ use std::path::PathBuf;
 use std::sync::Arc;
 
 const ICON: &[u8] = include_bytes!("../assets/icons/herdr-ui-icon-clean.png");
-#[cfg(not(windows))]
-const APP_INSTALL: &str = "curl -fsSL https://releases.herdr.dev/app/install.sh | sh";
-#[cfg(windows)]
-const APP_INSTALL: &str = "powershell -c \"irm https://releases.herdr.dev/app/install.ps1 | iex\"";
+/// HERDR REA M09 (S5): where a newer OpTermix comes from. Never the official Herdr app installer
+/// (releases.herdr.dev/app), which would install a different product.
+const APP_RELEASES: &str = "https://github.com/iampmpksamy/OpTermix/releases";
 #[cfg(not(windows))]
 const CORE_INSTALL: &str = "curl -fsSL https://releases.herdr.dev/core/install.sh | sh";
 #[cfg(windows)]
@@ -58,6 +57,31 @@ mod tests {
         let error = anyhow::Error::new(crate::hc::ConnectError(message.into())).context("connecting");
         assert!(matches!(Need::connection(error), Need::Connect(text) if text == message));
     }
+
+    #[test]
+    fn m09_a_newer_core_points_to_optermix_releases_not_the_official_app_installer() {
+        // HERDR REA M09 (S5): the hint used to name the official Herdr app installer, a different product.
+        let (title, body, hint) = Need::Fix(crate::hc::Mismatch::Newer { generation: 9 }).words();
+        let all = format!("{title}\n{body}\n{hint}");
+        assert!(hint.contains("https://github.com/iampmpksamy/OpTermix/releases"), "{all}");
+        assert!(title.contains("OpTermix") && body.contains("OpTermix") && hint.contains("OpTermix"), "{all}");
+        assert!(!all.contains("releases.herdr.dev/app"), "{all}");
+        assert!(!all.contains("Herdr REA"), "{all}"); // name-check: keep (0.8.0 name, asserted absent)
+    }
+
+    #[test]
+    fn m09_setup_words_name_optermix() {
+        let needs = [
+            Need::Install,
+            Need::Connect("refused".into()),
+            Need::Fix(crate::hc::Mismatch::TooOld { have: "0.1.0".into(), need: "0.1.22".into() }),
+            Need::Fix(crate::hc::Mismatch::Missing(vec!["x.y".into()])),
+        ];
+        for need in needs {
+            let (title, ..) = need.words();
+            assert!(title.contains("OpTermix"), "{title}");
+        }
+    }
 }
 
 enum State {
@@ -82,7 +106,7 @@ pub fn open(need: Need, requests: async_channel::Receiver<Request>, cx: &mut App
     };
     let icon = Arc::new(Image::from_bytes(ImageFormat::Png, ICON.to_vec()));
     cx.open_window(options, |_, cx| cx.new(|_| Setup { need, state: State::Ready, requests: Some(requests), icon }))
-        .expect("cannot open the Herdr window");
+        .expect("cannot open the OpTermix window");
     cx.activate(true);
 }
 
@@ -152,7 +176,7 @@ impl Setup {
                     cx.notify();
                     return;
                 }
-                // Remembered: next time Herdr looks there first.
+                // Remembered: next time the app looks there first.
                 let mut person = settings::load_person().unwrap_or_default();
                 person.core = Some(bin.to_string_lossy().into_owned());
                 let _ = settings::write_person(&person);
@@ -165,31 +189,38 @@ impl Setup {
 
     /// Title, what's going on, and the line under the buttons.
     fn words(&self) -> (String, String, String) {
-        match &self.need {
+        self.need.words()
+    }
+}
+
+impl Need {
+    /// The setup screen's words for this need (kept apart from the window so it can be tested).
+    fn words(&self) -> (String, String, String) {
+        match self {
             Need::Install => (
-                "Herdr needs herdr-core".into(),
-                "herdr-core runs your terminals and agents, and keeps them alive when this window closes. Herdr couldn't find it on this computer.".into(),
+                format!("{} needs herdr-core", crate::rea::shown_product()),
+                format!("herdr-core runs your terminals and agents, and keeps them alive when this window closes. {} couldn't find it on this computer.", crate::rea::shown_product()),
                 format!("Install it for me puts it in {CORE_PLACE} (with hc), like its own installer: {CORE_INSTALL}"),
             ),
             Need::Connect(error) => (
-                "Herdr can't connect to herdr-core".into(),
+                format!("{} can't connect to herdr-core", crate::rea::shown_product()),
                 error.clone(),
                 "Once you've resolved this, try again.".into(),
             ),
             Need::Fix(Mismatch::TooOld { have, need }) => (
-                "Herdr needs a newer herdr-core".into(),
-                format!("Yours is {have}; this Herdr needs {need} or newer. Updating keeps your terminals running."),
+                format!("{} needs a newer herdr-core", crate::rea::shown_product()),
+                format!("Yours is {have}; this {} needs {need} or newer. Updating keeps your terminals running.", crate::rea::shown_product()),
                 "Or update it yourself: hc update".into(),
             ),
             Need::Fix(Mismatch::Missing(methods)) => (
-                "Herdr needs a newer herdr-core".into(),
-                format!("Your herdr-core can't do everything this Herdr needs ({}). Updating keeps your terminals running.", methods.join(", ")),
+                format!("{} needs a newer herdr-core", crate::rea::shown_product()),
+                format!("Your herdr-core can't do everything this {} needs ({}). Updating keeps your terminals running.", crate::rea::shown_product(), methods.join(", ")),
                 "Or update it yourself: hc update".into(),
             ),
             Need::Fix(Mismatch::Newer { generation }) => (
-                "This Herdr is older than your herdr-core".into(),
-                format!("Your herdr-core speaks a newer protocol (generation {generation}) than this Herdr understands. Update Herdr; your terminals keep running."),
-                format!("Update Herdr: {APP_INSTALL}"),
+                format!("This {} is older than your herdr-core", crate::rea::shown_product()),
+                format!("Your herdr-core speaks a newer protocol (generation {generation}) than this {} understands. Update {}; your terminals keep running.", crate::rea::shown_product(), crate::rea::shown_product()),
+                format!("Update {}: {APP_RELEASES}", crate::rea::shown_product()),
             ),
         }
     }

@@ -136,7 +136,7 @@ export default class Delegate extends View {
         .text_color(perms ? t.foreground : t.blocked)
         .child(perms
           ? `${perms.name} enforces ${this.access === "read" ? "read-only" : "editing"} itself${(this.access === "read" ? perms.readOnly : perms.edit).length ? ` (${(this.access === "read" ? perms.readOnly : perms.edit).join(" ")})` : " with its usual approval prompts"}. The other limits are asked in the task.${this.access === "read" && perms.readOnly.includes("plan") ? " In plan mode it asks before running anything, even its report; approving its plan ends read-only." : ""}`
-          : "This agent has no switch Herdr REA knows for these limits: they are only asked in the task, and the agent could ignore them.")))
+          : "This agent has no switch OpTermix knows for these limits: they are only asked in the task, and the agent could ignore them.")))
       .when(Boolean(plan && !plan.error), (el) => el.child(label("Will run"))
         .child(div().p(8).rounded(6).bg(t.background).border_1().border_color(t.border).text_size(11.5).line_height("16px").font_family("JetBrains Mono").child(shownCommand(plan))))
       .when(Boolean(plan?.error) && this.list?.length > 0, (el) => el.child(div().pt(10).text_size(12).text_color(t.dim).child(plan.error)))

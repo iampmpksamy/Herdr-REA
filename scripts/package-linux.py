@@ -35,7 +35,7 @@ PACKAGE = "optermix"
 INSTALL_DIR = "/opt/optermix"
 # The 0.8.0 names (src/rea.rs LEGACY_*). The deb replaces the 0.8.0 package and keeps its program
 # paths as links to the new programs for one release (design M5).
-LEGACY_PRODUCT = "Herdr REA"  # name-check: keep (0.8.0 name, upgrade notes and the S5 switch)
+LEGACY_PRODUCT = "Herdr REA"  # name-check: keep (0.8.0 name, upgrade notes)
 LEGACY_PACKAGE = "herdr-rea"  # name-check: keep (0.8.0 deb package: Conflicts/Replaces/Provides)
 LEGACY_INSTALL_DIR = "/opt/herdr-rea"  # name-check: keep (0.8.0 install folder: compat links)
 LEGACY_APP_ID = "herdr-rea"  # name-check: keep (0.8.0 program name: compat links)
@@ -56,9 +56,9 @@ COMPAT_LINKS = {
     f"/usr/bin/{LEGACY_APP_ID}": f"{INSTALL_DIR}/{APP_ID}",
     f"/usr/bin/{LEGACY_CONNECTOR_ID}": f"{INSTALL_DIR}/{CONNECTOR_ID}",
 }
-# The `--version` suffixes accepted: S5 switches the shown name to OpTermix (src/rea.rs
-# shown_product); until then the build still says the 0.8.0 name. S5 drops the second entry.
-VERSION_PRODUCTS = (PRODUCT, LEGACY_PRODUCT)
+# The `--version` suffixes accepted: since S5 the build shows only the new name (src/rea.rs
+# shown_product).
+VERSION_PRODUCTS = (PRODUCT,)
 # Brand icons (design/brand/README.md): hicolor sizes, 16-48 px drawn from the small variant.
 BRAND = "design/brand"
 ICON_SIZES = (16, 24, 32, 48, 64, 128, 256, 512)

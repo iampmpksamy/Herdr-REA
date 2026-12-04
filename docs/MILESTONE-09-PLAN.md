@@ -391,6 +391,41 @@ As built in S4 (M4 and M5; deviations from the steps above):
   `scripts/m09-s4-deb-upgrade.sh` (fakeroot `dpkg --root`, bwrap for the program checks); the
   real `apt install` leg stays with gate 5 on the runner.
 
+As built in S5 (desktop user-visible text and the app id; deviations from the steps above):
+- `src/rea.rs`: `shown_product()` returns `PRODUCT` ("OpTermix": window title, setup window,
+  `--version` prints `herdr-app 0.9.x (OpTermix)`) and `window_app_id()` returns `APP_ID`
+  (`optermix`: Wayland app_id and X11 class, matching `optermix.desktop` `StartupWMClass`;
+  `HERDR_APP_ID` still overrides it). `scripts/package-linux.py` accepts only `(OpTermix)` from
+  `--version` now. `ci-windows.yml` identity checks grep both switches.
+- Text: `--help`, the window and setup-window messages that name the app (setup screen titles,
+  layout and mod errors, `hc machine` errors), `src/feedback.rs` (repo URL `iampmpksamy/OpTermix`),
+  `src/SKILL.md`, the control-lease label ("a newer OpTermix"), `defaults/frame/*` (welcome,
+  palette, feedback, settings incl. About, releases and `ecosystem.js`), `defaults/AGENTS.md`,
+  `defaults/herdr.d.ts` and the bundled mods (workspace-chrome sidebar name, delegate, editor).
+  Settings "Check GitHub" asks `iampmpksamy/OpTermix` (design M8; until the person renames the
+  repository it answers "isn't published on GitHub yet").
+- The setup window's "this OpTermix is older than your herdr-core" hint pointed at the official
+  Herdr app installer (`releases.herdr.dev/app/install.sh`), which installs a different product;
+  it now names the OpTermix releases page.
+- Keyring: only the item label changed ("OpTermix device key", "OpTermix Cloudflare Access
+  token"); attributes and the Credential Manager target are unchanged, items are found by
+  attributes, and 0.8.0 items keep their old label until rewritten (rotation). The unit
+  `Description=` was already switched in S3.
+- Kept on purpose: the plain upstream name "Herdr" where it names upstream (herdr-core, "Coming
+  from herdr?", "Not an official Herdr release", Herdr's servers), the shipped layout names
+  "Herdr" and "Herdr 98" (Settings > Look, palette), the updater toasts (the updater never runs in
+  this build), the macOS menu (macOS is not shipped), and the `herdr-app` command name in
+  `--help`. The in-app icons (`defaults/frame/welcome/rea.png`, the setup-window icon) are S9.
+- S5 review fixes: the agent guides (`--skill`, `defaults/AGENTS.md`, `herdr.d.ts`) named official
+  Herdr's home `~/.config/herdr-app`; they now say `~/.config/optermix` (test
+  `m09_agent_guides_name_this_apps_home_not_official_herdrs`). Plain "Herdr" meaning this app was
+  also renamed in the file-conflict save error, the feedback image error, the reserved reset-key
+  error, Settings (sound, usage-data text) and the What's new window (title and icon: its notes
+  are this repo's CHANGELOG). Prose in `defaults/AGENTS.md` that says "Herdr" for the app and
+  code comments are left for the docs slices. `scripts/m06-package-test.sh` is now 0.8.0-only and
+  refuses an OpTermix package (use `scripts/m09-s4-deb-upgrade.sh`). New unit tests cover the
+  setup hint (OpTermix releases, never `releases.herdr.dev/app`) and the keyring labels.
+
 ### M6. Hub image and CasaOS tile
 
 - Same app id `herdr-rea`, same volumes `/DATA/AppData/herdr-rea/{data,home,workspace}`, same port
