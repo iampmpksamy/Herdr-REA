@@ -148,11 +148,13 @@ pub fn check_roots(p: &LocalPolicy, before: &LocalPolicy, app_home: &Path, roots
 
 /// [`check_roots`] for the user `places` describes (tests).
 pub fn check_roots_for(p: &LocalPolicy, before: &LocalPolicy, app_home: &Path, roots_set: bool, allow_home: bool, places: &crate::files::Places) -> Result<Vec<String>> {
-    let app = crate::files::planned(app_home);
+    // M09 S2: the app home under either name (0.9.0 and 0.8.0), a copy under way and kept old
+    // folders: all of them hold this app's keys and settings.
+    let apps: Vec<PathBuf> = crate::paths::related_homes(app_home).iter().map(|h| crate::files::planned(h)).collect();
     let home = places.home.as_deref().map(crate::files::planned);
     for r in &p.roots {
         let root = Path::new(&r.path);
-        if roots_set && within(root, &app) {
+        if roots_set && let Some(app) = apps.iter().find(|a| within(root, a)) {
             bail!("{} is inside this app's own folder ({}), which is never shared: nothing in it is read or written from the Hub", r.path, app.display());
         }
         let added = !before.roots.iter().any(|b| b.path == r.path);
@@ -395,6 +397,43 @@ mod tests {
         let w = check(&roots(&[&home.join("dotfiles")]), &none, false).unwrap();
         assert!(w.len() == 1 && w[0].contains("dotfiles/bashrc"), "{w:?}");
         assert!(check(&roots(&[&home.join("outer/inner")]), &none, false).unwrap().is_empty());
+        std::fs::remove_dir_all(&base).unwrap();
+    }
+
+    /// M09 S2: the app home is refused under both names, whichever of them is in use, with a
+    /// copy under way and an old folder kept after a copy; a home named otherwise only as itself.
+    #[cfg(unix)]
+    #[test]
+    fn both_app_home_names_and_kept_copies_are_never_shared() {
+        let base = std::fs::canonicalize(std::env::temp_dir()).unwrap().join(format!("rea-conn-pol-names-{}", paths::random_hex(4)));
+        let cfg = base.join("home/.config");
+        let (new, old) = (cfg.join(paths::HOME_FOLDER), cfg.join(paths::LEGACY_HOME_FOLDER));
+        let kept = cfg.join(format!("{}20261129T071211Z", optermix_migrate::KEPT_PREFIX));
+        let partial = cfg.join(optermix_migrate::PARTIAL_NAME);
+        for d in [&new, &old, &kept, &partial, &cfg.join("other")] {
+            std::fs::create_dir_all(d.join("connector")).unwrap();
+        }
+        let places = crate::files::Places { home: Some(base.join("home")), ..Default::default() };
+        let none = LocalPolicy::default();
+        let roots = |path: &Path| {
+            let mut p = LocalPolicy::default();
+            set(&mut p, &format!("roots=[{{\"id\":\"r0\",\"label\":\"R\",\"path\":{:?}}}]", path.to_string_lossy())).unwrap();
+            p
+        };
+        for app in [&new, &old] {
+            for inside in [&new, &old, &kept, &partial] {
+                let e = check_roots_for(&roots(&inside.join("connector")), &none, app, true, true, &places).unwrap_err();
+                assert!(format!("{e:#}").contains("never shared"), "{} with the app home {}", inside.display(), app.display());
+                assert!(crate::files::Private::for_places(Some(app), &places).hides(&inside.join("connector")), "{} hidden", inside.display());
+            }
+            assert!(check_roots_for(&roots(&cfg.join("other/connector")), &none, app, true, true, &places).is_ok());
+        }
+        // A sandbox home (another name) is refused as itself, its neighbours are not.
+        let sandbox = base.join("dev/home");
+        std::fs::create_dir_all(sandbox.join("x")).unwrap();
+        std::fs::create_dir_all(base.join("dev/herdr-rea")).unwrap(); // name-check: keep (a 0.8.0 folder name beside a sandbox, under test)
+        assert!(check_roots_for(&roots(&sandbox.join("x")), &none, &sandbox, true, true, &places).is_err());
+        assert!(check_roots_for(&roots(&base.join("dev/herdr-rea")), &none, &sandbox, true, true, &places).is_ok()); // name-check: keep (as above)
         std::fs::remove_dir_all(&base).unwrap();
     }
 

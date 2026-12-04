@@ -26,6 +26,8 @@ test-adapters = []
 
 [dependencies]
 rea-protocol = { path = "../protocol/rea-protocol", features = ["hc", "crypto"] }
+# M09 S2: the one-time home move and the pinned home tag, shared with the desktop (std only).
+optermix-migrate = { path = "../crates/optermix-migrate" }
 anyhow = "1.0.105"
 serde = { version = "1.0.229", features = ["derive"] }
 # Same features as rea-protocol and the gateway: documents keep their key order and numbers.

@@ -1317,7 +1317,8 @@ impl Private {
 
     /// [`Private::new`] for the user `places` describes.
     pub fn for_places(app_home: Option<&Path>, places: &Places) -> Private {
-        let hidden = vec![planned(&app_home.map(Path::to_path_buf).unwrap_or_else(crate::paths::default_app_home))];
+        // M09 S2: under both names (and a copy under way, kept old folders), not only this one.
+        let hidden = planned_all(crate::paths::related_homes(&app_home.map(Path::to_path_buf).unwrap_or_else(crate::paths::default_app_home)));
         let configs = places.config_dirs();
         // The user's home and, on Windows, git's own when it differs (S17 review): git reads its
         // global settings there and Git Bash its startup files.

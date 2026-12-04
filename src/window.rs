@@ -868,6 +868,13 @@ impl AppWindow {
         {
             mods::set_shared("space.colors".into(), c);
         }
+        // HERDR REA M09 (S2, design M1 step 3): the home move's notice, where the person sees it.
+        if let Some((body, level)) = crate::rea::take_home_move_toast() {
+            cx.defer_in(window, move |this, window, cx| {
+                let note = json!({"title": "Settings folder", "body": body, "level": level, "timeout": 20000});
+                this.open_overlay(mods::new_overlay_id(), json!({"kind": "toast", "notification": note}), window, cx);
+            });
+        }
         let first_install = mods::shared("frame.welcomed").is_none();
         crate::update_notes::started(first_install);
         if first_install {
@@ -1917,7 +1924,7 @@ impl AppWindow {
     fn load(&self, inst: Instance, window: &mut Window, cx: &mut Context<Self>) -> Copy {
         let mut copy = Copy { inst, id: 0, root: None, _watch: None, error: None };
         let (Some(runtime), Some(folder)) = (&self.runtime, self.view_mod(&copy.inst.name)) else {
-            copy.error = Some(format!("no mod folder ~/.config/herdr-rea/mods/{}", copy.inst.name));
+            copy.error = Some(format!("no mod folder {}", mods::mods_dir().join(&copy.inst.name).display()));
             return copy;
         };
         copy.id = mods::prepare_load(&copy.inst);

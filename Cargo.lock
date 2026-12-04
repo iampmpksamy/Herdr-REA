@@ -3717,6 +3717,7 @@ dependencies = [
  "objc2 0.6.4",
  "objc2-app-kit 0.3.2",
  "objc2-foundation 0.3.2",
+ "optermix-migrate",
  "png 0.17.16",
  "raw-window-handle",
  "regex",
@@ -5764,6 +5765,10 @@ name = "openssl-probe"
 version = "0.2.1"
 source = "registry+https://github.com/rust-lang/crates.io-index"
 checksum = "7c87def4c32ab89d880effc9e097653c8da5d6ef28e6b539d313baaacfbafcbe"
+
+[[package]]
+name = "optermix-migrate"
+version = "0.8.0"
 
 [[package]]
 name = "option-ext"

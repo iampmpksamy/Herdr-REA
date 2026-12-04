@@ -1,0 +1,73 @@
+{
+ "slice": "M09 S2 optermix-migrate: home move (M1) and pinned tag (M2)",
+ "label": "newly executed",
+ "what": "review findings on S2, each verified against the code; fixes applied; affected tests re-run through scripts/heavy.sh (HEAVY_WAIT_LOCK=14400, RUSTUP_TOOLCHAIN=1.95.0, CARGO_INCREMENTAL=0, -j 2); not committed",
+ "findings": [
+  {
+   "n": 1, "severity": "medium", "file": "crates/optermix-migrate/src/lib.rs",
+   "issue": "move lock not exclusive on Windows: the lock file was removed after every run, and std opens files with FILE_SHARE_DELETE, so a waiter on the removed file and a newcomer on a new file could both hold the lock",
+   "verdict": "valid",
+   "fix": "the lock file is never removed (empty file beside the two folders); the take_lock comment that claimed an open file cannot be removed on Windows is corrected; the Unix dev+inode check stays as a guard against removal by hand",
+   "tests": ["deferred_starts_in_a_row_hold_the_move_lock_one_at_a_time (new, every OS: 5 starts deferring on an old window, at most 1 inside the lock, lock file kept, a newcomer's open meets the held lock)", "legacy_only_is_renamed_with_the_tag_pinned (now asserts the lock file stays, empty)"],
+   "outcome": "fixed"
+  },
+  {
+   "n": 2, "severity": "low", "file": "crates/optermix-migrate/src/lib.rs",
+   "issue": "a take_lock error, or a failed rename+copy after another start moved the old folder, returned the no-longer-existing old folder",
+   "verdict": "valid",
+   "fix": "take_lock error re-checks settled() before deferring; in move_locked a failed rename+copy whose old folder is gone re-checks settled()",
+   "tests": ["a_move_that_fails_because_the_folder_was_moved_meanwhile_uses_the_new_one (new: Outcome::Current, home = new folder, no partial left)"],
+   "outcome": "fixed"
+  },
+  {
+   "n": 3, "severity": "low", "file": "connector/src/cli.rs",
+   "issue": "a read-only connector command (status, access, autostart status...) could stop a running 0.8.0 daemon during the move and nothing restarted it",
+   "verdict": "valid",
+   "fix": "Report gains pub stopped_connector (set when the move asked a running connector to stop and it did, also on the later failure paths); cli main calls ensure_running for the home in use when restarts_connector(): every command except run, ensure-running, pair, enable, repair (start it themselves) and stop, disable, forget (want it stopped). A field on Report instead of on Outcome::Moved so the deferred-after-stop paths carry it too",
+   "tests": ["cli::tests::a_status_that_stopped_the_old_connector_restarts_it (new: held connector.lock released on the stop request, status -> stopped_connector true, restart predicate per command)", "a_running_connector_is_asked_to_stop_and_the_move_waits_for_it (asserts stopped_connector)", "a_connector_that_does_not_stop_defers_the_move (asserts !stopped_connector)"],
+   "outcome": "fixed"
+  },
+  {
+   "n": 4, "severity": "low", "file": "src/rea.rs",
+   "issue": "M1 step 3 notice only on stderr/log; a bare launch that raises the old 0.8.0 window tells the person nothing",
+   "verdict": "valid",
+   "fix": "the first 0.9.0 window shows the home-move notice as a toast (src/window.rs via rea::take_home_move_toast, once per process; warning when deferred, info otherwise); the raise-only path (OldWindowOpen/WindowUnknown) sends a desktop notification via notify-send on Linux when installed (best effort). 0.8.0's control protocol has no notice command, so the old window cannot be asked to show it. Windows raise-only path still stderr only: recorded as a deviation under M1 in docs/MILESTONE-09-PLAN.md",
+   "tests": ["desktop suite re-run (compiles and passes; the toast and notify-send paths are not exercised by an automated test: no GUI window run)"],
+   "outcome": "fixed (partially on Windows; deviation recorded)"
+  },
+  {
+   "n": 5, "severity": "low", "file": "defaults/frame/welcome/main.js",
+   "issue": "welcome prompt hard-coded ~/.config/optermix/AGENTS.md",
+   "verdict": "valid",
+   "fix": "prompt built from appHome() at render time; product name 'Herdr REA' left for S5",
+   "tests": ["name-check report unchanged (876 text, 73 comment)"],
+   "outcome": "fixed"
+  }
+ ],
+ "also_changed": [
+  "scripts/m09-s2-home-move.mjs check 3: the kept .optermix-migrate.lock beside the folders is now expected",
+  "docs/MILESTONE-09-PLAN.md: 'As built in S2' notes under M1 (lock location, lock file kept, notice delivery, connector restart)"
+ ],
+ "runs": [
+  {"command": "crates/optermix-migrate: cargo test --locked -j 2", "start": "2026-12-04T17:18:21+05:30", "end": "2026-12-04T17:18:23+05:30", "rc": 0, "passed": 36, "failed": 0, "ignored": 0},
+  {"command": "crates/optermix-migrate: cargo clippy --locked -j 2 --all-targets -- -D warnings", "start": "2026-12-04T17:18:23+05:30", "end": "2026-12-04T17:18:23+05:30", "rc": 0},
+  {"command": "crates/optermix-migrate: cargo clippy --locked -j 2 --all-targets --target x86_64-pc-windows-msvc -- -D warnings (lint only, nothing run on Windows)", "start": "2026-12-04T17:18:23+05:30", "end": "2026-12-04T17:18:24+05:30", "rc": 0},
+  {"command": "connector: cargo clippy --locked -j 2 --all-targets -- -D warnings", "start": "2026-12-04T17:18:28+05:30", "end": "2026-12-04T17:18:45+05:30", "rc": 0},
+  {"command": "connector: cargo clippy --locked -j 2 --all-targets --features test-adapters -- -D warnings", "start": "2026-12-04T17:18:45+05:30", "end": "2026-12-04T17:18:57+05:30", "rc": 0},
+  {"command": "connector: cargo test --locked -j 2 --no-fail-fast", "start": "2026-12-04T17:18:57+05:30", "end": "2026-12-04T17:25:38+05:30", "rc": 0, "passed": 215, "failed": 0, "ignored": 4},
+  {"command": "connector: cargo test --locked -j 2 --no-fail-fast --features test-adapters", "start": "2026-12-04T17:25:38+05:30", "end": "2026-12-04T17:32:24+05:30", "rc": 0, "passed": 221, "failed": 0, "ignored": 4},
+  {"command": "desktop: cargo test --locked --release --target x86_64-unknown-linux-gnu -j 2 --no-fail-fast (attempt 1, environment error: zig/.tools/bin not on PATH, build script failed; no test ran)", "start": "2026-12-04T17:42:28+05:30", "end": "2026-12-04T17:56:46+05:30", "rc": 101, "passed": 0, "failed": 0, "note": "its stray build folder target/x86_64-unknown-linux-gnu (1.6 GB, created by this attempt) was removed"},
+  {"command": "desktop: same, with .tools/bin on PATH and scripts/rea-env.sh (throwaway HOME, XDG dirs and XDG_RUNTIME_DIR under .tools/m09/s2r, HC_SESSION=rea-m09-s2d, vendored core 0.1.22 only, no session bus, empty HISTFILE)", "start": "2026-12-04T17:57:18+05:30", "end": "2026-12-04T18:01:19+05:30", "rc": 101, "passed": 619, "failed": 5, "ignored": 3, "warnings": 6, "failed_tests": ["terminal::tests::each_terminal_keeps_its_find_bar_inside_its_own_pane", "terminal::tests::find_bar_chevrons_step_older_up_and_newer_down", "terminal::tests::shipped_find_binding_opens_search_but_ctrl_f_reaches_the_program", "window::tests::fitted_popups_use_their_rendered_size_at_the_window_edge", "window::tests::popup_at_right_edge_snaps_inside"], "verdict": "pass under the scripts/test-linux.sh rule (the 5 known headless upstream failures; same counts as S1/S2)"},
+  {"command": "connector: cargo build --locked -j 2 (S2 binary for the sandbox proof, copied to .tools/m09/s2/ref/conns2)", "start": "2026-12-04T18:01:57+05:30", "end": "2026-12-04T18:02:06+05:30", "rc": 0, "conns2_sha256_16": "31c9ce30467fc60b"},
+  {"command": "sandbox proof scripts/m09-s2-home-move.mjs, attempts 1-2 and one debug copy (relative binary paths: the phase scripts run in another folder, so the 0.8.0 connector was not found)", "start": "2026-12-04T18:02:16+05:30", "end": "2026-12-04T18:06:29+05:30", "rc": 1, "passed": 2, "failed": 1, "note": "operator error, not a product failure; each run cleaned up (left false, host unchanged)"},
+  {"command": "M08_SANDBOX_ROOT=<repo>/.tools/m09/s2 heavy.sh 1200 node scripts/m09-s2-home-move.mjs 18931 <abs conn080> <abs conns2> <abs gw080> docs/evidence/m09/s2/sandbox-home-move.json", "start": "2026-12-04T18:06:34+05:30", "end": "2026-12-04T18:06:44+05:30", "rc": 0, "passed": 10, "failed": 0},
+  {"command": "node --test scripts/name-check.test.mjs", "start": "2026-12-04T18:06:52+05:30", "end": "2026-12-04T18:06:53+05:30", "rc": 0, "pass": 13, "fail": 0},
+  {"command": "node scripts/name-check.mjs --report --quiet --json <scratch file>", "start": "2026-12-04T18:07:00+05:30", "end": "2026-12-04T18:07:01+05:30", "rc": 0, "files_scanned": 991, "findings_text": 876, "findings_comment": 73, "allowed": 286, "note": "same findings as before the fixes"}
+ ],
+ "host": {
+  "m08_sandbox_snapshot_before_after_identical": true,
+  "shell_history_size_and_mtime_unchanged": true,
+  "pre_existing_cores_untouched": true,
+  "cleanup": "one vendored core (HC_SESSION=rea-m09-s2d, runtime dir under .tools/m09/s2r) left by the desktop tests was stopped; .tools/m09/s2r removed; sandbox runs destroyed by the proof script"
+ }
+}

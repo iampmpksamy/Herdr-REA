@@ -1,0 +1,130 @@
+{
+  "label": "newly executed",
+  "slice": "M09 S2",
+  "command": "M08_SANDBOX_ROOT=<repo>/.tools/m09/s2 scripts/heavy.sh 1200 node scripts/m09-s2-home-move.mjs <port> <old-connector> <new-connector> <hub> <out.json>",
+  "start": "2026-12-04T12:36:34.895Z",
+  "end": "2026-12-04T12:36:44.612Z",
+  "passed": 10,
+  "failed": 0,
+  "checks": [
+    {
+      "name": "sandbox Hub up: owner, step-up, desktop connections on",
+      "ok": true,
+      "detail": "200 200 200 200"
+    },
+    {
+      "name": "1. the 0.8.0-layout connector pairs under $XDG_CONFIG_HOME/herdr-rea with the Secret Service and goes online",
+      "ok": true,
+      "detail": "{\"exit\":0,\"pair_ok\":true,\"approve\":200,\"state\":\"online\",\"key_store\":\"secret-service\",\"items\":1,\"slots\":[\"current\"]}"
+    },
+    {
+      "name": "1. its key-store items carry the canonical old home's tag",
+      "ok": true,
+      "detail": "1 items"
+    },
+    {
+      "name": "2. the 0.8.0 home holds settings, keys, a layout, a mod, the lost-programs record and the pairing",
+      "ok": true,
+      "detail": "19 entries"
+    },
+    {
+      "name": "3. the first command of the new connector moves the default home: optermix exists, herdr-rea is gone, nothing else is left beside it but the move lock file (kept on purpose, review S2 finding 1)",
+      "ok": true,
+      "detail": "[\".\",\"..\",\"optermix\",\".optermix-migrate.lock\"]"
+    },
+    {
+      "name": "3. migrated-from.json: by the connector, rename, the old tag pinned; one home_migrated audit line",
+      "ok": true,
+      "detail": "{\"method\":\"rename\",\"by\":\"optermix-connector\",\"pinned\":true}"
+    },
+    {
+      "name": "3. settings, keys, layout, mod, lost-programs record and device.json are byte-identical (permissions too)",
+      "ok": true,
+      "detail": ""
+    },
+    {
+      "name": "4. the new connector authenticates to the Hub as the same device: online, same device_id and key, no new pairing, no rotation",
+      "ok": true,
+      "detail": "{\"exit\":0,\"state\":\"online\",\"devices_before\":1,\"devices_after\":1,\"same_device_id\":true,\"online_on_hub\":true,\"fpr_same\":true,\"key_rotated\":null,\"last_seen_advanced\":true}"
+    },
+    {
+      "name": "4. the key-store items are unchanged (count, attributes, label, created and modified times): no secret copied or rewritten",
+      "ok": true,
+      "detail": "{\"phase1\":1,\"phase2_before\":1,\"phase2_after\":1,\"unchanged_across_move\":true,\"tags\":1}"
+    },
+    {
+      "name": "cleanup: everything started is stopped, the run destroyed; the person's core, keyrings, home folder and shell history unchanged",
+      "ok": true,
+      "detail": "{\"left\":false,\"same\":true}"
+    }
+  ],
+  "metrics": {
+    "binaries": {
+      "old_connector": "32718de6f46cc30ecbec70a067c86b21555cc99adb451d53c879ffeb52e8023b",
+      "new_connector": "31c9ce30467fc60b818580651bbba68c595f7b623b766b3a3900fa586461b11e",
+      "hub": "e3405c19a76bb1db7b30aa83d30f9f1becec6d6f6f158b901bdbaa67018d5644"
+    },
+    "phase1": {
+      "exit": 0,
+      "pair_ok": true,
+      "approve": 200,
+      "state": "online",
+      "key_store": "secret-service",
+      "items": 1,
+      "slots": [
+        "current"
+      ]
+    },
+    "move": {
+      "first_command_ok": true,
+      "config_after_first_command": [
+        ".",
+        "..",
+        "optermix",
+        ".optermix-migrate.lock"
+      ],
+      "migrated_from": {
+        "from": "<sandbox>/a/dv/config/herdr-rea",
+        "to": "<sandbox>/a/dv/config/optermix",
+        "at": "2026-12-04T12:36:43Z",
+        "by": "optermix-connector",
+        "version": "0.8.0",
+        "pinned_home_tag": "a42e8cee099bb526",
+        "method": "rename",
+        "legacy_kept_as": null
+      },
+      "pinned_equals_old_tag": true,
+      "new_path_tag_differs": true,
+      "entries_compared": 19,
+      "differing": [],
+      "audit_home_migrated": 1
+    },
+    "auth": {
+      "exit": 0,
+      "state": "online",
+      "devices_before": 1,
+      "devices_after": 1,
+      "same_device_id": true,
+      "online_on_hub": true,
+      "fpr_same": true,
+      "key_rotated": null,
+      "last_seen_advanced": true
+    },
+    "items": {
+      "phase1": 1,
+      "phase2_before": 1,
+      "phase2_after": 1,
+      "unchanged_across_move": true,
+      "tags": 1
+    }
+  },
+  "cleanup": {
+    "left": false,
+    "destroy": "destroyed a"
+  },
+  "host_unchanged": {
+    "strict": true,
+    "info": true,
+    "shell_history": true
+  }
+}

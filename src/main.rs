@@ -67,7 +67,7 @@ The terminals run in herdr-core (`hc`), which keeps them alive when the
 window closes. `hc --help`: start, read, wait on and talk to terminals and
 agents. The app shows them and arranges them in spaces and tabs.
 
-Home: ~/.config/herdr-rea (HERDR_APP_HOME picks another).
+Home: ~/.config/optermix (HERDR_APP_HOME picks another).
 Core session: HC_SESSION=herdr-rea unless HC_SESSION is set.
 ";
 
@@ -105,6 +105,11 @@ fn quiet_print(text: &str) {
 }
 
 fn main() {
+    // HERDR REA M09 (S2): a window start moves the 0.8.0 home folder first (design M1), before
+    // any thread, socket or core. Other commands only read the home (`mods::app_dir`).
+    if std::env::args_os().nth(1).is_none() {
+        rea::migrate_home();
+    }
     // HERDR REA: its own herdr-core session, before any thread or child process.
     rea::select_core_session();
     let args: Vec<String> = std::env::args().collect();
@@ -140,7 +145,7 @@ fn main() {
     // Anything else from a shell answers in the shell; only a bare launch opens the window.
     match args.get(1).map(String::as_str) {
         // Already open on this home: that window comes to the front.
-        None if control::raise_running() => return,
+        None if control::raise_running() => return rea::notify_move_waits_for_old_window(),
         None => {}
         // Herdr REA: a closed stdout pipe (PowerShell capturing a variable) must not panic.
         Some("-h" | "--help" | "help") => return quiet_print(HELP),
@@ -160,6 +165,7 @@ fn main() {
                 .unwrap_or_else(|_| "warn,herdr_app=info,gpui_shell=info".into()),
         )
         .init();
+    rea::log_home_move();
 
     update::leave_install_folder();
     if update::apply_on_startup() {

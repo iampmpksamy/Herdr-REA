@@ -212,6 +212,19 @@ default home):
 The fallback read: while a migration is impossible, every path resolves to the legacy home, so
 0.9.0 still works exactly like 0.8.0 with the old folder.
 
+As built in S2 (deviations from the steps above, after review):
+- The move lock is `<config>/.optermix-migrate.lock`, beside the two folders, not inside the old
+  one (an open handle inside a folder stops its rename on Windows). The lock file is never removed:
+  removing it would let a start waiting on the removed file and a start that created a new one
+  both hold the lock (std opens files with `FILE_SHARE_DELETE`, so this applies on Windows too).
+- Step 3's notice: a 0.9.0 window that opens shows the notice as a toast (stderr and the log
+  reach nobody when the window starts from the menu). A bare launch that only raises an old 0.8.0
+  window (that window cannot show it) sends a desktop notification through `notify-send` on Linux
+  when it is installed; on Windows that case still only writes to stderr and the move happens at
+  the first start after the old window is closed.
+- A connector command whose move stopped a running 0.8.0 connector starts one again for the new
+  home, unless the command starts or stops the connector itself.
+
 There is no symlink at the old path. A symlink would canonicalize to the new path, so a downgraded
 0.8.0 connector would compute a different tag and lose its keys. **Rollback** to 0.8.0 is
 `mv ~/.config/optermix ~/.config/herdr-rea` plus deleting `home_tag.pinned`. The tag then equals the

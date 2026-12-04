@@ -78,6 +78,9 @@ jobs:
         run: |
           cargo test --locked 2>&1 | tee "$RUNNER_TEMP/protocol-test.log"
           cargo test --locked --all-features 2>&1 | tee -a "$RUNNER_TEMP/protocol-test.log"
+      - name: optermix-migrate tests (M09 home move and pinned tag)
+        working-directory: crates/optermix-migrate
+        run: cargo test --locked 2>&1 | tee "$RUNNER_TEMP/migrate-test.log"
       - name: Connector tests
         working-directory: connector
         run: cargo test --locked --no-fail-fast 2>&1 | tee "$RUNNER_TEMP/connector-test.log"
@@ -151,6 +154,11 @@ jobs:
           cargo test --locked 2>&1 | Tee-Object -FilePath "$env:RUNNER_TEMP/protocol-test.log"
           if ($LASTEXITCODE) { exit 1 }
           cargo test --locked --all-features 2>&1 | Tee-Object -FilePath "$env:RUNNER_TEMP/protocol-test.log" -Append
+          if ($LASTEXITCODE) { exit 1 }
+      - name: optermix-migrate tests (M09 home move and pinned tag; a real sharing violation)
+        working-directory: crates/optermix-migrate
+        run: |
+          cargo test --locked 2>&1 | Tee-Object -FilePath "$env:RUNNER_TEMP/migrate-test.log"
           if ($LASTEXITCODE) { exit 1 }
       - name: Connector tests (incl. tests/windows.rs - Credential Manager, junctions, ADS, device names, \\?\, HKCU Run)
         working-directory: connector

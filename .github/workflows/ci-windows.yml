@@ -57,10 +57,12 @@ jobs:
           restore-keys: rea-win-${{ env.RUST_TOOLCHAIN }}-zig${{ env.ZIG_VERSION }}-
       - name: Herdr REA identity checks
         run: |
-          # HERDR REA M09 (S1): the folder the app resolves, not a substring of another line.
-          # S2 changes both lines together with the one-time move of the home folder.
+          # HERDR REA M09 (S2): the folder the app resolves (optermix), the 0.8.0 folder the one-time
+          # move reads, and the shared migration crate with the same names.
+          grep -q '^pub const HOME_FOLDER: &str = "optermix";' src/rea.rs
           grep -q '^pub const LEGACY_HOME_FOLDER: &str = "herdr-rea";' src/rea.rs
-          tr -d '\r' < src/rea.rs | grep -A1 '^pub const fn app_home_folder() -> &.static str {$' | grep -qx '    LEGACY_HOME_FOLDER'
+          tr -d '\r' < src/rea.rs | grep -A1 '^pub const fn app_home_folder() -> &.static str {$' | grep -qx '    HOME_FOLDER'
+          grep -q '^pub const HOME_FOLDER: &str = "optermix";' crates/optermix-migrate/src/lib.rs
           grep -q 'CORE_SESSION: &str = "herdr-rea"' src/rea.rs
           ! grep -R --include=*.json -l '"telemetry": *true' defaults
       - name: Build (locked)

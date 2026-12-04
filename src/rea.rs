@@ -19,7 +19,6 @@ pub const PRODUCT: &str = "OpTermix";
 /// old window to finish the move").
 pub const LEGACY_PRODUCT: &str = "Herdr REA"; // name-check: keep (the 0.8.0 name, for migration notices)
 /// The folder under `~/.config` (or `$XDG_CONFIG_HOME`) holding settings, layouts, keys and mods.
-#[allow(dead_code)] // HERDR REA M09: used once S2, S4 or S5 switch to it
 pub const HOME_FOLDER: &str = "optermix";
 /// The 0.8.0 home folder: the one-time move (M1) reads it, and it stays the fallback while a
 /// move is impossible.
@@ -41,10 +40,87 @@ pub const fn shown_product() -> &'static str {
     LEGACY_PRODUCT
 }
 
-/// The home folder name the app resolves today. HERDR REA M09: S2 switches it to `HOME_FOLDER`
-/// together with the one-time move and the pinned home tag; until then it is the 0.8.0 folder.
+/// The home folder name the app resolves. HERDR REA M09 (S2): the new folder; the 0.8.0 one is
+/// moved there once by [`migrate_home`] (with the pinned home tag), and used in place while that
+/// move is deferred (`mods::app_dir`).
 pub const fn app_home_folder() -> &'static str {
-    LEGACY_HOME_FOLDER
+    HOME_FOLDER
+}
+
+/// HERDR REA M09 (S2): what the one-time home move found or did at this start.
+static HOME_MOVE: std::sync::OnceLock<optermix_migrate::Report> = std::sync::OnceLock::new();
+
+/// Whether an old window answers on a control socket (`control.rs` serves it): std's Unix
+/// socket, `uds_windows` on Windows (std has none there).
+fn old_window_answers(sock: &std::path::Path) -> Option<bool> {
+    #[cfg(windows)]
+    {
+        Some(uds_windows::UnixStream::connect(sock).is_ok())
+    }
+    #[cfg(not(windows))]
+    {
+        optermix_migrate::socket_answers(sock)
+    }
+}
+
+/// HERDR REA M09 (S2, design M1): moves the 0.8.0 home folder to the new one, first thing in
+/// `main` when the window is launched, before any thread, the control socket or the core.
+/// Only the default home moves (`HERDR_APP_HOME` is used as given). While the move is deferred
+/// (an old window is open, the old connector does not stop, a failure rolled back) the old folder
+/// is used in place, and this window keeps any other start from moving it under it.
+pub fn migrate_home() {
+    // The shared crate moves exactly the folders this identity names.
+    debug_assert_eq!((optermix_migrate::HOME_FOLDER, optermix_migrate::LEGACY_HOME_FOLDER), (app_home_folder(), LEGACY_HOME_FOLDER));
+    let opts = optermix_migrate::Options { window_alive: old_window_answers, ..optermix_migrate::Options::new("herdr-app", env!("CARGO_PKG_VERSION")) };
+    let mut report = optermix_migrate::migrate(&optermix_migrate::Env::from_process(), &opts);
+    report.hold_in_use();
+    if let Some(notice) = report.notice() {
+        eprintln!("herdr-app: {notice}");
+    }
+    let _ = HOME_MOVE.set(report);
+}
+
+/// The notice of the home move at this start, if any, into the log (after logging starts).
+pub fn log_home_move() {
+    if let Some(r) = HOME_MOVE.get()
+        && let Some(notice) = r.notice()
+    {
+        if r.is_deferred() { tracing::warn!("{notice}") } else { tracing::info!("{notice}") }
+    }
+}
+
+/// HERDR REA M09 (S2, design M1 step 3): the home-move notice for the person, as a toast in the
+/// first window that opens (stderr and the log reach nobody when the window is launched from the
+/// menu): the text and the toast level. Given once per process.
+pub fn take_home_move_toast() -> Option<(String, &'static str)> {
+    static GIVEN: std::sync::atomic::AtomicBool = std::sync::atomic::AtomicBool::new(false);
+    let r = HOME_MOVE.get()?;
+    let notice = r.notice()?;
+    if GIVEN.swap(true, std::sync::atomic::Ordering::SeqCst) {
+        return None;
+    }
+    Some((notice, if r.is_deferred() { "warning" } else { "info" }))
+}
+
+/// HERDR REA M09 (S2, design M1 step 3): a bare launch that only raises the window already open
+/// on the old folder (an old 0.8.0 window, which cannot show this start's notice) while the move
+/// waits for that window: the person is told outside it. Linux: a desktop notification through
+/// `notify-send`, when it is installed (best effort, not waited for). Other OSes: stderr only
+/// (recorded as a deviation in the M09 plan).
+pub fn notify_move_waits_for_old_window() {
+    use optermix_migrate::{Deferred, Outcome};
+    let Some(r) = HOME_MOVE.get() else { return };
+    if !matches!(r.outcome, Outcome::Deferred(Deferred::OldWindowOpen | Deferred::WindowUnknown)) {
+        return;
+    }
+    let Some(notice) = r.notice() else { return };
+    #[cfg(target_os = "linux")]
+    {
+        use std::process::{Command, Stdio};
+        let _ = Command::new("notify-send").arg(PRODUCT).arg(&notice).stdin(Stdio::null()).stdout(Stdio::null()).stderr(Stdio::null()).spawn();
+    }
+    #[cfg(not(target_os = "linux"))]
+    let _ = notice;
 }
 
 /// The window app id the app sets today (`HERDR_APP_ID` overrides it). HERDR REA M09: S5
@@ -184,10 +260,11 @@ mod tests {
     fn s1_changes_no_behaviour_yet() {
         // S2 (home move), S4 (binaries) and S5 (visible text, app id) switch these. Each slice
         // replaces its line here with the new value, so the switch is tested, not only scanned:
-        // S2 `app_home_folder() == HOME_FOLDER`, S4 `CONNECTOR` starts with `CONNECTOR_NAME`,
-        // S5 `shown_product() == PRODUCT` and `window_app_id() == APP_ID`.
+        // S2 `app_home_folder() == HOME_FOLDER` (done), S4 `CONNECTOR` starts with
+        // `CONNECTOR_NAME`, S5 `shown_product() == PRODUCT` and `window_app_id() == APP_ID`.
         assert_eq!(super::shown_product(), super::LEGACY_PRODUCT);
-        assert_eq!(super::app_home_folder(), super::LEGACY_HOME_FOLDER);
+        assert_eq!(super::app_home_folder(), super::HOME_FOLDER);
+        assert_eq!((optermix_migrate::HOME_FOLDER, optermix_migrate::LEGACY_HOME_FOLDER, optermix_migrate::LEGACY_PRODUCT), (super::HOME_FOLDER, super::LEGACY_HOME_FOLDER, super::LEGACY_PRODUCT));
         assert_eq!(super::window_app_id(), super::LEGACY_APP_ID);
         assert!(super::CONNECTOR.starts_with(super::LEGACY_CONNECTOR_NAME));
     }
