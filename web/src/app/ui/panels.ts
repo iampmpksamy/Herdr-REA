@@ -301,7 +301,7 @@ export class FilesPanel {
         </select>
       }
       @if (error()) { <div class="error pad" role="alert">{{ error() }}</div> }
-      @if (root() && !root()!.gitWrite) { <p class="hint pad git-write-off" role="note">{{ gitWriteHelp(root()!, machine().display_name) }}</p> }
+      @if (root() && !root()!.gitWrite) { <p class="hint pad git-write-off" role="note">{{ gitWriteHelp(root()!, machine().display_name, machine().app_version) }}</p> }
       <ul class="list" aria-label="Changed files">
         @for (f of files(); track f.path) {
           <li [class.sel]="file() === f.path" (click)="diff(f)">

@@ -1,0 +1,176 @@
+{
+ "slice": "M09 S6 Web text, PWA and brand assets (incl. S9): commit gates",
+ "label": "newly executed",
+ "runs": [
+  {
+   "gate": "proto_test",
+   "dir": "protocol/rea-protocol",
+   "start": "2026-12-04T22:39:35+05:30",
+   "end": "2026-12-04T22:39:37+05:30",
+   "rc": 0,
+   "command": "HEAVY_WAIT_LOCK=14400 RUSTUP_TOOLCHAIN=1.95.0 CARGO_INCREMENTAL=0 scripts/heavy.sh <t> cargo test --locked -j 2 --all-features",
+   "observed": "161 passed, 0 failed, 1 ignored"
+  },
+  {
+   "gate": "proto_clippy",
+   "dir": "protocol/rea-protocol",
+   "start": "2026-12-04T22:39:37+05:30",
+   "end": "2026-12-04T22:39:37+05:30",
+   "rc": 0,
+   "command": "HEAVY_WAIT_LOCK=14400 RUSTUP_TOOLCHAIN=1.95.0 CARGO_INCREMENTAL=0 scripts/heavy.sh <t> cargo clippy --locked -j 2 --all-targets --all-features -- -D warnings",
+   "observed": "0 warnings (-D warnings)"
+  },
+  {
+   "gate": "conn_clippy",
+   "dir": "connector",
+   "start": "2026-12-04T22:39:37+05:30",
+   "end": "2026-12-04T22:39:38+05:30",
+   "rc": 0,
+   "command": "HEAVY_WAIT_LOCK=14400 RUSTUP_TOOLCHAIN=1.95.0 CARGO_INCREMENTAL=0 scripts/heavy.sh <t> cargo clippy --locked -j 2 --all-targets -- -D warnings",
+   "observed": "0 warnings"
+  },
+  {
+   "gate": "conn_clippy_ta",
+   "dir": "connector",
+   "start": "2026-12-04T22:39:38+05:30",
+   "end": "2026-12-04T22:39:38+05:30",
+   "rc": 0,
+   "command": "HEAVY_WAIT_LOCK=14400 RUSTUP_TOOLCHAIN=1.95.0 CARGO_INCREMENTAL=0 scripts/heavy.sh <t> cargo clippy --locked -j 2 --all-targets --features test-adapters -- -D warnings",
+   "observed": "0 warnings"
+  },
+  {
+   "gate": "conn_test",
+   "dir": "connector",
+   "start": "2026-12-04T22:39:38+05:30",
+   "end": "2026-12-04T22:44:23+05:30",
+   "rc": 143,
+   "command": "HEAVY_WAIT_LOCK=14400 RUSTUP_TOOLCHAIN=1.95.0 CARGO_INCREMENTAL=0 scripts/heavy.sh <t> cargo test --locked -j 2 --no-fail-fast",
+   "observed": "watchdog stop (host load 15.84), no result"
+  },
+  {
+   "gate": "conn_test_ta",
+   "dir": "connector",
+   "start": "2026-12-04T22:44:23+05:30",
+   "end": "2026-12-04T22:49:54+05:30",
+   "rc": 143,
+   "command": "HEAVY_WAIT_LOCK=14400 RUSTUP_TOOLCHAIN=1.95.0 CARGO_INCREMENTAL=0 scripts/heavy.sh <t> cargo test --locked -j 2 --no-fail-fast --features test-adapters",
+   "observed": "watchdog stop (host load 18.23), no result"
+  },
+  {
+   "gate": "gw_test",
+   "dir": "gateway",
+   "start": "2026-12-04T22:49:54+05:30",
+   "end": "2026-12-04T22:52:24+05:30",
+   "rc": 0,
+   "command": "HEAVY_WAIT_LOCK=14400 RUSTUP_TOOLCHAIN=1.95.0 CARGO_INCREMENTAL=0 scripts/heavy.sh <t> cargo test --locked -j 2 --no-fail-fast",
+   "observed": "209 passed, 0 failed"
+  },
+  {
+   "gate": "gw_clippy",
+   "dir": "gateway",
+   "start": "2026-12-04T22:52:24+05:30",
+   "end": "2026-12-04T22:54:09+05:30",
+   "rc": 0,
+   "command": "HEAVY_WAIT_LOCK=14400 RUSTUP_TOOLCHAIN=1.95.0 CARGO_INCREMENTAL=0 scripts/heavy.sh <t> cargo clippy --locked -j 2 --all-targets -- -D warnings",
+   "observed": "0 warnings"
+  },
+  {
+   "gate": "desktop_test",
+   "dir": ".",
+   "start": "2026-12-04T22:54:09+05:30",
+   "end": "2026-12-04T22:54:31+05:30",
+   "rc": 101,
+   "command": "HEAVY_WAIT_LOCK=14400 RUSTUP_TOOLCHAIN=1.95.0 CARGO_INCREMENTAL=0 scripts/heavy.sh <t> bash .tools/m09/s6c/desktop.sh",
+   "observed": "623 passed, 5 failed (all 5 on the test-linux.sh headless allow-list: 3 find bar, 2 popup edge), 3 ignored; rc 101 is the allowed outcome"
+  },
+  {
+   "gate": "bun_test",
+   "dir": ".",
+   "start": "2026-12-04T22:54:31+05:30",
+   "end": "2026-12-04T22:54:51+05:30",
+   "rc": 0,
+   "command": "HEAVY_WAIT_LOCK=14400 RUSTUP_TOOLCHAIN=1.95.0 CARGO_INCREMENTAL=0 scripts/heavy.sh <t> .tools/bun/bin/bun test scripts/ecosystem.test.ts scripts/changes.test.ts scripts/files.test.ts scripts/machine-add.test.ts scripts/picker.test.ts scripts/palette.test.ts scripts/agents.test.ts scripts/spaces.test.ts scripts/mod-storage.test.ts scripts/worktree.test.ts scripts/settings.test.ts scripts/tabs.test.ts scripts/docs.test.ts",
+   "observed": "217 passed, 0 failed, 13 files"
+  },
+  {
+   "gate": "nc_test",
+   "dir": ".",
+   "start": "2026-12-04T22:54:51+05:30",
+   "end": "2026-12-04T22:54:51+05:30",
+   "rc": 0,
+   "command": "HEAVY_WAIT_LOCK=14400 RUSTUP_TOOLCHAIN=1.95.0 CARGO_INCREMENTAL=0 scripts/heavy.sh <t> node --test scripts/name-check.test.mjs",
+   "observed": "13 passed, 0 failed"
+  },
+  {
+   "gate": "dp_test",
+   "dir": ".",
+   "start": "2026-12-04T22:54:51+05:30",
+   "end": "2026-12-04T22:54:51+05:30",
+   "rc": 0,
+   "command": "HEAVY_WAIT_LOCK=14400 RUSTUP_TOOLCHAIN=1.95.0 CARGO_INCREMENTAL=0 scripts/heavy.sh <t> node --test scripts/delegate-plan.test.mjs",
+   "observed": "9 passed, 0 failed"
+  },
+  {
+   "gate": "pkg_test",
+   "dir": ".",
+   "start": "2026-12-04T22:54:51+05:30",
+   "end": "2026-12-04T22:54:52+05:30",
+   "rc": 0,
+   "command": "HEAVY_WAIT_LOCK=14400 RUSTUP_TOOLCHAIN=1.95.0 CARGO_INCREMENTAL=0 scripts/heavy.sh <t> python3 -m unittest scripts/test_linux_packaging.py",
+   "observed": "10 ran, OK, 1 skipped"
+  },
+  {
+   "gate": "web_test",
+   "dir": "web",
+   "start": "2026-12-04T22:54:52+05:30",
+   "end": "2026-12-04T22:55:00+05:30",
+   "rc": 0,
+   "command": "HEAVY_WAIT_LOCK=14400 RUSTUP_TOOLCHAIN=1.95.0 CARGO_INCREMENTAL=0 scripts/heavy.sh <t> npx ng test --watch=false",
+   "observed": "18 files, 132 passed, 0 failed"
+  },
+  {
+   "gate": "web_build",
+   "dir": "web",
+   "start": "2026-12-04T22:55:00+05:30",
+   "end": "2026-12-04T22:55:22+05:30",
+   "rc": 0,
+   "command": "HEAVY_WAIT_LOCK=14400 RUSTUP_TOOLCHAIN=1.95.0 CARGO_INCREMENTAL=0 scripts/heavy.sh <t> npx ng build --configuration production",
+   "observed": "rc 0; 0 dist files contain 'Herdr REA'"
+  },
+  {
+   "gate": "conn_test_retry",
+   "dir": "connector",
+   "start": "2026-12-04T23:02:35+05:30",
+   "end": "2026-12-04T23:03:15+05:30",
+   "rc": 143,
+   "command": "HEAVY_WAIT_LOCK=14400 RUSTUP_TOOLCHAIN=1.95.0 CARGO_INCREMENTAL=0 scripts/heavy.sh <t> cargo test --locked -j 2 --no-fail-fast",
+   "observed": "watchdog stop (load 14.07 within 40 s of start), no result"
+  },
+  {
+   "gate": "conn_test_r2",
+   "dir": "connector",
+   "start": "2026-12-04T23:12:45+05:30",
+   "end": "2026-12-04T23:19:28+05:30",
+   "rc": 0,
+   "command": "HEAVY_WAIT_LOCK=14400 RUSTUP_TOOLCHAIN=1.95.0 CARGO_INCREMENTAL=0 scripts/heavy.sh <t> cargo test --locked -j 2 --no-fail-fast -- --test-threads=2",
+   "observed": "230 passed, 0 failed, 4 ignored"
+  },
+  {
+   "gate": "conn_test_ta_r2",
+   "dir": "connector",
+   "start": "2026-12-04T23:19:28+05:30",
+   "end": "2026-12-04T23:26:28+05:30",
+   "rc": 0,
+   "command": "HEAVY_WAIT_LOCK=14400 RUSTUP_TOOLCHAIN=1.95.0 CARGO_INCREMENTAL=0 scripts/heavy.sh <t> cargo test --locked -j 2 --no-fail-fast --features test-adapters -- --test-threads=2",
+   "observed": "236 passed, 0 failed, 4 ignored"
+  }
+ ],
+ "notes": [
+  "connector suites were stopped by the heavy.sh load watchdog three times (the suite's default test threads spike the 1-min load); rerun with '-- --test-threads=2' after the 5-min load fell below 5, both passed",
+  "desktop suite ran in a throwaway HOME/XDG/runtime dir with HC_SESSION=rea-m09-s6c and the vendored core only"
+ ],
+ "verdict": "all gates pass",
+ "safety": {
+  "bash_history_size_mtime": "unchanged"
+ }
+}

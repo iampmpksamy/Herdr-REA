@@ -426,6 +426,33 @@ As built in S5 (desktop user-visible text and the app id; deviations from the st
   refuses an OpTermix package (use `scripts/m09-s4-deb-upgrade.sh`). New unit tests cover the
   setup hint (OpTermix releases, never `releases.herdr.dev/app`) and the keyring labels.
 
+As built in S6 and S9 (web text, PWA and brand assets; deviations from the steps above):
+- Web text: `index.html` title and `<noscript>`, every route title, the shell and sign-in/setup
+  brand, "Set up OpTermix", the Pair hint and request line, the app-version labels on Home and
+  Machines ("OpTermix 0.8.0" for a 0.8.0 desktop: the label names the product line), the
+  connector hints (`optermix-connector status`, `optermix-connector policy set ...`; a 0.9.0 deb
+  keeps the old command as a link), and the Hub export file name `optermix-hub-export.json`
+  (import never reads the file name). The private npm package is `optermix-web`. Storage keys
+  (`rea.*`) and the cookie are unchanged.
+- PWA: manifest `id: "/"`, `name`/`short_name` "OpTermix", separate `any` and `maskable` icons
+  under new file names (`icons/optermix-<n>.png`, `icons/optermix-maskable-<n>.png`) so a browser's
+  manifest update sees new icons; the old `icons/icon-*.png` are removed. `apple-touch-icon.png` is
+  the full-square 180 px icon. `background_color` (the splash only) is the brand ground #0B111A;
+  `theme_color` stays the app chrome.
+- Icons are derived by `scripts/m09-s6-brand-icons.py` (Pillow, from the PNG masters in
+  `design/brand/icons`; `--check` reports stale outputs): 72–512 px from the master, maskable from
+  the mark at 88 % on #0B111A (nothing outside the 80 % safe circle), `favicon.ico` from the
+  small-size variant (16, 32, 48 px), the in-app `defaults/frame/welcome/rea.png` (64 px; file name
+  kept, three frames use it), and the CasaOS `icon`/`thumbnail` data URIs (the master SVG). The
+  desktop setup window embeds `assets/icons/optermix.png`. The rest of the CasaOS file (title,
+  texts, image) stays with S7.
+- Colours: only the logo slot changed (`--logo` #0B111A, new `--logo-mark` #44E5AE, the in-app
+  logo glyph is the OpTermix mark). `--accent` (#2dd4bf) and every other token are unchanged: no
+  restyle.
+- Left for later slices: `ci-web.yml` and the Dockerfile still name the Hub binary and
+  `/opt/herdr-rea` (S7, S11); `assets/icons/herdr-ui-icon-clean.svg` is still used by the legacy
+  `scripts/package` and `scripts/install-windows.ps1` (S10/S11 decide whether they stay).
+
 ### M6. Hub image and CasaOS tile
 
 - Same app id `herdr-rea`, same volumes `/DATA/AppData/herdr-rea/{data,home,workspace}`, same port

@@ -15,7 +15,8 @@ use gpui::*;
 use std::path::PathBuf;
 use std::sync::Arc;
 
-const ICON: &[u8] = include_bytes!("../assets/icons/herdr-ui-icon-clean.png");
+/// HERDR REA M09 (S9): the OpTermix icon (design/brand, 256 px).
+const ICON: &[u8] = include_bytes!("../assets/icons/optermix.png");
 /// HERDR REA M09 (S5): where a newer OpTermix comes from. Never the official Herdr app installer
 /// (releases.herdr.dev/app), which would install a different product.
 const APP_RELEASES: &str = "https://github.com/iampmpksamy/OpTermix/releases";

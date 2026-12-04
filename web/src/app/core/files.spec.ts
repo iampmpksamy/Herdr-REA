@@ -194,6 +194,16 @@ describe('FilesService (S14)', () => {
     expect(gitWriteHelp({ route: 'hub-ssh' }, 'nas')).toContain('its SSH alias');
   });
 
+  it('M09 S6 review: the git-write hint names the connector command the machine has', () => {
+    const old = 'herdr-rea-connector policy set'; // name-check: keep (0.8.x connector name under test)
+    expect(gitWriteHelp({ route: 'connector' }, 'Desk', '0.8.0')).toContain(old);
+    expect(gitWriteHelp({ route: 'connector' }, 'Desk', '0.8.0')).not.toContain('optermix-connector');
+    expect(gitWriteHelp({ route: 'connector' }, 'Desk', '0.9.0')).toContain('optermix-connector policy set');
+    expect(gitWriteHelp({ route: 'connector' }, 'Desk', null)).toContain('optermix-connector policy set');
+    expect(gitWriteHelp({ route: 'connector' }, 'Desk')).toContain('optermix-connector policy set');
+    expect(gitWriteHelp({ route: 'hub-core' }, 'Hub', '0.8.0')).not.toContain('connector policy');
+  });
+
   it('S14 narrowing review F9: a root the Hub says is read-only carries why; others none', async () => {
     const m = { machine_id: root.machineId, route: 'connector', display_name: 'Desk' } as Machine;
     reply = async () => ({ status: 200, body: { roots: [{ id: 'r1', label: 'Work' }, { id: 'r2', label: 'Cfg', read_only: 'it is in AppData' }, { id: 'r3', label: 'X', read_only: 7 }], files: true, git: true, route: 'connector' }, etag: null });

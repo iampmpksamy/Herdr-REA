@@ -51,7 +51,7 @@ export type IconName =
     <svg [attr.width]="size()" [attr.height]="size()" viewBox="0 0 24 24" fill="none" stroke="currentColor" [attr.stroke-width]="weight()"
          stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false">
       @switch (name()) {
-        @case ('logo') { <path d="M5 7l5 5-5 5"></path><path d="M13 18h6"></path> }
+        @case ('logo') { <rect x="3" y="4.5" width="18" height="15" rx="3"></rect><path d="M6.6 9.2l3 2.8-3 2.8"></path><path d="M11.6 14.9h5.6"></path><circle cx="17.5" cy="7.9" r="1.2" fill="currentColor" stroke="none"></circle> }
         @case ('home') { <path d="M3 11l9-7 9 7"></path><path d="M5 10v10h14V10"></path> }
         @case ('spaces') { <rect x="3" y="3" width="7" height="7" rx="1.5"></rect><rect x="14" y="3" width="7" height="7" rx="1.5"></rect><rect x="3" y="14" width="7" height="7" rx="1.5"></rect><rect x="14" y="14" width="7" height="7" rx="1.5"></rect> }
         @case ('agents') { <rect x="5" y="8" width="14" height="11" rx="3"></rect><path d="M12 4v4M9 13h.01M15 13h.01"></path> }

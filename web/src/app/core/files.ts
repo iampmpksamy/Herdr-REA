@@ -1,6 +1,7 @@
 import { Injectable, inject } from '@angular/core';
 import { Api, ApiError } from './api';
 import { newOpId } from './ids';
+import { connectorCommand } from './terms';
 import { Machine } from './wire';
 
 /**
@@ -177,10 +178,10 @@ function refusal(message: string): ApiError {
 }
 
 /** How Git writes are turned on for a machine (the Changes panel says so while they are off). */
-export function gitWriteHelp(root: Pick<FsRoot, 'route'>, machineName: string): string {
+export function gitWriteHelp(root: Pick<FsRoot, 'route'>, machineName: string, appVersion?: string | null): string {
   return root.route === 'hub-core' || root.route === 'hub-ssh'
     ? `Commits are off on ${machineName}: Git is read-only there until the Hub's REA_GW_GIT_WRITE names this machine (${root.route === 'hub-core' ? '@hub' : 'its SSH alias'}) and the Hub restarts.`
-    : `Commits are off on ${machineName}: its owner can turn on "Git: commits and branches" in the desktop's Settings › Ecosystem (or run herdr-rea-connector policy set capabilities.git_write=true).`;
+    : `Commits are off on ${machineName}: its owner can turn on "Git: commits and branches" in the desktop's Settings › Ecosystem (or run ${connectorCommand(appVersion)} policy set capabilities.git_write=true).`;
 }
 
 /** A definite refusal by the Hub or the machine (its JSON error, nothing ran). */

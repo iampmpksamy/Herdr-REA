@@ -21,7 +21,8 @@
 set -euo pipefail
 R=$(cd "$(dirname "$(realpath -e "${BASH_SOURCE[0]}")")/../.." && pwd -P)
 : "${M08_SANDBOX_ROOT:?M08_SANDBOX_ROOT (inside $R/.tools/m08) is required}"
-case "$(realpath -m "$M08_SANDBOX_ROOT")/" in "$R/.tools/m08/"*) ;; *) echo "files-cmd: M08_SANDBOX_ROOT must be inside $R/.tools/m08" >&2; exit 2 ;; esac
+# M09: the M09 slices keep their sandboxes in .tools/m09/<slice>, as scripts/m08-sandbox.sh allows.
+case "$(realpath -m "$M08_SANDBOX_ROOT")/" in "$R/.tools/m08/"*|"$R/.tools/m09/"*) ;; *) echo "files-cmd: M08_SANDBOX_ROOT must be inside $R/.tools/m08 or $R/.tools/m09" >&2; exit 2 ;; esac
 export M08_SANDBOX_ROOT
 RUN=${REA_RUN:-w1}
 PORT=${REA_PORT:-18931}
