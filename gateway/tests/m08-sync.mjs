@@ -512,7 +512,7 @@ try {
   const cmd = readFileSync(`/proc/${hubPid}/cmdline`, "utf8");
   const env = readFileSync(`/proc/${hubPid}/environ`, "utf8").split("\0");
   const xdg = env.find((e) => e.startsWith("XDG_RUNTIME_DIR="))?.slice(16) ?? "";
-  if (!cmd.includes("herdr-rea-gateway") || !resolve(xdg).startsWith(resolve(SB_ROOT) + sep)) throw new Error("refusing: the pid is not this sandbox's Hub");
+  if (!(cmd.includes("optermix-hub") || cmd.includes("herdr-rea-gateway")) || !resolve(xdg).startsWith(resolve(SB_ROOT) + sep)) throw new Error("refusing: the pid is not this sandbox's Hub");
   const v1crashOld = v1back;
   const tCrash = Date.now();
   process.kill(hubPid, "SIGKILL");

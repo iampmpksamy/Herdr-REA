@@ -1,4 +1,4 @@
-//! Herdr REA web gateway (M07), growing into the Herdr REA Hub (M08): authenticated browser
+//! OpTermix Hub (formerly the Herdr REA web gateway of M07 and Hub of M08): authenticated browser
 //! access to herdr-core, plus the Hub identity, pairing and devices (`/api/v2`, S4), and the sync
 //! bus, the Hub-core watcher, the machine registry, leases and `rea-terminal.v2` (S5), and the
 //! `rea-connector.v1` endpoint for desktop connectors with its terminal relay (S7).
@@ -100,7 +100,7 @@ impl State {
             web_dir: None,
             // No unit test reaches a core: a route that tried would get 503 core_unavailable
             // instead of starting the `hc` on PATH (S13 review: the rebind tests rely on it).
-            hc: "/nonexistent/herdr-rea-unit-tests/hc".into(),
+            hc: "/nonexistent/optermix-unit-tests/hc".into(),
             core_session: "rea-m08-unit-hub".into(),
             origins: vec!["http://127.0.0.1:8787".into()],
             roots: vec![],
@@ -187,7 +187,7 @@ async fn main() -> Result<()> {
         .init();
     let args: Vec<String> = std::env::args().skip(1).collect();
     if args.first().map(String::as_str) == Some("--version") {
-        println!("herdr-rea-gateway {}", env!("CARGO_PKG_VERSION"));
+        println!("optermix-hub {}", env!("CARGO_PKG_VERSION"));
         return Ok(());
     }
     let cfg = config::Config::from_env()?;
@@ -196,7 +196,7 @@ async fn main() -> Result<()> {
         Some("healthcheck") => return healthcheck(cfg.bind.port()),
         // A consistent online copy of the database (SQLite backup API), for backup.sh.
         Some("backup") => {
-            let to = args.get(1).context("usage: herdr-rea-gateway backup <file>")?;
+            let to = args.get(1).context("usage: optermix-hub backup <file>")?;
             match db::backup(&cfg.data_dir, std::path::Path::new(to))? {
                 Some(key) => println!("backed up to {to}, and the Hub identity key to {} (sensitive; a restore needs both)", key.display()),
                 None => println!("backed up to {to} (no hub.key yet: this database gets its key when the Hub migrates it)"),
@@ -271,7 +271,7 @@ async fn main() -> Result<()> {
     let stopping = state.shutdown.clone();
     let after = state.clone();
     let listener = tokio::net::TcpListener::bind(bind).await.with_context(|| format!("bind {bind}"))?;
-    tracing::info!("herdr-rea-gateway {} on http://{bind}", env!("CARGO_PKG_VERSION"));
+    tracing::info!("optermix-hub {} on http://{bind}", env!("CARGO_PKG_VERSION"));
     axum::serve(listener, app(state).into_make_service_with_connect_info::<std::net::SocketAddr>())
         .with_graceful_shutdown(async move {
             // Whichever comes first: Ctrl+C, or SIGTERM (what `docker stop` sends). Windows (the

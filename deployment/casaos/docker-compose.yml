@@ -1,14 +1,17 @@
-# Herdr REA Hub (web gateway) as a single-tile 6DAiNAS-OS / CasaOS app. Release 0.8.0 (M08).
+# OpTermix Hub (web gateway) as a single-tile 6DAiNAS-OS / CasaOS app. Release 0.9.0 (M09).
 # Install or upgrade: sudo 6dainas-cli app-management apply herdr-rea -f deployment/casaos/docker-compose.yml
-# Upgrading a 0.7.0 tile changes live data (database schema 1 -> 2): follow the runbook in
-# docs/MIGRATION-GUIDE.md (backup, the person's approval, checks, rollback). Never apply it unasked.
+# The app id, container name, data folders, port, network and core session keep their 0.8.0
+# names (herdr-rea; owner decisions 2026-11-29), so 0.8.0 -> 0.9.0 is an image change on the same
+# data with no database change (a 0.7.0 tile still moves to schema 2 on first start). Follow the
+# runbook in docs/MIGRATION-GUIDE.md (backup, the person's approval, checks, rollback to the
+# 0.8.0 image). Never apply it unasked.
 # The image is built locally (deployment/self-host/Dockerfile with REA_UID=1000), not pulled.
 # HTTPS comes from the Cloudflare Tunnel (chatagent.6dainas.cloud -> http://127.0.0.1:8792).
 name: herdr-rea
 services:
   gateway:
     container_name: herdr-rea-gateway
-    image: herdr-rea-gateway:0.8.0-uid1000
+    image: optermix-hub:0.9.0-uid1000
     pull_policy: never
     restart: unless-stopped
     ports:
@@ -33,7 +36,7 @@ services:
       # Desktop connections stay off: the device routes (connector socket, pairing requests and
       # polls, self-revoke) answer 404. GET /api/v2/hub is always public.
       REA_HUB_CONNECTORS: "0"
-      REA_HUB_NAME: Herdr REA Hub
+      REA_HUB_NAME: OpTermix Hub
       # Cloudflare Tunnel in front: the client is CF-Connecting-IP, accepted only from
       # 172.31.92.1 (the hub network's gateway, which docker-proxy connects from).
       # Accepted risk: every local account and host-network container on this host that can
@@ -118,9 +121,9 @@ x-casaos:
     - amd64
   author: iampmpksamy
   category: Developer
-  developer: Herdr REA (independent project)
+  developer: OpTermix (independent project)
   description:
-    en_us: 'Herdr REA in the browser: terminals and coding agents that keep running on this server, with Files and Git for one workspace folder. Single owner account. Terminals run inside the container (read-only system, no extra privileges, 2 CPU / 2 GB limit).'
+    en_us: 'OpTermix in the browser: terminals and coding agents that keep running on this server, with Files and Git for one workspace folder. Single owner account. Terminals run inside the container (read-only system, no extra privileges, 2 CPU / 2 GB limit).'
   tagline:
     en_us: Terminals and coding agents from any browser
   hostname: chatagent.6dainas.cloud
@@ -136,4 +139,4 @@ x-casaos:
     before_install:
       en_us: 'Fresh install: set REA_GW_LOG_SETUP_TOKEN to 1, start the app, open it and enter the one-time setup token from the gateway log (app settings → Logs) to create the owner account, then set REA_GW_LOG_SETUP_TOKEN back to 0. The token stops working once the owner exists. Data lives in /DATA/AppData/herdr-rea on a local Linux disk (not a network share); data/hub.key is the Hub identity: keep backups of that folder private. Copy backups to another machine.'
   title:
-    en_us: Herdr REA
+    en_us: OpTermix

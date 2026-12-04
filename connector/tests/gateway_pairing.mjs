@@ -10,7 +10,7 @@
 //
 //   M08_SANDBOX_ROOT=<repo>/.tools/m08/<slice> node connector/tests/gateway_pairing.mjs <port> [out.json]
 //
-// Needs gateway/target/debug/herdr-rea-gateway (S4's build, used as is) and
+// Needs gateway/target/debug/optermix-hub (S4's build, used as is) and
 // connector/target/debug/optermix-connector. The Hub runs on sandbox device s6/hub, the
 // connector on s6/c1 (its own core session rea-m08-s6-c1, file key store). Node 22.
 import { execFileSync } from "node:child_process";

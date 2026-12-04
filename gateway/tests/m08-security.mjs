@@ -720,9 +720,9 @@ try {
   ssLink = (await A.call("GET", "/api/v2/sync/status")).json?.machines?.find((m) => m.machine_id === MA);
   const p95 = probeMs.length ? [...probeMs].sort((x, y) => x - y)[Math.min(probeMs.length - 1, Math.ceil(probeMs.length * 0.95) - 1)] : null;
   metrics.storm = { terminals: N, seconds: Math.round(stormMs / 100) / 10, label_writes: sent, writes_per_s: Math.round(sent / (stormMs / 1000)), errors: errs, hub_rss_mb: { before: Math.round(rss0 / 1048576), peak: Math.round(peak / 1048576), after: Math.round(rss1 / 1048576) },
-    core_probe_ms: { n: probeMs.length, p95, max: probeMs.length ? Math.max(...probeMs) : null }, stale_client: resync ? `resync ${resync.reason}` : "no resync", link_same: ssLink?.link_since_ms === linkSince, link_online: ssLink?.online === true, hub_process: /herdr-rea-gateway$/.test(gwExe) };
+    core_probe_ms: { n: probeMs.length, p95, max: probeMs.length ? Math.max(...probeMs) : null }, stale_client: resync ? `resync ${resync.reason}` : "no resync", link_same: ssLink?.link_since_ms === linkSince, link_online: ssLink?.online === true, hub_process: /(?:optermix-hub|herdr-rea-gateway)$/.test(gwExe) };
   record("TM-21", `an event storm: ${N} terminals on desktop A's core relabelled about 1000 times a second for ${STORM_S} s: the Hub's resident memory grows by less than 50 MB, a client resuming from before the storm gets resync and a snapshot, the Hub's view matches the core afterwards, the link stays up, the core answers a second client throughout (p95 under 1 s)`,
-    /herdr-rea-gateway$/.test(gwExe) && rss1 - rss0 < 50 * 1048576 && peak - rss0 < 50 * 1048576 && !!resync && converged && ssLink?.online === true && errs === 0 && sent / (stormMs / 1000) >= 900 && p95 !== null && p95 < 1000,
+    /(?:optermix-hub|herdr-rea-gateway)$/.test(gwExe) && rss1 - rss0 < 50 * 1048576 && peak - rss0 < 50 * 1048576 && !!resync && converged && ssLink?.online === true && errs === 0 && sent / (stormMs / 1000) >= 900 && p95 !== null && p95 < 1000,
     JSON.stringify(metrics.storm));
   for (const t of storm) await coreA.call("terminal.kill", { terminal: t.address }).catch(() => {});
 

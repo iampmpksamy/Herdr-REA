@@ -1,6 +1,6 @@
 # Remote core management
 
-Herdr REA never installs, upgrades, stops or replaces a remote herdr-core by itself.
+OpTermix never installs, upgrades, stops or replaces a remote herdr-core by itself.
 
 | Situation | What happens | Who acts |
 |---|---|---|
@@ -10,7 +10,7 @@ Herdr REA never installs, upgrades, stops or replaces a remote herdr-core by its
 | A different core answers (machine rebuilt) | sidebar offers Connect (forget old identity, pair again) | the person |
 | Detection | `hc machine ls --json` gives each machine's `version`; Diagnose also reports `hc --version` found on the remote PATH | automatic, read-only |
 
-Remote terminals belong to the remote core: closing Herdr REA, removing the machine from the list,
+Remote terminals belong to the remote core: closing OpTermix, removing the machine from the list,
 or losing the network leaves them running there.
 
 Tested: detection (0.1.18 remote vs 0.1.22 local). Not tested by design: Update / install on the

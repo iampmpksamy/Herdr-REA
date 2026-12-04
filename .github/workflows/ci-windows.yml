@@ -55,15 +55,15 @@ jobs:
             target
           key: rea-win-${{ env.RUST_TOOLCHAIN }}-zig${{ env.ZIG_VERSION }}-${{ hashFiles('Cargo.lock', 'Cargo.toml', 'vendor/**', 'crates/**') }}
           restore-keys: rea-win-${{ env.RUST_TOOLCHAIN }}-zig${{ env.ZIG_VERSION }}-
-      - name: Herdr REA identity checks
+      - name: OpTermix identity checks
         run: |
           # HERDR REA M09 (S2): the folder the app resolves (optermix), the 0.8.0 folder the one-time
           # move reads, and the shared migration crate with the same names.
           grep -q '^pub const HOME_FOLDER: &str = "optermix";' src/rea.rs
-          grep -q '^pub const LEGACY_HOME_FOLDER: &str = "herdr-rea";' src/rea.rs
+          grep -q '^pub const LEGACY_HOME_FOLDER: &str = "herdr-rea";' src/rea.rs  # name-check: keep (checks the 0.8.0 home name)
           tr -d '\r' < src/rea.rs | grep -A1 '^pub const fn app_home_folder() -> &.static str {$' | grep -qx '    HOME_FOLDER'
           grep -q '^pub const HOME_FOLDER: &str = "optermix";' crates/optermix-migrate/src/lib.rs
-          grep -q 'CORE_SESSION: &str = "herdr-rea"' src/rea.rs
+          grep -q 'CORE_SESSION: &str = "herdr-rea"' src/rea.rs  # name-check: keep (checks the kept core session)
           # HERDR REA M09 (S5): the window shows OpTermix and sets the optermix app id.
           grep -q '^pub const PRODUCT: &str = "OpTermix";' src/rea.rs
           tr -d '\r' < src/rea.rs | grep -A1 '^pub const fn shown_product() -> &.static str {$' | grep -qx '    PRODUCT'

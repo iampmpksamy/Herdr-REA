@@ -392,7 +392,7 @@ pub fn key_backup_path(to: &Path) -> PathBuf {
     to.with_file_name(name)
 }
 
-/// `herdr-rea-gateway backup <file>`: a consistent copy of gateway.db while the Hub runs, and a
+/// `optermix-hub backup <file>`: a consistent copy of gateway.db while the Hub runs, and a
 /// copy of `hub.key` beside it as `<file>.hub.key`, both written owner-only (0600) and never over
 /// an existing file. A schema-2 database opens only next to the key it was made with, so a
 /// restore puts both back: stop the Hub, copy `<file>` to gateway.db and `<file>.hub.key` to

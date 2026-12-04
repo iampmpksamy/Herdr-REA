@@ -21,7 +21,7 @@
 # its own; never ~/.ssh. The Hub's and the browser Hub's start empty (the Hub trusts a key only
 # through the owner's confirmation), the desktop's holds the fixture's key. The fixture script's
 # `up` adds its Host entry to .tools/ssh-test/config: that file is copied first and put back by `down`.
-# Needs gateway/target/debug/herdr-rea-gateway, a connector binary (REA_S13_CONNECTOR, default
+# Needs gateway/target/debug/optermix-hub, a connector binary (REA_S13_CONNECTOR, default
 # connector/target/debug/optermix-connector) and, for `web`, the web build (web/dist/web/browser).
 set -euo pipefail
 SELF=$(realpath -e "${BASH_SOURCE[0]}")

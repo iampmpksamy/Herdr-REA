@@ -1,4 +1,4 @@
-# Herdr REA — architecture (Milestone 01)
+# OpTermix — architecture (Milestone 01)
 
 M06 supplement: [CROSS-PLATFORM-ARCHITECTURE.md](CROSS-PLATFORM-ARCHITECTURE.md) and
 [LINUX-PLATFORM-ABSTRACTIONS.md](LINUX-PLATFORM-ABSTRACTIONS.md). Native stack and protocol
@@ -28,10 +28,10 @@ Pinned inputs:
 ## Processes
 
 ```
- herdr-rea.exe  (GPUI window; one per app home)
+ optermix.exe   (GPUI window; one per app home)
    │  spawns `hc connect` (JSON API over stdin/stdout; schema: `hc schema`)
    ▼
- herdr-core server, session "herdr-rea"   ← Windows named pipe, per session
+ herdr-core server, session herdr-rea     ← Windows named pipe, per session
    │  ConPTY (bundled OpenConsole/conpty.dll)
    ├─ pwsh / powershell / git-bash / agents (claude, codex, …)   local terminals
    └─ ssh → remote herdr-core (`hc connect` there)               remote terminals
@@ -40,11 +40,11 @@ Pinned inputs:
 - **The window arranges, the core runs.** Every terminal is a core terminal. Closing the window
   leaves the core and its terminals running; closing a pane/tab ends its terminals; a lost terminal
   (core crash, reboot) comes back as a fresh shell in its last folder, never re-running its program.
-- **Isolation from an official Herdr install** (Herdr REA changes, all marked `HERDR REA`):
-  - app home `~/.config/herdr-rea` (`src/mods.rs::app_dir`, `src/rea.rs`);
+- **Isolation from an official Herdr install** (OpTermix changes, all marked `HERDR REA`):
+  - app home `~/.config/optermix` (`src/mods.rs::app_dir`, `src/rea.rs`);
   - core session `HC_SESSION=herdr-rea` set in `main` before any thread/child (`rea::select_core_session`);
-  - window app id `herdr-rea`, title "Herdr REA", own icon and version resource (`build.rs`).
-- **Bundled core**: `core\herdr-core.exe` (+ `hc.exe`, ConPTY) beside `herdr-rea.exe` is found first
+  - window app id `optermix`, title "OpTermix", own icon and version resource (`build.rs`).
+- **Bundled core**: `core\herdr-core.exe` (+ `hc.exe`, ConPTY) beside `optermix.exe` is found first
   (`core_bin::find` → `rea::bundled_core_dir`) and its folder is put first on PATH for child processes.
 - **Remote machines**: `hc machine add <ssh target>` uses the system OpenSSH client
   (`C:\Windows\System32\OpenSSH\ssh.exe`) with the person's own `~/.ssh/config`, keys and agent.
@@ -71,7 +71,7 @@ Pinned inputs:
   `files`, `changes`, `menu`, `confirm`, `machine-add`, and frame screens (`palette`, `settings`,
   `welcome`). Layouts (`defaults/layouts/*.json`) place them.
 - **Command registry**: every action is a named command with typed arguments (`src/commands.rs`);
-  keys (`keys.json`), palette, menus, mods and the CLI (`herdr-rea do <command>`) all go through it,
+  keys (`keys.json`), palette, menus, mods and the CLI (`optermix do <command>`) all go through it,
   so custom keybindings and plugins (mods) are already supported.
 
 ## Agents
@@ -84,15 +84,15 @@ Claude Code, Codex, Copilot, Antigravity, Pi, OpenCode and ~118 other programs a
 
 ## Configuration
 
-`~/.config/herdr-rea/`: `settings.json` (person: zoom, fonts, theme, telemetry off by default…),
+`~/.config/optermix/`: `settings.json` (person: zoom, fonts, theme, telemetry off by default…),
 `layouts/`, `keys.json`, `programs.json`, `mods/`, `view.json`, `window.json`; versioned/migrated
 by the app (shipped files replaced on start; edited ones kept as personal copies). Machine profiles
 live in herdr-core (`hc machine ls`) and contain no secrets; SSH secrets stay in OpenSSH/agent.
 
 ## Network
 
-Herdr REA contacts nothing by default: no update checks for the app, no telemetry, no feedback.
-Core update checks happen only in builds marked `HERDR_APP_RELEASE` (Herdr REA isn't).
+OpTermix contacts nothing by default: no update checks for the app, no telemetry, no feedback.
+Core update checks happen only in builds marked `HERDR_APP_RELEASE` (OpTermix isn't).
 Mods (trusted code) may use `fetch`; the shipped ones don't, except release-notes media from the
 upstream changelog when opened.
 
@@ -120,10 +120,10 @@ test mock; the app core was not grown (upstream AGENTS.md: features belong in mo
 
 ## Milestone 06: Linux (0.6.0)
 
-Same architecture on Linux; no second framework or SSH stack. Processes: `herdr-rea` (GPUI
+Same architecture on Linux; no second framework or SSH stack. Processes: `optermix` (GPUI
 window, X11 via xcb or Wayland, Vulkan through wgpu with an llvmpipe fallback) → bundled
 `core/herdr-core` (Unix PTYs, session `herdr-rea`, sockets in `$XDG_RUNTIME_DIR/herdr-core/`,
-state in `~/.local/state/herdr-core/herdr-rea/`) → remote cores over the system OpenSSH client.
+state in `~/.local/state/herdr-core/herdr-rea/`) → remote cores over the system OpenSSH client. <!-- name-check: keep (core state of the kept session) -->
 Programs started with an argv run as `bash -ic '"$@"; exec "$0" -i'` so a shell remains after
 them. Linux-specific code is limited to: the local Files backend (`defaults/mods/files/linux.js`,
 Python 3 + GIO), the private control-socket bind (`src/control.rs`), first-window fitting on
@@ -133,7 +133,7 @@ Wayland (`src/place.rs`), wording (`src/rea_lost.rs`, Settings → About) and pa
 
 ## Milestone 07: web gateway and browser app (0.7.0 candidate)
 
-Browser → HTTPS proxy → `herdr-rea-gateway` (Rust, axum; `gateway/`) → private `hc connect` child
+Browser → HTTPS proxy → `optermix-hub` (Rust, axum; `gateway/`) → private `hc connect` child
 → herdr-core. The gateway adds single-owner authentication, explicit `/api/v1` operations and the
 `rea-terminal.v1` WebSocket; it reuses the desktop's registry, Files script and agent shell
 wrappers. The Angular app (`web/`) is served by the gateway. No second terminal runtime and no

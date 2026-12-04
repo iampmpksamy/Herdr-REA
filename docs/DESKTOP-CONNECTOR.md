@@ -4,20 +4,20 @@
 [ARCHITECTURE-DECISIONS.md](ARCHITECTURE-DECISIONS.md). Wire protocol:
 [SYNC-PROTOCOL.md](SYNC-PROTOCOL.md#rea-connectorv1). Pairing: [DEVICE-PAIRING.md](DEVICE-PAIRING.md).
 
-`herdr-rea-connector` is a separate Rust binary that links one desktop's local herdr-core to the
+`optermix-connector` is a separate Rust binary that links one desktop's local herdr-core to the
 Hub. It dials out, so the desktop opens no port. It executes only allow-listed ops under a local,
 default-deny policy, and builds every core call itself.
 
 ```
  ┌──────────────────────── one OS user, one app home ─────────────────────────┐
  │                                                                            │
- │  REA desktop app (GPUI)                     herdr-rea-connector daemon     │
+ │  REA desktop app (GPUI)                     optermix-connector daemon      │
  │   ├─ Settings > Ecosystem mod ── exec ──►   (detached; survives closing    │
  │   │   watchFolder(connector/) ◄── status.json   the window)                │
  │   ├─ src/main.rs hook: ensure-running ──►    │                             │
  │   ├─ control_lease.rs: reads rea.control     │ hc connect (explicit        │
  │   │   when paired; Take control (CAS)        │ HC_SESSION, default         │
- │   │                                          │ herdr-rea)                  │
+ │   │                                          │ session herdr-rea)          │
  │   └─ hc connect ─────────────► herdr-core ◄──┘                             │
  │                                session herdr-rea                           │
  │  <app home>/connector/  device.json policy.json status.json audit.jsonl …  │
@@ -25,18 +25,18 @@ default-deny policy, and builds every core call itself.
  └──────────────────────────────────────────┬─────────────────────────────────┘
                                             │ outbound WSS, rea-connector.v1
                                             ▼
-                                     Herdr REA Hub
+                                     OpTermix Hub
 ```
 
 ## Install and state
 
 | Item | Value |
 |---|---|
-| Windows | `<install>\herdr-rea-connector.exe`, beside `herdr-rea.exe`; also in the portable ZIP |
-| Linux | `/opt/herdr-rea/herdr-rea-connector` (deb), and the root of the portable tar.gz (mode 0755) |
+| Windows | `<install>\optermix-connector.exe`, beside `optermix.exe`; also in the portable ZIP |
+| Linux | `/opt/optermix/optermix-connector` (deb), and the root of the portable tar.gz (mode 0755) |
 | Instances | one per app home (single-instance lock `connector.lock`) |
 | State folder | `<app home>/connector/`, mode 0700 (Windows: the user-profile ACL) |
-| App home | the same rule as `src/mods.rs` `app_dir()`: `HERDR_APP_HOME`, else `$XDG_CONFIG_HOME/herdr-rea`, else `~/.config/herdr-rea` |
+| App home | the same rule as `src/mods.rs` `app_dir()`: `HERDR_APP_HOME`, else `$XDG_CONFIG_HOME/optermix`, else `~/.config/optermix` |
 | Privileges | user level only; no listening socket; no services installed by packages |
 | Targets | `x86_64-unknown-linux-gnu`, `x86_64-pc-windows-msvc` |
 
@@ -103,7 +103,7 @@ writes `status.json` atomically.
 ## Local isolation
 
 - Spawns `<exe dir>/core/hc connect`, or a `PATH` `hc` that reports `hc 0.1.22` or later.
-- `HC_SESSION` comes from `--session`, else the environment, else `herdr-rea`. It refuses to start
+- `HC_SESSION` comes from `--session`, else the environment, else `herdr-rea` (kept from 0.8.0). <!-- name-check: keep (kept core session) --> It refuses to start
   when the resolved session is empty or `default`.
 - Removes `HC_TERMINAL_ID` and `HC_SOCKET` from the child environment; discards stderr.
 - Refuses a core with generation other than 1, a version below 0.1.22, or missing any of:
@@ -220,8 +220,8 @@ M08.
 
 | Id | File | Change | Why |
 |---|---|---|---|
-| R1 | `src/rea.rs` `select_core_session()` | after the bundled core folder, put the executable's folder on `PATH`, only if `herdr-rea-connector[.exe]` exists there (about 6 lines) | mods cannot discover the install path; `exec('herdr-rea-connector')` then works for MSI, ZIP, DEB, TAR and the `m06-gui.sh` layout |
-| R2 | `src/main.rs` | after core selection: if `<app_dir()>/connector/device.json` exists, `policy.json` has `remote_access: true` and the connector sits beside the executable, spawn `herdr-rea-connector ensure-running` with null stdio, in the background, without waiting (about 20 lines) | connector start must not depend on a visible mod. Detached: `setsid` on Linux; on Windows `DETACHED_PROCESS \| CREATE_NEW_PROCESS_GROUP \| CREATE_BREAKAWAY_FROM_JOB \| CREATE_NO_WINDOW` |
+| R1 | `src/rea.rs` `select_core_session()` | after the bundled core folder, put the executable's folder on `PATH`, only if `optermix-connector[.exe]` exists there (about 6 lines) | mods cannot discover the install path; `exec('optermix-connector')` then works for MSI, ZIP, DEB, TAR and the `m06-gui.sh` layout |
+| R2 | `src/main.rs` | after core selection: if `<app_dir()>/connector/device.json` exists, `policy.json` has `remote_access: true` and the connector sits beside the executable, spawn `optermix-connector ensure-running` with null stdio, in the background, without waiting (about 20 lines) | connector start must not depend on a visible mod. Detached: `setsid` on Linux; on Windows `DETACHED_PROCESS \| CREATE_NEW_PROCESS_GROUP \| CREATE_BREAKAWAY_FROM_JOB \| CREATE_NO_WINDOW` |
 | R3 | `src/hc.rs` | `Core::attach(..., opts: AttachOpts{observe, resumed, history})`; `observe` and `resumed` are added to the request only when true, so standalone requests stay byte-identical; `history` stays 2000 by default and is 0 for in-place re-attach. `EventLines::push` reads `params.data.name`: `herdr-app` sets `pushed.docs`; `rea.control` sets `pushed.control` and records `params.machine` (or `''` for the local core) in `pushed.control_slots`; other names are ignored; `missed` sets both for all slots | today any doc event marks every machine's layout dirty (`src/window.rs:2080`); lease writes must not re-read `herdr-app` |
 | R4 | new `src/control_lease.rs` (about 180 lines) | `LeaseState` per machine slot; parses `rea.control`; active only in connected mode (re-read at start and every 5 s); `mode_for(addr) -> Mine \| Theirs{label} \| Free`; `take(addr)` removes the entry with CAS, at most 5 attempts; fixture-driven tests on `protocol/rea-protocol/fixtures/rea-control/*.json` | native input must be gated synchronously; the hc 0.1.22 CLI has no doc verb and mods have no core RPC |
 | R5 | `src/terminal.rs` `TerminalView` | field `control: Control { Mine, Theirs { label } }` and `set_control()`, which detaches and re-attaches with `observe` (Theirs), `resumed: true`, `history: 0`; one private gate over every user-input `core.input` site (send, paste, drop); RESIZE and FOCUS frames skipped while Theirs; banner "Watching · controlled by <label> · Take control" | attach mode and keystrokes are reachable only from Rust |
@@ -272,7 +272,7 @@ Offline, Conflict, Revoked device, Authentication required, Server disabled.
   `no_secure_store`); an `Http(<status>)` link error is said in words.
 - Paired means the CLI's `paired` (device.json exists). Denied, expired, claimed and a proven
   revocation (device.json deleted) end in a card with **Pair again**.
-- The mod runs `herdr-rea-connector --home <appHome()> <command> --json` with `timeout: 15000`; it
+- The mod runs `optermix-connector --home <appHome()> <command> --json` with `timeout: 15000`; it
   reads only `status.json`, `registry.json`, `prefs-applied.json` and `connector.log` in
   `<app home>/connector/`, and only `hostname`, the platform's URL opener and (for a log over
   1 MiB) `tail` besides the connector.
@@ -302,10 +302,10 @@ Offline, Conflict, Revoked device, Authentication required, Server disabled.
 
 ## Packaging
 
-- `packaging/windows/HerdrREA.wxs` and `build-msi.ps1`: add `herdr-rea-connector.exe` beside
-  `herdr-rea.exe`, and to the portable ZIP.
-- `scripts/package-linux.py`: stage `herdr-rea-connector` (0755) beside the app, so the deb gets
-  `/opt/herdr-rea/herdr-rea-connector` and the tar.gz root has it; add it to the build manifest.
+- `packaging/windows/OpTermix.wxs` and `build-msi.ps1`: add `optermix-connector.exe` beside
+  `optermix.exe`, and to the portable ZIP.
+- `scripts/package-linux.py`: stage `optermix-connector` (0755) beside the app, so the deb gets
+  `/opt/optermix/optermix-connector` and the tar.gz root has it; add it to the build manifest.
 - Packages still have no maintainer scripts, daemons or autostart. Autostart is only per user and
   opt-in, created by the connector.
 

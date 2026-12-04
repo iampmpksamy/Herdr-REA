@@ -90,7 +90,7 @@ jobs:
       - name: Connector harness (owner, pairing, attach, take, ops, revoke, survival, autostart)
         run: |
           node scripts/ci/connector-harness.mjs --self --root "$RUNNER_TEMP/rh" --run ci --port 18917 --require-take \
-            --hub-bin gateway/target/debug/herdr-rea-gateway --connector-bin connector/target/debug/optermix-connector \
+            --hub-bin gateway/target/debug/optermix-hub --connector-bin connector/target/debug/optermix-connector \
             --hc .tools/vendor-core-linux/0.1.22/hc --key-store file \
             --environment "GitHub-hosted Linux runner (ubuntu-24.04)" \
             --out "$RUNNER_TEMP/out/connector-harness-linux.json" --logs "$RUNNER_TEMP/out/logs"
@@ -188,7 +188,7 @@ jobs:
       - name: Connector harness (owner, pairing, attach, take, ops, revoke, survival, job object, autostart)
         run: |
           node scripts/ci/connector-harness.mjs --root "$env:RUNNER_TEMP\rh" --run ci --port 18917 --require-take `
-            --hub-bin gateway\target\debug\herdr-rea-gateway.exe --connector-bin connector\target\debug\optermix-connector.exe `
+            --hub-bin gateway\target\debug\optermix-hub.exe --connector-bin connector\target\debug\optermix-connector.exe `
             --hc .tools\vendor-core\0.1.22\hc.exe --key-store os `
             --environment "GitHub-hosted Windows runner (windows-2022)" `
             --out "$env:RUNNER_TEMP\out\connector-harness-windows.json" --logs "$env:RUNNER_TEMP\out\logs"

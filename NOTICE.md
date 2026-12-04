@@ -1,7 +1,9 @@
-# Herdr REA — notice
+# OpTermix — notice
 
-Herdr REA is an independently built and distributed desktop application. It is
+OpTermix is an independently built and distributed desktop application. It is
 **not an official Herdr release** and is not endorsed by the Herdr maintainers.
+Up to version 0.8.0 it was called Herdr REA (renamed in 0.9.0; see
+https://github.com/iampmpksamy/OpTermix/blob/main/docs/MIGRATION-GUIDE.md).
 
 ## What it is built from
 
@@ -13,27 +15,29 @@ Herdr REA is an independently built and distributed desktop application. It is
 | ConPTY (bundled with herdr-core) | Microsoft Windows Console | MIT (`core\THIRD-PARTY-NOTICES`) |
 | Crates, fonts, sounds, icons | listed in `THIRD-PARTY-NOTICES` and `licenses\` | as listed |
 
+The Linux packages bundle the Linux build of the same herdr-core release in `core/`, with its
+`LICENSE` and `THIRD-PARTY-NOTICES`. The OpTermix name, logo and icons (`design/brand/`) belong
+to the OpTermix project.
+
 ## Changes from herdr-app
 
-Herdr REA modifies the herdr-app source (Apache-2.0 section 4(b)); every change
-is marked `HERDR REA` in the code. In summary:
+OpTermix modifies the herdr-app source (Apache-2.0 section 4(b)); every change
+is marked `HERDR REA` in the code (the marker keeps its original spelling so that
+upstream merges keep finding it). In summary:
 
 - Its own name, icon, window id and Windows version information.
-- Its own settings folder (`~/.config/herdr-rea`) and herdr-core session
-  (`HC_SESSION=herdr-rea`), so it never changes an installed official Herdr.
+- Its own settings folder (`~/.config/optermix`; 0.8.0 used `~/.config/herdr-rea`
+  and 0.9.0 moves it once) and herdr-core session (`HC_SESSION=herdr-rea`, kept
+  from 0.8.0), so it never changes an installed official Herdr.
 - Usage telemetry is **off by default** and never sent to Herdr's servers;
   feedback is never sent to Herdr's servers.
 - It never replaces itself with an official Herdr release (no self-update).
 - It ships herdr-core in its install folder and prefers that copy.
+- On Linux it modifies the Files mod for local Linux operations and
+  platform-specific labels, secures Unix viewer IPC permissions, and adds its own
+  Linux build, test and package tooling.
+- It adds a desktop connector (`optermix-connector`), a self-hosted Hub
+  (`optermix-hub`) and a web client that reach the same terminals from a browser.
 
 "Herdr" is the name of the upstream project; it is used here only to describe
 where this software comes from.
-
-## M06 source preparation (not a Linux release)
-
-Herdr REA additionally modifies the Files mod for local Linux operations and
-platform-specific labels, secures Unix viewer IPC permissions, and adds its own
-Linux build/test/package tooling and Ubuntu CI definition. These changes are
-marked HERDR REA in source and documented in docs/MILESTONE-06-DEVELOPER-REPORT.md.
-The original native stack and herdr-core protocol remain in use. Linux build,
-runtime and installer acceptance are still blocked; no v0.6.0 release is claimed.

@@ -1,0 +1,41 @@
+{
+ "label": "newly executed",
+ "slice": "s7",
+ "runs": [
+  {
+   "command": "scripts/m09-upgrade-drill.sh scripts-test",
+   "evidence": "scripts-test.json",
+   "result": "23 PASS, 0 FAIL",
+   "note": "offline; fake docker plus real `docker compose config` (no daemon call)"
+  },
+  {
+   "command": "HEAVY_WAIT_LOCK=14400 RUSTUP_TOOLCHAIN=1.95.0 CARGO_INCREMENTAL=0 scripts/heavy.sh 3600 scripts/m09-upgrade-drill.sh build",
+   "evidence": "build.json",
+   "started": "2026-12-04T23:37:10+05:30",
+   "ended": "2026-12-04T23:41:17+05:30",
+   "result": "image optermix-hub:0.9.0-dev-uid1000 built and loaded (docker buildx exit 0; release cargo build --locked of the renamed optermix-hub crate inside it). The script itself then exited 1: its EXIT trap referenced a function-local variable after return (set -u). Fixed afterwards (global CTX); the left context folder was removed by hand."
+  },
+  {
+   "command": "HEAVY_WAIT_LOCK=14400 scripts/heavy.sh 1800 scripts/m09-upgrade-drill.sh run",
+   "started": "2026-12-04T23:42:00+05:30",
+   "result": "NOT RUN: heavy.sh exit 75, 'only 8007 MB free on / (need 8192)'. Free space was watched for 9 minutes (8007-8011 MB) and did not recover. heavy.sh was not bypassed."
+  }
+ ],
+ "not_run": [
+  "gateway cargo test / clippy on the host (blocked by the same disk guard; a debug build would also add GBs to gateway/target)",
+  "node --test scripts/name-check.test.mjs (node test runner, heavy rule)",
+  "the upgrade drill run (gate 13)"
+ ],
+ "disk": {
+  "free_mb_before_build": "~9100",
+  "free_mb_after_build": 8007,
+  "capped_builder_cache_volume": "3.18 GB -> 4.16 GB"
+ },
+ "name_check": {
+  "command": "node scripts/name-check.mjs --quiet",
+  "failing_before": 628,
+  "failing_after": 591,
+  "text_findings_left_in_deployment_and_gateway": 0,
+  "note": "still FAIL overall: docs, design, README etc. are S10"
+ }
+}

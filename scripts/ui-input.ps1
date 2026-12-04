@@ -34,7 +34,7 @@ public static class ReaInput {
 '@
 }
 $h = [ReaInput]::Find([uint32]$TargetPid)
-if ($h -eq [IntPtr]::Zero) { throw "no Herdr REA window for pid $TargetPid" }
+if ($h -eq [IntPtr]::Zero) { throw "no OpTermix window for pid $TargetPid" }
 function L([int]$x, [int]$y) { [IntPtr](($y -shl 16) -bor ($x -band 0xffff)) }
 function Post($m, $w, $l) { [void][ReaInput]::PostMessage($h, $m, [IntPtr]$w, $l); Start-Sleep -Milliseconds 15 }
 function Xy($s) { $p = $s -split ','; return [int]$p[0], [int]$p[1] }

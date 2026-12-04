@@ -7,8 +7,12 @@ check in [M09-NAME-CHECK.md](M09-NAME-CHECK.md). That check recommended against 
 because of the Termix product. The person made the decision knowing this, and the risk is listed
 below.
 
-**Verdict: PLANNED. Progress: 0/18 gates PASS.** Nothing has been renamed yet. This plan comes from
-a read-only survey of the tree on 2026-11-29.
+**Verdict: IN PROGRESS, not release-ready. Progress: 3/18 gates PASS (1, 8 Linux leg, 17); see
+[Gate status](#gate-status-integration-review-2026-12-05).** S1-S7, S9, S10 and S12 are built and
+committed locally; the upgrade harness (S8), CI (S11) and the release (S13) are open, so the
+upgrade-safety gates 5, 6 and 9-14 have no end-to-end evidence yet. This plan comes from a
+read-only survey of the tree on 2026-11-29; the status lines were updated by the integration review
+on 2026-12-05.
 
 ## Scope
 
@@ -466,6 +470,50 @@ As built in S6 and S9 (web text, PWA and brand assets; deviations from the steps
 - The `herdr-rea-gateway:0.8.0-uid1000` image is kept as the rollback (`-prev` tag as in M08).
 - The live upgrade is a separate step that the person authorizes, as in M08.
 
+As built in S7 (deviations from the steps above):
+- Hub program: the `gateway` crate is the package and binary `optermix-hub` (`--version` prints
+  `optermix-hub <v>`). The image installs it as `/opt/optermix/optermix-hub` (entrypoint and
+  `HEALTHCHECK`), with the web app in `/opt/optermix/web` and the core in `/opt/optermix/core`
+  (`REA_GW_WEB`, `REA_GW_HC`, `PATH`). For one release the image keeps the 0.8.0 paths as links:
+  `/opt/herdr-rea/herdr-rea-gateway` and `/opt/herdr-rea/core/{hc,herdr-core}`. CI workflows and
+  test harnesses that ran `gateway/target/*/herdr-rea-gateway` now run `optermix-hub`.
+- CasaOS file: same `name`/`store_app_id` `herdr-rea`, `container_name`, binds, port, network and
+  environment; `image: optermix-hub:0.9.0-uid1000`, `REA_HUB_NAME: OpTermix Hub` (owner decision),
+  title, developer and description OpTermix (icon and thumbnail from S6).
+- Self-host: `image: ${REA_IMAGE:-optermix-hub}:${REA_VERSION:-0.9.0}-uid${REA_UID}`. The 0.8.0
+  rollback sets `REA_IMAGE=herdr-rea-gateway REA_VERSION=0.8.0` and runs `install.sh --no-build`
+  (no restore: the schema is unchanged). `install.sh` builds only `optermix-hub` images.
+  `REA_PROJECT=herdr-rea` stays the default (volume names). `backup.sh` runs whichever Hub program
+  the running image has (`/opt/optermix/optermix-hub`, else the 0.8.0 path), so it also backs up a
+  0.8.0 rollback container.
+- Self-host build (S7 review): `compose.yaml` has no `build:` section and sets `pull_policy: never`;
+  the build lives in `compose.build.yaml`, which only `install.sh` adds (after its version,
+  repository and backup steps). A plain `docker compose up -d` with a kept 0.8.0 `.env`
+  (`REA_VERSION=0.8.0`, no `REA_IMAGE`) now fails with "No such image" instead of building this
+  tree under `optermix-hub:0.8.0-uid…`. `install.sh` refusing an old `REA_VERSION` on this tree
+  names both ways out: `REA_VERSION=0.9.0` + `./install.sh` (upgrade), or
+  `REA_IMAGE=herdr-rea-gateway` + `./install.sh --no-build` (stay on 0.8.0). S10 carries this into
+  the 0.8.0 -> 0.9.0 section of MIGRATION-GUIDE: never use plain `docker compose up` to upgrade.
+- Versions: `gateway/Cargo.toml` (and the other manifests) still say 0.8.0; the 0.9.0 release
+  commit bumps them. Until then the image reports 0.8.0 and `install.sh` (which builds only the
+  tree's version) refuses `REA_VERSION=0.9.0`. The drill image is `optermix-hub:0.9.0-dev-uid1000`.
+- Version lag outside the Hub (integration review): every manifest on the branch says 0.8.0 (root,
+  connector, gateway, protocol, `optermix-migrate`, `web/package.json`), so a build from this
+  branch reports 0.8.0 everywhere until the release commit. Two visible effects: the web's
+  `connectorCommand()` (`web/src/app/core/terms.ts`) treats a machine reporting 0.8.x as an old
+  install and shows `herdr-rea-connector` on the Machines and Files pages, a command that does
+  not exist on MSI, ZIP or tar.gz installs of this branch; and `migrated-from.json` records
+  version 0.8.0 for the move. Neither affects a released 0.9.0. **Gates 5, 6 and 11 (and any S8
+  run) must use a build whose manifests say 0.9.0 (the release commit, or a local `0.9.0-dev`
+  bump made only for the test build)**; otherwise a 0.9.0 connector cannot be told from a 0.8.0
+  one by version.
+- Drill: `scripts/m09-upgrade-drill.sh` (`build`, `run`, `clean`, `scripts-test`), evidence in
+  `docs/evidence/m09/s7/`. It checks owner session, sign-in, `hub_id`, Hub key fingerprint and
+  `hub.key` bytes, health, rollback (0.8.0 image with the 0.8.0 file, and in place) and
+  `restore.sh` across versions. The rollback image is `herdr-rea-gateway:0.8.0-uid1000` itself (no
+  `-prev` tag is made). The "paired sandbox desktop reconnects" part of gate 13 is left to S8
+  (gate 11's mixed-version runs), since the tile keeps `REA_HUB_CONNECTORS=0`.
+
 ### M7. Environment variables
 
 Unchanged: `REA_*`, `HERDR_*` and `HC_SESSION`. `docs/SELF-HOST-DEPLOYMENT.md` gets a sentence
@@ -497,19 +545,39 @@ job at a time.
 | Slice | Owner | Content | Depends on | Status |
 |---|---|---|---|---|
 | S0 Decisions and branch | L, P | the person confirms the decisions below; branch `feature/m09-optermix` from `main` (v0.8.0); 0.8.0 reference artifacts (deb, tar.gz, MSI, connector and Hub binaries) obtained from the v0.8.0 release or rebuilt from the tag, with sha256 recorded; sandbox guard accepts `rea-m09-*` and refuses `herdr-rea`, `herdr-rea-web`, `default` and the real homes | — | planned |
-| S1 Identity module and old-name check | D | `src/rea.rs` constants (PRODUCT, HOME_FOLDER, LEGACY_HOME_FOLDER, APP_ID, CONNECTOR, CORE_SESSION kept); a matching `connector/src/paths.rs` and `gateway` default name; `scripts/name-check.mjs`: fails CI on `Herdr REA`/`herdr-rea` in user-visible files outside an allow-list (evidence, CHANGELOG history, compat ids, markers) | S0 | planned |
-| S2 `optermix-migrate` crate: home move (M1) and pinned tag (M2) | D | crate, unit tests (fresh, legacy-only, both exist, cross-device copy, held lock, open old window, failure rollback, Windows sharing violation); wired into desktop `main` and connector `cli` | S1 | planned |
-| S3 Autostart replacement (M3) | D | systemd, XDG and Run rewrite; marker check; non-default homes left alone; tests on Linux and on windows-latest | S2 | planned |
-| S4 Binary and package rename (M4, M5) | D | Cargo package and bin names; `package-linux.py` (paths, control fields, compat links, `.desktop` and icon under the new app id); `OpTermix.wxs` (same UpgradeCode, CloseApplication, stop action); `build-msi.ps1`; asset names; release page | S1 | planned |
-| S5 Desktop user-visible text | D | `src/` strings, `--help` and `--version`, `defaults/frame/*` (incl. `ecosystem.js` "isn't installed beside Herdr REA" and "Install a Herdr REA package", S4 review), `defaults/AGENTS.md` and bundled mods' text, keyring label, unit description; app id switch | S1 | planned |
-| S6 Web user-visible text and PWA | D | titles, pages, manifest (`id`), icons, favicon; the `herdr-rea-connector` command hints in `core/files.ts` and `pages/machines.ts` (S4 review); storage keys and cookie unchanged; Playwright checks | S1, S9 (logo) | planned |
-| S7 Hub image and CasaOS (M6) | D | Dockerfile paths `/opt/optermix`, `optermix-hub`, compose files, `install.sh`/`backup.sh`/`restore.sh`, CasaOS file (same id), `m09-upgrade-drill.sh` on a copied fixture | S4 | planned |
-| S8 Upgrade test harness (gates 5–14) | T | `scripts/m09/upgrade.sh` (Linux sandbox: install 0.8.0, pair with a sandbox Hub under gnome-keyring, enable autostart, write settings, layout, mod and lost-programs fixtures, upgrade, compare); `scripts/m09/upgrade.ps1` (windows-latest: 0.8.0 MSI → pair → autostart → 0.9.0 MSI → compare); a CI job `ci-upgrade` on both OSes | S2, S3, S4, S7 | planned |
-| S9 Brand assets | P, then D | the person supplies the logo (SVG); D derives ICO, PNG sizes, hicolor, PWA, maskable, CasaOS tile and favicon; applies #44E5AE / #0B111A as accent and dark ground where the design tokens allow, without restyling the UI | P | blocked on the logo |
-| S10 Docs, README, NOTICE, design | L | rename in current docs; `MIGRATION-GUIDE.md` 0.8 → 0.9 section (desktop, Windows, Hub, rollback); `LINUX-PRODUCT-IDENTITY.md`; `NOTICE.md`; `MASTER-ROADMAP.md`; docs check | S1–S7 | planned |
-| S11 CI workflows | D | step and artifact names, identity checks, `ci-upgrade`, `name-check` | S1, S8 | planned |
-| S12 Ids for M10+ | L | record the reserved ids (below) in `docs/android/` and the roadmap; no code | S0 | planned |
+| S1 Identity module and old-name check | D | `src/rea.rs` constants (PRODUCT, HOME_FOLDER, LEGACY_HOME_FOLDER, APP_ID, CONNECTOR, CORE_SESSION kept); a matching `connector/src/paths.rs` and `gateway` default name; `scripts/name-check.mjs`: fails CI on `Herdr REA`/`herdr-rea` in user-visible files outside an allow-list (evidence, CHANGELOG history, compat ids, markers) | S0 | committed (local) |
+| S2 `optermix-migrate` crate: home move (M1) and pinned tag (M2) | D | crate, unit tests (fresh, legacy-only, both exist, cross-device copy, held lock, open old window, failure rollback, Windows sharing violation); wired into desktop `main` and connector `cli` | S1 | committed (local) |
+| S3 Autostart replacement (M3) | D | systemd, XDG and Run rewrite; marker check; non-default homes left alone; tests on Linux and on windows-latest | S2 | committed (local, in the S4 commit) |
+| S4 Binary and package rename (M4, M5) | D | Cargo package and bin names; `package-linux.py` (paths, control fields, compat links, `.desktop` and icon under the new app id); `OpTermix.wxs` (same UpgradeCode, CloseApplication, stop action); `build-msi.ps1`; asset names; release page | S1 | committed (local) |
+| S5 Desktop user-visible text | D | `src/` strings, `--help` and `--version`, `defaults/frame/*` (incl. `ecosystem.js` "isn't installed beside Herdr REA" and "Install a Herdr REA package", S4 review), `defaults/AGENTS.md` and bundled mods' text, keyring label, unit description; app id switch | S1 | committed (local) |
+| S6 Web user-visible text and PWA | D | titles, pages, manifest (`id`), icons, favicon; the `herdr-rea-connector` command hints in `core/files.ts` and `pages/machines.ts` (S4 review); storage keys and cookie unchanged; Playwright checks | S1, S9 (logo) | committed (local, with S9) |
+| S7 Hub image and CasaOS (M6) | D | Dockerfile paths `/opt/optermix`, `optermix-hub`, compose files, `install.sh`/`backup.sh`/`restore.sh`, CasaOS file (same id), `m09-upgrade-drill.sh` on a copied fixture | S4 | committed (local, in the integration commit); drill `run` (gate 13) not yet run |
+| S8 Upgrade test harness (gates 5–14) | T | `scripts/m09/upgrade.sh` (Linux sandbox: install 0.8.0, pair with a sandbox Hub under gnome-keyring, enable autostart, write settings, layout, mod and lost-programs fixtures, upgrade, compare); `scripts/m09/upgrade.ps1` (windows-latest: 0.8.0 MSI → pair → autostart → 0.9.0 MSI → compare); a CI job `ci-upgrade` on both OSes | S2, S3, S4, S7 | **not written** (blocked by disk, `docs/evidence/m09/s8/blocked.json`); `scripts/m09/` does not exist. Must also add the rollback and reboot-gap (`systemctl --user start` of the old unit) steps and run on a 0.9.0-versioned build (M6 note) |
+| S9 Brand assets | P, then D | the person supplies the logo (SVG); D derives ICO, PNG sizes, hicolor, PWA, maskable, CasaOS tile and favicon; applies #44E5AE / #0B111A as accent and dark ground where the design tokens allow, without restyling the UI | P | committed (local, in the S6 commit) |
+| S10 Docs, README, NOTICE, design | L | rename in current docs; `MIGRATION-GUIDE.md` 0.8 → 0.9 section (desktop, Windows, Hub, rollback); `LINUX-PRODUCT-IDENTITY.md`; `NOTICE.md`; `MASTER-ROADMAP.md`; docs check | S1–S7 | committed (local, in the integration commit) |
+| S11 CI workflows | D | step and artifact names, identity checks, `ci-upgrade`, `name-check` | S1, S8 | partly written (workflow renames in the integration commit); `ci-upgrade` waits for S8; nothing can run while GitHub Actions has no minutes |
+| S12 Ids for M10+ | L | record the reserved ids (below) in `docs/android/` and the roadmap; no code | S0 | committed (local, in the integration commit) |
 | S13 Release, repository rename, live Hub upgrade | L, P | release commit and tag v0.9.0; the person renames the repository (M8) and publishes; live CasaOS upgrade after the drill, with the person's approval; M09 TEST-REPORT, RELEASE and HANDOFF | all | planned |
+
+As built in S10 (docs; deviations from the row above):
+- `NOTICE-REA.md` is now `NOTICE.md` (the Apache-2.0 attribution kept word for word); the MSI,
+  deb/tar.gz, Hub image, `upstream-sync.ps1`, `m09-upgrade-drill.sh` and the About text in
+  Settings name the new file. `scripts/m08-migrate-drill.sh` still archives `NOTICE-REA.md`: it
+  builds 0.8.0 images from a 0.8.0 commit only.
+- `MIGRATION-GUIDE.md` starts with the 0.8.0 → 0.9.0 section (what changes and stays, the folder
+  move, Linux deb and tar.gz, Windows MSI, self-host and CasaOS runbooks, rollback for each); the
+  0.7.0 → 0.8.0 guide follows unchanged, one heading level down. `RELEASE.md` has current 0.9.0
+  sections above a "History" section; `LINUX-PRODUCT-IDENTITY.md` describes 0.9.0 and keeps the
+  M06 measurements; `README.md`, `MASTER-ROADMAP.md` (M09 status), `design/README.md` and the
+  current docs use the new names, keeping the owner's kept ids.
+- Records stay as written: the dated reports and audits (M01 reference audit and test report,
+  M02 UI/UX parity and planning analysis, M08 Phase A audits, M03 Android reports) and the 0.8.0
+  design records in `design/` (their FigCraft and PDF files are rendered from them) are path
+  entries in `scripts/name-check.allow.json`; the old sections of `MIGRATION-GUIDE.md`,
+  `RELEASE.md` and `LINUX-PRODUCT-IDENTITY.md` are history entries.
+- To reach a clean `name-check`, S10 also renamed the last user-visible strings outside docs: the
+  `rea-protocol` `GIT_WRITE_OFF` hint (`optermix-connector policy set …`), the protocol crate
+  description, the `ci-windows.yml` identity step name and `scripts/ui-input.ps1`'s error text.
 
 Order: S0 → S1 → (S2 → S3) in parallel with (S4, S5, S6 without icons) → S7 → S8 → S11 → S10 →
 S13. S9 can land at any point before S13. Placeholder icons are allowed until then, but gate 3
@@ -537,6 +605,34 @@ fails without the real logo.
 | 16 | CI green | `ci-connector`, `ci-web`, `ci-windows`, `ci-linux`, `security-check` and the new `ci-upgrade` on the M09 branch; blocking audits unchanged | S11 |
 | 17 | Docs complete | `MIGRATION-GUIDE.md` 0.8 → 0.9, README, NOTICE, roadmap and identity docs; docs check run | S10 |
 | 18 | Released and live | v0.9.0 tagged and published by the person; the live CasaOS tile upgraded with approval; the person's own desktop(s) upgraded by the person | S13, P |
+
+### Gate status (integration review, 2026-12-05)
+
+PASS only with evidence in `docs/evidence/m09/`. "Open" means no end-to-end evidence yet.
+
+| # | Status | Evidence / what is missing |
+|---|---|---|
+| 1 | **PASS** | [Owner decisions (2026-11-29)](#owner-decisions-2026-11-29) |
+| 2 | open (partial) | `name-check` green (0 text findings; `integration/results.json`), desktop screenshots (`s5/`), web screenshots and Playwright brand spec (`s6/`); the CasaOS tile screenshot needs the live upgrade (S13) |
+| 3 | open (partial) | the logo is in every icon slot of the tree (S6/S9); the PWA install, CasaOS tile and Windows Start menu were not seen |
+| 4 | open | no release commit yet; deb layout checked in `s4/deb-upgrade.json`; MSI/ZIP need the Windows runner |
+| 5 | open | S8 harness not written. Today only unit tests (`optermix-migrate` 36/0, connector autostart and paths, the new `m09_keystore_ids_stay`) and the S4 `dpkg-deb -x` replay. No real paired 0.8.0 connector has been moved through the upgrade against a Hub. Needs a 0.9.0-versioned build (M6 note) |
+| 6 | open | Windows runner (no Actions minutes); 0.8.0 MSI not yet published |
+| 7 | open (partial) | S2 unit tests and `s2/sandbox-home-move.json` (explicit homes migrate nothing); the S8 part is open |
+| 8 | **PASS (Linux)** | `optermix-migrate` unit tests 36 passed, 0 failed (`integration/results.json`; S2 cases: held lock, open window, cross-device copy, forced copy failure and rollback, both homes, read-only parent). The Windows sharing-violation case runs only on Windows CI (open) |
+| 9 | open | S8 (rollback leg) not written |
+| 10 | open | S8 (reboot-gap leg, `systemctl --user start` of the old unit) not written; the real reboot is the person's |
+| 11 | open | S8 not written; needs a 0.9.0-versioned build (M6 note) |
+| 12 | open | Windows runner |
+| 13 | open (Hub part PASS) | `scripts/m09-upgrade-drill.sh run` on a copied fixture with the CasaOS layout: 33 PASS, 0 FAIL (`integration/drill-casaos.json`; image built from the integration tree, `integration/build.json`): owner cookie kept, sign-in, same `hub_id`, Hub key fingerprint and `hub.key` bytes, health, rollback to the 0.8.0 image (old file and in place), `restore.sh` across versions, live app untouched. Still open: "a paired sandbox desktop reconnects without re-pairing" (S8, gate 11), and the image reports 0.8.0 until the release commit |
+| 14 | open | S8 / Playwright across a Hub upgrade not run (S6 only checked that storage keys and the cookie name stay) |
+| 15 | open | after the repository rename (the person) |
+| 16 | open | GitHub Actions has no minutes; nothing dispatched |
+| 17 | **PASS** | `s10/results.json`: MIGRATION-GUIDE 0.8 -> 0.9, README, NOTICE.md, roadmap, identity docs; link check 51 files / 0 broken; `name-check` green |
+| 18 | open | release, live Hub upgrade and the person's desktops (S13, P) |
+
+**0.9.0 is not release-ready** until gates 2-6, 7, 9-16 and 18 have evidence; the upgrade-safety
+claim for existing 0.8.0 installs rests on unit tests and code review only.
 
 ## Testing rules (homelab)
 
@@ -569,6 +665,11 @@ Fixed now so that no second rename is needed (nothing is built):
 | Linux app id | `com.optermix.OpTermix` | Flathub |
 | Hub device kind for phones and watches | stays inside the existing `/api/v2` and `rea-*` wire names | wire names are kept |
 | Play developer name, Microsoft Partner Center name | "OpTermix" | reserved at M14–15; noted only |
+
+As built in S12: the ids are recorded in [android/RESERVED-IDS.md](android/RESERVED-IDS.md),
+linked from `android/FUTURE-ANDROID-ARCHITECTURE.md` and the M10/M11 rows of `MASTER-ROADMAP.md`.
+The Linux app id there is `optermix`, following owner decision 2026-11-29, not the
+`com.optermix.OpTermix` proposed in the table above.
 
 ## What needs the person
 

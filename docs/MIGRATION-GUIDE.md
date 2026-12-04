@@ -1,4 +1,256 @@
-# Upgrading Herdr REA from 0.7.0 to 0.8.0 (and rolling back)
+# Upgrading OpTermix (and rolling back)
+
+One section per upgrade, newest first. Read the whole section, including its rollback, before
+you start.
+
+- [0.8.0 to 0.9.0: the rename to OpTermix](#080-to-090-the-rename-to-optermix): desktop (Linux,
+  Windows), Hub (self-hosted Compose, CasaOS tile), rollback.
+- [0.7.0 to 0.8.0: the gateway becomes the Hub](#070-to-080-the-gateway-becomes-the-hub): the
+  database migration of M08 (written when the product was still called by its 0.8.0 name).
+
+## 0.8.0 to 0.9.0: the rename to OpTermix
+
+0.9.0 is the first release under the name OpTermix. It is a rename, not a new product: an
+upgrade keeps your settings, layouts, mods, paired Hub, device keys, autostart choice, running
+terminals and the Hub's data. Nothing has to be paired, signed in or set up again. The design and
+its tests are in [MILESTONE-09-PLAN.md](MILESTONE-09-PLAN.md) (M1–M8).
+
+### What changes
+
+| | 0.8.0 | 0.9.0 |
+|---|---|---|
+| Name in windows, menus, the web app and the tile | Herdr REA <!-- name-check: keep (the 0.8.0 name) --> | OpTermix |
+| Settings folder (Linux and Windows) | `~/.config/herdr-rea`, `%USERPROFILE%\.config\herdr-rea` (or `$XDG_CONFIG_HOME/herdr-rea`) <!-- name-check: keep (0.8.0 folder) --> | `~/.config/optermix`, `%USERPROFILE%\.config\optermix` (or `$XDG_CONFIG_HOME/optermix`), moved once (below) |
+| Linux package | `herdr-rea`, `/opt/herdr-rea`, `/usr/bin/herdr-rea` <!-- name-check: keep (0.8.0 package and paths) --> | `optermix` (`Conflicts`/`Replaces`/`Provides` the old package), `/opt/optermix`, `/usr/bin/optermix`, `optermix.desktop` |
+| Linux app id (Wayland app_id, X11 `WM_CLASS`) | `herdr-rea` <!-- name-check: keep (0.8.0 app id) --> | `optermix` |
+| Windows installer | `HerdrREA-<v>-x64.msi`, `%LOCALAPPDATA%\Programs\Herdr REA` <!-- name-check: keep (0.8.0 MSI and folder) --> | `OpTermix-<v>-x64.msi`, `%LOCALAPPDATA%\Programs\OpTermix`; the same UpgradeCode, so it replaces the old product |
+| Connector program | `herdr-rea-connector` <!-- name-check: keep (0.8.0 connector) --> | `optermix-connector` |
+| Autostart entry | `herdr-rea-connector.service`, `herdr-rea-connector.desktop`, Run value `HerdrREAConnector` <!-- name-check: keep (0.8.0 autostart names) --> | `optermix-connector.service`, `optermix-connector.desktop`, Run value `OpTermixConnector`, rewritten once (below) |
+| Hub image and program | `herdr-rea-gateway:0.8.0-uid1000`, `/opt/herdr-rea/herdr-rea-gateway` <!-- name-check: keep (0.8.0 image and program) --> | `optermix-hub:0.9.0-uid1000`, `/opt/optermix/optermix-hub` (the old paths stay as links for one release) |
+| Hub display name (CasaOS tile) | `Herdr REA Hub` <!-- name-check: keep (0.8.0 Hub name) --> | `OpTermix Hub` (`REA_HUB_NAME`; a display name only) |
+
+### What stays the same
+
+These keep their 0.8.0 names on purpose (owner decisions of 2026-11-29), so that nothing has to be
+re-created:
+
+- the core session `HC_SESSION=herdr-rea` (the Hub's is `herdr-rea-web`): terminals started by
+  0.8.0 keep running and 0.9.0 shows them;
+- the key-store items of a paired desktop (Secret Service `application=herdr-rea-connector`, <!-- name-check: keep (kept keyring names) -->
+  Credential Manager `herdr-rea-connector/<hub id>/<tag>/<slot>`). <!-- name-check: keep (kept keyring names) -->
+  No secret is read, copied or rewritten by the upgrade;
+- the CasaOS app id `herdr-rea`, its container `herdr-rea-gateway`, its data in <!-- name-check: keep (kept CasaOS app id and container) -->
+  `/DATA/AppData/herdr-rea/{data,home,workspace}`, port 8792 and the tunnel;
+- the Hub's `hub_id`, `hub.key`, database (no schema change, no migration) and the owner's
+  sign-in cookie;
+- the environment variables `REA_*` and `HERDR_*` ("REA" is the internal name kept for
+  compatibility), the protocol, signature, cookie and browser-storage names;
+- the self-host Compose project name `REA_PROJECT=herdr-rea` (your volumes are named after it). <!-- name-check: keep (self-host project name) -->
+
+### The settings folder moves once
+
+The first start of 0.9.0 (the app or the connector, whichever comes first) moves the 0.8.0 folder
+to the new one, only for the default folder (a `HERDR_APP_HOME` or `--home` folder is used as
+given and never moved):
+
+1. If the new folder exists, it is used. If neither exists, it is a fresh install.
+2. A running 0.8.0 connector is asked to stop. If an old 0.8.0 window is still open, the move
+   waits: 0.9.0 uses the old folder in place this time and says "Close the old Herdr REA window to <!-- name-check: keep (the 0.8.0 name in the notice) -->
+   finish the move"; the next start after that window is closed moves it.
+3. The device's key-store tag is written to `connector/home_tag.pinned` (this is what keeps the
+   keys reachable after the move), then the folder is renamed. On another file system, or when
+   Windows refuses the rename, it is copied, checked file by file (size and SHA-256), and the old
+   folder is kept beside it as `herdr-rea.migrated-<time>` (delete it yourself once 0.9.0 works). <!-- name-check: keep (the kept 0.8.0 folder) -->
+4. `migrated-from.json` in the new folder and a `home_migrated` line in
+   `connector/audit.jsonl` record the move. Any error leaves the old folder as it was and 0.9.0
+   uses it in place.
+
+A connector that was stopped for the move is started again for the new folder.
+
+### Linux desktop (deb or tar.gz)
+
+1. Optional but cleanest: quit the 0.8.0 window. Terminals keep running.
+2. Install the package:
+
+   ```sh
+   sha256sum -c SHA256SUMS.txt --ignore-missing
+   sudo apt install ./optermix_0.9.0_amd64.deb     # removes the herdr-rea package in the same step # name-check: keep (0.8.0 package)
+   ```
+
+   Your files are never touched by the package (it has no maintainer scripts). For one release
+   it keeps links at the old program paths (`/usr/bin/herdr-rea`, `/usr/bin/herdr-rea-connector`, <!-- name-check: keep (0.8.0 compat links) -->
+   `/opt/herdr-rea/…` and `/opt/herdr-rea/core/{hc,herdr-core}`) that run the new programs, so <!-- name-check: keep (0.8.0 compat links) -->
+   an old autostart entry or a still-running 0.8.0 connector keeps working until the next start.
+3. Open OpTermix from the menu. The folder moves (above), and the connector replaces the 0.8.0
+   autostart entry: `optermix-connector.service` (or `~/.config/autostart/optermix-connector.desktop`)
+   with the same session and the new folder; the old unit and its `default.target.wants` link go.
+   Only entries the connector wrote itself are replaced; anything else is reported by
+   `optermix-connector autostart status` and left alone.
+
+If you restart before opening the app once, the old unit still starts (through the link), runs
+the 0.9.0 connector, and that connector moves the folder and rewrites the unit.
+
+The **tar.gz** is portable: extract `OpTermix-0.9.0-linux-x86_64.tar.gz` into a new folder and run
+`./optermix`. The first start moves the folder and rewrites the autostart entry the same way. If
+your 0.8.0 autostart entry pointed into the old extracted folder, keep that folder until the
+first start of 0.9.0.
+
+### Windows desktop (MSI)
+
+1. Quit the 0.8.0 window. Terminals keep running: the installer closes `herdr-rea.exe` and a <!-- name-check: keep (0.8.0 program) -->
+   running connector itself, but never the 0.8.0 core that holds your terminals, and 0.9.0
+   reaches that same core.
+
+   Optional, for a clean removal only: stopping the 0.8.0 core first **ends every terminal**
+   (they come back as fresh shells in their folders). Its only benefit is that no core file is
+   left in the old folder until the next restart of Windows:
+
+   ```powershell
+   $env:HC_SESSION='herdr-rea'; & "$env:LOCALAPPDATA\Programs\Herdr REA\core\hc.exe" server stop   # name-check: keep (0.8.0 core path)
+   ```
+2. Run `OpTermix-0.9.0-x64.msi` (unsigned: SmartScreen may warn). It installs into
+   `%LOCALAPPDATA%\Programs\OpTermix` and removes the 0.8.0 product, its folder, Start-menu
+   shortcut and registry key. "Apps & features" then lists one entry, OpTermix.
+3. Open OpTermix from the Start menu. The folder moves, and the connector replaces the Run value
+   `HerdrREAConnector` with `OpTermixConnector` (same session, new path and folder). <!-- name-check: keep (0.8.0 Run value) -->
+
+Known one-time gap: if Windows restarts after the install and before OpTermix is opened once,
+the old Run value points at a removed program and does nothing. Opening the app once fixes it.
+
+### Hub: self-hosted Compose
+
+From `deployment/self-host/` of the 0.9.0 release (update the same checkout):
+
+```sh
+./backup.sh                                   # 1. a 0.8.0 backup (gateway.db and hub.key)
+sed -i 's/^REA_VERSION=.*/REA_VERSION=0.9.0/' .env
+./install.sh                                  # 2. builds optermix-hub:0.9.0-uid<REA_UID>, backs up again, starts it
+./healthcheck.sh                              # 3. health and core readiness
+curl -s http://127.0.0.1:8787/api/v2/hub      # 4. the same id and key fingerprint as before
+```
+
+There is no database change. Keep `REA_PROJECT` as it was (`herdr-rea` unless you set another): <!-- name-check: keep (self-host project name) -->
+the volumes are named after it. **Never upgrade with a plain `docker compose up`**: the 0.9.0
+`compose.yaml` has no build step and `pull_policy: never`, so with an old `.env` it stops with
+"No such image" instead of starting something you did not build. `install.sh` refuses an old
+`REA_VERSION` on the 0.9.0 tree and names both ways out.
+
+### Hub: CasaOS tile
+
+The 0.9.0 `deployment/casaos/docker-compose.yml` keeps the app id, container, data folders, port,
+network and environment; it changes `image: optermix-hub:0.9.0-uid1000`, `REA_HUB_NAME: OpTermix
+Hub`, the title, developer and description, the icon and the thumbnail. Desktop connections stay
+off (`REA_HUB_CONNECTORS=0`).
+
+**Every live step (3 on) needs the person's explicit approval for this upgrade, given at the
+time.** It takes the tile offline for about a minute; terminals inside the container end. `B` and
+`C` are set as in the 0.8.0 runbook below (a new backup folder, and the live tile addressed on
+purpose).
+
+1. **Image (no live change).** From a clean export of the 0.9.0 release commit with the capped
+   builder, one heavy job at a time:
+
+   ```sh
+   ctx=$(mktemp -d) && git archive HEAD web gateway protocol/rea-protocol defaults/programs.json \
+     defaults/mods/files/ops.js distribution/core-version LICENSE NOTICE.md deployment/self-host | tar -x -C "$ctx"
+   HEAVY_WAIT_LOCK=14400 scripts/heavy.sh 3600 docker buildx build --builder rea-capped --load \
+     -f "$ctx/deployment/self-host/Dockerfile" --build-arg REA_UID=1000 \
+     --label org.opencontainers.image.version=0.9.0 --label "org.opencontainers.image.revision=$(git rev-parse HEAD)" \
+     -t optermix-hub:0.9.0-uid1000 "$ctx"
+   docker buildx stop rea-capped
+   docker run --rm --network none --entrypoint /opt/optermix/optermix-hub optermix-hub:0.9.0-uid1000 --version   # optermix-hub 0.9.0
+   ```
+
+2. **Drill (no live change).** On a copied fixture with the tile's layout, never the live data:
+
+   ```sh
+   REA_DRILL_NEW_IMAGE=optermix-hub:0.9.0-uid1000 REA_DRILL_EXPECT_VERSION=0.9.0 REA_DRILL_SLICE=release \
+     REA_DRILL_BASE=.tools/m09/release REA_DRILL_EVID=docs/evidence/m09/release/precheck \
+     HEAVY_WAIT_LOCK=14400 scripts/heavy.sh 1800 scripts/m09-upgrade-drill.sh run
+   ```
+
+   0 FAIL in `docs/evidence/m09/release/precheck/drill-casaos.json`. Ask for approval now.
+
+3. **Backups (live).**
+
+   ```sh
+   curl -s http://127.0.0.1:8792/api/v2/hub > "$B/hub-0.8.0.json"
+   "${C[@]}" REA_BACKUP_DIR="$B" deployment/self-host/backup.sh --workspace
+   sudo cp /var/lib/6dainas-os/apps/herdr-rea/docker-compose.yml "$B/docker-compose.0.8.0-live.yml"   # name-check: keep (CasaOS app id)
+   ```
+
+4. **Apply 0.9.0 (live).**
+
+   ```sh
+   sudo 6dainas-cli app-management apply herdr-rea -f deployment/casaos/docker-compose.yml   # name-check: keep (CasaOS app id)
+   ```
+
+5. **Checks.**
+
+   ```sh
+   docker inspect herdr-rea-gateway -f '{{.Config.Image}} {{.State.Health.Status}}'   # optermix-hub:0.9.0-uid1000 healthy # name-check: keep (CasaOS container)
+   curl -s http://127.0.0.1:8792/api/v2/hub > "$B/hub-0.9.0.json"
+   jq -r '.hub_id, .hub_fpr' "$B/hub-0.8.0.json" "$B/hub-0.9.0.json"            # the same pair twice
+   ```
+
+   The owner is still signed in at https://chatagent.6dainas.cloud, and the tile and the browser
+   tab show OpTermix. An installed PWA picks up the new name and icon on its next manifest update.
+6. **Backup** with `backup.sh` as in step 3, and keep `herdr-rea-gateway:0.8.0-uid1000` until the <!-- name-check: keep (0.8.0 rollback image) -->
+   next release: it is the rollback.
+
+### Rolling back to 0.8.0
+
+**Linux desktop:**
+
+```sh
+optermix-connector autostart disable     # removes the new entry (and any 0.8.0 one)
+optermix-connector stop                  # detaches; terminals keep running
+sudo apt remove optermix
+sudo apt install ./HerdrREA-0.8.0-linux-x86_64.deb                   # name-check: keep (the 0.8.0 package)
+mv ~/.config/optermix ~/.config/herdr-rea                            # name-check: keep (back to the 0.8.0 folder)
+rm ~/.config/herdr-rea/connector/home_tag.pinned                     # name-check: keep (back to the 0.8.0 folder)
+```
+
+Without the pinned tag, the 0.8.0 connector computes the tag from the folder path again, which is
+the tag the keys were stored under, so it authenticates with the same keys. Turn "Keep remote
+access after sign-in" on again in 0.8.0's Settings if you used it. If the move had copied the
+folder, the kept `herdr-rea.migrated-<time>` copy is older than what you just moved back: delete it. <!-- name-check: keep (the kept 0.8.0 folder) -->
+
+**Windows desktop:** an MSI cannot install 0.8.0 over 0.9.0 ("A newer version of OpTermix is
+already installed"), so uninstall first:
+
+```powershell
+& "$env:LOCALAPPDATA\Programs\OpTermix\optermix-connector.exe" autostart disable
+& "$env:LOCALAPPDATA\Programs\OpTermix\optermix-connector.exe" stop
+$env:HC_SESSION='herdr-rea'; & "$env:LOCALAPPDATA\Programs\OpTermix\core\hc.exe" server stop   # name-check: keep (kept core session)
+# Settings > Apps > Installed apps > OpTermix > Uninstall, then:
+Move-Item "$env:USERPROFILE\.config\optermix" "$env:USERPROFILE\.config\herdr-rea"             # name-check: keep (back to the 0.8.0 folder)
+Remove-Item "$env:USERPROFILE\.config\herdr-rea\connector\home_tag.pinned"                     # name-check: keep (back to the 0.8.0 folder)
+# then run HerdrREA-0.8.0-x64.msi                                                               # name-check: keep (the 0.8.0 MSI)
+```
+
+**Hub, self-hosted:** no restore is needed (the database is unchanged):
+
+```sh
+./backup.sh
+printf 'REA_IMAGE=herdr-rea-gateway\n' >> .env                       # name-check: keep (0.8.0 image, rollback)
+sed -i 's/^REA_VERSION=.*/REA_VERSION=0.8.0/' .env
+./install.sh --no-build                                              # starts the 0.8.0 image you still have
+```
+
+**Hub, CasaOS tile** (needs the person's approval, like the upgrade):
+
+```sh
+"${C[@]}" REA_BACKUP_DIR="$B" deployment/self-host/backup.sh
+test -s "$B/docker-compose.0.8.0-live.yml" && sudo 6dainas-cli app-management apply herdr-rea -f "$B/docker-compose.0.8.0-live.yml"   # name-check: keep (CasaOS app id)
+docker inspect herdr-rea-gateway -f '{{.Config.Image}}'     # herdr-rea-gateway:0.8.0-uid1000 # name-check: keep (0.8.0 rollback image)
+```
+
+The Hub's id, key and owner sign-in are the same on both versions, and paired desktops of either
+version keep working.
+
+## 0.7.0 to 0.8.0: the gateway becomes the Hub
+
 
 0.8.0 turns the M07 web gateway into the Hub (M08). The upgrade changes the data folder, so it
 is planned like any database migration: back up, upgrade, check, and know the way back before you
@@ -6,7 +258,7 @@ start. This guide covers the self-hosted Compose setup and the 6DAiNAS-OS / Casa
 upgrade drill `scripts/m08-migrate-drill.sh` runs every step below in a throwaway Compose project;
 its results are in `docs/evidence/m08/s18/`.
 
-## What changes
+### What changes
 
 | | 0.7.0 | 0.8.0 |
 |---|---|---|
@@ -28,7 +280,7 @@ gateway.db migrated from schema 1 to 2; the previous database is backed up at /d
 0.7.0 refuses a schema-2 database ("gateway.db is from a newer gateway (schema 2); refusing to
 change it") and changes nothing. A rollback therefore always restores a schema-1 copy first.
 
-### New settings
+#### New settings
 
 | Variable | Default | Meaning |
 |---|---|---|
@@ -67,7 +319,7 @@ a core): here it is every local user of the Hub's host. On a single-person host 
 on a shared host, leave `REA_GW_TRUSTED_PROXIES` empty (everyone then shares one address for the
 limits) or keep other accounts off that host.
 
-### Upgrading to 0.8.0: Files and Git
+#### Upgrading to 0.8.0: Files and Git
 
 0.8.0 narrows what the browser can change in shared folders (S14 narrowing, approved
 2026-11-28; the owner kept it strict for 0.8.0):
@@ -90,7 +342,7 @@ limits) or keep other accounts off that host.
 - **Submodules**: a submodule (or a folder holding one) is never staged from the browser, and a
   submodule whose files changed but whose commit did not no longer shows as changed in Changes.
 
-## Before you start
+### Before you start
 
 - Keep the 0.7.0 image: the upgrade builds a new tag and never overwrites the old one. Check with
   `docker images herdr-rea-gateway`.
@@ -100,7 +352,7 @@ limits) or keep other accounts off that host.
   ([DEVICE-PAIRING.md](DEVICE-PAIRING.md); behind Cloudflare Access see
   [Pairing through Cloudflare Access](#pairing-through-cloudflare-access)).
 
-## Self-hosted Compose
+### Self-hosted Compose
 
 From `deployment/self-host/` of the 0.8.0 release, in the same folder 0.7.0 was installed from
 (update that checkout): the scripts act only on a gateway container created from their own folder.
@@ -143,7 +395,7 @@ backups/<UTC time>/   (0700)
 Copy backups to another machine you control, and keep them private: they hold the password hash,
 session ids and `hub.key`.
 
-### Rolling back (self-host)
+#### Rolling back (self-host)
 
 ```sh
 ./backup.sh                                            # the 0.8.0 state, in case you come back to it
@@ -172,7 +424,7 @@ on 0.7.0; upgrading again later creates a new Hub identity, and desktops paired 
 pair again (their device records were rolled back anyway). Delete the `*.replaced-*` files once
 you no longer need them: they hold the password hash, session ids and the old Hub key.
 
-### Restoring a 0.8.0 backup
+#### Restoring a 0.8.0 backup
 
 ```sh
 ./backup.sh                                     # first, unless the current data is lost
@@ -192,7 +444,7 @@ The realistic disaster path is covered by the drill: the data is lost, the gatew
 the empty folder (a new database and a new Hub identity), and only then is the backup restored;
 the original Hub id and key come back and the new ones are kept aside.
 
-## CasaOS / 6DAiNAS-OS tile (`herdr-rea`)
+### CasaOS / 6DAiNAS-OS tile (`herdr-rea`)
 
 The tile runs `deployment/casaos/docker-compose.yml`: image `herdr-rea-gateway:<version>-uid1000`
 built on this host, `127.0.0.1:8792`, data in `/DATA/AppData/herdr-rea/{data,home,workspace}`,
@@ -217,7 +469,7 @@ The 0.8.0 file differs from 0.7.0 in:
   it back to `0`;
 - `REA_HUB_CONNECTORS: "0"`, `REA_HUB_NAME: Herdr REA Hub`.
 
-### Upgrade runbook — needs the person's approval
+#### Upgrade runbook — needs the person's approval
 
 **Nothing in this runbook from step 3 on may run without the person's explicit approval for this
 upgrade, given at the time.** Steps 1 and 2 do not touch the live tile. The upgrade takes the
@@ -325,7 +577,7 @@ Never run a plain `docker compose` command for the tile from `deployment/self-ho
    (`docker network rm herdr-rea_default`), delete the cold copy when a newer backup exists, and
    keep the 0.7.0 image until the next release.
 
-### Rollback runbook (CasaOS) — also needs the person's approval
+#### Rollback runbook (CasaOS) — also needs the person's approval
 
 From the repository checkout, with `C` as in the upgrade runbook and `B` set to that upgrade's
 backup folder (`B=~/herdr-rea-backups/<UTC time of the upgrade>`).
@@ -368,7 +620,7 @@ backup folder (`B=~/herdr-rea-backups/<UTC time of the upgrade>`).
    and the owner signs in. `curl -s http://127.0.0.1:8792/api/v2/hub` now returns the web app's
    HTML page (0.7.0 has no `/api/v2`).
 
-### Pairing through Cloudflare Access
+#### Pairing through Cloudflare Access
 
 Desktop connections stay off on the tile (`REA_HUB_CONNECTORS=0`). If they are turned on later
 and `chatagent.6dainas.cloud` is behind a Cloudflare Access policy, every option below is a live
@@ -411,7 +663,11 @@ approval: if `access set` answers `"restart_needed": true`, restart the connecto
 4. **Pairing only on the LAN** or another address without Access (the desktop then keeps that
    address as its Hub URL).
 
-## The upgrade drill
+### The upgrade drill
+
+This is the 0.7.0 → 0.8.0 drill. The 0.8.0 → 0.9.0 drill is `scripts/m09-upgrade-drill.sh`
+(above). `build` archives whichever notice file the commit has (`NOTICE.md` from 0.9.0,
+`NOTICE-REA.md` before), so it still builds from a newer HEAD. <!-- name-check: keep (0.8.0 notice file) -->
 
 ```sh
 export REA_DRILL_SLICE=s19 REA_DRILL_BASE=.tools/m08/s19-x REA_DRILL_EVID=docs/evidence/m08/s19/x   # this run's own folders

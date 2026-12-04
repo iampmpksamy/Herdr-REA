@@ -1,6 +1,6 @@
 // HERDR REA M08 S13: machine import, duplicates and the migration review, end to end, with the
 // sshd fixture (scripts/m06-ssh-fixture.sh, one container), a real sandbox Hub
-// (gateway/target/debug/herdr-rea-gateway) and a sandbox desktop (its own vendored herdr-core
+// (gateway/target/debug/optermix-hub) and a sandbox desktop (its own vendored herdr-core
 // 0.1.22 and the REAL connector, connector/target/debug/optermix-connector or REA_S13_CONNECTOR).
 //
 //   M08_SANDBOX_ROOT=<repo>/.tools/m08/s13 node gateway/tests/m08-machines.mjs \

@@ -40,14 +40,14 @@ jobs:
         # S14 narrowing: Git is read-only on the Hub's own machine unless REA_GW_GIT_WRITE names it
         # (@hub); e2e.mjs stages and commits there. launch.sh inherits it.
         run: |
-          REA_GW_GIT_WRITE=@hub REA_GW_BIN=$PWD/gateway/target/release/herdr-rea-gateway bash scripts/m07-gateway-run.sh start ci 18787
+          REA_GW_GIT_WRITE=@hub REA_GW_BIN=$PWD/gateway/target/release/optermix-hub bash scripts/m07-gateway-run.sh start ci 18787
           node gateway/tests/e2e.mjs http://127.0.0.1:18787 .tools/m07/ci/data/setup-token .tools/m07/ci/ws e2e-results.json
       - name: Browsers (Google Chrome, Firefox)
         run: |
           cd web && npx playwright install --with-deps firefox webkit
           # The m08 specs need the Hub's connector routes (pairing, Ecosystem) and read REA_BASE;
           # workspace.spec commits on the Hub's own machine (REA_GW_GIT_WRITE=@hub, S14 narrowing).
-          cd .. && REA_GW_GIT_WRITE=@hub REA_GW_BIN=$PWD/gateway/target/release/herdr-rea-gateway REA_GW_WEB=$PWD/web/dist/web/browser \
+          cd .. && REA_GW_GIT_WRITE=@hub REA_GW_BIN=$PWD/gateway/target/release/optermix-hub REA_GW_WEB=$PWD/web/dist/web/browser \
             REA_HUB_CONNECTORS=1 bash scripts/m07-gateway-run.sh start web 18788
           W=$PWD/.tools/m07/web/ws; git -C $W init -q -b main; git -C $W config user.name CI; git -C $W config user.email ci@example.invalid
           mkdir -p shots; cd web
@@ -71,7 +71,7 @@ jobs:
         with:
           persist-credentials: false
       - name: Build the image
-        run: docker build -f deployment/self-host/Dockerfile -t herdr-rea-gateway:ci .
+        run: docker build -f deployment/self-host/Dockerfile -t optermix-hub:ci .
       - name: Compose smoke test (127.0.0.1 only, healthy, non-root, read-only)
         run: |
           cd deployment/self-host

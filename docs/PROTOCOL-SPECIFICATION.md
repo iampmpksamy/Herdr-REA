@@ -1,4 +1,4 @@
-# Herdr REA gateway protocol — `/api/v1` and `rea-terminal.v1`
+# OpTermix gateway protocol — `/api/v1` and `rea-terminal.v1`
 
 Version 1 (gateway 0.7.0). Same origin as the web app. JSON bodies ≤ 256 KiB. Every response
 carries `x-request-id`; `/api` responses are `Cache-Control: no-store`. Errors:

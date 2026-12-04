@@ -6,7 +6,7 @@ command registry, SSH through herdr-core, agent registry) is shared.
 
 | Concern | Windows | Linux | Where |
 |---|---|---|---|
-| Windowing | Win32, app-drawn title bar | X11 (xcb) and Wayland, client-side decorations; `WM_CLASS`/`app_id` = `herdr-rea` | GPUI, `src/main.rs` |
+| Windowing | Win32, app-drawn title bar | X11 (xcb) and Wayland, client-side decorations; `WM_CLASS`/`app_id` = `optermix` | GPUI, `src/main.rs` |
 | Rendering | DirectX via GPUI | Vulkan (wgpu); llvmpipe fallback | GPUI |
 | First window size | 1280×820 centred | same, limited to the screen; on Wayland shrunk once outputs are reported | `src/place.rs` |
 | Terminal PTY | ConPTY (herdr-core) | Unix PTY (herdr-core) | herdr-core |
@@ -18,8 +18,8 @@ command registry, SSH through herdr-core, agent registry) is shared.
 | "Reveal" | Reveal in File Explorer | Open containing folder (`xdg-open`) | `files/menu.js` |
 | Clipboard | GPUI | GPUI (X11 selections / Wayland data device), no helper program | `ops.js` `copyText` |
 | Control socket | AF_UNIX via `uds_windows` | AF_UNIX, bound in a 0700 dir, 0600, renamed into place | `src/control.rs` |
-| App home | same rule: `$HERDR_APP_HOME` → `$XDG_CONFIG_HOME\herdr-rea` → `%USERPROFILE%\.config\herdr-rea` | `$HERDR_APP_HOME` → `$XDG_CONFIG_HOME/herdr-rea` → `~/.config/herdr-rea` | `src/mods.rs` `app_dir()` |
-| Bundled core | `core\` beside the exe | `core/` beside the exe; `/opt/herdr-rea/core` in the .deb | `src/rea.rs` |
+| App home | same rule: `$HERDR_APP_HOME` → `$XDG_CONFIG_HOME\optermix` → `%USERPROFILE%\.config\optermix` | `$HERDR_APP_HOME` → `$XDG_CONFIG_HOME/optermix` → `~/.config/optermix` | `src/mods.rs` `app_dir()` |
+| Bundled core | `core\` beside the exe | `core/` beside the exe; `/opt/optermix/core` in the .deb | `src/rea.rs` |
 | Packaging | MSI + ZIP (WiX) | .deb + portable .tar.gz (`scripts/package-linux.py`) | |
 | Lost-program notice wording | "Windows ended the session…" | "the computer ended the session…" | `src/rea_lost.rs` |
 | About screen | "Windows x64", `core\` | "Linux x86-64", `core/` | `defaults/frame/settings/main.js` |

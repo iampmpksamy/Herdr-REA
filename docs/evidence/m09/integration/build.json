@@ -1,0 +1,16 @@
+{
+ "label": "newly executed",
+ "slice": "integration",
+ "command": "HEAVY_WAIT_LOCK=14400 scripts/heavy.sh 3600 scripts/m09-upgrade-drill.sh build",
+ "started": "2026-12-05T00:49:08+05:30",
+ "ended": "2026-12-05T00:52:47+05:30",
+ "exit": 0,
+ "image": "optermix-hub:0.9.0-dev-uid1000",
+ "image_id": "sha256:01b0d153242662f757a61b67578b1f0116f79a3c155376996285015d86b73847",
+ "image_size_bytes": 325434454,
+ "head": "dcc6e91a5a3f8a8bc242e5e091621d6db8ab1930",
+ "context_revision": "8d022c7ab244e0b111c01d8542c3c49823513dba",
+ "context_revision_is": "git stash create: HEAD plus the tracked working-tree changes (S7, not yet committed)",
+ "builder": "rea-capped (docker-container, cpu-quota 200000/100000 = 2 CPU, memory 4g)",
+ "build_arg": "REA_UID=1000"
+}

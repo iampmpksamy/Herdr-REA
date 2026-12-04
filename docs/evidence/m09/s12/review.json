@@ -1,0 +1,26 @@
+{
+  "slice": "S12",
+  "label": "newly executed",
+  "branch": "feature/m09-optermix",
+  "head": "dcc6e91",
+  "committed": false,
+  "findings": [
+    {
+      "id": 1,
+      "severity": "low",
+      "file": "docs/MILESTONE-09-PLAN.md",
+      "verdict": "confirmed",
+      "verification": "git log main..HEAD shows S1 (3f49e75), S2 (9eee7a8), S4 with S3 (3376789), S5 (3559f31), S6 with S9 (dcc6e91); MASTER-ROADMAP.md status says S1-S6 and S9 committed locally, S7, S10 and S12 written; plan Slices table had 'planned' for those rows and 'blocked on the logo' for S9",
+      "fix": "Slices table status column: S1, S2, S4, S5 'committed (local)'; S3 'committed (local, in the S4 commit)'; S6 'committed (local, with S9)'; S9 'committed (local, in the S6 commit)'; S7, S10 'written (not committed)'. S0, S8, S11, S13 unchanged ('planned'). Content cells of every row unchanged (diffed against HEAD).",
+      "outcome": "fixed",
+      "note": "A first scripted edit also hit three rows of the Effort estimate table (S4, S7, S9 rows begin with the same prefix); they were restored and that section now diffs identical to HEAD."
+    }
+  ],
+  "checks": [
+    {"command": "diff of Slices table content cells (all but status) vs HEAD", "start": "2026-12-05T00:22:10+05:30", "end": "2026-12-05T00:22:10+05:30", "result": "identical", "rows": 14},
+    {"command": "diff of 'Effort estimate' section vs HEAD", "start": "2026-12-05T00:22:05+05:30", "end": "2026-12-05T00:22:05+05:30", "result": "identical"},
+    {"command": "grep -c 'blocked on the logo' docs/MILESTONE-09-PLAN.md", "result": 0},
+    {"command": "HEAVY_WAIT_LOCK=14400 scripts/heavy.sh 300 node scripts/name-check.mjs --json", "start": "2026-12-05T00:22:19+05:30", "end": "2026-12-05T00:22:19+05:30", "exit": 75, "result": "not run: disk guard, 7991 MB free on / (need 8192); not bypassed"}
+  ],
+  "bash_history_unchanged": true
+}

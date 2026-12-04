@@ -21,7 +21,7 @@ the editor works on LF text.
 
 `writeTextFile(path, text, expected)` — the app's atomic writer: it re-reads the file, refuses if it
 no longer equals `expected` (the text loaded or last saved), writes a temporary file, checks again
-and renames over the target. Herdr REA restores the BOM and line endings before writing.
+and renames over the target. OpTermix restores the BOM and line endings before writing.
 On refusal the editor shows "Changed on disk since you opened it" with **Reload from disk** and
 **Overwrite** (overwrite re-reads the current content and uses it as `expected`, so it replaces
 exactly what is there now). Saving with no changes does nothing.

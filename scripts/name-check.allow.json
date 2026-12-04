@@ -68,6 +68,66 @@
     {
       "glob": "protocol/rea-protocol/scripts/gen_fixtures.py",
       "why": "generates the wire-format fixtures above"
+    },
+    {
+      "glob": "docs/REFERENCE-AUDIT.md",
+      "why": "the M01 reference audit, a dated report or audit of its milestone (records stay true; M09 plan, decision 'Docs'); not a current guide"
+    },
+    {
+      "glob": "docs/TEST-REPORT.md",
+      "why": "the M01 test report, a dated report or audit of its milestone (records stay true; M09 plan, decision 'Docs'); not a current guide"
+    },
+    {
+      "glob": "docs/UI-UX-PARITY-REPORT.md",
+      "why": "the M02 UI/UX parity report, a dated report or audit of its milestone (records stay true; M09 plan, decision 'Docs'); not a current guide"
+    },
+    {
+      "glob": "docs/CHATGPT-CONTEXT-ANALYSIS.md",
+      "why": "the M02 planning-context analysis, a dated report or audit of its milestone (records stay true; M09 plan, decision 'Docs'); not a current guide"
+    },
+    {
+      "glob": "docs/ECOSYSTEM-GAP-AUDIT.md",
+      "why": "the M08 Phase A gap audit, a dated report or audit of its milestone (records stay true; M09 plan, decision 'Docs'); not a current guide"
+    },
+    {
+      "glob": "docs/SYNC-FEATURE-PARITY.md",
+      "why": "the M08 Phase A sync parity audit, a dated report or audit of its milestone (records stay true; M09 plan, decision 'Docs'); not a current guide"
+    },
+    {
+      "glob": "docs/android/ANDROID-XAPK-AUDIT.md",
+      "why": "the M03 static audit of the reference mobile app, a dated report or audit of its milestone (records stay true; M09 plan, decision 'Docs'); not a current guide"
+    },
+    {
+      "glob": "docs/android/ANDROID-PERMISSIONS-REPORT.md",
+      "why": "the M03 permissions report of the reference mobile app, a dated report or audit of its milestone (records stay true; M09 plan, decision 'Docs'); not a current guide"
+    },
+    {
+      "glob": "docs/android/ANDROID-CONNECTIVITY-ANALYSIS.md",
+      "why": "the M03 connectivity analysis of the reference mobile app, a dated report or audit of its milestone (records stay true; M09 plan, decision 'Docs'); not a current guide"
+    },
+    {
+      "glob": "docs/android/ANDROID-UI-UX-MAP.md",
+      "why": "the M03 UI/UX map of the reference mobile app, a dated report or audit of its milestone (records stay true; M09 plan, decision 'Docs'); not a current guide"
+    },
+    {
+      "glob": "design/uiux-v1/**",
+      "why": "the 0.8.0 UI/UX v1 design canvas (a design record, not shipped); its rendered FigCraft file is committed beside it and would no longer match renamed sources (design/README.md)"
+    },
+    {
+      "glob": "design/figcraft-uiux-v1/**",
+      "why": "the converter that built the committed 0.8.0 UI/UX v1 FigCraft file from that canvas (design record, not shipped)"
+    },
+    {
+      "glob": "design/build-figcraft.py",
+      "why": "the generator of the committed 0.8.0 FigCraft file design/herdr-rea-ui.figcraft (design record, not shipped)"
+    },
+    {
+      "glob": "design/herdr-rea-architecture.html",
+      "why": "the source of the committed 0.8.0 architecture PDF (design record, not shipped; design/README.md)"
+    },
+    {
+      "glob": "scripts/upstream-sync.ps1",
+      "why": "searches files for the upstream-sync markers (HERDR REA, kept) and counts them; not shipped"
     }
   ],
   "history": [
@@ -75,6 +135,21 @@
       "file": "CHANGELOG.md",
       "from": "^## \\[?0\\.[0-8]\\.[0-9]+",
       "why": "released entries (0.8.0 and earlier) are history; the 0.9.0 entry above them is checked"
+    },
+    {
+      "file": "docs/MIGRATION-GUIDE.md",
+      "from": "^## 0\\.7\\.0 to 0\\.8\\.0",
+      "why": "the 0.7.0 -> 0.8.0 guide describes 0.8.0 as released, under its names; the 0.8.0 -> 0.9.0 section above it is checked"
+    },
+    {
+      "file": "docs/RELEASE.md",
+      "from": "^## History \\(0\\.8\\.0 and earlier\\)",
+      "why": "release records of 0.8.0 and earlier, under the former names; the current sections above it are checked"
+    },
+    {
+      "file": "docs/LINUX-PRODUCT-IDENTITY.md",
+      "from": "^## Gates measured on Linux \\(M06, 0\\.8\\.0 names\\)",
+      "why": "the M06 measurements, kept as taken under the 0.8.0 names; the 0.9.0 identity above them is checked"
     }
   ],
   "tokens": [
@@ -85,6 +160,22 @@
       "why": "upstream-sync code markers (kept, roadmap rule)"
     },
     {
+      "re": "^\"\"\"HERDR REA\\b",
+      "caseSensitive": true,
+      "files": [
+        "**/*.py"
+      ],
+      "why": "upstream-sync code markers at the start of a Python module docstring (kept, roadmap rule)"
+    },
+    {
+      "re": "`HERDR REA`",
+      "caseSensitive": true,
+      "files": [
+        "**/*.md"
+      ],
+      "why": "docs naming the upstream-sync code marker, in backticks (kept, roadmap rule)"
+    },
+    {
       "match": "herdr-rea-web",
       "notFiles": [
         "web/package.json",
@@ -93,9 +184,9 @@
       "why": "the Hub's core session name (kept, owner decision); the npm package of the same name is renamed (S6)"
     },
     {
-      "re": "(?:HC_SESSION[=: ]+|session[: ]+`?|sessions? `)herdr-rea\\b(?!-)",
+      "re": "(?:(?:HC|CORE)_SESSION[=: ]+|session[: ]+`?|sessions? `)herdr-rea\\b(?!-)",
       "caseSensitive": false,
-      "why": "the desktop's core session name (kept, owner decision)"
+      "why": "the desktop's core session name (kept, owner decision); REA_GW_CORE_SESSION=herdr-rea is a Hub sharing the desktop session"
     },
     {
       "re": "\"herdr-rea\", \"herdr-rea-web\"",
@@ -119,7 +210,7 @@
       "files": [
         "connector/src/keystore/**"
       ],
-      "why": "keyring item names: Secret Service application and Credential Manager target prefix (kept, owner decision)"
+      "why": "kept key-store ids (owner decision 2026-11-29): the Secret Service attribute application='herdr-rea-connector' (keystore::SECRET_SERVICE_APPLICATION / secret_service::APPLICATION), the Credential Manager TargetName 'herdr-rea-connector/<hub>/<tag>/<slot>' (keystore::credman_target) and its UserName 'herdr-rea-connector' (keystore::CREDMAN_USER_NAME); renaming any orphans every paired 0.8.0 device. Pinned on Linux by keystore::m09_label_tests::m09_keystore_ids_stay"
     },
     {
       "re": "^\\s*(?:name|store_app_id):\\s*herdr-rea\\s*$",
@@ -138,6 +229,33 @@
     {
       "match": "/DATA/AppData/herdr-rea",
       "why": "the CasaOS data folders (kept, owner decision)"
+    },
+    {
+      "re": "/opt/herdr-rea/(?:herdr-rea-gateway|core)\\b",
+      "files": [
+        "deployment/self-host/Dockerfile",
+        "deployment/self-host/backup.sh"
+      ],
+      "why": "the 0.8.0 Hub program and core paths: links to /opt/optermix in the 0.9.0 image for one release, and the path backup.sh runs in a 0.8.0 rollback image (S7, design M6)"
+    },
+    {
+      "re": "^REA_PROJECT=herdr-rea$",
+      "files": [
+        "deployment/self-host/.env.example"
+      ],
+      "why": "the self-host Compose project name: an installation's volumes are named after it, so the default stays (kept like the CasaOS app id, S7)"
+    },
+    {
+      "re": "herdr-rea_(?:default|hub)\\b",
+      "why": "the networks of the kept CasaOS Compose project herdr-rea (owner decision: app id kept)"
+    },
+    {
+      "re": "called Herdr REA\\b|0\\.8\\.0 used `~/\\.config/herdr-rea`",
+      "caseSensitive": true,
+      "files": [
+        "NOTICE.md"
+      ],
+      "why": "the shipped notice states the former product name and the 0.8.0 settings folder once each; it is shipped as plain text, so it carries no inline keep marks (S10 review)"
     }
   ]
 }

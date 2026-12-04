@@ -1,8 +1,8 @@
 # Cross-platform protocol
 
-Every Herdr REA client (Windows today; macOS, Linux, Android later) is a client of herdr-core.
-The protocol belongs to herdr-core (`hc schema` prints it as JSON Schema / OpenRPC); Herdr REA adds
-nothing on the core wire. From M08 the Hub and its connectors also speak Herdr REA's own protocols
+Every OpTermix client (Windows today; macOS, Linux, Android later) is a client of herdr-core.
+The protocol belongs to herdr-core (`hc schema` prints it as JSON Schema / OpenRPC); OpTermix adds
+nothing on the core wire. From M08 the Hub and its connectors also speak OpTermix's own protocols
 (`rea-connector.v1`, `rea-sync.v1`, `rea-terminal.v2`); they sit beside the core protocol and never
 replace it — see [SYNC-PROTOCOL.md](SYNC-PROTOCOL.md) (design, M08, not yet implemented).
 
@@ -14,7 +14,7 @@ replace it — see [SYNC-PROTOCOL.md](SYNC-PROTOCOL.md) (design, M08, not yet im
 | Another machine | `ssh <host> hc connect`: the same JSON API over stdin/stdout, carried by SSH |
 | A client without `hc` locally (mobile) | open SSH itself, run `hc connect` on the machine, speak JSON-RPC over that channel |
 
-## Methods Herdr REA uses (herdr-core 0.1.22)
+## Methods OpTermix uses (herdr-core 0.1.22)
 
 | Area | Methods / CLI |
 |---|---|
@@ -32,7 +32,7 @@ Errors are objects `{ error: { kind, message } }` with kinds such as `not_found`
 
 A client must work against the oldest core it supports and show "Update" rather than fail when a
 method is missing (`needs_update`). Observed: local 0.1.22 ↔ remote 0.1.18 works for everything
-Herdr REA 0.3.0 uses.
+OpTermix 0.3.0 uses.
 
 ## Security invariants for any client
 

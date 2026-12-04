@@ -181,7 +181,7 @@ Tagged by `op`. Used by `POST /api/v2/machines/{id}/workspace/ops` and the conne
 - TLS: rustls with the platform verifier, or the CA file pinned in `device.json`. Never
   skip-verify. `ws://` is allowed only for loopback with `--allow-insecure-loopback`.
 - Optional headers `CF-Access-Client-Id` and `CF-Access-Client-Secret` (a Cloudflare Access service
-  token), stored in keystore slot `cf-access` and set with `herdr-rea-connector access set`.
+  token), stored in keystore slot `cf-access` and set with `optermix-connector access set`.
 - The Hub rejects the upgrade with 404 if connectors are disabled, 403 if the request carries an
   `Origin` or `Cookie` header, and 429 if more than 30 upgrades arrive per minute from one trusted
   IP.

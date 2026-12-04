@@ -1,10 +1,10 @@
 # SSH architecture (audit, M03)
 
-Herdr REA has **no SSH code of its own**. Every remote action goes through herdr-core (`hc`),
+OpTermix has **no SSH code of its own**. Every remote action goes through herdr-core (`hc`),
 which reaches other machines with the system's OpenSSH client (or a `--via` command).
 
 ```
-Herdr REA window ──named pipe (HC_SESSION=herdr-rea)──► local herdr-core 0.1.22
+OpTermix window ──named pipe (HC_SESSION=herdr-rea)──► local herdr-core 0.1.22
                                                           │ OpenSSH (ssh), your ~/.ssh/config,
                                                           │ keys, agent and known_hosts
                                                           ▼
@@ -31,9 +31,9 @@ Herdr REA window ──named pipe (HC_SESSION=herdr-rea)──► local herdr-co
 - Authentication failures become state `needs_login`; nothing is stored.
 - Wrong port / unreachable host become `unreachable` with OpenSSH's message.
 - A local 0.1.22 core works with a remote 0.1.18 core for `exec`, `file read` and `file write`.
-- No private-key contents reach Herdr REA; it only ever sees machine names and targets.
+- No private-key contents reach OpTermix; it only ever sees machine names and targets.
 
-## Files Herdr REA never writes
+## Files OpTermix never writes
 
 `~/.ssh/config`, `~/.ssh/known_hosts`, keys, and the ssh agent. Removing a machine
 (`hc machine rm`) removes it from the core's list only.

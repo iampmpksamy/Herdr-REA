@@ -1,6 +1,6 @@
 // HERDR REA M08 S7: the Hub's rea-connector.v1 endpoint end to end, with the REAL connector binary
 // (connector/target/debug/optermix-connector) on sandbox desktop devices that run their own
-// vendored herdr-core 0.1.22, and a real sandbox Hub (gateway/target/debug/herdr-rea-gateway).
+// vendored herdr-core 0.1.22, and a real sandbox Hub (gateway/target/debug/optermix-hub).
 //
 //   M08_SANDBOX_ROOT=<repo>/.tools/m08/s7 node gateway/tests/m08-connector.mjs <port> [out.json]
 //

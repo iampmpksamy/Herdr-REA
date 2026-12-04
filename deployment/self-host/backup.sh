@@ -1,5 +1,5 @@
 #!/usr/bin/env bash
-# HERDR REA: back up the Hub (gateway) while it runs. Output: a private folder
+# OpTermix: back up the Hub (gateway) while it runs. Output: a private folder
 # <backups>/<UTC time>/ (0700, files 0600) holding
 #   gateway.db         a consistent online copy of the database (SQLite backup API)
 #   hub.key            the Hub identity key (0.8.0 and later). Sensitive: whoever holds it can
@@ -67,7 +67,11 @@ cleanup() {
 }
 trap cleanup EXIT
 # 0.8.0 and later also write "$tmp.hub.key", a copy of hub.key (0600). 0.7.0 writes the database only.
-docker compose exec -T gateway /opt/herdr-rea/herdr-rea-gateway backup "$tmp"
+# The Hub program: /opt/optermix/optermix-hub from 0.9.0; the 0.8.0 and 0.7.0 images (a rollback)
+# have only the old path, which 0.9.0 keeps as a link.
+hub_bin=$(docker compose exec -T gateway sh -c 'for p in /opt/optermix/optermix-hub /opt/herdr-rea/herdr-rea-gateway; do if [ -x "$p" ]; then echo "$p"; exit 0; fi; done; exit 1' | tr -d '\r') \
+  || die "no Hub program in the gateway container (/opt/optermix/optermix-hub or the 0.8.0 path)"
+docker compose exec -T gateway "$hub_bin" backup "$tmp"
 docker cp "$id:$tmp" "$out/gateway.db"
 if docker compose exec -T gateway test -f "$tmp.hub.key"; then
   docker cp "$id:$tmp.hub.key" "$out/hub.key"

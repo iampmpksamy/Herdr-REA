@@ -1,0 +1,34 @@
+{
+  "slice": "S11",
+  "label": "newly executed",
+  "review_started": "2026-12-05T00:01:12+05:30",
+  "review_ended": "2026-12-05T00:01:12+05:30",
+  "findings": [
+    {
+      "id": 1,
+      "file": "docs/evidence/m09/s11/blocked.json",
+      "verdict": "valid",
+      "outcome": "fixed",
+      "action": "Re-recorded blocked.json from one run with per-command start/end from date -Is; loadavg stored as the full three-value string; git status count stored both total (36) and excluding the s11 evidence folder (35), with a note that it was taken after the folder existed. JSON validated with python3 -m json.tool."
+    },
+    {
+      "id": 2,
+      "file": ".github/workflows/ci-web.yml (and ci-windows.yml, ci-linux.yml, ci-connector.yml, security-check.yml, scripts/ci/connector-harness.mjs)",
+      "verdict": "valid",
+      "outcome": "deferred",
+      "verified": {
+        "connector-harness.mjs:4": "still says herdr-rea-gateway",
+        "ci-windows.yml:1,58": "Herdr REA header and step name",
+        "security-check.yml:1": "Herdr REA header (not named in finding)",
+        "ci-linux.yml:1": "HERDR REA M06 header",
+        "ci-connector.yml:1": "HERDR REA M08 header"
+      },
+      "action": "No edit now. The finding's own fix applies once S7 is committed and S8 exists; S11 stays blocked (disk 8000 MB < 8192 MB, scripts/m09 missing, S7 workflow edits uncommitted in ci-web.yml and ci-connector.yml). Carried into S11 scope, including security-check.yml:1."
+    }
+  ],
+  "tests_rerun": [],
+  "tests_note": "No affected tests: no workflow or code changed, and heavy.sh would refuse on the disk guard (exit 75).",
+  "heavy_commands_run": 0,
+  "sandboxes_started": 0,
+  "committed": false
+}

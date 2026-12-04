@@ -1,0 +1,375 @@
+{
+  "summary": {
+    "files_listed": 2801,
+    "files_scanned": 941,
+    "files_skipped_path": 1778,
+    "files_skipped_binary": 82,
+    "occurrences_allowed": 417,
+    "occurrences_history": 89,
+    "findings_text": 0,
+    "findings_comment": 50,
+    "failing": 0,
+    "by_area": {
+      ".github/": 2,
+      "connector/": 4,
+      "crates/": 8,
+      "deployment/": 11,
+      "gateway/": 4,
+      "protocol/": 4,
+      "scripts/": 12,
+      "src/": 5
+    }
+  },
+  "findings": [
+    {
+      "path": ".github/workflows/ci-windows.yml",
+      "line": 1,
+      "col": 3,
+      "match": "Herdr REA",
+      "kind": "comment"
+    },
+    {
+      "path": ".github/workflows/security-check.yml",
+      "line": 1,
+      "col": 3,
+      "match": "Herdr REA",
+      "kind": "comment"
+    },
+    {
+      "path": "connector/src/core_link.rs",
+      "line": 403,
+      "col": 54,
+      "match": "herdr-rea",
+      "kind": "comment"
+    },
+    {
+      "path": "connector/src/core_link.rs",
+      "line": 404,
+      "col": 39,
+      "match": "herdr-rea",
+      "kind": "comment"
+    },
+    {
+      "path": "connector/src/keystore/mod.rs",
+      "line": 8,
+      "col": 69,
+      "match": "Herdr REA",
+      "kind": "comment"
+    },
+    {
+      "path": "connector/src/lib.rs",
+      "line": 3,
+      "col": 49,
+      "match": "Herdr REA",
+      "kind": "comment"
+    },
+    {
+      "path": "crates/optermix-migrate/src/lib.rs",
+      "line": 1,
+      "col": 76,
+      "match": "herdr-rea",
+      "kind": "comment"
+    },
+    {
+      "path": "crates/optermix-migrate/src/lib.rs",
+      "line": 16,
+      "col": 68,
+      "match": "herdr-rea",
+      "kind": "comment"
+    },
+    {
+      "path": "crates/optermix-migrate/src/lib.rs",
+      "line": 50,
+      "col": 15,
+      "match": "herdr-rea",
+      "kind": "comment"
+    },
+    {
+      "path": "crates/optermix-migrate/src/lib.rs",
+      "line": 87,
+      "col": 19,
+      "match": "herdr-rea",
+      "kind": "comment"
+    },
+    {
+      "path": "crates/optermix-migrate/src/lib.rs",
+      "line": 439,
+      "col": 52,
+      "match": "herdr-rea",
+      "kind": "comment"
+    },
+    {
+      "path": "crates/optermix-migrate/src/tests.rs",
+      "line": 97,
+      "col": 21,
+      "match": "herdr-rea",
+      "kind": "comment"
+    },
+    {
+      "path": "crates/optermix-migrate/src/tests.rs",
+      "line": 656,
+      "col": 40,
+      "match": "herdr-rea",
+      "kind": "comment"
+    },
+    {
+      "path": "crates/optermix-migrate/src/tests.rs",
+      "line": 656,
+      "col": 54,
+      "match": "herdr-rea",
+      "kind": "comment"
+    },
+    {
+      "path": "deployment/casaos/docker-compose.yml",
+      "line": 2,
+      "col": 61,
+      "match": "herdr-rea",
+      "kind": "comment"
+    },
+    {
+      "path": "deployment/casaos/docker-compose.yml",
+      "line": 4,
+      "col": 10,
+      "match": "herdr-rea",
+      "kind": "comment"
+    },
+    {
+      "path": "deployment/self-host/.env.example",
+      "line": 3,
+      "col": 63,
+      "match": "herdr-rea",
+      "kind": "comment"
+    },
+    {
+      "path": "deployment/self-host/.env.example",
+      "line": 6,
+      "col": 14,
+      "match": "herdr-rea",
+      "kind": "comment"
+    },
+    {
+      "path": "deployment/self-host/.env.example",
+      "line": 41,
+      "col": 3,
+      "match": "herdr-rea",
+      "kind": "comment"
+    },
+    {
+      "path": "deployment/self-host/backup.sh",
+      "line": 39,
+      "col": 4,
+      "match": "herdr-rea",
+      "kind": "comment"
+    },
+    {
+      "path": "deployment/self-host/compose.yaml",
+      "line": 1,
+      "col": 59,
+      "match": "Herdr REA",
+      "kind": "comment"
+    },
+    {
+      "path": "deployment/self-host/compose.yaml",
+      "line": 9,
+      "col": 23,
+      "match": "herdr-rea",
+      "kind": "comment"
+    },
+    {
+      "path": "deployment/self-host/install.sh",
+      "line": 12,
+      "col": 59,
+      "match": "herdr-rea",
+      "kind": "comment"
+    },
+    {
+      "path": "deployment/self-host/install.sh",
+      "line": 33,
+      "col": 4,
+      "match": "herdr-rea",
+      "kind": "comment"
+    },
+    {
+      "path": "deployment/self-host/restore.sh",
+      "line": 35,
+      "col": 4,
+      "match": "herdr-rea",
+      "kind": "comment"
+    },
+    {
+      "path": "gateway/src/core.rs",
+      "line": 7,
+      "col": 19,
+      "match": "herdr-rea",
+      "kind": "comment"
+    },
+    {
+      "path": "gateway/src/core.rs",
+      "line": 41,
+      "col": 64,
+      "match": "herdr-rea",
+      "kind": "comment"
+    },
+    {
+      "path": "gateway/src/devices.rs",
+      "line": 311,
+      "col": 45,
+      "match": "herdr-rea",
+      "kind": "comment"
+    },
+    {
+      "path": "gateway/src/main.rs",
+      "line": 1,
+      "col": 32,
+      "match": "Herdr REA",
+      "kind": "comment"
+    },
+    {
+      "path": "protocol/rea-protocol/src/hc.rs",
+      "line": 8,
+      "col": 82,
+      "match": "herdr-rea",
+      "kind": "comment"
+    },
+    {
+      "path": "protocol/rea-protocol/src/hc.rs",
+      "line": 55,
+      "col": 53,
+      "match": "Herdr-Rea",
+      "kind": "comment"
+    },
+    {
+      "path": "protocol/rea-protocol/src/hc.rs",
+      "line": 85,
+      "col": 68,
+      "match": "herdr-rea",
+      "kind": "comment"
+    },
+    {
+      "path": "protocol/rea-protocol/src/lib.rs",
+      "line": 3,
+      "col": 34,
+      "match": "Herdr REA",
+      "kind": "comment"
+    },
+    {
+      "path": "scripts/ecosystem-gui.mjs",
+      "line": 4,
+      "col": 48,
+      "match": "herdr-rea",
+      "kind": "comment"
+    },
+    {
+      "path": "scripts/ecosystem-gui.mjs",
+      "line": 4,
+      "col": 78,
+      "match": "herdr-rea",
+      "kind": "comment"
+    },
+    {
+      "path": "scripts/ecosystem-gui.mjs",
+      "line": 22,
+      "col": 44,
+      "match": "herdr-rea",
+      "kind": "comment"
+    },
+    {
+      "path": "scripts/make-rea-icon.ps1",
+      "line": 1,
+      "col": 3,
+      "match": "Herdr REA",
+      "kind": "comment"
+    },
+    {
+      "path": "scripts/make-rea-icon.ps1",
+      "line": 2,
+      "col": 23,
+      "match": "herdr-rea",
+      "kind": "comment"
+    },
+    {
+      "path": "scripts/make-rea-icon.ps1",
+      "line": 2,
+      "col": 64,
+      "match": "herdr-rea",
+      "kind": "comment"
+    },
+    {
+      "path": "scripts/package-linux.py",
+      "line": 44,
+      "col": 8,
+      "match": "herdr-rea",
+      "kind": "comment"
+    },
+    {
+      "path": "scripts/package-linux.py",
+      "line": 44,
+      "col": 18,
+      "match": "herdr-rea",
+      "kind": "comment"
+    },
+    {
+      "path": "scripts/rea-env.ps1",
+      "line": 1,
+      "col": 3,
+      "match": "Herdr REA",
+      "kind": "comment"
+    },
+    {
+      "path": "scripts/ui-input.ps1",
+      "line": 1,
+      "col": 3,
+      "match": "Herdr REA",
+      "kind": "comment"
+    },
+    {
+      "path": "scripts/ui-input.ps1",
+      "line": 2,
+      "col": 3,
+      "match": "Herdr REA",
+      "kind": "comment"
+    },
+    {
+      "path": "scripts/ui-input.ps1",
+      "line": 2,
+      "col": 73,
+      "match": "herdr-rea",
+      "kind": "comment"
+    },
+    {
+      "path": "src/rea.rs",
+      "line": 1,
+      "col": 28,
+      "match": "Herdr REA",
+      "kind": "comment"
+    },
+    {
+      "path": "src/rea.rs",
+      "line": 30,
+      "col": 75,
+      "match": "herdr-rea",
+      "kind": "comment"
+    },
+    {
+      "path": "src/rea.rs",
+      "line": 149,
+      "col": 70,
+      "match": "herdr-rea",
+      "kind": "comment"
+    },
+    {
+      "path": "src/rea.rs",
+      "line": 150,
+      "col": 11,
+      "match": "herdr-rea",
+      "kind": "comment"
+    },
+    {
+      "path": "src/rea.rs",
+      "line": 150,
+      "col": 21,
+      "match": "herdr-rea",
+      "kind": "comment"
+    }
+  ]
+}

@@ -1,10 +1,10 @@
 [package]
-name = "herdr-rea-gateway"
+name = "optermix-hub"
 version = "0.8.0"
 edition = "2024"
 license = "Apache-2.0"
 publish = false
-description = "Herdr REA self-hosted web gateway: authenticated browser access to herdr-core"
+description = "OpTermix Hub (self-hosted web gateway): authenticated browser access to herdr-core"
 
 # Its own workspace and Cargo.lock: the desktop app's manifest and lockfile stay unchanged.
 [workspace]

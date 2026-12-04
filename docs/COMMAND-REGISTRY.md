@@ -1,11 +1,11 @@
 # Command registry (M02)
 
-There is one command system: the app's registry (`src/commands.rs`, `herdr-rea commands` lists
+There is one command system: the app's registry (`src/commands.rs`, `optermix commands` lists
 every command and its arguments). Keys (`keys.json`), the palette, menus, mods (`run(name, args)`)
-and the CLI (`herdr-rea do …`) all use it. Mods add `<mod>.<command>` commands, delivered to a
+and the CLI (`optermix do …`) all use it. Mods add `<mod>.<command>` commands, delivered to a
 shown copy through `nextCommand()`, and palette entries through their `mod.json`.
 
-## Commands Herdr REA M02 relies on / adds
+## Commands OpTermix M02 relies on / adds
 
 | Need (brief §9.2) | Command | Source |
 |---|---|---|

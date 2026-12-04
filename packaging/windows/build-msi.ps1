@@ -58,14 +58,14 @@ Copy-Item "$coreDir\LICENSE" "$stage\core\LICENSE"
 Copy-Item -Recurse "$coreDir\THIRD-PARTY-NOTICES" "$stage\core\THIRD-PARTY-NOTICES"
 Copy-Item LICENSE "$stage\LICENSE"
 Copy-Item THIRD-PARTY-NOTICES "$stage\THIRD-PARTY-NOTICES"
-Copy-Item NOTICE-REA.md "$stage\NOTICE-REA.md"
+Copy-Item NOTICE.md "$stage\NOTICE.md"
 Copy-Item -Recurse licenses\* "$stage\licenses\"
 @"
 $product $version (Windows x64)
 
 Terminals and coding agents in spaces, tabs and split panes. Built from the
 Apache-2.0 herdr-app source with herdr-core $coreVersion. Not an official Herdr
-release. See NOTICE-REA.md, LICENSE and THIRD-PARTY-NOTICES.
+release. See NOTICE.md, LICENSE and THIRD-PARTY-NOTICES.
 
 Start: Start menu > $product (or $appExe).
 Settings: %USERPROFILE%\.config\optermix

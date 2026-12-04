@@ -9,10 +9,10 @@ use oo7::dbus::{Collection, Service};
 use std::time::Duration;
 use zeroize::Zeroizing;
 
-const APPLICATION: &str = "herdr-rea-connector";
+pub(crate) const APPLICATION: &str = super::SECRET_SERVICE_APPLICATION;
 const TIMEOUT: Duration = Duration::from_secs(5);
 
-fn attributes<'a>(hub_id: &'a str, home_tag: &'a str, slot: Slot) -> [(&'static str, &'a str); 4] {
+pub(crate) fn attributes<'a>(hub_id: &'a str, home_tag: &'a str, slot: Slot) -> [(&'static str, &'a str); 4] {
     [("application", APPLICATION), ("hub_id", hub_id), ("home_tag", home_tag), ("slot", slot.name())]
 }
 

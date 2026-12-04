@@ -1,7 +1,7 @@
 # Gateway architecture (`gateway/`)
 
 ```
-browser ──HTTPS (reverse proxy)──► herdr-rea-gateway (127.0.0.1:8787)
+browser ──HTTPS (reverse proxy)──► optermix-hub (127.0.0.1:8787)
                                       │  /api/v1 REST · /api/v1/attach WebSocket · static web app
                                       │  auth (SQLite gateway.db) · CSRF/Origin · limits · headers
                                       ▼

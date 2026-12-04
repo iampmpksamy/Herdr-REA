@@ -6,7 +6,7 @@ Decisions: [ARCHITECTURE-DECISIONS.md](ARCHITECTURE-DECISIONS.md) ADR-11 to ADR-
 and evidence: [ECOSYSTEM-GAP-AUDIT.md](ECOSYSTEM-GAP-AUDIT.md). Plan and gates:
 [MILESTONE-08-PLAN.md](MILESTONE-08-PLAN.md).
 
-Target: Herdr REA v0.8.0. Windows, Linux and the web become clients of one authorized, self-hosted
+Target: v0.8.0 (M08). Windows, Linux and the web become clients of one authorized, self-hosted
 Hub. Each core stays the authority for its terminals, layout and leases. The Hub adds identity,
 pairing, a machine registry, real-time fan-out and control policy.
 
@@ -16,7 +16,7 @@ pairing, a machine registry, real-time fan-out and control policy.
 |---|---|
 | [HUB-ARCHITECTURE.md](HUB-ARCHITECTURE.md) | the extended gateway: modules, `/api/v2` REST routes, database v2, configuration |
 | [DEVICE-PAIRING.md](DEVICE-PAIRING.md) | Hub identity, pairing, rotation, expiry, revocation |
-| [DESKTOP-CONNECTOR.md](DESKTOP-CONNECTOR.md) | `herdr-rea-connector`, local files and policy, desktop Rust and mod changes |
+| [DESKTOP-CONNECTOR.md](DESKTOP-CONNECTOR.md) | `optermix-connector`, local files and policy, desktop Rust and mod changes |
 | [MACHINE-REGISTRY.md](MACHINE-REGISTRY.md) | machine ids, roles, routes, states, import, duplicates, rebind |
 | [SYNC-PROTOCOL.md](SYNC-PROTOCOL.md) | `rea-connector.v1`, `rea-sync.v1`, `rea-terminal.v2`, shared types |
 | [SYNC-CONFLICT-RESOLUTION.md](SYNC-CONFLICT-RESOLUTION.md) | authority, CAS edits, Hub-owned records, offline, never-replayed list |
@@ -36,7 +36,7 @@ control. The browser polls the terminal list every 4 s and groups terminals by t
  herdr-core, session herdr-rea    herdr-core, session herdr-rea      Cloudflare tunnel / Caddy
    own machines.json                own machines.json                       │
    own doc:herdr-app                own doc:herdr-app                       ▼
-        │ OpenSSH (optional)             │ OpenSSH (optional)     herdr-rea-gateway 0.7.0, container
+        │ OpenSSH (optional)             │ OpenSSH (optional)     M07 gateway 0.7.0, container
         ▼                                ▼                        127.0.0.1:8792 · cookie auth
    remote cores                     remote cores                  /api/v1 · rea-terminal.v1
                                                                             │ hc connect
@@ -58,19 +58,19 @@ control. The browser polls the terminal list every 4 s and groups terminals by t
               TLS terminator: Cloudflare edge or Caddy  (inside the trust boundary, AR-1)
                          │
                          ▼
- ┌────────── Herdr REA Hub = herdr-rea-gateway 0.8, one container, 127.0.0.1:8792 ───────────┐
+ ┌────────── OpTermix Hub = optermix-hub 0.9, one container, 127.0.0.1:8792 ─────────────────┐
  │ owner auth + step-up · hub.key · pairing · devices · machine registry · workspace cache   │
  │ event bus (ring, epoch) · lease arbiter (own core, Hub-SSH) · agents/inbox · prefs · audit│
  │        │ hc connect                       ▲ WSS rea-connector.v1, outbound from desktops  │
  └────────┼──────────────────────────────────┼────────────────────────┬──────────────────────┘
           ▼                                  │                        │
- herdr-core, herdr-rea-web          herdr-rea-connector       herdr-rea-connector
+ herdr-core, herdr-rea-web          optermix-connector        optermix-connector
  (Hub container core)               (Linux desktop)           (Windows desktop)
           │ OpenSSH, owner-added             │ hc connect             │ hc connect
           ▼ (route hub-ssh)                  ▼                        ▼
- SSH servers, NAS host              herdr-core, herdr-rea     herdr-core, herdr-rea
+ SSH servers, NAS host              hc session herdr-rea      hc session herdr-rea
                                              ▲                        ▲
-                                    REA desktop app 0.8       REA desktop app 0.8
+                                    OpTermix desktop 0.9      OpTermix desktop 0.9
                                     (unchanged sync code;     (same)
                                      honours rea.control)
 ```
@@ -90,9 +90,9 @@ Rules that shape the picture:
 
 | Component | Location | Role | State |
 |---|---|---|---|
-| Herdr REA Hub | `gateway/` (binary `herdr-rea-gateway`) | control plane, `/api/v1` and `/api/v2`, three WebSocket protocols | M07 code exists; M08 parts design (M08, not yet implemented) |
+| OpTermix Hub | `gateway/` (binary `optermix-hub`) | control plane, `/api/v1` and `/api/v2`, three WebSocket protocols | M07 code exists; M08 parts design (M08, not yet implemented) |
 | `rea-protocol` | `protocol/rea-protocol` (own workspace and lockfile) | ids, limits, wire types, `WorkspaceEdit` apply, `herdr-app` validation, lease transitions, labels, sanitizing, signed strings (`crypto`), the framed hc client (`hc`) | design (M08, not yet implemented) |
-| `herdr-rea-connector` | `connector/` (own workspace and lockfile); installed beside the app | outbound link, local policy, op execution, leases on its core, files/git, prefs applier, local audit | design (M08, not yet implemented) |
+| `optermix-connector` | `connector/` (own workspace and lockfile); installed beside the app | outbound link, local policy, op execution, leases on its core, files/git, prefs applier, local audit | design (M08, not yet implemented) |
 | Desktop host changes | `src/{rea,main,hc,control_lease,terminal,window,commands,mirror}.rs` | find and start the connector; filter doc events by name; observe attach and input gate when paired; Take control | design (M08, not yet implemented); about 300 lines, no new crates |
 | Desktop Ecosystem settings | `defaults/frame/settings/{main,ecosystem}.js` | pairing and status UI over the connector CLI and files | design (M08, not yet implemented) |
 | Web client | `web/src/app` | Home, Spaces, Agents, Machines, Settings, pairing approval, lease UI, sync chips, mobile tabs | M07 code exists; M08 parts design (M08, not yet implemented) |

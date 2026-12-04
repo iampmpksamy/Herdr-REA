@@ -86,12 +86,14 @@ never_overwrite() {
 drill_env() { compgen -e | grep -E '^REA_DRILL_' | while read -r v; do printf '%s=%s ' "$v" "${!v}"; done; }
 
 cmd_build() {
-  local ctx=$BASE_DIR/ctx rev
+  local ctx=$BASE_DIR/ctx rev notice=NOTICE.md
   rev=$(git -C "$ROOT" rev-parse HEAD)
+  # The notice file is NOTICE.md from 0.9.0 (M09 S10) and NOTICE-REA.md in 0.8.0 commits.
+  git -C "$ROOT" cat-file -e "$rev:$notice" 2>/dev/null || notice=NOTICE-REA.md
   rm -rf "$ctx"; mkdir -p "$ctx"
   # Only committed files: other work in progress in this checkout never reaches the image.
   git -C "$ROOT" archive "$rev" web gateway protocol/rea-protocol defaults/programs.json defaults/mods/files/ops.js \
-    distribution/core-version LICENSE NOTICE-REA.md deployment/self-host | tar -x -C "$ctx"
+    distribution/core-version LICENSE "$notice" deployment/self-host | tar -x -C "$ctx"
   trap 'docker buildx stop rea-capped >/dev/null 2>&1 || true; rm -rf "$ctx"' EXIT
   echo "build $NEW_IMAGE from $rev (builder rea-capped: 2 CPU, 4 GB)"
   docker buildx build --builder rea-capped --load --progress plain \

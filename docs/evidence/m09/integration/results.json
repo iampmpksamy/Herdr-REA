@@ -1,0 +1,203 @@
+{
+ "slice": "integration",
+ "label": "newly executed",
+ "date": "2026-12-05",
+ "scope": "M09 integration review fixes and regression on the staged integration tree (S1-S6 commits plus S7, S10, S11 partial, S12 and these fixes)",
+ "runs": [
+  {
+   "gate": "disk",
+   "command": "df -m /",
+   "start": "2026-12-05T00:2x+05:30",
+   "end": null,
+   "rc": 0,
+   "observed": "7987 MB free before; 10574 MB after removing stale pre-rename connector build output (connector/target/debug *herdr_rea_connector*, 2.37 GB, 176 files) and old test temp folders connector/target/tmp/files-race-* (339 MB)"
+  },
+  {
+   "gate": "drill scripts-test (install.sh compose files)",
+   "command": "REA_DRILL_SLICE=integration REA_DRILL_BASE=.tools/m09/int REA_DRILL_EVID=docs/evidence/m09/integration HEAVY_WAIT_LOCK=14400 RUSTUP_TOOLCHAIN=1.95.0 CARGO_INCREMENTAL=0 scripts/heavy.sh 900 scripts/m09-upgrade-drill.sh scripts-test",
+   "start": "2026-12-05T00:32:17+05:30",
+   "end": "2026-12-05T00:32:22+05:30",
+   "rc": 0,
+   "passed": 38,
+   "failed": 0,
+   "note": "re-run on the final drill script 00:54:32-00:54:37: 38/0 (scripts-test.json)"
+  },
+  {
+   "gate": "protocol test",
+   "command": "HEAVY_WAIT_LOCK=14400 RUSTUP_TOOLCHAIN=1.95.0 CARGO_INCREMENTAL=0 scripts/heavy.sh 2400 bash -c 'cd protocol/rea-protocol && cargo test --locked --all-features -j 2'",
+   "start": "2026-12-05T00:32:38+05:30",
+   "end": "2026-12-05T00:32:55+05:30",
+   "rc": 0,
+   "passed": 161,
+   "failed": 0,
+   "ignored": 1
+  },
+  {
+   "gate": "protocol clippy",
+   "command": "cargo clippy --locked --all-features --all-targets -j 2 -- -D warnings",
+   "start": "2026-12-05T00:32:55+05:30",
+   "end": "2026-12-05T00:33:02+05:30",
+   "rc": 0,
+   "warnings": 0
+  },
+  {
+   "gate": "optermix-migrate test (TMPDIR inside the checkout)",
+   "command": "cargo test --locked -j 2",
+   "start": "2026-12-05T00:33:22+05:30",
+   "end": "2026-12-05T00:33:23+05:30",
+   "rc": 101,
+   "passed": 35,
+   "failed": 1,
+   "note": "unix_a_live_socket_defers_and_a_stale_one_does_not: 'path must be shorter than SUN_LEN' because the runner set TMPDIR to a long folder in the checkout; environment, not code"
+  },
+  {
+   "gate": "optermix-migrate test",
+   "command": "cargo test --locked -j 2 (default TMPDIR)",
+   "start": "2026-12-05T00:35:07+05:30",
+   "end": "2026-12-05T00:41:51+05:30",
+   "rc": 0,
+   "passed": 36,
+   "failed": 0,
+   "note": "end time includes waiting for the heavy.sh lock"
+  },
+  {
+   "gate": "optermix-migrate clippy",
+   "command": "cargo clippy --locked -j 2 --all-targets -- -D warnings",
+   "start": "2026-12-05T00:33:23+05:30",
+   "end": "2026-12-05T00:33:23+05:30",
+   "rc": 0,
+   "warnings": 0
+  },
+  {
+   "gate": "connector clippy",
+   "command": "cargo clippy --locked -j 2 --all-targets -- -D warnings",
+   "start": "2026-12-05T00:33:23+05:30",
+   "end": "2026-12-05T00:33:37+05:30",
+   "rc": 0,
+   "warnings": 0
+  },
+  {
+   "gate": "connector clippy test-adapters",
+   "command": "cargo clippy --locked -j 2 --all-targets --features test-adapters -- -D warnings",
+   "start": "2026-12-05T00:33:37+05:30",
+   "end": "2026-12-05T00:33:47+05:30",
+   "rc": 0,
+   "warnings": 0
+  },
+  {
+   "gate": "bun scripts tests",
+   "command": "bun test scripts/*.test.ts (default TMPDIR)",
+   "start": "2026-12-05T00:33:47+05:30",
+   "end": "2026-12-05T00:33:50+05:30",
+   "rc": 0,
+   "files": 14,
+   "passed": 223,
+   "failed": 0
+  },
+  {
+   "gate": "node tests",
+   "command": "node --test scripts/name-check.test.mjs scripts/delegate-plan.test.mjs scripts/m08/cutproxy.test.mjs",
+   "start": "2026-12-05T00:33:50+05:30",
+   "end": "2026-12-05T00:33:52+05:30",
+   "rc": 0,
+   "passed": 30,
+   "failed": 0
+  },
+  {
+   "gate": "gateway test",
+   "command": "cargo test --locked -j 2 --no-fail-fast",
+   "start": "2026-12-05T00:33:52+05:30",
+   "end": "2026-12-05T00:34:42+05:30",
+   "rc": 0,
+   "passed": 209,
+   "failed": 0,
+   "ignored": 0
+  },
+  {
+   "gate": "gateway clippy",
+   "command": "cargo clippy --locked -j 2 --all-targets -- -D warnings",
+   "start": "2026-12-05T00:34:42+05:30",
+   "end": "2026-12-05T00:34:55+05:30",
+   "rc": 0,
+   "warnings": 0
+  },
+  {
+   "gate": "connector test",
+   "command": "cargo test --locked -j 2 --no-fail-fast",
+   "start": "2026-12-05T00:34:55+05:30",
+   "end": "2026-12-05T00:41:51+05:30",
+   "rc": 0,
+   "passed": 231,
+   "failed": 0,
+   "ignored": 4,
+   "note": "includes keystore::m09_label_tests::m09_keystore_ids_stay"
+  },
+  {
+   "gate": "connector test test-adapters",
+   "command": "cargo test --locked -j 2 --no-fail-fast --features test-adapters",
+   "start": "2026-12-05T00:41:51+05:30",
+   "end": "2026-12-05T00:48:53+05:30",
+   "rc": 0,
+   "passed": 237,
+   "failed": 0,
+   "ignored": 4
+  },
+  {
+   "gate": "linux packaging unit tests",
+   "command": "HEAVY_WAIT_LOCK=14400 RUSTUP_TOOLCHAIN=1.95.0 CARGO_INCREMENTAL=0 scripts/heavy.sh 600 python3 scripts/test_linux_packaging.py",
+   "start": "2026-12-05T00:35:10+05:30",
+   "end": "2026-12-05T00:41:52+05:30",
+   "rc": 0,
+   "passed": 9,
+   "skipped": 1,
+   "failed": 0
+  },
+  {
+   "gate": "name-check",
+   "command": "node scripts/name-check.mjs --report --quiet",
+   "start": "2026-12-05T00:49:10+05:30",
+   "end": "2026-12-05T00:49:10+05:30",
+   "rc": 0,
+   "files_scanned": 943,
+   "findings_text": 0,
+   "findings_comment": 50,
+   "allowed": 424,
+   "history": 89
+  },
+  {
+   "gate": "drill image build (gate 13)",
+   "command": "HEAVY_WAIT_LOCK=14400 RUSTUP_TOOLCHAIN=1.95.0 CARGO_INCREMENTAL=0 scripts/heavy.sh 3600 scripts/m09-upgrade-drill.sh build",
+   "start": "2026-12-05T00:49:08+05:30",
+   "end": "2026-12-05T00:52:47+05:30",
+   "rc": 0,
+   "note": "context = git stash create of the staged integration tree (build.json)"
+  },
+  {
+   "gate": "drill run (gate 13), first",
+   "command": "HEAVY_WAIT_LOCK=14400 RUSTUP_TOOLCHAIN=1.95.0 CARGO_INCREMENTAL=0 scripts/heavy.sh 1800 scripts/m09-upgrade-drill.sh run",
+   "start": "2026-12-05T00:53:05+05:30",
+   "end": "2026-12-05T00:53:27+05:30",
+   "rc": 1,
+   "passed": 32,
+   "failed": 1,
+   "note": "the only FAIL was a drill bug: the CasaOS facts were read with `docker compose -p rea-m09-drill config`, so `name` was the drill project, not the file's app id; fixed (no -p for the read-only facts)"
+  },
+  {
+   "gate": "drill run (gate 13)",
+   "command": "REA_DRILL_OVERWRITE=1 ... HEAVY_WAIT_LOCK=14400 RUSTUP_TOOLCHAIN=1.95.0 CARGO_INCREMENTAL=0 scripts/heavy.sh 1800 scripts/m09-upgrade-drill.sh run",
+   "start": "2026-12-05T00:54:03+05:30",
+   "end": "2026-12-05T00:54:27+05:30",
+   "rc": 0,
+   "passed": 33,
+   "failed": 0,
+   "note": "drill-casaos.json; clean: 0 drill containers/volumes/networks left; live herdr-rea-gateway unchanged; ~/.bash_history size and mtime unchanged"
+  }
+ ],
+ "not_run": {
+  "desktop crate full suite": "src/ unchanged since S6 (no uncommitted src/ change; the desktop does not depend on rea-protocol); last full run S6: 623 passed, 5 known headless failures",
+  "web ng test / ng build": "web/ unchanged since the S6 commit (S6: 129/0 and build OK)",
+  "M08 e2e suites and Playwright": "not re-run in this step",
+  "S8 upgrade harness (gates 5, 9-11, 14)": "not written; see plan S8 row",
+  "Windows legs, CI": "no runner minutes"
+ }
+}

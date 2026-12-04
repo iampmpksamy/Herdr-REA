@@ -191,7 +191,7 @@ def package(app, core_dir, expected_core_hash, output, connector=f'connector/tar
         for executable in ('herdr-core', 'hc'):
             shutil.copy2(core, stage / 'core' / executable)
             (stage / 'core' / executable).chmod(0o755)
-        for notice in ('LICENSE', 'THIRD-PARTY-NOTICES', 'NOTICE-REA.md'):
+        for notice in ('LICENSE', 'THIRD-PARTY-NOTICES', 'NOTICE.md'):
             shutil.copy2(ROOT / notice, stage / notice)
         shutil.copytree(ROOT / 'licenses', stage / 'licenses')
         for notice in ('LICENSE', 'THIRD-PARTY-NOTICES'):

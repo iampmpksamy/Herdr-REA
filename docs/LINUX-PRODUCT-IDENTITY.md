@@ -1,42 +1,47 @@
-# Linux product identity and isolation (M06 Phase E)
+# Linux product identity and isolation
 
-2026-11-24. Decisions were taken from source review; the runtime gates at the end were then
-**measured on native Ubuntu 24.04.5** (headless X11/Wayland, clean-install containers).
+First written for M06 Phase E (2026-11-24), when the product was called Herdr REA; updated for <!-- name-check: keep (the former product name) -->
+the M09 rename to OpTermix (0.9.0). The M06 measurements at the end are kept as they were taken
+(0.8.0 names); the 0.9.0 names were measured in M09 S5 (`docs/evidence/m09/s5/`).
 
-## Identity
+## Identity (0.9.0)
 
 | Item | Value | Where |
 |---|---|---|
-| Product name | Herdr REA | `src/rea.rs` `PRODUCT` |
-| Packaged executable | `herdr-rea` (Cargo still builds `herdr-app`; the packager renames it) | `scripts/package-linux.py` |
-| Version string | `herdr-app <version> (Herdr REA)`; the packager refuses any other | `package-linux.py` |
-| Wayland app_id / X11 WM_CLASS | `herdr-rea` (`HERDR_APP_ID` overrides, for tests) | `src/rea.rs` `APP_ID`, `src/main.rs:270` |
-| Desktop entry | `herdr-rea.desktop`, `StartupWMClass=herdr-rea`, icon `herdr-rea` | `package-linux.py` |
-| Install root (.deb) | `/opt/herdr-rea`, plus the `/usr/bin/herdr-rea` symlink | `package-linux.py` |
-| Bundled core | `/opt/herdr-rea/core/{herdr-core,hc}` goes first on PATH; it is found through `current_exe()`, which resolves the symlink | `src/rea.rs` `bundled_core_dir` |
-| Core session | `HC_SESSION=herdr-rea` unless one is set | `src/rea.rs` `CORE_SESSION` |
+| Product name | OpTermix | `src/rea.rs` `PRODUCT` |
+| Packaged executable | `optermix` (Cargo still builds `herdr-app`; the packager renames it) | `scripts/package-linux.py` |
+| Version string | `herdr-app <version> (OpTermix)`; the packager refuses any other | `package-linux.py` |
+| Wayland app_id / X11 WM_CLASS | `optermix` (`HERDR_APP_ID` overrides, for tests); measured `WM_CLASS = "optermix", "optermix"`, `WM_NAME = "OpTermix"` | `src/rea.rs` `APP_ID`, `window_app_id` |
+| Desktop entry | `optermix.desktop`, `StartupWMClass=optermix`, icon `optermix` (hicolor 16–512 px and `scalable/apps/optermix.svg`) | `package-linux.py` |
+| Install root (.deb) | `/opt/optermix`, plus the `/usr/bin/optermix` and `/usr/bin/optermix-connector` links | `package-linux.py` |
+| Package | `optermix`; `Conflicts`, `Replaces` and `Provides` the 0.8.0 package, so `apt install` replaces it in one step; no maintainer scripts | `package-linux.py` |
+| Compat links (0.9.0 only, removed in 1.0) | the 0.8.0 program paths under `/opt/` and `/usr/bin/` and the 0.8.0 core paths point at the new programs, so a 0.8.0 autostart entry or a still-running 0.8.0 connector keeps working until the first 0.9.0 start | `package-linux.py` |
+| Connector | `optermix-connector`, beside the app (`src/rea.rs` `CONNECTOR`) | `connector/` |
+| Bundled core | `/opt/optermix/core/{herdr-core,hc}` goes first on PATH; it is found through `current_exe()`, which resolves the symlink | `src/rea.rs` `bundled_core_dir` |
+| Core session | `HC_SESSION=herdr-rea` unless one is set: **kept from 0.8.0** (owner decision), so terminals survive the upgrade | `src/rea.rs` `CORE_SESSION` |
 | Update metadata | Independent GitHub release check, as on Windows; `HERDR_APP_RELEASE` is unset at build time, so upstream self-update stays off | `scripts/build-linux.sh`, `docs/UPDATE-ARCHITECTURE.md` |
 
-The Wayland compositor matches windows to `herdr-rea.desktop` by app_id, which is why the app_id,
-the desktop file's basename and `StartupWMClass` must stay identical. A reverse-DNS id
-(`io.github.<owner>.HerdrREA`) would only be needed for Flatpak/AppStream. It is not adopted now,
-because it would also change Windows taskbar grouping for installed users.
+The Wayland compositor matches windows to `optermix.desktop` by app_id, which is why the app_id,
+the desktop file's basename and `StartupWMClass` must stay identical. The owner chose the plain id
+`optermix` over a reverse-DNS id (`com.optermix.OpTermix`) on 2026-11-29. A Flathub or AppStream
+listing would need its own reverse-DNS id later.
 
 Official Herdr on Linux uses `herdr-app`, `~/.config/herdr-app`, `herdr-app.desktop` and the
-default core session. None of these names collide with Herdr REA's, so both can be installed side by side.
+default core session. None of these names collide with OpTermix's, so both can be installed side
+by side.
 
-## Directories: one XDG config home, unchanged
+## Directories: one XDG config home
 
 The prompt suggested splitting config, data, state and cache. **Decision: keep one home folder**,
-the same way upstream herdr-app does and the same way Herdr REA already works on Windows:
+the same way upstream herdr-app does and the same way OpTermix works on Windows:
 
 ```
 $HERDR_APP_HOME                       (tests and experiments), else
-$XDG_CONFIG_HOME/herdr-rea            else
-~/.config/herdr-rea
+$XDG_CONFIG_HOME/optermix             else
+~/.config/optermix
 ```
 
-`src/mods.rs` `app_dir()` already does this on every OS, and empty variables are ignored. The
+`src/mods.rs` `app_dir()` (through `crates/optermix-migrate`, `locate`) does this on every OS, and empty variables are ignored. The
 folder holds settings, `layouts/` (plus `.state`), `mods/`, `data/<mod>/store.json`,
 `installed.json`, `rea-programs.json` and the control socket `herdr-app.sock`.
 
@@ -59,15 +64,22 @@ umask, and the home folder's own mode applies. Unix socket paths are limited to 
 very deep `HERDR_APP_HOME` fails to bind and the app logs a warning. The default path is far
 shorter than that.
 
-## Migration
+## Migration (0.8.0 to 0.9.0)
 
-No migration is needed and none runs. Herdr REA has never shipped on Linux, and the default home
-is the same path it would have used anyway. The app never reads `~/.config/herdr-app` (official
-Herdr's) and never copies anything from it. If the folder is split in a future milestone, the
-migration must be explicit and opt-in, copy without deleting, and leave a record. It must never
-move data silently.
+0.9.0 moves the 0.8.0 folder (`$XDG_CONFIG_HOME/herdr-rea` or `~/.config/herdr-rea`) to the new <!-- name-check: keep (the 0.8.0 folder) -->
+one once, at the first start of the app or the connector, and only for the default folder
+(`HERDR_APP_HOME` and `--home` folders never move). It is a rename on one file system, or a
+checked copy that keeps the old folder; it waits while an old 0.8.0 window is open; it pins the
+device's key-store tag first so that the stored keys keep their names; and it never deletes
+anything but its own partial copy. Details, rollback and the autostart rewrite:
+[MIGRATION-GUIDE.md](MIGRATION-GUIDE.md); design: M1–M3 in
+[MILESTONE-09-PLAN.md](MILESTONE-09-PLAN.md).
 
-## Gates measured on Linux (M06)
+The app never reads `~/.config/herdr-app` (official Herdr's) and never copies anything from it.
+If the folder is split in a future milestone, the migration must be explicit and opt-in, copy
+without deleting, and leave a record. It must never move data silently.
+
+## Gates measured on Linux (M06, 0.8.0 names)
 
 | Gate | Result |
 |---|---|

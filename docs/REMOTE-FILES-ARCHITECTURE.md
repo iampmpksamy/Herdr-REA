@@ -31,7 +31,7 @@ The editor keeps BOM and CRLF/LF as on local files; the header shows `LF · UTF-
 Every path must start with the space folder and contain no `.`/`..` segment. Names are typed by the
 person and checked by `badName` (no `/`, `\`, control characters, reserved names).
 
-## Tests (fixture `/tmp/herdr-rea-m03-*` on the test server, isolated core session)
+## Tests (fixture `/tmp/herdr-rea-m03-*` on the test server, isolated core session) <!-- name-check: keep (the M03 test fixture name) -->
 
 Editor via the app API: create, read back, save with correct expected, stale expected refused,
 create-over-existing refused, final content correct (6/6). Editor UI: typed + Save → remote content

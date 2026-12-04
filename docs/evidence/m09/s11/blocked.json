@@ -1,0 +1,71 @@
+{
+  "slice": "S11",
+  "label": "newly executed",
+  "status": "blocked",
+  "note": "Re-recorded from one run on review; supersedes the earlier single-timestamp record (whose load 1.51 and 35 entries came from a different moment than the report's 1.41 1.45 1.84).",
+  "commands": [
+    {
+      "command": "df -m /",
+      "start": "2026-12-05T00:01:03+05:30",
+      "end": "2026-12-05T00:01:03+05:30",
+      "observed": {
+        "free_mb": 8000,
+        "required_mb": 8192,
+        "below_threshold": true
+      }
+    },
+    {
+      "command": "cat /proc/loadavg",
+      "start": "2026-12-05T00:01:03+05:30",
+      "end": "2026-12-05T00:01:03+05:30",
+      "observed": {
+        "loadavg_1_5_15": "1.80 1.58 1.86"
+      }
+    },
+    {
+      "command": "ls scripts/m09",
+      "start": "2026-12-05T00:01:03+05:30",
+      "end": "2026-12-05T00:01:03+05:30",
+      "observed": {
+        "exists": false,
+        "note": "S8 harness (upgrade.sh, upgrade.ps1) not written"
+      }
+    },
+    {
+      "command": "git diff --name-only .github/workflows",
+      "start": "2026-12-05T00:01:03+05:30",
+      "end": "2026-12-05T00:01:03+05:30",
+      "observed": {
+        "files": 2,
+        "names": [
+          ".github/workflows/ci-connector.yml",
+          ".github/workflows/ci-web.yml"
+        ],
+        "note": "uncommitted S7 edits"
+      }
+    },
+    {
+      "command": "git status --short",
+      "start": "2026-12-05T00:01:03+05:30",
+      "end": "2026-12-05T00:01:03+05:30",
+      "observed": {
+        "entries": 36,
+        "entries_excluding_s11_evidence": 35,
+        "timing": "taken after docs/evidence/m09/s11/ was created; it counts as 1 untracked entry"
+      }
+    },
+    {
+      "command": "count of workflow 'uses:' lines not pinned to a 40-hex SHA",
+      "start": "2026-12-05T00:01:03+05:30",
+      "end": "2026-12-05T00:01:03+05:30",
+      "observed": {
+        "unpinned": 0
+      }
+    }
+  ],
+  "reason": "free space on / below the 8 GB stop threshold (heavy.sh would refuse every validation gate); S11 depends on S8 (ci-upgrade runs the S8 harness), which does not exist; S7 workflow edits are still uncommitted, so S11 edits would mix into the same files",
+  "files_changed": 0,
+  "heavy_commands_run": 0,
+  "sandboxes_started": 0,
+  "dispatches": 0
+}

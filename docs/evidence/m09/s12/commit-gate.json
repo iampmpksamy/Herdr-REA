@@ -1,0 +1,14 @@
+{
+  "slice": "S12",
+  "step": "commit",
+  "label": "newly executed",
+  "start": "2026-12-05T00:22:48+05:30",
+  "end": "2026-12-05T00:22:48+05:30",
+  "commands": [
+    {"cmd": "HEAVY_WAIT_LOCK=14400 scripts/heavy.sh 300 node scripts/name-check.mjs --json", "exit": 75, "reason": "only 7991 MB free on / (need 8192)"}
+  ],
+  "gates_run": 0,
+  "gates_passed": 0,
+  "committed": false,
+  "head": "dcc6e91"
+}

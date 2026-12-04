@@ -72,7 +72,7 @@ const CONN = `${APPDIR}/optermix-connector`;
 const GW = `${SB_ROOT}/gw/herdr-rea-gateway`;
 const SRC_APP = process.env.GUI_APP ?? `${ROOT}/target/linux/x86_64-unknown-linux-gnu/release/herdr-app`;
 const SRC_CONN = process.env.GUI_CONNECTOR ?? `${ROOT}/.tools/m08/s11/build/herdr-rea-connector-test-adapters`;
-const SRC_GW = process.env.GUI_GATEWAY ?? `${ROOT}/gateway/target/debug/herdr-rea-gateway`;
+const SRC_GW = process.env.GUI_GATEWAY ?? `${ROOT}/gateway/target/debug/optermix-hub`;
 const GUI_DIR = `${ROOT}/.tools/gui/${GUI}`;
 const HOME_A = `${GUI_DIR}/home`;
 const HOME_B = `${SB_ROOT}/${RUN}/${DB}/apphome`;
@@ -662,7 +662,7 @@ try {
     command: `M08_SANDBOX_ROOT=<repo>/.tools/m08/s11 node scripts/m08/s11-agents-e2e.mjs ${port} ${display} <out>`,
     desktop: "<repo>/target/linux/x86_64-unknown-linux-gnu/release/herdr-app (copied into the sandbox)",
     connector: "<repo>/connector built with --features test-adapters (copied into the sandbox; release builds hold no adapter)",
-    gateway: "<repo>/gateway/target/debug/herdr-rea-gateway",
+    gateway: "<repo>/gateway/target/debug/optermix-hub",
     topology: "desktop A = real window + connector + core; desktop B = connector + core without a window (one GUI at a time on this host); the Hub core",
     shells: "connectors and the desktop: throwaway HOME, SHELL=/bin/bash; the Hub and its core: SHELL=<repo>/scripts/m08/neutral-shell.sh (no profile or rc file)",
     platform: "Linux (Xvfb sandbox); no Windows hardware",

@@ -1,6 +1,6 @@
 # Keyboard shortcuts (M02)
 
-Source of truth: `defaults/keys.json` (installed as `~/.config/herdr-rea/keys.json`). Settings →
+Source of truth: `defaults/keys.json` (installed as `~/.config/optermix/keys.json`). Settings →
 Shortcuts lists every binding, searchable, and marks global keys a terminal binding overrides;
 "Edit keys.json" opens it in the editor. Edits apply live; mistakes go to `keys.error`.
 

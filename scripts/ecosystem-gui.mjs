@@ -92,7 +92,7 @@ async function hold(port, display) {
     step("programs copied into the device (desktop + connector beside it)");
     sandbox(["core-start", RUN, DEV]);
     step(`device core started (session rea-m08-${RUN}-${DEV})`);
-    const gw = process.env.GUI_GATEWAY ?? `${ROOT}/.tools/m08/s16/bin/herdr-rea-gateway`;
+    const gw = process.env.GUI_GATEWAY ?? `${ROOT}/.tools/m08/s16/bin/herdr-rea-gateway`; // name-check: keep (the M08 S16 sandbox Hub build; GUI_GATEWAY overrides)
     const info = JSON.parse(sandbox(["hub-start", RUN, String(port)], { REA_GW_BIN: gw, REA_HUB_CONNECTORS: "1", REA_HUB_NAME: "S15 Sandbox Hub" }).trim().split("\n").pop());
     step(`sandbox Hub up at ${info.hub}`);
     await setupOwner(info.hub, info.setup_token_file);

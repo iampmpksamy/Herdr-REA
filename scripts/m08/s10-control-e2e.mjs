@@ -259,7 +259,7 @@ const terms = [];
 const started = stamp();
 const host = {};
 try {
-  for (const [what, p] of [["desktop (release)", process.env.GUI_APP ?? `${ROOT}/target/linux/x86_64-unknown-linux-gnu/release/herdr-app`], ["connector", process.env.GUI_CONNECTOR ?? `${ROOT}/connector/target/debug/optermix-connector`], ["gateway", process.env.GUI_GATEWAY ?? `${ROOT}/gateway/target/debug/herdr-rea-gateway`]]) {
+  for (const [what, p] of [["desktop (release)", process.env.GUI_APP ?? `${ROOT}/target/linux/x86_64-unknown-linux-gnu/release/herdr-app`], ["connector", process.env.GUI_CONNECTOR ?? `${ROOT}/connector/target/debug/optermix-connector`], ["gateway", process.env.GUI_GATEWAY ?? `${ROOT}/gateway/target/debug/optermix-hub`]]) {
     if (!existsSync(p)) throw new Error(`no ${what} at ${p}`);
   }
   if (existsSync(`/tmp/.X11-unix/X${display}`)) throw new Error(`display :${display} is in use`);
@@ -269,7 +269,7 @@ try {
   mkdirSync(APPDIR, { recursive: true }); mkdirSync(dirname(GW), { recursive: true });
   copyFileSync(process.env.GUI_APP ?? `${ROOT}/target/linux/x86_64-unknown-linux-gnu/release/herdr-app`, APP);
   copyFileSync(process.env.GUI_CONNECTOR ?? `${ROOT}/connector/target/debug/optermix-connector`, CONN);
-  copyFileSync(process.env.GUI_GATEWAY ?? `${ROOT}/gateway/target/debug/herdr-rea-gateway`, GW);
+  copyFileSync(process.env.GUI_GATEWAY ?? `${ROOT}/gateway/target/debug/optermix-hub`, GW);
   for (const p of [APP, CONN, GW]) chmodSync(p, 0o755);
   host.connector_build = connectorBuild(CONN);
 
@@ -619,7 +619,7 @@ try {
   const doc = {
     slice: "S10", suite: "scripts/m08/s10-control-e2e.mjs", label: "newly executed", started, finished: stamp(),
     command: `M08_SANDBOX_ROOT=<repo>/.tools/m08/s10 node scripts/m08/s10-control-e2e.mjs ${port} ${display} <out>`,
-    desktop: "<repo>/target/linux/x86_64-unknown-linux-gnu/release/herdr-app (copied into the sandbox)", connector: process.env.GUI_CONNECTOR ? "<GUI_CONNECTOR> (copied into the sandbox)" : "<repo>/connector/target/debug/optermix-connector (copied into the sandbox; it holds whichever feature set cargo built last)", connector_build: host.connector_build ?? null, gateway: "<repo>/gateway/target/debug/herdr-rea-gateway",
+    desktop: "<repo>/target/linux/x86_64-unknown-linux-gnu/release/herdr-app (copied into the sandbox)", connector: process.env.GUI_CONNECTOR ? "<GUI_CONNECTOR> (copied into the sandbox)" : "<repo>/connector/target/debug/optermix-connector (copied into the sandbox; it holds whichever feature set cargo built last)", connector_build: host.connector_build ?? null, gateway: "<repo>/gateway/target/debug/optermix-hub",
     platform: "Linux (Xvfb sandbox); no Windows hardware",
     passed, failed, results, metrics,
     not_verified: [

@@ -858,7 +858,7 @@ export default class Settings extends View {
       .child(this.row(t, "Updates", "OpTermix never updates itself and never contacts Herdr's update, telemetry or feedback servers.", div()))
       .child(this.row(t, "Usage data", tele?.setting ? "On (you turned it on). This build has nowhere to send it." : "Off. Turn it on or off in Privacy.", div()))
       .child(this.heading(t, "Open source"))
-      .child(div().pb(8).text_size(12.5).line_height("18px").text_color(t.dim).child("LICENSE, NOTICE-REA.md and THIRD-PARTY-NOTICES are in the install folder (%LOCALAPPDATA%\\Programs\\OpTermix), with the licenses\\ folder; herdr-core's are in core\\. Upstream projects: herdr-app and herdr-core (Apache-2.0), Ghostty's libghostty-vt (MIT), GPUI, QuickJS and the crates listed in THIRD-PARTY-NOTICES."))
+      .child(div().pb(8).text_size(12.5).line_height("18px").text_color(t.dim).child("LICENSE, NOTICE.md and THIRD-PARTY-NOTICES are in the install folder (%LOCALAPPDATA%\\Programs\\OpTermix), with the licenses\\ folder; herdr-core's are in core\\. Upstream projects: herdr-app and herdr-core (Apache-2.0), Ghostty's libghostty-vt (MIT), GPUI, QuickJS and the crates listed in THIRD-PARTY-NOTICES."))
       .child(this.row(t, "Your settings", appHome(), this.button(t, "st-about-settings", "Open settings.json", () => { closeOverlay(props().overlay); run("pane.split", { direction: "right", mod: "editor", props: { file: `${appHome()}/settings.json` } }); })));
   }
 

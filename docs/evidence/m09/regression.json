@@ -1,0 +1,62 @@
+{
+  "milestone": "M09",
+  "step": "full regression",
+  "label": "newly executed",
+  "status": "blocked",
+  "reason": "Root disk below the 8 GB stop threshold; heavy.sh refuses every heavy job (exit 75). No cargo, npm/ng, node test runner, Playwright, upgrade harness or drill was started.",
+  "tree": {
+    "head": "dcc6e91",
+    "branch": "feature/m09-optermix",
+    "uncommitted_entries": 101,
+    "note": "The tree is not the committed tree: 101 git status entries (modified workflows, deployment, docs, connector/tests/gateway_pairing.mjs, NOTICE rename, untracked scripts/m09-upgrade-drill.sh, deployment/self-host/compose.build.yaml, docs/android/RESERVED-IDS.md, evidence s7/s8/s10/s11/s12). A regression of the committed tree needs these committed (or stashed) first."
+  },
+  "commands": [
+    {
+      "command": "df -B1 / ; df -m /",
+      "start": "2026-12-05T00:23:07+05:30",
+      "end": "2026-12-05T00:23:45+05:30",
+      "observed": { "free_bytes": 8377790464, "free_mb": 7990, "required_mb": 8192, "below_threshold": true }
+    },
+    {
+      "command": "cat /proc/loadavg",
+      "start": "2026-12-05T00:23:45+05:30",
+      "end": "2026-12-05T00:23:45+05:30",
+      "observed": { "loadavg_1_5_15": "1.77 1.47 1.52" }
+    },
+    {
+      "command": "HEAVY_WAIT_LOCK=14400 RUSTUP_TOOLCHAIN=1.95.0 CARGO_INCREMENTAL=0 scripts/heavy.sh 60 true",
+      "start": "2026-12-05T00:23:45+05:30",
+      "end": "2026-12-05T00:23:45+05:30",
+      "observed": { "exit": 75, "message": "only 7990 MB free on / (need 8192); free space first, not starting" }
+    },
+    {
+      "command": "node scripts/name-check.mjs --quiet ; node scripts/name-check.mjs --report",
+      "start": "2026-12-05T00:23:45+05:30",
+      "end": "2026-12-05T00:23:46+05:30",
+      "observed": { "exit": 0, "files_scanned": 941, "text_findings": 0, "comment_findings": 50, "allowed": 417, "in_history": 89, "result": "PASS" },
+      "note": "Read-only script (git ls-files and a regex scan), not a test runner; run under nice outside heavy.sh. Scans the working tree, which includes the 101 uncommitted entries."
+    }
+  ],
+  "not_run": [
+    "protocol: cargo test --all-features, clippy -D warnings",
+    "connector: cargo test, cargo test --features test-adapters, clippy (both)",
+    "gateway: cargo test, clippy",
+    "desktop crate: full cargo test --locked, clippy",
+    "web: npx ng test --watch=false, npx ng build",
+    "scripts: bun tests, node --test scripts/name-check.test.mjs",
+    "gateway/tests m08-connector, m08-pairing, m08-sync, m08-files, m08-migrate; M07 e2e.mjs",
+    "connector/tests/gateway_pairing.mjs; connector sandbox tests sandbox_core, tls_hub, keystore",
+    "Playwright run-m08.sh Chrome",
+    "S8 upgrade harness",
+    "S7 upgrade drill (scripts/m09-upgrade-drill.sh)"
+  ],
+  "space_on_disk_for_the_person": {
+    "connector/target/debug": "15G (deps 15G; holds pre-rename herdr_rea_* and new optermix_* artifacts)",
+    "target/linux": "5.4G",
+    ".tools/m08": "4.4G (M08 sandbox roots, including s19-perf target dirs)",
+    "target/x86_64-unknown-linux-gnu": "1.6G",
+    ".tools/cargo-linux": "2.4G"
+  },
+  "fixes_applied": [],
+  "sandboxes_started": 0
+}

@@ -283,7 +283,7 @@ const started = stamp();
 const host = {};
 const srcApp = process.env.GUI_APP ?? `${ROOT}/target/linux/x86_64-unknown-linux-gnu/release/herdr-app`;
 const srcConn = process.env.GUI_CONNECTOR ?? `${ROOT}/connector/target/debug/optermix-connector`;
-const srcGw = process.env.GUI_GATEWAY ?? `${ROOT}/gateway/target/debug/herdr-rea-gateway`;
+const srcGw = process.env.GUI_GATEWAY ?? `${ROOT}/gateway/target/debug/optermix-hub`;
 try {
   for (const [what, p] of [["desktop (release)", srcApp], ["connector", srcConn], ["gateway", srcGw]]) if (!existsSync(p)) throw new Error(`no ${what} at ${p}`);
   if (existsSync(`/tmp/.X11-unix/X${display}`)) throw new Error(`display :${display} is in use`);
@@ -663,7 +663,7 @@ try {
     command: `M08_SANDBOX_ROOT=<repo>/.tools/m08/ps node scripts/m08/post-s19-e2e.mjs ${port} ${display} <out>`,
     desktop: process.env.GUI_APP ? "<GUI_APP> (copied into the sandbox)" : "<repo>/target/linux/x86_64-unknown-linux-gnu/release/herdr-app (copied into the sandbox)",
     connector: process.env.GUI_CONNECTOR ? "<GUI_CONNECTOR> (copied into the sandbox)" : "<repo>/connector/target/debug/optermix-connector (copied into the sandbox)", connector_build: host.connector_build ?? null,
-    gateway: process.env.GUI_GATEWAY ? "<GUI_GATEWAY>" : "<repo>/gateway/target/debug/herdr-rea-gateway", programs: host.programs ?? null,
+    gateway: process.env.GUI_GATEWAY ? "<GUI_GATEWAY>" : "<repo>/gateway/target/debug/optermix-hub", programs: host.programs ?? null,
     platform: "Linux (Xvfb sandbox); no Windows hardware",
     passed, failed, results, metrics, teardown,
     host_snapshot_identical: host.identical, person_core_sockets_and_state_unchanged: host.strict_identical, bash_history_size_and_mtime_unchanged: host.history_identical,
