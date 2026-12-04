@@ -68,7 +68,7 @@ if (!port || !display || !out || !SB_ROOT) {
 if (resolve(SB_ROOT) !== `${ROOT}/.tools/m08/s11`) { console.error("M08_SANDBOX_ROOT must be <repo>/.tools/m08/s11"); process.exit(2); }
 const APPDIR = `${SB_ROOT}/app`;
 const APP = `${APPDIR}/herdr-app`;
-const CONN = `${APPDIR}/herdr-rea-connector`;
+const CONN = `${APPDIR}/optermix-connector`;
 const GW = `${SB_ROOT}/gw/herdr-rea-gateway`;
 const SRC_APP = process.env.GUI_APP ?? `${ROOT}/target/linux/x86_64-unknown-linux-gnu/release/herdr-app`;
 const SRC_CONN = process.env.GUI_CONNECTOR ?? `${ROOT}/.tools/m08/s11/build/herdr-rea-connector-test-adapters`;

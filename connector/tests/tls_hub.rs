@@ -13,9 +13,9 @@
 mod common;
 
 use common::*;
-use herdr_rea_connector::http::HubUrl;
-use herdr_rea_connector::link::{self, Ended, LinkSettings};
-use herdr_rea_connector::{pairing, tls};
+use optermix_connector::http::HubUrl;
+use optermix_connector::link::{self, Ended, LinkSettings};
+use optermix_connector::{pairing, tls};
 use rustls::pki_types::pem::PemObject;
 use rustls::pki_types::{CertificateDer, PrivateKeyDer};
 use serde_json::{Value, json};

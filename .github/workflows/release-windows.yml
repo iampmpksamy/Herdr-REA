@@ -1,4 +1,4 @@
-# Herdr REA — build the Windows installer from an exact commit and attach it to a
+# OpTermix — build the Windows installer from an exact commit and attach it to a
 # DRAFT GitHub release. Started by hand only; a person reviews and publishes it.
 name: release-windows
 
@@ -53,7 +53,7 @@ jobs:
         run: |
           $env:LIBCLANG_PATH = "C:\Program Files\LLVM\bin"
           cargo build --locked --release
-      # M08: herdr-rea-connector.exe ships beside herdr-rea.exe in the MSI and the ZIP (its own
+      # M08: the connector (M09: optermix-connector.exe) ships beside the app in the MSI and ZIP (its own
       # workspace and Cargo.lock; build-msi.ps1 checks its version and lists it in the manifest).
       - name: Build the desktop connector
         shell: pwsh
@@ -66,7 +66,7 @@ jobs:
           pwsh -NoProfile -File packaging/windows/build-msi.ps1
       - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4.6.2
         with:
-          name: herdr-rea-${{ inputs.version }}-windows-x64
+          name: optermix-${{ inputs.version }}-windows-x64
           path: |
             dist/*.msi
             dist/*.zip
@@ -82,7 +82,7 @@ jobs:
     steps:
       - uses: actions/download-artifact@d3f86a106a0bac45b974a628896c90dbdf5c8093 # v4.3.0
         with:
-          name: herdr-rea-${{ inputs.version }}-windows-x64
+          name: optermix-${{ inputs.version }}-windows-x64
           path: out
       - name: Create a draft release (a person publishes it)
         env:
@@ -91,5 +91,5 @@ jobs:
         run: |
           [[ "$VERSION" =~ ^[0-9]+\.[0-9]+\.[0-9]+$ ]] || { echo "::error::version must be x.y.z"; exit 1; }
           gh release create "v$VERSION" out/* --repo "$GITHUB_REPOSITORY" \
-            --draft --target "$GITHUB_SHA" --title "Herdr REA $VERSION" \
-            --notes "Unsigned Windows x64 build of Herdr REA $VERSION. See CHANGELOG.md and SHA256SUMS.txt. Not an official Herdr release."
+            --draft --target "$GITHUB_SHA" --title "OpTermix $VERSION" \
+            --notes "Unsigned Windows x64 build of OpTermix $VERSION (the installer replaces an installed 0.8.0). See CHANGELOG.md and SHA256SUMS.txt. Not an official Herdr release."

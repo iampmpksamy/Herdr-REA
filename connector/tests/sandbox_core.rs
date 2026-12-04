@@ -15,9 +15,9 @@
 mod common;
 
 use common::*;
-use herdr_rea_connector::audit::Audit;
-use herdr_rea_connector::core_link::HcConnector;
-use herdr_rea_connector::status::{State, Status, StatusWriter};
+use optermix_connector::audit::Audit;
+use optermix_connector::core_link::HcConnector;
+use optermix_connector::status::{State, Status, StatusWriter};
 use rea_protocol::hc::{ConnectOptions, Core};
 use rea_protocol::wire_connector::{ConnectorMsg, EvKind, LocalPolicy};
 use serde_json::{Value, json};
@@ -45,7 +45,7 @@ fn sandbox() -> (PathBuf, String) {
 #[ignore = "needs an M08 sandbox device (scripts/m08-sandbox.sh exec)"]
 async fn connect_snapshot_events_edit_and_kill_switch_on_the_real_core() {
     let (hc, session) = sandbox();
-    let started = herdr_rea_connector::paths::now_ms();
+    let started = optermix_connector::paths::now_ms();
     // The test's own core connection: it makes the terminal and the documents.
     let own = Core::connect(&hc, &session, &ConnectOptions::CONNECTOR).await.expect("the sandbox core");
     let core_id = own.core_id().to_owned();
@@ -66,12 +66,12 @@ async fn connect_snapshot_events_edit_and_kill_switch_on_the_real_core() {
     let hub = FakeHub::new().await;
     let (home, device_pubkey, _) = paired_home(&hub, &LocalPolicy::default(), "real").await;
     let (ctl, mut rx) = tokio::sync::mpsc::channel(64);
-    tokio::spawn(herdr_rea_connector::daemon::watch_files(home.clone(), ctl.clone()));
+    tokio::spawn(optermix_connector::daemon::watch_files(home.clone(), ctl.clone()));
     let (h, s, hc2) = (home.clone(), session.clone(), hc.clone());
     let daemon = tokio::spawn(async move {
         let audit = Arc::new(Audit::new(&h));
         let mut status = StatusWriter::new(&h, Status::new(State::Local));
-        herdr_rea_connector::daemon::paired(Arc::new(HcConnector { hc: hc2, session: s.clone() }), &s, &h, &audit, &mut status, &mut rx).await
+        optermix_connector::daemon::paired(Arc::new(HcConnector { hc: hc2, session: s.clone() }), &s, &h, &audit, &mut status, &mut rx).await
     });
     let mut conn = hub.accept().await;
     let t_connect = Instant::now();
@@ -123,10 +123,10 @@ async fn connect_snapshot_events_edit_and_kill_switch_on_the_real_core() {
     assert_eq!(conn.res(2).await.error.unwrap().code.as_str(), "name_changed");
 
     // The kill switch: remote access off → bye, leases cleared, close 1000, within 2 s.
-    let mut p = herdr_rea_connector::policy::effective(&home);
+    let mut p = optermix_connector::policy::effective(&home);
     p.remote_access = false;
     let t_kill = Instant::now();
-    herdr_rea_connector::policy::save(&home, &p).unwrap();
+    optermix_connector::policy::save(&home, &p).unwrap();
     let _ = conn.until(5, |m| matches!(m, ConnectorMsg::Bye(_))).await;
     let code = conn.close_code(3).await;
     let kill_ms = t_kill.elapsed().as_millis();
@@ -138,7 +138,7 @@ async fn connect_snapshot_events_edit_and_kill_switch_on_the_real_core() {
     assert_eq!(ctl_doc["epoch"], 7);
     let still = own.get(&t).await.unwrap();
     assert_eq!((still["state"].as_str(), still["pid"].as_u64()), (Some("live"), Some(pid)), "the terminal was never killed");
-    let st: Value = herdr_rea_connector::paths::read_json(&home.status_json(), 1 << 20).unwrap().unwrap();
+    let st: Value = optermix_connector::paths::read_json(&home.status_json(), 1 << 20).unwrap().unwrap();
     assert_eq!(st["state"], "disabled");
 
     // Clean up the test's own terminals and documents.

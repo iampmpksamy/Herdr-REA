@@ -1,0 +1,206 @@
+{
+ "slice": "M09 S4 Binary and package rename (M4, M5)",
+ "step": "commit gates",
+ "label": "newly executed",
+ "host_guard": "every heavy command via scripts/heavy.sh (HEAVY_WAIT_LOCK=14400), RUSTUP_TOOLCHAIN=1.95.0, CARGO_INCREMENTAL=0, cargo -j 2; empty HISTFILE; free disk on / 12 GB; 5-min load below 5.6",
+ "tree": "working tree holds S3 (M3) and S4 together; S3 commit step had been interrupted (its runner stopped after 4 gates, migrate test failing only on a too-long TMPDIR socket path), so these gates cover both slices and the commit carries both",
+ "runs": [
+  {
+   "gate": "proto_test",
+   "dir": "protocol/rea-protocol",
+   "command": "cargo test --locked -j 2 --all-features",
+   "start": "2026-12-04T20:08:30+05:30",
+   "end": "2026-12-04T20:08:33+05:30",
+   "rc": 0,
+   "passed": 161,
+   "failed": 0,
+   "ignored": 1
+  },
+  {
+   "gate": "proto_clippy",
+   "dir": "protocol/rea-protocol",
+   "command": "cargo clippy --locked -j 2 --all-targets --all-features -- -D warnings",
+   "start": "2026-12-04T20:08:33+05:30",
+   "end": "2026-12-04T20:08:33+05:30",
+   "rc": 0,
+   "warnings": 0
+  },
+  {
+   "gate": "conn_clippy",
+   "dir": "connector",
+   "command": "cargo clippy --locked -j 2 --all-targets -- -D warnings",
+   "start": "2026-12-04T20:08:33+05:30",
+   "end": "2026-12-04T20:08:33+05:30",
+   "rc": 0,
+   "warnings": 0
+  },
+  {
+   "gate": "conn_clippy_ta",
+   "dir": "connector",
+   "command": "cargo clippy --locked -j 2 --all-targets --features test-adapters -- -D warnings",
+   "start": "2026-12-04T20:08:33+05:30",
+   "end": "2026-12-04T20:08:33+05:30",
+   "rc": 0,
+   "warnings": 0
+  },
+  {
+   "gate": "conn_test",
+   "dir": "connector",
+   "command": "cargo test --locked -j 2 --no-fail-fast",
+   "start": "2026-12-04T20:08:33+05:30",
+   "end": "2026-12-04T20:15:27+05:30",
+   "rc": 0,
+   "passed": 229,
+   "failed": 0,
+   "ignored": 4
+  },
+  {
+   "gate": "conn_test_ta",
+   "dir": "connector",
+   "command": "cargo test --locked -j 2 --no-fail-fast --features test-adapters",
+   "start": "2026-12-04T20:15:27+05:30",
+   "end": "2026-12-04T20:22:16+05:30",
+   "rc": 0,
+   "passed": 235,
+   "failed": 0,
+   "ignored": 4
+  },
+  {
+   "gate": "gw_test",
+   "dir": "gateway",
+   "command": "cargo test --locked -j 2 --no-fail-fast",
+   "start": "2026-12-04T20:22:16+05:30",
+   "end": "2026-12-04T20:22:44+05:30",
+   "rc": 0,
+   "passed": 209,
+   "failed": 0,
+   "ignored": 0
+  },
+  {
+   "gate": "gw_clippy",
+   "dir": "gateway",
+   "command": "cargo clippy --locked -j 2 --all-targets -- -D warnings",
+   "start": "2026-12-04T20:22:44+05:30",
+   "end": "2026-12-04T20:23:44+05:30",
+   "rc": 0,
+   "warnings": 0
+  },
+  {
+   "gate": "desktop_test",
+   "dir": ".",
+   "command": "bash <repo>/.tools/m09/s4c/desktop.sh",
+   "start": "2026-12-04T20:23:44+05:30",
+   "end": "2026-12-04T20:23:44+05:30",
+   "rc": 3,
+   "note": "not run: the wrapper did not put the project Zig on PATH (rea-env.sh BLOCKED, exit 3); environment, not the slice"
+  },
+  {
+   "gate": "web_test",
+   "dir": "web",
+   "command": "npx ng test --watch=false",
+   "start": "2026-12-04T20:23:44+05:30",
+   "end": "2026-12-04T20:23:51+05:30",
+   "rc": 0,
+   "test_files": 18,
+   "passed": 129,
+   "failed": 0
+  },
+  {
+   "gate": "web_build",
+   "dir": "web",
+   "command": "npx ng build",
+   "start": "2026-12-04T20:23:51+05:30",
+   "end": "2026-12-04T20:23:58+05:30",
+   "rc": 0,
+   "result": "bundle generated"
+  },
+  {
+   "gate": "nc_test",
+   "dir": ".",
+   "command": "node --test scripts/name-check.test.mjs",
+   "start": "2026-12-04T20:23:58+05:30",
+   "end": "2026-12-04T20:23:59+05:30",
+   "rc": 0,
+   "passed": 13,
+   "failed": 0
+  },
+  {
+   "gate": "dp_test",
+   "dir": ".",
+   "command": "node --test scripts/delegate-plan.test.mjs",
+   "start": "2026-12-04T20:23:59+05:30",
+   "end": "2026-12-04T20:23:59+05:30",
+   "rc": 0,
+   "passed": 9,
+   "failed": 0
+  },
+  {
+   "gate": "pkg_test",
+   "dir": ".",
+   "command": "python3 -m unittest scripts/test_linux_packaging.py",
+   "start": "2026-12-04T20:23:59+05:30",
+   "end": "2026-12-04T20:23:59+05:30",
+   "rc": 0,
+   "passed": 9,
+   "skipped": 1,
+   "failed": 0
+  },
+  {
+   "gate": "desktop_test2",
+   "dir": ".",
+   "command": "desktop.sh (cargo test --locked --release --target x86_64-unknown-linux-gnu -j 2 --no-fail-fast)",
+   "start": "2026-12-04T20:24:26+05:30",
+   "end": "2026-12-04T20:24:26+05:30",
+   "rc": 3,
+   "note": "not run: the wrapper lacked the project clang wrapper (.tools/env.sh); environment, not the slice"
+  },
+  {
+   "gate": "bun_test",
+   "dir": ".",
+   "command": ".tools/bun/bin/bun test scripts/ecosystem.test.ts scripts/changes.test.ts scripts/files.test.ts scripts/machine-add.test.ts scripts/picker.test.ts scripts/palette.test.ts scripts/agents.test.ts scripts/spaces.test.ts scripts/mod-storage.test.ts scripts/worktree.test.ts scripts/settings.test.ts scripts/tabs.test.ts scripts/docs.test.ts",
+   "start": "2026-12-04T20:24:49+05:30",
+   "end": "2026-12-04T20:24:52+05:30",
+   "rc": 0,
+   "passed": 217,
+   "failed": 0,
+   "files": 13
+  },
+  {
+   "gate": "desktop_test3",
+   "dir": ".",
+   "command": "bash .tools/m09/s4c/desktop.sh",
+   "start": "2026-12-04T20:24:52+05:30",
+   "end": "2026-12-04T20:26:31+05:30",
+   "rc": 101,
+   "passed": 619,
+   "failed": 5,
+   "ignored": 3,
+   "failed_tests_all_known_upstream": [
+    "terminal::tests::each_terminal_keeps_its_find_bar_inside_its_own_pane",
+    "terminal::tests::find_bar_chevrons_step_older_up_and_newer_down",
+    "terminal::tests::shipped_find_binding_opens_search_but_ctrl_f_reaches_the_program",
+    "window::tests::fitted_popups_use_their_rendered_size_at_the_window_edge",
+    "window::tests::popup_at_right_edge_snaps_inside"
+   ],
+   "verdict": "pass under the scripts/test-linux.sh rule (only the 5 allow-listed headless failures)",
+   "env": "full suite, cargo test --locked --release --target x86_64-unknown-linux-gnu -j 2 --no-fail-fast; throwaway HOME, XDG dirs and XDG_RUNTIME_DIR under .tools/m09/s4c; HC_SESSION=rea-m09-s4c; vendored core only; no session bus"
+  }
+ ],
+ "light_checks": {
+  "node --check on 15 edited .mjs/.js/.ts files": "15/15",
+  "bash -n on scripts/m09-s4-deb-upgrade.sh and scripts/m08/*.sh": "13/13",
+  "OpTermix.wxs XML parse": "ok",
+  "py_compile scripts/package-linux.py": "ok"
+ },
+ "not_run": [
+  {
+   "gate": "desktop clippy",
+   "reason": "the repo CI does not run clippy on the desktop crate"
+  },
+  {
+   "gate": "MSI build",
+   "reason": "needs Windows (gates 4, 6, 12 on the runner)"
+  }
+ ],
+ "cleanup": "one vendored core (HC_SESSION=rea-m09-s4c, throwaway HOME) started by a desktop test was stopped with server stop; throwaway dirs removed; ~/.bash_history 15466 bytes, mtime unchanged"
+}

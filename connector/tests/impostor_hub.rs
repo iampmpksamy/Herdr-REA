@@ -8,8 +8,8 @@
 mod common;
 
 use common::*;
-use herdr_rea_connector::daemon::EXIT_STOPPED;
-use herdr_rea_connector::keystore::{Keys, Slot};
+use optermix_connector::daemon::EXIT_STOPPED;
+use optermix_connector::keystore::{Keys, Slot};
 use rea_protocol::auth::{self, KeyPair};
 use rea_protocol::wire_connector::{ConnectorMsg, HubMsg, KeyStore, LocalPolicy, PrefResult, PrefsPush, PrefsResult};
 use std::time::Duration;

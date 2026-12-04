@@ -1,0 +1,165 @@
+{
+ "slice": "M09 S4 Binary and package rename (M4, M5)",
+ "label": "newly executed",
+ "host_guard": "every command via scripts/heavy.sh (HEAVY_WAIT_LOCK=14400), RUSTUP_TOOLCHAIN=1.95.0, CARGO_INCREMENTAL=0, cargo -j 2; free space on / 15 GB at start, 12 GB at end; 5-min load below 3",
+ "runs": [
+  {
+   "command": "cd connector && cargo clippy --locked -j 2 --all-targets -- -D warnings",
+   "start": "2026-12-04T19:34:31+05:30",
+   "end": "2026-12-04T19:34:41+05:30",
+   "rc": 0,
+   "warnings": 0
+  },
+  {
+   "command": "cd connector && cargo clippy --locked -j 2 --all-targets --features test-adapters -- -D warnings",
+   "start": "2026-12-04T19:34:41+05:30",
+   "end": "2026-12-04T19:34:52+05:30",
+   "rc": 0,
+   "warnings": 0
+  },
+  {
+   "command": "cd connector && cargo test --locked -j 2 --no-fail-fast",
+   "start": "2026-12-04T19:34:52+05:30",
+   "end": "2026-12-04T19:41:38+05:30",
+   "rc": 0,
+   "passed": 228,
+   "failed": 0,
+   "ignored": 4,
+   "warnings": 0
+  },
+  {
+   "command": "cd connector && cargo test --locked -j 2 --no-fail-fast --features test-adapters",
+   "start": "2026-12-04T19:41:38+05:30",
+   "end": "2026-12-04T19:48:29+05:30",
+   "rc": 0,
+   "passed": 234,
+   "failed": 0,
+   "ignored": 4,
+   "warnings": 0
+  },
+  {
+   "command": "<repo>/.tools/m09/s4/xwin.sh: cargo clippy --locked -j 2 --target x86_64-pc-windows-msvc --all-targets [and --features test-adapters] -- -D warnings (Windows cross-check of the connector; C via zig cc; nothing linked or run; own target dir removed)",
+   "start": "2026-12-04T19:48:29+05:30",
+   "end": "2026-12-04T19:49:09+05:30",
+   "rc": 0,
+   "clippy_rc": 0,
+   "clippy_test_adapters_rc": 0
+  },
+  {
+   "command": "cd connector && cargo build --locked --release -j 2",
+   "start": "2026-12-04T19:49:09+05:30",
+   "end": "2026-12-04T19:49:54+05:30",
+   "rc": 0,
+   "binary": "connector/target/release/optermix-connector"
+  },
+  {
+   "command": "source .tools/env.sh && source scripts/rea-env.sh && cargo build --locked --release --target x86_64-unknown-linux-gnu -j 2 (the build-linux.sh command, without rewriting docs/evidence/m06)",
+   "start": "2026-12-04T19:50:12+05:30",
+   "end": "2026-12-04T19:51:25+05:30",
+   "rc": 0,
+   "sha256_herdr_app": "e649c7cb277e7920699f5503d3d597885cb98b147609e243bd7a1ddc6d4f4435",
+   "warnings": "3, all in vendor/quickjs-jit-runtime (unchanged upstream code)"
+  },
+  {
+   "command": "python3 scripts/package-linux.py --core-dir .tools/vendor-core-linux/0.1.22 --core-sha256 b8a6ed37...f619f --connector connector/target/release/optermix-connector --output dist/m09-s4",
+   "start": "2026-12-04T19:51:39+05:30",
+   "end": "2026-12-04T19:52:09+05:30",
+   "rc": 0,
+   "outputs": [
+    "OpTermix-0.8.0-linux-x86_64.tar.gz",
+    "optermix_0.8.0_amd64.deb",
+    "OpTermix-0.8.0-linux-x86_64.manifest.json",
+    "SHA256SUMS.txt"
+   ]
+  },
+  {
+   "command": "scripts/m09-s4-deb-upgrade.sh <published HerdrREA-0.8.0-linux-x86_64.deb> dist/m09-s4/optermix_0.8.0_amd64.deb .tools/m09/s4/up docs/evidence/m09/s4/deb-upgrade.json (first run deb-upgrade: same 31/0; rerun after removing personal paths from the evidence)",
+   "start": "2026-12-04T19:52:36+05:30",
+   "end": "2026-12-04T19:52:51+05:30",
+   "rc": 0,
+   "passed": 31,
+   "failed": 0
+  },
+  {
+   "command": "cargo test --locked --release --target x86_64-unknown-linux-gnu -j 2 --bin herdr-app -- rea:: window_title (throwaway HOME, XDG dirs and XDG_RUNTIME_DIR; HC_SESSION=rea-m09-s4d; no session bus)",
+   "start": "2026-12-04T19:53:00+05:30",
+   "end": "2026-12-04T19:55:00+05:30",
+   "rc": 0,
+   "passed": 6,
+   "failed": 0,
+   "filtered": 590
+  },
+  {
+   "command": "python3 -m unittest scripts/test_linux_packaging.py",
+   "start": "2026-12-04T19:55:15+05:30",
+   "end": "2026-12-04T19:55:15+05:30",
+   "rc": 0,
+   "passed": 9,
+   "skipped": 1,
+   "failed": 0
+  },
+  {
+   "command": "node --test scripts/name-check.test.mjs",
+   "start": "2026-12-04T19:55:15+05:30",
+   "end": "2026-12-04T19:55:15+05:30",
+   "rc": 0,
+   "passed": 13,
+   "failed": 0
+  },
+  {
+   "command": "node scripts/name-check.mjs --report --quiet --json <scratch> (before S4 edits, S3 tree)",
+   "start": "2026-12-04T19:34:00+05:30",
+   "end": "2026-12-04T19:34:00+05:30",
+   "rc": 0,
+   "text_findings": 721,
+   "comment_findings": 61,
+   "allowed": 319
+  },
+  {
+   "command": "node scripts/name-check.mjs --report --quiet --json <scratch> (after S4)",
+   "start": "2026-12-04T19:55:14+05:30",
+   "end": "2026-12-04T19:55:15+05:30",
+   "rc": 0,
+   "text_findings": 712,
+   "comment_findings": 61,
+   "allowed": 326,
+   "note": "report only; left in S4 files: the 'HERDR REA M06' docstring marker lines of package-linux.py and test_linux_packaging.py (pre-existing)"
+  }
+ ],
+ "package_verification": {
+  "sha256sum -c SHA256SUMS.txt": "3/3 OK",
+  "dpkg-deb --info": "Package optermix 0.8.0; Conflicts/Replaces/Provides herdr-rea; Maintainer 'OpTermix project'; Homepage github.com/iampmpksamy/OpTermix",
+  "dpkg-deb --ctrl-tarfile": "control only (no maintainer scripts)",
+  "dpkg-deb --contents": "78 entries, all root/root; /opt/optermix/{optermix,optermix-connector,core/hc,core/herdr-core}; /usr/bin/optermix and optermix-connector links; optermix.desktop; hicolor 16,24,32,48,64,128,256,512 png + scalable svg; 4 compat links /opt/herdr-rea/{herdr-rea,herdr-rea-connector} and /usr/bin/{herdr-rea,herdr-rea-connector} -> /opt/optermix/...",
+  "tar -tzf": "OpTermix-0.8.0-linux-x86_64/ with optermix, optermix-connector, core/, optermix.desktop, optermix.png; no links",
+  "manifest": "product OpTermix, app_id optermix, files.optermix sha256 equals the release build (e649c7cb...4435); version probe 'herdr-app 0.8.0 (Herdr REA)' (S5 switches the shown name); connector optermix-connector 0.8.0 rea-connector.v1",
+  "deb": {
+   "file": "optermix_0.8.0_amd64.deb",
+   "sha256": "deeafab2125a9dabca57d97bc14e839d445e4677d0f72f390a1bf3c6b5d8dd22"
+  },
+  "tar.gz": {
+   "file": "OpTermix-0.8.0-linux-x86_64.tar.gz",
+   "sha256": "729c49dd06b054c03d07450ddc128bd16e8d2c48042a36c6d72583b74ec3a8e3"
+  },
+  "reference_080_deb": {
+   "file": "HerdrREA-0.8.0-linux-x86_64.deb",
+   "source": "gh release download v0.8.0 (published release)",
+   "sha256": "6d8f8091702854bc2142adf72f8a704ef6a482447003c6c089c5f03b55c1b373",
+   "matches_published_SHA256SUMS": true
+  }
+ },
+ "not_run_here": [
+  "MSI build (WiX needs Windows): packaging/windows/OpTermix.wxs is checked for well-formed XML only; the runner builds and checks it (gates 4, 6, 12)",
+  "scripts/ecosystem.test.ts (bun is not installed on this host)",
+  "full desktop test suite (only the rea:: and window_title tests; the change in src/ is the CONNECTOR constant)",
+  "apt install leg of gate 5 (needs root; runner)"
+ ],
+ "safety": {
+  "bash_history_before": "15466 bytes, mtime 1796389816",
+  "bash_history_after": "15466 bytes, mtime 1796389816",
+  "processes_left": 0,
+  "cores_started": "none (the deb test starts no core or daemon; the desktop tests used HC_SESSION=rea-m09-s4d)",
+  "throwaway_dirs_removed": true,
+  "live_hub_touched": false
+ }
+}

@@ -1,0 +1,145 @@
+{
+ "slice": "M09 S4 review fixes",
+ "label": "newly executed",
+ "host_guard": "every cargo/python packaging/node/deb-upgrade command via scripts/heavy.sh (HEAVY_WAIT_LOCK=14400), RUSTUP_TOOLCHAIN=1.95.0, CARGO_INCREMENTAL=0, cargo -j 2; free space on / 12 GB throughout; 5-min load below 2.2; ~/.bash_history size and mtime unchanged; no core, Hub or daemon started; throwaway dpkg root removed",
+ "findings": [
+  {
+   "id": 1,
+   "severity": "medium",
+   "file": "packaging/windows/OpTermix.wxs",
+   "verdict": "confirmed (reasoned from the WiX source and the 0.8.0 layout; MSI not buildable here)",
+   "outcome": "fixed",
+   "decision": "keep the 0.8.0 core alive and never prompt: <Property Id=MSIRESTARTMANAGERCONTROL Value=Disable/> and <Property Id=REBOOT Value=ReallySuppress/>; hc.exe/herdr-core.exe stay out of CloseApplication. README.txt (build-msi.ps1) and the release page now carry the RELEASE.md instruction to stop the 0.8.0 core first for a clean upgrade, and say that otherwise terminals keep running, nothing asks to restart, and the old core files may stay until the next restart. Gate 12 in the plan extended to a live 0.8.0 core with a terminal (no RM dialog, no reboot request, core and terminal survive). ci-windows.yml greps the two properties and the absence of a core CloseApplication.",
+   "verified_here": [
+    "xml well-formed",
+    "ci-windows greps pass locally"
+   ],
+   "not_verified_here": "MSI build and upgrade behaviour (gates 4, 6, 12 on the Windows runner)"
+  },
+  {
+   "id": 2,
+   "severity": "low",
+   "file": "scripts/package-linux.py",
+   "verdict": "confirmed: daemon.rs resolves find_hc once and rea-protocol hc::Core::connect spawns '<path> connect' on every reconnect; the 0.8.0 deb ships /opt/herdr-rea/core/{hc,herdr-core}",
+   "outcome": "fixed",
+   "change": "COMPAT_LINKS gains file links /opt/herdr-rea/core/hc and /opt/herdr-rea/core/herdr-core to /opt/optermix/core/; control Description updated; test_linux_packaging, ci-linux.yml greps and m09-s4-deb-upgrade.sh (link checks, core answers through both links, hc via a 0.8.0 window's PATH, '/opt/herdr-rea holds only the four links') updated",
+   "verified_here": [
+    "deb upgrade 36/0 against the published 0.8.0 deb",
+    "CI content greps 13/0",
+    "unittest 9 passed 1 skipped"
+   ]
+  },
+  {
+   "id": 3,
+   "severity": "low",
+   "file": "connector/src/policy.rs",
+   "verdict": "confirmed",
+   "outcome": "fixed",
+   "change": "HOME_ROOT hint now says 'optermix-connector policy set --allow-home-root roots=...'; new unit test ties it to paths::CONNECTOR_NAME and rejects LEGACY_CONNECTOR_NAME. The web hints (web/src/app/core/files.ts:183, web/src/app/pages/machines.ts:192) were added to the S6 row and the ecosystem.js strings (:202, :821) to the S5 row of docs/MILESTONE-09-PLAN.md, plus an S4 as-built note listing them."
+  }
+ ],
+ "runs": [
+  {
+   "command": "cd connector && cargo clippy --locked -j 2 --all-targets -- -D warnings",
+   "start": "2026-12-04T20:03:12+05:30",
+   "end": "2026-12-04T20:03:23+05:30",
+   "rc": 0,
+   "warnings": 0
+  },
+  {
+   "command": "cd connector && cargo clippy --locked -j 2 --all-targets --features test-adapters -- -D warnings",
+   "start": "2026-12-04T20:03:23+05:30",
+   "end": "2026-12-04T20:03:34+05:30",
+   "rc": 0,
+   "warnings": 0
+  },
+  {
+   "command": "cd connector && cargo test --locked -j 2 --lib",
+   "start": "2026-12-04T20:03:34+05:30",
+   "end": "2026-12-04T20:03:49+05:30",
+   "rc": 0,
+   "passed": 121,
+   "failed": 0,
+   "ignored": 0,
+   "note": "includes the new policy::tests::the_home_root_hint_names_the_program_that_is_installed"
+  },
+  {
+   "command": "cd connector && cargo build --locked --release -j 2",
+   "start": "2026-12-04T20:03:49+05:30",
+   "end": "2026-12-04T20:04:33+05:30",
+   "rc": 0
+  },
+  {
+   "command": "python3 scripts/package-linux.py --core-dir .tools/vendor-core-linux/0.1.22 --core-sha256 b8a6ed37...f619f --connector connector/target/release/optermix-connector --output dist/m09-s4-review (desktop binary unchanged, sha256 e649c7cb...)",
+   "start": "2026-12-04T20:04:43+05:30",
+   "end": "2026-12-04T20:05:13+05:30",
+   "rc": 0,
+   "outputs": 4,
+   "sha256sums_ok": "3/3",
+   "deb_entries": 81,
+   "compat_links_in_deb": 6
+  },
+  {
+   "command": "ci-linux.yml 'dpkg-deb --contents' path greps run locally against dist/m09-s4-review deb",
+   "start": "2026-12-04T20:05:15+05:30",
+   "end": "2026-12-04T20:05:16+05:30",
+   "passed": 13,
+   "failed": 0
+  },
+  {
+   "command": "scripts/m09-s4-deb-upgrade.sh <published 0.8.0 deb> dist/m09-s4-review/optermix_0.8.0_amd64.deb .tools/m09/s4/up2 docs/evidence/m09/s4/review-deb-upgrade.json (first run)",
+   "start": "2026-12-04T20:05:22+05:30",
+   "end": "2026-12-04T20:05:29+05:30",
+   "rc": 0,
+   "passed": 35,
+   "failed": 1,
+   "note": "the failure was the script's own expected listing order (locale sort); fixed with LC_ALL=C sort, product unchanged"
+  },
+  {
+   "command": "scripts/m09-s4-deb-upgrade.sh (same arguments, rerun)",
+   "start": "2026-12-04T20:05:38+05:30",
+   "end": "2026-12-04T20:05:49+05:30",
+   "rc": 0,
+   "passed": 36,
+   "failed": 0,
+   "evidence": "review-deb-upgrade.json"
+  },
+  {
+   "command": "python3 -m unittest scripts/test_linux_packaging.py",
+   "start": "2026-12-04T20:06:20+05:30",
+   "end": "2026-12-04T20:06:20+05:30",
+   "rc": 0,
+   "passed": 9,
+   "skipped": 1,
+   "failed": 0
+  },
+  {
+   "command": "node --test scripts/name-check.test.mjs",
+   "start": "2026-12-04T20:05:54+05:30",
+   "end": "2026-12-04T20:05:55+05:30",
+   "rc": 0,
+   "passed": 13,
+   "failed": 0
+  },
+  {
+   "command": "node scripts/name-check.mjs --report --quiet --json <scratch>",
+   "start": "2026-12-04T20:06:20+05:30",
+   "end": "2026-12-04T20:06:20+05:30",
+   "rc": 0,
+   "findings_text": 711,
+   "findings_comment": 61,
+   "allowed": 330,
+   "before_review": {
+    "findings_text": 712,
+    "findings_comment": 61,
+    "allowed": 326
+   }
+  },
+  {
+   "command": "ci-windows.yml OpTermix.wxs greps run locally (MSIRESTARTMANAGERCONTROL, REBOOT, no CloseApplication of hc/herdr-core) + xml.dom.minidom parse",
+   "rc": 0,
+   "passed": 4,
+   "failed": 0
+  }
+ ]
+}

@@ -1,4 +1,4 @@
-//! The real `herdr-rea-connector` binary: every command with `--json` answers one JSON object
+//! The real `optermix-connector` binary: every command with `--json` answers one JSON object
 //! within 15 s, and the daemon's lifecycle works as a process (single-instance lock, `setsid`
 //! detach, SIGTERM, `stop` through the inbox, the `disable` kill switch, `forget`).
 //!
@@ -17,7 +17,7 @@ use std::path::{Path, PathBuf};
 use std::process::{Child, Command, Stdio};
 use std::time::{Duration, Instant};
 
-const BIN: &str = env!("CARGO_BIN_EXE_herdr-rea-connector");
+const BIN: &str = env!("CARGO_BIN_EXE_optermix-connector");
 const SESSION: &str = "rea-m08-s6-cli";
 
 struct Cli {
@@ -104,7 +104,7 @@ fn wait_child(c: &mut Child, secs: u64) -> Option<i32> {
 
 #[tokio::test(flavor = "multi_thread", worker_threads = 2)]
 async fn every_command_answers_json_within_15s_and_the_daemon_lives_as_a_process() {
-    let started = herdr_rea_connector::paths::now_ms();
+    let started = optermix_connector::paths::now_ms();
     // ---- an unpaired home ----
     let home = tmp_home("cli");
     let mut cli = Cli::new(&home.app_home);
@@ -278,7 +278,7 @@ fn prefs_resolve_and_the_prefs_feature() {
     // This computer shares its theme and fonts (prefs status and resolve follow the policy).
     let mut pol = LocalPolicy::default();
     (pol.sync.prefs, pol.sync.theme, pol.sync.fonts) = (true, true, true);
-    herdr_rea_connector::policy::save(&home, &pol).unwrap();
+    optermix_connector::policy::save(&home, &pol).unwrap();
     // settings.json is kept as a link (as in a dotfiles repository): it stays one (S12 review).
     std::fs::create_dir_all(home.app_home.join("dot")).unwrap();
     std::fs::write(home.app_home.join("dot/settings.json"), settings).unwrap();
@@ -303,12 +303,12 @@ fn prefs_resolve_and_the_prefs_feature() {
     assert_eq!((applied["revs"]["theme"].as_u64(), applied["values"]["theme"].as_str()), (Some(3), Some("ink")));
     let (_, v) = cli.json(&["prefs", "status"]);
     assert_eq!((v["pending"].as_u64(), v["conflicts"].as_array().map(Vec::len)), (Some(1), Some(0)));
-    let audit = herdr_rea_connector::audit::Audit::new(&home).tail(10);
+    let audit = optermix_connector::audit::Audit::new(&home).tail(10);
     assert!(audit.iter().any(|l| l["kind"] == "prefs_resolved" && l["result"] == "server" && l["detail"] == "theme"));
     // A topic turned off (the daemon stopped): its edits and conflicts are not shown or resolved.
     std::fs::write(home.prefs_pending_json(), r#"[{"key":"font","value":"Mono","base_rev":4,"conflict":{"server":"Other","server_rev":5}}]"#).unwrap();
     pol.sync.fonts = false;
-    herdr_rea_connector::policy::save(&home, &pol).unwrap();
+    optermix_connector::policy::save(&home, &pol).unwrap();
     let (_, v) = cli.json(&["prefs", "status"]);
     assert_eq!((v["pending"].as_u64(), v["conflicts"].as_array().map(Vec::len)), (Some(0), Some(0)), "{v}");
     let (rc, v) = cli.json(&["prefs", "resolve", "--key", "font", "--use", "server"]);
@@ -326,11 +326,11 @@ fn prefs_resolve_server_on_an_old_listing_answers_changed() {
     let mut cli = Cli::new(&home.app_home);
     let mut pol = LocalPolicy::default();
     (pol.sync.prefs, pol.sync.theme) = (true, true);
-    herdr_rea_connector::policy::save(&home, &pol).unwrap();
+    optermix_connector::policy::save(&home, &pol).unwrap();
     std::fs::write(home.prefs_applied_json(), r#"{"revs":{"theme":2},"values":{"theme":"graphite"}}"#).unwrap();
     std::fs::write(home.prefs_pending_json(), r#"[{"key":"theme","value":"moss","base_rev":2,"conflict":{"server":"ink","server_rev":3}}]"#).unwrap();
-    let mut st = herdr_rea_connector::status::Status::new(herdr_rea_connector::status::State::Offline);
-    st.conflicts = herdr_rea_connector::prefs::Prefs::open(&home).conflicts();
+    let mut st = optermix_connector::status::Status::new(optermix_connector::status::State::Offline);
+    st.conflicts = optermix_connector::prefs::Prefs::open(&home).conflicts();
     st.save(&home).unwrap();
     // Edited after the listing (the daemon was stopped: nothing scanned it).
     let newer = "{\n  \"zoom\": 1.5,\n  \"theme\": \"paper\"\n}\n";
@@ -343,7 +343,7 @@ fn prefs_resolve_server_on_an_old_listing_answers_changed() {
     assert_eq!(v["conflicts"], listed);
     let status: Value = serde_json::from_str(&std::fs::read_to_string(home.status_json()).unwrap()).unwrap();
     assert_eq!(status["conflicts"], listed, "the desktop's page shows the file's value now");
-    assert!(!herdr_rea_connector::audit::Audit::new(&home).tail(10).iter().any(|l| l["kind"] == "prefs_resolved"));
+    assert!(!optermix_connector::audit::Audit::new(&home).tail(10).iter().any(|l| l["kind"] == "prefs_resolved"));
     let (rc, v) = cli.json(&["prefs", "resolve", "--key", "theme", "--use", "server"]);
     assert_eq!((rc, v["resolved"].clone()), (0, json!(true)), "{v}");
     assert_eq!(std::fs::read_to_string(home.app_home.join("settings.json")).unwrap(), newer.replace("\"paper\"", "\"ink\""));

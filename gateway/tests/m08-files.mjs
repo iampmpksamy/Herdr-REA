@@ -1,7 +1,7 @@
 // HERDR REA M08 S14: Files and Git on the machines that own them, end to end (MILESTONE-08-PLAN
 // gate 23, ECOSYSTEM-SECURITY TM-19), against a real sandbox Hub (gateway/target/debug/
 // herdr-rea-gateway or REA_GW_BIN) with its sandbox core, and a sandbox desktop (its own vendored
-// herdr-core 0.1.22 and the REAL connector, connector/target/debug/herdr-rea-connector or
+// herdr-core 0.1.22 and the REAL connector, connector/target/debug/optermix-connector or
 // REA_S14_CONNECTOR) whose shared folders are sandbox folders.
 //
 //   M08_SANDBOX_ROOT=<repo>/.tools/m08/s14 node gateway/tests/m08-files.mjs <hub port> [out.json]
@@ -49,7 +49,7 @@ import { fileURLToPath } from "node:url";
 
 const ROOT = resolve(dirname(fileURLToPath(import.meta.url)), "../..");
 const SBX = `${ROOT}/scripts/m08-sandbox.sh`;
-const CONN_BIN = process.env.REA_S14_CONNECTOR || `${ROOT}/connector/target/debug/herdr-rea-connector`;
+const CONN_BIN = process.env.REA_S14_CONNECTOR || `${ROOT}/connector/target/debug/optermix-connector`;
 const SB_ROOT = process.env.M08_SANDBOX_ROOT;
 const RUN = "fl";
 const [port, out] = process.argv.slice(2);

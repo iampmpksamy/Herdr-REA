@@ -1,7 +1,8 @@
-//! # herdr-rea-connector
+//! # optermix-connector
 //!
 //! Links one desktop's local herdr-core to the Herdr REA Hub (contract component
-//! "herdr-rea-connector", docs/DESKTOP-CONNECTOR.md). It dials out only, never listens, executes
+//! "optermix-connector"; 0.8.0 shipped it as `paths::LEGACY_CONNECTOR_NAME`,
+//! docs/DESKTOP-CONNECTOR.md). It dials out only, never listens, executes
 //! only the allow-listed ops of rea-connector.v1 under a local default-deny policy, and builds
 //! every core call itself. Wire types, limits, edits, leases and signed strings come from the
 //! shared `rea-protocol` crate.

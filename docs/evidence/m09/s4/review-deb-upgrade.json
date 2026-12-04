@@ -1,0 +1,199 @@
+{
+ "slice": "M09 S4",
+ "what": "deb upgrade 0.8.0 -> optermix in a throwaway dpkg root (fakeroot dpkg --root; bwrap for the program checks)",
+ "label": "newly executed",
+ "old_deb": {
+  "file": "HerdrREA-0.8.0-linux-x86_64.deb",
+  "sha256": "6d8f8091702854bc2142adf72f8a704ef6a482447003c6c089c5f03b55c1b373",
+  "files_listed": 49
+ },
+ "new_deb": {
+  "file": "optermix_0.8.0_amd64.deb",
+  "sha256": "a533435e2ca140a699c3df01fd8c61f90bdaf9582d285593cef0ea3e6ca2ccd3",
+  "version": "0.8.0"
+ },
+ "passed": 36,
+ "failed": 0,
+ "checks": [
+  {
+   "check": "0.8.0 installed",
+   "pass": true,
+   "detail": "herdr-rea: installed"
+  },
+  {
+   "check": "0.8.0 program is a regular file",
+   "pass": true,
+   "detail": "/opt/herdr-rea/herdr-rea"
+  },
+  {
+   "check": "dpkg removes herdr-rea in favour of optermix",
+   "pass": true,
+   "detail": "2 lines"
+  },
+  {
+   "check": "optermix installed",
+   "pass": true,
+   "detail": "optermix: installed"
+  },
+  {
+   "check": "herdr-rea no longer installed",
+   "pass": true,
+   "detail": "herdr-rea: not-installed"
+  },
+  {
+   "check": "Conflicts, Replaces and Provides name herdr-rea",
+   "pass": true,
+   "detail": "herdr-rea|herdr-rea|herdr-rea"
+  },
+  {
+   "check": "programs in /opt/optermix",
+   "pass": true,
+   "detail": "optermix, optermix-connector, core/hc, core/herdr-core"
+  },
+  {
+   "check": "link /usr/bin/optermix -> /opt/optermix/optermix",
+   "pass": true,
+   "detail": "/opt/optermix/optermix"
+  },
+  {
+   "check": "link /usr/bin/optermix-connector -> /opt/optermix/optermix-connector",
+   "pass": true,
+   "detail": "/opt/optermix/optermix-connector"
+  },
+  {
+   "check": "link /opt/herdr-rea/herdr-rea -> /opt/optermix/optermix",
+   "pass": true,
+   "detail": "/opt/optermix/optermix"
+  },
+  {
+   "check": "link /opt/herdr-rea/herdr-rea-connector -> /opt/optermix/optermix-connector",
+   "pass": true,
+   "detail": "/opt/optermix/optermix-connector"
+  },
+  {
+   "check": "link /usr/bin/herdr-rea -> /opt/optermix/optermix",
+   "pass": true,
+   "detail": "/opt/optermix/optermix"
+  },
+  {
+   "check": "link /usr/bin/herdr-rea-connector -> /opt/optermix/optermix-connector",
+   "pass": true,
+   "detail": "/opt/optermix/optermix-connector"
+  },
+  {
+   "check": "link /opt/herdr-rea/core/hc -> /opt/optermix/core/hc",
+   "pass": true,
+   "detail": "/opt/optermix/core/hc"
+  },
+  {
+   "check": "link /opt/herdr-rea/core/herdr-core -> /opt/optermix/core/herdr-core",
+   "pass": true,
+   "detail": "/opt/optermix/core/herdr-core"
+  },
+  {
+   "check": "/opt/herdr-rea holds only the four links",
+   "pass": true,
+   "detail": "./core ./core/hc ./core/herdr-core ./herdr-rea ./herdr-rea-connector "
+  },
+  {
+   "check": "the 0.8.0 menu entry and icon are gone",
+   "pass": true,
+   "detail": "usr/share/applications/herdr-rea.desktop, hicolor herdr-rea.png"
+  },
+  {
+   "check": "menu entry optermix.desktop",
+   "pass": true,
+   "detail": "Name=OpTermix Exec=/opt/optermix/optermix Icon=optermix StartupWMClass=optermix "
+  },
+  {
+   "check": "desktop-file-validate optermix.desktop",
+   "pass": true,
+   "detail": "<repo>/.tools/m09/s4/up2/root/usr/share/applications/optermix.desktop: hint: value item \"TerminalEmulator\" in key \"Categories\" in group \"Desktop Entry\" can be extended with another category among the following categories: System"
+  },
+  {
+   "check": "hicolor icons 16-512 px and scalable",
+   "pass": true,
+   "detail": "./128x128/apps/optermix.png ./16x16/apps/optermix.png ./24x24/apps/optermix.png ./256x256/apps/optermix.png ./32x32/apps/optermix.png ./48x48/apps/optermix.png ./512x512/apps/optermix.png ./64x64/apps/optermix.png ./scalable/apps/optermix.svg "
+  },
+  {
+   "check": "no maintainer scripts",
+   "pass": true,
+   "detail": "optermix.list optermix.md5sums "
+  },
+  {
+   "check": "dpkg -S: the 0.8.0 program path belongs to optermix",
+   "pass": true,
+   "detail": "optermix: /opt/herdr-rea/herdr-rea-connector"
+  },
+  {
+   "check": "connector answers through /opt/herdr-rea/herdr-rea-connector",
+   "pass": true,
+   "detail": "{\"ok\":true,\"connector_version\":\"0.8.0\",\"protocol\":\"rea-connector.v1\",\"min_core\":\"0.1.22\",\"features\":[\"prefs\"]}"
+  },
+  {
+   "check": "app answers --version through /opt/herdr-rea/herdr-rea",
+   "pass": true,
+   "detail": "herdr-app 0.8.0 (Herdr REA)"
+  },
+  {
+   "check": "bundled core 0.1.22",
+   "pass": true,
+   "detail": "hc 0.1.22"
+  },
+  {
+   "check": "core answers through /opt/herdr-rea/core/hc",
+   "pass": true,
+   "detail": "hc 0.1.22"
+  },
+  {
+   "check": "core answers through /opt/herdr-rea/core/herdr-core",
+   "pass": true,
+   "detail": "hc 0.1.22"
+  },
+  {
+   "check": "hc on a 0.8.0 window's PATH still resolves",
+   "pass": true,
+   "detail": "/opt/herdr-rea/core/hc hc 0.1.22 "
+  },
+  {
+   "check": "connector status through the 0.8.0 path answers",
+   "pass": true,
+   "detail": "{\"v\":1,\"state\":\"local\",\"sync\":\"up_to_date\",\"since_ms\":1796394945331,\"last_sync_ms\":null,\"rtt_ms\":null,\"hub\":null,\"device\":null,\"machine_id\":null,\"protocol\":\"rea-connector.v1\",\"connector_version\":\"0.8.0\",\"pending_prefs\":0,\"conflicts\":[],\"error\":null,\"ok\":true,\"running\":false,\"paired\":false,\"stale\":false,\"key_store\":null,\"autostart\":false}"
+  },
+  {
+   "check": "the 0.8.0 home moved to ~/.config/optermix, files byte-identical",
+   "pass": true,
+   "detail": "2 files; legacy folder gone"
+  },
+  {
+   "check": "migrated-from.json written",
+   "pass": true,
+   "detail": "{\"from\":\"<user>/home/.config/herdr-rea\",\"to\":\"<user>/home/.config/optermix\",\"at\":\"2026-12-04T14:35:45Z\",\"by\":\"optermix-connector\",\"version\":\"0.8.0\",\"pinned_home_tag\":null,\"method\":\"rename\",\"legacy_k"
+  },
+  {
+   "check": "no daemon or core left running",
+   "pass": true,
+   "detail": "0 processes with the throwaway HOME"
+  },
+  {
+   "check": "installing 0.8.0 over optermix is refused (Conflicts)",
+   "pass": true,
+   "detail": " optermix conflicts with herdr-rea"
+  },
+  {
+   "check": "rollback: remove optermix, install 0.8.0",
+   "pass": true,
+   "detail": "herdr-rea: installed, optermix: not-installed"
+  },
+  {
+   "check": "rollback leaves the user's files alone",
+   "pass": true,
+   "detail": "packages never touch user files"
+  },
+  {
+   "check": "removal leaves no program files",
+   "pass": true,
+   "detail": "0 files"
+  }
+ ]
+}

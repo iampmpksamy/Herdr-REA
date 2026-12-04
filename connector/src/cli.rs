@@ -20,7 +20,7 @@ use std::collections::BTreeMap;
 use std::path::{Path, PathBuf};
 use std::time::{Duration, Instant};
 
-const USAGE: &str = "usage: herdr-rea-connector [--home <dir>] [--session <name>] [--hc <path>] [--json] <command>
+const USAGE: &str = "usage: optermix-connector [--home <dir>] [--session <name>] [--hc <path>] [--json] <command>
 commands:
   probe --hub <url> [--ca-file <pem>] [--allow-insecure-loopback]
   pair --hub <url> --code <code> --name <name> [--ca-file <pem>] [--key-store file] [--allow-insecure-loopback]
@@ -115,6 +115,9 @@ pub fn main() -> i32 {
             let _ = ensure_running(&args.home(), &args);
         }
     }
+    // M09 S3 (design M3): the default home's 0.8.0 autostart entry is replaced, on every start
+    // until it is (best effort; the old entry keeps working through the compat link meanwhile).
+    replace_legacy_autostart(&args, &optermix_migrate::Env::from_process(), json);
     if args.word(0) == Some("run") {
         let rt = tokio::runtime::Builder::new_multi_thread().worker_threads(2).enable_all().build();
         let Ok(rt) = rt else { return 1 };
@@ -158,6 +161,35 @@ pub fn migrate_home(args: &mut Args, env: &optermix_migrate::Env) -> Option<opte
     Some(report)
 }
 
+/// M09 S3 (design M3): replaces the default home's 0.8.0 autostart entry once the home is the
+/// new default folder (after the M1 move; not while it is deferred). Another `--home` and
+/// `version` look at nothing. Notices go to stderr unless `--json`.
+fn replace_legacy_autostart(args: &Args, env: &optermix_migrate::Env, json: bool) {
+    if matches!(args.word(0), None | Some("version")) {
+        return;
+    }
+    let home = args.home();
+    if home.app_home != paths::default_app_home() || home.app_home == env.legacy_home() {
+        return;
+    }
+    match autostart::migrate_legacy(&home) {
+        Ok(v) if !json => {
+            for r in v["replaced"].as_array().into_iter().flatten() {
+                eprintln!("{}: autostart entry {} replaced by {}", paths::CONNECTOR_NAME, r["from"].as_str().unwrap_or("?"), r["to"].as_str().unwrap_or("?"));
+            }
+            for u in v["updated"].as_array().into_iter().flatten() {
+                eprintln!("{}: autostart entry {} now names the moved app home", paths::CONNECTOR_NAME, u["entry"].as_str().unwrap_or("?"));
+            }
+            for l in v["left"].as_array().into_iter().flatten() {
+                eprintln!("{}: autostart entry {}: {}", paths::CONNECTOR_NAME, l["entry"].as_str().unwrap_or("?"), l["note"].as_str().unwrap_or("?"));
+            }
+        }
+        Ok(_) => {}
+        Err(e) if !json => eprintln!("{}: the old autostart entry was not replaced yet ({e:#}); it still works, and the next start tries again", paths::CONNECTOR_NAME),
+        Err(_) => {}
+    }
+}
+
 /// Whether this command, after a home move that stopped a running connector, must start one again:
 /// yes, unless the command starts or stops the connector itself (`run` is the connector;
 /// `ensure-running`, `pair`, `enable` and `repair` start it; `stop`, `disable` and `forget` mean
@@ -182,7 +214,7 @@ fn print_result(json: bool, r: Result<Value>) -> i32 {
             if json {
                 println!("{}", json!({"ok": false, "error": {"code": code, "message": message}}));
             } else {
-                eprintln!("herdr-rea-connector: {code}: {message}");
+                eprintln!("optermix-connector: {code}: {message}");
                 if code == "usage" {
                     eprintln!("{USAGE}");
                 }
@@ -278,6 +310,11 @@ fn status_value(home: &Home) -> Value {
     v["stale"] = json!(stale);
     v["key_store"] = json!(DeviceFile::load(home).ok().flatten().map(|d| keystore::kind_name(d.key_store)));
     v["autostart"] = json!(autostart::enabled(home));
+    // M09 S3: 0.8.0 autostart entries still there (another home's, or not the connector's).
+    let legacy = autostart::legacy_status(home);
+    if legacy.as_array().is_some_and(|a| !a.is_empty()) {
+        v["autostart_legacy"] = legacy;
+    }
     v
 }
 
@@ -462,7 +499,7 @@ async fn command(args: &Args) -> Result<Value> {
                     }
                     Ok(json!({"ok": true, "autostart": false, "entry": r}))
                 }
-                Some("status") => Ok(json!({"ok": true, "autostart": autostart::enabled(&home)})),
+                Some("status") => Ok(json!({"ok": true, "autostart": autostart::enabled(&home), "legacy": autostart::legacy_status(&home)})),
                 _ => Err(coded("usage", "autostart enable|disable|status")),
             }
         }

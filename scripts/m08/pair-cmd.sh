@@ -8,7 +8,7 @@
 #
 # Environment: M08_SANDBOX_ROOT (required, inside <repo>/.tools/m08), REA_RUN (default w1),
 # REA_PORT (default 18931), REA_PAIR_CONNECTOR (a connector binary; default
-# <repo>/connector/target/debug/herdr-rea-connector). The device core is not needed for pairing
+# <repo>/connector/target/debug/optermix-connector). The device core is not needed for pairing
 # (start it with `scripts/m08-sandbox.sh core-start <run> dv` for the connector to go online).
 # web/e2e/run-m08.sh sets REA_PAIR_CMD to this script when REA_PAIR_CONNECTOR is set.
 set -euo pipefail
@@ -17,7 +17,7 @@ R=$(cd "$(dirname "$(realpath -e "${BASH_SOURCE[0]}")")/../.." && pwd -P)
 export M08_SANDBOX_ROOT
 RUN=${REA_RUN:-w1}
 PORT=${REA_PORT:-18931}
-BIN=${REA_PAIR_CONNECTOR:-$R/connector/target/debug/herdr-rea-connector}
+BIN=${REA_PAIR_CONNECTOR:-$R/connector/target/debug/optermix-connector}
 UH=$M08_SANDBOX_ROOT/$RUN/dv-userhome
 [[ -x $BIN ]] || { echo "pair-cmd: no connector binary at '$BIN'" >&2; exit 2; }
 mkdir -p "$UH"

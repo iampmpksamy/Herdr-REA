@@ -60,7 +60,7 @@ import { fileURLToPath } from "node:url";
 const ROOT = resolve(dirname(fileURLToPath(import.meta.url)), "../..");
 const SBX = `${ROOT}/scripts/m08-sandbox.sh`;
 const CORE_BIN = `${ROOT}/.tools/vendor-core-linux/0.1.22/herdr-core`;
-const CONN_BIN = process.env.REA_SEC_CONNECTOR ?? `${ROOT}/connector/target/debug/herdr-rea-connector`;
+const CONN_BIN = process.env.REA_SEC_CONNECTOR ?? `${ROOT}/connector/target/debug/optermix-connector`;
 const NEUTRAL_SHELL = `${ROOT}/scripts/m08/neutral-shell.sh`;
 const SB_ROOT = process.env.M08_SANDBOX_ROOT;
 const RUN = "sc";
@@ -318,7 +318,7 @@ const started = new Date().toISOString();
 const secrets = []; // [label, Buffer|string] for the TM-26 scan (memory only)
 const markers = {}; // TM-27: unique strings typed during the run
 try {
-  if (!existsSync(CONN_BIN)) throw new Error("build the connector first (connector/target/debug/herdr-rea-connector)");
+  if (!existsSync(CONN_BIN)) throw new Error("build the connector first (connector/target/debug/optermix-connector)");
   const vec = readJson(`${ROOT}/protocol/rea-protocol/fixtures/connector/auth-vectors.json`);
   record("setup", "Ed25519 helper matches the crate's auth vectors", pubOf(keyFromSeed(Buffer.from(vec.keys.device.seed_hex, "hex"))) === vec.keys.device.pubkey);
 

@@ -1,21 +1,21 @@
 [package]
-name = "herdr-rea-connector"
+name = "optermix-connector"
 version = "0.8.0"
 edition = "2024"
 rust-version = "1.95"
 license = "Apache-2.0"
 publish = false
-description = "Herdr REA desktop connector: links one desktop's local herdr-core to the Hub over an outbound rea-connector.v1 link"
+description = "OpTermix desktop connector: links one desktop's local herdr-core to the Hub over an outbound rea-connector.v1 link"
 
 # Its own workspace and Cargo.lock (the desktop, gateway and protocol lockfiles stay separate).
 [workspace]
 
 [lib]
-name = "herdr_rea_connector"
+name = "optermix_connector"
 path = "src/lib.rs"
 
 [[bin]]
-name = "herdr-rea-connector"
+name = "optermix-connector"
 path = "src/main.rs"
 
 [features]

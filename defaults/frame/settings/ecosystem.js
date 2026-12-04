@@ -1,6 +1,6 @@
 // HERDR REA M08 (S15): Settings > Ecosystem, the desktop side of the Hub connection.
 //
-// Everything here goes through the `herdr-rea-connector` command line (`exec`, `--json`, 15 s)
+// Everything here goes through the `optermix-connector` command line (`exec`, `--json`, 15 s)
 // and the files the connector writes in <app home>/connector/: status.json, registry.json,
 // prefs-applied.json and connector.log. None of them holds a secret. This page never reads key
 // material: not the key file, not the OS key store, not the Cloudflare Access token (`exec` has no
@@ -13,7 +13,7 @@ import { v_flex, h_flex, InputState, Input } from "gpui-base";
 import { exec, appHome, readTextFile, watchFolder, pickFolder, pickFiles, window, checking, updates } from "herdr";
 
 /** The connector program; the app puts its own folder on PATH when the connector is in it (R1). */
-export const CONNECTOR = "herdr-rea-connector";
+export const CONNECTOR = "optermix-connector";
 /** Every connector command answers within 15 s (contract: Every exec uses timeout 15000). */
 export const TIMEOUT = 15000;
 
@@ -199,7 +199,7 @@ const KEY_STORES = { "secret-service": "the Secret Service (GNOME Keyring or KWa
 
 // Human text for the connector's error codes (cli.rs, pairing.rs).
 const ERRORS = {
-  not_installed: "The connector (herdr-rea-connector) isn't installed beside Herdr REA.",
+  not_installed: "The connector (optermix-connector) isn't installed beside Herdr REA.",
   bad_url: "That Hub address can't be used. Use https://, or plain http only to this computer.",
   // The Hub's 403 (code hash mismatch); a malformed code never leaves this page (codeProblem).
   bad_code: "The Hub didn't accept this pairing code. Check it, or get a new one on the Hub: after 5 wrong codes the Hub closes pairing.",
@@ -818,7 +818,7 @@ export class Ecosystem {
     if (this.installed === false) {
       return body
         .child(h_flex().gap(6).pb(6).child(this.chip(t, { label: "Local mode", tone: "neutral" }, 0)))
-        .child(this.note(t, "The connector (herdr-rea-connector) isn't installed beside Herdr REA, so this computer works in Local mode only. Install a Herdr REA package that includes it to pair with a Hub."))
+        .child(this.note(t, "The connector (optermix-connector) isn't installed beside Herdr REA, so this computer works in Local mode only. Install a Herdr REA package that includes it to pair with a Hub."))
         .child(this.privacy(t, true));
     }
     if (!paired) return body.child(this.unpaired(t, ui, cx, s));
@@ -932,7 +932,7 @@ export class Ecosystem {
     el.child(h_flex().gap(8).pt(14).items_center()
       .child(this.busy === "pair" ? div().px(12).py(5).text_size(13).text_color(t.dim).child("Sending the request…") : this.busy ? this.off(t, "eco-pair", "Pair this computer", "Another connector command is running.") : this.primary(t, "eco-pair", "Pair this computer", (_e, cx) => this.pair(cx))));
     el.child(this.note(t, "After approval, a small connector on this computer dials out to the Hub. It never listens for incoming connections."));
-    el.child(this.note(t, "A Hub behind Cloudflare Access: pairing through Access isn't supported yet. Pair over your network or an address without Access; the Access service token is then stored from a terminal with herdr-rea-connector access set --client-id <id> --client-secret-stdin. This window never handles it."));
+    el.child(this.note(t, "A Hub behind Cloudflare Access: pairing through Access isn't supported yet. Pair over your network or an address without Access; the Access service token is then stored from a terminal with optermix-connector access set --client-id <id> --client-secret-stdin. This window never handles it."));
     return el;
   }
 
@@ -1148,7 +1148,7 @@ export class Ecosystem {
     el.child(div().h(14)).child(ui.heading(t, "Sign-in"))
       .child(ui.row(t, "Keep remote access after sign-in", "Starts the connector when you sign in, without opening Herdr REA (a per-user entry; no system service).",
         this.busy === "autostart" ? div().text_size(12).text_color(t.dim).child("…") : ui.toggle(t, "eco-autostart", auto, (_e, cx) => this.act(cx, "autostart", ["autostart", auto ? "disable" : "enable"]))))
-      .child(this.note(t, "A Hub behind Cloudflare Access needs its service token on this computer. Store it from a terminal: herdr-rea-connector access set --client-id <id> --client-secret-stdin. This window never sees it."));
+      .child(this.note(t, "A Hub behind Cloudflare Access needs its service token on this computer. Store it from a terminal: optermix-connector access set --client-id <id> --client-secret-stdin. This window never sees it."));
     return el;
   }
 

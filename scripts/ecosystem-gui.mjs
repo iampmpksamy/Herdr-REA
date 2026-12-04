@@ -18,7 +18,7 @@
 //   node scripts/ecosystem-gui.mjs stop                asks `hold` to tear everything down
 //
 // Environment: GUI_APP (default target/linux/x86_64-unknown-linux-gnu/release/herdr-app),
-// GUI_CONNECTOR (default connector/target/debug/herdr-rea-connector),
+// GUI_CONNECTOR (default connector/target/debug/optermix-connector),
 // GUI_GATEWAY (default .tools/m08/s16/bin/herdr-rea-gateway). Both programs are copied into the
 // device (.tools/m08/s15/app/) so a rebuild elsewhere never changes them mid-run.
 import { execFileSync, spawnSync } from "node:child_process";
@@ -87,8 +87,8 @@ async function hold(port, display) {
     // The programs, copied into the device: the connector beside the desktop (R1 puts this folder on PATH).
     mkdirSync(APPDIR, { recursive: true });
     copyFileSync(process.env.GUI_APP ?? `${ROOT}/target/linux/x86_64-unknown-linux-gnu/release/herdr-app`, APP);
-    copyFileSync(process.env.GUI_CONNECTOR ?? `${ROOT}/connector/target/debug/herdr-rea-connector`, `${APPDIR}/herdr-rea-connector`);
-    chmodSync(APP, 0o755); chmodSync(`${APPDIR}/herdr-rea-connector`, 0o755);
+    copyFileSync(process.env.GUI_CONNECTOR ?? `${ROOT}/connector/target/debug/optermix-connector`, `${APPDIR}/optermix-connector`);
+    chmodSync(APP, 0o755); chmodSync(`${APPDIR}/optermix-connector`, 0o755);
     step("programs copied into the device (desktop + connector beside it)");
     sandbox(["core-start", RUN, DEV]);
     step(`device core started (session rea-m08-${RUN}-${DEV})`);
@@ -114,7 +114,7 @@ async function hold(port, display) {
 
 async function down() {
   const tries = [
-    ["connector stop", () => asDevice([`${APPDIR}/herdr-rea-connector`, "--home", APP_HOME, "stop", "--json"])],
+    ["connector stop", () => asDevice([`${APPDIR}/optermix-connector`, "--home", APP_HOME, "stop", "--json"])],
     ["desktop stop", () => asDevice(["env", `APP=${APP}`, "bash", `${ROOT}/scripts/m06-gui.sh`, "stop", GUI])],
     ["hub stop", () => spawnSync("bash", [SBX, "hub-stop", RUN], { cwd: ROOT, env, encoding: "utf8", timeout: 60000 })],
     ["core stop", () => spawnSync("bash", [SBX, "core-stop", RUN, DEV], { cwd: ROOT, env, encoding: "utf8", timeout: 60000 })],
@@ -177,7 +177,7 @@ switch (cmd) {
     process.exit(r.status ?? 1);
   }
   case "connector": {
-    const r = asDevice([`${APPDIR}/herdr-rea-connector`, "--home", APP_HOME, ...rest, "--json"]);
+    const r = asDevice([`${APPDIR}/optermix-connector`, "--home", APP_HOME, ...rest, "--json"]);
     process.stdout.write(r.stdout ?? ""); process.stderr.write(r.stderr ?? "");
     process.exit(r.status ?? 1);
   }

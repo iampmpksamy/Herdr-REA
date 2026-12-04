@@ -3,7 +3,7 @@
 import { View, div, svg, image } from "gpui-kit";
 import { v_flex, h_flex, Scrollbar, InputState, Input, Popup } from "gpui-base";
 import { hc, exec, run, theme, themes, fonts, updates, telemetry, settings, layouts, shared, appHome, readTextFile, writeTextFile, playSound, props, closeOverlay, notify, window, knownAgents, keys } from "herdr";
-// HERDR REA M08: the Hub connection, through herdr-rea-connector.
+// HERDR REA M08: the Hub connection, through optermix-connector.
 import { Ecosystem } from "./ecosystem.js";
 
 const I = (name) => `frame/settings/${name}.svg`;

@@ -62,7 +62,7 @@ if (!port || !display || !out || !SB_ROOT) {
 if (resolve(SB_ROOT) !== `${ROOT}/.tools/m08/ps`) { console.error("M08_SANDBOX_ROOT must be <repo>/.tools/m08/ps"); process.exit(2); }
 const APPDIR = `${SB_ROOT}/app`;
 const APP = `${APPDIR}/herdr-app`;
-const CONN = `${APPDIR}/herdr-rea-connector`;
+const CONN = `${APPDIR}/optermix-connector`;
 const GW = `${SB_ROOT}/bin/herdr-rea-gateway`;
 const DEVDIR = `${SB_ROOT}/${RUN}/${DEV}`;
 const GUI_DIR = `${ROOT}/.tools/gui/${GUI}`;
@@ -282,7 +282,7 @@ const terms = [];
 const started = stamp();
 const host = {};
 const srcApp = process.env.GUI_APP ?? `${ROOT}/target/linux/x86_64-unknown-linux-gnu/release/herdr-app`;
-const srcConn = process.env.GUI_CONNECTOR ?? `${ROOT}/connector/target/debug/herdr-rea-connector`;
+const srcConn = process.env.GUI_CONNECTOR ?? `${ROOT}/connector/target/debug/optermix-connector`;
 const srcGw = process.env.GUI_GATEWAY ?? `${ROOT}/gateway/target/debug/herdr-rea-gateway`;
 try {
   for (const [what, p] of [["desktop (release)", srcApp], ["connector", srcConn], ["gateway", srcGw]]) if (!existsSync(p)) throw new Error(`no ${what} at ${p}`);
@@ -662,7 +662,7 @@ try {
     slice: "post-S19", suite: "scripts/m08/post-s19-e2e.mjs", label: "newly executed", started, finished: stamp(),
     command: `M08_SANDBOX_ROOT=<repo>/.tools/m08/ps node scripts/m08/post-s19-e2e.mjs ${port} ${display} <out>`,
     desktop: process.env.GUI_APP ? "<GUI_APP> (copied into the sandbox)" : "<repo>/target/linux/x86_64-unknown-linux-gnu/release/herdr-app (copied into the sandbox)",
-    connector: process.env.GUI_CONNECTOR ? "<GUI_CONNECTOR> (copied into the sandbox)" : "<repo>/connector/target/debug/herdr-rea-connector (copied into the sandbox)", connector_build: host.connector_build ?? null,
+    connector: process.env.GUI_CONNECTOR ? "<GUI_CONNECTOR> (copied into the sandbox)" : "<repo>/connector/target/debug/optermix-connector (copied into the sandbox)", connector_build: host.connector_build ?? null,
     gateway: process.env.GUI_GATEWAY ? "<GUI_GATEWAY>" : "<repo>/gateway/target/debug/herdr-rea-gateway", programs: host.programs ?? null,
     platform: "Linux (Xvfb sandbox); no Windows hardware",
     passed, failed, results, metrics, teardown,

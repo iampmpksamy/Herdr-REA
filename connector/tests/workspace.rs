@@ -192,7 +192,7 @@ async fn an_agent_start_is_gated_and_launched_by_the_same_login_shell() {
     std::fs::write(home.join("bin/claude"), "#!/bin/sh\nexit 0\n").unwrap();
     use std::os::unix::fs::PermissionsExt;
     std::fs::set_permissions(home.join("bin/claude"), std::fs::Permissions::from_mode(0o755)).unwrap();
-    herdr_rea_connector::agents::set_test_env(vec![
+    optermix_connector::agents::set_test_env(vec![
         ("HOME".into(), home.clone().into_os_string()),
         ("SHELL".into(), "/bin/bash".into()),
         ("PATH".into(), "/usr/bin:/bin".into()),

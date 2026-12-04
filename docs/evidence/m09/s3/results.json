@@ -1,0 +1,25 @@
+{
+ "slice": "M09 S3",
+ "label": "newly executed",
+ "design": "docs/MILESTONE-09-PLAN.md M3 and 'As built in S3'",
+ "linux_unit_tests (connector/src/autostart.rs)": {
+  "quoting_keeps_arguments_whole": "pass",
+  "written_command_lines_read_back": "pass: systemd, desktop and Run command lines with spaces, %, quotes, $, backticks, backslashes read back word for word",
+  "the_080_unit_is_replaced_with_its_session_and_link": "pass: new unit (marker, OpTermix description, new program, new home, same session), link moved, old unit and link removed, second run no-op without reload",
+  "a_disabled_080_unit_stays_disabled": "pass",
+  "units_without_the_marker_or_for_another_home_are_left": "pass",
+  "the_080_desktop_file_is_replaced": "pass: recognized by Name and Exec program; no reload; foreign desktop file left",
+  "an_existing_new_unit_is_kept": "pass",
+  "status_reports_what_is_left": "pass: non-default home's 0.8.0 unit reported, removed (unit + link) by its own retirement"
+ },
+ "linux_binary_tests (connector/tests/autostart_legacy.rs, throwaway HOME, stub systemctl)": {
+  "the_first_start_after_the_move_replaces_the_080_unit": "pass: M1 moved the home, then the 0.8.0 unit was replaced, daemon-reload called once (stub), status no-op afterwards, disable removed all",
+  "the_080_desktop_file_is_replaced_without_a_reload": "pass",
+  "units_the_connector_did_not_write_and_other_homes_are_left": "pass: unmarked unit left byte-identical and reported (status autostart_legacy, stderr without --json, nothing on stderr with --json); -<tag> unit left, reported by its home's autostart status, removed (2 files) by its home's autostart disable"
+ },
+ "windows (connector/tests/windows.rs, runner-gated, compile and clippy only here)": [
+  "autostart_replaces_the_080_run_value (new)",
+  "autostart_writes_and_removes_its_own_hkcu_run_value (renamed to OpTermixConnector-<tag>)",
+  "the_default_homes_autostarted_daemon_finds_its_run_value (ignored known issue; renamed to OpTermixConnector)"
+ ]
+}

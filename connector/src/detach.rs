@@ -369,12 +369,12 @@ mod tests {
 
     #[test]
     fn the_command_line_quotes_as_the_msvc_runtime_splits() {
-        let program = r"C:\Program Files\Herdr REA\herdr-rea-connector.exe";
+        let program = r"C:\Program Files\OpTermix\optermix-connector.exe";
         // The daemon's own command line, with spaces in the folders.
-        let args = ["run", "--home", r"C:\Users\A B\AppData\Roaming\herdr", "--session", "herdr-rea", "--hc", r"C:\Program Files\Herdr REA\core\hc.exe"];
+        let args = ["run", "--home", r"C:\Users\A B\AppData\Roaming\herdr", "--session", "herdr-rea", "--hc", r"C:\Program Files\OpTermix\core\hc.exe"]; // name-check: keep (core session, owner decision)
         assert_eq!(
             line(program, &args),
-            r#""C:\Program Files\Herdr REA\herdr-rea-connector.exe" run --home "C:\Users\A B\AppData\Roaming\herdr" --session herdr-rea --hc "C:\Program Files\Herdr REA\core\hc.exe""#
+            r#""C:\Program Files\OpTermix\optermix-connector.exe" run --home "C:\Users\A B\AppData\Roaming\herdr" --session herdr-rea --hc "C:\Program Files\OpTermix\core\hc.exe""# // name-check: keep (core session, owner decision)
         );
         // Exact spellings of the hard cases.
         for (arg, quoted) in [

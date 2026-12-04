@@ -150,7 +150,7 @@ pub async fn request(url: &HubUrl, cfg: &Arc<ClientConfig>, method: &str, path: 
 async fn request_inner(url: &HubUrl, cfg: &Arc<ClientConfig>, method: &str, path: &str, body: Option<&[u8]>, extra: &[(&'static str, String)]) -> Result<Response> {
     let (mut stream, peer) = tls::connect(url, cfg).await?;
     let mut head = format!(
-        "{method} {} HTTP/1.1\r\nHost: {}\r\nUser-Agent: herdr-rea-connector/{}\r\nAccept: application/json\r\nConnection: close\r\n",
+        "{method} {} HTTP/1.1\r\nHost: {}\r\nUser-Agent: optermix-connector/{}\r\nAccept: application/json\r\nConnection: close\r\n",
         url.path(path),
         url.authority(),
         crate::VERSION

@@ -138,18 +138,18 @@ pub fn bundled_core_dir() -> Option<std::path::PathBuf> {
 }
 
 /// HERDR REA M09: the connector's program name from 0.9.0 (without `.exe`).
-#[allow(dead_code)] // HERDR REA M09: used once S2, S4 or S5 switch to it
 pub const CONNECTOR_NAME: &str = "optermix-connector";
 /// The 0.8.0 connector's program name: 0.8.0 autostart entries and the compat links name it.
+#[allow(dead_code)] // HERDR REA M09: the desktop only names it in tests; the connector and packages use it
 pub const LEGACY_CONNECTOR_NAME: &str = "herdr-rea-connector"; // name-check: keep (0.8.0 binary, autostart migration)
 
 /// HERDR REA M08: the connector's program file, installed beside the app's executable.
-/// HERDR REA M09: still the 0.8.0 name; S4 renames the binary and switches this to `CONNECTOR_NAME`.
-/// No keep mark on purpose: the name check fails on this line until S4 switches it.
-pub const CONNECTOR: &str = if cfg!(windows) { "herdr-rea-connector.exe" } else { LEGACY_CONNECTOR_NAME };
+/// HERDR REA M09 (S4): the 0.9.0 name. The deb also keeps `/usr/bin/herdr-rea-connector` and
+/// `/opt/herdr-rea/herdr-rea-connector` as links for one release; the MSI, ZIP and TAR do not.
+pub const CONNECTOR: &str = if cfg!(windows) { "optermix-connector.exe" } else { CONNECTOR_NAME };
 
-/// HERDR REA M08: `herdr-rea-connector` beside the app's executable, when it is there (MSI,
-/// ZIP, DEB, TAR and the m06-gui.sh run layout all put it there).
+/// HERDR REA M08: the connector (`CONNECTOR`) beside the app's executable, when it is there
+/// (MSI, ZIP, DEB, TAR and the m06-gui.sh run layout all put it there).
 pub fn connector_path() -> Option<std::path::PathBuf> {
     let exe = std::env::current_exe().ok()?;
     let path = exe.parent()?.join(CONNECTOR);
@@ -179,7 +179,7 @@ pub fn select_core_session() {
     }
     let mut first: Vec<std::path::PathBuf> = bundled_core_dir().into_iter().collect();
     // HERDR REA M08 (R1): then the executable's own folder, only when the connector is in it,
-    // so a mod's exec("herdr-rea-connector") finds it in every install layout.
+    // so a mod's exec("optermix-connector") finds it in every install layout.
     first.extend(connector_path().and_then(|p| p.parent().map(std::path::Path::to_path_buf)));
     if !first.is_empty() {
         let path = std::env::var_os("PATH").unwrap_or_default();
@@ -191,7 +191,7 @@ pub fn select_core_session() {
 }
 
 /// HERDR REA M08 (R2): on a computer paired with remote access on, starts the connector
-/// daemon (`herdr-rea-connector ensure-running`) when the app opens, so remote access never
+/// daemon (`optermix-connector ensure-running`) when the app opens, so remote access never
 /// depends on a mod being on screen. Null stdio, detached (its own session on Unix; no
 /// console, process group or job on Windows), and never waited for: closing the window does
 /// not stop it. A standalone desktop (no device.json, or remote access off) starts nothing.
@@ -261,12 +261,13 @@ mod tests {
         // S2 (home move), S4 (binaries) and S5 (visible text, app id) switch these. Each slice
         // replaces its line here with the new value, so the switch is tested, not only scanned:
         // S2 `app_home_folder() == HOME_FOLDER` (done), S4 `CONNECTOR` starts with
-        // `CONNECTOR_NAME`, S5 `shown_product() == PRODUCT` and `window_app_id() == APP_ID`.
+        // `CONNECTOR_NAME` (done), S5 `shown_product() == PRODUCT` and `window_app_id() == APP_ID`.
         assert_eq!(super::shown_product(), super::LEGACY_PRODUCT);
         assert_eq!(super::app_home_folder(), super::HOME_FOLDER);
         assert_eq!((optermix_migrate::HOME_FOLDER, optermix_migrate::LEGACY_HOME_FOLDER, optermix_migrate::LEGACY_PRODUCT), (super::HOME_FOLDER, super::LEGACY_HOME_FOLDER, super::LEGACY_PRODUCT));
         assert_eq!(super::window_app_id(), super::LEGACY_APP_ID);
-        assert!(super::CONNECTOR.starts_with(super::LEGACY_CONNECTOR_NAME));
+        assert!(super::CONNECTOR.starts_with(super::CONNECTOR_NAME));
+        assert!(!super::CONNECTOR.starts_with(super::LEGACY_CONNECTOR_NAME));
     }
 
     #[test]
@@ -281,6 +282,6 @@ mod tests {
         // A connector beside a build without a bundled core (m06-gui.sh): its folder alone.
         assert_eq!(split(super::path_with_first(std::slice::from_ref(&exe), &path).unwrap()), [exe.clone(), "/usr/bin".into(), "/bin".into()]);
         assert_eq!(split(super::path_with_first(&[exe.clone(), exe.clone()], &path).unwrap()), [exe, "/usr/bin".into(), "/bin".into()]);
-        assert!(super::CONNECTOR.starts_with(super::LEGACY_CONNECTOR_NAME));
+        assert_eq!(super::CONNECTOR, if cfg!(windows) { "optermix-connector.exe" } else { "optermix-connector" });
     }
 }

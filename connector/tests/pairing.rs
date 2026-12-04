@@ -8,13 +8,13 @@
 mod common;
 
 use common::*;
-use herdr_rea_connector::audit::Audit;
-use herdr_rea_connector::keystore::{Keys, Slot};
-use herdr_rea_connector::link::Control;
-use herdr_rea_connector::pairing::{self, Collected, PairArgs};
-use herdr_rea_connector::paths;
-use herdr_rea_connector::state::{DeviceFile, PairingFile};
-use herdr_rea_connector::status::{State, Status, StatusWriter};
+use optermix_connector::audit::Audit;
+use optermix_connector::keystore::{Keys, Slot};
+use optermix_connector::link::Control;
+use optermix_connector::pairing::{self, Collected, PairArgs};
+use optermix_connector::paths;
+use optermix_connector::state::{DeviceFile, PairingFile};
+use optermix_connector::status::{State, Status, StatusWriter};
 use rea_protocol::auth::KeyPair;
 use rea_protocol::ids::{self, IdKind};
 use rea_protocol::wire_connector::KeyStore;
@@ -168,7 +168,7 @@ async fn pair_wait_for_approval_then_forget() {
     let keys = Keys::new(KeyStore::File, &hub.hub_id, &home);
     assert!(keys.get(Slot::Pending).await.unwrap().is_none());
     assert_eq!(keys.key(Slot::Current).await.unwrap().unwrap().public_b64u(), pending.public_b64u());
-    let pol = herdr_rea_connector::policy::load(&home).unwrap();
+    let pol = optermix_connector::policy::load(&home).unwrap();
     assert!(pol.remote_access && pol.capabilities.view && pol.capabilities.layout_edit && !pol.capabilities.control && !pol.capabilities.files);
     let device_text = std::fs::read_to_string(home.device_json()).unwrap();
     assert!(!device_text.to_lowercase().contains("seed") && !device_text.contains("K7QP2"), "device.json holds no secret and no code");
@@ -285,7 +285,7 @@ async fn an_approval_whose_key_promote_failed_is_finished_at_the_next_start() {
     let daemon = tokio::spawn(async move {
         let audit = Arc::new(Audit::new(&h));
         let mut status = StatusWriter::new(&h, Status::new(State::Local));
-        herdr_rea_connector::daemon::paired(Arc::new(FakeConnector(FakeCore::new())), "rea-m08-test-x", &h, &audit, &mut status, &mut rx).await
+        optermix_connector::daemon::paired(Arc::new(FakeConnector(FakeCore::new())), "rea-m08-test-x", &h, &audit, &mut status, &mut rx).await
     });
     let mut conn = hub.accept().await;
     conn.handshake(&hub, &pubkey).await;

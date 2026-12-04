@@ -241,7 +241,7 @@ fn parse_found(stdout: &str, asked: &[String]) -> Option<BTreeSet<String>> {
 ///
 /// Review S11 round 2: an interactive shell (`-i`) whose stderr is not a terminal opens
 /// `/dev/tty`. In a mere new process group of a connector that has a controlling terminal (a
-/// foreground `herdr-rea-connector run` from a terminal) that group is not the terminal's
+/// foreground `optermix-connector run` from a terminal) that group is not the terminal's
 /// foreground group and is not orphaned, so the shell sends itself SIGTTIN and stops until the
 /// check times out. In its own session there is no terminal to open. As daemon.rs
 /// `spawn_detached` and the desktop's src/remote_shell.rs test helper do.
@@ -392,7 +392,7 @@ mod tests {
         }
     }
 
-    /// Review S11 round 2: a connector that has a controlling terminal (`herdr-rea-connector run`
+    /// Review S11 round 2: a connector that has a controlling terminal (`optermix-connector run`
     /// started in a terminal) still gets the login shell's answer at once. Before the fix the
     /// check's interactive shell, in a background process group of the connector's session,
     /// opened /dev/tty, stopped on SIGTTIN, and every check ran into the 5 s timeout and the PATH

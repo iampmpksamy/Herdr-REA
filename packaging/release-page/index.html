@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>Herdr REA for Windows — release</title>
+<title>OpTermix for Windows — release</title>
 <link rel="icon" href="/favicon.ico">
 <style>
   :root { --bg:#0e0f12; --card:#17191d; --border:#2a2d33; --fg:#d2d4d9; --dim:#8b909a; --accent:#26a69a; }
@@ -24,17 +24,17 @@
 </style>
 </head>
 <body>
-<nav aria-label="Release" style="max-width:980px;margin:0 auto;padding:16px 20px 0"><a href="/">Herdr REA</a><a href="/HerdrREA-{{VERSION}}-x64.msi">Download</a><a href="/SHA256SUMS.txt">Checksums</a><a href="https://github.com/iampmpksamy/Herdr-REA">Source</a></nav>
+<nav aria-label="Release" style="max-width:980px;margin:0 auto;padding:16px 20px 0"><a href="/">OpTermix</a><a href="/OpTermix-{{VERSION}}-x64.msi">Download</a><a href="/SHA256SUMS.txt">Checksums</a><a href="https://github.com/iampmpksamy/OpTermix">Source</a></nav>
 <main>
   <header>
-    <img src="/site/herdr-rea.png" alt="">
-    <div><h1>Herdr REA for Windows</h1><div class="dim">Terminals and coding agents in spaces, tabs and split panes. Version {{VERSION}} · Windows 10/11 x64 · unsigned</div></div>
+    <img src="/site/optermix.png" alt="">
+    <div><h1>OpTermix for Windows</h1><div class="dim">Terminals and coding agents in spaces, tabs and split panes. Version {{VERSION}} · Windows 10/11 x64 · unsigned</div></div>
   </header>
 
   <div class="card">
-    <p><a class="btn" href="/HerdrREA-{{VERSION}}-x64.msi">Download the installer (.msi)</a></p>
-    <p class="dim">Installs for your user only (no administrator rights) into <code>%LOCALAPPDATA%\Programs\Herdr REA</code> and adds Herdr REA to the Start menu. Checksums: <a href="/SHA256SUMS.txt">SHA256SUMS.txt</a> · build details: <a href="/build-manifest.json">build-manifest.json</a>.</p>
-    <p class="dim">Herdr REA is built from the Apache-2.0 herdr-app source and is not an official Herdr release.</p>
+    <p><a class="btn" href="/OpTermix-{{VERSION}}-x64.msi">Download the installer (.msi)</a></p>
+    <p class="dim">Installs for your user only (no administrator rights) into <code>%LOCALAPPDATA%\Programs\OpTermix</code> and adds OpTermix to the Start menu. An installed Herdr REA 0.8.0 is replaced: its settings move to <code>%USERPROFILE%\.config\optermix</code> on first start, and a paired computer stays paired. The installer closes the 0.8.0 app and connector but never its core, which holds your terminals: for a clean upgrade, quit Herdr REA and stop that core first with <code>$env:HC_SESSION='herdr-rea'; &amp; "$env:LOCALAPPDATA\Programs\Herdr REA\core\hc.exe" server stop</code> (its terminals come back as fresh shells). If it keeps running, nothing asks to restart, and the old folder's core files may stay until the next restart. Checksums: <a href="/SHA256SUMS.txt">SHA256SUMS.txt</a> · build details: <a href="/build-manifest.json">build-manifest.json</a>.</p> <!-- name-check: keep (0.8.0 name, upgrade note) -->
+    <p class="dim">OpTermix (formerly Herdr REA) is built from the Apache-2.0 herdr-app source and is not an official Herdr release.</p> <!-- name-check: keep (0.8.0 name, rename note) -->
   </div>
 
   <h2>What it does</h2>
@@ -55,8 +55,8 @@
   </div>
 
   <h2>Uninstall</h2>
-  <p>Quit Herdr REA, then Settings → Apps → Installed apps → Herdr REA → Uninstall. Your settings in <code>%USERPROFILE%\.config\herdr-rea</code> are kept.</p>
+  <p>Quit OpTermix, then Settings → Apps → Installed apps → OpTermix → Uninstall. Your settings in <code>%USERPROFILE%\.config\optermix</code> are kept.</p>
 </main>
-<footer style="max-width:980px;margin:0 auto 32px;padding:16px 20px 0">Herdr REA · Apache-2.0 · built from herdr-app; not an official Herdr release.</footer>
+<footer style="max-width:980px;margin:0 auto 32px;padding:16px 20px 0">OpTermix · Apache-2.0 · built from herdr-app; not an official Herdr release.</footer>
 </body>
 </html>

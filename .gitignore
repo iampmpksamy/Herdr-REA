@@ -1,5 +1,7 @@
 /target
 /dist
+# WiX extension cache of build-msi.ps1 (wix extension add, M09 S4)
+/.wix
 /.brain
 /AGENTS.local.md
 # HERDR REA: local build tools (Zig, libclang, ffmpeg, WiX cache), test homes,

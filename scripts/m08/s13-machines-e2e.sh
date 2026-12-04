@@ -22,7 +22,7 @@
 # through the owner's confirmation), the desktop's holds the fixture's key. The fixture script's
 # `up` adds its Host entry to .tools/ssh-test/config: that file is copied first and put back by `down`.
 # Needs gateway/target/debug/herdr-rea-gateway, a connector binary (REA_S13_CONNECTOR, default
-# connector/target/debug/herdr-rea-connector) and, for `web`, the web build (web/dist/web/browser).
+# connector/target/debug/optermix-connector) and, for `web`, the web build (web/dist/web/browser).
 set -euo pipefail
 SELF=$(realpath -e "${BASH_SOURCE[0]}")
 R=$(cd "$(dirname "$SELF")/../.." && pwd -P)

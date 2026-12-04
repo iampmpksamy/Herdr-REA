@@ -278,6 +278,34 @@ Run by the connector after M1, when the default home is in use, on every start u
   `start_connector` starts the 0.9.0 connector, which rewrites the value. This is documented as a
   known one-time gap.
 
+As built in S3 (`connector/src/autostart.rs` `migrate_legacy`, called from `cli.rs` before every
+command except `version`; deviations from the steps above):
+- It runs when the command's home is the default one by the desktop's rule (no `--home`, or one
+  naming it; `HERDR_APP_HOME` included, since 0.8.0 named that home's entry plainly too) and is not
+  the 0.8.0 folder of a deferred move. An entry is replaced only when its `--home` is that home, or
+  the 0.8.0 default folder for the new default folder: a plain-named 0.8.0 entry for another
+  `HERDR_APP_HOME` is left and reported.
+- 0.8.0 wrote no marker into XDG desktop files. One counts as the connector's when its `Name=` is
+  0.8.0's and its `Exec=` is `<…/herdr-rea-connector> run --home … --session …`. New desktop files
+  carry the marker as their first line, as units do.
+- A new entry that already exists is kept (only the old one and its link go); a unit without a
+  `default.target.wants` link stays without one. `daemon-reload` runs only when a unit changed,
+  and not when this process is itself the 0.8.0 unit's service (its `/proc/self/cgroup` ends in
+  that unit; the first boot after the upgrade): a reload would turn the running service into a
+  not-found unit without `Restart=on-failure`/`KillMode=process`. systemd reads the new unit and
+  link when the user manager next starts.
+- An entry of the new name that `autostart enable` wrote while the move was deferred names the
+  0.8.0 folder; after the move it is rewritten (same session, link as it was) to name the new home.
+- Non-default homes: never replaced automatically. Their own `autostart enable` writes the new
+  name and removes their 0.8.0 entry; `autostart disable` (also run by revocation and `forget`)
+  removes both, so a revoked home leaves no 0.8.0 entry behind. `autostart status` counts a 0.8.0
+  entry of the home as enabled.
+- Reporting: `autostart status` has `legacy` (each 0.8.0 entry under the home's name with a note);
+  `status` has `autostart_legacy` when there is one; without `--json` a replaced or left entry is
+  named on stderr.
+- The unit `Description=` and desktop `Name=` say "OpTermix connector" (S5 lists the unit
+  description; the writer changed here anyway).
+
 ### M4. MSI upgrade from Herdr REA
 
 **Keep the UpgradeCode.** `MajorUpgrade` finds the Herdr REA 0.x product, installs OpTermix 0.9.0
@@ -313,6 +341,55 @@ files are never touched (packages never install autostart, and there are no main
 keep it that way). A transitional `herdr-rea 0.9.0` package (`Depends: optermix`) is only useful
 with an apt repository, which does not exist, so it is deferred. The TAR.GZ is portable: the
 person extracts it somewhere new, and M1 and M3 do the rest.
+
+As built in S4 (M4 and M5; deviations from the steps above):
+- Names: the connector crate, lib and binary are `optermix-connector` / `optermix_connector`; the
+  desktop stages `herdr-app` as `optermix` / `optermix.exe` and finds `optermix-connector` beside
+  it (`src/rea.rs` `CONNECTOR`); the settings frame runs `optermix-connector`. The Hub binary
+  (`optermix-hub`) moves to S7 with the Dockerfile entrypoint, healthcheck and `backup.sh` that
+  name it, so the image never ships a half-renamed binary.
+- deb (`scripts/package-linux.py`): `optermix_<v>_amd64.deb`, `OpTermix-<v>-linux-x86_64.tar.gz`,
+  `.manifest.json` and `SHA256SUMS.txt`; `/opt/optermix`, `/usr/bin/optermix`,
+  `/usr/bin/optermix-connector`, `optermix.desktop` (`StartupWMClass=optermix`) and hicolor icons
+  16–512 px plus `scalable/apps/optermix.svg` from `design/brand/`. Compat links, deb only:
+  `/opt/herdr-rea/{herdr-rea,herdr-rea-connector}` and `/usr/bin/{herdr-rea,herdr-rea-connector}`
+  to the new programs, and `/opt/herdr-rea/core/{hc,herdr-core}` to the new core (S4 review). Still no maintainer scripts. Until S5 switches the shown name, the package
+  accepts `herdr-app <v> (Herdr REA)` as well as `(OpTermix)` from `--version`, and the window
+  still sets the 0.8.0 app id, so the dock does not group the window with `optermix.desktop`
+  until S5.
+- MSI (`packaging/windows/OpTermix.wxs`): same UpgradeCode; `MajorUpgrade
+  Schedule="afterInstallExecute"`, because the util extension schedules `CloseApplication` before
+  `InstallFiles`: the default schedule would remove the old product before anything was closed.
+  The Start-menu shortcut component gets a new GUID (its key path moved to `HKCU\Software\OpTermix`;
+  with the old GUID the old product's uninstall would keep its shortcut). The connector `stop`
+  actions are deferred, run after `InstallInitialize`, and only when AppSearch found
+  `herdr-rea-connector.exe` in the 0.8.0 folder (or `optermix-connector.exe` in the new one).
+  `CloseApplication` covers `herdr-rea.exe`, `herdr-rea-connector.exe`, `optermix.exe` and
+  `optermix-connector.exe` (close message, then terminate, `RebootPrompt="no"`). `build-msi.ps1`
+  adds `WixToolset.Util.wixext/5.0.2`. Not built here: the runner checks it (gates 4, 6, 12).
+- The 0.8.0 core (S4 review, decided): `core\hc.exe` (and `herdr-core.exe`) in the old folder is
+  the hc server holding every terminal of the `herdr-rea` session, so the MSI never closes it. It
+  is not in `CloseApplication`; `MSIRESTARTMANAGERCONTROL=Disable` keeps Windows Installer's
+  Restart Manager dialog (whose default would close it) from appearing; `REBOOT=ReallySuppress`
+  keeps a still-running core from turning into a reboot prompt (its files may stay in the old
+  folder until the next restart; 0.9.0 never uses that folder, and its own `core\hc.exe` reaches
+  the running server, same core 0.1.22 and session). README.txt and the release page keep the
+  RELEASE.md instruction: for a clean upgrade, quit and stop the 0.8.0 core first
+  (`HC_SESSION=herdr-rea`, `core\hc.exe server stop`). Gate 12 covers the live-core case.
+- deb core links (S4 review): `/opt/herdr-rea/core/hc` and `/opt/herdr-rea/core/herdr-core` are
+  file links to `/opt/optermix/core/` for one release, because a 0.8.0 connector daemon still
+  running across the upgrade re-runs the core path it resolved at start on every reconnect, and a
+  0.8.0 window still open has `/opt/herdr-rea/core` first on PATH. File links, not a directory
+  link (dpkg cannot replace the 0.8.0 core folder with a link without maintainer scripts).
+- Old names left for later slices (S4 review): `web/src/app/core/files.ts` (the
+  `herdr-rea-connector policy set capabilities.git_write=true` hint) and
+  `web/src/app/pages/machines.ts` (the `herdr-rea-connector status` hint) are S6;
+  `defaults/frame/settings/ecosystem.js` "isn't installed beside Herdr REA" (`NOT_INSTALLED`
+  text and the Local-mode note "Install a Herdr REA package that includes it") are S5. The
+  connector's `policy.rs` `HOME_ROOT` hint was fixed in S4 (`optermix-connector policy set`).
+- The deb upgrade from the published 0.8.0 deb is checked without root by
+  `scripts/m09-s4-deb-upgrade.sh` (fakeroot `dpkg --root`, bwrap for the program checks); the
+  real `apt install` leg stays with gate 5 on the runner.
 
 ### M6. Hub image and CasaOS tile
 
@@ -362,8 +439,8 @@ job at a time.
 | S2 `optermix-migrate` crate: home move (M1) and pinned tag (M2) | D | crate, unit tests (fresh, legacy-only, both exist, cross-device copy, held lock, open old window, failure rollback, Windows sharing violation); wired into desktop `main` and connector `cli` | S1 | planned |
 | S3 Autostart replacement (M3) | D | systemd, XDG and Run rewrite; marker check; non-default homes left alone; tests on Linux and on windows-latest | S2 | planned |
 | S4 Binary and package rename (M4, M5) | D | Cargo package and bin names; `package-linux.py` (paths, control fields, compat links, `.desktop` and icon under the new app id); `OpTermix.wxs` (same UpgradeCode, CloseApplication, stop action); `build-msi.ps1`; asset names; release page | S1 | planned |
-| S5 Desktop user-visible text | D | `src/` strings, `--help` and `--version`, `defaults/frame/*`, `defaults/AGENTS.md` and bundled mods' text, keyring label, unit description; app id switch | S1 | planned |
-| S6 Web user-visible text and PWA | D | titles, pages, manifest (`id`), icons, favicon; storage keys and cookie unchanged; Playwright checks | S1, S9 (logo) | planned |
+| S5 Desktop user-visible text | D | `src/` strings, `--help` and `--version`, `defaults/frame/*` (incl. `ecosystem.js` "isn't installed beside Herdr REA" and "Install a Herdr REA package", S4 review), `defaults/AGENTS.md` and bundled mods' text, keyring label, unit description; app id switch | S1 | planned |
+| S6 Web user-visible text and PWA | D | titles, pages, manifest (`id`), icons, favicon; the `herdr-rea-connector` command hints in `core/files.ts` and `pages/machines.ts` (S4 review); storage keys and cookie unchanged; Playwright checks | S1, S9 (logo) | planned |
 | S7 Hub image and CasaOS (M6) | D | Dockerfile paths `/opt/optermix`, `optermix-hub`, compose files, `install.sh`/`backup.sh`/`restore.sh`, CasaOS file (same id), `m09-upgrade-drill.sh` on a copied fixture | S4 | planned |
 | S8 Upgrade test harness (gates 5–14) | T | `scripts/m09/upgrade.sh` (Linux sandbox: install 0.8.0, pair with a sandbox Hub under gnome-keyring, enable autostart, write settings, layout, mod and lost-programs fixtures, upgrade, compare); `scripts/m09/upgrade.ps1` (windows-latest: 0.8.0 MSI → pair → autostart → 0.9.0 MSI → compare); a CI job `ci-upgrade` on both OSes | S2, S3, S4, S7 | planned |
 | S9 Brand assets | P, then D | the person supplies the logo (SVG); D derives ICO, PNG sizes, hicolor, PWA, maskable, CasaOS tile and favicon; applies #44E5AE / #0B111A as accent and dark ground where the design tokens allow, without restyling the UI | P | blocked on the logo |
@@ -391,7 +468,7 @@ fails without the real logo.
 | 9 | Rollback works | 0.9.0 → 0.8.0 by the documented steps (Linux deb and Windows MSI): the 0.8.0 connector authenticates with the same keys | S8, S10 |
 | 10 | Reboot gap covered | Linux: after the package upgrade and before the app is opened, the old unit starts the 0.9.0 connector through the compat link, which migrates and rewrites (simulated with `systemctl --user start` in the sandbox; the real reboot is the person's) | S3, S8 |
 | 11 | Mixed versions interoperate | a 0.8.0 connector with a 0.9.0 Hub, and a 0.9.0 connector with a 0.8.0 Hub: pairing, sync, terminal attach and Needs You pass (the M08 e2e subset) | S8 |
-| 12 | MSI closes running processes | the runner upgrades while `herdr-rea.exe` and the connector daemon run: both stop, the upgrade completes, the daemon restarts as `optermix-connector` | S4, S8 |
+| 12 | MSI closes running processes | the runner upgrades while `herdr-rea.exe` and the connector daemon run: both stop, the upgrade completes, the daemon restarts as `optermix-connector`. Also (S4 review) with a 0.8.0 core (`HC_SESSION=herdr-rea`) holding a live terminal: no Restart Manager dialog and no reboot request (exit code 0 or 3010 recorded, no prompt with `/qb`), the core and its terminal survive, and 0.9.0 reaches that terminal | S4, S8 |
 | 13 | Hub upgrade drill | the M08 drill adapted: copied fixture of the live tile's layout, `herdr-rea-gateway:0.8.0` → `optermix-hub:0.9.0` under the same app id: owner session cookie still valid, `hub_id`/`hub.key` unchanged, a paired sandbox desktop reconnects without re-pairing, rollback to the `-prev` image | S7 |
 | 14 | Browser state survives | an installed PWA and a signed-in tab across the Hub upgrade: still signed in, `rea.tabs.v1`/`rea.view.v1` kept, the PWA name updates without a reinstall (Chromium; best effort for others) | S6, S8 |
 | 15 | Repository rename redirects | after the rename: `git fetch` on the old URL, `api.github.com/repos/iampmpksamy/Herdr-REA/releases` (301 to the new repo), and the 0.8.0 Settings "Check GitHub" button all work | S13, P |

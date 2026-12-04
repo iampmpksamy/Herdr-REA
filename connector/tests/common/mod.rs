@@ -3,13 +3,13 @@
 #![allow(dead_code)]
 
 use futures_util::{SinkExt, StreamExt};
-use herdr_rea_connector::audit::Audit;
-use herdr_rea_connector::core_link::{CoreApi, CoreConnector, CoreMethod, EventSource};
-use herdr_rea_connector::keystore::{Keys, Slot};
-use herdr_rea_connector::link::Control;
-use herdr_rea_connector::paths::{self, Home};
-use herdr_rea_connector::state::DeviceFile;
-use herdr_rea_connector::status::{State, Status, StatusWriter};
+use optermix_connector::audit::Audit;
+use optermix_connector::core_link::{CoreApi, CoreConnector, CoreMethod, EventSource};
+use optermix_connector::keystore::{Keys, Slot};
+use optermix_connector::link::Control;
+use optermix_connector::paths::{self, Home};
+use optermix_connector::state::DeviceFile;
+use optermix_connector::status::{State, Status, StatusWriter};
 use rea_protocol::auth::{self, KeyPair};
 use rea_protocol::hc::{AttachOpts, Attached, CoreError, EventItem, Stream};
 use rea_protocol::ids::{self, IdKind};
@@ -576,7 +576,7 @@ pub async fn paired_home(hub: &FakeHub, policy: &LocalPolicy, tag: &str) -> (Hom
         insecure_loopback: true,
     };
     device.save(&home).unwrap();
-    herdr_rea_connector::policy::save(&home, policy).unwrap();
+    optermix_connector::policy::save(&home, policy).unwrap();
     (home, key.public_b64u(), seed)
 }
 
@@ -598,12 +598,12 @@ pub async fn start_with(hub: FakeHub, policy: LocalPolicy, tag: &str, settings: 
         std::fs::write(home.app_home.join("settings.json"), text).unwrap();
     }
     let (ctl, mut rx) = mpsc::channel(64);
-    tokio::spawn(herdr_rea_connector::daemon::watch_files(home.clone(), ctl.clone()));
+    tokio::spawn(optermix_connector::daemon::watch_files(home.clone(), ctl.clone()));
     let (h, c) = (home.clone(), core.clone());
     let daemon = tokio::spawn(async move {
         let audit = Arc::new(Audit::new(&h));
         let mut status = StatusWriter::new(&h, Status::new(State::Local));
-        herdr_rea_connector::daemon::paired(Arc::new(FakeConnector(c)), "rea-m08-test-x", &h, &audit, &mut status, &mut rx).await
+        optermix_connector::daemon::paired(Arc::new(FakeConnector(c)), "rea-m08-test-x", &h, &audit, &mut status, &mut rx).await
     });
     Env { home, hub, core, device_pubkey, seed, ctl, daemon: Some(daemon) }
 }
@@ -625,9 +625,9 @@ impl Env {
     /// they landed in such windows in 2 of 22 runs of malicious_hub; filtering every
     /// `rea.control` read out of [`FakeCore::methods_since`] instead hid them from all callers).
     pub async fn arbiter_settled(&self) {
-        let control = herdr_rea_connector::policy::effective(&self.home).capabilities.control;
+        let control = optermix_connector::policy::effective(&self.home).capabilities.control;
         let want = if control { 2 } else { 3 };
-        let quiet = Duration::from_millis(2 * herdr_rea_connector::leases::TICK_MS);
+        let quiet = Duration::from_millis(2 * optermix_connector::leases::TICK_MS);
         let deadline = Instant::now() + Duration::from_secs(10);
         let mut last = (self.core.control_reads(), Instant::now());
         while Instant::now() < deadline {
@@ -669,12 +669,12 @@ impl Env {
             let _ = tokio::time::timeout(Duration::from_secs(5), d).await;
         }
         let (ctl, mut rx) = mpsc::channel(64);
-        tokio::spawn(herdr_rea_connector::daemon::watch_files(self.home.clone(), ctl.clone()));
+        tokio::spawn(optermix_connector::daemon::watch_files(self.home.clone(), ctl.clone()));
         let (h, c) = (self.home.clone(), self.core.clone());
         self.daemon = Some(tokio::spawn(async move {
             let audit = Arc::new(Audit::new(&h));
             let mut status = StatusWriter::new(&h, Status::new(State::Local));
-            herdr_rea_connector::daemon::paired(Arc::new(FakeConnector(c)), "rea-m08-test-x", &h, &audit, &mut status, &mut rx).await
+            optermix_connector::daemon::paired(Arc::new(FakeConnector(c)), "rea-m08-test-x", &h, &audit, &mut status, &mut rx).await
         }));
         self.ctl = ctl;
     }

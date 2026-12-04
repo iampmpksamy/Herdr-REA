@@ -87,7 +87,7 @@ const ROUND_MS = SCALE.roundMs ?? 65000, CLIENT_CUT_AT_MS = SCALE.clientCutAtMs 
 const RUN_ID = `s19perf-${new Date().toISOString().replace(/[-:]/g, "").slice(0, 15)}`;
 const APPDIR = `${SB_ROOT}/app`;
 const APP = `${APPDIR}/herdr-app`;
-const CONN = `${APPDIR}/herdr-rea-connector`;
+const CONN = `${APPDIR}/optermix-connector`;
 const GW = `${SB_ROOT}/gw/herdr-rea-gateway`;
 const SRC_APP = process.env.GUI_APP ?? `${ROOT}/target/linux/x86_64-unknown-linux-gnu/release/herdr-app`;
 const SRC_CONN = process.env.GUI_CONNECTOR ?? `${ROOT}/.tools/m08/s19-perf/bin/herdr-rea-connector`;
@@ -435,7 +435,7 @@ function classify(pid) {
   if (exe === "herdr-rea-gateway") return "hub";
   if (exe === "herdr-core") return `core-${M}`;
   if (exe === "hc") return `hc-${M}`;
-  if (exe === "herdr-rea-connector") return `connector-${M}`;
+  if (exe === "optermix-connector") return `connector-${M}`;
   if (exe === "herdr-app") return "desktop-A";
   if (exe === "Xvfb") return "xvfb";
   if (cmd.includes(FAKE)) return `agents-${M}`;

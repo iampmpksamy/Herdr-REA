@@ -1,5 +1,5 @@
 // HERDR REA M08 (S16) m08-pair: pairing a computer from the web. Desktop connections on (step-up),
-// a pairing window and its one-time code, a real connector (REA_PAIR_CMD: herdr-rea-connector
+// a pairing window and its one-time code, a real connector (REA_PAIR_CMD: optermix-connector
 // pair in a sandbox device) sends a signed request, the fingerprint shows as a 4×4 grid, Approve
 // stays off until the fingerprint is confirmed, approving asks for the password (checked in a
 // fresh browser session, so no earlier step-up can answer for it), then revoke.

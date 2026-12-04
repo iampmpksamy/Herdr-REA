@@ -64,6 +64,15 @@ jobs:
           tr -d '\r' < src/rea.rs | grep -A1 '^pub const fn app_home_folder() -> &.static str {$' | grep -qx '    HOME_FOLDER'
           grep -q '^pub const HOME_FOLDER: &str = "optermix";' crates/optermix-migrate/src/lib.rs
           grep -q 'CORE_SESSION: &str = "herdr-rea"' src/rea.rs
+          # HERDR REA M09 (S4): the program names and the installer that keeps the 0.8.0 UpgradeCode.
+          grep -q '^pub const CONNECTOR: &str = if cfg!(windows) { "optermix-connector.exe" } else { CONNECTOR_NAME };' src/rea.rs
+          grep -q '^name = "optermix-connector"$' connector/Cargo.toml
+          grep -q 'UpgradeCode="8AED3FF3-41EA-4313-A2B6-4A0A803D9E62"' packaging/windows/OpTermix.wxs
+          grep -q 'Target="\[INSTALLFOLDER\]optermix.exe"' packaging/windows/OpTermix.wxs
+          # S4 review: the 0.8.0 core holds the terminals: never closed, no Restart Manager dialog, no reboot prompt.
+          grep -q '<Property Id="MSIRESTARTMANAGERCONTROL" Value="Disable" />' packaging/windows/OpTermix.wxs
+          grep -q '<Property Id="REBOOT" Value="ReallySuppress" />' packaging/windows/OpTermix.wxs
+          ! grep -Eq 'CloseApplication[^>]*Target="(hc|herdr-core)\.exe"' packaging/windows/OpTermix.wxs
           ! grep -R --include=*.json -l '"telemetry": *true' defaults
       - name: Build (locked)
         run: cargo build --locked --release

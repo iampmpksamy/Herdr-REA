@@ -133,7 +133,7 @@ pub fn set(p: &mut LocalPolicy, assignment: &str) -> Result<()> {
 
 /// The refusal of a shared folder that is or holds the home folder, without the person's opt-in
 /// (S14 review round 4; the default until the owner decides otherwise, open item 27 (i)).
-pub const HOME_ROOT: &str = "is your home folder or holds it, which is not shared by default: with Files on, a client of the Hub could read everything in it (keys, tokens, browser profiles) and change every file whose name does not start with '.', some of which run programs (scripts in ~/bin, desktop shortcuts). Share a project folder instead. To share it anyway, run in a terminal: herdr-rea-connector policy set --allow-home-root roots=...";
+pub const HOME_ROOT: &str = "is your home folder or holds it, which is not shared by default: with Files on, a client of the Hub could read everything in it (keys, tokens, browser profiles) and change every file whose name does not start with '.', some of which run programs (scripts in ~/bin, desktop shortcuts). Share a project folder instead. To share it anyway, run in a terminal: optermix-connector policy set --allow-home-root roots=...";
 
 /// S14 review rounds 3 and 4 (TM-11, TM-19): what `policy set` refuses and says about the shared
 /// folders, for this process's user ([`crate::files::Places::current`]). Refused (an error): a
@@ -300,6 +300,13 @@ pub fn within(p: &Path, root: &Path) -> bool {
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    #[test]
+    fn the_home_root_hint_names_the_program_that_is_installed() {
+        // M09 S4 review: the 0.8.0 name has no program on MSI, ZIP or tar.gz installs.
+        assert!(HOME_ROOT.ends_with(&format!("{} policy set --allow-home-root roots=...", crate::paths::CONNECTOR_NAME)), "{HOME_ROOT}");
+        assert!(!HOME_ROOT.contains(crate::paths::LEGACY_CONNECTOR_NAME));
+    }
 
     #[test]
     fn set_parses_keys_and_refuses_unknown_ones() {
