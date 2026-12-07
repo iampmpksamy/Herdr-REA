@@ -303,7 +303,8 @@ mod tests {
         assert_eq!(HOME_FOLDER, "optermix");
         // S2: the new folder, as the desktop; the migration crate has the same names.
         assert_eq!(app_home_folder(), HOME_FOLDER);
-        assert!(src.contains("pub const fn app_home_folder() -> &'static str {\n    HOME_FOLDER\n}"), "desktop and connector resolve the same folder");
+        // A Windows checkout has CRLF line ends.
+        assert!(src.replace("\r\n", "\n").contains("pub const fn app_home_folder() -> &'static str {\n    HOME_FOLDER\n}"), "desktop and connector resolve the same folder");
         assert_eq!((optermix_migrate::HOME_FOLDER, optermix_migrate::LEGACY_HOME_FOLDER, optermix_migrate::LEGACY_PRODUCT), (HOME_FOLDER, LEGACY_HOME_FOLDER, LEGACY_PRODUCT));
     }
 

@@ -746,12 +746,15 @@ mod tests {
         };
         // No --home: moved; the default home is then the new folder.
         seed();
+        // The tag of the old folder while it exists (canonical: on Windows the temp folder can be an
+        // 8.3 short name, and once the folder is gone its spelling can no longer be resolved).
+        let legacy_tag = optermix_migrate::path_tag(&env.legacy_home());
         let mut a = words(&["status", "--json"]);
         let r = migrate_home(&mut a, &env).unwrap();
         assert!(matches!(r.outcome, Outcome::Moved { .. }), "{:?}", r.outcome);
         assert_eq!((a.flag("--home"), r.home.clone()), (None, env.new_home()));
         assert!(env.new_home().join("connector/device.json").is_file() && !env.legacy_home().exists());
-        assert_eq!(optermix_migrate::read_pin(&env.new_home()), Some(optermix_migrate::path_tag(&env.legacy_home())));
+        assert_eq!(optermix_migrate::read_pin(&env.new_home()), Some(legacy_tag));
         // --home spelling out the 0.8.0 folder (an autostart entry of 0.8.0): moved, and pointed at the new one.
         seed();
         let legacy = env.legacy_home().to_string_lossy().into_owned();
