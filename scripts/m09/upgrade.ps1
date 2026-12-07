@@ -50,7 +50,8 @@ if ($Action -eq 'bump') {
     }
     foreach ($f in 'Cargo.lock', 'connector/Cargo.lock', 'gateway/Cargo.lock') {
         $p = Join-Path $repo $f; $t = [IO.File]::ReadAllText($p); $n = $t
-        foreach ($c in $ours) { $n = $n.Replace("name = `"$c`"`nversion = `"0.8.0`"", "name = `"$c`"`nversion = `"$Version`"") }
+        # \r?\n: a Windows checkout (core.autocrlf) has CRLF line ends.
+        foreach ($c in $ours) { $n = [regex]::Replace($n, "(name = `"$([regex]::Escape($c))`"\r?\nversion = )`"0\.8\.0`"", "`${1}`"$Version`"") }
         if ($n -eq $t) { throw "bump: nothing changed in $f" }
         [IO.File]::WriteAllText($p, $n)
     }

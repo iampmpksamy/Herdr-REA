@@ -428,13 +428,16 @@ fn a_connector_that_does_not_stop_defers_the_move() {
     let held = OpenOptions::new().read(true).write(true).open(&lock).unwrap();
     held.lock().unwrap();
     let r = migrate(&s.env, &s.opts());
+    // std's lock() covers the whole file, and on Windows that also blocks reading it (error 33),
+    // so the lock is released before the old folder is hashed. (The real connector locks one byte
+    // at 1 GiB, past the file's contents.)
+    drop(held);
     assert_eq!((r.outcome.clone(), r.home.clone()), (Outcome::Deferred(Deferred::ConnectorBusy), legacy.clone()));
     assert_eq!(content(&legacy), before);
     assert_eq!(fs::read_dir(legacy.join("connector/inbox")).unwrap().count(), 1, "the stop request was posted");
     assert!(!s.new_home().exists());
     assert_eq!(read_pin(&legacy), None, "deferred before the pin");
     assert!(!r.stopped_connector, "it still runs");
-    drop(held);
 }
 
 fn alive(_: &Path) -> Option<bool> {

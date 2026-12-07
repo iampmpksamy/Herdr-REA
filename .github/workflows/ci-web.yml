@@ -86,15 +86,16 @@ jobs:
         with:
           persist-credentials: false
       - name: Build the image
-        run: docker build -f deployment/self-host/Dockerfile -t optermix-hub:ci .
+        # Tagged as compose.yaml names it (optermix-hub:<REA_VERSION>-uid<REA_UID>), with REA_VERSION=ci below.
+        run: docker build -f deployment/self-host/Dockerfile -t optermix-hub:ci-uid10001 .
       - name: Compose smoke test (127.0.0.1 only, healthy, non-root, read-only)
         run: |
           cd deployment/self-host
-          docker compose -p rea-ci up -d gateway
+          REA_VERSION=ci REA_UID=10001 docker compose -p rea-ci up -d --pull never gateway
           for i in $(seq 60); do [ "$(docker inspect -f '{{.State.Health.Status}}' rea-ci-gateway-1)" = healthy ] && break; sleep 2; done
           docker inspect -f '{{.State.Health.Status}} {{.Config.User}} {{.HostConfig.ReadonlyRootfs}} {{json .HostConfig.PortBindings}}' rea-ci-gateway-1
           test "$(docker inspect -f '{{.State.Health.Status}}' rea-ci-gateway-1)" = healthy
           test "$(docker inspect -f '{{.Config.User}}' rea-ci-gateway-1)" = rea
           curl -fsS http://127.0.0.1:8787/api/v1/ready
           test "$(curl -s -o /dev/null -w '%{http_code}' http://127.0.0.1:8787/api/v1/terminals)" = 401
-          docker compose -p rea-ci down -v
+          REA_VERSION=ci REA_UID=10001 docker compose -p rea-ci down -v
