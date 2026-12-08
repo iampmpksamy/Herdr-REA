@@ -37,6 +37,7 @@ jobs:
       web: ${{ steps.f.outputs.web }}
       upgrade: ${{ steps.f.outputs.upgrade }}
       security: ${{ steps.f.outputs.security }}
+      android: ${{ steps.f.outputs.android }}
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
         with:
@@ -72,6 +73,7 @@ jobs:
           on desktop   '^(src/|crates/|vendor/|tests/|assets/|defaults/|packaging/|scripts/|distribution/|licenses/|protocol/|Cargo\.(toml|lock)$|build\.rs$|about\.toml$|THIRD-PARTY-NOTICES$|rust-toolchain|\.gitmodules$)'
           on connector '^(connector/|protocol/|crates/|scripts/)'
           on web       '^(web/|gateway/|protocol/|deployment/|defaults/|scripts/|distribution/)'
+          on android   '^(android/|vendor/ghostty/)'
           code='^(src/|crates/|vendor/|assets/|defaults/|packaging/|scripts/|distribution/|protocol/|connector/|gateway/|web/|deployment/|Cargo\.(toml|lock)$|build\.rs$)'
           if [[ $EVENT == pull_request && $BASE_REF != main ]]; then echo "upgrade=false" >> "$GITHUB_OUTPUT"; echo "upgrade=false (not a pull request to main)"
           elif [[ $EVENT == push ]]; then echo "upgrade=false" >> "$GITHUB_OUTPUT"; echo "upgrade=false (pushes: the pull request ran it)"
@@ -876,3 +878,47 @@ jobs:
           path: ${{ runner.temp }}/out/
           if-no-files-found: warn
           retention-days: 5
+
+  # ---- android ------------------------------------------------------------------------------------
+  # OpTermix M10 (docs/MILESTONE-10-PLAN.md): the Android app builds (libghostty-vt by Zig + the NDK
+  # for arm64), its unit tests and lint pass. Device tests run only on the owner's phone/tablet.
+  android:
+    needs: changes
+    if: needs.changes.outputs.android == 'true'
+    runs-on: ubuntu-24.04
+    timeout-minutes: 45
+    env:
+      NDK_VERSION: 30.0.16248370
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
+        with:
+          persist-credentials: false
+      - uses: mlugg/setup-zig@d1434d08867e3ee9daa34448df10607b98908d29
+        with:
+          version: 0.16.0
+      - name: Android SDK platform 37.2 and NDK r30 (runner's SDK)
+        run: |
+          yes | "$ANDROID_HOME/cmdline-tools/latest/bin/sdkmanager" --licenses >/dev/null || true
+          "$ANDROID_HOME/cmdline-tools/latest/bin/sdkmanager" "platforms;android-37.2" "ndk;$NDK_VERSION" >/dev/null
+          echo "ANDROID_NDK_HOME=$ANDROID_HOME/ndk/$NDK_VERSION" >> "$GITHUB_ENV"
+          echo "JAVA_HOME=$JAVA_HOME_21_X64" >> "$GITHUB_ENV"
+      - name: Gradle cache
+        uses: actions/cache@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
+        with:
+          path: |
+            ~/.gradle/caches
+            ~/.gradle/wrapper
+          key: optermix-android-${{ hashFiles('android/**/*.gradle.kts', 'android/gradle/libs.versions.toml', 'android/gradle/wrapper/gradle-wrapper.properties') }}
+          restore-keys: optermix-android-
+      - name: Build, unit tests, lint
+        working-directory: android
+        run: ./gradlew --no-daemon assembleDebug testDebugUnitTest lintDebug
+      - name: Lint and test reports (on failure)
+        if: failure()
+        uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4.6.2
+        with:
+          name: android-reports
+          path: |
+            android/app/build/reports/
+            android/app/build/test-results/
+          retention-days: 7
