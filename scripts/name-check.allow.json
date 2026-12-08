@@ -14,6 +14,10 @@
       "why": "milestone plans, reports and handoffs are history; the M09 plan and reports describe the rename itself"
     },
     {
+      "glob": "docs/Logs files/**",
+      "why": "the owner's project logs (master log, phase tracker, weekly report, version control) record history under the names of their time"
+    },
+    {
       "glob": "docs/M09-NAME-CHECK.md",
       "why": "the name check compares the old and new names"
     },

@@ -80,6 +80,32 @@
         <FileSearch Id="CurrentConnectorExe" Name="optermix-connector.exe" />
       </DirectorySearch>
     </Property>
+    <!-- Gate 12 (CI, 2026-12-08): a running 0.8.0 core held core\hc.exe and core\herdr-core.exe,
+         so the removal of the 0.8.0 product (its own InstallValidate) showed Windows Installer's
+         "close these applications" box (message 1607) and waited. Windows lets a running program
+         file be renamed on the same volume, so before the old product is removed its core files
+         are moved aside to %LOCALAPPDATA%\OpTermix\legacy-core: the core keeps running (same
+         process, same terminals) from there, the removal finds nothing in use, and no box appears.
+         A failed install moves them back (rollback). Files of an earlier move are deleted first
+         when nothing uses them any more. -->
+    <Property Id="LEGACYCORE">
+      <DirectorySearch Id="LegacyCoreFolder" Path="[LocalAppDataFolder]Programs\Herdr REA\core" Depth="0"> <!-- name-check: keep (0.8.0 core folder, design M4) -->
+        <FileSearch Id="LegacyCoreHc" Name="hc.exe" />
+      </DirectorySearch>
+    </Property>
+    <SetProperty Id="LEGACYCOREDIR" Value="[LocalAppDataFolder]Programs\Herdr REA\core" Before="AppSearch" Sequence="execute" /> <!-- name-check: keep (0.8.0 core folder, design M4) -->
+    <SetProperty Id="LEGACYCOREPARK" Value="[LocalAppDataFolder]OpTermix\legacy-core" Before="AppSearch" Sequence="execute" />
+    <CustomAction Id="UnparkLegacyCore" Directory="LocalAppDataFolder"
+                  ExeCommand="&quot;[SystemFolder]cmd.exe&quot; /d /s /c &quot;move /y &quot;[LEGACYCOREPARK]\*&quot; &quot;[LEGACYCOREDIR]&quot;&quot;"
+                  Execute="rollback" Impersonate="yes" Return="ignore" />
+    <CustomAction Id="ParkLegacyCore" Directory="LocalAppDataFolder"
+                  ExeCommand="&quot;[SystemFolder]cmd.exe&quot; /d /s /c &quot;(rmdir /s /q &quot;[LEGACYCOREPARK]&quot; 2&gt;nul) &amp; mkdir &quot;[LEGACYCOREPARK]&quot; 2&gt;nul &amp; move /y &quot;[LEGACYCOREDIR]\*&quot; &quot;[LEGACYCOREPARK]&quot;&quot;"
+                  Execute="deferred" Impersonate="yes" Return="ignore" />
+    <!-- Any later install, upgrade or removal: delete the leftover once its core has ended
+         (files still in use stay, nothing is closed). -->
+    <CustomAction Id="CleanLegacyCorePark" Directory="LocalAppDataFolder"
+                  ExeCommand="&quot;[SystemFolder]cmd.exe&quot; /d /s /c &quot;if exist &quot;[LEGACYCOREPARK]&quot; rmdir /s /q &quot;[LEGACYCOREPARK]&quot;&quot;"
+                  Execute="deferred" Impersonate="yes" Return="ignore" />
     <CustomAction Id="StopLegacyConnector" Directory="LocalAppDataFolder" ExeCommand="&quot;[LEGACYCONNECTOR]&quot; stop"
                   Execute="deferred" Impersonate="yes" Return="ignore" />
     <CustomAction Id="StopConnector" Directory="LocalAppDataFolder" ExeCommand="&quot;[CURRENTCONNECTOR]&quot; stop"
@@ -87,13 +113,16 @@
     <InstallExecuteSequence>
       <Custom Action="StopLegacyConnector" After="InstallInitialize" Condition="WIX_UPGRADE_DETECTED AND LEGACYCONNECTOR" />
       <Custom Action="StopConnector" After="StopLegacyConnector" Condition="WIX_UPGRADE_DETECTED AND CURRENTCONNECTOR" />
+      <Custom Action="UnparkLegacyCore" After="StopConnector" Condition="WIX_UPGRADE_DETECTED AND LEGACYCORE" />
+      <Custom Action="ParkLegacyCore" After="UnparkLegacyCore" Condition="WIX_UPGRADE_DETECTED AND LEGACYCORE" />
+      <Custom Action="CleanLegacyCorePark" After="ParkLegacyCore" Condition="NOT LEGACYCORE" />
     </InstallExecuteSequence>
     <!-- S4 review: the 0.8.0 core (core\hc.exe, and herdr-core.exe when it runs) is the hc server
          that holds every terminal of the core session, so it is never closed: it is not in
          CloseApplication, Restart Manager is off (MSIRESTARTMANAGERCONTROL=Disable, so no built-in
          "close these applications" dialog whose default would stop it), and a still-running core
-         never turns into a reboot prompt (REBOOT=ReallySuppress; its files are left for Windows to
-         remove later, the new product never uses that folder). README.txt and the release page
+         never turns into a reboot prompt (REBOOT=ReallySuppress). Its files are moved aside first
+         (ParkLegacyCore above), so the old product's removal finds nothing in use. README.txt and the release page
          say to stop the 0.8.0 core first for a clean removal. Gate 12 checks this on the runner. -->
     <Property Id="MSIRESTARTMANAGERCONTROL" Value="Disable" />
     <Property Id="REBOOT" Value="ReallySuppress" />

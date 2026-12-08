@@ -257,6 +257,10 @@ try {
     Rec 6 "HKCU\Software\$legacyProduct removed, HKCU\Software\OpTermix written" (-not (Test-Path "HKCU:\Software\$legacyProduct") -and (Test-Path 'HKCU:\Software\OpTermix')) ''
     Rec 12 'both 0.8.0 programs stopped (window and daemon)' (-not (Get-Process $legacyApp, $legacyConn -ErrorAction SilentlyContinue)) ''
     Rec 12 'the 0.8.0 core keeps running (never closed)' ([bool](Get-Process -Id $corePid -ErrorAction SilentlyContinue)) "pid $corePid"
+    # The MSI moves the running core's files aside before it removes 0.8.0 (no files-in-use box).
+    $park = Join-Path $env:LOCALAPPDATA 'OpTermix\legacy-core'
+    $coreExe = (Get-Process -Id $corePid -ErrorAction SilentlyContinue).Path
+    Rec 12 'the running 0.8.0 core was moved aside to %LOCALAPPDATA%\OpTermix\legacy-core and runs from there' ((Test-Path "$park\hc.exe") -and $coreExe -and $coreExe.StartsWith($park, [StringComparison]::OrdinalIgnoreCase)) "core image $coreExe; parked: $((Get-ChildItem $park -ErrorAction SilentlyContinue).Name -join ' ')"
     Rec 6 'before the app opens, the Run value is still the 0.8.0 one (the documented one-time gap)' $(if (RunValue $legacyRun) { 'KNOWN' } else { 'PASS' }) "$(RunValue $legacyRun)"
 
     # ---- the app opens (gate 6) ---------------------------------------------------------------------

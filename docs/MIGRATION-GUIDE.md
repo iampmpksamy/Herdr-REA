@@ -101,9 +101,14 @@ first start of 0.9.0.
    running connector itself, but never the 0.8.0 core that holds your terminals, and 0.9.0
    reaches that same core.
 
-   Optional, for a clean removal only: stopping the 0.8.0 core first **ends every terminal**
-   (they come back as fresh shells in their folders). Its only benefit is that no core file is
-   left in the old folder until the next restart of Windows:
+   A running 0.8.0 core does not stop the installer and no "close these applications" box
+   appears: the installer moves the core's two files (`hc.exe`, `herdr-core.exe`) to
+   `%LOCALAPPDATA%\OpTermix\legacy-core`, and the core keeps running from there. That folder
+   is only a leftover of the old core; a later OpTermix upgrade deletes it once that core has
+   ended (after a sign-out or restart), or you can delete it yourself then.
+
+   Optional: stopping the 0.8.0 core first **ends every terminal** (they come back as fresh
+   shells in their folders). Its only benefit is that no `legacy-core` folder is left:
 
    ```powershell
    $env:HC_SESSION='herdr-rea'; & "$env:LOCALAPPDATA\Programs\Herdr REA\core\hc.exe" server stop   # name-check: keep (0.8.0 core path)
