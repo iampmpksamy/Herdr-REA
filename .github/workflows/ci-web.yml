@@ -69,7 +69,8 @@ jobs:
           REA_BASE=http://127.0.0.1:18788 REA_SETUP_TOKEN_FILE=$PWD/../.tools/m07/web/data/setup-token REA_WORKSPACE=$W REA_SHOTS=$PWD/../shots \
             npx playwright test -c e2e
       - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4.6.2
-        if: ${{ !cancelled() }}
+        if: ${{ failure() }}  # only when something failed; storage is limited
+        continue-on-error: true
         with:
           name: web-e2e
           path: |
@@ -77,6 +78,7 @@ jobs:
             web/playwright-results.json
             web/test-results/
           if-no-files-found: ignore
+          retention-days: 5
 
   self-host-image:
     runs-on: ubuntu-24.04

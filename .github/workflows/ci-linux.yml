@@ -98,9 +98,12 @@ jobs:
         env:
           LIBCLANG_PATH: /usr/lib/llvm-18/lib
         run: bash scripts/test-linux.sh
+      # The ~80 MB package only for pushes to main (releases are on the Releases page), never for PRs.
       - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4.6.2
-        if: ${{ !cancelled() }}
+        if: ${{ success() && github.event_name == 'push' }}
+        continue-on-error: true
         with:
           name: optermix-linux-x86_64
           path: dist/linux/
           if-no-files-found: error
+          retention-days: 7

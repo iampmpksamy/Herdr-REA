@@ -105,9 +105,10 @@ jobs:
             if (Test-Path "$($m.FullName)/main.js") { ./target/release/herdr-app.exe check $m.FullName; if ($LASTEXITCODE) { exit 1 } }
           }
       - name: Upload test log
-        if: always()
+        if: ${{ failure() }}  # only when something failed; storage is limited
+        continue-on-error: true
         uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4.6.2
         with:
           name: test-log
           path: test.log
-          retention-days: 14
+          retention-days: 5

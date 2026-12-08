@@ -101,12 +101,13 @@ jobs:
           cp "$RUNNER_TEMP"/*-test.log "$RUNNER_TEMP/out/" 2>/dev/null || true
           printf 'GitHub-hosted Linux runner (ubuntu-24.04), run %s, commit %s. Logs from a disposable CI runner.\n' "$GITHUB_RUN_ID" "$GITHUB_SHA" > "$RUNNER_TEMP/out/ENVIRONMENT.txt"
       - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4.6.2
-        if: ${{ !cancelled() }}
+        if: ${{ failure() }}  # logs only when something failed; storage is limited
+        continue-on-error: true
         with:
           name: ci-connector-github-hosted-linux-runner
           path: ${{ runner.temp }}/out/
           if-no-files-found: warn
-          retention-days: 14
+          retention-days: 5
 
   windows:
     name: Windows (GitHub-hosted runner, windows-2022)
@@ -200,9 +201,10 @@ jobs:
           Copy-Item "$env:RUNNER_TEMP\*.log" "$env:RUNNER_TEMP\out\" -ErrorAction SilentlyContinue
           "GitHub-hosted Windows runner (windows-2022, $env:ImageOS $env:ImageVersion), run $env:GITHUB_RUN_ID, commit $env:GITHUB_SHA. Logs from a disposable CI runner." | Set-Content "$env:RUNNER_TEMP\out\ENVIRONMENT.txt"
       - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4.6.2
-        if: ${{ !cancelled() }}
+        if: ${{ failure() }}  # logs only when something failed; storage is limited
+        continue-on-error: true
         with:
           name: ci-connector-github-hosted-windows-runner
           path: ${{ runner.temp }}/out/
           if-no-files-found: warn
-          retention-days: 14
+          retention-days: 5
