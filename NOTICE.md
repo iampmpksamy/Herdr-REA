@@ -9,7 +9,7 @@ https://github.com/iampmpksamy/OpTermix/blob/main/docs/MIGRATION-GUIDE.md).
 
 | Component | Source | License |
 |---|---|---|
-| Desktop app (GPUI client) | https://github.com/herdrdev/herdr-app @ `2d1464e02ddad5484eaaf9a5b59b594e3930aeba` | Apache-2.0 (`LICENSE`) |
+| Desktop app (GPUI client) | https://github.com/herdrdev/herdr-app @ `4db83ff8e282aa4fb2fbfb35b7b3b9b302dd525e` | Apache-2.0 (`LICENSE`) |
 | Terminal emulation (libghostty-vt) | https://github.com/ghostty-org/ghostty @ `291fd050b9e9c293c8adb6a140742649b7e42d3a` (submodule) | MIT (see `THIRD-PARTY-NOTICES`) |
 | Runtime (herdr-core 0.1.22, bundled in `core\`) | https://releases.herdr.dev/core/0.1.22/herdr-core-windows-x86_64.zip (SHA-256 `37cae9d6c522e205efcdb55a42d354285f41b8cbb4c6e60fb505b73b151966c9`) | Apache-2.0 (`core\LICENSE`, `core\THIRD-PARTY-NOTICES`) |
 | ConPTY (bundled with herdr-core) | Microsoft Windows Console | MIT (`core\THIRD-PARTY-NOTICES`) |

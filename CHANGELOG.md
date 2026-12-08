@@ -1,5 +1,20 @@
 # Herdr changelog
 
+## [0.9.1] - 2026-12-08
+
+### New
+- **Brings in herdr-app 0.1.18, 0.1.19 and 0.1.20.** A new look for the main layout: tab, header and program are one surface whose color follows the program you run, pane headers show the folder and branch, and full-screen apps go edge to edge. Spaces show color dots or letters (Settings › Look › Space marks), and Settings › Look also sets pane gaps, the sidebar button and whether an agent's helpers start folded.
+- **Run your terminals in WSL** on Windows: pick a distro under Settings › Machines and restart. Your terminals, agents and files live on Linux, and OpTermix stays a Windows app.
+<!-- only windows -->
+- Shift+click extends a terminal selection, and Hebrew and Arabic read in the right order when terminal_rtl is true in settings.json.
+- Agent tabs follow the program that's running, and go back to the shell's name when it exits.
+
+### Fixed
+- Tab bars and key bars at the edge of full-screen programs no longer look twice as tall (OpenCode, htop, Vim, man).
+- On Windows with WSL, opening a worktree is faster, shows the real error and never runs commands in the wrong folder.
+- Files and Changes use far less CPU on big repositories, and removing a worktree stops the space's programs first.
+- Full-screen programs fill the pane's edges, terminal search results stay on one line, and dim text is easier to read in light themes.
+
 ## [0.9.0] - 2026-12-08
 
 ### New
