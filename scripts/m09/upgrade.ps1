@@ -93,13 +93,27 @@ function Hub([string[]]$a) {
 function Conn([string]$exe, [string[]]$a) { return (& $exe --session $Session --json @a 2>&1 | Out-String) }
 function Hc([string]$exe, [string[]]$a) { $env:HC_SESSION = $Session; return (& $exe @a 2>&1 | Out-String) }
 function Msi([string]$verb, [string]$file, [string]$ui, [string]$log) {
-    $p = Start-Process msiexec.exe -ArgumentList @($verb, "`"$file`"", $ui, '/l*v', "`"$log`"") -Wait -PassThru
+    $p = Start-Process msiexec.exe -ArgumentList @($verb, "`"$file`"", $ui, '/l*v', "`"$log`"") -PassThru
+    # Never wait forever on an installer (a hidden prompt would hold the job to its timeout).
+    if (-not $p.WaitForExit(600000)) { Stop-Process -Id $p.Id -Force -ErrorAction SilentlyContinue; return -1 }
     return $p.ExitCode
 }
 function Arp() {
-    Get-ChildItem 'HKCU:\Software\Microsoft\Windows\CurrentVersion\Uninstall' -ErrorAction SilentlyContinue |
-        ForEach-Object { Get-ItemProperty $_.PSPath } | Where-Object { $_.DisplayName -in @($legacyProduct, 'OpTermix') } |
-        ForEach-Object { [ordered]@{ name = $_.DisplayName; version = $_.DisplayVersion; code = $_.PSChildName } }
+    # Windows Installer keeps a per-user product's Programs and Features entry under
+    # Installer\UserData\<SID>\Products\*\InstallProperties (not always under HKCU ...\Uninstall).
+    # Both are read; one entry per product code (from UninstallString "MsiExec.exe /X{...}").
+    $keys = @('HKCU:\Software\Microsoft\Windows\CurrentVersion\Uninstall\*',
+              'HKLM:\SOFTWARE\Microsoft\Windows\CurrentVersion\Uninstall\*',
+              'HKLM:\SOFTWARE\WOW6432Node\Microsoft\Windows\CurrentVersion\Uninstall\*',
+              'HKLM:\SOFTWARE\Microsoft\Windows\CurrentVersion\Installer\UserData\*\Products\*\InstallProperties')
+    $seen = @{}
+    foreach ($k in $keys) {
+        Get-ItemProperty $k -ErrorAction SilentlyContinue | Where-Object { $_.DisplayName -in @($legacyProduct, 'OpTermix') } | ForEach-Object {
+            $code = if ("$($_.UninstallString)" -match '\{[0-9A-Fa-f-]{36}\}') { $Matches[0].ToUpper() } else { $_.PSChildName }
+            if (-not $seen.ContainsKey($code)) { $seen[$code] = [ordered]@{ name = $_.DisplayName; version = $_.DisplayVersion; code = $code } }
+        }
+    }
+    $seen.Values
 }
 function RunValue([string]$name) { (Get-ItemProperty 'HKCU:\Software\Microsoft\Windows\CurrentVersion\Run' -Name $name -ErrorAction SilentlyContinue).$name }
 function Sha([string]$p) { if (Test-Path $p) { (Get-FileHash $p -Algorithm SHA256).Hash.ToLower() } else { 'missing' } }
@@ -159,6 +173,12 @@ try {
     foreach ($i in 1..100) { try { if ((Invoke-WebRequest "$hub/api/v1/health" -UseBasicParsing -TimeoutSec 2).StatusCode -eq 200) { break } } catch {}; Start-Sleep -Milliseconds 200 }
     $setup = J (Hub 'setup', "$Work\hub\data\setup-token")
     Rec 6 'Hub up on 127.0.0.1 (owner, step-up, connections on)' ($setup.ok) ($setup | ConvertTo-Json -Compress)
+    if (-not $setup.ok) {
+        Write-Output "  hub process exited: $($hubProc.HasExited) $(if ($hubProc.HasExited) { "(exit $($hubProc.ExitCode))" })"
+        foreach ($f in 'hub.out', 'hub.err') { Get-Content "$Work\logs\$f" -Tail 30 -ErrorAction SilentlyContinue | ForEach-Object { Write-Output "  $f| $_" } }
+        Write-Output "  s8-hub setup: $((Hub 'setup', "$Work\hub\data\setup-token").Trim())"
+        throw 'the Hub did not come up: nothing after this can pass'
+    }
 
     $env:HC_SESSION = $Session
     Hc $oldHc 'server', 'start', '--json' | Out-Null
@@ -180,6 +200,7 @@ try {
     $wc = J (Hub 'wait-conn', $machine, '0.8.0', '30000')
     Hub 'review', $machine | Out-Null
     Rec 6 '0.8.0 connector paired with Credential Manager and online (Hub link 0.8.0)' ($pair.key_store -eq 'credman' -and $wc.ok) "pair key_store $($pair.key_store); hub $($wc | ConvertTo-Json -Compress)"
+    if (-not $wc.ok) { throw 'the 0.8.0 connector is not online: the upgrade cannot be checked' }
     $ae = J (Conn $oldConn 'autostart', 'enable')
     $run0 = RunValue $legacyRun
     Rec 6 '0.8.0 autostart: Run value with the 0.8.0 connector path' ([bool]$run0 -and $run0.Contains($oldConn)) "$run0"

@@ -187,7 +187,10 @@ jobs:
           v=$(sed -n 's/^version = "\(.*\)"/\1/p' Cargo.toml | head -1)
           [[ $v == 0.8.0 ]] && export S8_VERSION=$TEST_VERSION || export S8_VERSION=$v
           df -h /
-          S8_MIN_FREE_MB=4096 S8_EVID="$RUNNER_TEMP/out" bash scripts/m09/upgrade.sh run
+          # Device programs run in bwrap with the device root shown as /opt, which hides
+          # setup-node's /opt/hostedtoolcache: give the harness a node outside /opt.
+          sudo install -m 0755 "$(command -v node)" /usr/local/bin/node
+          S8_NODE=/usr/local/bin/node S8_MIN_FREE_MB=4096 S8_EVID="$RUNNER_TEMP/out" bash scripts/m09/upgrade.sh run
       - name: Real apt install 0.8.0 -> 0.9.0 and back (gate 5 apt leg, gate 9)
         run: |
           set -euo pipefail
