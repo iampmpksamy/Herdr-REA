@@ -318,9 +318,9 @@ pub fn install(bindings: Vec<KeyBinding>, cx: &mut App) {
 
 #[cfg(test)]
 mod tests {
-    #[test]
-    fn m09_the_reserved_reset_key_error_names_optermix() {
-        let err = super::parse(r#"{"global":{"ctrl-alt-shift-escape":"app.settings"}}"#).unwrap_err();
+    #[gpui::test]
+    fn m09_the_reserved_reset_key_error_names_optermix(cx: &mut gpui::TestAppContext) {
+        let err = cx.read(|cx| super::parse(r#"{"global":{"ctrl-alt-shift-escape":"app.settings"}}"#, cx)).unwrap_err();
         assert!(err.contains("reserved for resetting OpTermix"), "{err}");
     }
 
