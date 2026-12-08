@@ -105,7 +105,18 @@ function MsiDiag([string]$log, [int]$rc) {
     if (-not $l) { Write-Output '  (no log)'; return }
     $l | Select-String -Pattern 'Return value 3|Error \d{4}|error \d{4}|FilesInUse|RMFilesInUse|RESTART|Note: 1: 1[0-9]{3}|CustomAction .* returned' |
         Select-Object -First 25 | ForEach-Object { Write-Output "  msi! $($_.Line)" }
-    $l | Select-Object -Last 40 | ForEach-Object { Write-Output "  msi| $_" }
+    # Where it waited: the longest pause between two timestamped lines, with the lines before it.
+    $prev = $null; $gapAt = -1; $gap = 0
+    for ($i = 0; $i -lt $l.Count; $i++) {
+        if ($l[$i] -match '\[(\d\d):(\d\d):(\d\d):(\d\d\d)\]') {
+            $t = [int]$Matches[1] * 3600 + [int]$Matches[2] * 60 + [int]$Matches[3]
+            if ($null -ne $prev -and ($t - $prev) -gt $gap) { $gap = $t - $prev; $gapAt = $i }
+            $prev = $t
+        }
+    }
+    Write-Output "  longest pause: $gap s before log line $gapAt of $($l.Count)"
+    if ($gapAt -ge 0) { $l | Select-Object -Skip ([Math]::Max(0, $gapAt - 45)) -First 50 | ForEach-Object { Write-Output "  msi~ $_" } }
+    $l | Select-Object -Last 15 | ForEach-Object { Write-Output "  msi| $_" }
 }
 function Arp() {
     # Windows Installer keeps a per-user product's Programs and Features entry under
