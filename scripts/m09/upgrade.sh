@@ -78,7 +78,8 @@ for f in files:
         n = t
         for name in ours:
             n = n.replace(f'name = "{name}"\nversion = "0.8.0"', f'name = "{name}"\nversion = "{v}"')
-    if n == t: raise SystemExit(f"bump: nothing changed in {f}")
+    # The release commit already says the test version: nothing to bump there.
+    if n == t and f'version = "{v}"' not in t: raise SystemExit(f"bump: nothing changed in {f}")
     p.write_text(n)
 PY
 }
