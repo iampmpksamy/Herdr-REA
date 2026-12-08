@@ -95,7 +95,7 @@ function Hc([string]$exe, [string[]]$a) { $env:HC_SESSION = $Session; return (& 
 function Msi([string]$verb, [string]$file, [string]$ui, [string]$log) {
     $p = Start-Process msiexec.exe -ArgumentList @($verb, "`"$file`"", $ui, '/l*v', "`"$log`"") -PassThru
     # Never wait forever on an installer (a hidden prompt would hold the job to its timeout).
-    if (-not $p.WaitForExit(600000)) { Stop-Process -Id $p.Id -Force -ErrorAction SilentlyContinue; return -1 }
+    if (-not $p.WaitForExit(300000)) { Stop-Process -Id $p.Id -Force -ErrorAction SilentlyContinue; return -1 }
     return $p.ExitCode
 }
 function MsiDiag([string]$log, [int]$rc) {
@@ -245,8 +245,21 @@ try {
     Rec 12 '0.8.0 connector daemon running before the upgrade' ([bool]$daemon0) "$($daemon0.Id)"
 
     # ---- the 0.9.0 MSI over it (gates 6, 12) ---------------------------------------------------------
+    # A snapshot 60 s into the install: if it waits, what still runs from the 0.8.0 folder.
+    $snap = Start-Job -ArgumentList $oldDir, (Join-Path $env:LOCALAPPDATA 'OpTermix') -ScriptBlock {
+        param($old, $opt)
+        Start-Sleep -Seconds 60
+        Get-CimInstance Win32_Process | Where-Object { $_.ExecutablePath -and ($_.ExecutablePath.StartsWith($old, 'OrdinalIgnoreCase') -or $_.ExecutablePath.StartsWith($opt, 'OrdinalIgnoreCase')) } |
+            ForEach-Object { "process $($_.ProcessId) $($_.Name) $($_.ExecutablePath) parent $($_.ParentProcessId)" }
+        Get-Process | Where-Object { $_.MainWindowTitle } | ForEach-Object { "window $($_.Id) $($_.ProcessName): $($_.MainWindowTitle)" }
+        foreach ($d in $old, $opt) { "files in ${d}:"; Get-ChildItem $d -Recurse -File -ErrorAction SilentlyContinue | ForEach-Object { "  $($_.FullName)" } }
+        "legacy-core.log:"; Get-Content (Join-Path $opt 'legacy-core.log') -ErrorAction SilentlyContinue
+    }
     $sw = [Diagnostics.Stopwatch]::StartNew()
     $rc = Msi '/i' $NewMsi '/qb' "$Work\logs\msi-0.9.0.log"
+    if ($sw.Elapsed.TotalSeconds -gt 60) { Receive-Job $snap -Wait | ForEach-Object { Write-Output "  snap| $_" } } else { Stop-Job $snap }
+    Remove-Job $snap -Force -ErrorAction SilentlyContinue
+    Get-Content (Join-Path $env:LOCALAPPDATA 'OpTermix\legacy-core.log') -ErrorAction SilentlyContinue | ForEach-Object { Write-Output "  park| $_" }
     $sw.Stop()
     if ($rc -notin 0, 3010) { MsiDiag "$Work\logs\msi-0.9.0.log" $rc }
     Rec 12 'the 0.9.0 MSI completes without a prompt (/qb): exit 0 or 3010' ($rc -in 0, 3010 -and $sw.Elapsed.TotalSeconds -lt 600) "exit $rc in $([int]$sw.Elapsed.TotalSeconds) s"
