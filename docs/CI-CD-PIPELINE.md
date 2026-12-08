@@ -1,5 +1,29 @@
 # CI/CD pipeline
 
+## Since 2026-12-08: one workflow, `ci.yml`
+
+All checks run in **one workflow, `.github/workflows/ci.yml`** (M09 follow-up). It replaces
+`ci-linux`, `ci-windows`, `ci-web`, `ci-connector`, `security-check` and `ci-upgrade`; their jobs
+moved over unchanged (same steps, pins and environment). Releases stay in `release-windows.yml`.
+
+A first job, `changes`, lists the changed files (pull request: against its base; push to `main`:
+against the previous head) and turns on only the jobs those files can affect:
+
+| Bucket | Jobs | Turned on by |
+|---|---|---|
+| desktop | `desktop-linux`, `desktop-windows` | `src/`, `crates/`, `vendor/`, `tests/`, `assets/`, `defaults/`, `packaging/`, `scripts/`, `distribution/`, `licenses/`, `protocol/`, `Cargo.*`, `build.rs`, `about.toml`, `THIRD-PARTY-NOTICES` |
+| connector | `connector-linux`, `connector-windows` | `connector/`, `protocol/`, `crates/`, `scripts/` |
+| web | `web-gateway`, `self-host-image` | `web/`, `gateway/`, `protocol/`, `deployment/`, `defaults/`, `scripts/`, `distribution/` |
+| upgrade | `upgrade-windows`, `upgrade-linux` | any code change, on pull requests to `main` only (not on pushes) |
+| always | `name-check`, `secrets-and-files`, `dependencies` | every run; the weekly schedule runs only these |
+
+A change to `ci.yml` itself turns every bucket on, and Run workflow (by hand) runs everything. A
+docs-only change (docs, design, Markdown) runs only the three always-on jobs. One concurrency
+group per branch cancels an older run of the same branch.
+
+## Until 2026-12-08 (history)
+
+
 Upstream's Linux CI and Herdr release workflow were removed (they publish to Herdr's servers).
 OpTermix's workflows (`.github/workflows/`, commit `3d0c00c`):
 

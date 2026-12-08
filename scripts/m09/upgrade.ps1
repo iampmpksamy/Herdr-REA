@@ -272,6 +272,13 @@ try {
     Rec 12 'no reboot request (exit 0; 3010 = files of the running core left for the next restart)' $(if ($rc -eq 0) { 'PASS' } elseif ($rc -eq 3010) { 'KNOWN' } else { 'FAIL' }) "exit $rc"
     $arp = @(Arp)
     Rec 6 'one ARP entry: OpTermix' ($arp.Count -eq 1 -and $arp[0].name -eq 'OpTermix') ($arp | ConvertTo-Json -Compress)
+    # Gate 3: the Start menu shows OpTermix with its icon; the 0.8.0 shortcut is gone.
+    $menu = Join-Path ([Environment]::GetFolderPath('Programs')) 'OpTermix.lnk'
+    $oldLnk = Join-Path ([Environment]::GetFolderPath('Programs')) "$legacyProduct.lnk"
+    $lnk = if (Test-Path $menu) { (New-Object -ComObject WScript.Shell).CreateShortcut($menu) } else { $null }
+    $iconFile = if ($lnk) { ($lnk.IconLocation -split ',')[0] } else { '' }
+    $iconSame = $iconFile -and (Test-Path $iconFile) -and ((Get-FileHash $iconFile).Hash -eq (Get-FileHash "$repo\assets\icons\optermix.ico").Hash)
+    Rec 3 'Start menu: OpTermix.lnk opens the new optermix.exe with the OpTermix icon (the brand ICO); the 0.8.0 shortcut is gone' ([bool]$lnk -and $lnk.TargetPath -eq "$newDir\optermix.exe" -and $iconSame -and -not (Test-Path $oldLnk)) "target $($lnk.TargetPath); icon $iconFile; same icon $iconSame"
     $leftOld = if (Test-Path $oldDir) { (Get-ChildItem $oldDir -Recurse -File | ForEach-Object { $_.FullName.Substring($oldDir.Length) }) -join ' ' } else { '' }
     Rec 6 'the 0.8.0 folder is removed (core files of a running core may stay until the next restart, design M4)' (-not (Test-Path $oldDir) -or -not ($leftOld -split ' ' | Where-Object { $_ -and $_ -notmatch '^\\core\\' })) "left: $leftOld"
     Rec 6 "HKCU\Software\$legacyProduct removed, HKCU\Software\OpTermix written" (-not (Test-Path "HKCU:\Software\$legacyProduct") -and (Test-Path 'HKCU:\Software\OpTermix')) ''

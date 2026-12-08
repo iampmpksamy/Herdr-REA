@@ -1,0 +1,77 @@
+{
+  "label": "newly executed",
+  "gate": "M09 gate 7",
+  "command": "M08_SANDBOX_ROOT=<repo>/.tools/m09/s7i scripts/heavy.sh 1200 node scripts/m09-sandbox-isolation.mjs <port> <connector> <hub> <out.json>",
+  "start": "2026-12-08T12:56:22.121Z",
+  "end": "2026-12-08T12:56:31.856Z",
+  "passed": 6,
+  "failed": 0,
+  "checks": [
+    {
+      "name": "sandbox Hub up: owner, step-up, desktop connections on",
+      "ok": true,
+      "detail": "200 200 200 200"
+    },
+    {
+      "name": "1. both explicit --home sandboxes pair with the Secret Service and go online as two different devices",
+      "ok": true,
+      "detail": "{\"exit\":0,\"approve\":[200,200],\"state\":[\"online\",\"online\"],\"key_store\":[\"secret-service\",\"secret-service\"],\"hub_devices\":2,\"online\":2}"
+    },
+    {
+      "name": "2. neither sandbox migrates: no migrated-from.json and no pinned tag in either home",
+      "ok": true,
+      "detail": ""
+    },
+    {
+      "name": "2. the 0.8.0 default home is untouched (byte-identical, same times) and no default optermix home is created",
+      "ok": true,
+      "detail": "[\".\",\"..\",\"herdr-rea\"]"
+    },
+    {
+      "name": "3. each home's key-store items carry its own path's tag; the two homes share no item and no tag",
+      "ok": true,
+      "detail": "{\"total\":2,\"a\":1,\"b\":1,\"other\":0,\"tags_differ\":true}"
+    },
+    {
+      "name": "cleanup: everything started is stopped, the run destroyed; the person's core, keyrings, home folder and shell history unchanged",
+      "ok": true,
+      "detail": "{\"left\":false,\"same\":true}"
+    }
+  ],
+  "metrics": {
+    "binaries": {
+      "connector": "88aa7713715d1e10a79721c02870461c43032e8fda3338d1b499fa529e83e4dd",
+      "hub": "06b9287c8d1edfab20f5dbcf965dcd7f37cd81b4c74e79fe8099d5f822d6cec8"
+    },
+    "approve_a": 200,
+    "approve_b": 200,
+    "pair": {
+      "exit": 0,
+      "approve": [
+        200,
+        200
+      ],
+      "state": [
+        "online",
+        "online"
+      ],
+      "key_store": [
+        "secret-service",
+        "secret-service"
+      ],
+      "hub_devices": 2,
+      "online": 2
+    },
+    "items": {
+      "total": 2,
+      "a": 1,
+      "b": 1,
+      "other": 0,
+      "tags_differ": true
+    }
+  },
+  "cleanup": {
+    "left": false,
+    "destroy": "destroyed a"
+  }
+}
