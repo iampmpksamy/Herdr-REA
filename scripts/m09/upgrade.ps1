@@ -135,6 +135,16 @@ try {
     # ---- 0.8.0 installed, Hub, pairing ------------------------------------------------------------
     $rc = Msi '/i' $OldMsi '/qn' "$Work\logs\msi-0.8.0.log"
     $arp = @(Arp)
+    # Shown in the job log too (the evidence file is an artifact, which may not upload).
+    Write-Output "0.8.0 install: msiexec exit $rc; ARP: $($arp | ConvertTo-Json -Compress); folder $oldDir exists: $(Test-Path $oldDir)"
+    if (Test-Path $oldDir) { Get-ChildItem $oldDir | ForEach-Object { Write-Output "  $($_.Name)" } }
+    if ($rc -ne 0 -or -not (Test-Path $oldDir)) {
+        $msiLog = Get-Content "$Work\logs\msi-0.8.0.log" -ErrorAction SilentlyContinue
+        $at = ($msiLog | Select-String -Pattern 'Return value 3' | Select-Object -First 1).LineNumber
+        $from = if ($at) { [Math]::Max(0, $at - 40) } else { [Math]::Max(0, $msiLog.Count - 40) }
+        $msiLog | Select-Object -Skip $from -First 45 | ForEach-Object { Write-Output "  msi| $_" }
+        Get-ChildItem (Join-Path $env:LOCALAPPDATA 'Programs') -ErrorAction SilentlyContinue | ForEach-Object { Write-Output "  Programs\$($_.Name)" }
+    }
     Rec 6 '0.8.0 MSI installed per user: one ARP entry, its folder' ($rc -eq 0 -and $arp.Count -eq 1 -and $arp[0].name -eq $legacyProduct -and (Test-Path "$oldDir\$legacyConn.exe")) "exit $rc; $($arp | ConvertTo-Json -Compress)"
     $oldConn = "$oldDir\$legacyConn.exe"; $oldHc = "$oldDir\core\hc.exe"
     $env:REA_GW_BIND = "127.0.0.1:$Port"; $env:REA_GW_DATA = "$Work\hub\data"; $env:REA_GW_ROOTS = "$Work\hub\ws"

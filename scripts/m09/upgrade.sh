@@ -54,6 +54,9 @@ S8_VERSION=${S8_VERSION:-0.9.0-dev}
 LEGACY=herdr-rea            # name-check: keep (0.8.0 package, folder and program names)
 LEGACY_CONN=herdr-rea-connector  # name-check: keep (0.8.0 connector program)
 CORE_SHA=b8a6ed378e1c8be04452aa23cf12ddec87f1479627d6b4f9ed7ab65abe8f619f
+# node by its full path: the sandboxed steps run with PATH=/usr/bin:/bin, and on a GitHub runner node
+# lives in the tool cache, not /usr/bin.
+NODE=$(command -v node || true)
 
 die() { echo "m09-upgrade: $*" >&2; exit 3; }
 [[ $S8_VERSION =~ ^0\.9\.[0-9]+(-dev)?$ ]] || die "S8_VERSION must be 0.9.x or 0.9.x-dev"
@@ -166,7 +169,7 @@ inroot() {  # inroot <dev> <cmd...>: the device's package root shown as /opt (bw
   env -i "${e[@]}" bwrap --dev-bind / / --bind "$D/root/opt" /opt -- /bin/sh -c 'test -e /opt/.rea-m09-s8-root || exit 97; exec "$@"' sh "$@"
 }
 hcd() { on "$1" "$VCORE" "${@:2}"; }  # the device's core through the vendored 0.1.22 client
-hub() { S8_HUB="http://127.0.0.1:$PORT" S8_OWNER="$SB/owner.json" node "$ROOT/scripts/m09/s8-hub.mjs" "$@"; }
+hub() { S8_HUB="http://127.0.0.1:$PORT" S8_OWNER="$SB/owner.json" "$NODE" "$ROOT/scripts/m09/s8-hub.mjs" "$@"; }
 jq_() { python3 -I -c 'import json,sys
 v=json.loads(sys.stdin.read().strip().splitlines()[-1] or "null")
 for k in sys.argv[1].split("."):
@@ -320,7 +323,7 @@ subset() {  # subset <gate> <dev> <label>: sync, attach and Needs You through th
 work_start() {  # the marker loop and a blocked fake agent in the device core
   local dev=$1 D; D=$(dev_dir "$dev")
   term_start "$dev" s8mark sh -c 'i=0; while :; do i=$((i+1)); echo S8MARK-$i; sleep 0.5; done' | jq_ address > "$D/mark.addr"
-  term_start "$dev" s8agent node "$ROOT/scripts/m08/fake-agent.mjs" --app rea-fake-agent --steps "working,sleep:300,blocked:permission,sleep:3600000" | jq_ address > "$D/agent.addr"
+  term_start "$dev" s8agent "$NODE" "$ROOT/scripts/m08/fake-agent.mjs" --app rea-fake-agent --steps "working,sleep:300,blocked:permission,sleep:3600000" | jq_ address > "$D/agent.addr"
   term_facts "$dev" "$(cat "$D/mark.addr")" > "$D/mark.before.json"
 }
 
@@ -692,7 +695,7 @@ browser_start() {
   local B=$SB/br; mkdir -p "$B/home"; chmod 700 "$B"
   env -i PATH=/usr/bin:/bin HOME="$B/home" XDG_CONFIG_HOME="$B/home/.config" XDG_CACHE_HOME="$B/home/.cache" XDG_RUNTIME_DIR="$B" \
     PLAYWRIGHT_BROWSERS_PATH="$ROOT/.tools/pw-browsers" S8_SANDBOX="$SB" HISTFILE= LANG=C.UTF-8 \
-    setsid node "$ROOT/scripts/m09/s8-browser.mjs" "http://127.0.0.1:$PORT" "$B" > "$B/browser.log" 2>&1 < /dev/null &
+    setsid "$NODE" "$ROOT/scripts/m09/s8-browser.mjs" "http://127.0.0.1:$PORT" "$B" > "$B/browser.log" 2>&1 < /dev/null &
   echo $! > "$B/pid"
   for _ in $(seq 240); do [[ -s $B/before.json ]] && break; kill -0 "$(cat "$B/pid")" 2>/dev/null || break; sleep 0.25; done
   rec 14 "a Chrome tab signs in to the 0.8.0 Hub (owner) and opens the app" \
