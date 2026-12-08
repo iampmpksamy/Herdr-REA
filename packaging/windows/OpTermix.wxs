@@ -89,7 +89,8 @@
          The box comes from this package's own InstallValidate (before InstallInitialize), so the
          move is an immediate action just before it; a failed install moves the files back (the
          rollback action is the first one of the install script). Files of an earlier move are
-         deleted first when nothing uses them any more. What the move did is written to
+         deleted first when nothing uses them any more. The files of the subfolders move too: the core's
+         console host (conpty\x64\OpenConsole.exe) runs while the core runs. What the move did is written to
          %LOCALAPPDATA%\OpTermix\legacy-core.log. -->
     <Property Id="LEGACYCORE">
       <DirectorySearch Id="LegacyCoreFolder" Path="[LocalAppDataFolder]Programs\Herdr REA\core" Depth="0"> <!-- name-check: keep (0.8.0 core folder, design M4) -->
@@ -99,10 +100,10 @@
     <SetProperty Id="LEGACYCOREDIR" Value="[LocalAppDataFolder]Programs\Herdr REA\core" Before="AppSearch" Sequence="execute" /> <!-- name-check: keep (0.8.0 core folder, design M4) -->
     <SetProperty Id="LEGACYCOREPARK" Value="[LocalAppDataFolder]OpTermix\legacy-core" Before="AppSearch" Sequence="execute" />
     <CustomAction Id="UnparkLegacyCore" Directory="LocalAppDataFolder"
-                  ExeCommand="&quot;[SystemFolder]cmd.exe&quot; /d /s /c &quot;move /y &quot;[LEGACYCOREPARK]\*&quot; &quot;[LEGACYCOREDIR]&quot;&quot;"
+                  ExeCommand="&quot;[SystemFolder]cmd.exe&quot; /d /s /c &quot;for %d in (&quot;&quot; &quot;\conpty&quot; &quot;\conpty\x64&quot; &quot;\conpty\arm64&quot; &quot;\THIRD-PARTY-NOTICES&quot;) do if exist &quot;[LEGACYCOREPARK]%~d\&quot; (mkdir &quot;[LEGACYCOREDIR]%~d&quot; 2&gt;nul &amp; move /y &quot;[LEGACYCOREPARK]%~d\*&quot; &quot;[LEGACYCOREDIR]%~d&quot;)&quot;"
                   Execute="rollback" Impersonate="yes" Return="ignore" />
     <CustomAction Id="ParkLegacyCore" Directory="LocalAppDataFolder"
-                  ExeCommand="&quot;[SystemFolder]cmd.exe&quot; /d /s /c &quot;mkdir &quot;[LEGACYCOREPARK]&quot; 2&gt;nul &amp; (rmdir /s /q &quot;[LEGACYCOREPARK]&quot; &amp; mkdir &quot;[LEGACYCOREPARK]&quot; &amp; move /y &quot;[LEGACYCOREDIR]\*&quot; &quot;[LEGACYCOREPARK]&quot; &amp; echo left: &amp; dir /b &quot;[LEGACYCOREDIR]&quot; &amp; echo moved: &amp; dir /b &quot;[LEGACYCOREPARK]&quot;) &gt; &quot;[LEGACYCOREPARK].log&quot; 2&gt;&amp;1&quot;"
+                  ExeCommand="&quot;[SystemFolder]cmd.exe&quot; /d /s /c &quot;mkdir &quot;[LEGACYCOREPARK]&quot; 2&gt;nul &amp; (rmdir /s /q &quot;[LEGACYCOREPARK]&quot; &amp; (for %d in (&quot;&quot; &quot;\conpty&quot; &quot;\conpty\x64&quot; &quot;\conpty\arm64&quot; &quot;\THIRD-PARTY-NOTICES&quot;) do if exist &quot;[LEGACYCOREDIR]%~d\&quot; (mkdir &quot;[LEGACYCOREPARK]%~d&quot; 2&gt;nul &amp; move /y &quot;[LEGACYCOREDIR]%~d\*&quot; &quot;[LEGACYCOREPARK]%~d&quot;)) &amp; echo left: &amp; dir /b /s /a-d &quot;[LEGACYCOREDIR]&quot; &amp; echo moved: &amp; dir /b /s /a-d &quot;[LEGACYCOREPARK]&quot;) &gt; &quot;[LEGACYCOREPARK].log&quot; 2&gt;&amp;1&quot;"
                   Execute="immediate" Return="ignore" />
     <!-- Any later install, upgrade or removal: delete the leftover once its core has ended
          (files still in use stay, nothing is closed). -->
