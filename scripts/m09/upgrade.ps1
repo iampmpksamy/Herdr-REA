@@ -98,6 +98,15 @@ function Msi([string]$verb, [string]$file, [string]$ui, [string]$log) {
     if (-not $p.WaitForExit(600000)) { Stop-Process -Id $p.Id -Force -ErrorAction SilentlyContinue; return -1 }
     return $p.ExitCode
 }
+function MsiDiag([string]$log, [int]$rc) {
+    # The installer log in the job log (the evidence artifact may not upload): what failed or where it waited.
+    Write-Output "  msiexec exit $rc; log $log"
+    $l = Get-Content $log -ErrorAction SilentlyContinue
+    if (-not $l) { Write-Output '  (no log)'; return }
+    $l | Select-String -Pattern 'Return value 3|Error \d{4}|error \d{4}|FilesInUse|RMFilesInUse|RESTART|Note: 1: 1[0-9]{3}|CustomAction .* returned' |
+        Select-Object -First 25 | ForEach-Object { Write-Output "  msi! $($_.Line)" }
+    $l | Select-Object -Last 40 | ForEach-Object { Write-Output "  msi| $_" }
+}
 function Arp() {
     # Windows Installer keeps a per-user product's Programs and Features entry under
     # Installer\UserData\<SID>\Products\*\InstallProperties (not always under HKCU ...\Uninstall).
@@ -225,6 +234,7 @@ try {
     $sw = [Diagnostics.Stopwatch]::StartNew()
     $rc = Msi '/i' $NewMsi '/qb' "$Work\logs\msi-0.9.0.log"
     $sw.Stop()
+    if ($rc -notin 0, 3010) { MsiDiag "$Work\logs\msi-0.9.0.log" $rc }
     Rec 12 'the 0.9.0 MSI completes without a prompt (/qb): exit 0 or 3010' ($rc -in 0, 3010 -and $sw.Elapsed.TotalSeconds -lt 600) "exit $rc in $([int]$sw.Elapsed.TotalSeconds) s"
     # 3010: Windows Installer noted files in use (the running 0.8.0 core's, by design M4) for the
     # next restart; with REBOOT=ReallySuppress it never asks. Recorded, not hidden.
