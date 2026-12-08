@@ -67,7 +67,8 @@ jobs:
             elif (( all == 0 )) && grep -qE "$2|^\.github/workflows/ci\.yml$" <<<"$files"; then v=true; fi
             echo "$1=$v" >> "$GITHUB_OUTPUT"; echo "$1=$v"
           }
-          [[ $all == 0 ]] && { echo "changed files:"; sed 's/^/  /' <<<"$files" | head -200; }
+          # awk reads every line (a `head` here would end the writer early and fail the step under pipefail).
+          if [[ $all == 0 ]]; then echo "changed files ($(grep -c . <<<"$files")):"; awk 'NR <= 200 { print "  " $0 } NR == 201 { print "  …" }' <<<"$files"; fi
           on desktop   '^(src/|crates/|vendor/|tests/|assets/|defaults/|packaging/|scripts/|distribution/|licenses/|protocol/|Cargo\.(toml|lock)$|build\.rs$|about\.toml$|THIRD-PARTY-NOTICES$|rust-toolchain|\.gitmodules$)'
           on connector '^(connector/|protocol/|crates/|scripts/)'
           on web       '^(web/|gateway/|protocol/|deployment/|defaults/|scripts/|distribution/)'
