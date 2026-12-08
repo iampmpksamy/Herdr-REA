@@ -2,7 +2,7 @@ Herdr third-party notices
 =========================
 Regenerate with just notices. See licenses/README.md.
 
-Input-SHA256: deb1d2aaa0dd23ba9717836dcac53ed9a264a3b606970eee35751d3f8546e21a Cargo.lock
+Input-SHA256: 7be5aae1a28ec388a61b6266d24546b9bd625a5e5aa4713185b8002ec8b15162 Cargo.lock
 Input-SHA256: b03e1e8b3728cb9c61e7e8592ace34a974219070ac507c025fcb53d66a2312bd Cargo.toml
 Input-SHA256: c71d239df91726fc519c6eb72d318ec65820627232b2f796219e87dcf35d0ab4 LICENSE
 Input-SHA256: e58cb0de2dde300bcda769ca993fde2737f42c0274082f038621ab22975a49e2 about.toml
@@ -704,7 +704,7 @@ Apache License 2.0 (Apache-2.0)
   as-raw-xcb-connection 1.0.1 — https://github.com/psychon/as-raw-xcb-connection
   clang-sys 1.9.1 — https://github.com/KyleMayes/clang-sys
   cmov 0.5.4 — https://github.com/RustCrypto/utils
-  ctutils 0.4.2 — https://github.com/RustCrypto/utils
+  ctutils 0.4.9 — https://github.com/RustCrypto/utils
   encoding_rs 0.8.35 — https://github.com/hsivonen/encoding_rs
   halfbrown 0.4.0 — https://github.com/Licenser/halfbrown
   kurbo 0.13.1 — https://github.com/linebender/kurbo
@@ -946,7 +946,7 @@ Apache License 2.0 (Apache-2.0)
   linux-raw-sys 0.12.1 — https://github.com/sunfishcode/linux-raw-sys
   regalloc2 0.11.2 — https://github.com/bytecodealliance/regalloc2
   rustix-linux-procfs 0.1.1 — https://github.com/sunfishcode/rustix-linux-procfs
-  rustix 1.1.4 — https://github.com/bytecodealliance/rustix
+  rustix 1.1.6 — https://github.com/bytecodealliance/rustix
   target-lexicon 0.13.5 — https://github.com/bytecodealliance/target-lexicon
   wasi 0.11.1+wasi-snapshot-preview1 — https://github.com/bytecodealliance/wasi
   wasip2 1.0.4+wasi-0.2.12 — https://github.com/bytecodealliance/wasi-rs
@@ -1679,7 +1679,6 @@ Apache License 2.0 (Apache-2.0)
   windows-sys 0.48.0 — https://github.com/microsoft/windows-rs
   windows-sys 0.52.0 — https://github.com/microsoft/windows-rs
   windows-sys 0.59.0 — https://github.com/microsoft/windows-rs
-  windows-sys 0.60.2 — https://github.com/microsoft/windows-rs
   windows-sys 0.61.2 — https://github.com/microsoft/windows-rs
   windows-targets 0.48.5 — https://github.com/microsoft/windows-rs
   windows-targets 0.52.6 — https://github.com/microsoft/windows-rs
@@ -7397,7 +7396,7 @@ Apache License 2.0 (Apache-2.0)
   fixedbitset 0.5.7 — https://github.com/petgraph/fixedbitset
   flate2 1.1.10 — https://github.com/rust-lang/flate2-rs
   fnv 1.0.7 — https://github.com/servo/rust-fnv
-  form_urlencoded 1.2.2 — https://github.com/servo/rust-url
+  form_urlencoded 1.2.3 — https://github.com/servo/rust-url
   fs-set-times 0.20.3 — https://github.com/bytecodealliance/fs-set-times
   fs2 0.4.3 — https://github.com/danburkert/fs2-rs
   futf 0.1.5 — https://github.com/servo/futf
@@ -7413,7 +7412,7 @@ Apache License 2.0 (Apache-2.0)
   hashbrown 0.16.1 — https://github.com/rust-lang/hashbrown
   hashbrown 0.17.1 — https://github.com/rust-lang/hashbrown
   hdrhistogram 7.6.0 — https://github.com/HdrHistogram/HdrHistogram_rust.git
-  heapless 0.9.3 — https://github.com/rust-embedded/heapless
+  heapless 0.9.4 — https://github.com/rust-embedded/heapless
   heck 0.4.1 — https://github.com/withoutboats/heck
   heck 0.5.0 — https://github.com/withoutboats/heck
   hermit-abi 0.5.3 — https://github.com/hermit-os/hermit-rs
@@ -7480,10 +7479,10 @@ Apache License 2.0 (Apache-2.0)
   rustc-hash 1.1.0 — https://github.com/rust-lang-nursery/rustc-hash
   rustc_version 0.4.1 — https://github.com/djc/rustc-version-rs
   rustix-linux-procfs 0.1.1 — https://github.com/sunfishcode/rustix-linux-procfs
-  rustix 1.1.4 — https://github.com/bytecodealliance/rustix
+  rustix 1.1.6 — https://github.com/bytecodealliance/rustix
   rustls-native-certs 0.8.4 — https://github.com/rustls/rustls-native-certs
   rustls-pemfile 2.2.0 — https://github.com/rustls/pemfile
-  rustls 0.23.43 — https://github.com/rustls/rustls
+  rustls 0.23.48 — https://github.com/rustls/rustls
   rusty-fork 0.3.1 — https://github.com/altsysrq/rusty-fork
   scoped-tls 1.0.1 — https://github.com/alexcrichton/scoped-tls
   scopeguard 1.2.0 — https://github.com/bluss/scopeguard
@@ -7516,7 +7515,7 @@ Apache License 2.0 (Apache-2.0)
   unicode-segmentation 1.13.3 — https://github.com/unicode-rs/unicode-segmentation
   unicode-vo 0.1.0 — https://github.com/RazrFalcon/unicode-vo
   unicode-width 0.2.2 — https://github.com/unicode-rs/unicode-width
-  url 2.5.8 — https://github.com/servo/rust-url
+  url 2.5.9 — https://github.com/servo/rust-url
   uuid 1.26.0 — https://github.com/uuid-rs/uuid
   version_check 0.9.5 — https://github.com/SergioBenitez/version_check
   wait-timeout 0.2.1 — https://github.com/alexcrichton/wait-timeout
@@ -8389,7 +8388,7 @@ Apache License 2.0 (Apache-2.0)
   cpubits 0.1.1 — https://github.com/RustCrypto/utils
   cpufeatures 0.2.17 — https://github.com/RustCrypto/utils
   cpufeatures 0.3.1 — https://github.com/RustCrypto/utils
-  crypto-bigint 0.7.5 — https://github.com/RustCrypto/crypto-bigint
+  crypto-bigint 0.7.12 — https://github.com/RustCrypto/crypto-bigint
   crypto-common 0.1.7 — https://github.com/RustCrypto/traits
   crypto-common 0.2.2 — https://github.com/RustCrypto/traits
   ctr 0.10.1 — https://github.com/RustCrypto/block-modes
@@ -11909,8 +11908,6 @@ Apache License 2.0 (Apache-2.0)
   wgpu 30.0.2 — https://github.com/gfx-rs/wgpu
   winapi-i686-pc-windows-gnu 0.4.0 — https://github.com/retep998/winapi-rs
   winapi-x86_64-pc-windows-gnu 0.4.0 — https://github.com/retep998/winapi-rs
-  zstd-safe 7.2.4 — https://github.com/gyscos/zstd-rs
-  zstd-sys 2.0.16+zstd.1.5.7 — https://github.com/gyscos/zstd-rs
   zune-inflate 0.2.54
 
 Apache License
@@ -12721,6 +12718,41 @@ OF THIS SOFTWARE, EVEN IF ADVISED OF THE POSSIBILITY OF SUCH DAMAGE.
 
 
 ----------------------------------------------------------------------
+BSD 2-Clause &quot;Simplified&quot; License (BSD-2-Clause)
+  zstd-sys 2.2.0+zstd.1.6.0 — https://github.com/gyscos/zstd-rs
+
+The decoders for legacy formats, in zstd/lib/legacy/, include code under the
+2-clause BSD license:
+
+BSD 2-Clause License
+
+Copyright (C) 2013-2016, Yann Collet.
+
+Redistribution and use in source and binary forms, with or without
+modification, are permitted provided that the following conditions are
+met:
+
+    * Redistributions of source code must retain the above copyright
+notice, this list of conditions and the following disclaimer.
+    * Redistributions in binary form must reproduce the above
+copyright notice, this list of conditions and the following disclaimer
+in the documentation and/or other materials provided with the
+distribution.
+
+THIS SOFTWARE IS PROVIDED BY THE COPYRIGHT HOLDERS AND CONTRIBUTORS
+"AS IS" AND ANY EXPRESS OR IMPLIED WARRANTIES, INCLUDING, BUT NOT
+LIMITED TO, THE IMPLIED WARRANTIES OF MERCHANTABILITY AND FITNESS FOR
+A PARTICULAR PURPOSE ARE DISCLAIMED. IN NO EVENT SHALL THE COPYRIGHT
+OWNER OR CONTRIBUTORS BE LIABLE FOR ANY DIRECT, INDIRECT, INCIDENTAL,
+SPECIAL, EXEMPLARY, OR CONSEQUENTIAL DAMAGES (INCLUDING, BUT NOT
+LIMITED TO, PROCUREMENT OF SUBSTITUTE GOODS OR SERVICES; LOSS OF USE,
+DATA, OR PROFITS; OR BUSINESS INTERRUPTION) HOWEVER CAUSED AND ON ANY
+THEORY OF LIABILITY, WHETHER IN CONTRACT, STRICT LIABILITY, OR TORT
+(INCLUDING NEGLIGENCE OR OTHERWISE) ARISING IN ANY WAY OUT OF THE USE
+OF THIS SOFTWARE, EVEN IF ADVISED OF THE POSSIBILITY OF SUCH DAMAGE.
+
+
+----------------------------------------------------------------------
 BSD 3-Clause &quot;New&quot; or &quot;Revised&quot; License (BSD-3-Clause)
   encoding_rs 0.8.35 — https://github.com/hsivonen/encoding_rs
 
@@ -12813,6 +12845,78 @@ SERVICES; LOSS OF USE, DATA, OR PROFITS; OR BUSINESS INTERRUPTION) HOWEVER
 CAUSED AND ON ANY THEORY OF LIABILITY, WHETHER IN CONTRACT, STRICT LIABILITY,
 OR TORT (INCLUDING NEGLIGENCE OR OTHERWISE) ARISING IN ANY WAY OUT OF THE USE
 OF THIS SOFTWARE, EVEN IF ADVISED OF THE POSSIBILITY OF SUCH DAMAGE.
+
+
+----------------------------------------------------------------------
+BSD 3-Clause &quot;New&quot; or &quot;Revised&quot; License (BSD-3-Clause)
+  zstd-safe 7.4.2 — https://github.com/gyscos/zstd-rs
+  zstd-sys 2.2.0+zstd.1.6.0 — https://github.com/gyscos/zstd-rs
+  zstd 0.13.6 — https://github.com/gyscos/zstd-rs
+
+BSD 3-Clause License
+
+Copyright (c) 2026, Alexandre Bury
+
+Redistribution and use in source and binary forms, with or without
+modification, are permitted provided that the following conditions are met:
+
+1. Redistributions of source code must retain the above copyright notice, this
+   list of conditions and the following disclaimer.
+
+2. Redistributions in binary form must reproduce the above copyright notice,
+   this list of conditions and the following disclaimer in the documentation
+   and/or other materials provided with the distribution.
+
+3. Neither the name of the copyright holder nor the names of its
+   contributors may be used to endorse or promote products derived from
+   this software without specific prior written permission.
+
+THIS SOFTWARE IS PROVIDED BY THE COPYRIGHT HOLDERS AND CONTRIBUTORS "AS IS"
+AND ANY EXPRESS OR IMPLIED WARRANTIES, INCLUDING, BUT NOT LIMITED TO, THE
+IMPLIED WARRANTIES OF MERCHANTABILITY AND FITNESS FOR A PARTICULAR PURPOSE ARE
+DISCLAIMED. IN NO EVENT SHALL THE COPYRIGHT HOLDER OR CONTRIBUTORS BE LIABLE
+FOR ANY DIRECT, INDIRECT, INCIDENTAL, SPECIAL, EXEMPLARY, OR CONSEQUENTIAL
+DAMAGES (INCLUDING, BUT NOT LIMITED TO, PROCUREMENT OF SUBSTITUTE GOODS OR
+SERVICES; LOSS OF USE, DATA, OR PROFITS; OR BUSINESS INTERRUPTION) HOWEVER
+CAUSED AND ON ANY THEORY OF LIABILITY, WHETHER IN CONTRACT, STRICT LIABILITY,
+OR TORT (INCLUDING NEGLIGENCE OR OTHERWISE) ARISING IN ANY WAY OUT OF THE USE
+OF THIS SOFTWARE, EVEN IF ADVISED OF THE POSSIBILITY OF SUCH DAMAGE.
+
+
+----------------------------------------------------------------------
+BSD 3-Clause &quot;New&quot; or &quot;Revised&quot; License (BSD-3-Clause)
+  zstd-sys 2.2.0+zstd.1.6.0 — https://github.com/gyscos/zstd-rs
+
+BSD License
+
+For Zstandard software
+
+Copyright (c) Meta Platforms, Inc. and affiliates. All rights reserved.
+
+Redistribution and use in source and binary forms, with or without modification,
+are permitted provided that the following conditions are met:
+
+ * Redistributions of source code must retain the above copyright notice, this
+   list of conditions and the following disclaimer.
+
+ * Redistributions in binary form must reproduce the above copyright notice,
+   this list of conditions and the following disclaimer in the documentation
+   and/or other materials provided with the distribution.
+
+ * Neither the name Facebook, nor Meta, nor the names of its contributors may
+   be used to endorse or promote products derived from this software without
+   specific prior written permission.
+
+THIS SOFTWARE IS PROVIDED BY THE COPYRIGHT HOLDERS AND CONTRIBUTORS "AS IS" AND
+ANY EXPRESS OR IMPLIED WARRANTIES, INCLUDING, BUT NOT LIMITED TO, THE IMPLIED
+WARRANTIES OF MERCHANTABILITY AND FITNESS FOR A PARTICULAR PURPOSE ARE
+DISCLAIMED. IN NO EVENT SHALL THE COPYRIGHT HOLDER OR CONTRIBUTORS BE LIABLE FOR
+ANY DIRECT, INDIRECT, INCIDENTAL, SPECIAL, EXEMPLARY, OR CONSEQUENTIAL DAMAGES
+(INCLUDING, BUT NOT LIMITED TO, PROCUREMENT OF SUBSTITUTE GOODS OR SERVICES;
+LOSS OF USE, DATA, OR PROFITS; OR BUSINESS INTERRUPTION) HOWEVER CAUSED AND ON
+ANY THEORY OF LIABILITY, WHETHER IN CONTRACT, STRICT LIABILITY, OR TORT
+(INCLUDING NEGLIGENCE OR OTHERWISE) ARISING IN ANY WAY OUT OF THE USE OF THIS
+SOFTWARE, EVEN IF ADVISED OF THE POSSIBILITY OF SUCH DAMAGE.
 
 
 ----------------------------------------------------------------------
@@ -13125,6 +13229,44 @@ SERVICES; LOSS OF USE, DATA, OR PROFITS; OR BUSINESS INTERRUPTION) HOWEVER
 CAUSED AND ON ANY THEORY OF LIABILITY, WHETHER IN CONTRACT, STRICT LIABILITY,
 OR TORT (INCLUDING NEGLIGENCE OR OTHERWISE) ARISING IN ANY WAY OUT OF THE USE
 OF THIS SOFTWARE, EVEN IF ADVISED OF THE POSSIBILITY OF SUCH DAMAGE.
+
+
+----------------------------------------------------------------------
+BSD 3-Clause &quot;New&quot; or &quot;Revised&quot; License (BSD-3-Clause)
+  zstd-sys 2.2.0+zstd.1.6.0 — https://github.com/gyscos/zstd-rs
+
+The auto-generated bindings are under the 3-clause BSD license:
+
+BSD License
+
+For Zstandard software
+
+Copyright (c) Meta Platforms, Inc. and affiliates. All rights reserved.
+
+Redistribution and use in source and binary forms, with or without modification,
+are permitted provided that the following conditions are met:
+
+ * Redistributions of source code must retain the above copyright notice, this
+   list of conditions and the following disclaimer.
+
+ * Redistributions in binary form must reproduce the above copyright notice,
+   this list of conditions and the following disclaimer in the documentation
+   and/or other materials provided with the distribution.
+
+ * Neither the name Facebook, nor Meta, nor the names of its contributors may
+   be used to endorse or promote products derived from this software without
+   specific prior written permission.
+
+THIS SOFTWARE IS PROVIDED BY THE COPYRIGHT HOLDERS AND CONTRIBUTORS "AS IS" AND
+ANY EXPRESS OR IMPLIED WARRANTIES, INCLUDING, BUT NOT LIMITED TO, THE IMPLIED
+WARRANTIES OF MERCHANTABILITY AND FITNESS FOR A PARTICULAR PURPOSE ARE
+DISCLAIMED. IN NO EVENT SHALL THE COPYRIGHT HOLDER OR CONTRIBUTORS BE LIABLE FOR
+ANY DIRECT, INDIRECT, INCIDENTAL, SPECIAL, EXEMPLARY, OR CONSEQUENTIAL DAMAGES
+(INCLUDING, BUT NOT LIMITED TO, PROCUREMENT OF SUBSTITUTE GOODS OR SERVICES;
+LOSS OF USE, DATA, OR PROFITS; OR BUSINESS INTERRUPTION) HOWEVER CAUSED AND ON
+ANY THEORY OF LIABILITY, WHETHER IN CONTRACT, STRICT LIABILITY, OR TORT
+(INCLUDING NEGLIGENCE OR OTHERWISE) ARISING IN ANY WAY OUT OF THE USE OF THIS
+SOFTWARE, EVEN IF ADVISED OF THE POSSIBILITY OF SUCH DAMAGE.
 
 
 ----------------------------------------------------------------------
@@ -14103,7 +14245,7 @@ THIS SOFTWARE.
 
 ----------------------------------------------------------------------
 ISC License (ISC)
-  rustls-webpki 0.103.15 — https://github.com/rustls/webpki
+  rustls-webpki 0.103.17 — https://github.com/rustls/webpki
 
 Except as otherwise noted, this project is licensed under the following
 (ISC-style) terms:
@@ -16385,7 +16527,7 @@ USE OR OTHER DEALINGS IN THE SOFTWARE.
 ----------------------------------------------------------------------
 MIT License (MIT)
   tokio-util 0.7.19 — https://github.com/tokio-rs/tokio
-  tokio 1.53.1 — https://github.com/tokio-rs/tokio
+  tokio 1.54.1 — https://github.com/tokio-rs/tokio
 
 MIT License
 
@@ -17315,20 +17457,6 @@ HOLDERS BE LIABLE FOR ANY CLAIM, DAMAGES OR OTHER LIABILITY,
 WHETHER IN AN ACTION OF CONTRACT, TORT OR OTHERWISE, ARISING
 FROM, OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR
 OTHER DEALINGS IN THE SOFTWARE.
-
-
-----------------------------------------------------------------------
-MIT License (MIT)
-  zstd 0.13.3 — https://github.com/gyscos/zstd-rs
-
-The MIT License (MIT)
-Copyright (c) 2016 Alexandre Bury
-
-Permission is hereby granted, free of charge, to any person obtaining a copy of this software and associated documentation files (the "Software"), to deal in the Software without restriction, including without limitation the rights to use, copy, modify, merge, publish, distribute, sublicense, and/or sell copies of the Software, and to permit persons to whom the Software is furnished to do so, subject to the following conditions:
-
-The above copyright notice and this permission notice shall be included in all copies or substantial portions of the Software.
-
-THE SOFTWARE IS PROVIDED "AS IS", WITHOUT WARRANTY OF ANY KIND, EXPRESS OR IMPLIED, INCLUDING BUT NOT LIMITED TO THE WARRANTIES OF MERCHANTABILITY, FITNESS FOR A PARTICULAR PURPOSE AND NONINFRINGEMENT. IN NO EVENT SHALL THE AUTHORS OR COPYRIGHT HOLDERS BE LIABLE FOR ANY CLAIM, DAMAGES OR OTHER LIABILITY, WHETHER IN AN ACTION OF CONTRACT, TORT OR OTHERWISE, ARISING FROM, OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE SOFTWARE.
 
 
 ----------------------------------------------------------------------
