@@ -56,7 +56,7 @@ LEGACY_CONN=herdr-rea-connector  # name-check: keep (0.8.0 connector program)
 CORE_SHA=b8a6ed378e1c8be04452aa23cf12ddec87f1479627d6b4f9ed7ab65abe8f619f
 # node by its full path: the sandboxed steps run with PATH=/usr/bin:/bin, and on a GitHub runner node
 # lives in the tool cache, not /usr/bin.
-NODE=$(command -v node || true)
+NODE=${S8_NODE:-$(command -v node || true)}  # the inner run gets it from the outer one (env -i)
 
 die() { echo "m09-upgrade: $*" >&2; exit 3; }
 [[ $S8_VERSION =~ ^0\.9\.[0-9]+(-dev)?$ ]] || die "S8_VERSION must be 0.9.x or 0.9.x-dev"
@@ -341,6 +341,7 @@ cmd_run() {
   NEW_DEB=$(ls "$NEW"/optermix_0.9.*_amd64.deb 2>/dev/null | head -1); [[ -f $NEW_DEB ]] || die "no 0.9.0 deb in $NEW: run build"
   [[ -x $NEW/optermix-hub && -f $ROOT/web/dist/web/browser/index.html ]] || die "no 0.9.0 Hub build or web build"
   for c in bwrap dbus-run-session gnome-keyring-daemon secret-tool node curl; do command -v $c >/dev/null || die "$c is required"; done
+  [[ -n $NODE && -x $NODE ]] || die "node is required (full path)"
   mkdir -p "$SB" "$EVID"; chmod 700 "$SB"
   host_snapshot > "$SB/host-before.json"
   date -Is > "$SB/started"
@@ -358,7 +359,7 @@ cmd_run() {
 CONF
   local rc=0
   env -i PATH=/usr/bin:/bin HOME="$SB/kr/home" XDG_RUNTIME_DIR="$SB/kr" XDG_DATA_HOME="$SB/kr/data" HISTFILE= S8_SANDBOX="$SB" \
-    S8_VERSION="$S8_VERSION" S8_PORT="$PORT" S8_EVID="$EVID" NEW_DEB="$NEW_DEB" LANG=C.UTF-8 USER="${USER:-s8}" \
+    S8_VERSION="$S8_VERSION" S8_PORT="$PORT" S8_EVID="$EVID" NEW_DEB="$NEW_DEB" S8_NODE="$NODE" LANG=C.UTF-8 USER="${USER:-s8}" \
     dbus-run-session --config-file="$SB/kr/dbus.conf" -- bash "$SELF" __inner || rc=$?
   cmd_clean_procs
   host_snapshot > "$SB/host-after.json"

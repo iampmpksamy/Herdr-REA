@@ -63,6 +63,8 @@ if ($Action -eq 'bump') {
 if (-not $IsWindows) { throw 'upgrade.ps1 run is for Windows' }
 if ($env:GITHUB_ACTIONS -ne 'true') { throw 'upgrade.ps1 run installs MSIs and writes HKCU: only on a disposable GitHub-hosted runner' }
 foreach ($p in $OldMsi, $NewMsi, $HubBin) { if (-not $p -or -not (Test-Path $p)) { throw "missing input: $p" } }
+# Full paths: msiexec cannot open a relative package path (error 1619).
+$OldMsi = (Resolve-Path $OldMsi).Path; $NewMsi = (Resolve-Path $NewMsi).Path; $HubBin = (Resolve-Path $HubBin).Path
 if (-not $Work) { $Work = Join-Path $env:RUNNER_TEMP 'm09-s8' }
 New-Item -ItemType Directory -Force $Work, "$Work\hub\data", "$Work\hub\ws", "$Work\logs" | Out-Null
 $progs = Join-Path $env:LOCALAPPDATA 'Programs'
