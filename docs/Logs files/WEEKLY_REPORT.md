@@ -7,7 +7,7 @@
 ## 📅 Week: 2026-12-06 → 2026-12-12 *(current)*
 
 ### Summary
-Draft PR #63 (M09, 0.9.0) went through repeated CI rounds. Every code test is green; the new Linux upgrade test passes completely (93/0). The Windows upgrade test now installs 0.8.0, runs a Hub and pairs, but the 0.9.0 MSI waits during the upgrade. Actions minutes ran out on the private repo, so the owner made the repository public to finish CI.
+M09 finished: OpTermix 0.9.0 released, the repository renamed to `iampmpksamy/OpTermix`, and the live CasaOS Hub upgraded to OpTermix Hub 0.9.0 (same hub id and fingerprint). The close-out (PR #64) merged the six CI workflows into one `ci.yml`, added wordmark SVGs and passed gate 7. Then upstream herdr-app 0.1.18–0.1.20 was synced and released as 0.9.1 (PR #65). The wiki was rewritten for OpTermix.
 
 | Day | Work | Result |
 |---|---|---|
@@ -15,18 +15,23 @@ Draft PR #63 (M09, 0.9.0) went through repeated CI rounds. Every code test is gr
 | 12-08 | Advisories (serde_json), notices, Windows-only tests | `5d41867` ✅ |
 | 12-08 | Artifact quota: failure-only uploads, 7-day retention | `b07d55a` ✅ |
 | 12-08 | Linux upgrade harness in CI | 93 PASS / 0 FAIL ✅ |
-| 12-08 | Windows upgrade harness: ARP, Hub, diagnostics, timeouts | 0.9.0 MSI wait found |
 | 12-08 | Gate 12 option D: move the running 0.8.0 core aside | Windows upgrade 26 PASS / 0 FAIL ✅ |
-| 12-08 | All 6 CI workflows green on `22f8500` | ✅ |
 | 12-08 | Full-history secret scan | no secrets ✅ |
+| 12-08 | PR #63 merged, **v0.9.0** published, repo renamed, GHCR `optermix-hub:0.9.0` | `a067c02` ✅ |
+| 12-08 | Live Hub upgraded to 0.9.0 (backup before and after) | healthy, same hub id ✅ |
+| 12-08 | Wiki rewritten (11 pages) | ✅ |
+| 12-08 | PR #64 close-out: one `ci.yml`, wordmark SVGs, gate 7 (6/0), Start menu check (27/0) | `30f6ef4` ✅ |
+| 12-08 | PR #65 upstream sync 0.1.20 (39 conflicts, markers kept), **v0.9.1** published | `968a3c9` ✅ |
 
 ### Risks
-- Windows "files in use" prompt during upgrade while the 0.8.0 core runs (gate 12).
-- Actions minutes when the repo returns to private.
-- Host disk (~11 GB free).
+- Actions minutes when the repo returns to private (owner switches visibility).
+- Network flakes (Codeberg 504) during release builds: re-run only the failed job.
+- Host disk space.
 
 ### Next week
-- Fix gate 12 after the owner's choice, all CI green, merge + v0.9.0, repo rename, live Hub upgrade.
+- Owner-only M09 gates: 2 CasaOS tile screenshot, 3 Start menu/PWA seen, 14 installed PWA, 10 real reboot.
+- Repo back to private; remove `herdr-rea_default` network after OK.
+- Plan M10 (Android).
 
 ---
 

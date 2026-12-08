@@ -1,6 +1,6 @@
 # 🚀 OpTermix Phase Tracker
 
-> Last updated: 2026-12-08 | M09 (PR #63 CI)
+> Last updated: 2026-12-08 | M09 released, 0.9.1 (upstream 0.1.20) released
 > Source of truth for gates: `docs/MILESTONE-09-PLAN.md`, `docs/MASTER-ROADMAP.md`
 
 ---
@@ -53,6 +53,7 @@
 * [x] S10 docs, S12 reserved ids for M10+
 * [x] S11 CI workflows (`ci-upgrade` added)
 * [x] S13 release: v0.9.0 published, repo renamed, live Hub 0.9.0
+* [x] 0.9.1: upstream herdr-app 0.1.20 synced (PR #65), v0.9.1 published; Hub stays 0.9.0
 
 ### Gates (18)
 * [x] 1 Decisions confirmed
@@ -89,6 +90,7 @@
 
 ## 📌 Post-M09 backlog
 * [x] One `ci.yml` with a changes filter (branch `feature/m09-closeout`)
+* [x] Upstream sync to herdr-app 0.1.20 → v0.9.1 (PR #65)
 * [ ] Remove `herdr-rea_default` Docker network after 0.9.0 is accepted (with OK)
 * [x] Wordmark SVG (`design/brand/optermix-wordmark*.svg`, `optermix-logo.svg`)
 * [ ] Domains and manual trademark searches (owner)

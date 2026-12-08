@@ -33,6 +33,8 @@ M09 Rename to OpTermix (0.9.0) — **released 2026-12-08**: PR #63 merged (`c99c
 | Release | versions 0.9.0 + CHANGELOG (`a067c02`), notices (`5817d90`); CI green; merge `c99cd16`; v0.9.0 published (MSI, ZIP, deb, tar.gz); GHCR `optermix-hub:0.9.0` | `c99cd16` | ✅ |
 | Repo rename | `iampmpksamy/OpTermix`; web, git and API redirect (301) | — | ✅ |
 | Live Hub | backup → apply 0.9.0 → same hub_id/fingerprint, "OpTermix Hub", healthy; drill 34/0 first; backups `~/herdr-rea-backups/20261208T122111Z` | — | ✅ |
+| M09 close-out | PR #64: one `ci.yml` with a changes filter, wordmark SVGs, gate 7 (6/0, guard 26/0), Start menu check (Windows 27/0) | `30f6ef4` | ✅ |
+| 0.9.1 | PR #65: upstream herdr-app 0.1.18–0.1.20 synced (39 conflicts, all OpTermix markers kept); CI green, upgrade Windows 27/0, Linux 93/0; v0.9.1 published (Codeberg 504 needed two release re-runs) | `968a3c9` | ✅ |
 | Secret scan | full history (615 commits): no tokens/keys/passwords; private email only in `craft/agent-session.jsonl` on branch `craft-anything` (owner: no issue) | — | ✅ |
 
 ## 🧪 CI state (latest)
