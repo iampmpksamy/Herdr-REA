@@ -18,7 +18,7 @@ export function hc(args: string[]): Promise<ExecResult>;
 
 /** The user's home directory. */
 export function home(): string;
-/** The app's folder (`~/.config/herdr-app`, or `$HERDR_APP_HOME`): settings.json, keys.json, layouts/. */
+/** The app's folder (`~/.config/optermix`, or `$HERDR_APP_HOME`): settings.json, keys.json, layouts/. */
 export function appHome(): string;
 /** True while `herdr-app check` loads this mod: `init()` runs for real there
  *  (exec and writeTextFile included), so guard process side effects. */
@@ -28,14 +28,18 @@ export function checking(): boolean;
  *  `on`: from that machine (a space's `machine`). */
 export function readTextFile(path: string, options?: { on?: string | null }): Promise<string | null>;
 /** Writes UTF-8 text only if it still matches expected (null creates a new file).
- * Rejects on a stale snapshot; existing files are replaced atomically. */
-export function writeTextFile(path: string, text: string, expected: string | null): Promise<null>;
+ * Rejects on a stale snapshot; existing files are replaced atomically.
+ * `on` (OpTermix): on that machine, through herdr-core's `file write`; the check and the
+ * swap are two steps there. */
+export function writeTextFile(path: string, text: string, expected: string | null, options?: { on?: string | null }): Promise<null>;
 
 /** The agents people can start from a menu (entries with `run` in programs.json), most picked
  *  first, and whether each is installed: asked of the shell agents start in (on another machine,
  *  `on`, its login/interactive shell when supported), at most once a minute per machine.
  *  Rejects if the check fails; failed checks are not cached. Start one with its `run` as `argv`. */
-export function knownAgents(options?: { on?: string | null }): Promise<(Program & { run: string[]; installed: boolean })[]>;
+export function knownAgents(options?: { on?: string | null }): Promise<(Program & { run: string[]; installed: boolean;
+  /** OpTermix: the switch before its first message (programs.json `task`), [] when it goes last. */
+  task: string[] })[]>;
 
 /** Opens the system's folder picker (this machine). Resolves with the chosen folder, or null
  *  when the person cancels. `prompt`: the confirm button's text (default "Open"). */
@@ -49,7 +53,7 @@ export function pickFolder(options?: { prompt?: string }): Promise<string | null
 export function pickFiles(options?: { prompt?: string; multiple?: boolean }): Promise<string[] | null>;
 
 /** Plays "done" or "blocked" (the attention sounds, or the files settings.json names), or an MP3
- *  file (absolute, or relative to ~/.config/herdr-app). */
+ *  file (absolute, or relative to ~/.config/optermix). */
 export function playSound(sound: string): null;
 
 /**
@@ -175,6 +179,9 @@ export interface Program {
   color: string | null;
   shell: boolean;
   agent: boolean;
+  /** OpTermix: an agent people can start (programs.json `run`) or one that reported itself.
+   *  Running without a 7501 report, it is listed in `agents()` as "unreported". */
+  known_agent: boolean;
 }
 
 export interface AgentInfo {
@@ -186,8 +193,10 @@ export interface AgentInfo {
   tab_index: number;
   tab_name: string;
   /** "done" means it finished while you weren't looking; it becomes "idle" once you look
-   *  (here or on another Herdr client). */
-  status: Status;
+   *  (here or on another Herdr client). OpTermix: "unreported" is a known agent program
+   *  (`program.known_agent`) that hasn't reported a status; it never counts toward a
+   *  space's or tab's status and never alerts. */
+  status: Status | "unreported";
   /** Epoch milliseconds when the agent's reported state last changed.
    *  Looking at a done agent leaves this alone. Null if the core omits the initial
    *  time (as with older cores for remote agents). */
@@ -206,7 +215,8 @@ export interface AgentInfo {
   focused: boolean;
 }
 
-/** Terminals whose program reports a status (agents), in space, tab, pane order. Live. */
+/** Terminals whose program reports a status (agents), plus known agents that don't report
+ *  ("unreported", OpTermix), in space, tab, pane order. Live. */
 export function agents(): AgentInfo[];
 
 /** History scroll as Ghostty reports it, read fresh by panes().

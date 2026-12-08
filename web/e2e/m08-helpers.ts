@@ -80,7 +80,17 @@ export async function scrub(page: Page) {
 
 /** A screenshot for the evidence folder, scrubbed first. */
 export async function snap(page: Page, path: string, fullPage = false) {
-  await scrub(page);
+  // A page that is still navigating (e.g. right after signing out, seen on WebKit) drops the
+  // evaluation context: wait for it to settle and scrub once more.
+  for (let attempt = 0; ; attempt++) {
+    try {
+      await page.waitForLoadState('load');
+      await scrub(page);
+      break;
+    } catch (e) {
+      if (attempt >= 2 || !/Execution context was destroyed|navigation/i.test(String(e))) throw e;
+    }
+  }
   await page.screenshot({ path, fullPage });
 }
 
