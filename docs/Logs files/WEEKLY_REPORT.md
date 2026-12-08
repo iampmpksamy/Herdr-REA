@@ -15,7 +15,9 @@ Draft PR #63 (M09, 0.9.0) went through repeated CI rounds. Every code test is gr
 | 12-08 | Advisories (serde_json), notices, Windows-only tests | `5d41867` ✅ |
 | 12-08 | Artifact quota: failure-only uploads, 7-day retention | `b07d55a` ✅ |
 | 12-08 | Linux upgrade harness in CI | 93 PASS / 0 FAIL ✅ |
-| 12-08 | Windows upgrade harness: ARP, Hub, diagnostics, timeouts | 0.9.0 MSI wait found ❌ |
+| 12-08 | Windows upgrade harness: ARP, Hub, diagnostics, timeouts | 0.9.0 MSI wait found |
+| 12-08 | Gate 12 option D: move the running 0.8.0 core aside | Windows upgrade 26 PASS / 0 FAIL ✅ |
+| 12-08 | All 6 CI workflows green on `22f8500` | ✅ |
 | 12-08 | Full-history secret scan | no secrets ✅ |
 
 ### Risks

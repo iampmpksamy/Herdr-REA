@@ -60,21 +60,21 @@
 * [ ] 3 Brand assets applied — partial (PWA install, CasaOS tile, Start menu not seen yet)
 * [ ] 4 Packages named and built — needs release commit
 * [x] 5 Linux 0.8.0 → 0.9.0 upgrade keeps everything — sandbox + **CI 93/0**
-* [ ] 6 Windows 0.8.0 → 0.9.0 upgrade — 0.8.0 install, Hub, pairing PASS; 0.9.0 MSI waits
+* [x] 6 Windows 0.8.0 → 0.9.0 upgrade — **CI 26/0** (`22f8500`)
 * [ ] 7 Sandboxes stay isolated — partial
 * [x] 8 Migration failure paths safe (Linux)
 * [x] 9 Rollback works (Linux deb); Windows leg open
 * [x] 10 Reboot gap covered (simulated); real systemd reboot by owner open
 * [x] 11 Mixed versions interoperate (Linux)
-* [ ] 12 MSI closes running processes — **blocked: files-in-use wait, owner decision A/B/C**
+* [x] 12 MSI closes running processes — option D: running 0.8.0 core moved to `%LOCALAPPDATA%\OpTermix\legacy-core`, no prompt, terminals survive (CI)
 * [x] 13 Hub upgrade drill (Linux)
 * [ ] 14 Browser state survives — tab PASS; installed PWA open
 * [ ] 15 Repository rename redirects — after rename
-* [ ] 16 CI green — 5/6 workflows green; Windows upgrade open
+* [x] 16 CI green — all 6 workflows green on `22f8500`
 * [x] 17 Docs complete
 * [ ] 18 Released and live
 
-**M09 Score: 8/18 gates PASS (some Linux-only), rest open**
+**M09 Score: 11/18 gates PASS, rest open (release, rename, live Hub, screenshots, PWA)**
 
 ## M10 — Android 📋 PLANNED
 * [x] Static audit of Herdr Mobile 0.4.3 (M03)

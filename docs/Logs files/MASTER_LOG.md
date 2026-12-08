@@ -28,6 +28,8 @@ M09 Rename to OpTermix (0.9.0) — code complete, CI fixing on draft PR #63, **n
 | Windows ARP lookup | reads Installer `UserData\<SID>\Products\*\InstallProperties` too | `9ce12ce` | ✅ |
 | Windows test Hub | no workspace roots (Hub roots are POSIX-only) → Hub up, pairing with Credential Manager PASS | `8447625` | ✅ |
 | Windows MSI diagnostics | msiexec 10-min timeout, stop early, MSI log + longest pause printed in the job log | `d566dc8`, `adcda88` | ✅ |
+| Gate 12 (option D) | MSI moves the running 0.8.0 core (with subfolders, `conpty\x64\OpenConsole.exe`) to `%LOCALAPPDATA%\OpTermix\legacy-core` before InstallValidate; rollback moves it back | `f753c05`, `08e1657`, `0c77568` | ✅ |
+| Windows device-list check | compare id, name, key only (as Linux) → **Windows upgrade 26 PASS / 0 FAIL** | `22f8500` | ✅ |
 | Secret scan | full history (615 commits): no tokens/keys/passwords; private email only in `craft/agent-session.jsonl` on branch `craft-anything` (owner: no issue) | — | ✅ |
 
 ## 🧪 CI state (latest)
@@ -37,11 +39,11 @@ M09 Rename to OpTermix (0.9.0) — code complete, CI fixing on draft PR #63, **n
 | ci-linux, ci-windows, ci-web, ci-connector | ✅ pass |
 | security-check | ✅ on earlier commits; latest run hit a crates.io network timeout → re-run |
 | ci-upgrade — Linux | ✅ 93 passed, 0 failed |
-| ci-upgrade — Windows | ❌ 9 pass, 6 fail: the 0.9.0 MSI waits 10 min during the upgrade |
+| ci-upgrade — Windows | ✅ 26 passed, 0 failed |
 
 ## 🐞 Issues / Blockers
 
-1. **Windows 0.9.0 MSI waits during upgrade (gate 12).** Likely cause: the running 0.8.0 core (`hc.exe`) holds files; with Restart Manager disabled Windows Installer shows its built-in "files in use" box and waits for a click. Needs confirmation from the next log, then an owner decision (A close the core / **B accept a one-time prompt + document, recommended** / C hide it with silent mode).
+1. ~~Windows 0.9.0 MSI waits during upgrade (gate 12)~~ — **fixed** with option D (the running 0.8.0 core and its console host are moved aside; no prompt, terminals survive). CI 26/0.
 2. **Actions minutes ran out** on the private repo (Windows counts 2x). Owner made the repo **public** on 2026-12-08 to finish CI; will switch back to private after CI.
 3. Disk on `/` about 11 GB free; `target/` caches (~8 GB) to clean before the release build.
 
