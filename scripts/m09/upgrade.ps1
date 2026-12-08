@@ -163,7 +163,9 @@ try {
     }
     Rec 6 '0.8.0 MSI installed per user: one ARP entry, its folder' ($rc -eq 0 -and $arp.Count -eq 1 -and $arp[0].name -eq $legacyProduct -and (Test-Path "$oldDir\$legacyConn.exe")) "exit $rc; $($arp | ConvertTo-Json -Compress)"
     $oldConn = "$oldDir\$legacyConn.exe"; $oldHc = "$oldDir\core\hc.exe"
-    $env:REA_GW_BIND = "127.0.0.1:$Port"; $env:REA_GW_DATA = "$Work\hub\data"; $env:REA_GW_ROOTS = "$Work\hub\ws"
+    $env:REA_GW_BIND = "127.0.0.1:$Port"; $env:REA_GW_DATA = "$Work\hub\data"
+    # No workspace roots: the Hub takes POSIX roots only (it ships as a Linux image); the test needs none.
+    $env:REA_GW_ROOTS = $null
     $env:REA_GW_COOKIE_SECURE = '0'; $env:REA_HUB_CONNECTORS = '1'; $env:REA_GW_CORE_SESSION = 'rea-m09-s8-hub'
     # The Hub's own core: a copy, so the MSIs never meet a Hub process in the install folders.
     New-Item -ItemType Directory -Force "$Work\hubcore" | Out-Null
