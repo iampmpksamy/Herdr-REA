@@ -9,7 +9,7 @@ ROOT=$PWD
 name=${2:?name}; [[ $name =~ ^[a-z0-9-]+$ ]] || { echo "bad name" >&2; exit 2; }
 S=$ROOT/.tools/m07/$name
 CORE=${REA_CORE:-$ROOT/.tools/vendor-core-linux/0.1.22/herdr-core}
-BIN=${REA_GW_BIN:-$ROOT/gateway/target/debug/herdr-rea-gateway}
+BIN=${REA_GW_BIN:-$ROOT/gateway/target/debug/optermix-hub}
 case "${1:-}" in
   restart-gateway)
     # The gateway again on the same sandbox: data, sessions and the core session are kept.

@@ -1,0 +1,35 @@
+{
+  "slice": "M09 S1 review fixes (identity module and old-name check)",
+  "label": "newly executed",
+  "branch": "feature/m09-optermix (base e401a98, uncommitted)",
+  "host_guard": "every command through scripts/heavy.sh (HEAVY_WAIT_LOCK=14400), RUSTUP_TOOLCHAIN=1.95.0, CARGO_INCREMENTAL=0, -j 2; 28 GB free; no cores, Hubs or sandboxes started",
+  "findings": [
+    {"id": 1, "severity": "medium", "file": "scripts/name-check.mjs", "verdict": "confirmed", "outcome": "fixed",
+     "change": "OLD_NAME = /[Hh][Ee][Rr][Dd][Rr][ _-]?(?:REA|[Rr]ea(?![a-z]))/g (boundary also on 'Rea', so 'Herdr Realm' is not matched); compileAllow and the tests no longer add the 'i' flag (it would undo the boundary).",
+     "verified": "the two false positives (defaults/mods/machine-add/main.js:312, docs/AGENT-INTEGRATION.md:91) left the findings; a scan of the tree with the old and the new pattern found no other lowercase continuation; tests add 6 positive and 5 negative spellings"},
+    {"id": 2, "severity": "low", "file": "src/rea.rs", "verdict": "confirmed", "outcome": "fixed",
+     "change": "keep mark removed from the CONNECTOR line (now a failing text finding until S4); s1_changes_no_behaviour_yet says which assert each slice replaces (S2 app_home_folder()==HOME_FOLDER, S4 CONNECTOR starts with CONNECTOR_NAME, S5 shown_product()==PRODUCT and window_app_id()==APP_ID). The LEGACY_* constants keep their marks: they are kept 0.8.0 values the migrations read, not pending renames; what is pending is the switch function, which those asserts will test."},
+    {"id": 3, "severity": "low", "file": "scripts/name-check.mjs", "verdict": "confirmed", "outcome": "fixed",
+     "change": "kindOf maps basenames starting with '.env' to 'dotenv' with comment leader '#'; deployment/self-host/.env.example lines 3, 6 and 30 are now comment findings (REA_PROJECT=herdr-rea on line 9 stays a text finding: S7 decides it)"},
+    {"id": 4, "severity": "low", "file": "gateway/src/db.rs", "verdict": "confirmed", "outcome": "fixed",
+     "change": "fn name_or_default(raw) holds the trim/sanitize/fallback; host_name() calls it; the test checks '', '  \\n', '\\u{202e}' -> DEFAULT_HUB_NAME and 'box', '  box\\n' -> 'box'"},
+    {"id": 5, "severity": "low", "file": ".github/workflows/ci-windows.yml", "verdict": "confirmed", "outcome": "fixed",
+     "change": "anchored: grep -q '^pub const LEGACY_HOME_FOLDER: &str = \"herdr-rea\";' plus the resolver body (tr -d '\\r' | grep -A1 '^pub const fn app_home_folder() ...{$' | grep -qx '    LEGACY_HOME_FOLDER'); S2 must update both with the move",
+     "verified": "locally: passes on src/rea.rs and on a CRLF copy; fails (exit 1) on a copy where app_home_folder() returns HOME_FOLDER. Not run on GitHub (no workflow dispatch)."},
+    {"id": 6, "severity": "low", "file": "scripts/name-check.mjs", "verdict": "confirmed", "outcome": "fixed",
+     "change": "KEEP_MARK = /name-check: keep \\([^)]+\\)/; reasons added at src/rea.rs test lines; new test: a bare mark, an empty '()' and a mark without parentheses do not exempt the line"},
+    {"id": 7, "severity": "low", "file": "scripts/name-check.mjs", "verdict": "confirmed", "outcome": "fixed",
+     "change": "--json leaves out the line text (stdout keeps it); the CLI test asserts findings[].text is absent"}
+  ],
+  "runs": [
+    {"command": "node scripts/name-check.mjs --report --quiet --json <scratch> (before the fixes)", "start": "2026-11-29T06:48:17+05:30", "end": "2026-11-29T06:48:17+05:30", "exit": 0, "files_scanned": 991, "findings_text": 883, "findings_comment": 72, "allowed": 277, "history": 10},
+    {"command": "node --test scripts/name-check.test.mjs", "start": "2026-11-29T06:49:14+05:30", "end": "2026-11-29T06:49:19+05:30", "exit": 0, "tests": 13, "passed": 13, "failed": 0},
+    {"command": "node scripts/name-check.mjs --report --quiet --json <scratch> (after the fixes)", "start": "2026-11-29T06:49:19+05:30", "end": "2026-11-29T06:49:19+05:30", "exit": 0, "files_scanned": 991, "findings_text": 879, "findings_comment": 75, "allowed": 278, "history": 10, "failing_without_report": 879, "json_has_text_field": false, "file": "name-check-after-review.json",
+     "delta": "text -4 (2 upstream-Herdr false positives, 3 .env.example comment lines now comments, +1 the CONNECTOR line in src/rea.rs no longer kept); comment +3; allowed +1 (two new 'HERDR REA M09' marker comments, minus the CONNECTOR line); all other changes are line shifts"},
+    {"command": "node <scratch>/cmp.mjs (per-file allowed counts, old vs new pattern and keep mark, same tree)", "start": "not recorded (between 06:49:19 and 06:49:43)", "end": "not recorded", "exit": 0, "files_differing": 0},
+    {"command": "cd gateway && cargo test --locked -j 2", "start": "2026-11-29T06:49:43+05:30", "end": "2026-11-29T06:50:33+05:30", "exit": 0, "passed": 209, "failed": 0},
+    {"command": "cd gateway && cargo clippy --locked -j 2 --all-targets -- -D warnings", "start": "2026-11-29T06:50:33+05:30", "end": "2026-11-29T06:50:59+05:30", "exit": 0, "warnings": 0},
+    {"command": "cd connector && cargo test --locked -j 2 --lib paths::", "start": "2026-11-29T06:51:02+05:30", "end": "2026-11-29T06:51:07+05:30", "exit": 0, "passed": 2, "failed": 0, "filtered": 105},
+    {"command": "source .tools/env.sh && source scripts/rea-env.sh && cargo test --locked --release --target x86_64-unknown-linux-gnu -j 2 --bin herdr-app -- rea:: window_title", "start": "2026-11-29T06:51:10+05:30", "end": "2026-11-29T06:53:06+05:30", "exit": 0, "passed": 6, "failed": 0, "filtered": 590}
+  ]
+}

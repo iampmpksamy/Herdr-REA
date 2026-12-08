@@ -1,4 +1,4 @@
-# Future Android architecture (Herdr REA)
+# Future Android architecture (OpTermix)
 
 A design, not code. Clean-room: built from herdr-core's public protocol
 ([../CROSS-PLATFORM-PROTOCOL.md](../CROSS-PLATFORM-PROTOCOL.md)), not from the reference app.
@@ -13,6 +13,13 @@ A design, not code. Clean-room: built from herdr-core's public protocol
 | Keys | Android Keystore (hardware-backed), unlocked with biometrics; passphrases never stored | brief: no plaintext secrets |
 | Storage | machine list (name, target, pinned fingerprint) in app-private storage | no secrets in it |
 | Background | none by default; terminals live in the remote core | battery, and nothing to keep alive |
+
+## Ids
+
+Reserved in M09: phone and Wear OS `applicationId` `com.optermix.app`, namespace `com.optermix`,
+App Links on `optermix.app` (or `.com`) and the `optermix://` scheme. They become permanent at the
+first Play upload; see [RESERVED-IDS.md](RESERVED-IDS.md) for the full list and what the person
+must do first.
 
 ## Security rules (carried from the desktop)
 

@@ -1,0 +1,50 @@
+{
+ "slice": "M09 S2 optermix-migrate: home move (M1) and pinned tag (M2)",
+ "label": "newly executed",
+ "status": "implemented and tested; not committed (the commit step commits)",
+ "crate": "crates/optermix-migrate (std only, own workspace; path dependency of the desktop and the connector)",
+ "unit_tests": {
+  "optermix-migrate": 34,
+  "connector_new": [
+   "cli::tests::the_default_home_moves_before_any_command",
+   "paths::tests::the_pinned_home_tag_keeps_the_0_8_0_tag",
+   "policy::tests::both_app_home_names_and_kept_copies_are_never_shared"
+  ],
+  "plan_cases_covered": {
+   "fresh": "fresh_install_uses_the_new_folder_and_creates_nothing",
+   "legacy_only": "legacy_only_is_renamed_with_the_tag_pinned",
+   "both_exist": "both_exist_uses_the_new_folder_and_leaves_the_old_one_alone",
+   "cross_device_copy": "cross_device_moves_by_copy_and_keeps_the_old_folder",
+   "held_lock": "a_running_connector_is_asked_to_stop_and_the_move_waits_for_it, a_connector_that_does_not_stop_defers_the_move, another_start_holding_the_move_lock_defers",
+   "open_old_window": "an_open_old_window_defers_the_move, unix_a_live_socket_defers_and_a_stale_one_does_not",
+   "failure_rollback": "a_failed_copy_rolls_back_and_the_old_folder_stays_the_home, a_failed_rename_of_the_copy_rolls_back, unix_a_read_only_parent_defers_with_nothing_changed",
+   "windows_sharing_violation": "a_windows_sharing_violation_moves_by_copy_and_leaves_the_old_folder_when_it_stays_locked (simulated on every OS); windows_an_open_handle_in_the_old_folder_takes_the_copy_path (cfg(windows), runs on windows-latest only)",
+   "rollback": "rollback_by_the_documented_steps_finds_the_same_tag",
+   "sandbox_isolation": "explicit_sandbox_homes_never_share_a_tag"
+  }
+ },
+ "review_of_earlier_attempt": {
+  "kept": "crate design, tests, connector/desktop wiring, policy/files refused-roots, CI steps, sandbox script",
+  "fixed": [
+   "move-lock race: the holder removes the lock file, so a waiter could lock the unlinked file while a third start locked a new one; take_lock now re-opens unless the locked file is still the one at the path (Unix dev+inode) - test unix_a_lock_on_a_removed_lock_file_does_not_count",
+   "a start whose lock wait timed out now re-checks whether the move finished before falling back to the old folder",
+   "the .optermix-in-use.lock marker of an earlier deferred window is removed from the new home after a move - test a_window_moved_from_after_its_deferred_start_does_not_leave_its_marker",
+   "name-check keep marks on 0.8.0 folder names in the new test files and sandbox script"
+  ]
+ },
+ "deviations": [
+  "move lock is <config>/.optermix-migrate.lock beside the two folders, not <legacy>/.migrate.lock: an open handle inside the old folder would block its rename on Windows",
+  "the desktop migrates only on a bare window launch; control-client commands (status, do, ls ...) and --help/--version only read the home (they must not stop a running connector)",
+  "the connector migrates for every command except none/version, including when --home names one of the two default folders (a 0.8.0 autostart entry), and then points --home at the resulting home",
+  "on Windows the connector cannot probe the desktop socket with std: an existing herdr-app.sock defers the move to the desktop's own start (which probes with uds_windows)",
+  "a deferred 0.9.0 window holds <old>/.optermix-in-use.lock so no other start moves the folder under it (not in the plan)",
+  "the plan's evidence gate for the desktop window path was not run (GUI); the desktop calls the same crate function"
+ ],
+ "sandbox_proof": "docs/evidence/m09/s2/sandbox-home-move.json: 10 passed, 0 failed (0.8.0 connector pairs under $XDG_CONFIG_HOME/herdr-rea with a private gnome-keyring; S2 connector's first command renames to optermix, pins the old tag; same device authenticates, Secret Service items unchanged)",
+ "reference_binaries": {
+  "conn080_sha256_16": "32718de6f46cc30e",
+  "gw080_sha256_16": "e3405c19a76bb1db",
+  "conns2_sha256_16": "31c9ce30467fc60b",
+  "note": "conn080 and gw080 were built by the earlier S2 attempt (reports connector_version 0.8.0); provenance from the v0.8.0 tag not re-verified in this run"
+ }
+}

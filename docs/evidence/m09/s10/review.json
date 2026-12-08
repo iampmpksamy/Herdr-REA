@@ -1,0 +1,65 @@
+{
+  "slice": "M09 S10 review fixes (docs, README, NOTICE, design)",
+  "label": "newly executed",
+  "branch": "feature/m09-optermix",
+  "committed": false,
+  "findings": [
+    {
+      "id": 1, "severity": "medium", "file": "docs/MIGRATION-GUIDE.md",
+      "verdict": "confirmed", "outcome": "fixed",
+      "change": "Windows step 1 now says: quit the 0.8.0 window; terminals keep running (the installer closes herdr-rea.exe and the connector, never the 0.8.0 core; 0.9.0 reaches that core). Stopping the core moved into an optional note that says it ends every terminal and only avoids leftover core files in the old folder until the next restart. Matches the S4 design in packaging/windows/OpTermix.wxs, the MSI README.txt text and plan gate 12."
+    },
+    {
+      "id": 2, "severity": "low", "file": "scripts/m08-migrate-drill.sh",
+      "verdict": "confirmed", "outcome": "fixed",
+      "change": "cmd_build archives NOTICE.md when the commit has it, else NOTICE-REA.md (git cat-file -e). The guide's 0.7.0->0.8.0 drill section now says so and points to scripts/m09-upgrade-drill.sh for 0.8.0->0.9.0."
+    },
+    {
+      "id": 3, "severity": "low", "file": "NOTICE.md",
+      "verdict": "confirmed", "outcome": "fixed",
+      "change": "Removed both inline name-check comments; the docs path is now the full repository URL of the migration guide. New token in scripts/name-check.allow.json scoped to files [NOTICE.md]: re 'called Herdr REA\\b|0\\.8\\.0 used `~/\\.config/herdr-rea`' with a why."
+    },
+    {
+      "id": 4, "severity": "low", "file": "docs/LINUX-TROUBLESHOOTING.md",
+      "verdict": "confirmed", "outcome": "fixed",
+      "change": "'in a OpTermix terminal' -> 'in an OpTermix terminal'. A search of the tracked .md/.js/.txt/.ps1 files found no other 'a OpTermix'."
+    }
+  ],
+  "commands": [
+    {
+      "command": "HEAVY_WAIT_LOCK=14400 scripts/heavy.sh 600 node --test scripts/name-check.test.mjs",
+      "start": "2026-12-05T00:18:22+05:30", "end": "2026-12-05T00:18:22+05:30",
+      "exit": 75, "result": "refused: 7995 MB free on / (needs 8192); not bypassed, not run"
+    },
+    {
+      "command": "node scripts/name-check.mjs --json docs/evidence/m09/s10/name-check.json --quiet",
+      "start": "2026-12-05T00:18:26+05:30", "end": "2026-12-05T00:18:26+05:30",
+      "exit": 0, "files_scanned": 941, "findings_text": 0, "findings_comment": 50, "occurrences_allowed": 417, "occurrences_history": 89, "result": "PASS"
+    },
+    {
+      "command": "node scripts/name-check.mjs --allow <allow-list without the new NOTICE.md token> --report --quiet",
+      "exit": 0, "findings_text": 2, "occurrences_allowed": 415,
+      "result": "the 2 NOTICE.md lines fail without the token: the token is what allows them"
+    },
+    {
+      "command": "node -e checkText(...) with the real allow-list",
+      "result": "NOTICE.md: 0 text findings; the same sentence in README.md: 1 text finding (token is scoped to NOTICE.md)"
+    },
+    {
+      "command": "notice selection as in cmd_build, per revision (git cat-file -e, git archive | tar -t)",
+      "result": "HEAD (dcc6e91, before the S10 commit) -> NOTICE-REA.md; v0.8.0 -> NOTICE-REA.md; working-tree snapshot (git stash create, no ref changed) -> NOTICE.md"
+    },
+    { "command": "bash -n scripts/m08-migrate-drill.sh", "exit": 0 },
+    { "command": "relative-link check of docs/MIGRATION-GUIDE.md, docs/LINUX-TROUBLESHOOTING.md, NOTICE.md", "broken": 0 }
+  ],
+  "not_run": [
+    "node --test scripts/name-check.test.mjs (heavy.sh exit 75, disk below 8192 MB)",
+    "scripts/m08-migrate-drill.sh build (Docker build; needs heavy.sh and free disk; only the notice selection was checked)",
+    "shellcheck (not installed)"
+  ],
+  "safety": {
+    "sandbox_hub_core_docker_started": 0,
+    "bash_history_unchanged": true,
+    "live_hub_touched": false
+  }
+}

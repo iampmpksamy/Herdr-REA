@@ -28,7 +28,7 @@ function New-ReaBitmap([int]$size) {
 
 function Save-Png($bmp, $file) { New-Item -ItemType Directory -Force (Split-Path $file) | Out-Null; $bmp.Save($file, [System.Drawing.Imaging.ImageFormat]::Png) }
 
-Save-Png (New-ReaBitmap 256) (Join-Path $root 'assets/icons/herdr-rea.png')
+Save-Png (New-ReaBitmap 256) (Join-Path $root 'assets/icons/herdr-rea.png')  # name-check: keep (the 0.8.0 icon; 0.9.0 icons come from scripts/m09-s6-brand-icons.py)
 Save-Png (New-ReaBitmap 64) (Join-Path $root 'defaults/frame/welcome/rea.png')
 
 # ICO with PNG-compressed entries (Windows Vista+ reads these).
@@ -44,5 +44,5 @@ for ($i = 0; $i -lt $sizes.Count; $i++) {
     $bw.Write([uint32]$len); $bw.Write([uint32]$offset); $offset += $len
 }
 foreach ($p in $pngs) { $bw.Write($p) }
-[IO.File]::WriteAllBytes((Join-Path $root 'assets/icons/herdr-rea.ico'), $out.ToArray())
+[IO.File]::WriteAllBytes((Join-Path $root 'assets/icons/herdr-rea.ico'), $out.ToArray())  # name-check: keep (the 0.8.0 icon; 0.9.0 icons come from scripts/m09-s6-brand-icons.py)
 "icons written"

@@ -6,7 +6,7 @@
 | Signed in, but every action says "Missing or wrong CSRF token" | Page from an old session after a gateway restart with a new database | Reload the page |
 | Sign-in keeps failing with "Too many failed sign-ins" | 5 failures in 10 minutes from this address | Wait ten minutes, or restart the gateway |
 | Cookie not kept on `http://` from another device | `REA_GW_COOKIE_SECURE=1` needs HTTPS | Use HTTPS (Caddy/Tailscale) — or `0` only on `http://127.0.0.1` |
-| "herdr-core is not reachable" | `REA_GW_HC` wrong, or the core cannot start | `herdr-rea-gateway` log; run `$REA_GW_HC --version` as the gateway's user |
+| "herdr-core is not reachable" | `REA_GW_HC` wrong, or the core cannot start | `optermix-hub` log; run `$REA_GW_HC --version` as the gateway's user |
 | An agent shows "not installed" although it works in your terminal | The agent's PATH is set in a profile the machine's login+interactive shell does not read | Put it in `~/.profile` / `~/.bashrc` on that machine |
 | Agent shows **Needs you** | It asks to trust a folder or to sign in | Answer it in its terminal; the gateway never answers for you |
 | Terminal says "Watching only" | Another browser controls it | "Take control", or close the other tab |

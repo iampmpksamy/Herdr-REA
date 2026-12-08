@@ -433,14 +433,14 @@ enum Next {
 pub async fn run(args: DaemonArgs) -> i32 {
     let home = args.home.clone();
     if let Err(e) = home.ensure() {
-        eprintln!("herdr-rea-connector: {e:#}");
+        eprintln!("optermix-connector: {e:#}");
         return 1;
     }
     let _lock = match Lock::acquire(&home) {
         Ok(Some(l)) => l,
         Ok(None) => return 0,
         Err(e) => {
-            eprintln!("herdr-rea-connector: {e:#}");
+            eprintln!("optermix-connector: {e:#}");
             return 1;
         }
     };

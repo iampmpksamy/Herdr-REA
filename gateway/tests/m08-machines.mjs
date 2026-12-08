@@ -1,7 +1,7 @@
 // HERDR REA M08 S13: machine import, duplicates and the migration review, end to end, with the
 // sshd fixture (scripts/m06-ssh-fixture.sh, one container), a real sandbox Hub
-// (gateway/target/debug/herdr-rea-gateway) and a sandbox desktop (its own vendored herdr-core
-// 0.1.22 and the REAL connector, connector/target/debug/herdr-rea-connector or REA_S13_CONNECTOR).
+// (gateway/target/debug/optermix-hub) and a sandbox desktop (its own vendored herdr-core
+// 0.1.22 and the REAL connector, connector/target/debug/optermix-connector or REA_S13_CONNECTOR).
 //
 //   M08_SANDBOX_ROOT=<repo>/.tools/m08/s13 node gateway/tests/m08-machines.mjs \
 //     <hub port> <fixture container> <fixture port> <hub ssh dir> <desk ssh dir> [out.json]
@@ -43,7 +43,7 @@ const ROOT = resolve(dirname(fileURLToPath(import.meta.url)), "../..");
 const SBX = `${ROOT}/scripts/m08-sandbox.sh`;
 const FIXTURE = `${ROOT}/scripts/m06-ssh-fixture.sh`;
 const CORE_BIN = `${ROOT}/.tools/vendor-core-linux/0.1.22/herdr-core`;
-const CONN_BIN = process.env.REA_S13_CONNECTOR || `${ROOT}/connector/target/debug/herdr-rea-connector`;
+const CONN_BIN = process.env.REA_S13_CONNECTOR || `${ROOT}/connector/target/debug/optermix-connector`;
 const SB_ROOT = process.env.M08_SANDBOX_ROOT;
 const RUN = "mc";
 const [port, CONTAINER, FPORT, HUB_SSH, DESK_SSH, out] = process.argv.slice(2);

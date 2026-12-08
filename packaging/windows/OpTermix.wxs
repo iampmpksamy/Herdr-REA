@@ -1,0 +1,144 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!--
+  OpTermix - Windows installer (WiX Toolset 5, MSI).
+  Per-user: installs to %LOCALAPPDATA%\Programs\OpTermix, no administrator
+  rights, adds a Start menu shortcut and an entry in Settings > Apps for
+  uninstalling. Built by packaging/windows/build-msi.ps1 from the staged folder
+  (bind path "stage"). Not an official Herdr release.
+
+  M09 (S4, design M4): the UpgradeCode is the one 0.8.0 and earlier shipped
+  with, so MajorUpgrade replaces the 0.8.0 product in place: "Apps & features"
+  keeps one entry, and the old product's uninstall removes its own folder,
+  shortcut and registry key. The upgrade runs after this product's files are
+  installed (afterInstallExecute: a different folder, so nothing is shared).
+  Before any file is installed, the 0.8.0 connector is asked to stop (its own
+  `stop`), then util:CloseApplication closes the old and new programs that
+  still run (window close, then terminate; never a reboot prompt). The core
+  (hc.exe) is never closed: it holds the terminals (see REBOOT below).
+-->
+<Wix xmlns="http://wixtoolset.org/schemas/v4/wxs"
+     xmlns:util="http://wixtoolset.org/schemas/v4/wxs/util">
+  <Package Name="OpTermix"
+           Manufacturer="OpTermix project"
+           Version="$(var.Version)"
+           UpgradeCode="8AED3FF3-41EA-4313-A2B6-4A0A803D9E62"
+           Scope="perUser"
+           Compressed="yes"
+           Language="1033">
+    <SummaryInformation Description="OpTermix $(var.Version) - terminals and coding agents (built from Apache-2.0 herdr-app source; not an official Herdr release)" />
+    <MajorUpgrade AllowSameVersionUpgrades="yes" Schedule="afterInstallExecute"
+                  DowngradeErrorMessage="A newer version of OpTermix is already installed." />
+    <MediaTemplate EmbedCab="yes" />
+
+    <Icon Id="OpTermix.ico" SourceFile="!(bindpath.assets)\optermix.ico" />
+    <Property Id="ARPPRODUCTICON" Value="OpTermix.ico" />
+    <Property Id="ARPHELPLINK" Value="https://github.com/iampmpksamy/OpTermix" />
+    <Property Id="ARPURLINFOABOUT" Value="https://github.com/iampmpksamy/OpTermix" />
+    <Property Id="ARPNOMODIFY" Value="1" />
+
+    <StandardDirectory Id="LocalAppDataFolder">
+      <Directory Id="ProgramsDir" Name="Programs">
+        <Directory Id="INSTALLFOLDER" Name="OpTermix" />
+      </Directory>
+    </StandardDirectory>
+    <StandardDirectory Id="ProgramMenuFolder" />
+
+    <ComponentGroup Id="AppFiles" Directory="INSTALLFOLDER">
+      <Files Include="!(bindpath.stage)\**" />
+    </ComponentGroup>
+
+    <!-- A new GUID: the key path changed (HKCU\Software\OpTermix), and the 0.8.0 product's
+         uninstall must remove its own shortcut component (same GUID would keep it). -->
+    <Component Id="StartMenuShortcut" Directory="ProgramMenuFolder" Guid="1B418A7C-14FC-456B-9568-C196D26487D3">
+      <Shortcut Id="OpTermixShortcut"
+                Name="OpTermix"
+                Description="Terminals and coding agents"
+                Target="[INSTALLFOLDER]optermix.exe"
+                WorkingDirectory="INSTALLFOLDER"
+                Icon="OpTermix.ico" />
+      <RegistryValue Root="HKCU" Key="Software\OpTermix" Name="StartMenuShortcut" Type="integer" Value="1" KeyPath="yes" />
+    </Component>
+
+    <Component Id="InstallFolderCleanup" Directory="INSTALLFOLDER" Guid="*">
+      <RemoveFolder Id="RemoveInstallFolder" Directory="INSTALLFOLDER" On="uninstall" />
+      <RemoveFolder Id="RemoveProgramsDir" Directory="ProgramsDir" On="uninstall" />
+      <RegistryValue Root="HKCU" Key="Software\OpTermix" Name="InstallFolder" Type="string" Value="[INSTALLFOLDER]" KeyPath="yes" />
+    </Component>
+
+    <!-- Design M4: running programs must not block the upgrade. The connector daemon has no
+         window, so the 0.8.0 connector (and, on a 0.9.x upgrade, this product's) is first asked
+         to stop with its own `stop` command, only when AppSearch found that program; anything
+         still running is then closed by util:CloseApplication (scheduled by the util extension
+         before InstallFiles, so before the old product is removed). -->
+    <Property Id="LEGACYCONNECTOR">
+      <DirectorySearch Id="LegacyInstallFolder" Path="[LocalAppDataFolder]Programs\Herdr REA" Depth="0"> <!-- name-check: keep (0.8.0 install folder, design M4) -->
+        <FileSearch Id="LegacyConnectorExe" Name="herdr-rea-connector.exe" /> <!-- name-check: keep (0.8.0 connector, design M4) -->
+      </DirectorySearch>
+    </Property>
+    <Property Id="CURRENTCONNECTOR">
+      <DirectorySearch Id="CurrentInstallFolder" Path="[LocalAppDataFolder]Programs\OpTermix" Depth="0">
+        <FileSearch Id="CurrentConnectorExe" Name="optermix-connector.exe" />
+      </DirectorySearch>
+    </Property>
+    <!-- Gate 12 (CI, 2026-12-08): a running 0.8.0 core held core\hc.exe and core\herdr-core.exe,
+         so the removal of the 0.8.0 product (its own InstallValidate) showed Windows Installer's
+         "close these applications" box (message 1607) and waited. Windows lets a running program
+         file be renamed on the same volume, so before the old product is removed its core files
+         are moved aside to %LOCALAPPDATA%\OpTermix\legacy-core: the core keeps running (same
+         process, same terminals) from there, the removal finds nothing in use, and no box appears.
+         The box comes from this package's own InstallValidate (before InstallInitialize), so the
+         move is an immediate action just before it; a failed install moves the files back (the
+         rollback action is the first one of the install script). Files of an earlier move are
+         deleted first when nothing uses them any more. The files of the subfolders move too: the core's
+         console host (conpty\x64\OpenConsole.exe) runs while the core runs. What the move did is written to
+         %LOCALAPPDATA%\OpTermix\legacy-core.log. -->
+    <Property Id="LEGACYCORE">
+      <DirectorySearch Id="LegacyCoreFolder" Path="[LocalAppDataFolder]Programs\Herdr REA\core" Depth="0"> <!-- name-check: keep (0.8.0 core folder, design M4) -->
+        <FileSearch Id="LegacyCoreHc" Name="hc.exe" />
+      </DirectorySearch>
+    </Property>
+    <SetProperty Id="LEGACYCOREDIR" Value="[LocalAppDataFolder]Programs\Herdr REA\core" Before="AppSearch" Sequence="execute" /> <!-- name-check: keep (0.8.0 core folder, design M4) -->
+    <SetProperty Id="LEGACYCOREPARK" Value="[LocalAppDataFolder]OpTermix\legacy-core" Before="AppSearch" Sequence="execute" />
+    <CustomAction Id="UnparkLegacyCore" Directory="LocalAppDataFolder"
+                  ExeCommand="&quot;[SystemFolder]cmd.exe&quot; /d /s /c &quot;for %d in (&quot;&quot; &quot;\conpty&quot; &quot;\conpty\x64&quot; &quot;\conpty\arm64&quot; &quot;\THIRD-PARTY-NOTICES&quot;) do if exist &quot;[LEGACYCOREPARK]%~d\&quot; (mkdir &quot;[LEGACYCOREDIR]%~d&quot; 2&gt;nul &amp; move /y &quot;[LEGACYCOREPARK]%~d\*&quot; &quot;[LEGACYCOREDIR]%~d&quot;)&quot;"
+                  Execute="rollback" Impersonate="yes" Return="ignore" />
+    <CustomAction Id="ParkLegacyCore" Directory="LocalAppDataFolder"
+                  ExeCommand="&quot;[SystemFolder]cmd.exe&quot; /d /s /c &quot;mkdir &quot;[LEGACYCOREPARK]&quot; 2&gt;nul &amp; (rmdir /s /q &quot;[LEGACYCOREPARK]&quot; &amp; (for %d in (&quot;&quot; &quot;\conpty&quot; &quot;\conpty\x64&quot; &quot;\conpty\arm64&quot; &quot;\THIRD-PARTY-NOTICES&quot;) do if exist &quot;[LEGACYCOREDIR]%~d\&quot; (mkdir &quot;[LEGACYCOREPARK]%~d&quot; 2&gt;nul &amp; move /y &quot;[LEGACYCOREDIR]%~d\*&quot; &quot;[LEGACYCOREPARK]%~d&quot;)) &amp; echo left: &amp; dir /b /s /a-d &quot;[LEGACYCOREDIR]&quot; &amp; echo moved: &amp; dir /b /s /a-d &quot;[LEGACYCOREPARK]&quot;) &gt; &quot;[LEGACYCOREPARK].log&quot; 2&gt;&amp;1&quot;"
+                  Execute="immediate" Return="ignore" />
+    <!-- Any later install, upgrade or removal: delete the leftover once its core has ended
+         (files still in use stay, nothing is closed). -->
+    <CustomAction Id="CleanLegacyCorePark" Directory="LocalAppDataFolder"
+                  ExeCommand="&quot;[SystemFolder]cmd.exe&quot; /d /s /c &quot;if exist &quot;[LEGACYCOREPARK]&quot; rmdir /s /q &quot;[LEGACYCOREPARK]&quot;&quot;"
+                  Execute="deferred" Impersonate="yes" Return="ignore" />
+    <CustomAction Id="StopLegacyConnector" Directory="LocalAppDataFolder" ExeCommand="&quot;[LEGACYCONNECTOR]&quot; stop"
+                  Execute="deferred" Impersonate="yes" Return="ignore" />
+    <CustomAction Id="StopConnector" Directory="LocalAppDataFolder" ExeCommand="&quot;[CURRENTCONNECTOR]&quot; stop"
+                  Execute="deferred" Impersonate="yes" Return="ignore" />
+    <InstallExecuteSequence>
+      <Custom Action="StopLegacyConnector" After="InstallInitialize" Condition="WIX_UPGRADE_DETECTED AND LEGACYCONNECTOR" />
+      <Custom Action="StopConnector" After="StopLegacyConnector" Condition="WIX_UPGRADE_DETECTED AND CURRENTCONNECTOR" />
+      <Custom Action="ParkLegacyCore" Before="InstallValidate" Condition="WIX_UPGRADE_DETECTED AND LEGACYCORE AND NOT REMOVE" />
+      <Custom Action="UnparkLegacyCore" After="InstallInitialize" Condition="WIX_UPGRADE_DETECTED AND LEGACYCORE AND NOT REMOVE" />
+      <Custom Action="CleanLegacyCorePark" After="StopConnector" Condition="NOT LEGACYCORE" />
+    </InstallExecuteSequence>
+    <!-- S4 review: the 0.8.0 core (core\hc.exe, and herdr-core.exe when it runs) is the hc server
+         that holds every terminal of the core session, so it is never closed: it is not in
+         CloseApplication, Restart Manager is off (MSIRESTARTMANAGERCONTROL=Disable, so no built-in
+         "close these applications" dialog whose default would stop it), and a still-running core
+         never turns into a reboot prompt (REBOOT=ReallySuppress). Its files are moved aside first
+         (ParkLegacyCore above), so the old product's removal finds nothing in use. README.txt and the release page
+         say to stop the 0.8.0 core first for a clean removal. Gate 12 checks this on the runner. -->
+    <Property Id="MSIRESTARTMANAGERCONTROL" Value="Disable" />
+    <Property Id="REBOOT" Value="ReallySuppress" />
+    <util:CloseApplication Id="CloseLegacyApp" Target="herdr-rea.exe" CloseMessage="yes" TerminateProcess="1" RebootPrompt="no" Timeout="15" /> <!-- name-check: keep (0.8.0 program, design M4) -->
+    <util:CloseApplication Id="CloseLegacyConnector" Target="herdr-rea-connector.exe" CloseMessage="yes" TerminateProcess="1" RebootPrompt="no" Timeout="15" /> <!-- name-check: keep (0.8.0 connector, design M4) -->
+    <util:CloseApplication Id="CloseApp" Target="optermix.exe" CloseMessage="yes" TerminateProcess="1" RebootPrompt="no" Timeout="15" />
+    <util:CloseApplication Id="CloseConnector" Target="optermix-connector.exe" CloseMessage="yes" TerminateProcess="1" RebootPrompt="no" Timeout="15" />
+
+    <Feature Id="Main" Title="OpTermix" Level="1">
+      <ComponentGroupRef Id="AppFiles" />
+      <ComponentRef Id="StartMenuShortcut" />
+      <ComponentRef Id="InstallFolderCleanup" />
+    </Feature>
+  </Package>
+</Wix>

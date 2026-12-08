@@ -1,0 +1,14 @@
+{
+  "slice": "S8",
+  "label": "newly executed",
+  "status": "blocked",
+  "checked_at": "2026-12-04T23:59:16+05:30",
+  "commands": [
+    {"command": "df -m /", "observed": {"free_mb": 8003, "required_mb": 8192}},
+    {"command": "cat /proc/loadavg", "observed": {"load5": 1.54}},
+    {"command": "git status --short", "observed": {"entries": 34, "note": "S7 changes still uncommitted (S7 commit step blocked by the same disk guard)"}}
+  ],
+  "reason": "free space on / below the 8 GB stop threshold and below heavy.sh HEAVY_MIN_DISK_MB; S8 depends on S7 (plan slice table), which is not committed",
+  "heavy_commands_run": 0,
+  "sandboxes_started": 0
+}

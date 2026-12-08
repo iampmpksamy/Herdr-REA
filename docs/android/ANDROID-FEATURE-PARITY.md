@@ -1,9 +1,9 @@
-# Android feature parity (reference mobile app vs Herdr REA)
+# Android feature parity (reference mobile app vs OpTermix)
 
-Herdr REA has **no Android app yet**. This table records what the reference app appears to offer
-(static evidence) and where Herdr REA stands on the desktop, so a future client has a target.
+OpTermix has **no Android app yet**. This table records what the reference app appears to offer
+(static evidence) and where OpTermix stands on the desktop, so a future client has a target.
 
-| Feature | Reference mobile (inferred from static evidence) | Herdr REA desktop 0.3.0 | Herdr REA Android |
+| Feature | Reference mobile (inferred from static evidence) | OpTermix desktop 0.3.0 | OpTermix Android |
 |---|---|---|---|
 | SSH machines | yes (`SshConnectionConfig`) | yes (herdr-core `hc machine`) | planned |
 | Host-key pinning | yes (`PinningVerifier`) | yes (OpenSSH strict, via core) | planned |

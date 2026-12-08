@@ -218,7 +218,7 @@ pub fn parse(text: &str) -> Result<Vec<KeyBinding>, String> {
                 }
             }
             if keys == ESCAPE_HATCH {
-                problems.push(format!("{ESCAPE_HATCH} is reserved for resetting Herdr"));
+                problems.push(format!("{ESCAPE_HATCH} is reserved for resetting {}", crate::rea::shown_product()));
                 continue;
             }
             let action: Box<dyn gpui::Action> = if let Binding::Object(value) = action {
@@ -273,6 +273,12 @@ pub fn install(bindings: Vec<KeyBinding>, cx: &mut App) {
 
 #[cfg(test)]
 mod tests {
+    #[test]
+    fn m09_the_reserved_reset_key_error_names_optermix() {
+        let err = super::parse(r#"{"global":{"ctrl-alt-shift-escape":"app.settings"}}"#).unwrap_err();
+        assert!(err.contains("reserved for resetting OpTermix"), "{err}");
+    }
+
     #[test]
     fn only_byte_identical_shipped_keys_are_upgraded() {
         let dir = std::env::temp_dir().join(format!("herdr-keys-migration-{}", std::process::id()));

@@ -116,6 +116,6 @@ export class HomePage implements OnDestroy {
   }
 
   protected machineLine(m: Machine): string {
-    return [roleLabel(m), m.core_version ? `herdr-core ${m.core_version}` : '', m.app_version ? `Herdr REA ${m.app_version}` : ''].filter(Boolean).join(' · ');
+    return [roleLabel(m), m.core_version ? `herdr-core ${m.core_version}` : '', m.app_version ? `OpTermix ${m.app_version}` : ''].filter(Boolean).join(' · ');
   }
 }

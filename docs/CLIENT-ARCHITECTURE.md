@@ -1,7 +1,7 @@
 # Client architecture
 
 ```
-┌──────────────────────── Herdr REA (Windows, GPUI) ────────────────────────┐
+┌───────────────────────── OpTermix (Windows, GPUI) ────────────────────────┐
 │ window.rs / model      layouts (JSON)      keys.json      settings.json   │
 │ terminal.rs (libghostty-vt)                                               │
 │ mods (QuickJS + gpui-kit): spaces, tabs, files, editor, changes, search,  │
@@ -21,7 +21,7 @@
 | Terminals, SSH, files on machines | herdr-core | no (core is per OS) |
 | Identity (home, session, app id, icon) | `src/rea.rs`, `build.rs` | no |
 
-Porting to macOS/Linux: the Rust and mods build there already upstream; Herdr REA-specific work is
+Porting to macOS/Linux: the Rust and mods build there already upstream; OpTermix-specific work is
 the local Files operations (a POSIX twin of the PowerShell script — the remote `sh` script is that
 twin), the packaging (dmg / AppImage), and the identity paths. Android is a separate client
 ([MOBILE-INTEGRATION-PLAN.md](MOBILE-INTEGRATION-PLAN.md)).

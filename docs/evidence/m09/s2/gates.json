@@ -1,0 +1,151 @@
+{
+ "slice": "M09 S2 optermix-migrate: home move (M1) and pinned tag (M2)",
+ "label": "newly executed",
+ "host_guard": "every command via scripts/heavy.sh (HEAVY_WAIT_LOCK=14400), RUSTUP_TOOLCHAIN=1.95.0, CARGO_INCREMENTAL=0, cargo -j 2",
+ "runs": [
+  {
+   "crate": "crates/optermix-migrate",
+   "command": "cargo test --locked -j 2",
+   "start": "2026-12-04T17:08:51+05:30",
+   "end": "2026-12-04T17:08:52+05:30",
+   "rc": 0,
+   "passed": 34,
+   "failed": 0,
+   "ignored": 0,
+   "failed_tests": [],
+   "warnings": 0
+  },
+  {
+   "crate": "crates/optermix-migrate",
+   "command": "cargo clippy --locked -j 2 --all-targets -- -D warnings",
+   "start": "2026-12-04T17:08:52+05:30",
+   "end": "2026-12-04T17:08:53+05:30",
+   "rc": 0,
+   "warnings": 0
+  },
+  {
+   "crate": "crates/optermix-migrate",
+   "command": "cargo clippy --locked -j 2 --all-targets --target x86_64-pc-windows-msvc -- -D warnings (type and lint check of the Windows cfg code; no Windows run)",
+   "start": "2026-12-04T16:49:32+05:30",
+   "end": "2026-12-04T16:49:32+05:30",
+   "rc": 0,
+   "warnings": 0
+  },
+  {
+   "crate": "connector",
+   "command": "cargo clippy --locked -j 2 --all-targets -- -D warnings",
+   "start": "2026-12-04T16:50:09+05:30",
+   "end": "2026-12-04T16:50:21+05:30",
+   "rc": 0,
+   "warnings": 0
+  },
+  {
+   "crate": "connector",
+   "command": "cargo clippy --locked -j 2 --all-targets --features test-adapters -- -D warnings",
+   "start": "2026-12-04T16:50:21+05:30",
+   "end": "2026-12-04T16:50:31+05:30",
+   "rc": 0,
+   "warnings": 0
+  },
+  {
+   "crate": "connector",
+   "command": "cargo test --locked -j 2 --no-fail-fast",
+   "start": "2026-12-04T16:50:31+05:30",
+   "end": "2026-12-04T16:57:11+05:30",
+   "rc": 0,
+   "passed": 214,
+   "failed": 0,
+   "ignored": 4,
+   "failed_tests": [],
+   "warnings": 0
+  },
+  {
+   "crate": "connector",
+   "command": "cargo test --locked -j 2 --no-fail-fast --features test-adapters",
+   "start": "2026-12-04T16:57:11+05:30",
+   "end": "2026-12-04T17:04:13+05:30",
+   "rc": 0,
+   "passed": 220,
+   "failed": 0,
+   "ignored": 4,
+   "failed_tests": [],
+   "warnings": 0
+  },
+  {
+   "crate": "desktop",
+   "command": "cargo test --locked --release --target x86_64-unknown-linux-gnu -j 2 --no-fail-fast (throwaway HOME, XDG dirs and XDG_RUNTIME_DIR; HC_SESSION=rea-m09-s2d; vendored core only; no session bus)",
+   "start": "2026-12-04T17:04:25+05:30",
+   "end": "2026-12-04T17:07:36+05:30",
+   "rc": 101,
+   "passed": 619,
+   "failed": 5,
+   "ignored": 3,
+   "failed_tests": [
+    "terminal::tests::each_terminal_keeps_its_find_bar_inside_its_own_pane",
+    "terminal::tests::find_bar_chevrons_step_older_up_and_newer_down",
+    "terminal::tests::shipped_find_binding_opens_search_but_ctrl_f_reaches_the_program",
+    "window::tests::fitted_popups_use_their_rendered_size_at_the_window_edge",
+    "window::tests::popup_at_right_edge_snaps_inside"
+   ],
+   "warnings": 6,
+   "verdict": "pass under the scripts/test-linux.sh rule: the 5 failures are the known headless upstream ones (same list as S1); 619 passed as in S1"
+  },
+  {
+   "crate": "connector",
+   "command": "cargo build --locked -j 2 (the S2 connector for the sandbox proof)",
+   "start": "2026-12-04T17:08:07+05:30",
+   "end": "2026-12-04T17:08:16+05:30",
+   "rc": 0
+  },
+  {
+   "crate": "scripts",
+   "command": "node scripts/name-check.mjs --report --quiet --json",
+   "start": "2026-12-04T17:08:36+05:30",
+   "end": "2026-12-04T17:08:36+05:30",
+   "rc": 0,
+   "warnings": 0,
+   "files_scanned": 991,
+   "text_findings": 876,
+   "comment_findings": 73,
+   "allowed": 283,
+   "note": "report only (S1 baseline: 879 text, 75 comment); untracked S2 files carry name-check keep marks"
+  },
+  {
+   "crate": "scripts",
+   "command": "node --test scripts/name-check.test.mjs",
+   "start": "2026-12-04T17:08:36+05:30",
+   "end": "2026-12-04T17:08:37+05:30",
+   "rc": 0,
+   "pass": 13,
+   "fail": 0,
+   "warnings": 0,
+   "passed": 13,
+   "failed": 0
+  },
+  {
+   "crate": "sandbox",
+   "command": "M08_SANDBOX_ROOT=<repo>/.tools/m09/s2 scripts/heavy.sh 1200 node scripts/m09-s2-home-move.mjs 18931 <ref>/conn080 <ref>/conns2 <ref>/gw080 docs/evidence/m09/s2/sandbox-home-move.json",
+   "start": "2026-12-04T17:08:22+05:30",
+   "end": "2026-12-04T17:08:31+05:30",
+   "rc": 0,
+   "passed": 10,
+   "failed": 0,
+   "detail": "docs/evidence/m09/s2/sandbox-home-move.json"
+  }
+ ],
+ "not_run": [
+  {
+   "gate": "connector and desktop on Windows",
+   "reason": "no Windows host; GitHub Actions is out of minutes. The migrate crate was linted for x86_64-pc-windows-msvc (clippy -D warnings, rc 0); its real sharing-violation test runs only on windows-latest (ci-connector, added)"
+  },
+  {
+   "gate": "desktop window start against a 0.8.0 home",
+   "reason": "the GUI build/run was not done in this slice; the desktop calls the same crate function the connector proof exercises"
+  },
+  {
+   "gate": "desktop clippy",
+   "reason": "the repo CI does not run clippy on the desktop crate"
+  }
+ ],
+ "cleanup": "two vendored cores with HC_SESSION=rea-m09-s2d (one from the earlier S2 attempt, one from this desktop test run) were stopped and the throwaway HOME/XDG folders removed; sandbox run destroyed by the script; m08-sandbox snapshot before/after identical (info, strict, person core runtime/state, shell history); ~/.bash_history 15459 bytes, mtime unchanged"
+}

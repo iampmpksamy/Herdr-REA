@@ -15,17 +15,18 @@
 #
 # Environment: M08_SANDBOX_ROOT (required, inside <repo>/.tools/m08), REA_RUN (sandbox run of the
 # Hub, default w1), REA_PORT (its loopback port, default 18931), REA_FILES_CONNECTOR (a connector
-# binary; default REA_PAIR_CONNECTOR, else <repo>/connector/target/debug/herdr-rea-connector).
+# binary; default REA_PAIR_CONNECTOR, else <repo>/connector/target/debug/optermix-connector).
 # web/e2e/run-m08.sh sets REA_FILES_CMD to this script when REA_FILES_CONNECTOR or
 # REA_PAIR_CONNECTOR is set.
 set -euo pipefail
 R=$(cd "$(dirname "$(realpath -e "${BASH_SOURCE[0]}")")/../.." && pwd -P)
 : "${M08_SANDBOX_ROOT:?M08_SANDBOX_ROOT (inside $R/.tools/m08) is required}"
-case "$(realpath -m "$M08_SANDBOX_ROOT")/" in "$R/.tools/m08/"*) ;; *) echo "files-cmd: M08_SANDBOX_ROOT must be inside $R/.tools/m08" >&2; exit 2 ;; esac
+# M09: the M09 slices keep their sandboxes in .tools/m09/<slice>, as scripts/m08-sandbox.sh allows.
+case "$(realpath -m "$M08_SANDBOX_ROOT")/" in "$R/.tools/m08/"*|"$R/.tools/m09/"*) ;; *) echo "files-cmd: M08_SANDBOX_ROOT must be inside $R/.tools/m08 or $R/.tools/m09" >&2; exit 2 ;; esac
 export M08_SANDBOX_ROOT
 RUN=${REA_RUN:-w1}
 PORT=${REA_PORT:-18931}
-BIN=${REA_FILES_CONNECTOR:-${REA_PAIR_CONNECTOR:-$R/connector/target/debug/herdr-rea-connector}}
+BIN=${REA_FILES_CONNECTOR:-${REA_PAIR_CONNECTOR:-$R/connector/target/debug/optermix-connector}}
 SB=$R/scripts/m08-sandbox.sh
 D=$M08_SANDBOX_ROOT/$RUN/df
 UH=$M08_SANDBOX_ROOT/$RUN/df-userhome

@@ -1,53 +1,53 @@
-# Herdr REA
+# OpTermix
 
-Status (2026-11-28): **M08 IN_PROGRESS** (Hub, desktop connector and web client on
-`feature/m08-unified-ecosystem`, [plan and gates](docs/MILESTONE-08-PLAN.md)); 0.8.0 is being
-prepared and is not released. The latest published release is v0.5.0 (Windows); v0.6.0 is a draft.
-The native Rust/GPUI/Ghostty application is being extended from the v0.5.0 Windows baseline.
-See [M05 closure](docs/MILESTONE-05-CLOSURE-REPORT.md),
-[Linux requirements](docs/LINUX-BUILD-REQUIREMENTS.md),
-[M06 test results](docs/MILESTONE-06-TEST-REPORT.md) and the
-[advanced orchestration backlog](docs/ADVANCED-ORCHESTRATION-BACKLOG.md).
+**One Terminal. Infinite Agents. Anywhere.**
+
+Status (2026-12-05): **M09 in progress**: the rename to OpTermix (0.9.0) on
+`feature/m09-optermix` ([plan and gates](docs/MILESTONE-09-PLAN.md)). The latest release is 0.8.0,
+published under the former name Herdr REA; upgrading keeps everything <!-- name-check: keep (the former product name) -->
+([migration guide](docs/MIGRATION-GUIDE.md)). See the [roadmap](docs/MASTER-ROADMAP.md).
 Do not use upstream Herdr's installer to install this independent product.
 
-Herdr REA is a Windows desktop app for terminals and coding agents: keep work in **spaces**, split
-**tabs** into **panes**, see which agents need you, open your other machines over SSH, and leave
-terminals running when you close the window.
+OpTermix is a desktop app for terminals and coding agents on Windows and Linux: keep work in
+**spaces**, split **tabs** into **panes**, see which agents need you, open your other machines
+over SSH, and leave terminals running when you close the window. A self-hosted **Hub** brings the
+same terminals to a browser.
 
 It is built from the Apache-2.0 [herdr-app](https://github.com/herdrdev/herdr-app) source (native
 Rust + GPUI, Ghostty terminal emulation) and runs its terminals in
 [herdr-core](https://github.com/herdrdev/herdr-core). **It is not an official Herdr release.** See
-[NOTICE-REA.md](NOTICE-REA.md) for what it is built from and what was changed.
+[NOTICE.md](NOTICE.md) for what it is built from and what was changed.
 
 ## Install (Windows 10/11 x64)
 
-Run `HerdrREA-<version>-x64.msi`. It installs for your user only (no administrator rights) into
-`%LOCALAPPDATA%\Programs\Herdr REA` and adds **Herdr REA** to the Start menu. herdr-core is included.
+Run `OpTermix-<version>-x64.msi`. It installs for your user only (no administrator rights) into
+`%LOCALAPPDATA%\Programs\OpTermix` and adds **OpTermix** to the Start menu. herdr-core is included.
 The installer is **unsigned**, so Windows may show a SmartScreen warning.
 
-Uninstall: Settings → Apps → Installed apps → Herdr REA → Uninstall. Quit Herdr REA first; your
-settings in `%USERPROFILE%\.config\herdr-rea` are kept.
+Uninstall: Settings → Apps → Installed apps → OpTermix → Uninstall. Quit OpTermix first; your
+settings in `%USERPROFILE%\.config\optermix` are kept. Installing 0.9.0 over 0.8.0 replaces the
+old install and moves its settings once ([migration guide](docs/MIGRATION-GUIDE.md)).
 
 Coding agents (Claude Code, Codex, Copilot, Antigravity, Pi, OpenCode, …) are not included: install
-them yourself; Herdr REA finds the ones on each machine and starts them in a terminal.
+them yourself; OpTermix finds the ones on each machine and starts them in a terminal.
 
 ## Install (Linux: Ubuntu 24.04 x86-64)
 
-`sudo apt install ./HerdrREA-<version>-linux-x86_64.deb` installs to `/opt/herdr-rea` with a
-`herdr-rea` launcher and a menu entry; or extract the portable `.tar.gz` and run `./herdr-rea`.
+`sudo apt install ./optermix_<version>_amd64.deb` installs to `/opt/optermix` with an
+`optermix` launcher and a menu entry; or extract the portable `.tar.gz` and run `./optermix`.
 herdr-core is included. Packages are **unsigned**: check `SHA256SUMS.txt`. Settings live in
-`~/.config/herdr-rea`; an official Herdr can stay installed beside it. Details:
+`~/.config/optermix`; an official Herdr can stay installed beside it. Details:
 [docs/LINUX-INSTALLATION.md](docs/LINUX-INSTALLATION.md),
 [docs/LINUX-TROUBLESHOOTING.md](docs/LINUX-TROUBLESHOOTING.md).
 
-## In a browser (self-hosted, M07 preview)
+## In a browser (self-hosted Hub)
 
-A gateway you run yourself serves Herdr REA as an installable web app: sign in, real terminals
+The Hub you run yourself serves OpTermix as an installable web app: sign in, real terminals
 that keep running when the page closes, SSH machines, Files, Git changes and agent status, on
 desktop, tablet and phone browsers. Private by default (127.0.0.1); HTTPS through your own proxy,
 Tailscale or Cloudflare Tunnel. `cd deployment/self-host && ./install.sh` —
 [docs/SELF-HOST-DEPLOYMENT.md](docs/SELF-HOST-DEPLOYMENT.md), [docs/WEB-INSTALLATION.md](docs/WEB-INSTALLATION.md).
-Not released yet (see [docs/MILESTONE-07-PLAN.md](docs/MILESTONE-07-PLAN.md)).
+On 6DAiNAS-OS / CasaOS it runs as one tile (`deployment/casaos/`).
 
 ## Use
 
@@ -69,12 +69,12 @@ Not released yet (see [docs/MILESTONE-07-PLAN.md](docs/MILESTONE-07-PLAN.md)).
   (delete goes to that machine's trash), and Changes and search use that machine's Git.
 - **Settings → Machines → Diagnose (0.3.0):** versions, round-trip time and system facts, with a
   report you can copy (no host or user names in it).
-- **Settings → Updates → Check GitHub (0.3.0):** looks for newer Herdr REA releases only when you
+- **Settings → Updates → Check GitHub (0.3.0):** looks for newer OpTermix releases only when you
   press it; download and install the MSI yourself.
 - **Add machine** (sidebar): pick a host from `~/.ssh/config` or type `user@host[:port]`.
 - Closing the window leaves terminals running; closing a pane or tab ends its terminals.
 
-Herdr REA keeps its own settings (`~/.config/herdr-rea`) and its own core session
+OpTermix keeps its own settings (`~/.config/optermix`) and its own core session
 (`HC_SESSION=herdr-rea`), so it runs beside an official Herdr without touching it. Telemetry is off.
 
 ## Build from source (Windows)
@@ -87,7 +87,7 @@ for the installer.
 . .\scripts\rea-env.ps1          # ZIG, LIBCLANG_PATH, RUSTUP_TOOLCHAIN for this shell
 cargo build --locked --release   # target\release\herdr-app.exe
 cargo test  --locked --release   # see docs/TEST-REPORT.md for known upstream Windows failures
-pwsh -File packaging\windows\build-msi.ps1   # dist\HerdrREA-<version>-x64.msi
+pwsh -File packaging\windows\build-msi.ps1   # dist\OpTermix-<version>-x64.msi
 ```
 
 ## Build from source (Linux)
@@ -106,7 +106,7 @@ bash scripts/test-linux.sh         # isolated home, XDG folders and core session
 
 [Reference audit](docs/REFERENCE-AUDIT.md) · [Architecture](docs/ARCHITECTURE.md) ·
 [Design system](docs/DESIGN-SYSTEM.md) · [Feature parity](docs/FEATURE-PARITY.md) ·
-[Roadmap](docs/MASTER-ROADMAP.md) · [Milestone 01 plan](docs/MILESTONE-01-PLAN.md) ·
+[Roadmap](docs/MASTER-ROADMAP.md) · [Migration guide](docs/MIGRATION-GUIDE.md) · [Milestone 01 plan](docs/MILESTONE-01-PLAN.md) ·
 [Development log](docs/DEVELOPMENT-LOG.md) · [Security](docs/SECURITY.md) ·
 [Test report](docs/TEST-REPORT.md) · [Release](docs/RELEASE.md) ·
 Linux (M06): [install](docs/LINUX-INSTALLATION.md), [troubleshooting](docs/LINUX-TROUBLESHOOTING.md),

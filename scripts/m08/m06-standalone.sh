@@ -3,7 +3,7 @@
 # scripts/m06_terminal_test.py (Phase F) and scripts/m06_lifetime_test.py (Phase J), driving the real
 # release desktop through scripts/m06-gui.sh, inside one M08 sandbox device so the core session is
 # rea-m08-<run>-<dev> (the vendored 0.1.22 core, bundled beside the app as the packages do) and every
-# socket stays in the device. No herdr-rea-connector is placed beside the app and the app home holds
+# socket stays in the device. No optermix-connector is placed beside the app and the app home holds
 # no pairing, so the desktop runs standalone (src/rea.rs looks for the connector beside the app).
 #
 #   M08_SANDBOX_ROOT=<repo>/.tools/m08/ps heavy.sh 1800 bash scripts/m08/m06-standalone.sh <app> <display> <out-dir>
@@ -45,8 +45,8 @@ sleep 3
 s=$(date -Is)
 dev python3 -I "$ROOT/scripts/m06_terminal_test.py" m6t "$T" "$OUT/m06-terminal.json" > "$OUT/m06-terminal.log" 2>&1; rc=$?
 rec m06_terminal_test "$s" "$(date -Is)" $rc; [[ $rc == 0 ]] || FAILED=1
-# No connector ran: nothing named herdr-rea-connector in this device, no connector folder in the app home.
-pgrep -af "herdr-rea-connector" | grep -F "$SB" > "$OUT/connector-processes.txt" || true
+# No connector ran: nothing named optermix-connector in this device, no connector folder in the app home.
+pgrep -af "optermix-connector" | grep -F "$SB" > "$OUT/connector-processes.txt" || true
 ls -A "$ROOT/.tools/gui/m6t/home" > "$OUT/terminal-app-home.txt" 2>&1
 dev bash "$ROOT/scripts/m06-gui.sh" stop m6t >/dev/null 2>&1
 bash "$SBX" core-stop "$RUN" "$DEV" > "$OUT/core-stop-1.json" 2>&1
@@ -54,7 +54,7 @@ bash "$SBX" core-stop "$RUN" "$DEV" > "$OUT/core-stop-1.json" 2>&1
 s=$(date -Is)
 dev python3 -I "$ROOT/scripts/m06_lifetime_test.py" "${OUT#$ROOT/}/m06-lifetime.json" > "$OUT/m06-lifetime.log" 2>&1; rc=$?
 rec m06_lifetime_test "$s" "$(date -Is)" $rc; [[ $rc == 0 ]] || FAILED=1
-pgrep -af "herdr-rea-connector" | grep -F "$SB" >> "$OUT/connector-processes.txt" || true
+pgrep -af "optermix-connector" | grep -F "$SB" >> "$OUT/connector-processes.txt" || true
 ls -A "$ROOT/.tools/gui/life/home" > "$OUT/lifetime-app-home.txt" 2>&1
 dev bash "$ROOT/scripts/m06-gui.sh" stop life >/dev/null 2>&1
 for f in x11-1920-40-lost-programs-notice.png x11-1920-41-core-restart-live-notice.png; do

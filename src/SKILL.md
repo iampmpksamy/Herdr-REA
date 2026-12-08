@@ -1,7 +1,7 @@
 # herdr-app: drive the person's window
 
 <!-- HERDR REA M06 -->
-The packaged Linux executable is `herdr-rea`; its commands use the same syntax
+The packaged Linux executable is `optermix`; its commands use the same syntax
 as `herdr-app` below. Keep `HERDR_APP_HOME` and `HC_SESSION` explicit in tests.
 The Linux edition is not release-verified yet. Closing a viewer never authorizes
 stopping a core or replaying a lost program.
@@ -138,7 +138,7 @@ also follows the sub-agent tree, stopping at any child with a pane or a
 
 ## Customize layouts, keys, or mods
 
-First read `~/.config/herdr-app/AGENTS.md` (or `$HERDR_APP_HOME/AGENTS.md` if
+First read `~/.config/optermix/AGENTS.md` (or `$HERDR_APP_HOME/AGENTS.md` if
 set). It is the installed guide to settings, layouts, commands and mods.
 Read the generated `.d.ts` files beside it for full API details; do not edit
 those files or the generated guide. The app rewrites them on start.
@@ -148,7 +148,8 @@ those files or the generated guide. The app rewrites them on start.
   `terminal_scroll_speed` (default 1, 0.1..5) adjusts wheel and trackpad
   scrolling, including mouse reports. Set them in settings.json or the
   layout's look; the layout wins.
-- Home defaults to `~/.config/herdr-app`; `HERDR_APP_HOME` selects another.
+- Home defaults to `~/.config/optermix` (`$XDG_CONFIG_HOME/optermix` when set);
+  `HERDR_APP_HOME` selects another.
 - `worktrees.directory` in settings.json sets the shipped New worktree destination,
   e.g. `{"worktrees":{"directory":"~/Developer/worktrees"}}`. Default:
   `~/.herdr/worktrees`; checkouts use `<directory>/<repo>/<branch>` (slashes in
@@ -190,7 +191,7 @@ those files or the generated guide. The app rewrites them on start.
 After every mod change:
 
 ```sh
-herdr-app check ~/.config/herdr-app/mods/<name>
+herdr-app check ~/.config/optermix/mods/<name>
 herdr-app status
 herdr-app shot /tmp/mod.png   # then look at the picture
 ```

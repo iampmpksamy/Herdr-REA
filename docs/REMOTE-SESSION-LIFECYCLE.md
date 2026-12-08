@@ -3,7 +3,7 @@
 | Event | Remote terminals | Window |
 |---|---|---|
 | Space created on a machine | remote core starts the shell (`keep: true`) | sidebar lists it under the machine group |
-| Herdr REA window closed | keep running in the remote core | reopens to the same spaces/tabs/terminals |
+| OpTermix window closed | keep running in the remote core | reopens to the same spaces/tabs/terminals |
 | Local core restarted / stopped | keep running remotely; the local core reconnects on start | same addresses (`<machine>/tN`) |
 | Network lost | keep running; machine shows `reconnecting` / `unreachable` | panes show the last screen; input waits |
 | Machine removed from the list | keep running there (`hc machine rm` doesn't stop them) | spaces disappear from this window |

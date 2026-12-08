@@ -1,11 +1,11 @@
 [package]
 name = "rea-protocol"
-version = "0.8.0"
+version = "0.9.0"
 edition = "2024"
 rust-version = "1.95"
 license = "Apache-2.0"
 publish = false
-description = "Herdr REA M08 shared contract: ids, limits, wire messages, workspace edits, herdr-app validation, rea.control leases, signed strings and the framed hc client"
+description = "OpTermix shared contract (M08): ids, limits, wire messages, workspace edits, herdr-app validation, rea.control leases, signed strings and the framed hc client"
 
 # Its own workspace and Cargo.lock: the desktop, gateway and connector lockfiles stay separate.
 [workspace]

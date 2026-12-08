@@ -58,12 +58,14 @@ pub fn note_fonts(cx: &gpui::App) {
 }
 
 /// The app's home: `$HERDR_APP_HOME` (tests, experiments), else
-/// `$XDG_CONFIG_HOME/herdr-rea`, else `~/.config/herdr-rea`, on every OS.
+/// `$XDG_CONFIG_HOME/optermix`, else `~/.config/optermix`, on every OS.
 /// HERDR REA: its own folder, so it never reads or rewrites an installed
 /// official Herdr's `~/.config/herdr-app` (settings, layouts, keys, mods).
+/// HERDR REA M09 (S2): the 0.8.0 folder is moved there once at start
+/// (`rea::migrate_home`); while that move is deferred it is used in place.
+/// The rule is the connector's (`optermix_migrate::locate`, shared).
 pub fn app_dir() -> PathBuf {
-    let env = |k: &str| std::env::var_os(k).filter(|v| !v.is_empty()).map(PathBuf::from);
-    env("HERDR_APP_HOME").unwrap_or_else(|| env("XDG_CONFIG_HOME").unwrap_or_else(|| home().join(".config")).join(crate::rea::HOME_FOLDER))
+    optermix_migrate::locate(&optermix_migrate::Env::from_process())
 }
 
 pub fn mods_dir() -> PathBuf {
@@ -975,7 +977,7 @@ fn known_agents(on: Option<String>, list: Vec<Value>) -> Result<Value, String> {
     ))
 }
 
-/// Herdr REA: saves a text file on another machine through the core's own
+/// HERDR REA: saves a text file on another machine through the core's own
 /// `hc file write --on` (it swaps the file in whole and keeps its mode), after checking
 /// that the file still holds what the editor loaded. The check and the write are two
 /// steps, so a change landing between them is not caught; the write itself is atomic.
@@ -985,7 +987,7 @@ fn write_remote(machine: &str, path: &str, text: &str, expected: Option<&str>) -
         return Err("Text file exceeds 1 MiB".into());
     }
     if read_remote(machine, path)?.as_deref() != expected {
-        return Err("The file changed outside Herdr. Reload before saving; your draft is still here.".into());
+        return Err(format!("The file changed outside {}. Reload before saving; your draft is still here.", crate::rea::shown_product()));
     }
     let mut child = crate::spawn::detached_command(crate::core_bin::path())
         .args(["file", "write", "--json", "--on", machine, "--", path])

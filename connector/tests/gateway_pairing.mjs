@@ -10,8 +10,8 @@
 //
 //   M08_SANDBOX_ROOT=<repo>/.tools/m08/<slice> node connector/tests/gateway_pairing.mjs <port> [out.json]
 //
-// Needs gateway/target/debug/herdr-rea-gateway (S4's build, used as is) and
-// connector/target/debug/herdr-rea-connector. The Hub runs on sandbox device s6/hub, the
+// Needs gateway/target/debug/optermix-hub (S4's build, used as is) and
+// connector/target/debug/optermix-connector. The Hub runs on sandbox device s6/hub, the
 // connector on s6/c1 (its own core session rea-m08-s6-c1, file key store). Node 22.
 import { execFileSync } from "node:child_process";
 import { existsSync, readFileSync, readdirSync, statSync, writeFileSync } from "node:fs";
@@ -20,7 +20,7 @@ import { fileURLToPath } from "node:url";
 
 const ROOT = resolve(dirname(fileURLToPath(import.meta.url)), "../..");
 const SBX = `${ROOT}/scripts/m08-sandbox.sh`;
-const BIN = `${ROOT}/connector/target/debug/herdr-rea-connector`;
+const BIN = `${ROOT}/connector/target/debug/optermix-connector`;
 const RUN = "s6", DEV = "c1";
 const [port, out] = process.argv.slice(2);
 if (!port) { console.error("usage: gateway_pairing.mjs <port> [out.json]"); process.exit(2); }

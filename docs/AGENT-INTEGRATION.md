@@ -1,13 +1,13 @@
 # Agent integration (M04)
 
-Herdr REA runs coding agents that are installed separately (Claude Code, Codex, OpenCode,
+OpTermix runs coding agents that are installed separately (Claude Code, Codex, OpenCode,
 Antigravity and the other `run` entries in `defaults/programs.json`). It does not include an AI
 backend of its own.
 
 ## Where a status comes from
 
 An agent's status is **only** what the agent reports itself through OSC 7501, which herdr-core
-records (`hc get <t>` → `status: {app, state, kind?, msg?}`, and `hc events`). Herdr REA never
+records (`hc get <t>` → `status: {app, state, kind?, msg?}`, and `hc events`). OpTermix never
 reads a status from screen text.
 
 | Core word | Agents panel | Notes |

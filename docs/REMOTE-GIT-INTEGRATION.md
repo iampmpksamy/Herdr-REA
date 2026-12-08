@@ -21,4 +21,4 @@ own Git identity worked; no test identity needed) → remote editor save → `M 
 stage + restore --staged → discard restores `one\ntwo\n` → detached HEAD gives symbolic-ref 1 /
 verify 0 (the header's fallback). All as expected.
 
-Never run remotely by Herdr REA: push, pull, fetch, reset --hard, clean, force operations.
+Never run remotely by OpTermix: push, pull, fetch, reset --hard, clean, force operations.

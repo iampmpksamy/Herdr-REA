@@ -4,7 +4,7 @@
 //!
 //! Every refused request must leave the core call recorder untouched.
 
-use herdr_rea_connector::link::Control;
+use optermix_connector::link::Control;
 
 mod common;
 
@@ -61,7 +61,7 @@ async fn online_hello_and_snapshot_are_sanitized_and_local_only() {
 
 #[tokio::test(flavor = "multi_thread", worker_threads = 2)]
 async fn forbidden_ops_addresses_argv_and_paths_never_reach_the_core() {
-    let roots = std::path::PathBuf::from(env!("CARGO_TARGET_TMPDIR")).join(format!("roots-{}", herdr_rea_connector::paths::random_hex(4)));
+    let roots = std::path::PathBuf::from(env!("CARGO_TARGET_TMPDIR")).join(format!("roots-{}", optermix_connector::paths::random_hex(4)));
     std::fs::create_dir_all(&roots).unwrap();
     let mut policy = LocalPolicy::default();
     policy.capabilities.start = true;
@@ -128,7 +128,7 @@ async fn forbidden_ops_addresses_argv_and_paths_never_reach_the_core() {
     // Refusals are audited within the noisy-kind budget (the rest is counted, then written as
     // one `suppressed` line when the minute ends): a Hub cannot flood the audit.
     let refused = env.audit().iter().filter(|l| l["kind"] == "op_refused").count();
-    assert_eq!(refused, herdr_rea_connector::audit::NOISY_PER_MIN as usize + 1, "refusals audited within the budget");
+    assert_eq!(refused, optermix_connector::audit::NOISY_PER_MIN as usize + 1, "refusals audited within the budget");
     assert!(env.audit().iter().any(|l| l["path_class"] == "refused"), "a path refusal is audited as refused");
     // The connector is still online: a valid read goes through.
     conn.request(1, "terminal.read", json!({"address": "t1", "lines": 5}), None, now).await;
@@ -311,10 +311,10 @@ async fn the_kill_switch_disconnects_within_2s_and_clears_leases() {
     env.core.add_terminal("t1", json!({}));
     env.core.set_doc("rea.control", json!({"v": 1, "epoch": 5, "terminals": {"t1": {"holder": {"kind": "remote", "client": "cl_01hzx4mmq2k7d9f3b8c6v5n4r2", "session": "0011aabb", "device": null, "label": "phone"}, "epoch": 5, "since_ms": 1}}}));
     let (mut conn, _, _) = env.online().await;
-    let mut p = herdr_rea_connector::policy::effective(&env.home);
+    let mut p = optermix_connector::policy::effective(&env.home);
     p.remote_access = false;
     let t0 = Instant::now();
-    herdr_rea_connector::policy::save(&env.home, &p).unwrap();
+    optermix_connector::policy::save(&env.home, &p).unwrap();
     let msgs = conn.until(5, |m| matches!(m, ConnectorMsg::Bye(_))).await;
     let ConnectorMsg::Bye(r) = msgs.last().unwrap() else { panic!() };
     assert_eq!(r.reason, "remote_access_off");
@@ -424,7 +424,7 @@ async fn registry_pushes_are_sanitized_and_status_json_holds_no_secrets() {
     conn.send_text(json!({"t": "registry", "machines": [{"machine_id": m, "display_name": "N\u{202E}AS\u{1b}[2J", "role": "server", "state": "online", "os": "linux", "last_seen": 1}], "devices": []}).to_string()).await;
     conn.send(&HubMsg::Ping(Ts { ts: 2 })).await;
     conn.until(5, |m| matches!(m, ConnectorMsg::Pong(_))).await;
-    let reg: Value = herdr_rea_connector::paths::read_json(&env.home.registry_json(), 1 << 20).unwrap().unwrap();
+    let reg: Value = optermix_connector::paths::read_json(&env.home.registry_json(), 1 << 20).unwrap().unwrap();
     assert_eq!(reg["machines"][0]["display_name"], "NAS[2J");
     // No secret in any file the desktop may read (device.key is the opt-in key file itself).
     let seed_b64 = rea_protocol::ids::b64u_encode(&env.seed);
@@ -466,10 +466,10 @@ async fn the_kill_switch_works_while_the_hub_stops_reading() {
     }
     tokio::time::sleep(Duration::from_millis(1500)).await;
     assert_eq!(env.status()["state"], "online", "the session is still up, its writer blocked");
-    let mut p = herdr_rea_connector::policy::effective(&env.home);
+    let mut p = optermix_connector::policy::effective(&env.home);
     p.remote_access = false;
     let t0 = Instant::now();
-    herdr_rea_connector::policy::save(&env.home, &p).unwrap();
+    optermix_connector::policy::save(&env.home, &p).unwrap();
     assert_eq!(env.ended(6).await, 0, "the daemon ends");
     let took = t0.elapsed();
     // Noticed within the 500 ms poll; the blocked write half is dropped 1.5 s later (the link is
@@ -487,10 +487,10 @@ async fn the_kill_switch_works_while_the_hub_stops_reading() {
 async fn the_kill_switch_acts_during_the_handshake() {
     let mut env = start(LocalPolicy::default(), "killauth").await;
     let mut conn = env.hub.accept().await;
-    let mut p = herdr_rea_connector::policy::effective(&env.home);
+    let mut p = optermix_connector::policy::effective(&env.home);
     p.remote_access = false;
     let t0 = Instant::now();
-    herdr_rea_connector::policy::save(&env.home, &p).unwrap();
+    optermix_connector::policy::save(&env.home, &p).unwrap();
     match conn.frame(4).await {
         Some(Message::Close(_)) | None => {}
         other => panic!("expected the connector to close, got {other:?}"),
@@ -515,7 +515,7 @@ async fn a_request_flood_closes_4429() {
     conn.ends_in_order(5).await;
     assert!(env.audit().iter().any(|l| l["kind"] == "hub_protocol_error" && l["detail"] == "4429"));
     let refused = env.audit().iter().filter(|l| l["kind"] == "op_refused").count();
-    assert!(refused <= herdr_rea_connector::audit::NOISY_PER_MIN as usize + 1, "{refused}");
+    assert!(refused <= optermix_connector::audit::NOISY_PER_MIN as usize + 1, "{refused}");
     let mut conn = env.hub.accept().await;
     conn.handshake(&env.hub, &env.device_pubkey).await;
     conn.snapshot().await;
@@ -545,15 +545,15 @@ async fn view_off_projects_nothing() {
     assert_eq!(code(r), "capability_disabled");
     assert!(!serde_json::to_string(&seen).unwrap().contains("Secret project"));
     // view on: policy.changed, then the whole snapshot.
-    let mut p = herdr_rea_connector::policy::effective(&env.home);
+    let mut p = optermix_connector::policy::effective(&env.home);
     p.capabilities.view = true;
-    herdr_rea_connector::policy::save(&env.home, &p).unwrap();
+    optermix_connector::policy::save(&env.home, &p).unwrap();
     let msgs = conn.until(5, |m| matches!(m, ConnectorMsg::SnapshotEnd(_))).await;
     assert!(msgs.iter().any(|m| matches!(m, ConnectorMsg::PolicyChanged(c) if c.policy.capabilities.view)));
     assert!(serde_json::to_string(&msgs).unwrap().contains("Secret project"));
     // view off again: events stop at once.
     p.capabilities.view = false;
-    herdr_rea_connector::policy::save(&env.home, &p).unwrap();
+    optermix_connector::policy::save(&env.home, &p).unwrap();
     conn.until(5, |m| matches!(m, ConnectorMsg::PolicyChanged(c) if !c.policy.capabilities.view)).await;
     env.core.event(json!({"type": "title", "terminal": "t1", "seq": 3, "data": {"title": "later"}}));
     tokio::time::sleep(Duration::from_millis(300)).await;

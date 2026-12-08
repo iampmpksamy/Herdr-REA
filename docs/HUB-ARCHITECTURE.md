@@ -13,7 +13,7 @@ This document describes how it grows into the Hub (ADR-11). Overview:
 [ECOSYSTEM-ARCHITECTURE.md](ECOSYSTEM-ARCHITECTURE.md). Wire protocols:
 [SYNC-PROTOCOL.md](SYNC-PROTOCOL.md).
 
-The Hub is the same binary (`herdr-rea-gateway`), container, `gateway.db` and CasaOS tile. It is
+The Hub is the same binary (`optermix-hub`), container, `gateway.db` and CasaOS tile. It is
 the control plane. It runs no terminal runtime for desktops and never forwards raw core RPC.
 
 ```
@@ -90,7 +90,7 @@ Existing variables are listed in [GATEWAY-ARCHITECTURE.md](GATEWAY-ARCHITECTURE.
 Any change to the live tile needs the person's authorization, including setting
 `REA_GW_LOG_SETUP_TOKEN=0`.
 
-`REA_GW_CORE_SESSION` now passes the shared session guard: empty, `default` and `herdr-rea` (in any
+`REA_GW_CORE_SESSION` now passes the shared session guard: empty, `default` and `herdr-rea` (in any <!-- name-check: keep (kept core session) -->
 ASCII case) stop the Hub at start; of the reserved names only `herdr-rea-web` (production) is
 allowed. Sandboxes use `rea-m08-<run>-hub`.
 
@@ -503,7 +503,7 @@ lease mirrors, link state and RTT, the event ring, the inbox, presence.
 ### Data folder additions
 
 `hub.key` (0600; sensitive, included in backups) and `backups/` (0700; each migration backup
-0600 with its `.sha256`). `herdr-rea-gateway backup <file>` writes the database copy and, beside
+0600 with its `.sha256`). `optermix-hub backup <file>` writes the database copy and, beside
 it, `<file>.hub.key` (a copy of `hub.key`, 0600, never over an existing file; S4 review fix). A
 schema-2 database opens only next to the key it was made with: a restore must put both back
 (`<file>` as `gateway.db`, `<file>.hub.key` as `hub.key`, mode 0600, owned by the Hub's user),
@@ -565,8 +565,8 @@ As implemented (S18; supersedes "still copy `gateway.db` only" under Data folder
   (never deleted), and with `--no-start` leaves the gateway stopped for a rollback to another
   image. Both take `COMPOSE_FILE`/`COMPOSE_PROJECT_NAME`, so they also serve the CasaOS tile and
   the drill; folder arguments are taken from the caller's folder.
-- Self-host Compose: image `herdr-rea-gateway:${REA_VERSION:-0.8.0}-uid${REA_UID}`; the project
-  name `REA_PROJECT` is required (or `-p`), because on a CasaOS host the default `herdr-rea` is the
+- Self-host Compose: image `${REA_IMAGE:-optermix-hub}:${REA_VERSION:-0.9.0}-uid${REA_UID}`; the project
+  name `REA_PROJECT` is required (or `-p`), because on a CasaOS host the default `herdr-rea` is the <!-- name-check: keep (kept CasaOS app id and project name) -->
   app's project; `REA_HUB_CONNECTORS` (default 0), `REA_HUB_NAME`, `REA_GW_TRUSTED_PROXIES`,
   `REA_GW_CLIENT_IP_HEADER`. `install.sh` builds only when `REA_VERSION` is the tree's
   `gateway/Cargo.toml` version and never over an existing tag whose

@@ -15,8 +15,8 @@
 mod common;
 
 use common::*;
-use herdr_rea_connector::files::{self, Transfers};
-use herdr_rea_connector::{agents, git, paths};
+use optermix_connector::files::{self, Transfers};
+use optermix_connector::{agents, git, paths};
 use rea_protocol::wire_connector::{FilesParams, GitParams, LocalPolicy, Root};
 use serde_json::{Value, json};
 use std::path::{Path, PathBuf};

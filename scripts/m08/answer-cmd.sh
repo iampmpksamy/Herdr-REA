@@ -13,7 +13,7 @@
 # Hub, default w1), REA_PORT (its loopback port, default 18931), REA_ANSWER_CONNECTOR (the
 # test-adapters connector binary; build it with
 #   cd connector && cargo build --features test-adapters
-# and copy target/debug/herdr-rea-connector somewhere outside target/, since the next default build
+# and copy target/debug/optermix-connector somewhere outside target/, since the next default build
 # replaces it). web/e2e/run-m08.sh sets REA_ANSWER_CMD to this script when REA_ANSWER_CONNECTOR is set.
 set -euo pipefail
 R=$(cd "$(dirname "$(realpath -e "${BASH_SOURCE[0]}")")/../.." && pwd -P)

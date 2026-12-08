@@ -6,7 +6,8 @@
 //!   junctions (`mklink /J`) out of and inside a root, a directory symlink when the runner may
 //!   create one, alternate data streams (`file.txt:ads`), device names (`CON`, `NUL`, `COM1`,
 //!   `con.txt`), `\\?\`, `\\.\` and UNC prefixes, trailing dots and spaces, case, `..`;
-//! - the HKCU Run autostart value of a non-default home (`autostart enable/disable`);
+//! - the HKCU Run autostart value of a non-default home (`autostart enable/disable`), and (M09 S3,
+//!   design M3) the replacement of a 0.8.0 `HerdrREAConnector` value by `OpTermixConnector`;
 //! - the daemon `ensure-running` starts holds none of its caller's handles (its output pipes, a
 //!   handle the caller leaked to it), so a caller reading the output to its end is not held up.
 //!
@@ -21,9 +22,9 @@
 #![cfg(windows)]
 #![allow(unsafe_code)]
 
-use herdr_rea_connector::keystore::{Keys, Slot};
-use herdr_rea_connector::paths::{self, Home};
-use herdr_rea_connector::{autostart, policy};
+use optermix_connector::keystore::{Keys, Slot};
+use optermix_connector::paths::{self, Home};
+use optermix_connector::{autostart, policy};
 use rea_protocol::auth::KeyPair;
 use rea_protocol::paths::check_path;
 use rea_protocol::wire_connector::{KeyStore, LocalPolicy};
@@ -358,7 +359,7 @@ fn autostart_writes_and_removes_its_own_hkcu_run_value() {
     let home = Home::resolve(Some(&scratch("autostart")));
     home.ensure().unwrap();
     // Not the default home: the value carries the home tag, so no other entry is touched.
-    let name = format!("HerdrREAConnector-{}", home.home_tag());
+    let name = format!("OpTermixConnector-{}", home.home_tag());
     let _cleanup = RunGuard { home: &home, name: name.clone() };
     assert!(!autostart::enabled(&home));
     let r = autostart::enable(&home, "rea-m08-s17-auto").unwrap();
@@ -383,10 +384,10 @@ fn autostart_writes_and_removes_its_own_hkcu_run_value() {
     autostart::disable(&home).unwrap();
 }
 
-/// The default app home's value is the plain `HerdrREAConnector`. The daemon that autostart
+/// The default app home's value is the plain `OpTermixConnector`. The daemon that autostart
 /// starts gets `--home <canonical app home>`, and a canonical Windows path carries `\\?\`, which
 /// is not the default home's spelling: that daemon then looks for (and on revocation removes)
-/// `HerdrREAConnector-<tag>` instead. Ignored until autostart.rs writes the plain spelling (S17
+/// `OpTermixConnector-<tag>` instead. Ignored until autostart.rs writes the plain spelling (S17
 /// report); ci-connector runs it as a reported check. It writes the real default value name, so
 /// it runs only on a GitHub-hosted runner and never touches an existing value.
 #[test]
@@ -396,20 +397,115 @@ fn the_default_homes_autostarted_daemon_finds_its_run_value() {
         return;
     }
     // A fresh hosted VM has no such value: one here leaked from an earlier step, which is a bug.
-    assert!(run_value("HerdrREAConnector").is_none(), "a HerdrREAConnector Run value already exists on a fresh runner (leaked by an earlier step)");
+    assert!(run_value("OpTermixConnector").is_none(), "an OpTermixConnector Run value already exists on a fresh runner (leaked by an earlier step)");
     let app = scratch("defhome");
     // SAFETY: only this test changes the environment, and CI runs it alone (--ignored --exact).
     unsafe { std::env::set_var("HERDR_APP_HOME", &app) };
     let home = Home::resolve(None);
     home.ensure().unwrap();
     // Removes the default value however this test ends (before the asserts below).
-    let _cleanup = RunGuard { home: &home, name: "HerdrREAConnector".into() };
+    let _cleanup = RunGuard { home: &home, name: "OpTermixConnector".into() };
     let r = autostart::enable(&home, "rea-m08-s17-def");
-    let text = run_value("HerdrREAConnector").unwrap_or_default();
+    let text = run_value("OpTermixConnector").unwrap_or_default();
     let found = home_arg(&text).is_some_and(|arg| autostart::enabled(&Home::resolve(Some(Path::new(&arg)))));
     let r = r.unwrap();
-    assert_eq!(r["value"].as_str(), Some("HerdrREAConnector"));
+    assert_eq!(r["value"].as_str(), Some("OpTermixConnector"));
     assert!(found, "the autostarted daemon does not see its own value: {text}");
+}
+
+/// Writes a REG_SZ Run value directly (as 0.8.0's connector did), so the data reaches the key
+/// exactly as written, quotes included.
+fn reg_set(name: &str, data: &str) {
+    use windows_sys::Win32::System::Registry::{HKEY, HKEY_CURRENT_USER, KEY_SET_VALUE, REG_SZ, RegCloseKey, RegOpenKeyExW, RegSetValueExW};
+    let wide = |s: &str| s.encode_utf16().chain(std::iter::once(0)).collect::<Vec<u16>>();
+    let mut h: HKEY = std::ptr::null_mut();
+    // SAFETY: NUL-terminated strings; `h` is written by the call and closed below.
+    let rc = unsafe { RegOpenKeyExW(HKEY_CURRENT_USER, wide(r"Software\Microsoft\Windows\CurrentVersion\Run").as_ptr(), 0, KEY_SET_VALUE, &mut h) };
+    assert_eq!(rc, 0, "open the Run key");
+    let d = wide(data);
+    // SAFETY: `d` is a NUL-terminated UTF-16 buffer of the given byte length.
+    let rc = unsafe { RegSetValueExW(h, wide(name).as_ptr(), 0, REG_SZ, d.as_ptr() as *const u8, (d.len() * 2) as u32) };
+    // SAFETY: opened above, closed once.
+    unsafe { RegCloseKey(h) };
+    assert_eq!(rc, 0, "write {name}");
+}
+
+/// Removes the named Run values however the test ends.
+struct RunValues(Vec<String>);
+
+impl Drop for RunValues {
+    fn drop(&mut self) {
+        for n in &self.0 {
+            reg_delete(n);
+        }
+    }
+}
+
+/// M09 S3 (design M3): the first start of the 0.9.0 connector for the default home replaces the
+/// 0.8.0 value `HerdrREAConnector` (old program path, same session) with `OpTermixConnector`
+/// (this program, the same session, the home); a non-default home's 0.8.0 value
+/// (`HerdrREAConnector-<tag>`) is left, reported by its `autostart status`, and removed by its
+/// `autostart disable`. The connector runs as a child with HERDR_APP_HOME set (so the default
+/// home is a scratch folder), so this process's environment is not changed. It writes the real
+/// default value names, so it runs only on a GitHub-hosted runner, and only when neither exists.
+#[test]
+fn autostart_replaces_the_080_run_value() {
+    if !hosted_runner("autostart_replaces_the_080_run_value") {
+        return;
+    }
+    for n in ["HerdrREAConnector", "OpTermixConnector"] {
+        assert!(run_value(n).is_none(), "a {n} Run value already exists on a fresh runner (leaked by an earlier step)");
+    }
+    let app = scratch("m3-def");
+    let other = scratch("m3-other");
+    let other_home = Home::resolve(Some(&other));
+    let tagged = format!("HerdrREAConnector-{}", other_home.home_tag());
+    let _cleanup = RunValues(vec!["HerdrREAConnector".into(), "OpTermixConnector".into(), tagged.clone(), format!("OpTermixConnector-{}", other_home.home_tag())]);
+    let session = "rea-m09-s3-win";
+    let old_exe = r"C:\Users\runneradmin\AppData\Local\Programs\Herdr REA\herdr-rea-connector.exe";
+    reg_set("HerdrREAConnector", &format!("\"{old_exe}\" run --home \"{}\" --session \"{session}\"", plain(&app)));
+    let other_data = format!("\"{old_exe}\" run --home \"{}\" --session \"{session}\"", plain(&other));
+    reg_set(&tagged, &other_data);
+    let child = |args: &[&str]| {
+        let out = Command::new(BIN)
+            .args(args)
+            .args(["--session", session, "--json"])
+            .env("HERDR_APP_HOME", &app)
+            .env_remove("HC_SESSION")
+            .env_remove("HC_SOCKET")
+            .env_remove("HC_TERMINAL_ID")
+            .stdin(Stdio::null())
+            .output()
+            .unwrap();
+        let text = String::from_utf8_lossy(&out.stdout).into_owned();
+        serde_json::from_str::<serde_json::Value>(text.trim()).unwrap_or_else(|e| panic!("{args:?}: no JSON ({e}): {text:?}"))
+    };
+    let v = child(&["autostart", "status"]);
+    assert_eq!(v["autostart"], true, "{v}");
+    assert_eq!(v["legacy"].as_array().map(Vec::len), Some(0), "{v}");
+    assert!(run_value("HerdrREAConnector").is_none(), "the 0.8.0 value is gone");
+    let text = run_value("OpTermixConnector").expect("the new value");
+    let exe = std::fs::canonicalize(BIN).unwrap();
+    assert!(text.to_lowercase().contains(&format!("\"{}\" run --home", plain(&exe)).to_lowercase()), "this program: {text}");
+    assert_eq!(home_arg(&text).as_deref(), Some(plain(&app).as_str()), "{text}");
+    assert!(text.contains(&format!("--session \"{session}\"")), "{text}");
+    // A later start changes nothing.
+    child(&["status"]);
+    assert_eq!(run_value("OpTermixConnector").as_deref(), Some(text.as_str()));
+    // The non-default home's 0.8.0 value: untouched, reported, removed by its own disable.
+    assert!(run_value(&tagged).is_some_and(|t| t.contains(&other_data)), "left as it was");
+    let o = s(&other);
+    let v = child(&["--home", &o, "autostart", "status"]);
+    assert_eq!(v["autostart"], true, "{v}");
+    assert!(v["legacy"][0]["note"].as_str().unwrap_or("").contains("other than the default"), "{v}");
+    let v = child(&["--home", &o, "autostart", "disable"]);
+    assert_eq!(v["ok"], true, "{v}");
+    assert!(run_value(&tagged).is_none(), "removed by its own disable");
+    // The default home's disable removes the new value.
+    child(&["autostart", "disable"]);
+    assert!(run_value("OpTermixConnector").is_none());
+    let _ = std::fs::remove_dir_all(&app);
+    let _ = std::fs::remove_dir_all(&other);
 }
 
 // ---- S14 narrowing review B1: AppData, the Startup folder, PowerShell profiles, hooks -----------
@@ -418,7 +514,7 @@ fn the_default_homes_autostarted_daemon_finds_its_run_value() {
 /// folder holding them), the Startup folder and the PowerShell profile folders in Documents.
 #[test]
 fn the_known_folders_are_found() {
-    let p = herdr_rea_connector::files::Places::current();
+    let p = optermix_connector::files::Places::current();
     assert!(p.app_data.iter().any(|a| a.ends_with("Roaming")) && p.app_data.iter().any(|a| a.ends_with("Local")), "{:?}", p.app_data);
     assert!(p.win_startup.iter().any(|s| s.ends_with("Startup")), "{:?}", p.win_startup);
     assert!(p.win_startup.iter().any(|s| s.ends_with("PowerShell")) && p.win_startup.iter().any(|s| s.ends_with("WindowsPowerShell")), "{:?}", p.win_startup);
@@ -432,7 +528,7 @@ fn the_known_folders_are_found() {
 /// Windows runs any `#!` file there) is never written.
 #[test]
 fn startup_profiles_and_app_data_are_never_written() {
-    use herdr_rea_connector::files::{self, Places, Private, Transfers};
+    use optermix_connector::files::{self, Places, Private, Transfers};
     use rea_protocol::wire_connector::{FilesParams, Root};
     let base = std::fs::canonicalize(scratch("b1")).unwrap();
     let home = base.join("home");
@@ -490,7 +586,7 @@ fn startup_profiles_and_app_data_are_never_written() {
 /// the same folders while git's home is the user's own are not kept.
 #[test]
 fn git_and_git_bash_read_their_own_home() {
-    use herdr_rea_connector::files::{self, Places, Private};
+    use optermix_connector::files::{self, Places, Private};
     let base = std::fs::canonicalize(scratch("ghome")).unwrap();
     let (home, ghome) = (base.join("home"), base.join("ghome"));
     for d in [&home, &ghome] {
@@ -532,7 +628,7 @@ fn git_and_git_bash_read_their_own_home() {
 /// kept itself (its `\\?\` spelling is normalised by its plain one before canonicalize).
 #[test]
 fn short_named_hooks_and_dotted_includes_are_kept() {
-    use herdr_rea_connector::files::{self, Places, Private};
+    use optermix_connector::files::{self, Places, Private};
     let base = std::fs::canonicalize(scratch("b1s")).unwrap();
     let (home, deep, inchooks) = (base.join("home"), base.join("deep"), base.join("inchooks"));
     for d in [&home.join("sub"), &deep] {
@@ -552,7 +648,7 @@ fn short_named_hooks_and_dotted_includes_are_kept() {
 
 // ---- the daemon holds nothing of its caller's ------------------------------------------------------
 
-const BIN: &str = env!("CARGO_BIN_EXE_herdr-rea-connector");
+const BIN: &str = env!("CARGO_BIN_EXE_optermix-connector");
 const PIPE_SESSION: &str = "rea-m08-s17-pipes";
 
 /// The connector for `dir`'s home, with a core that does not exist (`--hc`): its daemon waits for
@@ -590,7 +686,7 @@ struct DaemonGuard {
 impl Drop for DaemonGuard {
     fn drop(&mut self) {
         let _ = connector(&self.dir, &["stop", "--json"]).stdin(Stdio::null()).stdout(Stdio::null()).stderr(Stdio::null()).status();
-        if let Some(pid) = herdr_rea_connector::daemon::Lock::holder(&Home::resolve(Some(&self.dir))).filter(|p| *p != 0) {
+        if let Some(pid) = optermix_connector::daemon::Lock::holder(&Home::resolve(Some(&self.dir))).filter(|p| *p != 0) {
             use windows_sys::Win32::Foundation::CloseHandle;
             use windows_sys::Win32::System::Threading::{OpenProcess, PROCESS_TERMINATE, TerminateProcess};
             // SAFETY: the handle is opened, used and closed here.
@@ -617,7 +713,7 @@ impl Drop for DaemonGuard {
 /// started still runs, and the daemon is stopped afterwards.
 #[test]
 fn the_daemon_holds_no_handle_of_its_caller() {
-    use herdr_rea_connector::state::DeviceFile;
+    use optermix_connector::state::DeviceFile;
     use rea_protocol::ids::{self, IdKind};
     use std::io::Read;
     use std::time::{Duration, Instant};
@@ -700,7 +796,7 @@ fn the_daemon_holds_no_handle_of_its_caller() {
     let pid = v["pid"].as_u64().unwrap() as u32;
     // The ends closed because the daemon holds none of them, not because it ended.
     assert!(alive(pid), "the daemon (pid {pid}) still runs");
-    assert_eq!(herdr_rea_connector::daemon::Lock::holder(&home), Some(pid), "and holds its home's lock");
+    assert_eq!(optermix_connector::daemon::Lock::holder(&home), Some(pid), "and holds its home's lock");
     assert!(closed["the leaked pipe"].0.is_empty(), "nothing wrote to the leaked pipe");
 
     let out = connector(&dir, &["stop", "--json"]).stdin(Stdio::null()).stderr(Stdio::null()).output().unwrap();

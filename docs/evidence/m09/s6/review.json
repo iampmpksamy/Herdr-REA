@@ -1,0 +1,71 @@
+{
+ "slice": "M09 S6 Web text, PWA and brand assets (incl. S9): review fixes",
+ "label": "newly executed",
+ "findings": [
+  {
+   "id": 1,
+   "file": "web/src/app/pages/machines.ts",
+   "verdict": "valid, fixed",
+   "check": "0.8.x builds ship only herdr-rea-connector; the 0.9.0 deb compat link (scripts/package-linux.py) and the MSI only map the old name onto a new install, so a 0.8.0 machine has no optermix-connector",
+   "fix": "new connectorCommand(app_version) in web/src/app/core/terms.ts: 0.8.x and older -> herdr-rea-connector, 0.9.0+ or unknown version -> optermix-connector; the Rebind hint shows connectorCmd(d.m.app_version) status",
+   "tests": "web/src/app/core/terms.spec.ts: connectorCommand for 0.8.0, 0.8.3, v0.7.2, 0.9.0, 0.10.1, 1.0.0, null, empty"
+  },
+  {
+   "id": 2,
+   "file": "web/src/app/core/files.ts",
+   "verdict": "valid, fixed",
+   "fix": "gitWriteHelp(root, machineName, appVersion?) uses connectorCommand(appVersion); web/src/app/ui/panels.ts passes machine().app_version",
+   "tests": "web/src/app/core/files.spec.ts: 'M09 S6 review: the git-write hint names the connector command the machine has' (0.8.0 old name only, 0.9.0, null, omitted, hub-core unaffected)"
+  },
+  {
+   "id": 3,
+   "file": "docs/evidence/m08/release/",
+   "verdict": "valid as a commit-step caution; no code change",
+   "action": "left untracked and untouched; the commit step must stage S6 paths explicitly (see stage_paths), never git add -A or docs/evidence as a whole"
+  }
+ ],
+ "stage_paths": [
+  "docs/evidence/m09/s6", "web/public/icons", "web/e2e/m09-brand.spec.ts", "scripts/m09-s6-brand-icons.py",
+  "defaults/frame/welcome/rea.png", "deployment/casaos/docker-compose.yml", "docs/MILESTONE-09-PLAN.md", "scripts/m08/files-cmd.sh",
+  "src/setup.rs", "web/e2e/m08-helpers.ts", "web/package.json", "web/package-lock.json", "web/public/favicon.ico",
+  "web/public/manifest.webmanifest", "web/src/index.html", "web/src/styles.css", "web/src/app"
+ ],
+ "runs": [
+  {
+   "gate": "web unit tests",
+   "command": "HEAVY_WAIT_LOCK=14400 RUSTUP_TOOLCHAIN=1.95.0 CARGO_INCREMENTAL=0 scripts/heavy.sh 2400 bash -c 'cd web && npx ng test --watch=false'",
+   "start": "2026-12-04T22:37:28+05:30", "end": "2026-12-04T22:37:36+05:30",
+   "rc": 0, "files": 18, "passed": 132, "failed": 0, "note": "129 before + 3 new"
+  },
+  {
+   "gate": "web production build",
+   "command": "HEAVY_WAIT_LOCK=14400 RUSTUP_TOOLCHAIN=1.95.0 CARGO_INCREMENTAL=0 scripts/heavy.sh 2400 bash -c 'cd web && npx ng build --configuration production'",
+   "start": "2026-12-04T22:37:45+05:30", "end": "2026-12-04T22:37:52+05:30",
+   "rc": 0, "observed": "0 dist files contain 'Herdr REA'; dist js holds both connector names once (the version switch)"
+  },
+  {
+   "gate": "name-check unit tests",
+   "command": "HEAVY_WAIT_LOCK=14400 RUSTUP_TOOLCHAIN=1.95.0 CARGO_INCREMENTAL=0 scripts/heavy.sh 600 node --test scripts/name-check.test.mjs",
+   "start": "2026-12-04T22:37:52+05:30", "end": "2026-12-04T22:37:53+05:30",
+   "rc": 0, "passed": 13, "failed": 0
+  },
+  {
+   "gate": "name-check whole repo (report)",
+   "command": "HEAVY_WAIT_LOCK=14400 RUSTUP_TOOLCHAIN=1.95.0 CARGO_INCREMENTAL=0 scripts/heavy.sh 600 node scripts/name-check.mjs --report --json <scratch> --quiet",
+   "start": "2026-12-04T22:37:53+05:30", "end": "2026-12-04T22:37:53+05:30",
+   "rc": 0, "files": 995, "text_findings": 628, "comment_findings": 52, "allowed": 347, "web_findings": 0,
+   "note": "same 628 as the S6 run: the kept old connector name carries inline 'name-check: keep (...)' marks"
+  },
+  {
+   "gate": "Playwright m08-files (Changes panel git-write hint), Chrome, 1 worker, fresh sandbox Hub",
+   "command": "HEAVY_WAIT_LOCK=14400 RUSTUP_TOOLCHAIN=1.95.0 CARGO_INCREMENTAL=0 scripts/heavy.sh 1800 bash web/e2e/run-m08.sh pw 18961 chrome m08-files (M08_SANDBOX_ROOT=.tools/m09/s6, REA_PAIR_CONNECTOR=connector debug build)",
+   "start": "2026-12-04T22:38:21+05:30", "end": "2026-12-04T22:38:34+05:30",
+   "rc": 0, "passed": 1, "failed": 0,
+   "teardown": "hub-stop rc 0, destroy rc 0, 0 leftover processes"
+  }
+ ],
+ "safety": {
+  "protected_paths_and_bash_history_snapshot": "before == after (byte-identical)",
+  "disk_free": "9.1G"
+ }
+}

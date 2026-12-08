@@ -152,7 +152,7 @@ per-device opt-ins (`policy.sync.theme`, `.fonts`, `.terminal`).
 
 - "Repair synchronization" is non-destructive and a dry run by default: it re-fetches snapshots
   and documents and rebuilds caches (`POST /api/v2/sync/repair`; on the desktop
-  `herdr-rea-connector repair`).
+  `optermix-connector repair`).
 - No endpoint ever resets a core document.
 - A destructive reset (dropping the Hub cache for one machine) first requires `GET /api/v2/export`
   and an explicit confirmation.

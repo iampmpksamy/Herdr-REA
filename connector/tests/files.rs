@@ -23,7 +23,7 @@
 mod common;
 
 use common::*;
-use herdr_rea_connector::files::{self, Transfers};
+use optermix_connector::files::{self, Transfers};
 use rea_protocol::wire_connector::{FilesParams, GitParams, LocalPolicy, Op, Root};
 use serde_json::{Value, json};
 use std::path::{Path, PathBuf};
@@ -50,7 +50,7 @@ struct Fx {
 
 impl Fx {
     fn new(tag: &str) -> Fx {
-        let base = PathBuf::from(env!("CARGO_TARGET_TMPDIR")).join(format!("files-{tag}-{}", herdr_rea_connector::paths::random_hex(4)));
+        let base = PathBuf::from(env!("CARGO_TARGET_TMPDIR")).join(format!("files-{tag}-{}", optermix_connector::paths::random_hex(4)));
         let (root, outside, trash) = (base.join("root"), base.join("outside"), base.join("trash"));
         for d in [&root, &outside, &trash] {
             std::fs::create_dir_all(d).unwrap();
@@ -548,7 +548,7 @@ fn gp(root: &str) -> GitParams {
 }
 
 async fn g(fx: &Fx, op: &str, p: GitParams) -> Result<Value, files::Fail> {
-    herdr_rea_connector::git::execute(op, &p, &fx.policy, &fx.app_home).await
+    optermix_connector::git::execute(op, &p, &fx.policy, &fx.app_home).await
 }
 
 #[tokio::test]
@@ -689,16 +689,16 @@ async fn unmerged_records_and_worktrees_stay_under_the_policy() {
 async fn git_output_over_the_cap_is_cut_at_once() {
     let fx = Fx::new("cap");
     repo(&fx.root);
-    let big: Vec<u8> = (0..herdr_rea_connector::git::OUT_MAX + 1024 * 1024).map(|i| b'a' + (i % 26) as u8).collect();
+    let big: Vec<u8> = (0..optermix_connector::git::OUT_MAX + 1024 * 1024).map(|i| b'a' + (i % 26) as u8).collect();
     std::fs::write(fx.root.join("big.txt"), &big).unwrap();
     git(&fx.root, &["add", "big.txt"]);
     git(&fx.root, &["commit", "-q", "-m", "big"]);
     let t0 = std::time::Instant::now();
-    let o = herdr_rea_connector::git::run(&std::fs::canonicalize(&fx.root).unwrap(), &["show", "HEAD:big.txt"], true).await.unwrap();
+    let o = optermix_connector::git::run(&std::fs::canonicalize(&fx.root).unwrap(), &["show", "HEAD:big.txt"], true).await.unwrap();
     assert!(o.truncated && o.ok, "cut: truncated={} ok={}", o.truncated, o.ok);
-    assert_eq!(o.stdout.len(), herdr_rea_connector::git::OUT_MAX);
-    assert_eq!(&o.stdout[..], &big[..herdr_rea_connector::git::OUT_MAX]);
-    assert!(t0.elapsed() < std::time::Duration::from_secs(20), "cut at once, not at the {:?} timeout ({:?})", herdr_rea_connector::git::GIT_TIMEOUT, t0.elapsed());
+    assert_eq!(o.stdout.len(), optermix_connector::git::OUT_MAX);
+    assert_eq!(&o.stdout[..], &big[..optermix_connector::git::OUT_MAX]);
+    assert!(t0.elapsed() < std::time::Duration::from_secs(20), "cut at once, not at the {:?} timeout ({:?})", optermix_connector::git::GIT_TIMEOUT, t0.elapsed());
 }
 
 /// Uploads `bytes` as `path` (begin, one chunk, finish).
@@ -1054,7 +1054,7 @@ async fn a_nested_shared_folder_never_moves_and_git_stays_on_the_checked_reposit
     // Anything else in it still moves.
     fx.op_to("rename", "a/other.txt", "a/other2.txt").unwrap();
     // The op's git runs are pinned to the repository it checked.
-    let checked = herdr_rea_connector::git::check_repo(&inner, &fx.policy).await.unwrap();
+    let checked = optermix_connector::git::check_repo(&inner, &fx.policy).await.unwrap();
     assert_eq!(checked.git_dir, inner.join(".git"));
     let marker = fx.base.join("FILTER-RAN");
     std::fs::rename(&inner, fx.root.join("a/repo.real")).unwrap();
@@ -1064,9 +1064,9 @@ async fn a_nested_shared_folder_never_moves_and_git_stays_on_the_checked_reposit
     std::fs::write(inner.join("config"), format!("[core]\n\trepositoryformatversion = 0\n\tbare = false\n\tworktree = {}\n[filter \"x\"]\n\tclean = touch {} && cat\n", inner.display(), marker.display())).unwrap();
     std::fs::write(inner.join(".gitattributes"), "a.txt filter=x\n").unwrap();
     std::fs::write(inner.join("a.txt"), "swapped\n").unwrap();
-    let o = herdr_rea_connector::git::run_in(&checked, &["add", "--", "a.txt"], false).await.unwrap();
+    let o = optermix_connector::git::run_in(&checked, &["add", "--", "a.txt"], false).await.unwrap();
     assert!(!o.ok && !marker.exists(), "pinned: {}", o.stderr);
-    let o = herdr_rea_connector::git::run(&inner, &["add", "--", "a.txt"], false).await.unwrap();
+    let o = optermix_connector::git::run(&inner, &["add", "--", "a.txt"], false).await.unwrap();
     assert!(!o.ok && !marker.exists(), "discovery refuses a bare repository too: {}", o.stderr);
     let _ = Command::new("git").arg("-C").arg(&inner).args(["add", "--", "a.txt"]).env("GIT_CEILING_DIRECTORIES", fx.root.join("a")).output().unwrap();
     assert!(marker.exists(), "the control is real: plain git takes the planted repository and runs its filter");
@@ -1532,7 +1532,7 @@ async fn no_duplicate_or_move_ever_makes_a_git_directory() {
     std::fs::write(fx.root.join(".gitattributes"), "* filter=x\n").unwrap();
     fx.op("create", "n1.txt").unwrap();
     let canon = std::fs::canonicalize(&fx.root).unwrap();
-    let checked = herdr_rea_connector::git::check_repo(&canon, &fx.policy).await.unwrap();
+    let checked = optermix_connector::git::check_repo(&canon, &fx.policy).await.unwrap();
     assert_eq!(checked.git_dir, canon.join(".bare"));
     let mut p = gp("r1");
     p.paths = Some(vec!["n1.txt".into()]);
@@ -1621,14 +1621,14 @@ fn a_copy_is_built_out_of_reach_and_never_left_half_made() {
 fn the_app_home_is_never_read_or_written_and_git_settings_never_written() {
     let mut fx = Fx::new("apphome");
     let app = fx.root.join(".config/herdr-rea");
-    let home = herdr_rea_connector::paths::Home::resolve(Some(&app));
+    let home = optermix_connector::paths::Home::resolve(Some(&app));
     home.ensure().unwrap();
     let pol = {
         let mut p = fx.policy.clone();
         p.capabilities.git = false;
         p
     };
-    herdr_rea_connector::policy::save(&home, &pol).unwrap();
+    optermix_connector::policy::save(&home, &pol).unwrap();
     std::fs::write(home.device_key(), "dummy-not-a-key\n").unwrap();
     std::fs::write(app.join("settings.json"), "{}\n").unwrap();
     std::fs::create_dir_all(app.join("mods")).unwrap();
@@ -1671,7 +1671,7 @@ fn the_app_home_is_never_read_or_written_and_git_settings_never_written() {
         assert!(r.as_ref().is_err_and(|f| f.refused), "{op} {from}: {r:?}");
     }
     assert_eq!(snapshot(&app), before, "the app home is unchanged");
-    let now = herdr_rea_connector::policy::load(&home).unwrap();
+    let now = optermix_connector::policy::load(&home).unwrap();
     assert!(!now.capabilities.control && !now.capabilities.start && !now.capabilities.agent_answer);
     assert!(!fx.root.join(".config copy").exists() && dup_temps(&fx.root).is_empty());
     // The rest of the home folder is shared as before.
@@ -1782,7 +1782,7 @@ async fn files_and_git_off_are_capability_disabled_and_a_commit_is_never_replaye
     // Files on, git still off.
     let mut policy = fx.policy.clone();
     policy.capabilities.git = false;
-    herdr_rea_connector::policy::save(&env.home, &policy).unwrap();
+    optermix_connector::policy::save(&env.home, &policy).unwrap();
     let mut ok = false;
     for i in 0..40 {
         tokio::time::sleep(std::time::Duration::from_millis(100)).await;
@@ -1796,7 +1796,7 @@ async fn files_and_git_off_are_capability_disabled_and_a_commit_is_never_replaye
     conn.request(60, "git.status", json!({"root": "r1"}), None, now()).await;
     assert_eq!(rcode(&conn.res(60).await), "capability_disabled");
     // Both on: a commit needs an op_id and a fresh issued_at, and runs once per op_id.
-    herdr_rea_connector::policy::save(&env.home, &fx.policy).unwrap();
+    optermix_connector::policy::save(&env.home, &fx.policy).unwrap();
     let mut ok = false;
     for i in 0..40 {
         tokio::time::sleep(std::time::Duration::from_millis(100)).await;
@@ -1889,7 +1889,7 @@ async fn an_upload_ends_when_its_folder_stops_being_shared_offline_and_with_the_
     assert!(offline, "offline: {}", env.status());
     let mut p2 = fx.policy.clone();
     p2.roots = vec![Root { id: "r2".into(), label: "Other".into(), path: other.to_string_lossy().into_owned() }];
-    herdr_rea_connector::policy::save(&env.home, &p2).unwrap();
+    optermix_connector::policy::save(&env.home, &p2).unwrap();
     let (mut conn, hello, _) = env.online().await;
     assert_eq!(hello.policy.roots[0].id, "r2");
     let mut gone = false;
@@ -2143,9 +2143,9 @@ async fn git_is_never_offered_for_a_folder_holding_the_app_home() {
 fn the_app_home_without_a_dot_is_never_read_or_written() {
     let mut fx = Fx::new("appnd");
     let app = fx.root.join("cfg/herdr-rea");
-    let home = herdr_rea_connector::paths::Home::resolve(Some(&app));
+    let home = optermix_connector::paths::Home::resolve(Some(&app));
     home.ensure().unwrap();
-    herdr_rea_connector::policy::save(&home, &fx.policy).unwrap();
+    optermix_connector::policy::save(&home, &fx.policy).unwrap();
     std::fs::write(home.device_key(), "dummy-not-a-key\n").unwrap();
     std::fs::write(fx.root.join("evil.json"), "{}").unwrap();
     fx.app_home = app.clone();

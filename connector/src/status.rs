@@ -203,6 +203,11 @@ pub struct StatusWriter {
 impl StatusWriter {
     pub fn new(home: &Home, mut status: Status) -> StatusWriter {
         status.pid = Some(std::process::id());
+        // M09 S8: a status.json left by an older daemon (the 0.8.0 one an upgrade stopped) named
+        // that program's version and protocol, and `status` kept showing them while this
+        // daemon ran. They are this daemon's own from its start.
+        status.connector_version = crate::VERSION.into();
+        status.protocol = rea_protocol::CONNECTOR_PROTOCOL.into();
         StatusWriter { home: home.clone(), status, written: None }
     }
 
@@ -216,5 +221,26 @@ impl StatusWriter {
     pub fn set(&mut self, state: State, error: Option<(&str, &str)>) {
         self.status.set(state, error);
         self.flush();
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    /// M09 S8: the upgrade run found `status` reporting 0.8.0 for the 0.9.0 daemon that replaced
+    /// a 0.8.0 one: the daemon starts from the old status.json.
+    #[test]
+    fn m09_a_daemon_reports_its_own_version_over_an_older_status_file() {
+        let home = Home::resolve(Some(&std::env::temp_dir().join(format!("rea-conn-status-{}", paths::random_hex(4)))));
+        let mut old = Status::new(State::Online);
+        old.connector_version = "0.8.0".into();
+        old.protocol = "rea-connector.v0".into();
+        old.machine_id = Some("mc_kept".into());
+        let w = StatusWriter::new(&home, old);
+        assert_eq!(w.status.connector_version, crate::VERSION);
+        assert_eq!(w.status.protocol, rea_protocol::CONNECTOR_PROTOCOL);
+        assert_eq!(w.status.machine_id.as_deref(), Some("mc_kept"));
+        assert_eq!(w.status.pid, Some(std::process::id()));
     }
 }

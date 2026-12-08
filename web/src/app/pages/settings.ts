@@ -295,7 +295,7 @@ export class SettingsPage implements OnDestroy {
       const blob = new Blob([JSON.stringify(data, null, 2)], { type: 'application/json' });
       const a = document.createElement('a');
       a.href = URL.createObjectURL(blob);
-      a.download = 'herdr-rea-hub-export.json';
+      a.download = 'optermix-hub-export.json';
       a.click();
       setTimeout(() => URL.revokeObjectURL(a.href), 5000);
     } catch (e) {

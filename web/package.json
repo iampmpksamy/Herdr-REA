@@ -1,6 +1,6 @@
 {
-  "name": "herdr-rea-web",
-  "version": "0.8.0",
+  "name": "optermix-web",
+  "version": "0.9.0",
   "scripts": {
     "ng": "ng",
     "start": "ng serve",

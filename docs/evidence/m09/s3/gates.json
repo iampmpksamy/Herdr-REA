@@ -1,0 +1,155 @@
+{
+ "slice": "M09 S3 Autostart replacement (M3)",
+ "label": "newly executed",
+ "host_guard": "every heavy command via scripts/heavy.sh (HEAVY_WAIT_LOCK=14400), RUSTUP_TOOLCHAIN=1.95.0, CARGO_INCREMENTAL=0, cargo -j 2; TMPDIR=<repo>/.tools/m09/s3/tmp; HISTFILE empty; free disk 15 GB; 5-min load below 5 throughout",
+ "runs": [
+  {
+   "crate": "connector",
+   "command": "cargo clippy --locked -j 2 --all-targets -- -D warnings",
+   "start": "2026-12-04T18:33:25+05:30",
+   "end": "2026-12-04T18:33:37+05:30",
+   "rc": 0,
+   "warnings": 0
+  },
+  {
+   "crate": "connector",
+   "command": "cargo clippy --locked -j 2 --all-targets --features test-adapters -- -D warnings",
+   "start": "2026-12-04T18:33:42+05:30",
+   "end": "2026-12-04T18:33:57+05:30",
+   "rc": 0,
+   "warnings": 0
+  },
+  {
+   "crate": "connector",
+   "command": "cargo test --locked -j 2 --lib autostart",
+   "start": "2026-12-04T18:33:57+05:30",
+   "end": "2026-12-04T18:34:12+05:30",
+   "rc": 0,
+   "passed": 8,
+   "failed": 0
+  },
+  {
+   "crate": "connector",
+   "command": "cargo test --locked -j 2 --test autostart_legacy (real binary, throwaway HOME, stub systemctl on PATH)",
+   "start": "2026-12-04T18:34:12+05:30",
+   "end": "2026-12-04T18:34:22+05:30",
+   "rc": 0,
+   "passed": 3,
+   "failed": 0
+  },
+  {
+   "crate": "connector",
+   "command": "<repo>/.tools/m09/s3/xwin.sh: cargo clippy --locked -j 2 --target x86_64-pc-windows-msvc --all-targets [-- and --features test-adapters] -- -D warnings (C via zig 0.16.0 cc, S17 wrappers; own target dir removed afterwards; nothing linked or run)",
+   "start": "2026-12-04T18:34:31+05:30",
+   "end": "2026-12-04T18:35:16+05:30",
+   "rc": 0,
+   "warnings": 0
+  },
+  {
+   "crate": "connector",
+   "command": "cargo test --locked -j 2 --no-fail-fast",
+   "start": "2026-12-04T18:35:22+05:30",
+   "end": "2026-12-04T18:42:06+05:30",
+   "rc": 0,
+   "passed": 225,
+   "failed": 0,
+   "ignored": 4,
+   "warnings": 0,
+   "note": "S2: 214 passed; +11 new S3 tests"
+  },
+  {
+   "crate": "connector",
+   "command": "cargo test --locked -j 2 --no-fail-fast --features test-adapters",
+   "start": "2026-12-04T18:42:06+05:30",
+   "end": "2026-12-04T18:49:11+05:30",
+   "rc": 0,
+   "passed": 231,
+   "failed": 0,
+   "ignored": 4,
+   "warnings": 0,
+   "note": "S2: 220 passed"
+  },
+  {
+   "crate": "connector",
+   "command": "re-run on the final source (test literals and doc comments in autostart.rs changed during the full runs): xwin.sh (both clippy runs)",
+   "start": "2026-12-04T18:49:34+05:30",
+   "end": "2026-12-04T18:50:18+05:30",
+   "rc": 0,
+   "warnings": 0
+  },
+  {
+   "crate": "connector",
+   "command": "re-run on the final source: cargo clippy --locked -j 2 --all-targets -- -D warnings",
+   "start": "2026-12-04T18:50:42+05:30",
+   "end": "2026-12-04T18:50:53+05:30",
+   "rc": 0,
+   "warnings": 0
+  },
+  {
+   "crate": "connector",
+   "command": "re-run on the final source: cargo test --locked -j 2 --lib autostart",
+   "start": "2026-12-04T18:50:53+05:30",
+   "end": "2026-12-04T18:51:04+05:30",
+   "rc": 0,
+   "passed": 8,
+   "failed": 0
+  },
+  {
+   "crate": "connector",
+   "command": "re-run on the final source: cargo test --locked -j 2 --test autostart_legacy",
+   "start": "2026-12-04T18:51:04+05:30",
+   "end": "2026-12-04T18:51:13+05:30",
+   "rc": 0,
+   "passed": 3,
+   "failed": 0
+  },
+  {
+   "crate": "connector",
+   "command": "re-run on the final source: cargo test --locked -j 2 --test cli",
+   "start": "2026-12-04T18:51:13+05:30",
+   "end": "2026-12-04T18:51:17+05:30",
+   "rc": 0,
+   "passed": 3,
+   "failed": 0
+  },
+  {
+   "crate": "scripts",
+   "command": "node --check scripts/ci/connector-harness.mjs",
+   "start": "2026-12-04T18:50:18+05:30",
+   "end": "2026-12-04T18:50:18+05:30",
+   "rc": 0
+  },
+  {
+   "crate": "scripts",
+   "command": "node scripts/name-check.mjs (gate mode)",
+   "start": "2026-12-04T18:50:18+05:30",
+   "end": "2026-12-04T18:50:18+05:30",
+   "rc": 1,
+   "files_scanned": 995,
+   "text_findings": 869,
+   "comment_findings": 78,
+   "allowed": 297,
+   "note": "expected FAIL until S4-S11 rename the rest; at HEAD 9eee7a8 (stash): 876 text, 81 comment, 295 allowed; S3 adds no finding (none in autostart.rs; remaining ones in changed files are the binary name in cli.rs USAGE and ci-connector.yml paths, S4/S5)"
+  },
+  {
+   "crate": "scripts",
+   "command": "node --test scripts/name-check.test.mjs",
+   "start": "2026-12-04T18:50:18+05:30",
+   "end": "2026-12-04T18:50:19+05:30",
+   "rc": 0
+  }
+ ],
+ "not_run_here": [
+  "connector/tests/windows.rs autostart_replaces_the_080_run_value and the renamed Run value tests: runner-gated (GITHUB_ACTIONS + github-hosted); compiled and linted for Windows only",
+  "scripts/ci/connector-harness.mjs autostart phase (syntax only)",
+  "cargo fmt: not a repository gate (the existing code is not rustfmt-formatted)"
+ ],
+ "host_snapshot": {
+  "before": "2026-12-04T18:29:01+05:30",
+  "after": "2026-12-04T18:51:26+05:30",
+  "person_autostart_entries": "none before, none after (systemd user units, XDG autostart)",
+  "person_app_homes": "~/.config/herdr-rea and ~/.config/optermix absent before and after",
+  "bash_history": "size 15459 -> 15466, mtime changed to 2026-12-04T18:40:16+05:30 during the default test run; not attributed to S3 (S3's shells exported HISTFILE empty; tests that start bash set a throwaway HOME; S2's identical suites left it unchanged); the file was not read; likely the person's own interactive shell",
+  "leftovers": "throwaway HOMEs removed by the tests' drop guards; two stray rea-conn-prefs-offer-* temp folders left by existing prefs tests were removed; no connector process running; no core, Hub or device started"
+ }
+}

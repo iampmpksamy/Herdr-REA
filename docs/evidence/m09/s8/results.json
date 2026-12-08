@@ -1,0 +1,82 @@
+{
+ "slice": "M09 S8",
+ "label": "newly executed",
+ "date": "2026-12-05",
+ "scope": "upgrade harness: scripts/m09/upgrade.sh (Linux, run here), scripts/m09/upgrade.ps1 and .github/workflows/ci-upgrade.yml (Windows and CI, written, not run), name-check job in ci-web.yml (S11 leftover)",
+ "inputs": {
+  "release": "gh release download v0.8.0 (Linux deb, tar.gz, manifest, SHA256SUMS.txt; sha256 -c OK)",
+  "hub_0.8.0": "program and web copied from image herdr-rea-gateway:0.8.0-uid1000 (docker create + docker cp; never started)",
+  "build": "build.json"
+ },
+ "runs": [
+  {
+   "command": "HEAVY_WAIT_LOCK=14400 scripts/heavy.sh 2400 bash scripts/m09/upgrade.sh run",
+   "start": "2026-12-05T01:57:49+05:30",
+   "end": "2026-12-05T01:59:23+05:30",
+   "rc": 0,
+   "result": "93 PASS, 0 FAIL",
+   "evidence": "upgrade.json",
+   "note": "four earlier trial runs (S8_KEEP=1, evidence outside docs) found the harness issues and the status.rs bug"
+  },
+  {
+   "command": "HEAVY_WAIT_LOCK=14400 RUSTUP_TOOLCHAIN=1.95.0 CARGO_INCREMENTAL=0 scripts/heavy.sh 3600 bash -c 'cd connector && cargo test --locked -j 2 --no-fail-fast'",
+   "start": "2026-12-05T01:59:41+05:30",
+   "end": "2026-12-05T02:06:30+05:30",
+   "rc": 0,
+   "result": "232 passed, 0 failed (incl. m09_a_daemon_reports_its_own_version_over_an_older_status_file)"
+  },
+  {
+   "command": "... scripts/heavy.sh 2400 bash -c 'cd connector && cargo clippy --locked -j 2 --all-targets -- -D warnings'",
+   "start": "2026-12-05T02:06:41+05:30",
+   "end": "2026-12-05T02:06:51+05:30",
+   "rc": 0,
+   "result": "clean"
+  },
+  {
+   "command": "scripts/heavy.sh 600 node --test scripts/name-check.test.mjs scripts/delegate-plan.test.mjs",
+   "start": "2026-12-05T02:06:51+05:30",
+   "end": "2026-12-05T02:06:52+05:30",
+   "rc": 0,
+   "result": "22 passed, 0 failed"
+  },
+  {
+   "command": "node scripts/name-check.mjs (new files added with git add -N)",
+   "rc": 0,
+   "result": "0 text findings; PASS"
+  },
+  {
+   "command": "bash -n scripts/m09/upgrade.sh; node --check scripts/m09/s8-hub.mjs scripts/m09/s8-browser.mjs; python yaml.safe_load ci-upgrade.yml ci-web.yml",
+   "rc": 0,
+   "result": "clean"
+  },
+  {
+   "command": "pwsh parse of scripts/m09/upgrade.ps1",
+   "result": "NOT RUN: pwsh is not installed on this host"
+  }
+ ],
+ "gates": {
+  "5": "PASS (Linux sandbox: deb, real 0.9.0 window, tar.gz with XDG autostart); the real apt install leg is in ci-upgrade.yml and has not run",
+  "6": "needs Windows runner (upgrade.ps1 written, never run)",
+  "9": "PASS (Linux deb rollback); Windows leg needs Windows runner",
+  "10": "PASS (simulated without a systemd manager; the cgroup branch that skips daemon-reload not exercised; the real reboot is the person's)",
+  "11": "PASS (Linux: both directions plus upgraded and rolled-back connectors)",
+  "12": "needs Windows runner",
+  "13": "PASS (desktops reconnect across the Hub program upgrade here; image drill in S7)",
+  "14": "partial: signed-in tab, storage, name update PASS; installed PWA not run"
+ },
+ "bugs_fixed": [
+  {
+   "file": "connector/src/status.rs",
+   "what": "a daemon that starts from an older daemon's status.json kept its connector_version and protocol, so status showed 0.8.0 for the running 0.9.0 daemon after the upgrade",
+   "fix": "StatusWriter::new sets both to the running program's",
+   "test": "m09_a_daemon_reports_its_own_version_over_an_older_status_file"
+  }
+ ],
+ "host": "~/.bash_history size and mtime unchanged (also checked at task start and end); no personal config, keyring, core runtime, /opt or live container touched; sandbox removed; no process left",
+ "still_open": [
+  "Windows legs (gates 6, 12, 9 Windows): need a runner",
+  "CI apt leg of gate 5",
+  "installed PWA (gate 14)",
+  "the release-commit build (this run used 0.9.0-dev manifests)"
+ ]
+}

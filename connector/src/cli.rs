@@ -20,7 +20,7 @@ use std::collections::BTreeMap;
 use std::path::{Path, PathBuf};
 use std::time::{Duration, Instant};
 
-const USAGE: &str = "usage: herdr-rea-connector [--home <dir>] [--session <name>] [--hc <path>] [--json] <command>
+const USAGE: &str = "usage: optermix-connector [--home <dir>] [--session <name>] [--hc <path>] [--json] <command>
 commands:
   probe --hub <url> [--ca-file <pem>] [--allow-insecure-loopback]
   pair --hub <url> --code <code> --name <name> [--ca-file <pem>] [--key-store file] [--allow-insecure-loopback]
@@ -97,11 +97,27 @@ pub fn main() -> i32 {
     #[cfg(windows)]
     crate::detach::stdio_not_inherited();
     let argv: Vec<String> = std::env::args().skip(1).collect();
-    let args = match Args::parse(&argv) {
+    let mut args = match Args::parse(&argv) {
         Ok(a) => a,
         Err(e) => return print_result(argv.iter().any(|a| a == "--json"), Err(e)),
     };
     let json = args.has("--json");
+    // M09 S2: the one-time move of the 0.8.0 home, before any lock, file or thread of it.
+    if let Some(report) = migrate_home(&mut args, &optermix_migrate::Env::from_process()) {
+        if let Some(notice) = report.notice()
+            && !json
+        {
+            eprintln!("{}: {notice}", paths::CONNECTOR_NAME);
+        }
+        // The move stopped a running 0.8.0 connector: start one for the home in use, so remote
+        // access never waits for the window (M08 R2). Best effort; the command runs either way.
+        if restarts_connector(&args, &report) {
+            let _ = ensure_running(&args.home(), &args);
+        }
+    }
+    // M09 S3 (design M3): the default home's 0.8.0 autostart entry is replaced, on every start
+    // until it is (best effort; the old entry keeps working through the compat link meanwhile).
+    replace_legacy_autostart(&args, &optermix_migrate::Env::from_process(), json);
     if args.word(0) == Some("run") {
         let rt = tokio::runtime::Builder::new_multi_thread().worker_threads(2).enable_all().build();
         let Ok(rt) = rt else { return 1 };
@@ -120,6 +136,68 @@ pub fn main() -> i32 {
     print_result(json, r)
 }
 
+/// M09 S2 (design M1): moves the default app home from the 0.8.0 folder to the new one, as the
+/// desktop does, when this command uses the default home: no `--home`, or a `--home` naming one
+/// of the two default folders (a 0.8.0 autostart entry spells the old one out). `--home` is then
+/// set to the home to use (the new folder, or the old one while the move is deferred). Another
+/// `--home`, `HERDR_APP_HOME` and `version` move nothing. None when nothing was considered.
+pub fn migrate_home(args: &mut Args, env: &optermix_migrate::Env) -> Option<optermix_migrate::Report> {
+    if matches!(args.word(0), None | Some("version")) {
+        return None;
+    }
+    let given = args.flag("--home").map(PathBuf::from);
+    if let Some(g) = &given
+        && (env.explicit_home.is_some() || !optermix_migrate::is_default_home(env, g))
+    {
+        return None;
+    }
+    // std cannot probe the desktop's socket on Windows: there a socket file defers the move to
+    // the desktop's own start (which can), and without one the connector moves the home itself.
+    let opts = optermix_migrate::Options::new(paths::CONNECTOR_NAME, crate::VERSION);
+    let report = optermix_migrate::migrate(env, &opts);
+    if given.is_some() {
+        args.flags.insert("--home".into(), report.home.to_string_lossy().into_owned());
+    }
+    Some(report)
+}
+
+/// M09 S3 (design M3): replaces the default home's 0.8.0 autostart entry once the home is the
+/// new default folder (after the M1 move; not while it is deferred). Another `--home` and
+/// `version` look at nothing. Notices go to stderr unless `--json`.
+fn replace_legacy_autostart(args: &Args, env: &optermix_migrate::Env, json: bool) {
+    if matches!(args.word(0), None | Some("version")) {
+        return;
+    }
+    let home = args.home();
+    if home.app_home != paths::default_app_home() || home.app_home == env.legacy_home() {
+        return;
+    }
+    match autostart::migrate_legacy(&home) {
+        Ok(v) if !json => {
+            for r in v["replaced"].as_array().into_iter().flatten() {
+                eprintln!("{}: autostart entry {} replaced by {}", paths::CONNECTOR_NAME, r["from"].as_str().unwrap_or("?"), r["to"].as_str().unwrap_or("?"));
+            }
+            for u in v["updated"].as_array().into_iter().flatten() {
+                eprintln!("{}: autostart entry {} now names the moved app home", paths::CONNECTOR_NAME, u["entry"].as_str().unwrap_or("?"));
+            }
+            for l in v["left"].as_array().into_iter().flatten() {
+                eprintln!("{}: autostart entry {}: {}", paths::CONNECTOR_NAME, l["entry"].as_str().unwrap_or("?"), l["note"].as_str().unwrap_or("?"));
+            }
+        }
+        Ok(_) => {}
+        Err(e) if !json => eprintln!("{}: the old autostart entry was not replaced yet ({e:#}); it still works, and the next start tries again", paths::CONNECTOR_NAME),
+        Err(_) => {}
+    }
+}
+
+/// Whether this command, after a home move that stopped a running connector, must start one again:
+/// yes, unless the command starts or stops the connector itself (`run` is the connector;
+/// `ensure-running`, `pair`, `enable` and `repair` start it; `stop`, `disable` and `forget` mean
+/// it to stay stopped).
+pub fn restarts_connector(args: &Args, report: &optermix_migrate::Report) -> bool {
+    report.stopped_connector && !matches!(args.word(0), Some("run" | "ensure-running" | "pair" | "enable" | "repair" | "stop" | "disable" | "forget"))
+}
+
 fn print_result(json: bool, r: Result<Value>) -> i32 {
     match r {
         Ok(v) => {
@@ -136,7 +214,7 @@ fn print_result(json: bool, r: Result<Value>) -> i32 {
             if json {
                 println!("{}", json!({"ok": false, "error": {"code": code, "message": message}}));
             } else {
-                eprintln!("herdr-rea-connector: {code}: {message}");
+                eprintln!("optermix-connector: {code}: {message}");
                 if code == "usage" {
                     eprintln!("{USAGE}");
                 }
@@ -232,6 +310,11 @@ fn status_value(home: &Home) -> Value {
     v["stale"] = json!(stale);
     v["key_store"] = json!(DeviceFile::load(home).ok().flatten().map(|d| keystore::kind_name(d.key_store)));
     v["autostart"] = json!(autostart::enabled(home));
+    // M09 S3: 0.8.0 autostart entries still there (another home's, or not the connector's).
+    let legacy = autostart::legacy_status(home);
+    if legacy.as_array().is_some_and(|a| !a.is_empty()) {
+        v["autostart_legacy"] = legacy;
+    }
     v
 }
 
@@ -416,7 +499,7 @@ async fn command(args: &Args) -> Result<Value> {
                     }
                     Ok(json!({"ok": true, "autostart": false, "entry": r}))
                 }
-                Some("status") => Ok(json!({"ok": true, "autostart": autostart::enabled(&home)})),
+                Some("status") => Ok(json!({"ok": true, "autostart": autostart::enabled(&home), "legacy": autostart::legacy_status(&home)})),
                 _ => Err(coded("usage", "autostart enable|disable|status")),
             }
         }
@@ -644,5 +727,105 @@ mod tests {
         assert_eq!(probe_tls(&home, "https://hub.lan:8443", Some("/tmp/other.pem"), false), (Some("/tmp/other.pem".into()), false), "an explicit CA file wins");
         assert_eq!(probe_tls(&home, "https://other.lan:8443", None, false), (None, false), "another Hub");
         let _ = std::fs::remove_dir_all(dir);
+    }
+
+    /// M09 S2: the commands that use the default home move it first; `--home` naming the 0.8.0
+    /// folder (a 0.8.0 autostart entry) is moved and pointed at the new folder; another `--home`,
+    /// `HERDR_APP_HOME` and `version` move nothing. The environment is built by hand: the real
+    /// HOME and XDG folders are never read.
+    #[test]
+    fn the_default_home_moves_before_any_command() {
+        use optermix_migrate::{Env, Outcome};
+        let words = |v: &[&str]| Args::parse(&v.iter().map(|s| s.to_string()).collect::<Vec<_>>()).unwrap();
+        let base = std::env::temp_dir().join(format!("rea-cli-move-{}", paths::random_hex(4)));
+        let env = Env { explicit_home: None, config_dir: base.join("config") };
+        let seed = || {
+            let _ = std::fs::remove_dir_all(&base);
+            std::fs::create_dir_all(env.legacy_home().join("connector")).unwrap();
+            std::fs::write(env.legacy_home().join("connector/device.json"), "{}").unwrap();
+        };
+        // No --home: moved; the default home is then the new folder.
+        seed();
+        // The tag of the old folder while it exists (canonical: on Windows the temp folder can be an
+        // 8.3 short name, and once the folder is gone its spelling can no longer be resolved).
+        let legacy_tag = optermix_migrate::path_tag(&env.legacy_home());
+        let mut a = words(&["status", "--json"]);
+        let r = migrate_home(&mut a, &env).unwrap();
+        assert!(matches!(r.outcome, Outcome::Moved { .. }), "{:?}", r.outcome);
+        assert_eq!((a.flag("--home"), r.home.clone()), (None, env.new_home()));
+        assert!(env.new_home().join("connector/device.json").is_file() && !env.legacy_home().exists());
+        assert_eq!(optermix_migrate::read_pin(&env.new_home()), Some(legacy_tag));
+        // --home spelling out the 0.8.0 folder (an autostart entry of 0.8.0): moved, and pointed at the new one.
+        seed();
+        let legacy = env.legacy_home().to_string_lossy().into_owned();
+        let mut a = words(&["--home", &legacy, "run"]);
+        assert!(matches!(migrate_home(&mut a, &env).unwrap().outcome, Outcome::Moved { .. }));
+        assert_eq!(a.flag("--home").map(PathBuf::from), Some(env.new_home()));
+        // Nothing moves for another home, HERDR_APP_HOME or `version`.
+        seed();
+        let other = base.join("sandbox").to_string_lossy().into_owned();
+        for (mut a, e) in [
+            (words(&["--home", &other, "status"]), env.clone()),
+            (words(&["--home", &legacy, "status"]), Env { explicit_home: Some(base.join("x")), ..env.clone() }),
+            (words(&["version"]), env.clone()),
+            (words(&[]), env.clone()),
+        ] {
+            let before = a.flag("--home").map(str::to_owned);
+            assert!(migrate_home(&mut a, &e).is_none());
+            assert_eq!(a.flag("--home").map(str::to_owned), before);
+        }
+        assert!(env.legacy_home().is_dir() && !env.new_home().exists());
+        // HERDR_APP_HOME without --home: considered, used as given.
+        let mut a = words(&["status"]);
+        let e = Env { explicit_home: Some(base.join("x")), ..env.clone() };
+        assert_eq!(migrate_home(&mut a, &e).unwrap().outcome, Outcome::Explicit);
+        assert!(env.legacy_home().is_dir() && !env.new_home().exists());
+        let _ = std::fs::remove_dir_all(&base);
+    }
+
+    /// Review S2 finding 3: a read-only command (`status`) whose move stopped a running 0.8.0
+    /// connector starts one again for the new home; commands that manage the connector do not.
+    /// The "connector" is a thread holding `connector.lock` until a stop request reaches its inbox.
+    #[test]
+    fn a_status_that_stopped_the_old_connector_restarts_it() {
+        use optermix_migrate::{Env, Outcome};
+        let words = |v: &[&str]| Args::parse(&v.iter().map(|s| s.to_string()).collect::<Vec<_>>()).unwrap();
+        let base = std::env::temp_dir().join(format!("rea-cli-restart-{}", paths::random_hex(4)));
+        let env = Env { explicit_home: None, config_dir: base.join("config") };
+        let conn = env.legacy_home().join("connector");
+        std::fs::create_dir_all(conn.join("inbox")).unwrap();
+        std::fs::write(conn.join("device.json"), "{}").unwrap();
+        let held = std::fs::OpenOptions::new().read(true).write(true).create(true).truncate(false).open(conn.join("connector.lock")).unwrap();
+        held.lock().unwrap();
+        let inbox = conn.join("inbox");
+        let daemon = std::thread::spawn(move || {
+            for _ in 0..200 {
+                if std::fs::read_dir(&inbox).unwrap().flatten().any(|e| e.file_name().to_string_lossy().ends_with(".json")) {
+                    held.unlock().unwrap();
+                    return true;
+                }
+                std::thread::sleep(Duration::from_millis(25));
+            }
+            false
+        });
+        let mut a = words(&["status", "--json"]);
+        let r = migrate_home(&mut a, &env).unwrap();
+        assert!(daemon.join().unwrap(), "the stop request reached the old inbox");
+        assert!(matches!(r.outcome, Outcome::Moved { .. }), "{:?}", r.outcome);
+        assert!(r.stopped_connector);
+        assert!(restarts_connector(&a, &r), "status restarts the connector it stopped");
+        for cmd in ["autostart", "access", "audit", "policy", "help"] {
+            assert!(restarts_connector(&words(&[cmd]), &r), "{cmd}");
+        }
+        for cmd in ["run", "ensure-running", "pair", "enable", "repair", "stop", "disable", "forget"] {
+            assert!(!restarts_connector(&words(&[cmd]), &r), "{cmd}");
+        }
+        // Nothing was stopped: nothing to restart.
+        let _ = std::fs::remove_dir_all(&base);
+        std::fs::create_dir_all(env.legacy_home().join("connector")).unwrap();
+        let mut a = words(&["status"]);
+        let r = migrate_home(&mut a, &env).unwrap();
+        assert!(matches!(r.outcome, Outcome::Moved { .. }) && !r.stopped_connector && !restarts_connector(&a, &r));
+        let _ = std::fs::remove_dir_all(&base);
     }
 }

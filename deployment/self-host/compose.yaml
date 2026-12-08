@@ -1,9 +1,9 @@
-# HERDR REA self-hosted Hub (the M07 web gateway, M08 Hub). Private by default: published on
-# 127.0.0.1 only.
+# OpTermix self-hosted Hub (the M07 web gateway, M08 Hub; Herdr REA until 0.8.0). Private by
+# default: published on 127.0.0.1 only.
 # Start, upgrade or apply .env changes: ./install.sh   (from this folder; settings in .env, see
 # .env.example). HTTPS on a private LAN: COMPOSE_PROFILES=https in .env, then ./install.sh
-# (docs/SELF-HOST-DEPLOYMENT.md). Upgrading from 0.7.0: docs/MIGRATION-GUIDE.md (back up first;
-# the database moves to schema 2).
+# (docs/SELF-HOST-DEPLOYMENT.md). Upgrading: docs/MIGRATION-GUIDE.md (back up first; from 0.7.0
+# the database moves to schema 2; 0.8.0 -> 0.9.0 only renames the image and its paths).
 # The project name is required (REA_PROJECT in .env, or -p / COMPOSE_PROJECT_NAME): a plain
 # `docker compose` command acts on every container of that project, and on a host that runs the
 # CasaOS app the name herdr-rea is that app. install.sh, backup.sh and restore.sh refuse a
@@ -12,20 +12,20 @@ name: ${REA_PROJECT:-${COMPOSE_PROJECT_NAME:?set REA_PROJECT in .env (see .env.e
 
 services:
   gateway:
-    build:
-      context: ../..
-      dockerfile: deployment/self-host/Dockerfile
-      args:
-        REA_UID: ${REA_UID:-10001}
-      # install.sh sets these: it builds only when REA_VERSION is this tree's version and never
-      # rebuilds an existing tag whose version label differs (e.g. the 0.7.0 rollback image).
-      labels:
-        org.opencontainers.image.version: ${REA_TREE_VERSION:-unknown}
-        org.opencontainers.image.revision: ${REA_TREE_REVISION:-unknown}
+    # No build here: only ./install.sh builds, adding compose.build.yaml after its version,
+    # repository and backup checks. A plain `docker compose up` from this folder only starts an
+    # image that exists and never pulls or builds one: after an upgrade of this tree, a kept .env
+    # that still names an older release (e.g. REA_VERSION=0.8.0, whose image is not optermix-hub)
+    # fails with "No such image" instead of building this tree's code under the old tag. Upgrade
+    # with REA_VERSION=<this tree's version> and ./install.sh; stay on 0.8.0 with
+    # REA_IMAGE=herdr-rea-gateway (see below) and ./install.sh --no-build.  # name-check: keep (0.8.0 image name, rollback)
+    pull_policy: never
     # The tag names the version and the uid baked into the image: /run/rea below is made for
     # REA_UID, so an image built for another uid must never be reused (herdr-core: "Permission
     # denied"). An upgrade builds a new tag and leaves the previous one in place for a rollback.
-    image: herdr-rea-gateway:${REA_VERSION:-0.8.0}-uid${REA_UID:-10001}
+    # REA_IMAGE is the repository: optermix-hub from 0.9.0; the 0.8.0 and older images are
+    # herdr-rea-gateway, so a rollback to them sets REA_IMAGE=herdr-rea-gateway  # name-check: keep (0.8.0 image name, rollback)
+    image: ${REA_IMAGE:-optermix-hub}:${REA_VERSION:-0.9.0}-uid${REA_UID:-10001}
     restart: unless-stopped
     ports:
       - "127.0.0.1:${REA_PORT:-8787}:8787"

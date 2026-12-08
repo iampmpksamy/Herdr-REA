@@ -1,0 +1,162 @@
+{
+ "slice": "M09 S6 Web text, PWA and brand assets (incl. S9)",
+ "label": "newly executed",
+ "host": {
+  "free_disk_before": "11G",
+  "free_disk_after": "9.1G",
+  "rule": "5-min load < 5 before each heavy start; watchdog stops counted below"
+ },
+ "gates": [
+  {
+   "gate": "web unit tests",
+   "command": "HEAVY_WAIT_LOCK=14400 RUSTUP_TOOLCHAIN=1.95.0 CARGO_INCREMENTAL=0 scripts/heavy.sh 2400 bash -c 'cd web && npx ng test --watch=false'",
+   "start": "2026-12-04T21:46:49+05:30",
+   "end": "2026-12-04T21:46:56+05:30",
+   "rc": 0,
+   "files": 18,
+   "passed": 129,
+   "failed": 0
+  },
+  {
+   "gate": "web production build",
+   "command": "HEAVY_WAIT_LOCK=14400 RUSTUP_TOOLCHAIN=1.95.0 CARGO_INCREMENTAL=0 scripts/heavy.sh 2400 bash -c 'cd web && npx ng build --configuration production'",
+   "start": "2026-12-04T21:46:56+05:30",
+   "end": "2026-12-04T21:47:03+05:30",
+   "rc": 0,
+   "observed": "dist has manifest id '/', name OpTermix, 10 icons, apple-touch-icon; no 'Herdr REA' in dist *.js or index.html"
+  },
+  {
+   "gate": "name-check unit tests",
+   "command": "HEAVY_WAIT_LOCK=14400 RUSTUP_TOOLCHAIN=1.95.0 CARGO_INCREMENTAL=0 scripts/heavy.sh 600 node --test scripts/name-check.test.mjs",
+   "start": "2026-12-04T21:47:03+05:30",
+   "end": "2026-12-04T21:47:04+05:30",
+   "rc": 0,
+   "passed": 13,
+   "failed": 0
+  },
+  {
+   "gate": "Hub (gateway) debug build for the sandbox Hub",
+   "command": "HEAVY_WAIT_LOCK=14400 RUSTUP_TOOLCHAIN=1.95.0 CARGO_INCREMENTAL=0 scripts/heavy.sh 3600 bash -c 'cd gateway && cargo build --locked -j 2'",
+   "start": "2026-12-04T21:47:04+05:30",
+   "end": "2026-12-04T21:47:19+05:30",
+   "rc": 0
+  },
+  {
+   "gate": "desktop cargo check (first attempt)",
+   "command": "HEAVY_WAIT_LOCK=14400 RUSTUP_TOOLCHAIN=1.95.0 CARGO_INCREMENTAL=0 scripts/heavy.sh 5400 cargo check --locked -j 2",
+   "start": "2026-12-04T21:47:19+05:30",
+   "end": "2026-12-04T21:49:04+05:30",
+   "rc": 143,
+   "note": "watchdog stopped it at 1-min load 14.10 (host containers); replaced by the full desktop suite below"
+  },
+  {
+   "gate": "desktop full suite (attempts outside the throwaway HOME)",
+   "rc": [
+    143,
+    101
+   ],
+   "note": "attempt 1 stopped by the watchdog; attempt 2 failed in the build (ghostty-sys: zig not on PATH) before any test ran. Replaced by the isolated runner below, as S2-S5 used."
+  },
+  {
+   "gate": "desktop full suite",
+   "command": "HEAVY_WAIT_LOCK=14400 RUSTUP_TOOLCHAIN=1.95.0 CARGO_INCREMENTAL=0 scripts/heavy.sh 9000 bash .tools/m09/s6r/desktop-inner.sh (cargo test --locked --release --target x86_64-unknown-linux-gnu -j 2 --no-fail-fast)",
+   "env": "throwaway HOME, XDG dirs and XDG_RUNTIME_DIR under .tools/m09/s6d; HC_SESSION=rea-m09-s6d; vendored core only; no session bus",
+   "attempts": [
+    {
+     "rc": 143,
+     "start": "2026-12-04T22:23:31+05:30",
+     "end": "2026-12-04T22:25:37+05:30",
+     "note": "watchdog (host load)"
+    },
+    {
+     "rc": 101,
+     "start": "2026-12-04T22:30:37+05:30",
+     "end": "2026-12-04T22:33:35+05:30"
+    }
+   ],
+   "suites": 5,
+   "passed": 623,
+   "failed": 5,
+   "ignored": 3,
+   "failed_tests_all_known_upstream": [
+    "terminal::tests::each_terminal_keeps_its_find_bar_inside_its_own_pane",
+    "terminal::tests::find_bar_chevrons_step_older_up_and_newer_down",
+    "terminal::tests::shipped_find_binding_opens_search_but_ctrl_f_reaches_the_program",
+    "window::tests::fitted_popups_use_their_rendered_size_at_the_window_edge",
+    "window::tests::popup_at_right_edge_snaps_inside"
+   ],
+   "verdict": "pass under the scripts/test-linux.sh rule (only the 5 allow-listed headless failures, same as S2, S4, S5)"
+  },
+  {
+   "gate": "Playwright chrome, 1 worker, sandbox Hub (first run, all specs in one call)",
+   "command": "HEAVY_WAIT_LOCK=14400 RUSTUP_TOOLCHAIN=1.95.0 CARGO_INCREMENTAL=0 scripts/heavy.sh 3600 bash web/e2e/run-m08.sh pw 18961 chrome <m09-brand + default M08 specs>",
+   "start": "2026-12-04T21:51:10+05:30",
+   "end": "2026-12-04T21:51:51+05:30",
+   "rc": 143,
+   "note": "watchdog stopped it at load 15.21 after 13 tests; also showed scripts/m08/files-cmd.sh refusing a .tools/m09 sandbox root (fixed)"
+  },
+  {
+   "gate": "Playwright m09-brand (first, fresh Hub)",
+   "start": "2026-12-04T22:21:05+05:30",
+   "end": "2026-12-04T22:21:11+05:30",
+   "rc": 1,
+   "passed": 1,
+   "failed": 1,
+   "note": "only failure: Chrome installability reason 'in-incognito' (Playwright contexts are incognito); spec changed to ignore that one reason"
+  },
+  {
+   "gate": "Playwright default M08 specs (fresh Hub, REA_PAIR_CONNECTOR=connector debug build)",
+   "command": "HEAVY_WAIT_LOCK=14400 RUSTUP_TOOLCHAIN=1.95.0 CARGO_INCREMENTAL=0 scripts/heavy.sh 3600 bash web/e2e/run-m08.sh pw 18961 chrome m08-sync m08-lease m08-inbox m08-answer m08-pair m08-prefs m08-files m08-machines m08-mobile m08-security workspace",
+   "start": "2026-12-04T22:21:12+05:30",
+   "end": "2026-12-04T22:23:18+05:30",
+   "rc": 1,
+   "passed": 17,
+   "skipped": 5,
+   "failed": 1,
+   "skipped_why": "m08-answer needs a test-adapters connector; m08-machines (4) needs the isolated ssh fixture",
+   "failed_test": "workspace.spec responsive layouts: clicked the first listed space (inbox-chromium, left by m08-inbox, no live terminal) and waited for .xterm; test-order state, not S6"
+  },
+  {
+   "gate": "Playwright m09-brand rerun (fresh Hub)",
+   "start": "2026-12-04T22:33:49+05:30",
+   "end": "2026-12-04T22:33:55+05:30",
+   "rc": 0,
+   "passed": 2,
+   "failed": 0,
+   "observed": {
+    "storage_keys": "rea.client_id,rea.tabs.v1",
+    "cookie": "rea_session",
+    "installability_errors": "only in-incognito"
+   }
+  },
+  {
+   "gate": "Playwright workspace rerun alone (fresh Hub)",
+   "start": "2026-12-04T22:33:56+05:30",
+   "end": "2026-12-04T22:34:19+05:30",
+   "rc": 0,
+   "passed": 3,
+   "failed": 0
+  }
+ ],
+ "light_checks": {
+  "name-check (whole repo) HEAD tree vs working tree": {
+   "head_text_findings": 659,
+   "after_text_findings": 628,
+   "web_findings_before": 31,
+   "web_findings_after": 0,
+   "remaining_web_adjacent": "ci-web.yml REA_GW_BIN herdr-rea-gateway, self-host Dockerfile /opt/herdr-rea/web (S7/S11)"
+  },
+  "scripts/m09-s6-brand-icons.py --check": "0 stale",
+  "favicon.ico frames equal design/brand/icons/optermix-icon-{16,32,48}.png": "3/3",
+  "maskable-512 pixels outside the 80% safe circle that are not #0B111A": 0,
+  "bash -n scripts/m08/files-cmd.sh": "ok",
+  "manifest JSON parse": "ok"
+ },
+ "sandbox_safety": {
+  "snapshot_before_after_identical": true,
+  "includes": "protected host paths and ~/.bash_history size+mtime",
+  "sandbox_root": ".tools/m09/s6 (run pw, Hub on 127.0.0.1:18961)",
+  "teardown": "hub-stop and destroy after every leg (rc 0); no leftover processes"
+ },
+ "screenshots": "shots/ (scrubbed by m08-helpers snap): m09-web-setup, m09-web-home, m09-web-pair, m09-web-signin, plus the M08 spec shots"
+}

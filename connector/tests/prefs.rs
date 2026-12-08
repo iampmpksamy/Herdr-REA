@@ -9,8 +9,8 @@ mod common;
 
 use common::*;
 use futures_util::SinkExt;
-use herdr_rea_connector::prefs::Use;
-use herdr_rea_connector::{daemon, paths, policy};
+use optermix_connector::prefs::Use;
+use optermix_connector::{daemon, paths, policy};
 use rea_protocol::wire_connector::{ConnectorMsg, HubMsg, LocalPolicy, PrefChange, PrefResult, PrefsPush, PrefsResult, close};
 use serde_json::{Value, json};
 use std::time::{Duration, Instant};
@@ -321,7 +321,7 @@ async fn a_topic_turned_off_while_stopped_drops_its_edits_at_start() {
     assert!(until(2_000, || env.status()["conflicts"].as_array().is_some_and(|c| c.len() == 1)).await, "{}", env.status());
     // Stopped (the font edit is still unanswered: it stays pending), then the theme and fonts are
     // turned off.
-    let _ = env.ctl.send(herdr_rea_connector::link::Control::Shutdown("stop")).await;
+    let _ = env.ctl.send(optermix_connector::link::Control::Shutdown("stop")).await;
     assert_eq!(env.ended(5).await, 0);
     let pending: Value = paths::read_json(&env.home.prefs_pending_json(), 1 << 20).unwrap().unwrap();
     assert_eq!(pending.as_array().map(Vec::len), Some(2), "{pending}");
@@ -442,7 +442,7 @@ async fn a_resolve_the_daemon_cannot_apply_answers_why() {
         let args: Vec<String> = args.iter().map(|a| (*a).to_owned()).collect();
         tokio::task::spawn_blocking(move || {
             let t = Instant::now();
-            let out = std::process::Command::new(env!("CARGO_BIN_EXE_herdr-rea-connector"))
+            let out = std::process::Command::new(env!("CARGO_BIN_EXE_optermix-connector"))
                 .arg("--home")
                 .arg(&home)
                 .args(["--session", "rea-m08-s12-why", "--hc"])

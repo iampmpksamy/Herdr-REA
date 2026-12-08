@@ -1,4 +1,4 @@
-# Herdr REA — feature parity (Milestone 01)
+# OpTermix — feature parity (Milestone 01)
 
 States: `NOT_STARTED`, `IN_PROGRESS`, `IMPLEMENTED_UNTESTED`, `VERIFIED`, `BLOCKED`, `DEFERRED`.
 VERIFIED means a functional test passed (see TEST-REPORT.md), not only that the UI shows.
@@ -7,7 +7,7 @@ VERIFIED means a functional test passed (see TEST-REPORT.md), not only that the 
 |---|---|---|---|
 | Shell | Native Windows window, custom title bar | VERIFIED | |
 | Shell | Minimize / maximize / restore / close | VERIFIED | Win32 state checked |
-| Shell | Taskbar icon + version info | VERIFIED | own icon, ProductName "Herdr REA" |
+| Shell | Taskbar icon + version info | VERIFIED | own icon, ProductName "OpTermix" |
 | Shell | Single instance, raise on relaunch | VERIFIED | |
 | Shell | High-DPI 125 % / 150 % | BLOCKED | display scaling not changed on the person's PC |
 | Shell | Dragging / Aero snap | IMPLEMENTED_UNTESTED | upstream `window_drag`; not driven by mouse |
@@ -34,7 +34,7 @@ VERIFIED means a functional test passed (see TEST-REPORT.md), not only that the 
 | Agents | Discovery (local + remote), installed / not installed | VERIFIED | |
 | Agents | Launch in a real terminal | VERIFIED | Claude Code |
 | Agents | Status only from OSC 7501 | VERIFIED | none fabricated |
-| Agents | Settings → Agents section | VERIFIED | Herdr REA addition |
+| Agents | Settings → Agents section | VERIFIED | OpTermix addition |
 | Files | Real folder tree, empty/error states | VERIFIED | |
 | Changes | Real git status + diff, no-repo state | VERIFIED | |
 | Changes | Stage / commit workflow | DEFERRED (M02) | upstream commit box present; not tested |
@@ -105,7 +105,7 @@ plus PARTIAL (works with a stated limitation) and NOT_APPLICABLE.
 | Feature | Windows | Linux impl. | Linux test | Linux evidence / limitation |
 |---|---|---|---|---|
 | Native build, locked deps | VERIFIED | done | VERIFIED | x86-64 PIE ELF, Rust 1.95.0, Zig 0.16.0, clang 18 |
-| Window, title, app identity | VERIFIED | done | VERIFIED | X11 `WM_CLASS=herdr-rea`; Wayland `app_id=herdr-rea`, title "Herdr REA" |
+| Window, title, app identity | VERIFIED | done | VERIFIED | X11 `WM_CLASS=optermix`; Wayland `app_id=optermix`, title "OpTermix" (0.9.0; M09 S5) |
 | Window fits small screens | not measured | done (M06 fix) | VERIFIED | 1366×768 Wayland: 1280×691, status bar visible |
 | Sizes 1366×768…2560×1440, scale 100–200 % | DPI BLOCKED | done | VERIFIED (X11 1–2×, Wayland 1×/2×) | fractional Wayland scaling not measurable on Weston |
 | Terminal: shell, cwd, stdout/stderr, env, exit codes | VERIFIED | done | VERIFIED | 19/19 live checks (bash) |

@@ -26,15 +26,15 @@ the desktop on a logged-in Windows PC is a separate, manual check.
 
 | Test | Checks |
 |---|---|
-| `credential_manager_round_trip` | pending → current (approval), next → current (rotation), another home sees nothing, the item read back with `CredReadW` under `herdr-rea-connector/<hub_id>/<home_tag>/<slot>` (local-machine persistence, user `herdr-rea-connector`), the cf-access slot, the 2560-byte limit, `delete_all` |
+| `credential_manager_round_trip` | pending → current (approval), next → current (rotation), another home sees nothing, the item read back with `CredReadW` under `herdr-rea-connector/<hub_id>/<home_tag>/<slot>` (local-machine persistence, user `herdr-rea-connector`; kept from 0.8.0), the cf-access slot, the 2560-byte limit, `delete_all` <!-- name-check: keep (kept keyring names) --> |
 | `start_roots_are_canonical_and_case_insensitive` | stored roots are canonical, case-insensitive prefix check, component-wise (`RepoX` is not under `Repo`), missing, a file or outside give one answer |
 | `junctions_cannot_leave_a_root` | `mklink /J` out of the root refused, a junction inside the root followed, a junction as a start root stored as its target |
 | `directory_symlinks_cannot_leave_a_root` | same with a directory symlink, when the runner may create one |
 | `alternate_data_streams_are_refused` | `file.txt:secret` (really written on NTFS), `::$DATA`, `::$INDEX_ALLOCATION`, an ADS start root |
 | `device_names_are_refused` | `CON`, `nul`, `NUL.txt`, `con.txt`, `COM1`, `lpt1.log`, `CONIN$`, `com1 .log`, `LPT¹` as a component anywhere |
 | `device_unc_and_verbatim_prefixes_are_refused` | `\\?\`, `\\.\`, `\\?\UNC\`, `\\localhost\C$`, `//localhost/C$`, `\??\`, trailing dot or space, drive-relative `C:x`, rooted `\x`, forward slashes after the drive, `..`; the plain spelling of the same folder is accepted |
-| `autostart_writes_and_removes_its_own_hkcu_run_value` | `HerdrREAConnector-<tag>` for a non-default home, the value read with `reg query`, the daemon it starts finds the value again, disable removes it |
-| `the_default_homes_autostarted_daemon_finds_its_run_value` | ignored, known issue (below); fails if a `HerdrREAConnector` value already exists (a fresh runner has none, so it leaked) |
+| `autostart_writes_and_removes_its_own_hkcu_run_value` | `OpTermixConnector-<tag>` for a non-default home, the value read with `reg query`, the daemon it starts finds the value again, disable removes it |
+| `the_default_homes_autostarted_daemon_finds_its_run_value` | ignored, known issue (below); fails if a `OpTermixConnector` value already exists (a fresh runner has none, so it leaked) |
 | `the_daemon_holds_no_handle_of_its_caller` | `ensure-running` with piped stdout and stderr plus one more inheritable pipe end (a handle a caller leaked to it): all three reach their end within 5 s of its exit while the daemon it started still runs (it inherits `\\.\NUL` alone: `connector/src/detach.rs`); `stop` then ends the daemon. It checks `detach::spawn`'s handle list only: `detach::stdio_not_inherited` (the caller's std handles not inheritable, for the `hc` and `git` a command starts) is defensive and not covered by a test |
 
 `credential_manager_round_trip`, `autostart_writes_and_removes_its_own_hkcu_run_value` and the
@@ -57,7 +57,7 @@ code is 1 on any FAIL.
 Take control is PENDING only while the connector answers `lease.take` with this build's stub
 (`internal` with "lease.take is not available in this connector build"); any other error is a FAIL,
 and `--require-take` turns the stub into a FAIL too (pass it once S10 lands). On Windows an existing
-`HerdrREAConnector` Run value is a FAIL (it can only have leaked from an earlier step).
+`OpTermixConnector` Run value is a FAIL (it can only have leaked from an earlier step).
 
 Every exit path stops what the harness started: the 20-minute watchdog (`--watchdog-minutes`), an
 uncaught exception or an unhandled rejection record a FAIL, run the cleanup once (stop, forget,
@@ -99,18 +99,18 @@ action in the workflows is pinned by commit SHA.
 
 | Package | Where | Checked by |
 |---|---|---|
-| MSI (per user) and portable ZIP | `herdr-rea-connector.exe` beside `herdr-rea.exe`; `core\hc.exe` beside it | `build-msi.ps1`: the connector exists, `version --json` equals `connector/Cargo.toml`; in `SHA256SUMS.txt` (every staged file) and `build-manifest.json` (`connector`: version, protocol, sha256, Cargo.lock sha256) |
-| DEB | `/opt/herdr-rea/herdr-rea-connector` (0755), `/usr/bin/herdr-rea-connector` link | `package-linux.py`: x86-64 ELF, `version --json` equals `connector/Cargo.toml`; the manifest's `files` and `connector` entries; ci-linux checks the deb contents and the tar listing |
-| TAR.GZ | `HerdrREA-<v>-linux-x86_64/herdr-rea-connector` at the root | same |
+| MSI (per user) and portable ZIP | `optermix-connector.exe` beside `optermix.exe`; `core\hc.exe` beside it | `build-msi.ps1`: the connector exists, `version --json` equals `connector/Cargo.toml`; in `SHA256SUMS.txt` (every staged file) and `build-manifest.json` (`connector`: version, protocol, sha256, Cargo.lock sha256) |
+| DEB | `/opt/optermix/optermix-connector` (0755), `/usr/bin/optermix-connector` link | `package-linux.py`: x86-64 ELF, `version --json` equals `connector/Cargo.toml`; the manifest's `files` and `connector` entries; ci-linux checks the deb contents and the tar listing |
+| TAR.GZ | `OpTermix-<v>-linux-x86_64/optermix-connector` at the root | same |
 
 `release-windows.yml` and `ci-linux.yml` build the connector with
 `cargo build --locked --release --manifest-path connector/Cargo.toml` before packaging.
 
 Autostart: packages install no service, autostart or maintainer script. "Keep remote access after
 sign-in" is a per-user entry the connector itself writes (`autostart enable`): a systemd user unit
-or XDG autostart file on Linux, and the HKCU Run value `HerdrREAConnector` on Windows. An uninstall
+or XDG autostart file on Linux, and the HKCU Run value `OpTermixConnector` on Windows. An uninstall
 does not remove that entry. Before uninstalling, turn it off in Settings > Ecosystem or with
-`herdr-rea-connector autostart disable`, then stop the connector (`herdr-rea-connector stop`). The
+`optermix-connector autostart disable`, then stop the connector (`optermix-connector stop`). The
 terminals keep running. The README.txt (Windows) and INSTALL.txt (Linux) in the packages say the
 same.
 
@@ -123,7 +123,7 @@ same.
   for the connector track. ci-connector expects it.
 - Known issue: `autostart enable` writes canonical paths, which on Windows carry `\\?\`. The daemon
   started from the Run value then sees a home that is not the default home's spelling, so it looks
-  for `HerdrREAConnector-<tag>` and on revocation leaves `HerdrREAConnector` in place. The proposed
+  for `OpTermixConnector-<tag>` and on revocation leaves `OpTermixConnector` in place. The proposed
   fix (plain paths, plus `ConditionFileIsExecutable=` so a removed package does not leave a unit
   that restarts every 10 s) is `.tools/m08/s17/patches/connector-autostart-paths.patch`.
 - The connector is a console program: started from the Run value at sign-in, it has a console

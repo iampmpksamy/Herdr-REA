@@ -12,7 +12,7 @@ const STYLES = `
   main { border-radius: 14px; border: 1px solid var(--line-card); background: var(--bg); padding: 32px; display: flex; flex-direction: column; gap: 22px; }
   .brand { display: flex; align-items: center; gap: 10px; }
   .brand b { font-weight: 700; font-size: 16px; }
-  .logo { width: 32px; height: 32px; border-radius: 8px; background: var(--logo); color: #e7fffb; display: inline-flex; align-items: center; justify-content: center; }
+  .logo { width: 32px; height: 32px; border-radius: 8px; background: var(--logo); color: var(--logo-mark); display: inline-flex; align-items: center; justify-content: center; }
   h1 { font-size: 22px; font-weight: 700; letter-spacing: -.01em; }
   .host { font: 13px var(--mono); color: var(--muted); }
   form { display: flex; flex-direction: column; gap: 16px; }
@@ -56,9 +56,9 @@ function shortFpr(f: string): string {
     <div class="wrap">
       <div class="col">
         <main>
-          <div class="brand"><span class="logo"><rea-icon name="logo" [size]="17" [weight]="2.4" /></span><b>Herdr REA</b></div>
+          <div class="brand"><span class="logo"><rea-icon name="logo" [size]="17" [weight]="2.4" /></span><b>OpTermix</b></div>
           <div>
-            <h1>Set up Herdr REA</h1>
+            <h1>Set up OpTermix</h1>
             <p class="hint" style="margin-top:6px">Create the owner account. The setup token is in the Hub's data folder
               (<span class="mono">setup-token</span>), readable only by the account the Hub runs as. It works once.</p>
           </div>
@@ -115,7 +115,7 @@ export class SetupPage implements OnInit {
     <div class="wrap">
       <div class="col">
         <main>
-          <div class="brand"><span class="logo"><rea-icon name="logo" [size]="17" [weight]="2.4" /></span><b>Herdr REA</b></div>
+          <div class="brand"><span class="logo"><rea-icon name="logo" [size]="17" [weight]="2.4" /></span><b>OpTermix</b></div>
           <div>
             <h1>Sign in to your Hub</h1>
             <span class="host">{{ host }}</span>

@@ -3,7 +3,7 @@ import snapshotFx from '../../../../protocol/rea-protocol/fixtures/sync/h2c-snap
 import { ApiError } from './api';
 import { ago, basename, displayText, elapsed, mmss } from './display';
 import { errorText } from './notices';
-import { agentState, answerOutcomeText, answerPrompt, inboxButtons, roleLabel, routeText, seenTurn, worstState } from './terms';
+import { agentState, connectorCommand, answerOutcomeText, answerPrompt, inboxButtons, roleLabel, routeText, seenTurn, worstState } from './terms';
 import { CHIP } from '../ui/status-chip';
 import { leaseLook } from '../ui/lease-banner';
 import { codeText, fprCells } from '../pages/pair';
@@ -165,5 +165,21 @@ describe('Ops conflict texts (never claim something ran)', () => {
     expect(new ApiError(404, 'not_available', '').unavailable).toBe(true);
     expect(new ApiError(501, 'error', '').unavailable).toBe(true);
     expect(new ApiError(409, 'conflict', '').unavailable).toBe(false);
+  });
+});
+
+describe('connectorCommand (M09 S6 review: the rebind and git-write hints)', () => {
+  const OLD = 'herdr-rea-connector'; // name-check: keep (0.8.x connector name under test)
+  it('names the old command for 0.8.x and older machines', () => {
+    expect(connectorCommand('0.8.0')).toBe(OLD);
+    expect(connectorCommand('0.8.3')).toBe(OLD);
+    expect(connectorCommand('v0.7.2')).toBe(OLD);
+  });
+  it('names the new command for 0.9.0 and later, and when the version is not known', () => {
+    expect(connectorCommand('0.9.0')).toBe('optermix-connector');
+    expect(connectorCommand('0.10.1')).toBe('optermix-connector');
+    expect(connectorCommand('1.0.0')).toBe('optermix-connector');
+    expect(connectorCommand(null)).toBe('optermix-connector');
+    expect(connectorCommand('')).toBe('optermix-connector');
   });
 });

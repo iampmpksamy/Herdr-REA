@@ -1,0 +1,167 @@
+{
+  "slice": "M09 S2 optermix-migrate: home move (M1) and pinned tag (M2)",
+  "step": "commit gates",
+  "label": "newly executed",
+  "host_guard": "every command via scripts/heavy.sh (HEAVY_WAIT_LOCK=14400), RUSTUP_TOOLCHAIN=1.95.0, CARGO_INCREMENTAL=0, cargo -j 2; free disk on / 15 GB",
+  "runs": [
+    {
+      "crate": "crates/optermix-migrate",
+      "command": "cargo test --locked -j 2",
+      "start": "2026-12-04T18:08:52+05:30",
+      "end": "2026-12-04T18:08:53+05:30",
+      "rc": 0,
+      "passed": 36,
+      "failed": 0,
+      "ignored": 0
+    },
+    {
+      "crate": "crates/optermix-migrate",
+      "command": "cargo clippy --locked -j 2 --all-targets -- -D warnings",
+      "start": "2026-12-04T18:08:53+05:30",
+      "end": "2026-12-04T18:08:53+05:30",
+      "rc": 0,
+      "warnings": 0
+    },
+    {
+      "crate": "protocol/rea-protocol",
+      "command": "cargo test --locked -j 2 --all-features",
+      "start": "2026-12-04T18:08:53+05:30",
+      "end": "2026-12-04T18:08:56+05:30",
+      "rc": 0,
+      "passed": 161,
+      "failed": 0,
+      "ignored": 1
+    },
+    {
+      "crate": "protocol/rea-protocol",
+      "command": "cargo clippy --locked -j 2 --all-targets --all-features -- -D warnings",
+      "start": "2026-12-04T18:08:56+05:30",
+      "end": "2026-12-04T18:08:56+05:30",
+      "rc": 0,
+      "warnings": 0
+    },
+    {
+      "crate": "connector",
+      "command": "cargo test --locked -j 2 --no-fail-fast",
+      "start": "2026-12-04T18:08:56+05:30",
+      "end": "2026-12-04T18:14:26+05:30",
+      "rc": 0,
+      "passed": 215,
+      "failed": 0,
+      "ignored": 4
+    },
+    {
+      "crate": "connector",
+      "command": "cargo test --locked -j 2 --no-fail-fast --features test-adapters",
+      "start": "2026-12-04T18:14:26+05:30",
+      "end": "2026-12-04T18:20:36+05:30",
+      "rc": 0,
+      "passed": 221,
+      "failed": 0,
+      "ignored": 4
+    },
+    {
+      "crate": "connector",
+      "command": "cargo clippy --locked -j 2 --all-targets -- -D warnings",
+      "start": "2026-12-04T18:20:36+05:30",
+      "end": "2026-12-04T18:20:36+05:30",
+      "rc": 0,
+      "warnings": 0
+    },
+    {
+      "crate": "connector",
+      "command": "cargo clippy --locked -j 2 --all-targets --features test-adapters -- -D warnings",
+      "start": "2026-12-04T18:20:36+05:30",
+      "end": "2026-12-04T18:20:36+05:30",
+      "rc": 0,
+      "warnings": 0
+    },
+    {
+      "crate": "gateway",
+      "command": "cargo test --locked -j 2 --no-fail-fast",
+      "start": "2026-12-04T18:20:36+05:30",
+      "end": "2026-12-04T18:21:00+05:30",
+      "rc": 0,
+      "passed": 209,
+      "failed": 0,
+      "ignored": 0
+    },
+    {
+      "crate": "gateway",
+      "command": "cargo clippy --locked -j 2 --all-targets -- -D warnings",
+      "start": "2026-12-04T18:21:00+05:30",
+      "end": "2026-12-04T18:21:00+05:30",
+      "rc": 0,
+      "warnings": 0
+    },
+    {
+      "crate": "scripts",
+      "command": "node --test scripts/name-check.test.mjs",
+      "start": "2026-12-04T18:21:00+05:30",
+      "end": "2026-12-04T18:21:00+05:30",
+      "rc": 0,
+      "passed": 13,
+      "failed": 0
+    },
+    {
+      "crate": "scripts",
+      "command": "node --test scripts/delegate-plan.test.mjs",
+      "start": "2026-12-04T18:21:00+05:30",
+      "end": "2026-12-04T18:21:01+05:30",
+      "rc": 0,
+      "passed": 9,
+      "failed": 0
+    },
+    {
+      "crate": "scripts",
+      "command": "bash -n scripts/m08-sandbox.sh",
+      "start": "2026-12-04T18:21:01+05:30",
+      "end": "2026-12-04T18:21:01+05:30",
+      "rc": 0
+    },
+    {
+      "crate": "scripts",
+      "command": "node --check scripts/m09-s2-home-move.mjs",
+      "start": "2026-12-04T18:21:01+05:30",
+      "end": "2026-12-04T18:21:01+05:30",
+      "rc": 0
+    },
+    {
+      "crate": "desktop",
+      "command": "cargo test --locked --release --target x86_64-unknown-linux-gnu -j 2 --no-fail-fast (full suite; throwaway HOME, XDG dirs and XDG_RUNTIME_DIR under .tools/m09/s2c; HC_SESSION=rea-m09-s2c; vendored core only; no session bus)",
+      "start": "2026-12-04T18:21:01+05:30",
+      "end": "2026-12-04T18:24:17+05:30",
+      "rc": 101,
+      "passed": 619,
+      "failed": 5,
+      "ignored": 3,
+      "failed_tests_all_known_upstream": [
+        "terminal::tests::each_terminal_keeps_its_find_bar_inside_its_own_pane",
+        "terminal::tests::find_bar_chevrons_step_older_up_and_newer_down",
+        "terminal::tests::shipped_find_binding_opens_search_but_ctrl_f_reaches_the_program",
+        "window::tests::fitted_popups_use_their_rendered_size_at_the_window_edge",
+        "window::tests::popup_at_right_edge_snaps_inside"
+      ],
+      "verdict": "pass under the scripts/test-linux.sh rule (only the 5 allow-listed headless failures)"
+    }
+  ],
+  "not_run": [
+    {
+      "gate": "bun scripts tests",
+      "reason": "bun is not installed on this host; the slice's scripts were syntax-checked and the repo's node --test suites run above"
+    },
+    {
+      "gate": "web ng test/build",
+      "reason": "web/ unchanged"
+    },
+    {
+      "gate": "desktop clippy",
+      "reason": "the repo's CI does not run clippy on the desktop crate"
+    },
+    {
+      "gate": "sandbox proof re-run",
+      "reason": "not a unit gate; the implementation/review steps ran it (10/10, sandbox-home-move.json)"
+    }
+  ],
+  "cleanup": "one vendored core (HC_SESSION=rea-m09-s2c, sandbox HOME) left by a desktop test was stopped; sandbox dir removed; other cores untouched; ~/.bash_history unchanged (15459 bytes, same mtime)"
+}

@@ -1,0 +1,224 @@
+# OpTermix M09 (S8, S11): the 0.8.0 -> 0.9.0 upgrade on disposable GitHub-hosted runners.
+#   windows: scripts/m09/upgrade.ps1 (gates 6, 9 Windows leg, 11, 12): the published 0.8.0 MSI,
+#            paired with Credential Manager and autostart on, then the 0.9.0 MSI built here, the
+#            app opened, and the documented rollback.
+#   linux:   scripts/m09/upgrade.sh run (gates 5, 9, 10, 11, 13 desktop part, 14) in its sandbox,
+#            then the real `apt install` of the published 0.8.0 deb and of the 0.9.0 deb built
+#            here (gate 5's apt leg), and the rollback with apt.
+# Started by hand (and on pull requests to main): each leg builds a release. A branch whose
+# manifests still say 0.8.0 is built as 0.9.0 in the runner's checkout only (an upgrade must be
+# told apart by version, plan "M6 note"); the release commit already says 0.9.0. Nothing is
+# published; results are workflow artifacts.
+name: ci-upgrade
+
+on:
+  pull_request:
+    branches: [main]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: ${{ github.workflow }}-${{ github.ref }}
+  cancel-in-progress: true
+
+env:
+  RUST_TOOLCHAIN: 1.95.0
+  ZIG_VERSION: 0.16.0
+  NODE_VERSION: 22.23.5
+  CARGO_INCREMENTAL: "0"
+  # The 0.8.0 reference release (this repository; GitHub redirects after the rename, plan M8).
+  OLD_TAG: v0.8.0
+  TEST_VERSION: 0.9.0
+
+jobs:
+  windows:
+    name: Windows upgrade (GitHub-hosted runner, windows-2022)
+    runs-on: windows-2022
+    timeout-minutes: 120
+    defaults:
+      run:
+        shell: pwsh
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          submodules: recursive
+          persist-credentials: false
+      - uses: dtolnay/rust-toolchain@683b588c487a69d01f6c6ddf40f036ff682cc2c8 # master
+        with:
+          toolchain: ${{ env.RUST_TOOLCHAIN }}
+      - uses: mlugg/setup-zig@d1434d08867e3ee9daa34448df10607b98908d29 # v2.2.1
+        with:
+          version: ${{ env.ZIG_VERSION }}
+      - uses: actions/setup-node@49933ea5288caeca8642d1e84afbd3f7d6820020 # v4.4.0
+        with:
+          node-version: ${{ env.NODE_VERSION }}
+      - name: The 0.8.0 MSI from the release (checked against its SHA256SUMS-windows.txt)
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+        run: |
+          New-Item -ItemType Directory -Force old | Out-Null
+          gh release download $env:OLD_TAG --repo $env:GITHUB_REPOSITORY --dir old --pattern 'HerdrREA-0.8.0-x64.msi' --pattern 'SHA256SUMS-windows.txt'  # name-check: keep (the published 0.8.0 MSI)
+          $want = (Select-String old/SHA256SUMS-windows.txt -Pattern '^([0-9a-f]{64}) +\*?HerdrREA-0\.8\.0-x64\.msi$').Matches[0].Groups[1].Value  # name-check: keep (0.8.0 MSI)
+          if ((Get-FileHash old/HerdrREA-0.8.0-x64.msi -Algorithm SHA256).Hash.ToLower() -ne $want) { throw '0.8.0 MSI checksum mismatch' }  # name-check: keep (0.8.0 MSI)
+      - name: Fetch and verify herdr-core 0.1.22
+        run: |
+          $dir = ".tools/vendor-core/0.1.22"; New-Item -ItemType Directory -Force $dir | Out-Null
+          Invoke-WebRequest https://releases.herdr.dev/core/0.1.22/herdr-core-windows-x86_64.zip -OutFile "$dir/hc.zip"
+          if ((Get-FileHash "$dir/hc.zip" -Algorithm SHA256).Hash.ToLower() -ne '37cae9d6c522e205efcdb55a42d354285f41b8cbb4c6e60fb505b73b151966c9') { throw 'herdr-core checksum mismatch' }
+          tar -xf "$dir/hc.zip" -C $dir
+      - name: Test version (runner checkout only, when the manifests still say 0.8.0)
+        run: |
+          $v = (Select-String Cargo.toml -Pattern '^version = "(.+)"' | Select-Object -First 1).Matches[0].Groups[1].Value
+          if ($v -eq '0.8.0') { pwsh -NoProfile -File scripts/m09/upgrade.ps1 -Action bump -Version $env:TEST_VERSION; if ($LASTEXITCODE) { exit 1 } }
+          elseif ($v -notmatch '^0\.9\.[0-9]+$') { throw "Cargo.toml says $v" }
+      - name: Build the app, the connector and the Hub test fixture
+        run: |
+          $env:LIBCLANG_PATH = "C:\Program Files\LLVM\bin"
+          cargo build --locked --release
+          if ($LASTEXITCODE) { exit 1 }
+          cargo build --locked --release --manifest-path connector/Cargo.toml
+          if ($LASTEXITCODE) { exit 1 }
+          cargo build --locked --manifest-path gateway/Cargo.toml
+          if ($LASTEXITCODE) { exit 1 }
+      - name: The 0.9.0 MSI
+        run: |
+          dotnet tool restore
+          $env:ZIG = (Get-Command zig).Source
+          pwsh -NoProfile -File packaging/windows/build-msi.ps1
+          if ($LASTEXITCODE) { exit 1 }
+      - name: Upgrade 0.8.0 -> 0.9.0, rollback (scripts/m09/upgrade.ps1)
+        timeout-minutes: 30
+        run: |
+          $new = Get-ChildItem dist -Filter 'OpTermix-*-x64.msi' | Select-Object -First 1
+          $v = (Select-String Cargo.toml -Pattern '^version = "(.+)"' | Select-Object -First 1).Matches[0].Groups[1].Value
+          $old = 'old/HerdrREA-0.8.0-x64.msi'  # name-check: keep (the published 0.8.0 MSI)
+          pwsh -NoProfile -File scripts/m09/upgrade.ps1 -Action run -Version $v -OldMsi $old -NewMsi $new.FullName `
+            -HubBin gateway\target\debug\optermix-hub.exe -Out "$env:RUNNER_TEMP\out\upgrade-windows.json"
+          if ($LASTEXITCODE) { exit 1 }
+      - name: Collect logs
+        if: ${{ !cancelled() }}
+        run: |
+          New-Item -ItemType Directory -Force "$env:RUNNER_TEMP\out" | Out-Null
+          Copy-Item "$env:RUNNER_TEMP\m09-s8\logs" "$env:RUNNER_TEMP\out\logs" -Recurse -ErrorAction SilentlyContinue
+          "GitHub-hosted Windows runner (windows-2022), run $env:GITHUB_RUN_ID, commit $env:GITHUB_SHA." | Set-Content "$env:RUNNER_TEMP\out\ENVIRONMENT.txt"
+      - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4.6.2
+        if: ${{ failure() }}  # logs only when something failed; storage is limited
+        continue-on-error: true
+        with:
+          name: ci-upgrade-windows
+          path: ${{ runner.temp }}/out/
+          if-no-files-found: warn
+          retention-days: 5
+
+  linux:
+    name: Linux upgrade (GitHub-hosted runner, ubuntu-24.04)
+    runs-on: ubuntu-24.04
+    timeout-minutes: 120
+    defaults:
+      run:
+        shell: bash
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          submodules: recursive
+          persist-credentials: false
+          fetch-depth: 0
+      - uses: dtolnay/rust-toolchain@683b588c487a69d01f6c6ddf40f036ff682cc2c8 # master
+        with:
+          toolchain: ${{ env.RUST_TOOLCHAIN }}
+      - uses: mlugg/setup-zig@d1434d08867e3ee9daa34448df10607b98908d29 # v2.2.1
+        with:
+          version: ${{ env.ZIG_VERSION }}
+      - uses: actions/setup-node@49933ea5288caeca8642d1e84afbd3f7d6820020 # v4.4.0
+        with:
+          node-version: ${{ env.NODE_VERSION }}
+      - name: Free runner disk (disposable runner only; the harness needs 4 GB free on / after the builds)
+        run: |
+          df -h /
+          sudo rm -rf /usr/share/dotnet /usr/local/lib/android /opt/ghc /usr/local/.ghcup /usr/share/swift
+          docker image prune -af >/dev/null || true
+          df -h /
+      - name: Runner packages (disposable runner only)
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y --no-install-recommends build-essential pkg-config clang-18 libclang-18-dev \
+            libxcb1-dev libxkbcommon-dev libxkbcommon-x11-dev libwayland-dev libvulkan-dev mesa-vulkan-drivers \
+            libfontconfig-dev libfreetype-dev python3 bubblewrap gnome-keyring libsecret-tools dbus xvfb
+          # Ubuntu 24.04 keeps unprivileged user namespaces from bwrap through AppArmor.
+          sudo sysctl -w kernel.apparmor_restrict_unprivileged_userns=0
+      - name: Fetch and verify Linux herdr-core 0.1.22
+        run: |
+          dir=.tools/vendor-core-linux; mkdir -p "$dir/0.1.22"
+          curl -fsSL --retry 3 -o "$dir/core.tar.gz" https://releases.herdr.dev/core/0.1.22/herdr-core-linux-x86_64.tar.gz
+          echo "3054ec3992ce80c5715d721caa9dcefa6056721d15dc113f4750afce763ba5df  $dir/core.tar.gz" | sha256sum -c
+          tar -xzf "$dir/core.tar.gz" -C "$dir/0.1.22" --no-same-owner
+          echo "b8a6ed378e1c8be04452aa23cf12ddec87f1479627d6b4f9ed7ab65abe8f619f  $dir/0.1.22/herdr-core" | sha256sum -c
+      - name: The 0.8.0 deb and tar.gz from the release (checked against SHA256SUMS.txt)
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+        run: |
+          mkdir -p .tools/m09/s8/rel
+          gh release download "$OLD_TAG" --repo "$GITHUB_REPOSITORY" --dir .tools/m09/s8/rel \
+            --pattern 'HerdrREA-0.8.0-linux-x86_64.*' --pattern SHA256SUMS.txt  # name-check: keep (the published 0.8.0 packages)
+          (cd .tools/m09/s8/rel && sha256sum -c --ignore-missing SHA256SUMS.txt)
+      - name: The 0.8.0 Hub and web app, built from the v0.8.0 tag (the image is not public)
+        run: |
+          git worktree add -f "$RUNNER_TEMP/v080" "$OLD_TAG"
+          cargo build --locked --release --manifest-path "$RUNNER_TEMP/v080/gateway/Cargo.toml"
+          (cd "$RUNNER_TEMP/v080/web" && npm ci --no-audit --no-fund && npx ng build)
+          h=.tools/m09/s8/hub080/herdr-rea; mkdir -p "$h/core"  # name-check: keep (0.8.0 Hub layout)
+          cp "$RUNNER_TEMP/v080/gateway/target/release/herdr-rea-gateway" "$h/"  # name-check: keep (0.8.0 Hub program)
+          cp -r "$RUNNER_TEMP/v080/web/dist/web/browser" "$h/web"
+          cp .tools/vendor-core-linux/0.1.22/herdr-core "$h/core/herdr-core"; ln -sf herdr-core "$h/core/hc"
+      - name: Web app of this tree
+        run: cd web && npm ci --no-audit --no-fund && npx ng build
+      - name: The 0.9.0 test build (deb, tar.gz, Hub; manifests restored afterwards)
+        env:
+          LIBCLANG_PATH: /usr/lib/llvm-18/lib
+        run: |
+          v=$(sed -n 's/^version = "\(.*\)"/\1/p' Cargo.toml | head -1)
+          [[ $v == 0.8.0 ]] && export S8_VERSION=$TEST_VERSION || export S8_VERSION=$v
+          bash scripts/m09/upgrade.sh build
+      - name: Upgrade in the sandbox (scripts/m09/upgrade.sh run)
+        timeout-minutes: 30
+        run: |
+          v=$(sed -n 's/^version = "\(.*\)"/\1/p' Cargo.toml | head -1)
+          [[ $v == 0.8.0 ]] && export S8_VERSION=$TEST_VERSION || export S8_VERSION=$v
+          df -h /
+          # Device programs run in bwrap with the device root shown as /opt, which hides
+          # setup-node's /opt/hostedtoolcache: give the harness a node outside /opt.
+          sudo install -m 0755 "$(command -v node)" /usr/local/bin/node
+          S8_NODE=/usr/local/bin/node S8_MIN_FREE_MB=4096 S8_EVID="$RUNNER_TEMP/out" bash scripts/m09/upgrade.sh run
+      - name: Real apt install 0.8.0 -> 0.9.0 and back (gate 5 apt leg, gate 9)
+        run: |
+          set -euo pipefail
+          old=$PWD/.tools/m09/s8/rel/HerdrREA-0.8.0-linux-x86_64.deb  # name-check: keep (the published 0.8.0 deb)
+          new=$(ls "$PWD"/.tools/m09/s8/new/optermix_*_amd64.deb)
+          sudo apt-get install -y "$old"
+          dpkg-query -W -f='${Status}\n' herdr-rea | grep -q 'install ok installed'  # name-check: keep (0.8.0 package)
+          sudo apt-get install -y "$new" 2>&1 | tee apt-upgrade.log
+          dpkg-query -W -f='${Status}\n' optermix | grep -q 'install ok installed'
+          ! dpkg-query -W -f='${Status}\n' herdr-rea 2>/dev/null | grep -q 'install ok installed'  # name-check: keep (0.8.0 package)
+          test "$(readlink /usr/bin/herdr-rea-connector)" = /opt/optermix/optermix-connector  # name-check: keep (compat link)
+          test "$(readlink /opt/herdr-rea/core/hc)" = /opt/optermix/core/hc  # name-check: keep (compat link)
+          /usr/bin/herdr-rea-connector version --json | grep -q '"connector_version":"0\.9\.'  # name-check: keep (compat link)
+          sudo apt-get remove -y optermix
+          sudo apt-get install -y "$old"
+          dpkg-query -W -f='${Status}\n' herdr-rea | grep -q 'install ok installed'  # name-check: keep (0.8.0 package)
+          sudo apt-get remove -y herdr-rea  # name-check: keep (0.8.0 package)
+          mkdir -p "$RUNNER_TEMP/out"; cp apt-upgrade.log "$RUNNER_TEMP/out/"
+      - name: Collect
+        if: ${{ !cancelled() }}
+        run: |
+          mkdir -p "$RUNNER_TEMP/out"
+          printf 'GitHub-hosted Linux runner (ubuntu-24.04), run %s, commit %s.\n' "$GITHUB_RUN_ID" "$GITHUB_SHA" > "$RUNNER_TEMP/out/ENVIRONMENT.txt"
+      - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4.6.2
+        if: ${{ failure() }}  # logs only when something failed; storage is limited
+        continue-on-error: true
+        with:
+          name: ci-upgrade-linux
+          path: ${{ runner.temp }}/out/
+          if-no-files-found: warn
+          retention-days: 5

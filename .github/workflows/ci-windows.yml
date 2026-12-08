@@ -55,10 +55,28 @@ jobs:
             target
           key: rea-win-${{ env.RUST_TOOLCHAIN }}-zig${{ env.ZIG_VERSION }}-${{ hashFiles('Cargo.lock', 'Cargo.toml', 'vendor/**', 'crates/**') }}
           restore-keys: rea-win-${{ env.RUST_TOOLCHAIN }}-zig${{ env.ZIG_VERSION }}-
-      - name: Herdr REA identity checks
+      - name: OpTermix identity checks
         run: |
-          grep -q 'HOME_FOLDER: &str = "herdr-rea"' src/rea.rs
-          grep -q 'CORE_SESSION: &str = "herdr-rea"' src/rea.rs
+          # HERDR REA M09 (S2): the folder the app resolves (optermix), the 0.8.0 folder the one-time
+          # move reads, and the shared migration crate with the same names.
+          grep -q '^pub const HOME_FOLDER: &str = "optermix";' src/rea.rs
+          grep -q '^pub const LEGACY_HOME_FOLDER: &str = "herdr-rea";' src/rea.rs  # name-check: keep (checks the 0.8.0 home name)
+          tr -d '\r' < src/rea.rs | grep -A1 '^pub const fn app_home_folder() -> &.static str {$' | grep -qx '    HOME_FOLDER'
+          grep -q '^pub const HOME_FOLDER: &str = "optermix";' crates/optermix-migrate/src/lib.rs
+          grep -q 'CORE_SESSION: &str = "herdr-rea"' src/rea.rs  # name-check: keep (checks the kept core session)
+          # HERDR REA M09 (S5): the window shows OpTermix and sets the optermix app id.
+          grep -q '^pub const PRODUCT: &str = "OpTermix";' src/rea.rs
+          tr -d '\r' < src/rea.rs | grep -A1 '^pub const fn shown_product() -> &.static str {$' | grep -qx '    PRODUCT'
+          tr -d '\r' < src/rea.rs | grep -A1 '^pub const fn window_app_id() -> &.static str {$' | grep -qx '    APP_ID'
+          # HERDR REA M09 (S4): the program names and the installer that keeps the 0.8.0 UpgradeCode.
+          grep -q '^pub const CONNECTOR: &str = if cfg!(windows) { "optermix-connector.exe" } else { CONNECTOR_NAME };' src/rea.rs
+          grep -q '^name = "optermix-connector"$' connector/Cargo.toml
+          grep -q 'UpgradeCode="8AED3FF3-41EA-4313-A2B6-4A0A803D9E62"' packaging/windows/OpTermix.wxs
+          grep -q 'Target="\[INSTALLFOLDER\]optermix.exe"' packaging/windows/OpTermix.wxs
+          # S4 review: the 0.8.0 core holds the terminals: never closed, no Restart Manager dialog, no reboot prompt.
+          grep -q '<Property Id="MSIRESTARTMANAGERCONTROL" Value="Disable" />' packaging/windows/OpTermix.wxs
+          grep -q '<Property Id="REBOOT" Value="ReallySuppress" />' packaging/windows/OpTermix.wxs
+          ! grep -Eq 'CloseApplication[^>]*Target="(hc|herdr-core)\.exe"' packaging/windows/OpTermix.wxs
           ! grep -R --include=*.json -l '"telemetry": *true' defaults
       - name: Build (locked)
         run: cargo build --locked --release
@@ -87,9 +105,10 @@ jobs:
             if (Test-Path "$($m.FullName)/main.js") { ./target/release/herdr-app.exe check $m.FullName; if ($LASTEXITCODE) { exit 1 } }
           }
       - name: Upload test log
-        if: always()
+        if: ${{ failure() }}  # only when something failed; storage is limited
+        continue-on-error: true
         uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4.6.2
         with:
           name: test-log
           path: test.log
-          retention-days: 14
+          retention-days: 5

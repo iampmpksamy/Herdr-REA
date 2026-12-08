@@ -81,7 +81,7 @@ python3 scripts/package-linux.py --core-dir .tools/vendor-core-linux/0.1.22 --co
 Package right after `build-linux.sh`, before `test-linux.sh` (as ci-linux.yml does): `cargo test
 --release` re-links `target/linux/x86_64-unknown-linux-gnu/release/herdr-app` with the
 dev-dependency features (gpui `test-support`), and the packager's default `--app` is that path.
-The manifest's `files["herdr-rea"]` must equal the sha256 `build-linux.sh` wrote to
+The manifest's `files["optermix"]` must equal the sha256 `build-linux.sh` wrote to
 `docs/evidence/m06/linux-binary.log`.
 
 The supplied checksum must be independently reviewed; matching a caller-supplied hash alone

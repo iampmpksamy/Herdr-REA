@@ -11,8 +11,8 @@ use rea_protocol::wire_connector::{ClientRef, LocalPolicy, StreamMode, StreamOpe
 use serde_json::{Value, json};
 #[cfg(feature = "test-adapters")]
 use {
-    herdr_rea_connector::answers::KEY_MARGIN,
-    herdr_rea_connector::link::Control,
+    optermix_connector::answers::KEY_MARGIN,
+    optermix_connector::link::Control,
     rea_protocol::limits::TIMEOUT_DOC_MS,
     rea_protocol::wire_connector::ConnectorMsg,
     std::time::{Duration, Instant},

@@ -1,5 +1,15 @@
 # Herdr changelog
 
+## [0.9.0] - 2026-12-08
+
+### New
+- **The app is now called OpTermix.** The name, icon, menus, windows, the web app and the Hub's tile all say OpTermix. It is a rename, not a new product: upgrading keeps your settings, layouts, mods, paired Hub, device keys, autostart choice and running terminals, and nothing has to be paired or set up again.
+- Your settings move once, on the first start, to `~/.config/optermix` (Windows: `%USERPROFILE%\.config\optermix`). The connector is now `optermix-connector`, and its autostart entry is rewritten to the new name.
+- **Upgrading on Windows no longer stops your terminals.** The installer moves a running core of the previous version aside to `%LOCALAPPDATA%\OpTermix\legacy-core` instead of asking you to close it; it keeps running from there, and a later install removes that folder once the core has ended.
+- The Hub image is now `optermix-hub` and shows the name "OpTermix Hub". Its data, sign-in and paired devices stay as they were.
+
+Upgrade and rollback steps: docs/MIGRATION-GUIDE.md.
+
 ## [0.8.0] - 2026-11-28
 
 ### New

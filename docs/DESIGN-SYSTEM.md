@@ -1,4 +1,4 @@
-# Herdr REA — design system
+# OpTermix — design system
 
 Values come from the source (`defaults/layouts/main.json`, `src/settings.rs`, mods) and were
 checked against the reference screenshots (1917–1919 × 1007–1009 px, 100 % scaling, zoom 1).
@@ -45,9 +45,12 @@ Panel colours (`canvas`, `chrome`, `surface`, `raised`, `hover`, `selected`, `bo
 ## Icons
 
 Lucide-style 14–15 px stroke SVGs in `defaults/mods/workspace-chrome/`, tinted with text colour.
-Program icons (Claude Code, Codex, …) in `defaults/icons/`. **Herdr REA's own mark**
-(`assets/icons/herdr-rea.*`, `defaults/frame/welcome/rea.png`): a teal rounded square with a white
-`>_` prompt, drawn by `scripts/make-rea-icon.ps1` — deliberately different from the Herdr logo.
+Program icons (Claude Code, Codex, …) in `defaults/icons/`. **OpTermix's own mark**
+(`assets/icons/optermix.*`, `defaults/frame/welcome/rea.png`, the web and PWA icons): the OpTermix
+logo from `design/brand/` (mark #44E5AE on the ground #0B111A), derived by
+`scripts/m09-s6-brand-icons.py` — deliberately different from the Herdr logo. Only the logo slot
+uses the brand colours (`--logo`, `--logo-mark`); the UI tokens are unchanged. 0.8.0's mark (a
+teal rounded square with a white `>_` prompt, from `scripts/make-rea-icon.ps1`) is no longer used.
 
 ## States
 
@@ -75,7 +78,7 @@ All reuse the theme tokens above (`theme()` in mods), the 12.5–13 px UI text a
 ## Milestone 03 components
 
 The Diagnose report is a `raised` card with 12 px `muted` lines and the standard secondary buttons
-(Copy report, Close); the Herdr REA releases section reuses the Settings `heading` / `row` /
+(Copy report, Close); the OpTermix releases section reuses the Settings `heading` / `row` /
 `button` styles. Remote files show `· <machine>` in the editor's status text. No new colours or sizes.
 
 ## M06 development supplement — 2026-11-24

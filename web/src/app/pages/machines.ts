@@ -10,7 +10,7 @@ import { Notices, errorText } from '../core/notices';
 import { SyncService } from '../core/sync';
 import { hostKeyCells, keyTypeLabel } from '../core/hostkey';
 import { ImportItemBody, addedNotice, changedCandidates, importItem } from '../core/machine-import';
-import { isAgent, machineDot, roleLabel, routeName, routeText } from '../core/terms';
+import { connectorCommand, isAgent, machineDot, roleLabel, routeName, routeText } from '../core/terms';
 import { HostKeyPreview, ImportAction, ImportCandidate, ImportPreview, Machine, MergePreview, ReviewPreview } from '../core/wire';
 import { WorkspaceStore } from '../core/workspace-store';
 import { Icon } from '../ui/icon';
@@ -189,7 +189,7 @@ function shownKey(k: KeyState | undefined): HostKeyPreview | null {
                   Otherwise forget it and add the server again.</p>
               } @else {
                 <p class="hint">{{ d.m.display_name | displayText: 40 }} came back with another core id (a reinstalled or wiped core). If it is the same computer, enter the core id it shows
-                  (desktop: Settings › Ecosystem; or <span class="mono">herdr-rea-connector status</span>). Otherwise forget it and pair the new one.</p>
+                  (desktop: Settings › Ecosystem; or <span class="mono">{{ connectorCmd(d.m.app_version) }} status</span>). Otherwise forget it and pair the new one.</p>
               }
               <label class="field"><span>New core id</span><input [ngModel]="d.coreId" (ngModelChange)="dialog.set({ kind: 'rebind', m: d.m, coreId: $event, note: '', error: d.error })" class="mono" aria-label="New core id" autocomplete="off" /></label>
               @if (d.note) { <p class="hint">{{ d.note }}</p> }
@@ -311,6 +311,7 @@ export class MachinesPage implements OnDestroy {
   protected dot = machineDot;
   protected roleLabel = roleLabel;
   protected routeName = routeName;
+  protected connectorCmd = connectorCommand;
   protected routeText = routeText;
 
   constructor() {
@@ -354,7 +355,7 @@ export class MachinesPage implements OnDestroy {
   }
 
   protected versions(m: Machine): string {
-    return [m.core_version ? `herdr-core ${m.core_version}` : '', m.app_version ? `Herdr REA ${m.app_version}` : ''].filter(Boolean).join(' · ') || '—';
+    return [m.core_version ? `herdr-core ${m.core_version}` : '', m.app_version ? `OpTermix ${m.app_version}` : ''].filter(Boolean).join(' · ') || '—';
   }
 
   protected stateLabel(m: Machine): string {

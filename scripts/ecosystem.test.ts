@@ -1,6 +1,6 @@
 // HERDR REA M08 (S15): Settings > Ecosystem without a window, a core or a Hub.
 // The real settings mod (main.js + ecosystem.js) runs against fake gpui elements, a mocked `exec`
-// that answers like `herdr-rea-connector --json`, and a fake <app home>/connector/ folder on disk.
+// that answers like `optermix-connector --json`, and a fake <app home>/connector/ folder on disk.
 //   bun test scripts/ecosystem.test.ts
 import { afterEach, expect, test } from "bun:test";
 import { existsSync } from "node:fs";
@@ -10,7 +10,7 @@ import { basename, join } from "node:path";
 
 const ecoSource = await readFile(new URL("../defaults/frame/settings/ecosystem.js", import.meta.url), "utf8");
 const mainSource = await readFile(new URL("../defaults/frame/settings/main.js", import.meta.url), "utf8");
-const CONNECTOR_BIN = new URL("../connector/target/debug/herdr-rea-connector", import.meta.url).pathname;
+const CONNECTOR_BIN = new URL("../connector/target/debug/optermix-connector", import.meta.url).pathname;
 
 // ---- fake gpui elements ---------------------------------------------------------------------
 
@@ -121,7 +121,7 @@ class FakeConnector {
   }
 
   async exec(cmd: string, args: string[] = [], options: any = {}) {
-    if (cmd !== "herdr-rea-connector") {
+    if (cmd !== "optermix-connector") {
       this.others.push({ cmd, args });
       expect(options.timeout).toBe(15000);
       if (cmd === "hostname") return { code: 0, stdout: "test-pc\n", stderr: "" };
@@ -135,7 +135,7 @@ class FakeConnector {
       throw new Error(`unexpected program ${cmd}`);
     }
     this.calls.push({ args, options });
-    if (!this.installed) throw new Error("cannot run herdr-rea-connector: No such file or directory (os error 2)");
+    if (!this.installed) throw new Error("cannot run optermix-connector: No such file or directory (os error 2)");
     // Every connector command: this app home, JSON, the 15 s limit.
     expect(args.slice(0, 2)).toEqual(["--home", this.home]);
     expect(args.at(-1)).toBe("--json");
@@ -580,7 +580,7 @@ test("pairing: Test connection shows the Hub, its certificate and fingerprint", 
   }
   s.fake.answers.probe = { ok: false, error: { code: "bad_hub", message: "GET /api/v2/hub answered 500" } };
   await s.click("eco-test");
-  expect(probeText()).toContain("not as a Herdr REA Hub");
+  expect(probeText()).toContain("not as an OpTermix Hub");
   expect(probeText()).not.toContain("Cloudflare Access");
 });
 

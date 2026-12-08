@@ -1,0 +1,81 @@
+{
+  "slice": "s10",
+  "label": "newly executed",
+  "date": "2026-12-05",
+  "scope": "M09 S10 docs, README, NOTICE, design: rename in current docs, MIGRATION-GUIDE 0.8.0 -> 0.9.0 section, LINUX-PRODUCT-IDENTITY, NOTICE.md, MASTER-ROADMAP M09 status, name-check clean",
+  "runs": [
+    {
+      "command": "node scripts/name-check.mjs --report --quiet",
+      "start": "2026-12-04T23:5x (baseline, before S10 edits)",
+      "note": "baseline in this tree (S1-S6 committed, S7 uncommitted)",
+      "counts": {
+        "files_scanned": 995,
+        "findings_text": 591,
+        "findings_comment": 51,
+        "allowed": 357,
+        "history": 10
+      },
+      "result": "FAIL (591)"
+    },
+    {
+      "command": "node scripts/name-check.mjs --json docs/evidence/m09/s10/name-check.json --quiet",
+      "start": "2026-12-05T00:13:04+05:30",
+      "end": "2026-12-05T00:13:04+05:30",
+      "rc": 0,
+      "counts": {
+        "files_listed": 2801,
+        "files_scanned": 941,
+        "files_skipped_path": 1778,
+        "findings_text": 0,
+        "findings_comment": 50,
+        "occurrences_allowed": 417,
+        "occurrences_history": 89,
+        "failing": 0
+      },
+      "result": "PASS"
+    },
+    {
+      "command": "node scripts/name-check.mjs --strict --report --quiet",
+      "start": "2026-12-05T00:13:04+05:30",
+      "end": "2026-12-05T00:13:05+05:30",
+      "counts": {
+        "findings_text": 0,
+        "findings_comment": 50
+      },
+      "result": "FAIL (50) in strict mode: comment lines only, outside S10 (code comments in .github, connector, crates, deployment, gateway, protocol, scripts, src); strict mode is not a gate"
+    },
+    {
+      "command": "HEAVY_WAIT_LOCK=14400 RUSTUP_TOOLCHAIN=1.95.0 CARGO_INCREMENTAL=0 scripts/heavy.sh 600 node --test scripts/name-check.test.mjs",
+      "start": "2026-12-05T00:13:05+05:30",
+      "end": "2026-12-05T00:13:05+05:30",
+      "rc": 75,
+      "result": "NOT RUN: heavy.sh refused, 7998 MB free on / (needs 8192)"
+    },
+    {
+      "command": "relative-link check of the 51 changed .md files (python, read-only)",
+      "start": "2026-12-05T00:12+05:30",
+      "counts": {
+        "files": 51,
+        "broken_links": 0
+      },
+      "result": "PASS"
+    },
+    {
+      "command": "python3 -m py_compile scripts/package-linux.py",
+      "result": "PASS"
+    }
+  ],
+  "not_run": [
+    "cargo test/clippy for protocol (wire_connector.rs string, Cargo.toml description), node --test scripts/name-check.test.mjs, python3 scripts/test_linux_packaging.py: the disk guard (under 8192 MB free) refuses heavy commands; the commit step must run them"
+  ],
+  "allow_list_changes": {
+    "paths_added": 15,
+    "history_added": 3,
+    "tokens_added": 3,
+    "tokens_changed": 1
+  },
+  "host": {
+    "disk_free_mb_root": 7998,
+    "bash_history_unchanged": true
+  }
+}

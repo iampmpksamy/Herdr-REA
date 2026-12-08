@@ -45,8 +45,8 @@ jobs:
         env:
           LIBCLANG_PATH: /usr/lib/llvm-18/lib
         run: bash scripts/build-linux.sh
-      # M08: the packages carry herdr-rea-connector beside the app (its own workspace and lockfile;
-      # its tests run in ci-connector.yml).
+      # M08: the packages carry the connector beside the app (its own workspace and lockfile;
+      # its tests run in ci-connector.yml). M09 (S4): optermix-connector.
       - name: Desktop connector (locked release build, shipped in the packages)
         if: ${{ !cancelled() }}
         run: cargo build --locked --release --manifest-path connector/Cargo.toml
@@ -56,31 +56,54 @@ jobs:
       # test-feature build (M08 S19 review). The packaged app must be the binary whose sha256
       # build-linux.sh recorded. Unsigned, uploaded as a workflow artifact only: nothing is
       # installed or published.
+      # M09 (S4, design M5): package optermix in /opt/optermix, replacing the 0.8.0 package,
+      # with the 0.8.0 program paths kept as links for one release.
       - name: Linux packages (.deb, portable tar.gz, manifest, SHA256SUMS.txt)
         if: ${{ !cancelled() }}
         run: |
           python3 scripts/package-linux.py --core-dir .tools/vendor-core-linux/0.1.22 \
             --core-sha256 b8a6ed378e1c8be04452aa23cf12ddec87f1479627d6b4f9ed7ab65abe8f619f \
-            --connector connector/target/release/herdr-rea-connector --output dist/linux
-          app_sha=$(python3 -c 'import glob, json; print(json.load(open(glob.glob("dist/linux/*.manifest.json")[0]))["files"]["herdr-rea"])')
-          grep -q "^$app_sha " docs/evidence/m06/linux-binary.log || { echo "packaged herdr-rea $app_sha is not the release build"; exit 1; }
+            --connector connector/target/release/optermix-connector --output dist/linux
+          app_sha=$(python3 -c 'import glob, json; print(json.load(open(glob.glob("dist/linux/*.manifest.json")[0]))["files"]["optermix"])')
+          grep -q "^$app_sha " docs/evidence/m06/linux-binary.log || { echo "packaged optermix $app_sha is not the release build"; exit 1; }
           cd dist/linux
           sha256sum -c SHA256SUMS.txt
-          dpkg-deb --info ./*.deb
-          dpkg-deb --contents ./*.deb > contents.txt
-          grep -q ' ./opt/herdr-rea/herdr-rea-connector$' contents.txt
-          grep -q ' ./usr/bin/herdr-rea-connector -> /opt/herdr-rea/herdr-rea-connector$' contents.txt
-          tar -tzf ./*.tar.gz | grep -q '^HerdrREA-[^/]*/herdr-rea-connector$'
-          rm contents.txt
+          dpkg-deb --info ./optermix_*_amd64.deb
+          dpkg-deb --field ./optermix_*_amd64.deb Package Conflicts Replaces Provides > fields.txt
+          grep -qx 'Package: optermix' fields.txt
+          grep -qx 'Conflicts: herdr-rea' fields.txt  # name-check: keep (0.8.0 package, design M5)
+          grep -qx 'Replaces: herdr-rea' fields.txt  # name-check: keep (0.8.0 package, design M5)
+          grep -qx 'Provides: herdr-rea' fields.txt  # name-check: keep (0.8.0 package, design M5)
+          if dpkg-deb --ctrl-tarfile ./optermix_*_amd64.deb | tar -t | grep -E 'preinst|postinst|prerm|postrm'; then echo 'maintainer scripts found'; exit 1; fi
+          dpkg-deb --contents ./optermix_*_amd64.deb > contents.txt
+          grep -q ' ./opt/optermix/optermix$' contents.txt
+          grep -q ' ./opt/optermix/optermix-connector$' contents.txt
+          grep -q ' ./usr/bin/optermix -> /opt/optermix/optermix$' contents.txt
+          grep -q ' ./usr/bin/optermix-connector -> /opt/optermix/optermix-connector$' contents.txt
+          grep -q ' ./usr/share/applications/optermix.desktop$' contents.txt
+          grep -q ' ./usr/share/icons/hicolor/256x256/apps/optermix.png$' contents.txt
+          grep -q ' ./usr/share/icons/hicolor/scalable/apps/optermix.svg$' contents.txt
+          grep -q ' ./opt/herdr-rea/herdr-rea -> /opt/optermix/optermix$' contents.txt  # name-check: keep (0.8.0 compat link)
+          grep -q ' ./opt/herdr-rea/herdr-rea-connector -> /opt/optermix/optermix-connector$' contents.txt  # name-check: keep (0.8.0 compat link)
+          grep -q ' ./opt/herdr-rea/core/hc -> /opt/optermix/core/hc$' contents.txt  # name-check: keep (0.8.0 core path, S4 review)
+          grep -q ' ./opt/herdr-rea/core/herdr-core -> /opt/optermix/core/herdr-core$' contents.txt  # name-check: keep (0.8.0 core path, S4 review)
+          grep -q ' ./usr/bin/herdr-rea -> /opt/optermix/optermix$' contents.txt  # name-check: keep (0.8.0 compat link)
+          grep -q ' ./usr/bin/herdr-rea-connector -> /opt/optermix/optermix-connector$' contents.txt  # name-check: keep (0.8.0 compat link)
+          tar -tzf ./OpTermix-*.tar.gz | grep -q '^OpTermix-[^/]*/optermix-connector$'
+          tar -tzf ./OpTermix-*.tar.gz | grep -q '^OpTermix-[^/]*/optermix$'
+          rm contents.txt fields.txt
       # Run whenever the build succeeded, also when packaging failed (the job stays red).
       - name: Headless regression tests (same 5 known upstream failures as ci-windows allow-listed)
         if: ${{ !cancelled() && steps.build.outcome == 'success' }}
         env:
           LIBCLANG_PATH: /usr/lib/llvm-18/lib
         run: bash scripts/test-linux.sh
+      # The ~80 MB package only for pushes to main (releases are on the Releases page), never for PRs.
       - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4.6.2
-        if: ${{ !cancelled() }}
+        if: ${{ success() && github.event_name == 'push' }}
+        continue-on-error: true
         with:
-          name: herdr-rea-linux-x86_64
+          name: optermix-linux-x86_64
           path: dist/linux/
           if-no-files-found: error
+          retention-days: 7

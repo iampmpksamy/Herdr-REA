@@ -31,7 +31,7 @@ must be labelled as read by the connector.
 ## Attaching from a browser
 
 ```
- Browser (client_id cl_B)                 Hub                          Connector (desktop D)          core (herdr-rea)
+ Browser (client_id cl_B)                 Hub                          Connector (desktop D)          core (session herdr-rea)
    WSS /api/v2/attach/{core_id}/t7?cols&rows&mode=auto&fit=keep&resumed=0&client_id=cl_B
    ───────────────────────────────────────►│ cookie, exact Origin;       │                              │
                                            │ route by core_id            │                              │

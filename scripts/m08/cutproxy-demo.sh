@@ -8,7 +8,7 @@
 #    down: connection refused; up: 200 again on the same port;
 # 4. cutproxy and the Hub stop, no process of the run is left, and the person's
 #    /run/user/<uid>/herdr-core entries (inode, mtime, ctime) are unchanged.
-# REA_GW_BIN picks the Hub binary (default gateway/target/debug/herdr-rea-gateway).
+# REA_GW_BIN picks the Hub binary (default gateway/target/debug/optermix-hub).
 set -uo pipefail
 ROOT=$(cd "$(dirname "$(realpath -e "${BASH_SOURCE[0]}")")/../.." && pwd -P)
 SBX=$ROOT/scripts/m08-sandbox.sh
@@ -16,7 +16,7 @@ run=${1:-cpd}
 SB=$(realpath -m "${M08_SANDBOX_ROOT:-$ROOT/.tools/m08/sb}")
 pass=0; fail=0
 check() { local name=$1; shift; if "$@"; then pass=$((pass + 1)); echo "PASS  $name"; else fail=$((fail + 1)); echo "FAIL  $name"; fi; }
-BIN=${REA_GW_BIN:-$ROOT/gateway/target/debug/herdr-rea-gateway}
+BIN=${REA_GW_BIN:-$ROOT/gateway/target/debug/optermix-hub}
 [[ -x $BIN ]] || { echo "SKIP: no Hub binary at $BIN (set REA_GW_BIN)"; exit 0; }
 
 bash "$SBX" destroy "$run" >/dev/null 2>&1 || true

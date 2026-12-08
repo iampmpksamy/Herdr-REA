@@ -3,7 +3,7 @@
 #
 # A new Job object (KILL_ON_JOB_CLOSE | BREAKAWAY_OK) gets a cmd.exe that, after about 2 s (so the
 # assignment comes first), starts a control process (ping) inside the job and then runs
-# `herdr-rea-connector ensure-running`. The connector starts its daemon with
+# `optermix-connector ensure-running`. The connector starts its daemon with
 # DETACHED_PROCESS | CREATE_NEW_PROCESS_GROUP | CREATE_BREAKAWAY_FROM_JOB | CREATE_NO_WINDOW,
 # so the daemon must not be in the job. When the daemon is online (status.json, a pid other than
 # -OldPid) the job's process list is read and the job is closed: the control process must end and

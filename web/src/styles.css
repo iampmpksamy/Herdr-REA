@@ -1,4 +1,4 @@
-/* Herdr REA web (M08): the graphite base of the native app and the UI/UX v1 ecosystem tokens.
+/* OpTermix web (M08): the graphite base of the native app and the UI/UX v1 ecosystem tokens.
    Fonts: Geist (UI) and JetBrains Mono, the native app's typography; the FigCraft frames use
    Inter / Liberation Mono (recorded in docs/DESIGN-SYSTEM.md for review). */
 @font-face { font-family: "Geist"; src: url("/fonts/Geist.ttf") format("truetype"); font-weight: 100 900; font-display: swap; }
@@ -27,7 +27,8 @@
   /* accent */
   --accent: #2dd4bf;
   --on-accent: #04201c;
-  --logo: #157a74;
+  --logo: #0B111A;       /* M09: the OpTermix brand ground and mark (design/brand) */
+  --logo-mark: #44E5AE;
   --accent-bg: #1d3533;
   --accent-text: #9fe3d8;
   /* attention: needs you, waiting, warning */

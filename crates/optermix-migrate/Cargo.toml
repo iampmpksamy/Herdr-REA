@@ -1,0 +1,14 @@
+[package]
+name = "optermix-migrate"
+version = "0.9.0"
+edition = "2024"
+rust-version = "1.95"
+license = "Apache-2.0"
+publish = false
+description = "OpTermix M09: the one-time move of the 0.8.0 app home and its pinned home tag (std only), shared by the desktop and the connector"
+
+# Its own workspace (like protocol/rea-protocol): the desktop and the connector use it through a
+# path dependency and keep their own lockfiles. No dependencies: std only.
+[workspace]
+
+[dependencies]

@@ -1,15 +1,22 @@
-# Self-hosting the Herdr REA web gateway (the Hub)
+# Self-hosting the OpTermix web gateway (the Hub)
 
 Private by default: the gateway listens on 127.0.0.1. Nothing here configures your firewall,
 DNS, router, tunnel or another host for you. From 0.8.0 the gateway is the M08 Hub; upgrading an
 0.7.0 installation migrates its database: follow [MIGRATION-GUIDE.md](MIGRATION-GUIDE.md).
+From 0.9.0 the image is `optermix-hub` (program `/opt/optermix/optermix-hub`); upgrading a 0.8.0
+installation changes no data, but use `install.sh`, never a plain `docker compose up`
+([MIGRATION-GUIDE.md](MIGRATION-GUIDE.md#hub-self-hosted-compose)).
+
+The settings keep the prefix `REA_` (and the desktop's `HERDR_`): "REA" is the internal name,
+kept for compatibility so that an existing `.env` keeps working. The Compose project default
+`REA_PROJECT=herdr-rea` is kept for the same reason (volume names). <!-- name-check: keep (the kept self-host project name) -->
 
 ## Three ways terminals can live — choose deliberately
 
 | Model | What runs where | When |
 |---|---|---|
 | **1. Container-owned** (the Compose setup) | Gateway, web app and a private herdr-core in one container. Terminals run **inside the container** as user `rea`, in the `/workspace` volume. | A separate, contained workspace reachable from browsers. It does **not** see the host's terminals, home or official Herdr. |
-| **2. Host core** | Run `herdr-rea-gateway` directly on your computer as your user, with `REA_GW_HC` pointing at Herdr REA's bundled `hc` (e.g. `/opt/herdr-rea/core/hc`) and `REA_GW_CORE_SESSION=herdr-rea` to share the desktop app's terminals. | Browser access to the same terminals the desktop shows. The gateway then acts as you. |
+| **2. Host core** | Run `optermix-hub` directly on your computer as your user, with `REA_GW_HC` pointing at OpTermix's bundled `hc` (e.g. `/opt/optermix/core/hc`) and `REA_GW_CORE_SESSION=herdr-rea` to share the desktop app's terminals. | Browser access to the same terminals the desktop shows. The gateway then acts as you. |
 | **3. Remote machines** | Either model above, adding machines in Settings → Machines; their terminals run there under herdr-core over OpenSSH. | Servers you already reach with `ssh`. |
 
 A container never gets the host's terminals unless you deliberately run model 2. The Compose
@@ -25,7 +32,7 @@ cp .env.example .env          # review it (REA_PROJECT is required; see below)
 
 **Project name.** `REA_PROJECT` in `.env` names the Compose project (containers, volumes,
 network) and is required. On a host that also runs the CasaOS app, choose another name than
-`herdr-rea` before the first start: that app's project is `herdr-rea` too. `install.sh`,
+`herdr-rea` before the first start: that app's project is `herdr-rea` too. `install.sh`, <!-- name-check: keep (the kept CasaOS project name) -->
 `backup.sh` and `restore.sh` refuse a gateway container created from another folder, but a plain
 `docker compose` command run here acts on whatever project has that name, and would stop, replace
 or remove the app's container. Prefer the scripts: `./install.sh` applies `.env` changes too, and
@@ -37,7 +44,7 @@ capabilities, `no-new-privileges`, and pid/memory/CPU limits. Volumes: `data` (g
 `hub.key` — the Hub's identity key, sensitive — and `backups/`, the automatic pre-migration
 copies), `home` (the terminals' home), `workspace` (the only Files/Git folder; or a host folder via
 `REA_WORKSPACE`, then readable and writable by `REA_UID`). The image is tagged
-`herdr-rea-gateway:<REA_VERSION>-uid<REA_UID>`; an upgrade builds a new tag and leaves the old one
+`optermix-hub:<REA_VERSION>-uid<REA_UID>`; an upgrade builds a new tag and leaves the old one
 for a rollback. `install.sh` builds only when `REA_VERSION` is this tree's version
 (`gateway/Cargo.toml`, or that version plus a `-suffix`) and never rebuilds an existing tag that it
 did not build from this version (such as the 0.7.0 image an upgrade leaves behind); `install.sh
@@ -102,7 +109,7 @@ applies to them. On a host shared with other people, leave `REA_GW_TRUSTED_PROXI
 ([MIGRATION-GUIDE.md](MIGRATION-GUIDE.md#new-settings)).
 
 Desktop connections through Access need a decision first: the recommended way is a Cloudflare
-Access service token for the connector (`herdr-rea-connector access set`) next to the person's
+Access service token for the connector (`optermix-connector access set`) next to the person's
 identity policy, never a bypass of the owner's routes
 ([MIGRATION-GUIDE.md](MIGRATION-GUIDE.md#pairing-through-cloudflare-access)).
 
@@ -131,7 +138,7 @@ left as it is; a relative path, like the restore folder, is taken from the folde
 script in); `COMPOSE_FILE` and
 `COMPOSE_PROJECT_NAME` point both scripts at another deployment with a `gateway` service (the
 CasaOS tile, the upgrade drill); without them, `install.sh`, `backup.sh` and `restore.sh` refuse
-a gateway container created from another folder (a CasaOS app is also project `herdr-rea`: give
+a gateway container created from another folder (a CasaOS app is also project `herdr-rea`: give <!-- name-check: keep (the kept CasaOS project name) -->
 this deployment its own `REA_PROJECT` in `.env` on such a host). Tested (M07): backup → database loss (setup screen) → restore →
 owner signs in, workspace back. Tested (M08 drill, `docs/evidence/m08/s18/`): after losing
 `gateway.db` and `hub.key` the gateway restarts with a new Hub identity; restoring the 0.8.0 backup

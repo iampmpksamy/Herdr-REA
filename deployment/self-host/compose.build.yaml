@@ -1,0 +1,18 @@
+# OpTermix self-hosted Hub: the image build. Only ./install.sh adds this file
+# (COMPOSE_FILE=compose.yaml:compose.build.yaml), after it checked that REA_VERSION is this
+# tree's version, that the repository is optermix-hub, that it never rebuilds an existing tag
+# with another version label (a rollback image), and after ./backup.sh when a running gateway
+# is replaced. Never use it by hand: `docker compose -f compose.yaml -f compose.build.yaml ...`
+# with an older REA_VERSION in .env would put this tree's code under the old tag.
+services:
+  gateway:
+    pull_policy: build
+    build:
+      context: ../..
+      dockerfile: deployment/self-host/Dockerfile
+      args:
+        REA_UID: ${REA_UID:-10001}
+      # install.sh sets these; it refuses to rebuild a tag whose version label differs.
+      labels:
+        org.opencontainers.image.version: ${REA_TREE_VERSION:-unknown}
+        org.opencontainers.image.revision: ${REA_TREE_REVISION:-unknown}

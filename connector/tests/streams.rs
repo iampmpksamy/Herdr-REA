@@ -92,7 +92,7 @@ async fn observe_streams_flow_within_credit_and_detach_on_close() {
     env.core.add_terminal("t3", json!({}));
     let mut pol = LocalPolicy::default();
     pol.capabilities.control = true;
-    herdr_rea_connector::policy::save(&env.home, &pol).unwrap();
+    optermix_connector::policy::save(&env.home, &pol).unwrap();
     tokio::time::sleep(Duration::from_millis(1500)).await;
     conn.request(2, "stream.open", open_params(8, "t3", "control"), None, now()).await;
     let res = conn.res(2).await;

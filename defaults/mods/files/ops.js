@@ -114,7 +114,7 @@ proot=$(cd -P -- "$root" 2>/dev/null && pwd -P) || die "the space folder $root i
 inside() {
   case "$1" in "$root"|"$root"/*) ;; *) die "refused: $1 is outside $root" ;; esac
   case "/$1/" in */../*|*/./*) die "refused: $1 has . or .. in it" ;; esac
-  # HERDR REA M06: the resolved parent must also be in the space folder, so a linked
+  # HERDR REA M06: the resolved parent must also be in the space folder, so a linked (name-check: keep (upstream-sync marker in an embedded shell script))
   # folder inside it cannot carry an operation outside (same rule as local Linux).
   [ "$1" = "$root" ] && return 0
   d=$(cd -P -- "\${1%/*}" 2>/dev/null && pwd -P) || die "the folder for \${1##*/} no longer exists"

@@ -1,0 +1,38 @@
+{
+ "what": "M09 S8 0.9.0 test build",
+ "label": "newly executed",
+ "version": "0.9.0-dev",
+ "commit": "afefe93147e8bebc92d501e579236e45b1414492",
+ "note": "manifests bumped to the test version in the working tree for this build only, then restored",
+ "files": {
+  "OpTermix-0.9.0-dev-linux-x86_64.manifest.json": "cfe87d06dc9a0165b900686dda1ff763afd3cb25dc8385fb12deb9bb8807d59f",
+  "OpTermix-0.9.0-dev-linux-x86_64.tar.gz": "a4bc4b5785e999658a918925aad5d071f49b01ab128cc0e49569d532d596a198",
+  "SHA256SUMS-s8.txt": "2ff7cf8bc3ffb6d1a866611a107263f1cffb458c001004542c8835d550972592",
+  "SHA256SUMS.txt": "956533a38c09d38b3845baca961f5697d9b1f4662a687914053b9df199b77d2c",
+  "optermix-hub": "06b9287c8d1edfab20f5dbcf965dcd7f37cd81b4c74e79fe8099d5f822d6cec8",
+  "optermix_0.9.0-dev_amd64.deb": "c6815f204173aee479f7a969c3daa5385a83f1885409b8f7f838fe02408a0066"
+ },
+ "source": "HEAD afefe93 plus the S8 working-tree change connector/src/status.rs (committed in the S8 commit); manifests at 0.9.0-dev for this build only, then restored",
+ "builds": [
+  {
+   "run": "build 1",
+   "start": "2026-12-05T01:35:03+05:30",
+   "end": "2026-12-05T01:37:04+05:30",
+   "rc": 1,
+   "note": "desktop step: zig not on PATH (.tools/env.sh not sourced); fixed in upgrade.sh"
+  },
+  {
+   "run": "build 2",
+   "start": "2026-12-05T01:37:24+05:30",
+   "end": "2026-12-05T01:39:06+05:30",
+   "rc": 0
+  },
+  {
+   "run": "build 3 (with the status.rs fix; the evidence run uses it)",
+   "start": "2026-12-05T01:48:43+05:30",
+   "end": "2026-12-05T01:49:59+05:30",
+   "rc": 0
+  }
+ ],
+ "command": "HEAVY_WAIT_LOCK=14400 RUSTUP_TOOLCHAIN=1.95.0 CARGO_INCREMENTAL=0 scripts/heavy.sh 5400 bash <copy of scripts/m09/upgrade.sh> build"
+}

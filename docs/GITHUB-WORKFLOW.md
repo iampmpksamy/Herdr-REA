@@ -1,6 +1,8 @@
 # GitHub workflow
 
-Repository: `https://github.com/iampmpksamy/Herdr-REA` (the person's fork; never Herdr's upstream).
+Repository: `https://github.com/iampmpksamy/OpTermix` (the person's fork; never Herdr's upstream).
+Until the person renames it after the 0.9.0 release commit (M09 plan, M8) it is
+`https://github.com/iampmpksamy/Herdr-REA`; GitHub then redirects the old URL. <!-- name-check: keep (the repository before the rename) -->
 
 ## Branches (local state at the end of M03)
 
@@ -17,7 +19,7 @@ a remote.
 ## To publish (the person runs these, or allows the agent to)
 
 ```powershell
-cd "C:\Web Scraping\Herdr-REA\app"
+cd "C:\Web Scraping\Herdr-REA\app"   # name-check: keep (the local checkout folder)
 git push -u origin main                                  # baseline
 git push -u origin feature/m03-ssh-multi-machine         # this milestone
 # then open a pull request feature/m03-ssh-multi-machine → main on GitHub and review it

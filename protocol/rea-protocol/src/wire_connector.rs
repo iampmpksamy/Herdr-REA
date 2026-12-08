@@ -2474,7 +2474,7 @@ impl OpDedupe {
 
 /// Checks a policy against an op.
 /// The refusal of a git write while `git_write` is off (S14 narrowing, 2026-11-28).
-pub const GIT_WRITE_OFF: &str = "Commits are off on this machine: stage, unstage, commit and new worktrees or branches need \"Git: commits and branches\" (git_write) turned on in this computer's Ecosystem settings, or herdr-rea-connector policy set capabilities.git_write=true";
+pub const GIT_WRITE_OFF: &str = "Commits are off on this machine: stage, unstage, commit and new worktrees or branches need \"Git: commits and branches\" (git_write) turned on in this computer's Ecosystem settings, or optermix-connector policy set capabilities.git_write=true";
 
 pub fn allowed_by(policy: &Policy, op: &Op) -> Result<(), OpError> {
     if !policy.remote_access {

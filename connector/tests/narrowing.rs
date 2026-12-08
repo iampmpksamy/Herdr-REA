@@ -27,9 +27,9 @@
 mod common;
 
 use common::*;
-use herdr_rea_connector::files::{self, Transfers};
-use herdr_rea_connector::paths::Home;
-use herdr_rea_connector::{git, paths, policy};
+use optermix_connector::files::{self, Transfers};
+use optermix_connector::paths::Home;
+use optermix_connector::{git, paths, policy};
 use rea_protocol::wire_connector::{FilesParams, GitParams, LocalPolicy, Root};
 use serde_json::{Value, json};
 use std::path::{Path, PathBuf};
@@ -328,7 +328,7 @@ async fn git_write_through_the_link(fx: &Fx) {
     assert!(sh_git(root, &["diff", "--cached", "--name-only"]).is_empty(), "nothing staged");
     // On (the local policy changed): the stage runs.
     policy.capabilities.git_write = true;
-    herdr_rea_connector::policy::save(&env.home, &policy).unwrap();
+    optermix_connector::policy::save(&env.home, &policy).unwrap();
     let mut ok = false;
     for i in 0..40 {
         tokio::time::sleep(std::time::Duration::from_millis(100)).await;

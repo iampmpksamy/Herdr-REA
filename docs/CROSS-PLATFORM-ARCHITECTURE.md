@@ -24,14 +24,15 @@ The new Files backend is a small feature-specific boundary rather than new comma
 
 ## Identity and directories
 
-The verified existing app id is `herdr-rea` (`src/rea.rs`), distinct from upstream `herdr-app`.
+The app id is `optermix` (`src/rea.rs` `APP_ID`, from 0.9.0), distinct from upstream `herdr-app`.
 Packaged executable and desktop entry use that same id. Bundled core is found under `core/`
 beside the executable and prepended to the app/child PATH by existing code. Default
 `HC_SESSION=herdr-rea` remains overridable; `HERDR_APP_HOME` remains authoritative.
 
-The app already uses `$XDG_CONFIG_HOME/herdr-rea` or `~/.config/herdr-rea` for its established
-home, including settings, mods and app data. Existing content is not silently moved to new XDG
-data/state paths. Upstream core owns `$XDG_STATE_HOME/herdr-core/herdr-rea` (or its fallback) and
+The app uses `$XDG_CONFIG_HOME/optermix` or `~/.config/optermix` for its home, including
+settings, mods and app data (0.9.0 moves the 0.8.0 folder there once, with a record; see
+MIGRATION-GUIDE.md). Content is not silently split into XDG
+data/state paths. Upstream core owns `$XDG_STATE_HOME/herdr-core/herdr-rea` (or its fallback) and <!-- name-check: keep (core state of the kept session) -->
 its private runtime endpoints. Its `herdr-core/config.toml` is an upstream shared configuration
 location; a separate core session does not by itself create a separate core configuration file.
 This compatibility detail must be considered before introducing a core-config migration.

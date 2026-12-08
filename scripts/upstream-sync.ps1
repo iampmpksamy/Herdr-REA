@@ -6,15 +6,15 @@
 #
 # Our history doesn't contain upstream's commits (the source was imported as files), so changes come in
 # as one three-way patch from our recorded base to the target. The base is the herdr-app commit in
-# NOTICE-REA.md. Nothing is committed or pushed; the `upstream` remote is fetch-only.
+# NOTICE.md. Nothing is committed or pushed; the `upstream` remote is fetch-only.
 # Procedure and checks after applying: docs/UPSTREAM-SYNC.md.
 param([string]$Target = 'master', [switch]$Apply)
 $ErrorActionPreference = 'Stop'
 Set-Location (Split-Path $PSScriptRoot)
 
-$notice = Get-Content NOTICE-REA.md -Raw
+$notice = Get-Content NOTICE.md -Raw
 $m = [regex]::Match($notice, 'herdr-app @ `([0-9a-f]{40})`')
-if (-not $m.Success) { throw 'no herdr-app base commit in NOTICE-REA.md' }
+if (-not $m.Success) { throw 'no herdr-app base commit in NOTICE.md' }
 $base = $m.Groups[1].Value
 
 if (-not (git remote | Select-String -Quiet '^upstream$')) { git remote add upstream https://github.com/herdrdev/herdr-app.git }
@@ -50,7 +50,7 @@ $lost = foreach ($f in $rea) {
   if ($after -lt $before[$f]) { "$f ($($before[$f]) -> $after)" }
 }
 if ($lost) { Write-Host "`nHERDR REA markers went missing: $($lost -join ', ')" -ForegroundColor Red }
-foreach ($f in 'NOTICE-REA.md', 'docs\ARCHITECTURE.md', 'packaging\windows\build-msi.ps1') {
+foreach ($f in 'NOTICE.md', 'docs\ARCHITECTURE.md', 'packaging\windows\build-msi.ps1') {
   (Get-Content $f -Raw).Replace($base, $target) | Set-Content $f -NoNewline
   git add $f
 }

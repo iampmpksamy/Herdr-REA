@@ -74,7 +74,7 @@ export function codeText(code: string): string {
               @if (windowOpen()) {
                 @if (code()) {
                   <div class="code" aria-label="Pairing code">{{ code() }}</div>
-                  <p class="hint">Enter it in Herdr REA on the desktop you want to pair (Settings › Ecosystem › Pair). One device per code. It is shown only here, once.</p>
+                  <p class="hint">Enter it in OpTermix on the desktop you want to pair (Settings › Ecosystem › Pair). One device per code. It is shown only here, once.</p>
                 } @else {
                   <p class="hint">The code was shown when the window was opened and is not shown again. Close this window and open a new one for a new code.</p>
                 }
@@ -89,7 +89,7 @@ export function codeText(code: string): string {
             @for (r of requests(); track r.request_id) {
               <section class="card box req" [attr.aria-label]="r.name + ' wants to join'">
                 <div class="rt"><span class="dot attn lg"></span><b>{{ r.name | displayText: 40 }} wants to join</b><span class="spacer"></span><span class="chip attn">Waiting for you</span></div>
-                <p class="hint">{{ r.os | displayText: 20 }} {{ r.arch | displayText: 12 }} · Herdr REA {{ r.app_version | displayText: 20 }} · from {{ r.source_ip | displayText: 45 }} · requested {{ ago(r.created) }}
+                <p class="hint">{{ r.os | displayText: 20 }} {{ r.arch | displayText: 12 }} · OpTermix {{ r.app_version | displayText: 20 }} · from {{ r.source_ip | displayText: 45 }} · requested {{ ago(r.created) }}
                   @if (r.core_name) { · core {{ r.core_name | displayText: 30 }} ({{ r.core_id_short }}) }</p>
                 <div class="fprwrap">
                   <div>

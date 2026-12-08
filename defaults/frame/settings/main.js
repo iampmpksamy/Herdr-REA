@@ -3,13 +3,13 @@
 import { View, div, svg, image } from "gpui-kit";
 import { v_flex, h_flex, Scrollbar, InputState, Input, Popup } from "gpui-base";
 import { hc, exec, run, theme, themes, fonts, updates, telemetry, settings, layouts, shared, appHome, readTextFile, writeTextFile, playSound, props, closeOverlay, notify, window, knownAgents, keys } from "herdr";
-// HERDR REA M08: the Hub connection, through herdr-rea-connector.
+// HERDR REA M08: the Hub connection, through optermix-connector.
 import { Ecosystem } from "./ecosystem.js";
 
 const I = (name) => `frame/settings/${name}.svg`;
 
 // HERDR REA: where the fork's own releases are published (never Herdr's servers).
-const REA_REPO = "iampmpksamy/Herdr-REA";
+const REA_REPO = "iampmpksamy/OpTermix"; // HERDR REA M09: the repository after the M8 rename (GitHub redirects the 0.8.0 path)
 const REA_RELEASES = `https://github.com/${REA_REPO}/releases`;
 const semver = (tag) => { const m = /^v?(\d+)\.(\d+)\.(\d+)/.exec(String(tag)); return m ? [Number(m[1]), Number(m[2]), Number(m[3])] : null; };
 const cmpVersion = (a, b) => a[0] - b[0] || a[1] - b[1] || a[2] - b[2];
@@ -831,7 +831,7 @@ export default class Settings extends View {
     const chip = (text) => div().px(6).py(1).rounded(5).border_1().border_color(t.border).bg(t.raised).text_size(11.5).font_family("JetBrains Mono").text_color(t.foreground).child(text);
     return v_flex().w_full()
       .child(this.heading(t, "Shortcuts"))
-      .child(div().pb(10).text_size(12.5).line_height("18px").text_color(t.dim).child("Every key binding from keys.json. Edit keys.json to change one; Herdr REA reloads it at once and reports mistakes in keys.error. Plain Ctrl+letters stay with terminal programs unless you bind them."))
+      .child(div().pb(10).text_size(12.5).line_height("18px").text_color(t.dim).child("Every key binding from keys.json. Edit keys.json to change one; OpTermix reloads it at once and reports mistakes in keys.error. Plain Ctrl+letters stay with terminal programs unless you bind them."))
       .child(h_flex().gap(8).pb(10)
         .child(Input.new(this.keyInput).flex_1().h(32).px(10).rounded(8).border_1().border_color(t.input).bg(t.background).text_size(12.5))
         .child(this.button(t, "st-keys-edit", "Edit keys.json", () => { closeOverlay(props().overlay); run("pane.split", { direction: "right", mod: "editor", props: { file: `${appHome()}/keys.json` } }); })))
@@ -852,13 +852,13 @@ export default class Settings extends View {
     const os = { windows: "Windows x64", linux: "Linux x86-64", macos: "macOS" }[window()?.platform] ?? "This computer";
     const coreDir = window()?.platform === "windows" ? "core\\" : "core/";
     return v_flex().w_full()
-      .child(this.heading(t, "Herdr REA"))
+      .child(this.heading(t, "OpTermix"))
       .child(this.row(t, `Version ${u.app.version}`, `${os} · built from the Apache-2.0 herdr-app source. Not an official Herdr release.`, div()))
       .child(this.row(t, `herdr-core ${u.core.version ?? "not connected"}`, `Runs your terminals in the background (session herdr-rea). Ships in the install folder's ${coreDir} folder.`, div()))
-      .child(this.row(t, "Updates", "Herdr REA never updates itself and never contacts Herdr's update, telemetry or feedback servers.", div()))
+      .child(this.row(t, "Updates", "OpTermix never updates itself and never contacts Herdr's update, telemetry or feedback servers.", div()))
       .child(this.row(t, "Usage data", tele?.setting ? "On (you turned it on). This build has nowhere to send it." : "Off. Turn it on or off in Privacy.", div()))
       .child(this.heading(t, "Open source"))
-      .child(div().pb(8).text_size(12.5).line_height("18px").text_color(t.dim).child("LICENSE, NOTICE-REA.md and THIRD-PARTY-NOTICES are in the install folder (%LOCALAPPDATA%\\Programs\\Herdr REA), with the licenses\\ folder; herdr-core's are in core\\. Upstream projects: herdr-app and herdr-core (Apache-2.0), Ghostty's libghostty-vt (MIT), GPUI, QuickJS and the crates listed in THIRD-PARTY-NOTICES."))
+      .child(div().pb(8).text_size(12.5).line_height("18px").text_color(t.dim).child("LICENSE, NOTICE.md and THIRD-PARTY-NOTICES are in the install folder (%LOCALAPPDATA%\\Programs\\OpTermix), with the licenses\\ folder; herdr-core's are in core\\. Upstream projects: herdr-app and herdr-core (Apache-2.0), Ghostty's libghostty-vt (MIT), GPUI, QuickJS and the crates listed in THIRD-PARTY-NOTICES."))
       .child(this.row(t, "Your settings", appHome(), this.button(t, "st-about-settings", "Open settings.json", () => { closeOverlay(props().overlay); run("pane.split", { direction: "right", mod: "editor", props: { file: `${appHome()}/settings.json` } }); })));
   }
 
@@ -897,10 +897,10 @@ export default class Settings extends View {
     const list = this.agentList;
     return v_flex().w_full()
       .child(this.heading(t, "Agents"))
-      .child(div().pb(8).text_size(12.5).line_height("18px").text_color(t.dim).child("Coding agents this computer can start, found by its own shell. Herdr REA doesn't include them: install the ones you use. An agent shows working, blocked or done only when it reports its status itself; one that doesn't shows No status, never a guess."))
+      .child(div().pb(8).text_size(12.5).line_height("18px").text_color(t.dim).child("Coding agents this computer can start, found by its own shell. OpTermix doesn't include them: install the ones you use. An agent shows working, blocked or done only when it reports its status itself; one that doesn't shows No status, never a guess."))
       .when(list === undefined || list === null, (el) => el.child(h_flex().py(14).gap(8).items_center().child(svg("mods/workspace-chrome/spinner.svg").size(12).text_color(t.working).spin(900)).child(div().text_size(12.5).text_color(t.dim).child("Looking for agents…"))))
       .children((list ?? []).map((a) => [a, this.agentVersions?.[a.key]]).map(([a, v]) => this.row(t, a.name,
-        !a.installed ? "Not installed · Herdr REA looks for " + a.run[0]
+        !a.installed ? "Not installed · OpTermix looks for " + a.run[0]
           : v && !v.ok ? `Found, but \`${a.run[0]} --version\` failed: ${v.text}`
           : "Installed · " + (v?.text ?? "checking version…") + " · starts with " + a.run.join(" "),
         a.installed
@@ -915,7 +915,7 @@ export default class Settings extends View {
   alerts(t) {
     const sounds = this.person.sounds ?? {};
     const on = sounds.enabled !== false;
-    const file = (f) => (f ? f.split(/[\\/]/).pop() : "Herdr's sound");
+    const file = (f) => (f ? f.split(/[\\/]/).pop() : "OpTermix's sound");
     return v_flex()
       .w_full()
       .child(this.heading(t, "Sounds"))
@@ -980,32 +980,32 @@ export default class Settings extends View {
               : ["Not checked: a build from source looks for no updates.", null];
     return v_flex()
       .w_full()
-      .child(this.heading(t, "Herdr REA"))
-      .child(this.row(t, `Herdr REA ${u.app.version}`, app[0], h_flex().gap(8).flex_none()
+      .child(this.heading(t, "OpTermix"))
+      .child(this.row(t, `OpTermix ${u.app.version}`, app[0], h_flex().gap(8).flex_none()
         .child(this.button(t, "st-whats-new", "What's new", () => { closeOverlay(props()?.overlay); run("app.whats_new"); }))
         .when(Boolean(app[1]), (el) => el.child(app[1]))))
       .child(div().h(18))
       .child(this.heading(t, "herdr-core"))
       .child(this.row(t, `herdr-core ${c.version ?? ""}`, core[0], core[1] ?? div()))
-      .child(div().pt(12).text_size(12.5).line_height("18px").text_color(t.dim).child("Herdr REA never updates itself or herdr-core on its own. herdr-core runs your terminals, so they keep running through its updates."))
+      .child(div().pt(12).text_size(12.5).line_height("18px").text_color(t.dim).child("OpTermix never updates itself or herdr-core on its own. herdr-core runs your terminals, so they keep running through its updates."))
       .child(div().h(18))
-      .child(this.heading(t, "Herdr REA releases"))
+      .child(this.heading(t, "OpTermix releases"))
       .child(this.row(t, "GitHub releases", this.releaseText(u.app.version), h_flex().gap(8).flex_none()
         .when(Boolean(this.rel?.url), (el) => el.child(this.button(t, "st-rel-open", "Open release page", () => this.openRelease())))
         .child(this.rel?.state === "checking"
           ? div().px(12).py(5).text_size(13).text_color(t.dim).child("Checking…")
           : this.button(t, "st-rel-check", "Check GitHub", (_e, cx) => this.checkReleases(u.app.version, cx)))))
-      .child(div().pt(12).text_size(12.5).line_height("18px").text_color(t.dim).child(`Only when you press Check GitHub, Herdr REA asks ${REA_RELEASES} for its published releases. It never downloads or installs anything by itself: you download the MSI, check it against SHA256SUMS.txt and install it.`));
+      .child(div().pt(12).text_size(12.5).line_height("18px").text_color(t.dim).child(`Only when you press Check GitHub, OpTermix asks ${REA_RELEASES} for its published releases. It never downloads or installs anything by itself: you download the MSI, check it against SHA256SUMS.txt and install it.`));
   }
 
-  // Herdr REA: a manual, read-only look at the fork's GitHub releases (drafts and
+  // HERDR REA: a manual, read-only look at the fork's GitHub releases (drafts and
   // pre-releases are left out). Nothing is downloaded or run.
   checkReleases(version, cx) {
     this.rel = { state: "checking" };
     cx.notify();
     cx.spawn(async (cx) => {
       try {
-        const r = await fetch(`https://api.github.com/repos/${REA_REPO}/releases?per_page=20`, { headers: { Accept: "application/vnd.github+json", "User-Agent": "Herdr-REA" } });
+        const r = await fetch(`https://api.github.com/repos/${REA_REPO}/releases?per_page=20`, { headers: { Accept: "application/vnd.github+json", "User-Agent": "OpTermix" } });
         if (r.status === 404) this.rel = { state: "missing" };
         else if (r.status === 403 || r.status === 429) this.rel = { state: "error", error: "GitHub's rate limit was reached; try again in an hour." };
         else if (!r.ok) this.rel = { state: "error", error: `GitHub answered ${r.status}.` };
@@ -1033,7 +1033,7 @@ export default class Settings extends View {
     if (!r) return `Not checked. Your version is ${version}.`;
     switch (r.state) {
       case "checking": return "Asking GitHub…";
-      case "missing": return "The Herdr REA repository isn't published on GitHub yet (or isn't public).";
+      case "missing": return "The OpTermix repository isn't published on GitHub yet (or isn't public).";
       case "none": return "No release published yet. Builds are made locally (see docs/RELEASE.md).";
       case "newer": return `${r.tag} is published. Download the MSI from the release page and install it over this one.`;
       case "current": return `Up to date: the newest published release is ${r.tag}.`;
@@ -1077,9 +1077,9 @@ export default class Settings extends View {
 
   privacy(t) {
     const s = telemetry();
-    const on = s ? s.setting : this.person.telemetry === true; // Herdr REA: off unless turned on
+    const on = s ? s.setting : this.person.telemetry === true; // HERDR REA: off unless turned on
     const at = (secs) => new Date(secs * 1000).toLocaleString();
-    const why = s?.off_because ? `Off for now: ${s.off_because} is set where Herdr started.` : null;
+    const why = s?.off_because ? `Off for now: ${s.off_because} is set where OpTermix started.` : null;
     const body = v_flex()
       .w_full()
       .child(this.heading(t, "Usage data"))
@@ -1087,7 +1087,7 @@ export default class Settings extends View {
         this.row(
           t,
           "Share anonymous usage data",
-          why ?? "Once a day: which agents and features you use, how many spaces and tabs, your system and Herdr's version. Never what's in your terminals, never names of files, folders or projects.",
+          why ?? "Once a day: which agents and features you use, how many spaces and tabs, your system and OpTermix's version. Never what's in your terminals, never names of files, folders or projects.",
           this.toggle(t, "st-telemetry", on, (_e, cx) =>
             this.change((p) => {
               if (on) delete p.telemetry;

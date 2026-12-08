@@ -20,7 +20,7 @@ pub fn put(target: &str, secret: &[u8]) -> Result<()> {
         bail!("secret too large for Credential Manager");
     }
     let mut name = wide(target);
-    let mut user = wide("herdr-rea-connector");
+    let mut user = wide(super::CREDMAN_USER_NAME);
     let cred = CREDENTIALW {
         Type: CRED_TYPE_GENERIC,
         TargetName: name.as_mut_ptr(),

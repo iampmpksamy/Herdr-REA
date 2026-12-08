@@ -1,7 +1,7 @@
 # CI/CD pipeline
 
 Upstream's Linux CI and Herdr release workflow were removed (they publish to Herdr's servers).
-Herdr REA's workflows (`.github/workflows/`, commit `3d0c00c`):
+OpTermix's workflows (`.github/workflows/`, commit `3d0c00c`):
 
 | Workflow | Trigger | Does | Permissions |
 |---|---|---|---|

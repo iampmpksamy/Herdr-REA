@@ -182,7 +182,7 @@ async fn a_desktop_take_demotes_the_web_at_once_and_hands_the_pty_back_after_the
     settle().await;
     assert!(env.core.inputs.lock().unwrap().is_empty(), "refused from the moment it lost control");
     assert_eq!(attaches(&env).len(), 1, "the channel still sizes the PTY (the desktop re-attaches first)");
-    tokio::time::sleep(Duration::from_millis(herdr_rea_connector::leases::HANDBACK_MS + 300)).await;
+    tokio::time::sleep(Duration::from_millis(optermix_connector::leases::HANDBACK_MS + 300)).await;
     let att = attaches(&env);
     assert_eq!(att.len(), 2);
     assert_eq!((att[1]["observe"].clone(), att[1]["resumed"].clone(), att[1]["history"].clone()), (json!(true), json!(true), json!(0)), "then re-attached as an observer");
@@ -240,7 +240,7 @@ async fn a_reload_keeps_the_lease_and_the_pty_size_until_the_holder_is_back() {
     let o = opened(&mut conn, 2).await;
     assert_eq!((o.mode, o.epoch), (StreamMode::Control, Some(e)), "resumed with the current epoch");
     assert_eq!(env.core.doc("rea.control").1, v, "no write");
-    tokio::time::sleep(Duration::from_millis(herdr_rea_connector::leases::TICK_MS * 3)).await;
+    tokio::time::sleep(Duration::from_millis(optermix_connector::leases::TICK_MS * 3)).await;
     assert!(env.core.detached.lock().unwrap().contains(&100), "the kept channel goes once the new one is attached");
     // Another client resuming with that epoch observes.
     conn.request_as(browser(0xb2, "B"), 3, "stream.open", open(9, "control", Some(e), true), None, now()).await;
@@ -315,7 +315,7 @@ async fn a_stream_closed_during_its_hand_back_keeps_the_pty_until_the_wait_passe
     conn.send(&HubMsg::StreamClose(StreamRef { stream_id: 7 })).await;
     settle().await;
     assert!(!env.core.detached.lock().unwrap().contains(&100), "still sizing the PTY during the hand-back");
-    tokio::time::sleep(Duration::from_millis(herdr_rea_connector::leases::HANDBACK_MS + 500)).await;
+    tokio::time::sleep(Duration::from_millis(optermix_connector::leases::HANDBACK_MS + 500)).await;
     assert!(env.core.detached.lock().unwrap().contains(&100), "detached after the hand-back");
     assert!(env.audit().iter().any(|l| l["kind"] == "lease_kept" && l["result"] == "handback"));
     env.stop().await;
@@ -349,8 +349,8 @@ async fn control_off_refuses_input_at_once_and_the_clear_is_retried() {
     env.core.race_control_sets.store(rea_protocol::limits::LEASE_CAS_ATTEMPTS as u32, std::sync::atomic::Ordering::SeqCst);
     let mut off = policy();
     off.capabilities.control = false;
-    herdr_rea_connector::policy::save(&env.home, &off).unwrap();
-    env.ctl.send(herdr_rea_connector::link::Control::Policy(Box::new(off))).await.unwrap();
+    optermix_connector::policy::save(&env.home, &off).unwrap();
+    env.ctl.send(optermix_connector::link::Control::Policy(Box::new(off))).await.unwrap();
     let mut seen: Vec<_> = conn
         .until(5, |m| matches!(m, ConnectorMsg::PolicyChanged(_)))
         .await
@@ -379,7 +379,7 @@ async fn control_off_refuses_input_at_once_and_the_clear_is_retried() {
     settle().await;
     assert_eq!(env.core.inputs.lock().unwrap().len(), 1, "still refused");
     // The channel was handed back to the desktop (re-attached as an observer).
-    tokio::time::sleep(Duration::from_millis(herdr_rea_connector::leases::HANDBACK_MS)).await;
+    tokio::time::sleep(Duration::from_millis(optermix_connector::leases::HANDBACK_MS)).await;
     assert_eq!(live_controllers(&env), 0, "{:?}", attaches(&env));
     env.stop().await;
 }

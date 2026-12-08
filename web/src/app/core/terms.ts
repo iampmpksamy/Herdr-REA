@@ -6,6 +6,17 @@ import { InboxItem, Machine, TerminalView } from './wire';
  * docs/AGENT-INTEGRATION.md): needs (blocked), error, working, done (turn not seen), idle;
  * 'unreported' for a known agent that never reported; null for a program that is not an agent.
  */
+/**
+ * The connector command a machine of this OpTermix version has: 0.8.x and older desktops only ship
+ * the old name (the 0.9.0 deb compat link covers the other direction only); 0.9.0 and later, or a
+ * version the Hub did not hear, get the new one.
+ */
+export function connectorCommand(appVersion: string | null | undefined): string {
+  const m = /^\s*v?(\d+)\.(\d+)/.exec(appVersion ?? '');
+  const legacy = !!m && (Number(m[1]) === 0 && Number(m[2]) < 9);
+  return legacy ? 'herdr-rea-connector' : 'optermix-connector'; // name-check: keep (0.8.x machines only have the old connector name)
+}
+
 export type AgentState = 'needs' | 'error' | 'working' | 'done' | 'idle' | 'unreported' | null;
 
 const KNOWN_AGENTS: Record<string, string> = {

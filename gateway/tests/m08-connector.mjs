@@ -1,6 +1,6 @@
 // HERDR REA M08 S7: the Hub's rea-connector.v1 endpoint end to end, with the REAL connector binary
-// (connector/target/debug/herdr-rea-connector) on sandbox desktop devices that run their own
-// vendored herdr-core 0.1.22, and a real sandbox Hub (gateway/target/debug/herdr-rea-gateway).
+// (connector/target/debug/optermix-connector) on sandbox desktop devices that run their own
+// vendored herdr-core 0.1.22, and a real sandbox Hub (gateway/target/debug/optermix-hub).
 //
 //   M08_SANDBOX_ROOT=<repo>/.tools/m08/s7 node gateway/tests/m08-connector.mjs <port> [out.json]
 //
@@ -24,7 +24,7 @@ import { fileURLToPath } from "node:url";
 const ROOT = resolve(dirname(fileURLToPath(import.meta.url)), "../..");
 const SBX = `${ROOT}/scripts/m08-sandbox.sh`;
 const CORE_BIN = `${ROOT}/.tools/vendor-core-linux/0.1.22/herdr-core`;
-const CONN_BIN = `${ROOT}/connector/target/debug/herdr-rea-connector`;
+const CONN_BIN = `${ROOT}/connector/target/debug/optermix-connector`;
 const SB_ROOT = process.env.M08_SANDBOX_ROOT;
 const RUN = "s7";
 const [port, out] = process.argv.slice(2);
@@ -237,7 +237,7 @@ let info, coreA, coreB;
 const sockets = [];
 const started = new Date().toISOString();
 try {
-  if (!existsSync(CONN_BIN)) throw new Error("build the connector first (connector/target/debug/herdr-rea-connector)");
+  if (!existsSync(CONN_BIN)) throw new Error("build the connector first (connector/target/debug/optermix-connector)");
   // Ed25519 self-check against the crate's vectors (protocol/rea-protocol/fixtures).
   const vec = readJson(`${ROOT}/protocol/rea-protocol/fixtures/connector/auth-vectors.json`);
   record("Ed25519 helper matches the crate's auth vectors", pubOf(keyFromSeed(Buffer.from(vec.keys.device.seed_hex, "hex"))) === vec.keys.device.pubkey);

@@ -50,7 +50,7 @@ core session are ordinary core viewers (they can type too); the gateway coordina
 
 `gateway.db` (0600, folder 0700, WAL): owner, sessions, audit. Terminals, layouts and machines stay
 in herdr-core. Migrations by `user_version`; a newer schema is refused, never changed. Online
-backups via SQLite's backup API (`herdr-rea-gateway backup`).
+backups via SQLite's backup API (`optermix-hub backup`).
 
 ## ADR-7 Files and Git: run where the files are, with the desktop's script
 
@@ -91,16 +91,16 @@ repository come from [ECOSYSTEM-GAP-AUDIT.md](ECOSYSTEM-GAP-AUDIT.md). Behaviour
 core-fact spike must still confirm are marked "spike" in
 [MILESTONE-08-PLAN.md](MILESTONE-08-PLAN.md).
 
-## ADR-11 The M07 gateway becomes the Herdr REA Hub
+## ADR-11 The M07 gateway becomes the OpTermix Hub
 
 **Decision.** The M07 gateway grows in place into the Hub: the same binary
-(`herdr-rea-gateway`), container, `gateway.db` and CasaOS tile (127.0.0.1:8792, read-only rootfs,
+(`optermix-hub`), container, `gateway.db` and CasaOS tile (127.0.0.1:8792, read-only rootfs,
 dropped capabilities, 2 CPU / 2 GB). `/api/v1` keeps working. New routes go under `/api/v2`. The
 Hub is the control plane: owner auth plus step-up, the Hub identity key, pairing, devices, the
 machine registry, a workspace cache and index, the event bus, lease arbitration for its own core
 and Hub-SSH machines, agents and inbox, shared preferences, audit and export. It runs no terminal
 runtime for desktops and never forwards raw core RPC.
-**Replaces** the principle "no Herdr REA server, no relay; state only in the cores"
+**Replaces** the principle "no OpTermix server, no relay; state only in the cores"
 (`docs/MOBILE-INTEGRATION-PLAN.md`, `docs/android/FUTURE-ANDROID-ARCHITECTURE.md`, the
 architecture document in `design/`). State the cores own stays in the cores (ADR-15, ADR-16).
 The Hub adds identity, routing, fan-out and policy, which the core does not have.
@@ -110,16 +110,16 @@ The Hub gains one crypto dependency (`ed25519-dalek`, stable release).
 **Rejected:** a second service next to the gateway; a thin index with browsers talking to desktops
 directly; a Hub-owned canonical model projected into the cores.
 
-## ADR-12 Desktops connect out through `herdr-rea-connector`
+## ADR-12 Desktops connect out through `optermix-connector`
 
-**Decision.** Every paired desktop runs `herdr-rea-connector`, a separate Rust binary installed next
-to the app executable (Windows `<install>\herdr-rea-connector.exe`, Linux
-`/opt/herdr-rea/herdr-rea-connector`, the root of the portable tar.gz). It runs at user level,
+**Decision.** Every paired desktop runs `optermix-connector`, a separate Rust binary installed next
+to the app executable (Windows `<install>\optermix-connector.exe`, Linux
+`/opt/optermix/optermix-connector`, the root of the portable tar.gz). It runs at user level,
 opens no listening socket, dials `wss://<hub>/api/v2/connector` (`rea-connector.v1`), serves only
 its local core, and executes only a typed op allow-list. It builds every core call itself. SSH
 stays only for servers the owner adds to the Hub's own core (the M06/M07 path). Neither side ever
 runs `machine.add` on the other.
-Start: a hook of 20 lines or fewer in `src/main.rs` runs `herdr-rea-connector ensure-running`
+Start: a hook of 20 lines or fewer in `src/main.rs` runs `optermix-connector ensure-running`
 detached with null stdio when `<app home>/connector/device.json` exists and `policy.json` has
 `remote_access: true`. Autostart at sign-in is opt-in (systemd user unit, XDG autostart or HKCU
 Run). `src/rea.rs` puts the executable's folder on `PATH`, after the bundled core folder, only

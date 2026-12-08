@@ -5,9 +5,9 @@
 mod common;
 
 use common::*;
-use herdr_rea_connector::keystore::{Keys, Slot};
-use herdr_rea_connector::link::Control;
-use herdr_rea_connector::state::DeviceFile;
+use optermix_connector::keystore::{Keys, Slot};
+use optermix_connector::link::Control;
+use optermix_connector::state::DeviceFile;
 use rea_protocol::auth::{self, KeyPair};
 use rea_protocol::wire_connector::{ConnectorMsg, HubMsg, KeyStore, LocalPolicy};
 
@@ -52,9 +52,9 @@ async fn after_a_crash_between_steps_next_is_tried_first_then_current() {
     let (ctl, mut rx) = tokio::sync::mpsc::channel(16);
     let (h, c) = (home.clone(), core.clone());
     let daemon = tokio::spawn(async move {
-        let audit = std::sync::Arc::new(herdr_rea_connector::audit::Audit::new(&h));
-        let mut status = herdr_rea_connector::status::StatusWriter::new(&h, herdr_rea_connector::status::Status::new(herdr_rea_connector::status::State::Local));
-        herdr_rea_connector::daemon::paired(std::sync::Arc::new(FakeConnector(c)), "rea-m08-test-x", &h, &audit, &mut status, &mut rx).await
+        let audit = std::sync::Arc::new(optermix_connector::audit::Audit::new(&h));
+        let mut status = optermix_connector::status::StatusWriter::new(&h, optermix_connector::status::Status::new(optermix_connector::status::State::Local));
+        optermix_connector::daemon::paired(std::sync::Arc::new(FakeConnector(c)), "rea-m08-test-x", &h, &audit, &mut status, &mut rx).await
     });
     // First connection: the proof is signed by 'next', which the Hub does not know: 4401.
     let mut conn = hub.accept().await;
@@ -102,9 +102,9 @@ async fn a_lost_ack_is_recovered_without_losing_the_hubs_key() {
     let (ctl, mut rx) = tokio::sync::mpsc::channel(16);
     let (h, c) = (home.clone(), core.clone());
     let daemon = tokio::spawn(async move {
-        let audit = std::sync::Arc::new(herdr_rea_connector::audit::Audit::new(&h));
-        let mut status = herdr_rea_connector::status::StatusWriter::new(&h, herdr_rea_connector::status::Status::new(herdr_rea_connector::status::State::Local));
-        herdr_rea_connector::daemon::paired(std::sync::Arc::new(FakeConnector(c)), "rea-m08-test-x", &h, &audit, &mut status, &mut rx).await
+        let audit = std::sync::Arc::new(optermix_connector::audit::Audit::new(&h));
+        let mut status = optermix_connector::status::StatusWriter::new(&h, optermix_connector::status::Status::new(optermix_connector::status::State::Local));
+        optermix_connector::daemon::paired(std::sync::Arc::new(FakeConnector(c)), "rea-m08-test-x", &h, &audit, &mut status, &mut rx).await
     });
     // The Hub holds K1: the proof is K1's.
     let mut conn = hub.accept().await;
@@ -127,7 +127,7 @@ async fn a_lost_ack_is_recovered_without_losing_the_hubs_key() {
     let Some(ConnectorMsg::AuthProof(p)) = conn.recv(10).await else { panic!() };
     assert!(auth::verify_proof(&k1.public_b64u(), &hub.hub_id, &ch.hub_nonce, &p, now()).is_ok(), "K1, the Hub's key");
     assert!(auth::verify_proof(&k0_pub, &hub.hub_id, &ch.hub_nonce, &p, now()).is_err());
-    assert!(herdr_rea_connector::audit::Audit::new(&home).tail(100).iter().any(|l| l["kind"] == "device_rotated" && l["detail"] == "recovered"));
+    assert!(optermix_connector::audit::Audit::new(&home).tail(100).iter().any(|l| l["kind"] == "device_rotated" && l["detail"] == "recovered"));
     let _ = ctl.send(Control::Shutdown("stop")).await;
     assert_eq!(tokio::time::timeout(std::time::Duration::from_secs(5), daemon).await.unwrap().unwrap(), 0);
     let _ = std::fs::remove_dir_all(&home.app_home);

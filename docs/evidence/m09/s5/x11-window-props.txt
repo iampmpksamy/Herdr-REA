@@ -1,0 +1,4 @@
+WM_CLASS(STRING) = "optermix", "optermix"
+_NET_WM_NAME(UTF8_STRING) = "OpTermix"
+WM_NAME(STRING) = "OpTermix"
+--

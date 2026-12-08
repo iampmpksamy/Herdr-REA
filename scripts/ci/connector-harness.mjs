@@ -736,13 +736,13 @@ async function phaseAutostart() {
     return record("autostart: HKCU Run value", "SKIP", "writes the user's Run key: only on a GitHub-hosted runner");
   }
   // The device's HERDR_APP_HOME is its --home, so this is the default home by the desktop's
-  // rule: the entry has the plain name (systemd unit / desktop file `herdr-rea-connector`, Run
-  // value `HerdrREAConnector`), the one a person's desktop writes.
+  // rule: the entry has the plain name (systemd unit / desktop file `optermix-connector`, Run
+  // value `OpTermixConnector`; M09 S3), the one a person's desktop writes.
   const d = device(devices.b ? "b" : "a");
   const RUN_KEY = "HKCU\\Software\\Microsoft\\Windows\\CurrentVersion\\Run";
-  if (WIN && (await runProgram("reg", ["query", RUN_KEY, "/v", "HerdrREAConnector"], { timeoutMs: 15000 })).code === 0) {
+  if (WIN && (await runProgram("reg", ["query", RUN_KEY, "/v", "OpTermixConnector"], { timeoutMs: 15000 })).code === 0) {
     // A fresh GitHub-hosted VM has none (this phase runs only there): it leaked from an earlier step.
-    return record("autostart: HKCU Run value", "FAIL", "a HerdrREAConnector value already exists on a fresh GitHub-hosted runner (leaked by an earlier step); not touched");
+    return record("autostart: HKCU Run value", "FAIL", "an OpTermixConnector value already exists on a fresh GitHub-hosted runner (leaked by an earlier step); not touched");
   }
   const before = await connector(d, ["autostart", "status"]);
   const en = await connector(d, ["autostart", "enable"]);
@@ -756,21 +756,21 @@ async function phaseAutostart() {
   if (WIN) {
     const q = await runProgram("reg", ["query", RUN_KEY, "/v", entry.value ?? "-"], { timeoutMs: 15000 });
     text = q.out;
-    check("autostart: the HKCU Run value HerdrREAConnector (REG_SZ) starts `<connector> run --home <home> --session <session>`",
-      entry.kind === "hkcu-run" && entry.value === "HerdrREAConnector" && q.code === 0 && /REG_SZ/.test(text) && text.includes(" run --home ") && text.includes(`--session "${d.session}"`),
+    check("autostart: the HKCU Run value OpTermixConnector (REG_SZ) starts `<connector> run --home <home> --session <session>`",
+      entry.kind === "hkcu-run" && entry.value === "OpTermixConnector" && q.code === 0 && /REG_SZ/.test(text) && text.includes(" run --home ") && text.includes(`--session "${d.session}"`),
       text.trim().split(/\r?\n/).pop());
     record("autostart: how the Run value spells its paths", "INFO", /\\\\\?\\/.test(text) ? "canonical \\\\?\\ paths (program and --home)" : "plain paths");
   } else if (entry.kind === "systemd") {
-    const unit = path.join(cfg, "systemd", "user", "herdr-rea-connector.service");
+    const unit = path.join(cfg, "systemd", "user", "optermix-connector.service");
     text = fs.existsSync(unit) ? fs.readFileSync(unit, "utf8") : "";
-    const wants = fs.lstatSync(path.join(cfg, "systemd", "user", "default.target.wants", "herdr-rea-connector.service"), { throwIfNoEntry: false })?.isSymbolicLink();
+    const wants = fs.lstatSync(path.join(cfg, "systemd", "user", "default.target.wants", "optermix-connector.service"), { throwIfNoEntry: false })?.isSymbolicLink();
     check("autostart: a systemd user unit under the device's XDG_CONFIG_HOME (enabled link; no restart after a deliberate stop; detach only)",
       text.includes(`ExecStart="${exe}" run --home `) && text.includes(`--session "${d.session}"`) && text.includes("RestartPreventExitStatus=3") && text.includes("KillMode=process") && wants === true,
-      fs.existsSync(unit) ? "herdr-rea-connector.service" : "no unit");
+      fs.existsSync(unit) ? "optermix-connector.service" : "no unit");
   } else {
-    const file = path.join(cfg, "autostart", "herdr-rea-connector.desktop");
+    const file = path.join(cfg, "autostart", "optermix-connector.desktop");
     text = fs.existsSync(file) ? fs.readFileSync(file, "utf8") : "";
-    check("autostart: an XDG autostart entry under the device's XDG_CONFIG_HOME", text.includes(`Exec="${exe}" run --home `), fs.existsSync(file) ? "herdr-rea-connector.desktop" : "none");
+    check("autostart: an XDG autostart entry under the device's XDG_CONFIG_HOME", text.includes(`Exec="${exe}" run --home `), fs.existsSync(file) ? "optermix-connector.desktop" : "none");
   }
   // The daemon the entry starts gets exactly that --home: it must find (and on revocation remove)
   // the same entry.
@@ -781,17 +781,17 @@ async function phaseAutostart() {
     const found = lastJson(seen.out)?.autostart === true;
     if (found) check("autostart: the daemon started by the entry (its --home) finds that entry", true, "");
     else if (WIN && /^\\\\\?\\/.test(startedHome)) record("autostart: the daemon started by the entry (its --home) finds that entry", "KNOWN",
-      "the Run value's --home is the canonical \\\\?\\ path, which is not the default home's spelling: that daemon looks for HerdrREAConnector-<tag> (connector autostart.rs; S17 report)");
+      "the Run value's --home is the canonical \\\\?\\ path, which is not the default home's spelling: that daemon looks for OpTermixConnector-<tag> (connector autostart.rs; S17 report)");
     else check("autostart: the daemon started by the entry (its --home) finds that entry", false, JSON.stringify(lastJson(seen.out)).slice(0, 200));
   } else check("autostart: the entry names its --home", false, text.slice(0, 200));
   const dis = await connector(d, ["autostart", "disable"]);
   const st2 = await connector(d, ["autostart", "status"]);
   let left = false;
-  if (WIN) left = (await runProgram("reg", ["query", RUN_KEY, "/v", "HerdrREAConnector"], { timeoutMs: 15000 })).code === 0;
+  if (WIN) left = (await runProgram("reg", ["query", RUN_KEY, "/v", "OpTermixConnector"], { timeoutMs: 15000 })).code === 0;
   else {
     for (const sub of ["systemd/user", "systemd/user/default.target.wants", "autostart"]) {
       const dir = path.join(cfg, sub);
-      if (fs.existsSync(dir) && fs.readdirSync(dir).some((n) => n.startsWith("herdr-rea-connector"))) left = true;
+      if (fs.existsSync(dir) && fs.readdirSync(dir).some((n) => n.startsWith("optermix-connector") || n.startsWith("herdr-rea-connector"))) left = true;
     }
   }
   check("autostart: disable removes the entry", dis.code === 0 && st2.json?.autostart === false && !left, JSON.stringify(dis.json?.entry ?? dis.json).slice(0, 200));

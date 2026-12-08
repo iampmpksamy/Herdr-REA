@@ -22,7 +22,7 @@ export function watch(page: Page, sink: string[]) {
 /** Setup on first run, else sign in; lands on the signed-in shell. */
 export async function signIn(page: Page) {
   await page.goto('/');
-  const setup = page.getByRole('heading', { name: 'Set up Herdr REA' });
+  const setup = page.getByRole('heading', { name: 'Set up OpTermix' });
   const login = page.getByRole('button', { name: 'Sign in' });
   const shell = page.locator('rea-shell');
   await expect(setup.or(login).or(shell)).toBeVisible({ timeout: 20000 });

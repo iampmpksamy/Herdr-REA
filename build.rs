@@ -43,15 +43,17 @@ fn main() {
     #[cfg(windows)]
     if std::env::var("CARGO_CFG_TARGET_OS").as_deref() == Ok("windows") {
         // HERDR REA: its own icon and version information (Explorer → Properties → Details).
-        println!("cargo:rerun-if-changed=assets/icons/herdr-rea.ico");
+        // M09 (S4): the OpTermix icon (design/brand/icons/OpTermix.ico) and names; the MSI
+        // installs this program as optermix.exe.
+        println!("cargo:rerun-if-changed=assets/icons/optermix.ico");
         winresource::WindowsResource::new()
-            .set_icon("assets/icons/herdr-rea.ico")
-            .set("ProductName", "Herdr REA")
-            .set("FileDescription", "Herdr REA - terminals and coding agents")
-            .set("CompanyName", "Herdr REA project")
+            .set_icon("assets/icons/optermix.ico")
+            .set("ProductName", "OpTermix")
+            .set("FileDescription", "OpTermix - terminals and coding agents")
+            .set("CompanyName", "OpTermix project")
             .set("LegalCopyright", "Apache-2.0. Based on herdr-app (c) Herdr contributors. Not an official Herdr release.")
-            .set("OriginalFilename", "herdr-rea.exe")
-            .set("InternalName", "herdr-rea")
+            .set("OriginalFilename", "optermix.exe")
+            .set("InternalName", "optermix")
             .compile()
             .expect("cannot embed the icon");
     }

@@ -1,0 +1,37 @@
+{
+  "slice": "M09 S3 review fixes",
+  "label": "newly executed",
+  "env": "all commands through scripts/heavy.sh (HEAVY_WAIT_LOCK=14400), RUSTUP_TOOLCHAIN=1.95.0, CARGO_INCREMENTAL=0, cargo -j 2, empty HISTFILE, TMPDIR under .tools/m09/s3/tmp; 15 GB free; 5-min load 2.6-3.6",
+  "findings": [
+    {
+      "id": 1,
+      "file": "connector/src/autostart.rs (migrate_legacy)",
+      "verdict": "accepted",
+      "why": "Verified by reading: on the first boot after the upgrade the 0.8.0 unit starts the 0.9.0 connector, migrate_in deletes that unit file and link, and the reload would leave the running service as a not-found unit with default settings. Other paths are not affected: the M1 move stops a running 0.8.0 connector through its inbox before the replacement, so its unit is no longer active then.",
+      "fix": "migrate_legacy skips daemon-reload when /proc/self/cgroup puts this process in <LEGACY_CONNECTOR_NAME>.service (cgroup v2 and v1 lines) and reports daemon_reload = deferred; the new unit and link are still written and the old ones removed. Debug builds only can read the cgroup text from the file REA_TEST_PROC_CGROUP names (test hook); release builds always read /proc/self/cgroup.",
+      "tests": ["autostart::linux_tests::the_080_service_is_recognized_from_the_cgroup", "tests/autostart_legacy.rs no_reload_when_running_as_the_080_service (stub systemctl records 0 reloads; new unit + link written, old unit + link removed)"]
+    },
+    {
+      "id": 2,
+      "file": "connector/src/cli.rs / connector/src/autostart.rs",
+      "verdict": "accepted",
+      "why": "Verified by reading: during a deferred move the default home is the 0.8.0 folder, so `autostart enable` wrote optermix-connector with --home <config>/herdr-rea, and migrate_legacy only read entries of the 0.8.0 name.",
+      "fix": "migrate_in (Linux unit and desktop file) and the Windows migrate_legacy (Run value OpTermixConnector) also read this home's new-name entry; when it is ours (new marker on Linux) and its --home is the 0.8.0 default folder while the home is now the new default folder (no HERDR_APP_HOME), it is rewritten with this program, the new home and the same session; a wants link is left as it was; a rewritten unit counts for the reload (subject to finding 1). Reported as `updated`; named on stderr without --json.",
+      "tests": ["autostart::linux_tests::a_new_entry_naming_the_old_folder_is_rewritten_after_the_move (unit + desktop rewritten, session and link kept, second run no-op, another home's or unmarked entry left)"]
+    }
+  ],
+  "commands": [
+    {"cmd": "cargo clippy --locked -j 2 --all-targets -- -D warnings", "start": "2026-12-04T18:58:36+05:30", "end": "2026-12-04T18:58:47+05:30", "rc": 0},
+    {"cmd": "cargo clippy --locked -j 2 --all-targets --features test-adapters -- -D warnings", "start": "2026-12-04T18:58:47+05:30", "end": "2026-12-04T18:58:58+05:30", "rc": 0},
+    {"cmd": "cargo test --locked -j 2 --lib autostart", "start": "2026-12-04T18:58:58+05:30", "end": "2026-12-04T18:59:08+05:30", "rc": 0, "passed": 10, "failed": 0, "was": 8},
+    {"cmd": "cargo test --locked -j 2 --test autostart_legacy", "start": "2026-12-04T18:59:08+05:30", "end": "2026-12-04T18:59:17+05:30", "rc": 0, "passed": 4, "failed": 0, "was": 3},
+    {"cmd": "cargo test --locked -j 2 --test cli", "start": "2026-12-04T18:59:17+05:30", "end": "2026-12-04T18:59:22+05:30", "rc": 0, "passed": 3, "failed": 0},
+    {"cmd": "cargo test --locked -j 2 --no-fail-fast", "start": "2026-12-04T19:08:54+05:30", "end": "2026-12-04T19:15:14+05:30", "rc": 0, "passed": 228, "failed": 0, "ignored": 4, "was": 225},
+    {"cmd": "cargo test --locked -j 2 --no-fail-fast --features test-adapters", "start": "2026-12-04T19:15:14+05:30", "end": "2026-12-04T19:22:23+05:30", "rc": 0, "passed": 234, "failed": 0, "ignored": 4, "was": 231},
+    {"cmd": ".tools/m09/s3/xwin.sh (cargo clippy --target x86_64-pc-windows-msvc --all-targets -D warnings, with and without test-adapters; own target dir removed)", "start": "2026-12-04T19:22:23+05:30", "end": "2026-12-04T19:23:02+05:30", "rc": 0},
+    {"cmd": "node --test scripts/name-check.test.mjs", "start": "2026-12-04T19:23:02+05:30", "end": "2026-12-04T19:23:03+05:30", "rc": 0},
+    {"cmd": "node scripts/name-check.mjs", "start": "2026-12-04T19:23:03+05:30", "end": "2026-12-04T19:23:03+05:30", "rc": 1, "text_findings": 869, "comment_findings": 78, "note": "unchanged from S3 (expected FAIL until the other rename slices land); none in autostart.rs"}
+  ],
+  "not_run": "Windows runtime tests (GitHub-hosted runner only); the Windows rewrite of a stale OpTermixConnector value is compiled and linted only.",
+  "host": {"bash_history_size_and_mtime": "unchanged across the review run", "cores_started": 0, "temp_left": 0}
+}

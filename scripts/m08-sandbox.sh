@@ -34,9 +34,10 @@
 # fit: in this checkout with the default root, len(run) + len(dev) <= 6 (spike/a, e2e/hub, t1/d1).
 #
 # Environment:
-#   M08_SANDBOX_ROOT  where devices live (default <repo>/.tools/m08/sb; must be inside .tools/m08)
+#   M08_SANDBOX_ROOT  where devices live (default <repo>/.tools/m08/sb; must be inside .tools/m08,
+#                     or .tools/m09 for the M09 slices)
 #   REA_CORE          core binary (default .tools/vendor-core-linux/0.1.22/herdr-core; must be in the checkout)
-#   REA_GW_BIN        Hub binary (default gateway/target/debug/herdr-rea-gateway); other REA_GW_* pass through
+#   REA_GW_BIN        Hub binary (default gateway/target/debug/optermix-hub); other REA_GW_* pass through
 #   M08_SCOPE=0       hub-start without the systemd --user scope (default: CPUQuota=200%, MemoryMax=2G)
 #   M08_KEYRING_PASSWORD  password of the throwaway sandbox keyring (default rea-m08-sandbox)
 #
@@ -78,13 +79,14 @@ core_binary() {
 }
 
 sandbox_root() {
-  local sb=${M08_SANDBOX_ROOT:-$M08/sb} real
+  # M09: the M09 slices keep their sandboxes in .tools/m09/<slice> (same guards).
+  local sb=${M08_SANDBOX_ROOT:-$M08/sb} real m09=$ROOT/.tools/m09
   mkdir -p "$M08"
   real=$(realpath -m "$sb")
-  [[ $real == "$M08"/* ]] || die "M08_SANDBOX_ROOT must be inside $M08 (got $real)"
+  [[ $real == "$M08"/* || $real == "$m09"/* ]] || die "M08_SANDBOX_ROOT must be inside $M08 or $m09 (got $real)"
   mkdir -p "$real"
   real=$(realpath -e "$real")
-  [[ $real == "$M08"/* ]] || die "M08_SANDBOX_ROOT resolves outside $M08 ($real)"
+  [[ $real == "$M08"/* || $real == "$m09"/* ]] || die "M08_SANDBOX_ROOT resolves outside $M08 and $m09 ($real)"
   printf '%s' "$real"
 }
 
@@ -413,7 +415,7 @@ print(json.dumps({"env": {k: os.environ[k] for k in keys}, "unset": unsets, "uns
     run=${2-}; port=${3-}
     [[ $port =~ ^[0-9]+$ ]] && (( port >= 1024 && port <= 65535 )) || die "port must be 1024-65535"
     enter_device "$run" hub
-    BIN=${REA_GW_BIN:-$ROOT/gateway/target/debug/herdr-rea-gateway}
+    BIN=${REA_GW_BIN:-$ROOT/gateway/target/debug/optermix-hub}
     [[ -x $BIN ]] || die "no Hub binary at $BIN (set REA_GW_BIN)"
     # Fresh means fresh: the old Hub, its core session and its folder go first.
     hub_stop_quiet; core_stop >/dev/null || true

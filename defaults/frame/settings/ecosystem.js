@@ -1,6 +1,6 @@
 // HERDR REA M08 (S15): Settings > Ecosystem, the desktop side of the Hub connection.
 //
-// Everything here goes through the `herdr-rea-connector` command line (`exec`, `--json`, 15 s)
+// Everything here goes through the `optermix-connector` command line (`exec`, `--json`, 15 s)
 // and the files the connector writes in <app home>/connector/: status.json, registry.json,
 // prefs-applied.json and connector.log. None of them holds a secret. This page never reads key
 // material: not the key file, not the OS key store, not the Cloudflare Access token (`exec` has no
@@ -13,7 +13,7 @@ import { v_flex, h_flex, InputState, Input } from "gpui-base";
 import { exec, appHome, readTextFile, watchFolder, pickFolder, pickFiles, window, checking, updates } from "herdr";
 
 /** The connector program; the app puts its own folder on PATH when the connector is in it (R1). */
-export const CONNECTOR = "herdr-rea-connector";
+export const CONNECTOR = "optermix-connector";
 /** Every connector command answers within 15 s (contract: Every exec uses timeout 15000). */
 export const TIMEOUT = 15000;
 
@@ -65,9 +65,9 @@ const linkError = (s) => {
 /** One plain sentence under the chips: what the state means and what to do. */
 export function explain(s, hubName) {
   const hub = hubName || "the Hub";
-  if (!s) return "This computer works on its own. Pair it with your Herdr REA Hub to reach its terminals from your other devices. They keep running here.";
+  if (!s) return "This computer works on its own. Pair it with your OpTermix Hub to reach its terminals from your other devices. They keep running here.";
   switch (s.state) {
-    case "local": return "This computer works on its own. Pair it with your Herdr REA Hub to reach its terminals from your other devices. They keep running here.";
+    case "local": return "This computer works on its own. Pair it with your OpTermix Hub to reach its terminals from your other devices. They keep running here.";
     case "pairing_pending": return `Waiting for the owner to approve this computer on ${hub}.`;
     case "connecting": return `Dialing out to ${hub}. Terminals keep running here either way.`;
     case "online":
@@ -97,7 +97,7 @@ export function explain(s, hubName) {
       return "The Hub refused this computer's credential. Pair again with a new code from the Hub.";
     case "server_disabled": return `${hub} has desktop connections turned off. The connector tries again every 5 minutes.`;
     case "identity_conflict": return "Another device or machine on the Hub claims this computer's identity. Resolve it on the Hub.";
-    case "update_needed": return "The Hub needs a newer connector. Update Herdr REA on this computer.";
+    case "update_needed": return "The Hub needs a newer connector. Update OpTermix on this computer.";
     case "denied": return "The Hub's owner denied this request. Nothing changed here; you can pair again with a new code.";
     case "expired": return "The pairing request expired before anyone approved it. Get a new code on the Hub and pair again.";
     case "error":
@@ -199,7 +199,7 @@ const KEY_STORES = { "secret-service": "the Secret Service (GNOME Keyring or KWa
 
 // Human text for the connector's error codes (cli.rs, pairing.rs).
 const ERRORS = {
-  not_installed: "The connector (herdr-rea-connector) isn't installed beside Herdr REA.",
+  not_installed: "The connector (optermix-connector) isn't installed beside OpTermix.",
   bad_url: "That Hub address can't be used. Use https://, or plain http only to this computer.",
   // The Hub's 403 (code hash mismatch); a malformed code never leaves this page (codeProblem).
   bad_code: "The Hub didn't accept this pairing code. Check it, or get a new one on the Hub: after 5 wrong codes the Hub closes pairing.",
@@ -211,8 +211,8 @@ const ERRORS = {
   unreachable: "The Hub didn't answer. Check the address and your connection.",
   // Not an error code: a failed TLS handshake that isn't about the certificate.
   tls_failed: "A secure (TLS) connection with that address couldn't be made. Check the address and port.",
-  bad_hub: "That address answered, but not as a Herdr REA Hub.",
-  update_needed: "The Hub speaks a newer protocol. Update Herdr REA on this computer.",
+  bad_hub: "That address answered, but not as an OpTermix Hub.",
+  update_needed: "The Hub speaks a newer protocol. Update OpTermix on this computer.",
   pairing_closed: "Pairing isn't open on the Hub. On the Hub, open Devices and choose Pair a device.",
   // The pairing window closed between the probe and the request (the Hub's 404 not_found).
   not_found: "Pairing isn't open on the Hub. On the Hub, open Devices and choose Pair a device.",
@@ -818,7 +818,7 @@ export class Ecosystem {
     if (this.installed === false) {
       return body
         .child(h_flex().gap(6).pb(6).child(this.chip(t, { label: "Local mode", tone: "neutral" }, 0)))
-        .child(this.note(t, "The connector (herdr-rea-connector) isn't installed beside Herdr REA, so this computer works in Local mode only. Install a Herdr REA package that includes it to pair with a Hub."))
+        .child(this.note(t, "The connector (optermix-connector) isn't installed beside OpTermix, so this computer works in Local mode only. Install an OpTermix package that includes it to pair with a Hub."))
         .child(this.privacy(t, true));
     }
     if (!paired) return body.child(this.unpaired(t, ui, cx, s));
@@ -837,7 +837,7 @@ export class Ecosystem {
     return v_flex().w_full().gap(8).pb(10).border_b(1).border_color(t.border)
       .child(h_flex().gap(10).items_center().flex_wrap()
         .child(v_flex().flex_1().min_w(0).gap(2)
-          .child(div().text_size(15).font_semibold().text_color(t.foreground).child(hub.name || "Herdr REA Hub"))
+          .child(div().text_size(15).font_semibold().text_color(t.foreground).child(hub.name || "OpTermix Hub"))
           .child(div().text_size(12).text_color(t.dim).child(hub.url || "")))
         .child(h_flex().gap(6).children(statusChips(s).map((c, i) => this.chip(t, c, i)))))
       .child(div().text_size(12).text_color(t.dim).child(sub))
@@ -910,7 +910,7 @@ export class Ecosystem {
     const httpLocal = !a.error && a.scheme === "http" && a.loopback;
     const probed = this.probed;
     const el = v_flex().w_full().gap(2).id("eco-form");
-    el.child(this.field(t, "Hub URL", "The address of your Herdr REA Hub.",
+    el.child(this.field(t, "Hub URL", "The address of your OpTermix Hub.",
       h_flex().gap(8).items_center().child(this.input(t, this.urlInput, "eco-url")).child(this.btn(t, ui, "eco-test", "Test connection", "probe", (_e, cx) => this.probe(cx)))));
     if (probed) el.child(this.probeResult(t, probed));
     if (httpLocal) el.child(ui.row(t, "Allow plain http to this computer", "For a test Hub on this computer only. Nothing leaves this computer, but the connection isn't encrypted.",
@@ -932,7 +932,7 @@ export class Ecosystem {
     el.child(h_flex().gap(8).pt(14).items_center()
       .child(this.busy === "pair" ? div().px(12).py(5).text_size(13).text_color(t.dim).child("Sending the request…") : this.busy ? this.off(t, "eco-pair", "Pair this computer", "Another connector command is running.") : this.primary(t, "eco-pair", "Pair this computer", (_e, cx) => this.pair(cx))));
     el.child(this.note(t, "After approval, a small connector on this computer dials out to the Hub. It never listens for incoming connections."));
-    el.child(this.note(t, "A Hub behind Cloudflare Access: pairing through Access isn't supported yet. Pair over your network or an address without Access; the Access service token is then stored from a terminal with herdr-rea-connector access set --client-id <id> --client-secret-stdin. This window never handles it."));
+    el.child(this.note(t, "A Hub behind Cloudflare Access: pairing through Access isn't supported yet. Pair over your network or an address without Access; the Access service token is then stored from a terminal with optermix-connector access set --client-id <id> --client-secret-stdin. This window never handles it."));
     return el;
   }
 
@@ -963,7 +963,7 @@ export class Ecosystem {
         ["Expires", tls.not_after],
         ["SPKI SHA-256", tls.spki_sha256],
       ]))
-      .when(!ok, (el) => el.child(div().text_size(12.5).text_color(t.working).child(r.json.compatible ? "Pairing isn't open on the Hub yet." : "This Hub speaks another protocol: update Herdr REA.")));
+      .when(!ok, (el) => el.child(div().text_size(12.5).text_color(t.working).child(r.json.compatible ? "Pairing isn't open on the Hub yet." : "This Hub speaks another protocol: update OpTermix.")));
   }
 
   waiting(t, ui, s) {
@@ -1005,7 +1005,7 @@ export class Ecosystem {
     return v_flex().w_full()
       .child(ui.row(t, "Hub", `${s.hub?.name ?? ""} · ${s.hub?.url ?? ""}`, ui.button(t, "eco-open-hub", "Open the Hub", () => this.openHub())))
       .child(ui.row(t, "Owner", "The Hub has one owner account. You sign in to it in a browser; this computer holds only its own device key.", div()))
-      .child(ui.row(t, "This device", `${s.device?.name || "This computer"} · ${os} · Herdr REA ${updates()?.app?.version ?? ""} · key in ${this.keyStore(s)}`,
+      .child(ui.row(t, "This device", `${s.device?.name || "This computer"} · ${os} · OpTermix ${updates()?.app?.version ?? ""} · key in ${this.keyStore(s)}`,
         s.key_store === "file" ? div().px(8).py(2).rounded(8).border_1().border_color(t.blocked).text_size(11.5).text_color(t.blocked).child("key in a file") : div()))
       .child(ui.row(t, "Allow remote access to this computer's terminals", "Other devices can watch; they need Take control to type. Turn off to work locally only.",
         this.busy === "enable" || this.busy === "disable" ? div().text_size(12).text_color(t.dim).child("…") : ui.toggle(t, "eco-remote", remote, (_e, cx) => this.remoteAccess(cx, !remote))));
@@ -1146,9 +1146,9 @@ export class Ecosystem {
         .child(ui.button(t, `eco-start-root-rm-${i}`, "Remove", (_e, cx) => this.removeRoot(cx, "start", p)))));
     const auto = s.autostart === true || this.policy?.autostart === true;
     el.child(div().h(14)).child(ui.heading(t, "Sign-in"))
-      .child(ui.row(t, "Keep remote access after sign-in", "Starts the connector when you sign in, without opening Herdr REA (a per-user entry; no system service).",
+      .child(ui.row(t, "Keep remote access after sign-in", "Starts the connector when you sign in, without opening OpTermix (a per-user entry; no system service).",
         this.busy === "autostart" ? div().text_size(12).text_color(t.dim).child("…") : ui.toggle(t, "eco-autostart", auto, (_e, cx) => this.act(cx, "autostart", ["autostart", auto ? "disable" : "enable"]))))
-      .child(this.note(t, "A Hub behind Cloudflare Access needs its service token on this computer. Store it from a terminal: herdr-rea-connector access set --client-id <id> --client-secret-stdin. This window never sees it."));
+      .child(this.note(t, "A Hub behind Cloudflare Access needs its service token on this computer. Store it from a terminal: optermix-connector access set --client-id <id> --client-secret-stdin. This window never sees it."));
     return el;
   }
 

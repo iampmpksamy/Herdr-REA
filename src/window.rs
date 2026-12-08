@@ -868,6 +868,13 @@ impl AppWindow {
         {
             mods::set_shared("space.colors".into(), c);
         }
+        // HERDR REA M09 (S2, design M1 step 3): the home move's notice, where the person sees it.
+        if let Some((body, level)) = crate::rea::take_home_move_toast() {
+            cx.defer_in(window, move |this, window, cx| {
+                let note = json!({"title": "Settings folder", "body": body, "level": level, "timeout": 20000});
+                this.open_overlay(mods::new_overlay_id(), json!({"kind": "toast", "notification": note}), window, cx);
+            });
+        }
         let first_install = mods::shared("frame.welcomed").is_none();
         crate::update_notes::started(first_install);
         if first_install {
@@ -1256,7 +1263,7 @@ impl AppWindow {
     /// What installing layouts kept of the person's own, as toasts.
     fn show_layout_notes(&mut self, window: &mut Window, cx: &mut Context<Self>) {
         for clone in mods::take_sync_notes() {
-            let n = json!({ "title": format!("Your edits are in {clone}"), "body": "Herdr's own layouts and mods can't be changed: clone one to make it yours.", "level": "info", "timeout": 12000 });
+            let n = json!({ "title": format!("Your edits are in {clone}"), "body": format!("{}'s own layouts and mods can't be changed: clone one to make it yours.", crate::rea::shown_product()), "level": "info", "timeout": 12000 });
             self.open_overlay(mods::new_overlay_id(), json!({ "kind": "toast", "notification": n }), window, cx);
         }
     }
@@ -1917,7 +1924,7 @@ impl AppWindow {
     fn load(&self, inst: Instance, window: &mut Window, cx: &mut Context<Self>) -> Copy {
         let mut copy = Copy { inst, id: 0, root: None, _watch: None, error: None };
         let (Some(runtime), Some(folder)) = (&self.runtime, self.view_mod(&copy.inst.name)) else {
-            copy.error = Some(format!("no mod folder ~/.config/herdr-rea/mods/{}", copy.inst.name));
+            copy.error = Some(format!("no mod folder {}", mods::mods_dir().join(&copy.inst.name).display()));
             return copy;
         };
         copy.id = mods::prepare_load(&copy.inst);
@@ -2807,7 +2814,7 @@ impl AppWindow {
             Some(slot) if slot.available => Ok(()),
             Some(slot) => Err(slot.error.clone().unwrap_or_else(|| "This machine's layout is unavailable. Try again when it reconnects.".into())),
             None => Err(match machine {
-                Some(m) => format!("Herdr has no machine called {m}. See hc machine ls; machines added with --temp stay out of Herdr."),
+                Some(m) => format!("{} has no machine called {m}. See hc machine ls; machines added with --temp stay out of {}.", crate::rea::shown_product(), crate::rea::shown_product()),
                 None => "This machine's layout is unavailable. Try again when it reconnects.".into(),
             }),
         }
@@ -3792,7 +3799,7 @@ impl AppWindow {
                     Err(e) => return self.fail(format!("layout: {e}")),
                 };
                 if layout_sync::without_clicks(&self.chrome, &n) != self.chrome {
-                    return self.fail("Only supported click/look fields can change on Herdr's own layouts: clone one for other changes");
+                    return self.fail(format!("Only supported click/look fields can change on {}'s own layouts: clone one for other changes", crate::rea::shown_product()));
                 }
                 let mut state = layout_sync::State::between(&self.file_chrome, &n);
                 if n.look.theme == self.chrome.look.theme {
@@ -3847,7 +3854,7 @@ impl AppWindow {
             "layout.reset" => {
                 let name = Self::owned(a, "name").unwrap_or_else(|| self.layout_name.clone());
                 let Some((_, text)) = LAYOUTS.iter().find(|(n, _)| *n == name) else {
-                    return self.fail(format!("{name:?} isn't a layout Herdr ships"));
+                    return self.fail(format!("{name:?} isn't a layout {} ships", crate::rea::shown_product()));
                 };
                 // Theirs is kept under a name nothing else has (never over an older one).
                 if layout_path(&name).exists() {
@@ -3980,8 +3987,8 @@ impl AppWindow {
                     Ok(true) => {}
                     Ok(false) => return self.fail("no update is ready yet"),
                     Err(error) => {
-                        let reason = format!("Couldn't replace Herdr's files: {error}.");
-                        return self.fail(if cfg!(windows) { format!("Close Herdr's terminals (or restart Windows) and try again. {reason}") } else { reason });
+                        let reason = format!("Couldn't replace {}'s files: {error}.", crate::rea::shown_product());
+                        return self.fail(if cfg!(windows) { format!("Close {}'s terminals (or restart Windows) and try again. {reason}", crate::rea::shown_product()) } else { reason });
                     }
                 }
                 self.drain_documents(window, cx);
@@ -4399,7 +4406,7 @@ impl AppWindow {
             Request::Run { name, args } => self.run(&name, args, window, cx),
             Request::OpenOverlay { id, spec } => self.open_overlay(id, spec, window, cx),
             Request::CloseOverlay { id } => self.close_overlay(&id, window, cx),
-            Request::SetWindowTitle(title) => window.set_window_title(title.as_deref().unwrap_or(crate::rea::PRODUCT)),
+            Request::SetWindowTitle(title) => window.set_window_title(title.as_deref().unwrap_or(crate::rea::shown_product())),
             Request::SetBadge(text) => crate::badge::set(text.as_deref()),
             Request::Refresh => self.refresh_mods(cx),
             Request::Control { cmd, reply } => {
@@ -5009,7 +5016,7 @@ impl AppWindow {
                 .text_xs()
                 .text_color(c("blocked"))
                 .overflow_y_scroll()
-                .child(format!("{} did not load:\n\n{}\n\nFix the files; Herdr retries on save.", inst.name, error.as_deref().unwrap_or("?")))
+                .child(format!("{} did not load:\n\n{}\n\nFix the files; {} retries on save.", inst.name, error.as_deref().unwrap_or("?"), crate::rea::shown_product()))
                 .into_any_element(),
             None => div().into_any_element(),
         }
@@ -7805,7 +7812,7 @@ export default class Probe extends View {
             cx.window_title()
         };
         assert_eq!(title(json!("acorn"), cx).as_deref(), Some("acorn"));
-        assert_eq!(title(json!(null), cx).as_deref(), Some(crate::rea::PRODUCT));
+        assert_eq!(title(json!(null), cx).as_deref(), Some(crate::rea::shown_product()));
     }
 
     include!("window/pane_size_tests.rs");

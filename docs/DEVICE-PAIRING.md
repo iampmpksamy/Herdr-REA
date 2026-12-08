@@ -14,7 +14,7 @@ Unix milliseconds. `b64u` is base64url without padding. `fpr(k)` is the first 8 
 SHA-256(k) as 4 uppercase hex groups, for example `7F3A-91C2-0BD4-55E1`. Signed strings are the
 listed parts joined with `\n`; signatures are Ed25519, encoded b64u.
 
-Only desktops and servers that run `herdr-rea-connector` pair. Browsers never pair: they keep the
+Only desktops and servers that run `optermix-connector` pair. Browsers never pair: they keep the
 M07 cookie sessions, listed under My devices > Browser sessions through `/api/v1/sessions`.
 
 ## Preconditions
@@ -124,7 +124,7 @@ waiting).
 
 - Settings > Ecosystem > Server connection: the user enters the Hub URL and presses "Test
   connection".
-- The mod runs `exec('herdr-rea-connector', ['probe','--hub',url,'--json'], {timeout:15000})`,
+- The mod runs `exec('optermix-connector', ['probe','--hub',url,'--json'], {timeout:15000})`,
   optionally with `--ca-file <pem>` for a LAN Caddy CA.
 - The connector calls `GET <url>/api/v2/hub` with rustls and the platform verifier, or with the
   CA file. Verification is never skipped. Plain http is accepted only for `127.0.0.1`, `::1` or
@@ -138,7 +138,7 @@ waiting).
 ## 3. Request (desktop)
 
 The user types the code and a device name. The mod runs
-`exec('herdr-rea-connector', ['pair','--hub',url,'--code',code,'--name',name,'--json'], {timeout:15000})`,
+`exec('optermix-connector', ['pair','--hub',url,'--code',code,'--name',name,'--json'], {timeout:15000})`,
 optionally with `--ca-file` and `--key-store file`. The CLI:
 
 1. Reads the local core's `hello` through `hc connect` with `HC_SESSION`. It refuses a core with
@@ -149,8 +149,8 @@ optionally with `--ca-file` and `--key-store file`. The CLI:
 
    | OS | Store entry |
    |---|---|
-   | Windows | Credential Manager generic credential, TargetName `herdr-rea-connector/<hub_id>/<home_tag>/pending` |
-   | Linux | Secret Service item labelled `Herdr REA device key`, attributes `{application:'herdr-rea-connector', hub_id, home_tag, slot:'pending'}` |
+   | Windows | Credential Manager generic credential, TargetName `herdr-rea-connector/<hub_id>/<home_tag>/pending` (kept from 0.8.0) <!-- name-check: keep (kept keyring name) --> |
+   | Linux | Secret Service item labelled `OpTermix device key`, attributes `{application:'herdr-rea-connector', hub_id, home_tag, slot:'pending'}` (kept from 0.8.0) <!-- name-check: keep (kept keyring name) --> |
 
    With no store available it aborts with `no_secure_store`, unless `--key-store file` was given.
 3. Sends `POST /api/v2/pairing/requests`:
@@ -308,7 +308,7 @@ it.
 ```
 
 The Ecosystem > Security page shows this policy with an explanation before the first remote
-session. The user changes it with `herdr-rea-connector policy set <key>=<value>`.
+session. The user changes it with `optermix-connector policy set <key>=<value>`.
 
 ## 7. First connection
 
@@ -318,10 +318,10 @@ session. The user changes it with `herdr-rea-connector policy set <key>=<value>`
   review". Brief L: the owner confirms the migration preview before its spaces join Home and
   Spaces ([MACHINE-REGISTRY.md](MACHINE-REGISTRY.md#migration-review)).
 - If the user ticks "Keep remote access after sign-in", `autostart enable` writes:
-  - `~/.config/systemd/user/herdr-rea-connector.service`
+  - `~/.config/systemd/user/optermix-connector.service`
     (`ExecStart=<path> run --home <app home> --session <session>`), or
-    `~/.config/autostart/herdr-rea-connector.desktop` when systemd user services are absent;
-  - on Windows, `HKCU\Software\Microsoft\Windows\CurrentVersion\Run` value `HerdrREAConnector`.
+    `~/.config/autostart/optermix-connector.desktop` when systemd user services are absent;
+  - on Windows, `HKCU\Software\Microsoft\Windows\CurrentVersion\Run` value `OpTermixConnector`.
 
 ### Mutual authentication (summary)
 
@@ -364,7 +364,7 @@ and the machine moves to the new device (step 4).
 ## 10. Revocation
 
 ```
- Hub UI: POST /api/v2/devices/{id}/revoke (step-up)    or    desktop: herdr-rea-connector forget
+ Hub UI: POST /api/v2/devices/{id}/revoke (step-up)    or    desktop: optermix-connector forget
         │                                                      │ POST /api/v2/device/self/revoke
         │                                                      │ {device_id, ts, sig}, best effort
         ▼                                                      ▼

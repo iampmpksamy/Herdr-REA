@@ -1,5 +1,5 @@
 #!/usr/bin/env bash
-# HERDR REA: restore a backup made by backup.sh. Checks SHA256SUMS, stops the gateway, puts
+# OpTermix: restore a backup made by backup.sh. Checks SHA256SUMS, stops the gateway, puts
 # gateway.db and hub.key back (and the workspace with --workspace), then starts it again.
 # Programs running inside the container end with the stop; nothing is re-run.
 #
@@ -125,5 +125,5 @@ if (( start )); then
   echo "restored from $dir (database schema $schema$( ((key)) && echo ', hub.key'))"
 else
   echo "restored from $dir (database schema $schema$( ((key)) && echo ', hub.key')); the gateway stays stopped"
-  echo "start it with a matching image: schema 1 runs on 0.7.x (0.8.x migrates it again), schema 2 needs 0.8.x (self-host: REA_VERSION in .env, then ./install.sh --no-build)"
+  echo "start it with a matching image: schema 1 runs on 0.7.x (0.8.x and later migrate it again), schema 2 runs on 0.8.x and later (self-host: REA_VERSION, plus REA_IMAGE=herdr-rea-gateway for 0.8.x and older, in .env, then ./install.sh --no-build)"  # name-check: keep (0.8.0 image name, rollback)
 fi

@@ -16,7 +16,7 @@
 #
 # Environment: M08_SANDBOX_ROOT (required, inside <repo>/.tools/m08), REA_RUN (sandbox run of the
 # Hub, default w1), REA_PORT (its loopback port, default 18931), REA_PREFS_CONNECTOR (a connector
-# binary; default REA_PAIR_CONNECTOR, else <repo>/connector/target/debug/herdr-rea-connector).
+# binary; default REA_PAIR_CONNECTOR, else <repo>/connector/target/debug/optermix-connector).
 # web/e2e/run-m08.sh sets REA_PREFS_CMD to this script when REA_PREFS_CONNECTOR or
 # REA_PAIR_CONNECTOR is set.
 set -euo pipefail
@@ -25,7 +25,7 @@ R=$(cd "$(dirname "$(realpath -e "${BASH_SOURCE[0]}")")/../.." && pwd -P)
 export M08_SANDBOX_ROOT
 RUN=${REA_RUN:-w1}
 PORT=${REA_PORT:-18931}
-BIN=${REA_PREFS_CONNECTOR:-${REA_PAIR_CONNECTOR:-$R/connector/target/debug/herdr-rea-connector}}
+BIN=${REA_PREFS_CONNECTOR:-${REA_PAIR_CONNECTOR:-$R/connector/target/debug/optermix-connector}}
 SB=$R/scripts/m08-sandbox.sh
 D=$M08_SANDBOX_ROOT/$RUN/dp
 UH=$M08_SANDBOX_ROOT/$RUN/dp-userhome

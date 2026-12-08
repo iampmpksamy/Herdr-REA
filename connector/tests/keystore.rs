@@ -12,9 +12,9 @@
 mod common;
 
 use common::*;
-use herdr_rea_connector::audit::Audit;
-use herdr_rea_connector::keystore::{CfAccess, Keys, Slot};
-use herdr_rea_connector::status::{State, Status, StatusWriter};
+use optermix_connector::audit::Audit;
+use optermix_connector::keystore::{CfAccess, Keys, Slot};
+use optermix_connector::status::{State, Status, StatusWriter};
 use rea_protocol::auth::KeyPair;
 use rea_protocol::wire_connector::{KeyStore, LocalPolicy};
 use std::sync::Arc;
@@ -77,7 +77,7 @@ async fn a_copied_device_json_cannot_authenticate() {
     let ss_a = Keys::new(KeyStore::SecretService, &hub.hub_id, &home_a);
     ss_a.put(Slot::Current, &seed).await.unwrap();
     file_keys.delete_all().await.unwrap();
-    let mut d = herdr_rea_connector::state::DeviceFile::load(&home_a).unwrap().unwrap();
+    let mut d = optermix_connector::state::DeviceFile::load(&home_a).unwrap().unwrap();
     d.key_store = KeyStore::SecretService;
     d.save(&home_a).unwrap();
     // The copy: same device.json and policy in another home.
@@ -88,9 +88,9 @@ async fn a_copied_device_json_cannot_authenticate() {
     let (_ctl, mut rx) = tokio::sync::mpsc::channel(4);
     let audit = Arc::new(Audit::new(&home_b));
     let mut status = StatusWriter::new(&home_b, Status::new(State::Local));
-    let code = herdr_rea_connector::daemon::paired(Arc::new(FakeConnector(core.clone())), "rea-m08-s6-k1", &home_b, &audit, &mut status, &mut rx).await;
-    assert_eq!(code, herdr_rea_connector::daemon::EXIT_STOPPED, "stopped on purpose: autostart must not restart it");
-    let st: serde_json::Value = herdr_rea_connector::paths::read_json(&home_b.status_json(), 1 << 20).unwrap().unwrap();
+    let code = optermix_connector::daemon::paired(Arc::new(FakeConnector(core.clone())), "rea-m08-s6-k1", &home_b, &audit, &mut status, &mut rx).await;
+    assert_eq!(code, optermix_connector::daemon::EXIT_STOPPED, "stopped on purpose: autostart must not restart it");
+    let st: serde_json::Value = optermix_connector::paths::read_json(&home_b.status_json(), 1 << 20).unwrap().unwrap();
     assert_eq!((st["state"].as_str(), st["error"]["code"].as_str()), (Some("auth_required"), Some("no_key")));
     assert!(tokio::time::timeout(Duration::from_secs(2), hub.listener.accept()).await.is_err(), "never dialed");
     assert_eq!(core.call_count(), 0);

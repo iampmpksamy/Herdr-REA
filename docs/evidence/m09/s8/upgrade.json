@@ -1,0 +1,621 @@
+{
+ "slice": "M09 S8",
+ "what": "Linux upgrade 0.8.0 -> 0.9.0 in a throwaway sandbox (scripts/m09/upgrade.sh run)",
+ "label": "newly executed",
+ "started": "2026-12-05T01:57:49+05:30",
+ "ended": "2026-12-05T01:59:23+05:30",
+ "inputs": {
+  "old_deb": {
+   "file": "HerdrREA-0.8.0-linux-x86_64.deb",
+   "sha256": "6d8f8091702854bc2142adf72f8a704ef6a482447003c6c089c5f03b55c1b373"
+  },
+  "old_tgz": {
+   "file": "HerdrREA-0.8.0-linux-x86_64.tar.gz",
+   "sha256": "464623688018da67592af3edbe4114fedabb20dd0999aa6e288005ab89a983e5"
+  },
+  "new_deb": {
+   "file": "optermix_0.9.0-dev_amd64.deb",
+   "sha256": "c6815f204173aee479f7a969c3daa5385a83f1885409b8f7f838fe02408a0066",
+   "version": "0.9.0-dev"
+  },
+  "hub_0.8.0": "program and web copied from the 0.8.0 Hub image, image id sha256:8ecc8b313af1",
+  "hub_new": "optermix-hub 0.9.0-dev (this tree, release build)"
+ },
+ "inner_rc": 0,
+ "gates": {
+  "setup": {
+   "pass": 2,
+   "fail": 0
+  },
+  "13": {
+   "pass": 9,
+   "fail": 0
+  },
+  "14": {
+   "pass": 5,
+   "fail": 0
+  },
+  "5": {
+   "pass": 37,
+   "fail": 0
+  },
+  "11": {
+   "pass": 22,
+   "fail": 0
+  },
+  "10": {
+   "pass": 9,
+   "fail": 0
+  },
+  "9": {
+   "pass": 6,
+   "fail": 0
+  },
+  "host": {
+   "pass": 3,
+   "fail": 0
+  }
+ },
+ "passed": 93,
+ "failed": 0,
+ "checks": [
+  {
+   "gate": "setup",
+   "check": "a private session bus and a throwaway gnome-keyring inside the sandbox",
+   "result": "PASS",
+   "detail": "bus socket in <sb>/kr; keyring files in <sb>/kr/data/keyrings; person keyring untouched (host snapshot)"
+  },
+  {
+   "gate": "setup",
+   "check": "0.8.0 release files match the release SHA256SUMS.txt",
+   "result": "PASS",
+   "detail": "HerdrREA-0.8.0-linux-x86_64.tar.gz: OK HerdrREA-0.8.0-linux-x86_64.deb: OK HerdrREA-0.8.0-linux-x86_64.manifest.json: OK "
+  },
+  {
+   "gate": "13",
+   "check": "0.8.0 Hub (program from the 0.8.0 image) up: owner, step-up, desktop connections on",
+   "result": "PASS",
+   "detail": "{\"ok\":true,\"setup\":200,\"login\":200,\"reauth\":200,\"connectors\":200,\"hub_id\":\"hb_2p7gszektvq37tsgtph44enscc\",\"hub_fpr\":\"4E39-3CD0-7972-B6DC\",\"version\":\"0.8.0\"}"
+  },
+  {
+   "gate": "14",
+   "check": "a Chrome tab signs in to the 0.8.0 Hub (owner) and opens the app",
+   "result": "PASS",
+   "detail": "{\"url\": \"/\", \"title\": \"Herdr REA\", \"manifest\": {\"href\": \"manifest.webmanifest\", \"name\": \"Herdr REA\", \"short_name\": \"Herdr REA\", \"id\": null, \"start_url\": \"/\", \"scope\": \"/\"}, \"api_status\": 200, \"cookies\": [{\"name\": \"rea_session\", \"httpOnly\": true, \"sameSite\": \"Strict\", \"value_len\": 43, \"value_sha\": null}]}"
+  },
+  {
+   "gate": "5",
+   "check": "u: 0.8.0 deb unpacked; its connector answers 0.8.0",
+   "result": "PASS",
+   "detail": "{\"ok\":true,\"connector_version\":\"0.8.0\",\"protocol\":\"rea-connector.v1\",\"min_core\":\"0.1.22\",\"features\":[\"prefs\"]}"
+  },
+  {
+   "gate": "5",
+   "check": "u: pairs (secret-service key store), approved, online",
+   "result": "PASS",
+   "detail": "pair: {\"ok\":true,\"request_id\":\"pr_3qg6cgncjtdaj3w0jd1bfq1zzv\",\"fingerprint\":\"D340-2146-5670-957B\",\"expires_at\":1796416676256,\"key_store\":\"secret-service\",\"daemon_running\":true}; approve: {\"ok\":true,\"status\":200,\"device_id\":\"dv_2xy6ytkq7j8fa1dprq6n9tnv0v\",\"machine_id\":\"mc_1pa1tmtsz2ecxkfv89av3htq2y\"}; state: online"
+  },
+  {
+   "gate": "5",
+   "check": "u: the owner's review accepts the machine",
+   "result": "PASS",
+   "detail": "{\"ok\":true,\"status\":200}"
+  },
+  {
+   "gate": "5",
+   "check": "u: 0.8.0 autostart on (systemd user unit in the sandbox's config folder)",
+   "result": "PASS",
+   "detail": "{\"ok\":true,\"autostart\":true,\"entry\":{\"kind\":\"systemd\",\"unit\":\"~/.config/systemd/user/herdr-rea-connector.service\"}}"
+  },
+  {
+   "gate": "11",
+   "check": "0.8.0 connector, 0.8.0 Hub (baseline): sync lists the device's marker terminal (machine u, its core)",
+   "result": "PASS",
+   "detail": "[{\"ref\":\"ede96f4a9821f95db4b86860f9c986fa/t1\",\"machine_id\":\"mc_1pa1tmtsz2ecxkfv89av3htq2y\",\"core_id\":\"ede96f4a9821f95db4b86860f9c986fa\",\"address\":\"t1\",\"name\":\"s8mark\",\"state\":\"live\",\"pid\":107181,\"created_ms\":1796416079718,\"cwd\":\"<sb>/u/home\",\"title\":\"\","
+  },
+  {
+   "gate": "11",
+   "check": "0.8.0 connector, 0.8.0 Hub (baseline): terminal attach (rea-terminal.v2 observe) shows live output, pid and created_ms as the core's",
+   "result": "PASS",
+   "detail": "attach {\"ok\":true,\"pid\":107181,\"created_ms\":1796416079718,\"mode\":\"observe\",\"machine_id\":\"mc_1pa1tmtsz2ecxkfv89av3htq2y\",\"matches\":3,\"closed\":null}; core {\"address\":\"t1\",\"argv\":[\"sh\",\"-c\",\"i=0; while :; do i=$((i+1)); echo S8MARK-$i; sleep 0.5; done\"],\"cols\":200,\"created_ms\":1796416079718,\"cwd\":\"<sb>/u/home\",\"die_with_parent\":false,\"exit_code\":null,\"finished_ms\":null,\"identity\":\"ghostty\",\"keep\":true,\"labels\":{},\"name\":\"s8mark\",\"notify\":true,\"parent\":null,\"pid\":107181,\"reason\":null,\"reported\":false,\"rm\":false,\"rows\":120,\"screen\":\"exact\",\"signal\":nul"
+  },
+  {
+   "gate": "11",
+   "check": "0.8.0 connector, 0.8.0 Hub (baseline): Needs You lists the blocked agent (kind permission)",
+   "result": "PASS",
+   "detail": "[{\"id\":\"ibe27918beb593b32be71583f690ed9ac1\",\"ref\":\"ede96f4a9821f95db4b86860f9c986fa/t2\",\"machine_id\":\"mc_1pa1tmtsz2ecxkfv89av3htq2y\",\"space_id\":null,\"app\":\"rea-fake-agent\",\"kind\":\"permission\",\"msg\":\"\",\"title\":\"\",\"since\":1796416080063,\"turn\":1,\"actions\":[\"open\"]}]"
+  },
+  {
+   "gate": "10",
+   "check": "g: pairs (secret-service key store), approved, online",
+   "result": "PASS",
+   "detail": "pair: {\"ok\":true,\"request_id\":\"pr_6488r3zvd0x94twmxqetvngk9b\",\"fingerprint\":\"D016-8CC4-558A-B29F\",\"expires_at\":1796416681416,\"key_store\":\"secret-service\",\"daemon_running\":true}; approve: {\"ok\":true,\"status\":200,\"device_id\":\"dv_0ynqdpd4rj3xf2bs4khpfhs63z\",\"machine_id\":\"mc_2vc4xrhhby1vqy874bscwwnpkj\"}; state: online"
+  },
+  {
+   "gate": "10",
+   "check": "g: the owner's review accepts the machine",
+   "result": "PASS",
+   "detail": "{\"ok\":true,\"status\":200}"
+  },
+  {
+   "gate": "5",
+   "check": "w: pairs (secret-service key store), approved, online",
+   "result": "PASS",
+   "detail": "pair: {\"ok\":true,\"request_id\":\"pr_2n8p316d839w8hq9188ke987kn\",\"fingerprint\":\"1142-5B8E-83C0-3AA3\",\"expires_at\":1796416685729,\"key_store\":\"secret-service\",\"daemon_running\":true}; approve: {\"ok\":true,\"status\":200,\"device_id\":\"dv_2kzgte2sj8cxdgzknmeep308x6\",\"machine_id\":\"mc_14ywkcvfbbfvrw8r2q62ghvf0a\"}; state: online"
+  },
+  {
+   "gate": "5",
+   "check": "w: the owner's review accepts the machine",
+   "result": "PASS",
+   "detail": "{\"ok\":true,\"status\":200}"
+  },
+  {
+   "gate": "5",
+   "check": "t: pairs (secret-service key store), approved, online",
+   "result": "PASS",
+   "detail": "pair: {\"ok\":true,\"request_id\":\"pr_23bsnkktcd7jt00b92s4kjbtnc\",\"fingerprint\":\"AF0C-6527-4CE1-AA14\",\"expires_at\":1796416690434,\"key_store\":\"secret-service\",\"daemon_running\":true}; approve: {\"ok\":true,\"status\":200,\"device_id\":\"dv_1abredtkken97a7rgzmqwffzx7\",\"machine_id\":\"mc_2q524pb7p7tz60z3sa88m1y3v8\"}; state: online"
+  },
+  {
+   "gate": "5",
+   "check": "t: the owner's review accepts the machine",
+   "result": "PASS",
+   "detail": "{\"ok\":true,\"status\":200}"
+  },
+  {
+   "gate": "5",
+   "check": "t: 0.8.0 tar.gz autostart without systemd: an XDG autostart file",
+   "result": "PASS",
+   "detail": "{\"ok\":true,\"autostart\":true,\"entry\":{\"kind\":\"xdg-autostart\",\"file\":\"~/.config/autostart/herdr-rea-connector.desktop\"}}"
+  },
+  {
+   "gate": "11",
+   "check": "n: pairs (secret-service key store), approved, online",
+   "result": "PASS",
+   "detail": "pair: {\"ok\":true,\"request_id\":\"pr_36zvsd0yjvwqjbhq1ktpgh0xec\",\"fingerprint\":\"FCE6-D0B7-B146-F4F0\",\"expires_at\":1796416695106,\"key_store\":\"secret-service\",\"daemon_running\":true}; approve: {\"ok\":true,\"status\":200,\"device_id\":\"dv_2zvr4xqe1w0q77sageq5pydka7\",\"machine_id\":\"mc_2eypjy9yq4ywqbxyy4qwmpad21\"}; state: online"
+  },
+  {
+   "gate": "11",
+   "check": "n: the owner's review accepts the machine",
+   "result": "PASS",
+   "detail": "{\"ok\":true,\"status\":200}"
+  },
+  {
+   "gate": "11",
+   "check": "0.9.0 connector (fresh), 0.8.0 Hub: sync lists the device's marker terminal (machine n, its core)",
+   "result": "PASS",
+   "detail": "[{\"ref\":\"843425661e77caa726095066f03c1fbf/t1\",\"machine_id\":\"mc_2eypjy9yq4ywqbxyy4qwmpad21\",\"core_id\":\"843425661e77caa726095066f03c1fbf\",\"address\":\"t1\",\"name\":\"s8mark\",\"state\":\"live\",\"pid\":112071,\"created_ms\":1796416098730,\"cwd\":\"<sb>/n/home\",\"title\":\"\","
+  },
+  {
+   "gate": "11",
+   "check": "0.9.0 connector (fresh), 0.8.0 Hub: terminal attach (rea-terminal.v2 observe) shows live output, pid and created_ms as the core's",
+   "result": "PASS",
+   "detail": "attach {\"ok\":true,\"pid\":112071,\"created_ms\":1796416098730,\"mode\":\"observe\",\"machine_id\":\"mc_2eypjy9yq4ywqbxyy4qwmpad21\",\"matches\":3,\"closed\":null}; core {\"address\":\"t1\",\"argv\":[\"sh\",\"-c\",\"i=0; while :; do i=$((i+1)); echo S8MARK-$i; sleep 0.5; done\"],\"cols\":200,\"created_ms\":1796416098730,\"cwd\":\"<sb>/n/home\",\"die_with_parent\":false,\"exit_code\":null,\"finished_ms\":null,\"identity\":\"ghostty\",\"keep\":true,\"labels\":{},\"name\":\"s8mark\",\"notify\":true,\"parent\":null,\"pid\":112071,\"reason\":null,\"reported\":false,\"rm\":false,\"rows\":120,\"screen\":\"exact\",\"signal\":nul"
+  },
+  {
+   "gate": "11",
+   "check": "0.9.0 connector (fresh), 0.8.0 Hub: Needs You lists the blocked agent (kind permission)",
+   "result": "PASS",
+   "detail": "[{\"id\":\"ib9bdb1a2a0b328f6168eb5b1c96a8d636\",\"ref\":\"843425661e77caa726095066f03c1fbf/t2\",\"machine_id\":\"mc_2eypjy9yq4ywqbxyy4qwmpad21\",\"space_id\":null,\"app\":\"rea-fake-agent\",\"kind\":\"permission\",\"msg\":\"\",\"title\":\"\",\"since\":1796416099111,\"turn\":1,\"actions\":[\"open\"]},{\"id\":\"ibe27918beb593b32be71583f690ed"
+  },
+  {
+   "gate": "5",
+   "check": "u before: 0.8.0 daemon online, 1 Secret Service item(s) of application=herdr-rea-connector under the 0.8.0 path tag",
+   "result": "PASS",
+   "detail": "tag 0adb9a079be11710; items [{\"attrs\": {\"application\": \"herdr-rea-connector\", \"slot\": \"current\", \"hub_id\": \"hb_2p7gszektvq37tsgtph44enscc\", \"home_tag\": \"0adb9a079be11710\"}, \"label\": \"Herdr REA device key\", \"created\": \"2026-12-04 20:27:59\", \"modified\": \"2026-12-04 20:27:59\"}]"
+  },
+  {
+   "gate": "5",
+   "check": "u: package replay: /opt/herdr-rea holds only the compat links, /opt/optermix the new programs",
+   "result": "PASS",
+   "detail": "./core ./core/hc ./core/herdr-core ./herdr-rea ./herdr-rea-connector "
+  },
+  {
+   "gate": "5",
+   "check": "u: the new connector reports 0.9.0-dev",
+   "result": "PASS",
+   "detail": "{\"ok\":true,\"connector_version\":\"0.9.0-dev\",\"protocol\":\"rea-connector.v1\",\"min_core\":\"0.1.22\",\"features\":[\"prefs\"]}"
+  },
+  {
+   "gate": "5",
+   "check": "u: the 0.8.0 daemon keeps running across the package upgrade (old program, old folder)",
+   "result": "PASS",
+   "detail": "pid 106270 exe /opt/herdr-rea/herdr-rea-connector (deleted)"
+  },
+  {
+   "gate": "5",
+   "check": "u: first 0.9.0 start: the 0.8.0 daemon was stopped through its inbox and is gone",
+   "result": "PASS",
+   "detail": "ensure-running: {\"ok\":true,\"running\":true,\"started\":true,\"pid\":112934}"
+  },
+  {
+   "gate": "5",
+   "check": "u: ~/.config/optermix exists, ~/.config/herdr-rea is gone",
+   "result": "PASS",
+   "detail": ". .. .optermix-migrate.lock optermix systemd "
+  },
+  {
+   "gate": "5",
+   "check": "u: migrated-from.json written (rename, pinned tag = the 0.8.0 path tag, version 0.9.0-dev)",
+   "result": "PASS",
+   "detail": "{\"from\":\"<sb>/u/home/.config/herdr-rea\",\"to\":\"<sb>/u/home/.config/optermix\",\"at\":\"2026-12-04T20:28:21Z\",\"by\":\"optermix-connector\",\"version\":\"0.9.0-dev\",\"pinned_home_tag\":\"0adb9a079be11710\",\"method\":\"rename\",\"legacy_kept_as\":null}"
+  },
+  {
+   "gate": "5",
+   "check": "u: connector/home_tag.pinned holds the 0.8.0 tag",
+   "result": "PASS",
+   "detail": "0adb9a079be11710"
+  },
+  {
+   "gate": "5",
+   "check": "u: settings.json, keys.json, layout, mod files, rea-programs.json, device.json, policy.json byte-identical",
+   "result": "PASS",
+   "detail": "8 files"
+  },
+  {
+   "gate": "5",
+   "check": "u: device.json: same device_id and hub_id",
+   "result": "PASS",
+   "detail": "dv_2xy6ytkq7j8fa1dprq6n9tnv0v hb_2p7gszektvq37tsgtph44enscc"
+  },
+  {
+   "gate": "5",
+   "check": "u: Secret Service items unchanged (same attributes incl. application=herdr-rea-connector, count, label, created and modified time, same secret)",
+   "result": "PASS",
+   "detail": "after: [{\"attrs\": {\"application\": \"herdr-rea-connector\", \"slot\": \"current\", \"hub_id\": \"hb_2p7gszektvq37tsgtph44enscc\", \"home_tag\": \"0adb9a079be11710\"}, \"label\": \"Herdr REA device key\", \"created\": \"2026-12-04 20:27:59\", \"modified\": \"2026-12-04 20:27:59\"}]"
+  },
+  {
+   "gate": "5",
+   "check": "u: the 0.9.0 connector authenticates to the Hub as the same device (Hub sync status: machine u online through the connector, connector 0.9.0-dev; local status online, same machine and version)",
+   "result": "PASS",
+   "detail": "hub: {\"ok\":true,\"online\":true,\"route\":\"connector\",\"protocol\":\"rea-connector.v1\",\"connector_version\":\"0.9.0-dev\"}; local: state online after 291 ms, connector 0.9.0-dev"
+  },
+  {
+   "gate": "5",
+   "check": "u: connector.log: the 0.8.0 daemon ended on the inbox stop, then the 0.9.0-dev daemon started",
+   "result": "PASS",
+   "detail": "info daemon 0.8.0 started (pid 106270);info session ended: Shutdown(\"stop\");info daemon stopped;info daemon 0.9.0-dev started (pid 112934);"
+  },
+  {
+   "gate": "5",
+   "check": "u: the Hub's device list is unchanged (same ids, names, key fingerprints; no new pairing)",
+   "result": "PASS",
+   "detail": "[('dv_2xy6ytkq7j8fa1dprq6n9tnv0v', True), ('dv_0ynqdpd4rj3xf2bs4khpfhs63z', True), ('dv_2kzgte2sj8cxdgzknmeep308x6', True), ('dv_1abredtkken97a7rgzmqwffzx7', True), ('dv_2zvr4xqe1w0q77sageq5pydka7', True)]"
+  },
+  {
+   "gate": "5",
+   "check": "u: autostart rewritten: optermix-connector.service (+ default.target.wants link) with the same session and the new folder; the 0.8.0 unit and link are gone",
+   "result": "PASS",
+   "detail": "Description=OpTermix connector ExecStart=\"/opt/optermix/optermix-connector\" run --home \"<sb>/u/home/.config/optermix\" --session \"rea-m09-s8-u\"  systemctl: --user daemon-reload;"
+  },
+  {
+   "gate": "5",
+   "check": "u: the terminal started before the upgrade still runs in the device's core session (same pid and created_ms)",
+   "result": "PASS",
+   "detail": "session rea-m09-s8-u (the sandbox name for the kept core session); {\"address\":\"t1\",\"argv\":[\"sh\",\"-c\",\"i=0; while :; do i=$((i+1)); echo S8MARK-$i; sleep 0.5; done\"],\"cols\":200,\"created_ms\":1796416079718,\"cwd\":\"<sb>/u/hom"
+  },
+  {
+   "gate": "11",
+   "check": "0.9.0 connector (upgraded), 0.8.0 Hub: sync lists the device's marker terminal (machine u, its core)",
+   "result": "PASS",
+   "detail": "[{\"ref\":\"ede96f4a9821f95db4b86860f9c986fa/t1\",\"machine_id\":\"mc_1pa1tmtsz2ecxkfv89av3htq2y\",\"core_id\":\"ede96f4a9821f95db4b86860f9c986fa\",\"address\":\"t1\",\"name\":\"s8mark\",\"state\":\"live\",\"pid\":107181,\"created_ms\":1796416079718,\"cwd\":\"<sb>/u/home\",\"title\":\"\","
+  },
+  {
+   "gate": "11",
+   "check": "0.9.0 connector (upgraded), 0.8.0 Hub: terminal attach (rea-terminal.v2 observe) shows live output, pid and created_ms as the core's",
+   "result": "PASS",
+   "detail": "attach {\"ok\":true,\"pid\":107181,\"created_ms\":1796416079718,\"mode\":\"observe\",\"machine_id\":\"mc_1pa1tmtsz2ecxkfv89av3htq2y\",\"matches\":48,\"closed\":null}; core {\"address\":\"t1\",\"argv\":[\"sh\",\"-c\",\"i=0; while :; do i=$((i+1)); echo S8MARK-$i; sleep 0.5; done\"],\"cols\":200,\"created_ms\":1796416079718,\"cwd\":\"<sb>/u/home\",\"die_with_parent\":false,\"exit_code\":null,\"finished_ms\":null,\"foreground\":{\"argv\":[\"sh\",\"-c\",\"i=0; while :; do i=$((i+1)); echo S8MARK-$i; sleep 0.5; done\"],\"cwd\":\"<sb>/u/home\",\"name\":\"sh\",\"pid\":10"
+  },
+  {
+   "gate": "11",
+   "check": "0.9.0 connector (upgraded), 0.8.0 Hub: Needs You lists the blocked agent (kind permission)",
+   "result": "PASS",
+   "detail": "[{\"id\":\"ib9bdb1a2a0b328f6168eb5b1c96a8d636\",\"ref\":\"843425661e77caa726095066f03c1fbf/t2\",\"machine_id\":\"mc_2eypjy9yq4ywqbxyy4qwmpad21\",\"space_id\":null,\"app\":\"rea-fake-agent\",\"kind\":\"permission\",\"msg\":\"\",\"title\":\"\",\"since\":1796416099111,\"turn\":1,\"actions\":[\"open\"]},{\"id\":\"ibe27918beb593b32be71583f690ed"
+  },
+  {
+   "gate": "5",
+   "check": "u: audit.jsonl has one home_migrated line",
+   "result": "PASS",
+   "detail": "1"
+  },
+  {
+   "gate": "5",
+   "check": "w: the 0.9.0 window (optermix, bare launch on a private Xvfb) starts after the package upgrade",
+   "result": "PASS",
+   "detail": "pid 113750; log: streams will not produce values. \u001b[2m2026-12-04T20:28:25.111275Z\u001b[0m \u001b[33m WARN\u001b[0m \u001b[2mherdr_app::window\u001b[0m\u001b[2m:\u001b[0m keys.json not applied: invalid type: sequence, expected a map at line 1 column 0 "
+  },
+  {
+   "gate": "5",
+   "check": "w: the window moved the folder itself (migrated-from.json by herdr-app, rename, pinned tag = the 0.8.0 path tag) and the 0.8.0 daemon is gone",
+   "result": "PASS",
+   "detail": "{\"from\":\"<sb>/w/home/.config/herdr-rea\",\"to\":\"<sb>/w/home/.config/optermix\",\"at\":\"2026-12-04T20:28:24Z\",\"by\":\"herdr-app\",\"version\":\"0.9.0-dev\",\"pinned_home_tag\":\"0f56db74c2ed8a9c\",\"method\":\"rename\",\"legacy_kept_as\":null}; old daemon gone"
+  },
+  {
+   "gate": "5",
+   "check": "w: the fixture files are byte-identical after the window's move",
+   "result": "PASS",
+   "detail": ""
+  },
+  {
+   "gate": "5",
+   "check": "w: the window started the 0.9.0 connector, which authenticates as the same device with unchanged Secret Service items",
+   "result": "PASS",
+   "detail": "state online; hub: {\"ok\":true,\"online\":true,\"route\":\"connector\",\"protocol\":\"rea-connector.v1\",\"connector_version\":\"0.9.0-dev\"}"
+  },
+  {
+   "gate": "5",
+   "check": "w: autostart rewritten to optermix-connector.service (same session, new folder); 0.8.0 unit gone",
+   "result": "PASS",
+   "detail": "ExecStart=\"/opt/optermix/optermix-connector\" run --home \"<sb>/w/home/.config/optermix\" --session \"rea-m09-s8-w\""
+  },
+  {
+   "gate": "5",
+   "check": "w: the terminal from before the upgrade still runs (same pid)",
+   "result": "PASS",
+   "detail": "{\"address\":\"t1\",\"argv\":[\"sh\",\"-c\",\"i=0; while :; do i=$((i+1)); echo S8MARK-$i; sleep 0.5; done\"],\"cols\":200,\"created_ms"
+  },
+  {
+   "gate": "5",
+   "check": "t: the portable 0.9.0 connector moved the folder (pinned tag = the 0.8.0 path tag)",
+   "result": "PASS",
+   "detail": "{\"from\":\"<sb>/t/home/.config/herdr-rea\",\"to\":\"<sb>/t/home/.config/optermix\",\"at\":\"2026-12-04T20:28:29Z\",\"by\":\"optermix-connector\",\"version\":\"0.9.0-dev\",\"pinned_home_tag\":\"5fd471ccf2e291b7\",\"method\":\"rename\",\"legacy_kept_as\":null}"
+  },
+  {
+   "gate": "5",
+   "check": "t: user files byte-identical",
+   "result": "PASS",
+   "detail": ""
+  },
+  {
+   "gate": "5",
+   "check": "t: XDG autostart rewritten: optermix-connector.desktop runs the new folder's connector with the moved home and the same session; the 0.8.0 file is gone",
+   "result": "PASS",
+   "detail": "Name=OpTermix connector Exec=\"<sb>/t/new/optermix-connector\" run --home \"<sb>/t/home/.config/optermix\" --session \"rea-m09-s8-t\" "
+  },
+  {
+   "gate": "5",
+   "check": "t: authenticates as the same device (Hub link 0.9.0-dev) with unchanged Secret Service items",
+   "result": "PASS",
+   "detail": "{\"ok\":true,\"running\":true,\"started\":true,\"pid\":115446}; hub: {\"ok\":true,\"online\":true,\"route\":\"connector\",\"protocol\":\"rea-connector.v1\",\"connector_version\":\"0.9.0-dev\"}"
+  },
+  {
+   "gate": "5",
+   "check": "t: the terminal from before the upgrade still runs (same pid)",
+   "result": "PASS",
+   "detail": "{\"address\":\"t1\",\"argv\":[\"sh\",\"-c\",\"i=0; while :; do i=$((i+1)); echo S8MARK-$i; sleep 0.5; done\"],\"cols\":200,\"created_ms"
+  },
+  {
+   "gate": "10",
+   "check": "g: 'reboot': no process of the device is left (daemon and core ended)",
+   "result": "PASS",
+   "detail": ""
+  },
+  {
+   "gate": "10",
+   "check": "g: the 0.8.0 unit is still enabled and its condition holds through the compat link",
+   "result": "PASS",
+   "detail": "Condition /opt/herdr-rea/herdr-rea-connector; ExecStart \"/opt/herdr-rea/herdr-rea-connector\" run --home \"<sb>/g/home/.config/herdr-rea\" --session \"rea-m09-s8-g\""
+  },
+  {
+   "gate": "10",
+   "check": "g: the old unit's ExecStart ran the 0.9.0 connector through /opt/herdr-rea/herdr-rea-connector",
+   "result": "PASS",
+   "detail": "pid 116056 exe /opt/optermix/optermix-connector"
+  },
+  {
+   "gate": "10",
+   "check": "g: it moved the folder (pinned tag = the 0.8.0 path tag) and files are byte-identical",
+   "result": "PASS",
+   "detail": "{\"from\":\"<sb>/g/home/.config/herdr-rea\",\"to\":\"<sb>/g/home/.config/optermix\",\"at\":\"2026-12-04T20:28:32Z\",\"by\":\"optermix-connector\",\"version\":\"0.9.0-dev\",\"pinned_home_tag\":\"854f3dece4eaaddd\",\"method\":\"rename\",\"legacy_kept_as\":null}"
+  },
+  {
+   "gate": "10",
+   "check": "g: user files byte-identical after the move",
+   "result": "PASS",
+   "detail": ""
+  },
+  {
+   "gate": "10",
+   "check": "g: it rewrote the unit: optermix-connector.service with the new folder and the same session; old unit and link gone",
+   "result": "PASS",
+   "detail": "ExecStart=\"/opt/optermix/optermix-connector\" run --home \"<sb>/g/home/.config/optermix\" --session \"rea-m09-s8-g\" systemctl: --user daemon-reload;"
+  },
+  {
+   "gate": "10",
+   "check": "g: the daemon authenticates as the same device with the unchanged Secret Service items",
+   "result": "PASS",
+   "detail": "state online; hub: {\"ok\":true,\"online\":true,\"route\":\"connector\",\"protocol\":\"rea-connector.v1\",\"connector_version\":\"0.9.0-dev\"}"
+  },
+  {
+   "gate": "13",
+   "check": "Hub program 0.8.0 -> 0.9.0-dev on the same data: same hub_id and key fingerprint",
+   "result": "PASS",
+   "detail": "0.8.0 hb_2p7gszektvq37tsgtph44enscc 4E39-3CD0-7972-B6DC 0.9.0-dev hb_2p7gszektvq37tsgtph44enscc 4E39-3CD0-7972-B6DC "
+  },
+  {
+   "gate": "13",
+   "check": "the owner's session cookie from 0.8.0 is still valid on 0.9.0",
+   "result": "PASS",
+   "detail": "{\"ok\":true,\"status\":200}"
+  },
+  {
+   "gate": "13",
+   "check": "u (paired before) reconnects to the 0.9.0 Hub without re-pairing",
+   "result": "PASS",
+   "detail": "{\"ok\":true,\"online\":true,\"waited_ms\":647}; link: {\"ok\":true,\"online\":true,\"route\":\"connector\",\"protocol\":\"rea-connector.v1\",\"connector_version\":\"0.9.0-dev\"}"
+  },
+  {
+   "gate": "13",
+   "check": "g (paired before) reconnects to the 0.9.0 Hub without re-pairing",
+   "result": "PASS",
+   "detail": "{\"ok\":true,\"online\":true,\"waited_ms\":34}; link: {\"ok\":true,\"online\":true,\"route\":\"connector\",\"protocol\":\"rea-connector.v1\",\"connector_version\":\"0.9.0-dev\"}"
+  },
+  {
+   "gate": "13",
+   "check": "w (paired before) reconnects to the 0.9.0 Hub without re-pairing",
+   "result": "PASS",
+   "detail": "{\"ok\":true,\"online\":true,\"waited_ms\":39}; link: {\"ok\":true,\"online\":true,\"route\":\"connector\",\"protocol\":\"rea-connector.v1\",\"connector_version\":\"0.9.0-dev\"}"
+  },
+  {
+   "gate": "13",
+   "check": "t (paired before) reconnects to the 0.9.0 Hub without re-pairing",
+   "result": "PASS",
+   "detail": "{\"ok\":true,\"online\":true,\"waited_ms\":34}; link: {\"ok\":true,\"online\":true,\"route\":\"connector\",\"protocol\":\"rea-connector.v1\",\"connector_version\":\"0.9.0-dev\"}"
+  },
+  {
+   "gate": "13",
+   "check": "n (paired before) reconnects to the 0.9.0 Hub without re-pairing",
+   "result": "PASS",
+   "detail": "{\"ok\":true,\"online\":true,\"waited_ms\":36}; link: {\"ok\":true,\"online\":true,\"route\":\"connector\",\"protocol\":\"rea-connector.v1\",\"connector_version\":\"0.9.0-dev\"}"
+  },
+  {
+   "gate": "13",
+   "check": "the Hub's device list is unchanged across the Hub upgrade (no re-pairing)",
+   "result": "PASS",
+   "detail": "5 devices"
+  },
+  {
+   "gate": "11",
+   "check": "0.9.0 connector (upgraded), 0.9.0 Hub: sync lists the device's marker terminal (machine u, its core)",
+   "result": "PASS",
+   "detail": "[{\"ref\":\"ede96f4a9821f95db4b86860f9c986fa/t1\",\"machine_id\":\"mc_1pa1tmtsz2ecxkfv89av3htq2y\",\"core_id\":\"ede96f4a9821f95db4b86860f9c986fa\",\"address\":\"t1\",\"name\":\"s8mark\",\"state\":\"live\",\"pid\":107181,\"created_ms\":1796416079718,\"cwd\":\"<sb>/u/home\",\"title\":\"\","
+  },
+  {
+   "gate": "11",
+   "check": "0.9.0 connector (upgraded), 0.9.0 Hub: terminal attach (rea-terminal.v2 observe) shows live output, pid and created_ms as the core's",
+   "result": "PASS",
+   "detail": "attach {\"ok\":true,\"pid\":107181,\"created_ms\":1796416079718,\"mode\":\"observe\",\"machine_id\":\"mc_1pa1tmtsz2ecxkfv89av3htq2y\",\"matches\":76,\"closed\":null}; core {\"address\":\"t1\",\"argv\":[\"sh\",\"-c\",\"i=0; while :; do i=$((i+1)); echo S8MARK-$i; sleep 0.5; done\"],\"cols\":200,\"created_ms\":1796416079718,\"cwd\":\"<sb>/u/home\",\"die_with_parent\":false,\"exit_code\":null,\"finished_ms\":null,\"foreground\":{\"argv\":[\"sh\",\"-c\",\"i=0; while :; do i=$((i+1)); echo S8MARK-$i; sleep 0.5; done\"],\"cwd\":\"<sb>/u/home\",\"name\":\"sh\",\"pid\":10"
+  },
+  {
+   "gate": "11",
+   "check": "0.9.0 connector (upgraded), 0.9.0 Hub: Needs You lists the blocked agent (kind permission)",
+   "result": "PASS",
+   "detail": "[{\"id\":\"ib9bdb1a2a0b328f6168eb5b1c96a8d636\",\"ref\":\"843425661e77caa726095066f03c1fbf/t2\",\"machine_id\":\"mc_2eypjy9yq4ywqbxyy4qwmpad21\",\"space_id\":null,\"app\":\"rea-fake-agent\",\"kind\":\"permission\",\"msg\":\"\",\"title\":\"\",\"since\":1796416099111,\"turn\":1,\"actions\":[\"open\"]},{\"id\":\"ibe27918beb593b32be71583f690ed"
+  },
+  {
+   "gate": "14",
+   "check": "the same tab after the Hub upgrade: still signed in (no sign-in page, API 200 with the same cookie)",
+   "result": "PASS",
+   "detail": "{\"url\": \"/\", \"api_status\": 200, \"cookies\": [{\"name\": \"rea_session\", \"httpOnly\": true, \"sameSite\": \"Strict\", \"value_len\": 43, \"value_sha\": null}]}"
+  },
+  {
+   "gate": "14",
+   "check": "browser state kept: rea.view.v1 as before at document start of the first reload and after the switch to the new app; the tab keeps its client id (rea.client_id) and rea.tabs.v1 lists it again",
+   "result": "PASS",
+   "detail": "{\"view_before\": \"{\\\"s8probe\\\":\\\"kept-across-the-hub-upgrade\\\"}\", \"view_first_reload\": \"{\\\"s8probe\\\":\\\"kept-across-the-hub-upgrade\\\"}\", \"client_kept\": true, \"tabs_keys_before\": [\"cl_zvf438hgawe9wvjjp8y4954eyr\"], \"tabs_keys_after\": [\"cl_zvf438hgawe9wvjjp8y4954eyr\"]}"
+  },
+  {
+   "gate": "14",
+   "check": "after the service worker serves the new app, the title and manifest name are OpTermix; the manifest identity is unchanged (0.8.0 had no id = start_url /, 0.9.0 id /)",
+   "result": "PASS",
+   "detail": "{\"before\": [\"Herdr REA\", {\"href\": \"manifest.webmanifest\", \"name\": \"Herdr REA\", \"short_name\": \"Herdr REA\", \"id\": null, \"start_url\": \"/\", \"scope\": \"/\"}], \"after\": [\"OpTermix\", {\"href\": \"manifest.webmanifest\", \"name\": \"OpTermix\", \"short_name\": \"OpTermix\", \"id\": \"/\", \"start_url\": \"/\", \"scope\": \"/\"}], \"reloads_until_new_app\": 8}"
+  },
+  {
+   "gate": "14",
+   "check": "an installed PWA: not run (headless Chrome cannot install one; manifest identity checked above)",
+   "result": "PASS",
+   "detail": "not run"
+  },
+  {
+   "gate": "11",
+   "check": "e: pairs (secret-service key store), approved, online",
+   "result": "PASS",
+   "detail": "pair: {\"ok\":true,\"request_id\":\"pr_3mqy9tc63yzrjr7y4cgx533r3a\",\"fingerprint\":\"4267-BDC2-932C-63A3\",\"expires_at\":1796416753295,\"key_store\":\"secret-service\",\"daemon_running\":true}; approve: {\"ok\":true,\"status\":200,\"device_id\":\"dv_6wts74sbqkhz7aj8kpb47bt653\",\"machine_id\":\"mc_6m5xwrqbbak99212eq441n06za\"}; state: online"
+  },
+  {
+   "gate": "11",
+   "check": "e: the owner's review accepts the machine",
+   "result": "PASS",
+   "detail": "{\"ok\":true,\"status\":200}"
+  },
+  {
+   "gate": "11",
+   "check": "0.8.0 connector (fresh), 0.9.0 Hub: sync lists the device's marker terminal (machine e, its core)",
+   "result": "PASS",
+   "detail": "[{\"ref\":\"f813740de4b025fa796cc9e04c5c9beb/t1\",\"machine_id\":\"mc_6m5xwrqbbak99212eq441n06za\",\"core_id\":\"f813740de4b025fa796cc9e04c5c9beb\",\"address\":\"t1\",\"name\":\"s8mark\",\"state\":\"live\",\"pid\":126433,\"created_ms\":1796416156833,\"cwd\":\"<sb>/e/home\",\"title\":\"\","
+  },
+  {
+   "gate": "11",
+   "check": "0.8.0 connector (fresh), 0.9.0 Hub: terminal attach (rea-terminal.v2 observe) shows live output, pid and created_ms as the core's",
+   "result": "PASS",
+   "detail": "attach {\"ok\":true,\"pid\":126433,\"created_ms\":1796416156833,\"mode\":\"observe\",\"machine_id\":\"mc_6m5xwrqbbak99212eq441n06za\",\"matches\":3,\"closed\":null}; core {\"address\":\"t1\",\"argv\":[\"sh\",\"-c\",\"i=0; while :; do i=$((i+1)); echo S8MARK-$i; sleep 0.5; done\"],\"cols\":200,\"created_ms\":1796416156833,\"cwd\":\"<sb>/e/home\",\"die_with_parent\":false,\"exit_code\":null,\"finished_ms\":null,\"identity\":\"ghostty\",\"keep\":true,\"labels\":{},\"name\":\"s8mark\",\"notify\":true,\"parent\":null,\"pid\":126433,\"reason\":null,\"reported\":false,\"rm\":false,\"rows\":120,\"screen\":\"exact\",\"signal\":nul"
+  },
+  {
+   "gate": "11",
+   "check": "0.8.0 connector (fresh), 0.9.0 Hub: Needs You lists the blocked agent (kind permission)",
+   "result": "PASS",
+   "detail": "[{\"id\":\"ib57d9a0c07ea6d18d7963ec288d811128\",\"ref\":\"f813740de4b025fa796cc9e04c5c9beb/t2\",\"machine_id\":\"mc_6m5xwrqbbak99212eq441n06za\",\"space_id\":null,\"app\":\"rea-fake-agent\",\"kind\":\"permission\",\"msg\":\"\",\"title\":\"\",\"since\":1796416157183,\"turn\":1,\"actions\":[\"open\"]},{\"id\":\"ib9bdb1a2a0b328f6168eb5b1c96a8"
+  },
+  {
+   "gate": "9",
+   "check": "u rollback: optermix-connector autostart disable and stop",
+   "result": "PASS",
+   "detail": "{\"ok\":true,\"autostart\":false,\"entry\":{\"removed\":[\"~/.config/systemd/user/default.target.wants/optermix-connector.service\",\"~/.config/systemd/user/optermix-connector.service\"]}} {\"ok\":true,\"was_running\":true,\"stopped\":true}"
+  },
+  {
+   "gate": "9",
+   "check": "u rollback: the 0.8.0 deb is back, the folder moved back, the pinned tag removed; the path tag equals the tag the keys were stored under",
+   "result": "PASS",
+   "detail": "path tag 0adb9a079be11710"
+  },
+  {
+   "gate": "9",
+   "check": "u rollback: the 0.8.0 connector authenticates with the same keys (online, same device and machine, connector 0.8.0)",
+   "result": "PASS",
+   "detail": "{\"ok\":true,\"running\":true,\"started\":true,\"pid\":127152}; state online; hub: {\"ok\":true,\"online\":true,\"route\":\"connector\",\"protocol\":\"rea-connector.v1\",\"connector_version\":\"0.8.0\"}"
+  },
+  {
+   "gate": "9",
+   "check": "u rollback: the Secret Service items are the same ones (nothing rewritten either way)",
+   "result": "PASS",
+   "detail": "[{\"attrs\": {\"application\": \"herdr-rea-connector\", \"slot\": \"current\", \"hub_id\": \"hb_2p7gszektvq37tsgtph44enscc\", \"home_tag\": \"0adb9a079be11710\"}, \"label\": \"Herdr REA device key\", \"created\": \"2026-12-04 20:27:59\", \"modified\": \"2026-12-04 20:27:59\"}]"
+  },
+  {
+   "gate": "9",
+   "check": "u rollback: the Hub lists the device online again",
+   "result": "PASS",
+   "detail": "{\"ok\":true,\"online\":true,\"waited_ms\":32}"
+  },
+  {
+   "gate": "11",
+   "check": "0.8.0 connector (rolled back), 0.9.0 Hub: sync lists the device's marker terminal (machine u, its core)",
+   "result": "PASS",
+   "detail": "[{\"ref\":\"ede96f4a9821f95db4b86860f9c986fa/t1\",\"machine_id\":\"mc_1pa1tmtsz2ecxkfv89av3htq2y\",\"core_id\":\"ede96f4a9821f95db4b86860f9c986fa\",\"address\":\"t1\",\"name\":\"s8mark\",\"state\":\"live\",\"pid\":107181,\"created_ms\":1796416079718,\"cwd\":\"<sb>/u/home\",\"title\":\"\","
+  },
+  {
+   "gate": "11",
+   "check": "0.8.0 connector (rolled back), 0.9.0 Hub: terminal attach (rea-terminal.v2 observe) shows live output, pid and created_ms as the core's",
+   "result": "PASS",
+   "detail": "attach {\"ok\":true,\"pid\":107181,\"created_ms\":1796416079718,\"mode\":\"observe\",\"machine_id\":\"mc_1pa1tmtsz2ecxkfv89av3htq2y\",\"matches\":163,\"closed\":null}; core {\"address\":\"t1\",\"argv\":[\"sh\",\"-c\",\"i=0; while :; do i=$((i+1)); echo S8MARK-$i; sleep 0.5; done\"],\"cols\":200,\"created_ms\":1796416079718,\"cwd\":\"<sb>/u/home\",\"die_with_parent\":false,\"exit_code\":null,\"finished_ms\":null,\"foreground\":{\"argv\":[\"sh\",\"-c\",\"i=0; while :; do i=$((i+1)); echo S8MARK-$i; sleep 0.5; done\"],\"cwd\":\"<sb>/u/home\",\"name\":\"sh\",\"pid\":1"
+  },
+  {
+   "gate": "11",
+   "check": "0.8.0 connector (rolled back), 0.9.0 Hub: Needs You lists the blocked agent (kind permission)",
+   "result": "PASS",
+   "detail": "[{\"id\":\"ib57d9a0c07ea6d18d7963ec288d811128\",\"ref\":\"f813740de4b025fa796cc9e04c5c9beb/t2\",\"machine_id\":\"mc_6m5xwrqbbak99212eq441n06za\",\"space_id\":null,\"app\":\"rea-fake-agent\",\"kind\":\"permission\",\"msg\":\"\",\"title\":\"\",\"since\":1796416157183,\"turn\":1,\"actions\":[\"open\"]},{\"id\":\"ib9bdb1a2a0b328f6168eb5b1c96a8"
+  },
+  {
+   "gate": "9",
+   "check": "u rollback: the terminal from before the upgrade is still the same process",
+   "result": "PASS",
+   "detail": "{\"address\":\"t1\",\"argv\":[\"sh\",\"-c\",\"i=0; while :; do i=$((i+1)); echo S8MARK-$i; sleep 0.5; done\"],\"cols\":200,\"created_ms\":1796416079718,\"cwd\":\"~/he"
+  },
+  {
+   "gate": "host",
+   "check": "~/.bash_history size and mtime unchanged",
+   "result": "PASS",
+   "detail": "[{\"mtime_ns\": 1796389816579078542, \"size\": 15466}]"
+  },
+  {
+   "gate": "host",
+   "check": "the person's core runtime folder, 0.8.0 app home and keyring files unchanged (inode, mtime, ctime)",
+   "result": "PASS",
+   "detail": "core True, keyrings/home True"
+  },
+  {
+   "gate": "host",
+   "check": "no sandbox process left",
+   "result": "PASS",
+   "detail": ""
+  }
+ ]
+}

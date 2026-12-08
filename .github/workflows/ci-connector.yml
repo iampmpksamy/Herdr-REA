@@ -78,6 +78,9 @@ jobs:
         run: |
           cargo test --locked 2>&1 | tee "$RUNNER_TEMP/protocol-test.log"
           cargo test --locked --all-features 2>&1 | tee -a "$RUNNER_TEMP/protocol-test.log"
+      - name: optermix-migrate tests (M09 home move and pinned tag)
+        working-directory: crates/optermix-migrate
+        run: cargo test --locked 2>&1 | tee "$RUNNER_TEMP/migrate-test.log"
       - name: Connector tests
         working-directory: connector
         run: cargo test --locked --no-fail-fast 2>&1 | tee "$RUNNER_TEMP/connector-test.log"
@@ -87,7 +90,7 @@ jobs:
       - name: Connector harness (owner, pairing, attach, take, ops, revoke, survival, autostart)
         run: |
           node scripts/ci/connector-harness.mjs --self --root "$RUNNER_TEMP/rh" --run ci --port 18917 --require-take \
-            --hub-bin gateway/target/debug/herdr-rea-gateway --connector-bin connector/target/debug/herdr-rea-connector \
+            --hub-bin gateway/target/debug/optermix-hub --connector-bin connector/target/debug/optermix-connector \
             --hc .tools/vendor-core-linux/0.1.22/hc --key-store file \
             --environment "GitHub-hosted Linux runner (ubuntu-24.04)" \
             --out "$RUNNER_TEMP/out/connector-harness-linux.json" --logs "$RUNNER_TEMP/out/logs"
@@ -98,12 +101,13 @@ jobs:
           cp "$RUNNER_TEMP"/*-test.log "$RUNNER_TEMP/out/" 2>/dev/null || true
           printf 'GitHub-hosted Linux runner (ubuntu-24.04), run %s, commit %s. Logs from a disposable CI runner.\n' "$GITHUB_RUN_ID" "$GITHUB_SHA" > "$RUNNER_TEMP/out/ENVIRONMENT.txt"
       - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4.6.2
-        if: ${{ !cancelled() }}
+        if: ${{ failure() }}  # logs only when something failed; storage is limited
+        continue-on-error: true
         with:
           name: ci-connector-github-hosted-linux-runner
           path: ${{ runner.temp }}/out/
           if-no-files-found: warn
-          retention-days: 14
+          retention-days: 5
 
   windows:
     name: Windows (GitHub-hosted runner, windows-2022)
@@ -152,7 +156,12 @@ jobs:
           if ($LASTEXITCODE) { exit 1 }
           cargo test --locked --all-features 2>&1 | Tee-Object -FilePath "$env:RUNNER_TEMP/protocol-test.log" -Append
           if ($LASTEXITCODE) { exit 1 }
-      - name: Connector tests (incl. tests/windows.rs - Credential Manager, junctions, ADS, device names, \\?\, HKCU Run)
+      - name: optermix-migrate tests (M09 home move and pinned tag; a real sharing violation)
+        working-directory: crates/optermix-migrate
+        run: |
+          cargo test --locked 2>&1 | Tee-Object -FilePath "$env:RUNNER_TEMP/migrate-test.log"
+          if ($LASTEXITCODE) { exit 1 }
+      - name: Connector tests (incl. tests/windows.rs - Credential Manager, junctions, ADS, device names, \\?\, HKCU Run, M09 Run value replacement)
         working-directory: connector
         run: |
           cargo test --locked --no-fail-fast 2>&1 | Tee-Object -FilePath "$env:RUNNER_TEMP/connector-test.log"
@@ -180,7 +189,7 @@ jobs:
       - name: Connector harness (owner, pairing, attach, take, ops, revoke, survival, job object, autostart)
         run: |
           node scripts/ci/connector-harness.mjs --root "$env:RUNNER_TEMP\rh" --run ci --port 18917 --require-take `
-            --hub-bin gateway\target\debug\herdr-rea-gateway.exe --connector-bin connector\target\debug\herdr-rea-connector.exe `
+            --hub-bin gateway\target\debug\optermix-hub.exe --connector-bin connector\target\debug\optermix-connector.exe `
             --hc .tools\vendor-core\0.1.22\hc.exe --key-store os `
             --environment "GitHub-hosted Windows runner (windows-2022)" `
             --out "$env:RUNNER_TEMP\out\connector-harness-windows.json" --logs "$env:RUNNER_TEMP\out\logs"
@@ -192,9 +201,10 @@ jobs:
           Copy-Item "$env:RUNNER_TEMP\*.log" "$env:RUNNER_TEMP\out\" -ErrorAction SilentlyContinue
           "GitHub-hosted Windows runner (windows-2022, $env:ImageOS $env:ImageVersion), run $env:GITHUB_RUN_ID, commit $env:GITHUB_SHA. Logs from a disposable CI runner." | Set-Content "$env:RUNNER_TEMP\out\ENVIRONMENT.txt"
       - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4.6.2
-        if: ${{ !cancelled() }}
+        if: ${{ failure() }}  # logs only when something failed; storage is limited
+        continue-on-error: true
         with:
           name: ci-connector-github-hosted-windows-runner
           path: ${{ runner.temp }}/out/
           if-no-files-found: warn
-          retention-days: 14
+          retention-days: 5

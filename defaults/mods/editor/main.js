@@ -9,7 +9,7 @@
 //   overwritten silently; the person then picks Reload or Overwrite.
 // - Ctrl+S save, Ctrl+F find, F3 / Shift+F3 next/previous, Ctrl+G go to line, Esc closes find.
 // - Files on another machine (props.on) save through herdr-core's `file write` there
-//   (Herdr REA M03): the same conflict check, then an atomic swap on that machine.
+//   (HERDR REA M03): the same conflict check, then an atomic swap on that machine.
 import { View, div, svg } from "gpui-kit";
 import { v_flex, h_flex, Editor, EditorState, InputState, Input } from "gpui-base";
 import { props, readTextFile, writeTextFile, theme, settings, run, panes, checking, nextCommand } from "herdr";
@@ -174,7 +174,7 @@ export default class EditorPane extends View {
         Input.new(this.gotoInput).w(120).h(26).px(8).rounded(6).border_1().border_color(t.accent).bg(t.background).text_size(12.5),
         div().flex_1(), button("ed-goto-close", "✕", false, (cx) => { this.gotoOpen = false; cx.notify(); })])))
       .when(this.conflict, el => el.child(strip([
-        div().flex_1().min_w(0).truncate().text_size(12.5).text_color(t.blocked).tooltip("Saving now would replace the changes made outside Herdr REA.").child("Changed on disk since you opened it."),
+        div().flex_1().min_w(0).truncate().text_size(12.5).text_color(t.blocked).tooltip("Saving now would replace the changes made outside OpTermix.").child("Changed on disk since you opened it."),
         button("ed-reload", "Reload from disk", false, (cx) => this.load(cx)),
         button("ed-overwrite", "Overwrite", true, (cx) => this.save(cx, true))])))
       .when(Boolean(this.note) && !this.conflict, el => el.child(h_flex().h(24).flex_none().px(10).items_center().text_size(11.5).text_color(t.dim).child(this.note)))
