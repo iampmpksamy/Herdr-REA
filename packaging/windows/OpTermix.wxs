@@ -86,8 +86,10 @@
          file be renamed on the same volume, so before the old product is removed its core files
          are moved aside to %LOCALAPPDATA%\OpTermix\legacy-core: the core keeps running (same
          process, same terminals) from there, the removal finds nothing in use, and no box appears.
-         A failed install moves them back (rollback). Files of an earlier move are deleted first
-         when nothing uses them any more. -->
+         The box comes from this package's own InstallValidate (before InstallInitialize), so the
+         move is an immediate action just before it; a failed install moves the files back (the
+         rollback action is the first one of the install script). Files of an earlier move are
+         deleted first when nothing uses them any more. -->
     <Property Id="LEGACYCORE">
       <DirectorySearch Id="LegacyCoreFolder" Path="[LocalAppDataFolder]Programs\Herdr REA\core" Depth="0"> <!-- name-check: keep (0.8.0 core folder, design M4) -->
         <FileSearch Id="LegacyCoreHc" Name="hc.exe" />
@@ -100,7 +102,7 @@
                   Execute="rollback" Impersonate="yes" Return="ignore" />
     <CustomAction Id="ParkLegacyCore" Directory="LocalAppDataFolder"
                   ExeCommand="&quot;[SystemFolder]cmd.exe&quot; /d /s /c &quot;(rmdir /s /q &quot;[LEGACYCOREPARK]&quot; 2&gt;nul) &amp; mkdir &quot;[LEGACYCOREPARK]&quot; 2&gt;nul &amp; move /y &quot;[LEGACYCOREDIR]\*&quot; &quot;[LEGACYCOREPARK]&quot;&quot;"
-                  Execute="deferred" Impersonate="yes" Return="ignore" />
+                  Execute="immediate" Return="ignore" />
     <!-- Any later install, upgrade or removal: delete the leftover once its core has ended
          (files still in use stay, nothing is closed). -->
     <CustomAction Id="CleanLegacyCorePark" Directory="LocalAppDataFolder"
@@ -113,9 +115,9 @@
     <InstallExecuteSequence>
       <Custom Action="StopLegacyConnector" After="InstallInitialize" Condition="WIX_UPGRADE_DETECTED AND LEGACYCONNECTOR" />
       <Custom Action="StopConnector" After="StopLegacyConnector" Condition="WIX_UPGRADE_DETECTED AND CURRENTCONNECTOR" />
-      <Custom Action="UnparkLegacyCore" After="StopConnector" Condition="WIX_UPGRADE_DETECTED AND LEGACYCORE" />
-      <Custom Action="ParkLegacyCore" After="UnparkLegacyCore" Condition="WIX_UPGRADE_DETECTED AND LEGACYCORE" />
-      <Custom Action="CleanLegacyCorePark" After="ParkLegacyCore" Condition="NOT LEGACYCORE" />
+      <Custom Action="ParkLegacyCore" Before="InstallValidate" Condition="WIX_UPGRADE_DETECTED AND LEGACYCORE AND NOT REMOVE" />
+      <Custom Action="UnparkLegacyCore" After="InstallInitialize" Condition="WIX_UPGRADE_DETECTED AND LEGACYCORE AND NOT REMOVE" />
+      <Custom Action="CleanLegacyCorePark" After="StopConnector" Condition="NOT LEGACYCORE" />
     </InstallExecuteSequence>
     <!-- S4 review: the 0.8.0 core (core\hc.exe, and herdr-core.exe when it runs) is the hc server
          that holds every terminal of the core session, so it is never closed: it is not in

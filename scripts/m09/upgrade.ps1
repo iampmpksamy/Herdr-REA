@@ -105,6 +105,9 @@ function MsiDiag([string]$log, [int]$rc) {
     if (-not $l) { Write-Output '  (no log)'; return }
     $l | Select-String -Pattern 'Return value 3|Error \d{4}|error \d{4}|FilesInUse|RMFilesInUse|RESTART|Note: 1: 1[0-9]{3}|CustomAction .* returned' |
         Select-Object -First 25 | ForEach-Object { Write-Output "  msi! $($_.Line)" }
+    # The order the actions ran in, and the move of a running 0.8.0 core.
+    $l | Select-String -Pattern 'Action start .*: (FindRelatedProducts|AppSearch|ParkLegacyCore|WixCloseApplications|InstallValidate|InstallInitialize|UnparkLegacyCore|StopLegacyConnector|InstallFiles|RemoveExistingProducts|InstallFinalize)\.|ParkLegacyCore|Product: ' |
+        Select-Object -First 30 | ForEach-Object { Write-Output "  msi> $($_.Line)" }
     # Where it waited: the longest pause between two timestamped lines, with the lines before it.
     $prev = $null; $gapAt = -1; $gap = 0
     for ($i = 0; $i -lt $l.Count; $i++) {
