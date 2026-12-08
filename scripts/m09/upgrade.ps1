@@ -90,6 +90,10 @@ function Hub([string[]]$a) {
     $env:S8_HUB = $hub; $env:S8_OWNER = "$Work\owner.json"; $env:S8_CI = '1'
     return (& node "$repo\scripts\m09\s8-hub.mjs" @a 2>&1 | Out-String)
 }
+function DevKeys([string]$json) {
+    $d = @($json | ConvertFrom-Json -ErrorAction SilentlyContinue)
+    return (($d | ForEach-Object { "$($_.device_id)|$($_.name)|$($_.pubkey_fpr)" } | Sort-Object) -join ';')
+}
 function Conn([string]$exe, [string[]]$a) { return (& $exe --session $Session --json @a 2>&1 | Out-String) }
 function Hc([string]$exe, [string[]]$a) { $env:HC_SESSION = $Session; return (& $exe @a 2>&1 | Out-String) }
 function Msi([string]$verb, [string]$file, [string]$ui, [string]$log) {
@@ -234,7 +238,7 @@ try {
     $credsBefore = @(Creds); $filesBefore = FilesSum $legacyHome
     $tagOld = if ($credsBefore.Count) { ($credsBefore[0] -split '\|')[0].Split('/')[2] } else { '' }
     Rec 6 "Credential Manager targets of the device ($legacyConn/<hub_id>/<tag>/<slot>, tag $tagOld)" ($credsBefore.Count -ge 1 -and $tagOld -match '^[0-9a-f]{16}$') (CredsView $credsBefore)
-    $devsBefore = (Hub 'devices').Trim()
+    $devsBefore = DevKeys (Hub 'devices')
 
     # The 0.8.0 window, if the runner's session can show one (gate 12 wants it running).
     $winProc = Start-Process "$oldDir\$legacyApp.exe" -PassThru
@@ -296,7 +300,9 @@ try {
     Rec 6 "the 0.9.0 connector authenticates as the same device (Hub link $Version, same machine)" ($wc.ok) ($wc | ConvertTo-Json -Compress)
     $credsAfter = @(Creds)
     Rec 6 'Credential Manager targets unchanged (target names, last written, secret)' (($credsAfter -join "`n") -eq ($credsBefore -join "`n")) (CredsView $credsAfter)
-    Rec 6 'the Hub device list is unchanged (no re-pairing)' ((Hub 'devices').Trim() -eq $devsBefore) ''
+    # Same ids, names and key fingerprints (online and last-seen change, as on Linux).
+    $devsAfter = DevKeys (Hub 'devices')
+    Rec 6 'the Hub device list is unchanged (same ids, names, key fingerprints; no re-pairing)' ([bool]$devsBefore -and $devsAfter -eq $devsBefore) "before: $devsBefore; after: $devsAfter"
     $runNew = RunValue 'OpTermixConnector'
     Rec 6 'Run value OpTermixConnector with the new path, the same session and the new folder; the 0.8.0 Run value gone' ([bool]$runNew -and $runNew.Contains($newConn) -and $runNew.Contains($newHome) -and $runNew.Contains($Session) -and -not (RunValue $legacyRun)) "$runNew"
     Rec 12 'the daemon runs again as optermix-connector' ([bool](Get-Process 'optermix-connector' -ErrorAction SilentlyContinue)) ''
