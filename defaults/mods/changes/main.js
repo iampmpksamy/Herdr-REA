@@ -1,6 +1,6 @@
 import { View, div } from "gpui-kit";
 import { v_flex, h_flex, InputState, Input, Scrollbar, v_virtual_list } from "gpui-base";
-import { spaces, panes, focused, exec, readTextFile, watchFolder, theme, settings, window, nextCommand, checking } from "herdr";
+import { spaces, panes, focused, exec, readTextFile, watchFolder, theme, settings, window, props, nextCommand, checking } from "herdr";
 
 // The panels share data in one VM, but their host tasks belong to separate copies.
 const scans = globalThis[Symbol.for("herdr.repoStatus.v2")] ??= new Map();
@@ -360,12 +360,17 @@ export default class Changes extends View {
       .text_size(11).text_color(color ?? t.muted).tooltip(tip).cursor_pointer().hover((s) => s.bg(t.raised).text_color(t.foreground))
       .on_mouse_down("left", (_e, cx) => cx.stop_propagation()).on_click((_e, cx) => { cx.stop_propagation(); action(cx); }).child(label);
     const confirming = this.confirming && this.files.find((f) => f.path === this.confirming);
-    return v_flex().id("changes").size_full().min_h(0).rounded(10).overflow_hidden().bg(t.background).border_1().border_color(t.border).text_color(t.foreground).text_size(13).track_focus(this.handle)
+    const bare = props()?.bare === true;
+    return v_flex().id("changes").size_full().min_h(0).overflow_hidden().text_color(t.foreground).text_size(13)
+      .when(!bare, el => el.rounded(10).bg(t.background).border_1().border_color(t.border))
+      .track_focus(this.handle)
       .on_key_down((e, cx) => {
         if (e.key === "escape" && this.typing) { this.typing = false; this.handle.focus(); cx.stop_propagation(); cx.notify(); }
       })
-      .child(h_flex().h(42).flex_none().px(14).gap(8).items_center().border_b(1).border_color(t.border)
-        .child(div().font_semibold().child("Changes"))
+      .child(h_flex().h(bare ? 32 : 42).flex_none().px(14).gap(8).items_center()
+        .when(bare, el => el.text_size(12.5))
+        .when(!bare, el => el.border_b(1).border_color(t.border))
+        .child((bare ? div().font_medium() : div().font_semibold()).child("Changes"))
         .child(div().px(5).py(1).rounded(4).border_1().border_color(t.border).text_size(10).text_color(t.muted).child(`${this.files.length} files`))
         .child(div().flex_1()).child(div().text_size(11).text_color(t.ansi2).child(`+${add}`)).child(div().text_size(11).text_color(t.ansi1).child(`−${del}`)))
       // HERDR REA: branch, staged / unstaged counts and the bulk staging actions.
