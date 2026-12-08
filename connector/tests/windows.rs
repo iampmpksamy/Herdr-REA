@@ -1,4 +1,4 @@
-//! Windows only (S17; run by `.github/workflows/ci-connector.yml` on the GitHub-hosted
+//! Windows only (S17; run by the connector-windows job of `.github/workflows/ci.yml` on the GitHub-hosted
 //! windows-latest runner, never on a person's PC):
 //! - the Credential Manager key store, end to end through `Keys` and read back with `CredReadW`
 //!   (target name, persistence, user name);

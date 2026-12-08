@@ -1,5 +1,8 @@
 # Windows connector CI and packaging (M08 S17)
 
+Since 2026-12-08 these are the `connector-linux` and `connector-windows` jobs of `.github/workflows/ci.yml`
+([CI-CD-PIPELINE.md](CI-CD-PIPELINE.md)); "ci-connector" below means those jobs.
+
 What `ci-connector.yml` runs, how the connector ships in the Windows and Linux packages, and what
 is still open. Contract: design-final.json slice S17, [DESKTOP-CONNECTOR.md](DESKTOP-CONNECTOR.md)
 "Packaging", ECOSYSTEM-SECURITY TM-rows on file confinement, device pairing and revocation.

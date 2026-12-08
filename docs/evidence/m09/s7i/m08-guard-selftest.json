@@ -1,0 +1,113 @@
+{
+ "pass": 26,
+ "fail": 0,
+ "results": [
+  "PASS refuses: HC_SESSION=''",
+  "PASS refuses: HC_SESSION='default'",
+  "PASS refuses: HC_SESSION='herdr-rea'",
+  "PASS refuses: HC_SESSION='herdr-rea-web'",
+  "PASS refuses: HC_SESSION='rea-m07-x'",
+  "PASS refuses: sandbox root outside .tools/m08",
+  "PASS no folder created for a refused sandbox root",
+  "PASS refuses: core outside the checkout (~/.local/bin/herdr-core)",
+  "PASS refuses: names over the 107-byte socket budget",
+  "PASS refuses: bad device name",
+  "PASS refuses: device/runtime folder symlinked out of the sandbox",
+  "PASS refuses: core socket folder symlinked out of the device",
+  "PASS refuses: config.toml socket outside the device",
+  "PASS inherited HC_SESSION/HC_SOCKET/HC_INSTALL_DIR/DBUS/CLAUDECODE replaced (got rea-m08-st-d1|unset|unset|unset|unset|<repo>/.tools/m08/sb/st/d1/bin/hc)",
+  "PASS env --json gives the device runtime folder",
+  "PASS core-start (sockets confined)",
+  "PASS a terminal runs in the sandbox core",
+  "PASS verify: every listening socket inside the device",
+  "PASS main and holder sockets both listen inside the device",
+  "PASS core-stop (no core process left)",
+  "PASS no process of the run's devices left (terminal included)",
+  "PASS no socket file left in the device runtime folder",
+  "PASS unchanged: strict",
+  "PASS unchanged: person_core_runtime",
+  "PASS unchanged: person_core_state",
+  "PASS default.sock present and compared"
+ ],
+ "compare": {
+  "same": {
+   "strict": true,
+   "person_core_runtime": true,
+   "person_core_state": true
+  },
+  "strict_before": [
+   {
+    "ctime_ns": 1795556723835141620,
+    "inode": 111,
+    "mode": "0o140775",
+    "mtime_ns": 1795556723835141620,
+    "path": "/run/user/1000/herdr-core/default.holder.8442c586.sock"
+   },
+   {
+    "ctime_ns": 1795556722782637939,
+    "inode": 106,
+    "mode": "0o140775",
+    "mtime_ns": 1795556722782637939,
+    "path": "/run/user/1000/herdr-core/default.sock"
+   }
+  ],
+  "strict_after": [
+   {
+    "ctime_ns": 1795556723835141620,
+    "inode": 111,
+    "mode": "0o140775",
+    "mtime_ns": 1795556723835141620,
+    "path": "/run/user/1000/herdr-core/default.holder.8442c586.sock"
+   },
+   {
+    "ctime_ns": 1795556722782637939,
+    "inode": 106,
+    "mode": "0o140775",
+    "mtime_ns": 1795556722782637939,
+    "path": "/run/user/1000/herdr-core/default.sock"
+   }
+  ],
+  "info_changed": [],
+  "core_ids": [
+   "e49f78e2b6bc816cc0a1fc951279cade",
+   "4f6159be10f335d07018a48d68e642f4"
+  ],
+  "core_id_distinct_per_device": true
+ },
+ "verify_up": {
+  "ok": true,
+  "session": "rea-m08-st-d1",
+  "device_dir": "<repo>/.tools/m08/sb/st/d1",
+  "pids": [
+   "3431310",
+   "3431359",
+   "3431366",
+   "3431605",
+   "3431607",
+   "3431608"
+  ],
+  "unix_listen": [
+   {
+    "path": "<repo>/.tools/m08/sb/st/d1/herdr-core/rea-m08-st-d1.sock",
+    "pids": [
+     "3431310"
+    ],
+    "inside": true
+   },
+   {
+    "path": "<repo>/.tools/m08/sb/st/d1/herdr-core/rea-m08-st-d1.holder.468c3b03.sock",
+    "pids": [
+     "3431359"
+    ],
+    "inside": true
+   }
+  ],
+  "tcp_listen": [],
+  "x11_display": [],
+  "runtime_core_dir": [
+   "rea-m08-st-d1.holder.468c3b03.sock",
+   "rea-m08-st-d1.sock"
+  ],
+  "problems": []
+ }
+}

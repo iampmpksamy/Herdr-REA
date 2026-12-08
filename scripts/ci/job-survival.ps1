@@ -1,5 +1,5 @@
 # HERDR REA M08 S17: detached survival under a kill-on-close Job object (Windows; the
-# GitHub-hosted runner of ci-connector.yml, called by scripts/ci/connector-harness.mjs, phase "job").
+# GitHub-hosted runner of ci.yml (job connector-windows), called by scripts/ci/connector-harness.mjs, phase "job").
 #
 # A new Job object (KILL_ON_JOB_CLOSE | BREAKAWAY_OK) gets a cmd.exe that, after about 2 s (so the
 # assignment comes first), starts a control process (ping) inside the job and then runs

@@ -32,7 +32,7 @@ python3 -m unittest discover -s scripts -p 'test_linux_packaging.py' -v 2>&1 | t
 # the job fails on any OTHER failure, on a build failure, and if the summary is missing.
 # `cargo test --release` re-links $CARGO_TARGET_DIR/x86_64-unknown-linux-gnu/release/herdr-app with
 # the dev-dependency features (gpui test-support, gpui-shell render-test-support): package with
-# scripts/package-linux.py BEFORE this script (as ci-linux.yml does), or pass --app a copy taken
+# scripts/package-linux.py BEFORE this script (as the desktop-linux job of ci.yml does), or pass --app a copy taken
 # right after build-linux.sh (M08 S19 review).
 log=docs/evidence/m06/linux-rust-tests.log
 set +e

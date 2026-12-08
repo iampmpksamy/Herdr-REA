@@ -39,7 +39,7 @@
 * [x] Security pass (S19), PR #62 merged, v0.8.0 (MSI, ZIP, deb, tar.gz, GHCR image)
 * [x] Live CasaOS Hub upgraded to 0.8.0
 
-## M09 — Rename to OpTermix (0.9.0) 🔄 IN PROGRESS
+## M09 — Rename to OpTermix (0.9.0) ✅ RELEASED (2026-12-08)
 
 ### Slices
 * [x] Plan + name check, owner decisions (2026-11-29)
@@ -52,16 +52,16 @@
 * [x] S8 upgrade harness (Linux + Windows)
 * [x] S10 docs, S12 reserved ids for M10+
 * [x] S11 CI workflows (`ci-upgrade` added)
-* [ ] S13 release
+* [x] S13 release: v0.9.0 published, repo renamed, live Hub 0.9.0
 
 ### Gates (18)
 * [x] 1 Decisions confirmed
 * [ ] 2 No old name in user-visible text — partial (name-check green; screenshots open)
-* [ ] 3 Brand assets applied — partial (PWA install, CasaOS tile, Start menu not seen yet)
-* [ ] 4 Packages named and built — needs release commit
+* [ ] 3 Brand assets applied — wordmark SVGs done; Start menu shortcut + icon checked by the Windows harness; owner to see tile / Start menu / PWA
+* [x] 4 Packages named and built — MSI, ZIP, deb, tar.gz, image from `c99cd16`
 * [x] 5 Linux 0.8.0 → 0.9.0 upgrade keeps everything — sandbox + **CI 93/0**
 * [x] 6 Windows 0.8.0 → 0.9.0 upgrade — **CI 26/0** (`22f8500`)
-* [ ] 7 Sandboxes stay isolated — partial
+* [x] 7 Sandboxes stay isolated — two `--home` sandboxes 6/0, M08 guard self-test 26/0 (2026-12-08)
 * [x] 8 Migration failure paths safe (Linux)
 * [x] 9 Rollback works (Linux deb); Windows leg open
 * [x] 10 Reboot gap covered (simulated); real systemd reboot by owner open
@@ -69,12 +69,12 @@
 * [x] 12 MSI closes running processes — option D: running 0.8.0 core moved to `%LOCALAPPDATA%\OpTermix\legacy-core`, no prompt, terminals survive (CI)
 * [x] 13 Hub upgrade drill (Linux)
 * [ ] 14 Browser state survives — tab PASS; installed PWA open
-* [ ] 15 Repository rename redirects — after rename
+* [x] 15 Repository rename redirects — web, git, API 301 checked (0.8.0 app button not clicked)
 * [x] 16 CI green — all 6 workflows green on `22f8500`
 * [x] 17 Docs complete
-* [ ] 18 Released and live
+* [x] 18 Released and live — v0.9.0 Latest; chatagent.6dainas.cloud runs OpTermix Hub 0.9.0
 
-**M09 Score: 11/18 gates PASS, rest open (release, rename, live Hub, screenshots, PWA)**
+**M09 Score: 15/18 gates PASS; open (owner only): 2 CasaOS tile screenshot, 3 tile/Start menu/PWA seen, 14 installed PWA; gate 10 real reboot**
 
 ## M10 — Android 📋 PLANNED
 * [x] Static audit of Herdr Mobile 0.4.3 (M03)
@@ -88,7 +88,7 @@
 ---
 
 ## 📌 Post-M09 backlog
-* [ ] One `ci.yml` with a changes filter (separate PR, approved 2026-12-08)
+* [x] One `ci.yml` with a changes filter (branch `feature/m09-closeout`)
 * [ ] Remove `herdr-rea_default` Docker network after 0.9.0 is accepted (with OK)
-* [ ] Wordmark SVG
+* [x] Wordmark SVG (`design/brand/optermix-wordmark*.svg`, `optermix-logo.svg`)
 * [ ] Domains and manual trademark searches (owner)

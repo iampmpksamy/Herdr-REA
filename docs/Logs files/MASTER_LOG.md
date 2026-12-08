@@ -13,7 +13,7 @@
 
 ## 🎯 Current Phase
 
-M09 Rename to OpTermix (0.9.0) — code complete, CI fixing on draft PR #63, **not released**.
+M09 Rename to OpTermix (0.9.0) — **released 2026-12-08**: PR #63 merged (`c99cd16`), tag v0.9.0, repo renamed to `iampmpksamy/OpTermix`, live Hub on 0.9.0.
 
 ## ✅ Completed Tasks (2026-12-08)
 
@@ -30,6 +30,9 @@ M09 Rename to OpTermix (0.9.0) — code complete, CI fixing on draft PR #63, **n
 | Windows MSI diagnostics | msiexec 10-min timeout, stop early, MSI log + longest pause printed in the job log | `d566dc8`, `adcda88` | ✅ |
 | Gate 12 (option D) | MSI moves the running 0.8.0 core (with subfolders, `conpty\x64\OpenConsole.exe`) to `%LOCALAPPDATA%\OpTermix\legacy-core` before InstallValidate; rollback moves it back | `f753c05`, `08e1657`, `0c77568` | ✅ |
 | Windows device-list check | compare id, name, key only (as Linux) → **Windows upgrade 26 PASS / 0 FAIL** | `22f8500` | ✅ |
+| Release | versions 0.9.0 + CHANGELOG (`a067c02`), notices (`5817d90`); CI green; merge `c99cd16`; v0.9.0 published (MSI, ZIP, deb, tar.gz); GHCR `optermix-hub:0.9.0` | `c99cd16` | ✅ |
+| Repo rename | `iampmpksamy/OpTermix`; web, git and API redirect (301) | — | ✅ |
+| Live Hub | backup → apply 0.9.0 → same hub_id/fingerprint, "OpTermix Hub", healthy; drill 34/0 first; backups `~/herdr-rea-backups/20261208T122111Z` | — | ✅ |
 | Secret scan | full history (615 commits): no tokens/keys/passwords; private email only in `craft/agent-session.jsonl` on branch `craft-anything` (owner: no issue) | — | ✅ |
 
 ## 🧪 CI state (latest)

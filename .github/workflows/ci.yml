@@ -1,0 +1,877 @@
+# OpTermix CI: one workflow for every check (desktop Linux and Windows, web and Hub, connector,
+# security, the 0.8.0 -> 0.9.0 upgrade). The `changes` job looks at the changed files and turns on
+# only the jobs they can affect, so a docs-only change runs name-check and the security checks, not
+# the hour-long builds. Replaces ci-linux, ci-windows, ci-web, ci-connector, security-check and
+# ci-upgrade (M09 follow-up, approved 2026-12-08). Releases stay in release-windows.yml.
+#
+# Buckets (a changed path turns a bucket on; .github/workflows/ci.yml turns every bucket on):
+#   desktop    the desktop app (Linux and Windows builds and tests)
+#   connector  the desktop connector and its contract crates
+#   web        the web app, the Hub and its container
+#   upgrade    the upgrade harness (pull requests to main and by hand only): any code change
+#   security   always (secrets, sensitive files, dependency advisories); the weekly schedule runs only it
+# Run workflow (by hand) runs every bucket.
+name: ci
+on:
+  push:
+    branches: [main]
+  pull_request:
+  schedule:
+    - cron: "17 3 * * 1"
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: ${{ github.workflow }}-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  changes:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 5
+    outputs:
+      desktop: ${{ steps.f.outputs.desktop }}
+      connector: ${{ steps.f.outputs.connector }}
+      web: ${{ steps.f.outputs.web }}
+      upgrade: ${{ steps.f.outputs.upgrade }}
+      security: ${{ steps.f.outputs.security }}
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
+        with:
+          fetch-depth: 0
+          persist-credentials: false
+      - name: Which parts changed
+        id: f
+        env:
+          EVENT: ${{ github.event_name }}
+          BASE_SHA: ${{ github.event.pull_request.base.sha }}
+          BEFORE: ${{ github.event.before }}
+          BASE_REF: ${{ github.base_ref }}
+        run: |
+          set -euo pipefail
+          all=0
+          case $EVENT in
+            workflow_dispatch) all=1 ;;
+            schedule) all=-1 ;;
+            pull_request) files=$(git diff --name-only "$BASE_SHA" HEAD) ;;
+            push)
+              if [[ -z $BEFORE || $BEFORE =~ ^0+$ ]] || ! git cat-file -e "$BEFORE^{commit}" 2>/dev/null; then all=1
+              else files=$(git diff --name-only "$BEFORE" HEAD); fi ;;
+            *) all=1 ;;
+          esac
+          on() { # bucket regex
+            local v=false
+            if (( all == 1 )); then v=true
+            elif (( all == 0 )) && grep -qE "$2|^\.github/workflows/ci\.yml$" <<<"$files"; then v=true; fi
+            echo "$1=$v" >> "$GITHUB_OUTPUT"; echo "$1=$v"
+          }
+          [[ $all == 0 ]] && { echo "changed files:"; sed 's/^/  /' <<<"$files" | head -200; }
+          on desktop   '^(src/|crates/|vendor/|tests/|assets/|defaults/|packaging/|scripts/|distribution/|licenses/|protocol/|Cargo\.(toml|lock)$|build\.rs$|about\.toml$|THIRD-PARTY-NOTICES$|rust-toolchain|\.gitmodules$)'
+          on connector '^(connector/|protocol/|crates/|scripts/)'
+          on web       '^(web/|gateway/|protocol/|deployment/|defaults/|scripts/|distribution/)'
+          code='^(src/|crates/|vendor/|assets/|defaults/|packaging/|scripts/|distribution/|protocol/|connector/|gateway/|web/|deployment/|Cargo\.(toml|lock)$|build\.rs$)'
+          if [[ $EVENT == pull_request && $BASE_REF != main ]]; then echo "upgrade=false" >> "$GITHUB_OUTPUT"; echo "upgrade=false (not a pull request to main)"
+          elif [[ $EVENT == push ]]; then echo "upgrade=false" >> "$GITHUB_OUTPUT"; echo "upgrade=false (pushes: the pull request ran it)"
+          else on upgrade "$code"; fi
+          echo "security=true" >> "$GITHUB_OUTPUT"
+
+  # ---- from ci-linux ------------------------------------------------------------------------------
+  # HERDR REA M06: Ubuntu 24.04 build, tests and packages. Not run until a reviewed push/PR.
+  desktop-linux:
+    needs: changes
+    if: needs.changes.outputs.desktop == 'true'
+    runs-on: ubuntu-24.04
+    timeout-minutes: 90
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
+        with:
+          submodules: recursive
+          persist-credentials: false
+      - uses: dtolnay/rust-toolchain@683b588c487a69d01f6c6ddf40f036ff682cc2c8
+        with:
+          toolchain: 1.95.0
+      - uses: mlugg/setup-zig@d1434d08867e3ee9daa34448df10607b98908d29
+        with:
+          version: 0.16.0
+      - name: Ubuntu native build libraries (disposable runner only)
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y --no-install-recommends build-essential pkg-config clang-18 libclang-18-dev \
+            libxcb1-dev libxkbcommon-dev libxkbcommon-x11-dev libwayland-dev \
+            libvulkan-dev mesa-vulkan-drivers libfontconfig-dev libfreetype-dev python3
+      - name: Fetch and verify Linux herdr-core 0.1.22
+        # Same release origin and manifest as the Windows core (manifest.json lists both;
+        # its Windows hash equals the one pinned since M02). Unsigned: checksums only.
+        run: |
+          dir=.tools/vendor-core-linux; mkdir -p "$dir/0.1.22"
+          curl -fsSL --retry 3 -o "$dir/core.tar.gz" https://releases.herdr.dev/core/0.1.22/herdr-core-linux-x86_64.tar.gz
+          echo "3054ec3992ce80c5715d721caa9dcefa6056721d15dc113f4750afce763ba5df  $dir/core.tar.gz" | sha256sum -c
+          tar -xzf "$dir/core.tar.gz" -C "$dir/0.1.22" --no-same-owner
+          echo "b8a6ed378e1c8be04452aa23cf12ddec87f1479627d6b4f9ed7ab65abe8f619f  $dir/0.1.22/herdr-core" | sha256sum -c
+      - name: Locked native build
+        id: build
+        env:
+          LIBCLANG_PATH: /usr/lib/llvm-18/lib
+        run: bash scripts/build-linux.sh
+      # M08: the packages carry the connector beside the app (its own workspace and lockfile;
+      # its tests run in ci-connector.yml). M09 (S4): optermix-connector.
+      - name: Desktop connector (locked release build, shipped in the packages)
+        if: ${{ !cancelled() }}
+        run: cargo build --locked --release --manifest-path connector/Cargo.toml
+      # The packages are made BEFORE the headless tests: `cargo test --release` re-links
+      # target/linux/x86_64-unknown-linux-gnu/release/herdr-app with the dev-dependency features
+      # (gpui test-support, gpui-shell render-test-support), and packaging after it shipped that
+      # test-feature build (M08 S19 review). The packaged app must be the binary whose sha256
+      # build-linux.sh recorded. Unsigned, uploaded as a workflow artifact only: nothing is
+      # installed or published.
+      # M09 (S4, design M5): package optermix in /opt/optermix, replacing the 0.8.0 package,
+      # with the 0.8.0 program paths kept as links for one release.
+      - name: Linux packages (.deb, portable tar.gz, manifest, SHA256SUMS.txt)
+        if: ${{ !cancelled() }}
+        run: |
+          python3 scripts/package-linux.py --core-dir .tools/vendor-core-linux/0.1.22 \
+            --core-sha256 b8a6ed378e1c8be04452aa23cf12ddec87f1479627d6b4f9ed7ab65abe8f619f \
+            --connector connector/target/release/optermix-connector --output dist/linux
+          app_sha=$(python3 -c 'import glob, json; print(json.load(open(glob.glob("dist/linux/*.manifest.json")[0]))["files"]["optermix"])')
+          grep -q "^$app_sha " docs/evidence/m06/linux-binary.log || { echo "packaged optermix $app_sha is not the release build"; exit 1; }
+          cd dist/linux
+          sha256sum -c SHA256SUMS.txt
+          dpkg-deb --info ./optermix_*_amd64.deb
+          dpkg-deb --field ./optermix_*_amd64.deb Package Conflicts Replaces Provides > fields.txt
+          grep -qx 'Package: optermix' fields.txt
+          grep -qx 'Conflicts: herdr-rea' fields.txt  # name-check: keep (0.8.0 package, design M5)
+          grep -qx 'Replaces: herdr-rea' fields.txt  # name-check: keep (0.8.0 package, design M5)
+          grep -qx 'Provides: herdr-rea' fields.txt  # name-check: keep (0.8.0 package, design M5)
+          if dpkg-deb --ctrl-tarfile ./optermix_*_amd64.deb | tar -t | grep -E 'preinst|postinst|prerm|postrm'; then echo 'maintainer scripts found'; exit 1; fi
+          dpkg-deb --contents ./optermix_*_amd64.deb > contents.txt
+          grep -q ' ./opt/optermix/optermix$' contents.txt
+          grep -q ' ./opt/optermix/optermix-connector$' contents.txt
+          grep -q ' ./usr/bin/optermix -> /opt/optermix/optermix$' contents.txt
+          grep -q ' ./usr/bin/optermix-connector -> /opt/optermix/optermix-connector$' contents.txt
+          grep -q ' ./usr/share/applications/optermix.desktop$' contents.txt
+          grep -q ' ./usr/share/icons/hicolor/256x256/apps/optermix.png$' contents.txt
+          grep -q ' ./usr/share/icons/hicolor/scalable/apps/optermix.svg$' contents.txt
+          grep -q ' ./opt/herdr-rea/herdr-rea -> /opt/optermix/optermix$' contents.txt  # name-check: keep (0.8.0 compat link)
+          grep -q ' ./opt/herdr-rea/herdr-rea-connector -> /opt/optermix/optermix-connector$' contents.txt  # name-check: keep (0.8.0 compat link)
+          grep -q ' ./opt/herdr-rea/core/hc -> /opt/optermix/core/hc$' contents.txt  # name-check: keep (0.8.0 core path, S4 review)
+          grep -q ' ./opt/herdr-rea/core/herdr-core -> /opt/optermix/core/herdr-core$' contents.txt  # name-check: keep (0.8.0 core path, S4 review)
+          grep -q ' ./usr/bin/herdr-rea -> /opt/optermix/optermix$' contents.txt  # name-check: keep (0.8.0 compat link)
+          grep -q ' ./usr/bin/herdr-rea-connector -> /opt/optermix/optermix-connector$' contents.txt  # name-check: keep (0.8.0 compat link)
+          tar -tzf ./OpTermix-*.tar.gz | grep -q '^OpTermix-[^/]*/optermix-connector$'
+          tar -tzf ./OpTermix-*.tar.gz | grep -q '^OpTermix-[^/]*/optermix$'
+          rm contents.txt fields.txt
+      # Run whenever the build succeeded, also when packaging failed (the job stays red).
+      - name: Headless regression tests (same 5 known upstream failures as ci-windows allow-listed)
+        if: ${{ !cancelled() && steps.build.outcome == 'success' }}
+        env:
+          LIBCLANG_PATH: /usr/lib/llvm-18/lib
+        run: bash scripts/test-linux.sh
+      # The ~80 MB package only for pushes to main (releases are on the Releases page), never for PRs.
+      - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4.6.2
+        if: ${{ success() && github.event_name == 'push' }}
+        continue-on-error: true
+        with:
+          name: optermix-linux-x86_64
+          path: dist/linux/
+          if-no-files-found: error
+          retention-days: 7
+
+  # ---- from ci-windows ----------------------------------------------------------------------------
+  # Herdr REA — Windows build and tests (headless).
+  # Native UI tests that need an interactive desktop (shot_pixels, window-message
+  # input tests) are not run here; see docs/CI-CD-PIPELINE.md.
+  # Pushes run on main only: the same commit pushed to a feature branch and main ran twice.
+  # Feature branches are checked through their pull request, or by hand (Run workflow).
+  desktop-windows:
+    needs: changes
+    if: needs.changes.outputs.desktop == 'true'
+    env:
+      RUST_TOOLCHAIN: 1.95.0
+      ZIG_VERSION: 0.16.0
+      CARGO_INCREMENTAL: "0"
+      CARGO_PROFILE_DEV_DEBUG: "1"
+      CARGO_PROFILE_TEST_DEBUG: "1"
+    runs-on: windows-2022
+    timeout-minutes: 90
+    defaults:
+      run:
+        shell: bash
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          submodules: recursive
+          persist-credentials: false
+      - uses: dtolnay/rust-toolchain@683b588c487a69d01f6c6ddf40f036ff682cc2c8 # master
+        with:
+          toolchain: ${{ env.RUST_TOOLCHAIN }}
+      - uses: mlugg/setup-zig@d1434d08867e3ee9daa34448df10607b98908d29 # v2.2.1
+        with:
+          version: ${{ env.ZIG_VERSION }}
+      - name: libclang for bindgen
+        run: echo "LIBCLANG_PATH=C:\\Program Files\\LLVM\\bin" >> "$GITHUB_ENV"
+      - name: Restore build cache
+        uses: actions/cache@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
+        with:
+          path: |
+            ~/.cargo/registry/index
+            ~/.cargo/registry/cache
+            ~/.cargo/git/db
+            target
+          key: rea-win-${{ env.RUST_TOOLCHAIN }}-zig${{ env.ZIG_VERSION }}-${{ hashFiles('Cargo.lock', 'Cargo.toml', 'vendor/**', 'crates/**') }}
+          restore-keys: rea-win-${{ env.RUST_TOOLCHAIN }}-zig${{ env.ZIG_VERSION }}-
+      - name: OpTermix identity checks
+        run: |
+          # HERDR REA M09 (S2): the folder the app resolves (optermix), the 0.8.0 folder the one-time
+          # move reads, and the shared migration crate with the same names.
+          grep -q '^pub const HOME_FOLDER: &str = "optermix";' src/rea.rs
+          grep -q '^pub const LEGACY_HOME_FOLDER: &str = "herdr-rea";' src/rea.rs  # name-check: keep (checks the 0.8.0 home name)
+          tr -d '\r' < src/rea.rs | grep -A1 '^pub const fn app_home_folder() -> &.static str {$' | grep -qx '    HOME_FOLDER'
+          grep -q '^pub const HOME_FOLDER: &str = "optermix";' crates/optermix-migrate/src/lib.rs
+          grep -q 'CORE_SESSION: &str = "herdr-rea"' src/rea.rs  # name-check: keep (checks the kept core session)
+          # HERDR REA M09 (S5): the window shows OpTermix and sets the optermix app id.
+          grep -q '^pub const PRODUCT: &str = "OpTermix";' src/rea.rs
+          tr -d '\r' < src/rea.rs | grep -A1 '^pub const fn shown_product() -> &.static str {$' | grep -qx '    PRODUCT'
+          tr -d '\r' < src/rea.rs | grep -A1 '^pub const fn window_app_id() -> &.static str {$' | grep -qx '    APP_ID'
+          # HERDR REA M09 (S4): the program names and the installer that keeps the 0.8.0 UpgradeCode.
+          grep -q '^pub const CONNECTOR: &str = if cfg!(windows) { "optermix-connector.exe" } else { CONNECTOR_NAME };' src/rea.rs
+          grep -q '^name = "optermix-connector"$' connector/Cargo.toml
+          grep -q 'UpgradeCode="8AED3FF3-41EA-4313-A2B6-4A0A803D9E62"' packaging/windows/OpTermix.wxs
+          grep -q 'Target="\[INSTALLFOLDER\]optermix.exe"' packaging/windows/OpTermix.wxs
+          # S4 review: the 0.8.0 core holds the terminals: never closed, no Restart Manager dialog, no reboot prompt.
+          grep -q '<Property Id="MSIRESTARTMANAGERCONTROL" Value="Disable" />' packaging/windows/OpTermix.wxs
+          grep -q '<Property Id="REBOOT" Value="ReallySuppress" />' packaging/windows/OpTermix.wxs
+          ! grep -Eq 'CloseApplication[^>]*Target="(hc|herdr-core)\.exe"' packaging/windows/OpTermix.wxs
+          ! grep -R --include=*.json -l '"telemetry": *true' defaults
+      - name: Build (locked)
+        run: cargo build --locked --release
+      - name: Tests (locked, headless)
+        # The 5 upstream Windows failures (find bar x3, popup edge x2) are tracked in
+        # docs/MILESTONE-03-TEST-REPORT.md and reported, not hidden.
+        run: |
+          cargo test --locked --release --no-fail-fast --bins --test commands --test notices --test skill 2>&1 | tee test.log || true
+          grep -E '^test result' test.log
+          failed=$(grep -E ' \.\.\. FAILED$' test.log | sed 's/^test //; s/ \.\.\. FAILED$//' | sort || true)
+          known=$(printf '%s\n' \
+            terminal::tests::each_terminal_keeps_its_find_bar_inside_its_own_pane \
+            terminal::tests::find_bar_chevrons_step_older_up_and_newer_down \
+            terminal::tests::shipped_find_binding_opens_search_but_ctrl_f_reaches_the_program \
+            window::tests::fitted_popups_use_their_rendered_size_at_the_window_edge \
+            window::tests::popup_at_right_edge_snaps_inside | sort)
+          new=$(comm -23 <(echo "$failed") <(echo "$known") | sed '/^$/d')
+          if [ -n "$new" ]; then echo "New failures:"; echo "$new"; exit 1; fi
+          echo "Only the known upstream Windows failures (if any) failed."
+      - name: Mod checks
+        shell: pwsh
+        run: |
+          $env:HERDR_APP_HOME = "$env:RUNNER_TEMP\rea-check-home"
+          $env:HC_SESSION = "rea-ci-check"
+          foreach ($m in Get-ChildItem defaults/mods -Directory) {
+            if (Test-Path "$($m.FullName)/main.js") { ./target/release/herdr-app.exe check $m.FullName; if ($LASTEXITCODE) { exit 1 } }
+          }
+      - name: Upload test log
+        if: ${{ failure() }}  # only when something failed; storage is limited
+        continue-on-error: true
+        uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4.6.2
+        with:
+          name: test-log
+          path: test.log
+          retention-days: 5
+
+  # ---- from ci-web --------------------------------------------------------------------------------
+  # HERDR REA M07: web gateway + browser app. Unit tests, real end-to-end against herdr-core,
+  # browsers (Google Chrome, Playwright Firefox) and the self-hosted container. Read-only token.
+  # M09 (S1, S11): the old-name check of the tracked tree (scripts/name-check.mjs and its tests).
+  name-check:
+    needs: changes
+    runs-on: ubuntu-24.04
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@49933ea5288caeca8642d1e84afbd3f7d6820020 # v4.4.0
+        with:
+          node-version: 22.23.5
+      - name: name-check tests
+        run: node --test scripts/name-check.test.mjs
+      - name: name-check (no old product name outside the reviewed allow-list)
+        run: node scripts/name-check.mjs
+  web-gateway:
+    needs: changes
+    if: needs.changes.outputs.web == 'true'
+    runs-on: ubuntu-24.04
+    timeout-minutes: 45
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: dtolnay/rust-toolchain@683b588c487a69d01f6c6ddf40f036ff682cc2c8
+        with:
+          toolchain: 1.95.0
+      - uses: actions/setup-node@49933ea5288caeca8642d1e84afbd3f7d6820020 # v4.4.0
+        with:
+          node-version: 22.23.5
+      - name: Fetch and verify Linux herdr-core 0.1.22
+        run: |
+          dir=.tools/vendor-core-linux; mkdir -p "$dir/0.1.22"
+          curl -fsSL --retry 3 -o "$dir/core.tar.gz" https://releases.herdr.dev/core/0.1.22/herdr-core-linux-x86_64.tar.gz
+          echo "3054ec3992ce80c5715d721caa9dcefa6056721d15dc113f4750afce763ba5df  $dir/core.tar.gz" | sha256sum -c
+          tar -xzf "$dir/core.tar.gz" -C "$dir/0.1.22" --no-same-owner
+          echo "b8a6ed378e1c8be04452aa23cf12ddec87f1479627d6b4f9ed7ab65abe8f619f  $dir/0.1.22/herdr-core" | sha256sum -c
+      - name: Gateway unit tests and build
+        run: cd gateway && cargo test --locked && cargo build --locked --release
+      - name: Web unit tests and production build
+        run: cd web && npm ci --no-audit --no-fund && npx ng test --watch=false && npx ng build
+      - name: Gateway end-to-end against a real herdr-core
+        # S14 narrowing: Git is read-only on the Hub's own machine unless REA_GW_GIT_WRITE names it
+        # (@hub); e2e.mjs stages and commits there. launch.sh inherits it.
+        run: |
+          REA_GW_GIT_WRITE=@hub REA_GW_BIN=$PWD/gateway/target/release/optermix-hub bash scripts/m07-gateway-run.sh start ci 18787
+          node gateway/tests/e2e.mjs http://127.0.0.1:18787 .tools/m07/ci/data/setup-token .tools/m07/ci/ws e2e-results.json
+      - name: Browsers (Google Chrome, Firefox)
+        run: |
+          cd web && npx playwright install --with-deps firefox webkit
+          # The m08 specs need the Hub's connector routes (pairing, Ecosystem) and read REA_BASE;
+          # workspace.spec commits on the Hub's own machine (REA_GW_GIT_WRITE=@hub, S14 narrowing).
+          cd .. && REA_GW_GIT_WRITE=@hub REA_GW_BIN=$PWD/gateway/target/release/optermix-hub REA_GW_WEB=$PWD/web/dist/web/browser \
+            REA_HUB_CONNECTORS=1 bash scripts/m07-gateway-run.sh start web 18788
+          W=$PWD/.tools/m07/web/ws; git -C $W init -q -b main; git -C $W config user.name CI; git -C $W config user.email ci@example.invalid
+          mkdir -p shots; cd web
+          REA_BASE=http://127.0.0.1:18788 REA_SETUP_TOKEN_FILE=$PWD/../.tools/m07/web/data/setup-token REA_WORKSPACE=$W REA_SHOTS=$PWD/../shots \
+            npx playwright test -c e2e
+      - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4.6.2
+        if: ${{ failure() }}  # only when something failed; storage is limited
+        continue-on-error: true
+        with:
+          name: web-e2e
+          path: |
+            e2e-results.json
+            web/playwright-results.json
+            web/test-results/
+          if-no-files-found: ignore
+          retention-days: 5
+
+  self-host-image:
+    needs: changes
+    if: needs.changes.outputs.web == 'true'
+    runs-on: ubuntu-24.04
+    timeout-minutes: 40
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - name: Build the image
+        # Tagged as compose.yaml names it (optermix-hub:<REA_VERSION>-uid<REA_UID>), with REA_VERSION=ci below.
+        run: docker build -f deployment/self-host/Dockerfile -t optermix-hub:ci-uid10001 .
+      - name: Compose smoke test (127.0.0.1 only, healthy, non-root, read-only)
+        run: |
+          cd deployment/self-host
+          REA_VERSION=ci REA_UID=10001 docker compose -p rea-ci up -d --pull never gateway
+          for i in $(seq 60); do [ "$(docker inspect -f '{{.State.Health.Status}}' rea-ci-gateway-1)" = healthy ] && break; sleep 2; done
+          docker inspect -f '{{.State.Health.Status}} {{.Config.User}} {{.HostConfig.ReadonlyRootfs}} {{json .HostConfig.PortBindings}}' rea-ci-gateway-1
+          test "$(docker inspect -f '{{.State.Health.Status}}' rea-ci-gateway-1)" = healthy
+          test "$(docker inspect -f '{{.Config.User}}' rea-ci-gateway-1)" = rea
+          curl -fsS http://127.0.0.1:8787/api/v1/ready
+          test "$(curl -s -o /dev/null -w '%{http_code}' http://127.0.0.1:8787/api/v1/terminals)" = 401
+          REA_VERSION=ci REA_UID=10001 docker compose -p rea-ci down -v
+
+  # ---- from ci-connector --------------------------------------------------------------------------
+  # HERDR REA M08 (S17): the desktop connector and its contract crate (rea-protocol) on Linux and
+  # on Windows, against a real Hub and the real herdr-core 0.1.22. Runs on GitHub-hosted runners
+  # only: their logs are labelled "GitHub-hosted ... runner", never a person's PC. Nothing here is
+  # packaged or published (the Hub built for Windows is a test fixture, never shipped).
+  # What runs and why: docs/WINDOWS-CONNECTOR-CI.md.
+  # Pushes run on main only (see ci-windows.yml); feature branches through their pull request.
+  connector-linux:
+    needs: changes
+    if: needs.changes.outputs.connector == 'true'
+    env:
+      RUST_TOOLCHAIN: 1.95.0
+      NODE_VERSION: 22.23.5
+      CARGO_INCREMENTAL: "0"
+      CARGO_TERM_COLOR: never
+      RUST_BACKTRACE: "1"
+      # herdr-core 0.1.22 from its release manifest (https://releases.herdr.dev/core/0.1.22/manifest.json);
+      # the Windows hashes are the ones pinned since M02 (docs/RELEASE.md, docs/MILESTONE-02-RELEASE.md).
+      CORE_LINUX_URL: https://releases.herdr.dev/core/0.1.22/herdr-core-linux-x86_64.tar.gz
+      CORE_LINUX_TGZ_SHA256: 3054ec3992ce80c5715d721caa9dcefa6056721d15dc113f4750afce763ba5df
+      CORE_LINUX_BIN_SHA256: b8a6ed378e1c8be04452aa23cf12ddec87f1479627d6b4f9ed7ab65abe8f619f
+      CORE_WINDOWS_URL: https://releases.herdr.dev/core/0.1.22/herdr-core-windows-x86_64.zip
+      CORE_WINDOWS_ZIP_SHA256: 37cae9d6c522e205efcdb55a42d354285f41b8cbb4c6e60fb505b73b151966c9
+      CORE_WINDOWS_EXE_SHA256: 9ad0b288251befa6ec6000fbc27e46073af5f9f19717be3bf762e9b876070f7b
+    name: Linux (GitHub-hosted runner, ubuntu-24.04)
+    runs-on: ubuntu-24.04
+    timeout-minutes: 60
+    # bash -eo pipefail: without it `cargo test | tee` passes whatever cargo returns.
+    defaults:
+      run:
+        shell: bash
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: dtolnay/rust-toolchain@683b588c487a69d01f6c6ddf40f036ff682cc2c8 # master
+        with:
+          toolchain: ${{ env.RUST_TOOLCHAIN }}
+      - uses: actions/setup-node@49933ea5288caeca8642d1e84afbd3f7d6820020 # v4.4.0
+        with:
+          node-version: ${{ env.NODE_VERSION }}
+      - name: Restore build cache
+        uses: actions/cache@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
+        with:
+          path: |
+            ~/.cargo/registry/index
+            ~/.cargo/registry/cache
+            ~/.cargo/git/db
+            protocol/rea-protocol/target
+            connector/target
+            gateway/target
+          key: rea-connector-linux-${{ env.RUST_TOOLCHAIN }}-${{ hashFiles('protocol/rea-protocol/Cargo.lock', 'connector/Cargo.lock', 'gateway/Cargo.lock') }}
+          restore-keys: rea-connector-linux-${{ env.RUST_TOOLCHAIN }}-
+      - name: Fetch and verify Linux herdr-core 0.1.22
+        run: |
+          dir=.tools/vendor-core-linux; mkdir -p "$dir/0.1.22"
+          curl -fsSL --retry 3 -o "$dir/core.tar.gz" "$CORE_LINUX_URL"
+          echo "$CORE_LINUX_TGZ_SHA256  $dir/core.tar.gz" | sha256sum -c
+          tar -xzf "$dir/core.tar.gz" -C "$dir/0.1.22" --no-same-owner
+          echo "$CORE_LINUX_BIN_SHA256  $dir/0.1.22/herdr-core" | sha256sum -c
+          ln -sf herdr-core "$dir/0.1.22/hc"
+      - name: rea-protocol tests (default features, then hc + crypto)
+        working-directory: protocol/rea-protocol
+        run: |
+          cargo test --locked 2>&1 | tee "$RUNNER_TEMP/protocol-test.log"
+          cargo test --locked --all-features 2>&1 | tee -a "$RUNNER_TEMP/protocol-test.log"
+      - name: optermix-migrate tests (M09 home move and pinned tag)
+        working-directory: crates/optermix-migrate
+        run: cargo test --locked 2>&1 | tee "$RUNNER_TEMP/migrate-test.log"
+      - name: Connector tests
+        working-directory: connector
+        run: cargo test --locked --no-fail-fast 2>&1 | tee "$RUNNER_TEMP/connector-test.log"
+      - name: Build the Hub (test fixture)
+        working-directory: gateway
+        run: cargo build --locked
+      - name: Connector harness (owner, pairing, attach, take, ops, revoke, survival, autostart)
+        run: |
+          node scripts/ci/connector-harness.mjs --self --root "$RUNNER_TEMP/rh" --run ci --port 18917 --require-take \
+            --hub-bin gateway/target/debug/optermix-hub --connector-bin connector/target/debug/optermix-connector \
+            --hc .tools/vendor-core-linux/0.1.22/hc --key-store file \
+            --environment "GitHub-hosted Linux runner (ubuntu-24.04)" \
+            --out "$RUNNER_TEMP/out/connector-harness-linux.json" --logs "$RUNNER_TEMP/out/logs"
+      - name: Collect test logs
+        if: ${{ !cancelled() }}
+        run: |
+          mkdir -p "$RUNNER_TEMP/out"
+          cp "$RUNNER_TEMP"/*-test.log "$RUNNER_TEMP/out/" 2>/dev/null || true
+          printf 'GitHub-hosted Linux runner (ubuntu-24.04), run %s, commit %s. Logs from a disposable CI runner.\n' "$GITHUB_RUN_ID" "$GITHUB_SHA" > "$RUNNER_TEMP/out/ENVIRONMENT.txt"
+      - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4.6.2
+        if: ${{ failure() }}  # logs only when something failed; storage is limited
+        continue-on-error: true
+        with:
+          name: ci-connector-github-hosted-linux-runner
+          path: ${{ runner.temp }}/out/
+          if-no-files-found: warn
+          retention-days: 5
+
+  connector-windows:
+    needs: changes
+    if: needs.changes.outputs.connector == 'true'
+    env:
+      RUST_TOOLCHAIN: 1.95.0
+      NODE_VERSION: 22.23.5
+      CARGO_INCREMENTAL: "0"
+      CARGO_TERM_COLOR: never
+      RUST_BACKTRACE: "1"
+      # herdr-core 0.1.22 from its release manifest (https://releases.herdr.dev/core/0.1.22/manifest.json);
+      # the Windows hashes are the ones pinned since M02 (docs/RELEASE.md, docs/MILESTONE-02-RELEASE.md).
+      CORE_LINUX_URL: https://releases.herdr.dev/core/0.1.22/herdr-core-linux-x86_64.tar.gz
+      CORE_LINUX_TGZ_SHA256: 3054ec3992ce80c5715d721caa9dcefa6056721d15dc113f4750afce763ba5df
+      CORE_LINUX_BIN_SHA256: b8a6ed378e1c8be04452aa23cf12ddec87f1479627d6b4f9ed7ab65abe8f619f
+      CORE_WINDOWS_URL: https://releases.herdr.dev/core/0.1.22/herdr-core-windows-x86_64.zip
+      CORE_WINDOWS_ZIP_SHA256: 37cae9d6c522e205efcdb55a42d354285f41b8cbb4c6e60fb505b73b151966c9
+      CORE_WINDOWS_EXE_SHA256: 9ad0b288251befa6ec6000fbc27e46073af5f9f19717be3bf762e9b876070f7b
+    name: Windows (GitHub-hosted runner, windows-2022)
+    # Pinned like ci-windows.yml and release-windows.yml (the image the shipped connector is built on).
+    runs-on: windows-2022
+    timeout-minutes: 90
+    defaults:
+      run:
+        shell: pwsh
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: dtolnay/rust-toolchain@683b588c487a69d01f6c6ddf40f036ff682cc2c8 # master
+        with:
+          toolchain: ${{ env.RUST_TOOLCHAIN }}
+      - uses: actions/setup-node@49933ea5288caeca8642d1e84afbd3f7d6820020 # v4.4.0
+        with:
+          node-version: ${{ env.NODE_VERSION }}
+      - name: Restore build cache
+        uses: actions/cache@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
+        with:
+          path: |
+            ~/.cargo/registry/index
+            ~/.cargo/registry/cache
+            ~/.cargo/git/db
+            protocol/rea-protocol/target
+            connector/target
+            gateway/target
+          key: rea-connector-win-${{ env.RUST_TOOLCHAIN }}-${{ hashFiles('protocol/rea-protocol/Cargo.lock', 'connector/Cargo.lock', 'gateway/Cargo.lock') }}
+          restore-keys: rea-connector-win-${{ env.RUST_TOOLCHAIN }}-
+      - name: Fetch and verify Windows herdr-core 0.1.22
+        run: |
+          $dir = ".tools/vendor-core/0.1.22"; New-Item -ItemType Directory -Force $dir | Out-Null
+          Invoke-WebRequest $env:CORE_WINDOWS_URL -OutFile "$dir/hc.zip"
+          if ((Get-FileHash "$dir/hc.zip" -Algorithm SHA256).Hash.ToLower() -ne $env:CORE_WINDOWS_ZIP_SHA256) { throw 'herdr-core zip checksum mismatch' }
+          tar -xf "$dir/hc.zip" -C $dir
+          if ((Get-FileHash "$dir/herdr-core.exe" -Algorithm SHA256).Hash.ToLower() -ne $env:CORE_WINDOWS_EXE_SHA256) { throw 'herdr-core.exe checksum mismatch' }
+          # The installed layout: core\hc.exe is a copy of herdr-core.exe (build-msi.ps1).
+          Copy-Item "$dir/herdr-core.exe" "$dir/hc.exe"
+          & "$dir/hc.exe" --version
+      - name: rea-protocol tests (default features, then hc + crypto)
+        working-directory: protocol/rea-protocol
+        run: |
+          cargo test --locked 2>&1 | Tee-Object -FilePath "$env:RUNNER_TEMP/protocol-test.log"
+          if ($LASTEXITCODE) { exit 1 }
+          cargo test --locked --all-features 2>&1 | Tee-Object -FilePath "$env:RUNNER_TEMP/protocol-test.log" -Append
+          if ($LASTEXITCODE) { exit 1 }
+      - name: optermix-migrate tests (M09 home move and pinned tag; a real sharing violation)
+        working-directory: crates/optermix-migrate
+        run: |
+          cargo test --locked 2>&1 | Tee-Object -FilePath "$env:RUNNER_TEMP/migrate-test.log"
+          if ($LASTEXITCODE) { exit 1 }
+      - name: Connector tests (incl. tests/windows.rs - Credential Manager, junctions, ADS, device names, \\?\, HKCU Run, M09 Run value replacement)
+        working-directory: connector
+        run: |
+          cargo test --locked --no-fail-fast 2>&1 | Tee-Object -FilePath "$env:RUNNER_TEMP/connector-test.log"
+          $rc = $LASTEXITCODE
+          if (-not (Select-String -Path "$env:RUNNER_TEMP/connector-test.log" -Pattern 'Running tests[\\/]windows\.rs' -Quiet)) { throw 'connector/tests/windows.rs did not run' }
+          exit $rc
+      - name: Known issue, reported only - the default home's autostarted daemon finds its Run value
+        working-directory: connector
+        continue-on-error: true
+        timeout-minutes: 5
+        run: |
+          cargo test --locked --test windows -- --ignored --exact the_default_homes_autostarted_daemon_finds_its_run_value --nocapture 2>&1 | Tee-Object -FilePath "$env:RUNNER_TEMP/connector-known-issue.log"
+          if ($LASTEXITCODE) { Write-Output '::warning::known issue still open: the autostarted default-home daemon misses its HKCU Run value (\\?\ --home)'; exit 1 }
+      - name: Build the Hub for Windows (test fixture; never shipped)
+        working-directory: gateway
+        run: cargo build --locked
+      - name: Hub unit tests on Windows (reported; the Hub ships for Linux)
+        working-directory: gateway
+        continue-on-error: true
+        # Never run on Windows before: a hang here must not use up the job and skip the harness.
+        timeout-minutes: 15
+        run: |
+          cargo test --locked --no-fail-fast 2>&1 | Tee-Object -FilePath "$env:RUNNER_TEMP/gateway-test.log"
+          if ($LASTEXITCODE) { Write-Output '::warning::gateway unit tests failed on Windows (reported; see gateway-test.log)'; exit 1 }
+      - name: Connector harness (owner, pairing, attach, take, ops, revoke, survival, job object, autostart)
+        run: |
+          node scripts/ci/connector-harness.mjs --root "$env:RUNNER_TEMP\rh" --run ci --port 18917 --require-take `
+            --hub-bin gateway\target\debug\optermix-hub.exe --connector-bin connector\target\debug\optermix-connector.exe `
+            --hc .tools\vendor-core\0.1.22\hc.exe --key-store os `
+            --environment "GitHub-hosted Windows runner (windows-2022)" `
+            --out "$env:RUNNER_TEMP\out\connector-harness-windows.json" --logs "$env:RUNNER_TEMP\out\logs"
+          if ($LASTEXITCODE) { exit 1 }
+      - name: Collect test logs
+        if: ${{ !cancelled() }}
+        run: |
+          New-Item -ItemType Directory -Force "$env:RUNNER_TEMP\out" | Out-Null
+          Copy-Item "$env:RUNNER_TEMP\*.log" "$env:RUNNER_TEMP\out\" -ErrorAction SilentlyContinue
+          "GitHub-hosted Windows runner (windows-2022, $env:ImageOS $env:ImageVersion), run $env:GITHUB_RUN_ID, commit $env:GITHUB_SHA. Logs from a disposable CI runner." | Set-Content "$env:RUNNER_TEMP\out\ENVIRONMENT.txt"
+      - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4.6.2
+        if: ${{ failure() }}  # logs only when something failed; storage is limited
+        continue-on-error: true
+        with:
+          name: ci-connector-github-hosted-windows-runner
+          path: ${{ runner.temp }}/out/
+          if-no-files-found: warn
+          retention-days: 5
+
+  # ---- from security-check ------------------------------------------------------------------------
+  # Herdr REA — secret, sensitive-file and dependency checks.
+  # Pushes run on main only (see ci-windows.yml); feature branches through their pull request.
+  secrets-and-files:
+    needs: changes
+    if: needs.changes.outputs.security == 'true'
+    runs-on: ubuntu-24.04
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          fetch-depth: 0
+          persist-credentials: false
+      - name: No secrets in any commit
+        run: |
+          if git log -p --all | grep -E -n 'BEGIN (OPENSSH|RSA|DSA|EC) PRIVATE KEY|ghp_[A-Za-z0-9]{30}|github_pat_[A-Za-z0-9_]{20}|sk-ant-[A-Za-z0-9]|AKIA[0-9A-Z]{16}|xox[bp]-[A-Za-z0-9-]{10}'; then
+            echo "::error::possible secret in history"; exit 1; fi
+      - name: No sensitive or binary deliverables tracked
+        run: |
+          if git ls-files | grep -E -i '(^|/)\.env$|id_rsa|id_ed25519|\.pem$|\.pfx$|\.p12$|known_hosts|\.xapk$|\.apk$|\.msi$|^\.tools/|^dist/|^reference/|^capture/'; then
+            echo "::error::sensitive or generated file tracked"; exit 1; fi
+      # `herdr-app check` drops gpui-kit.d.ts and jsconfig.json next to checked mods.
+      # defaults/herdr.d.ts is NOT one of them: it is the app's own API file, shipped to every home.
+      - name: Generated mod helper files stay out of defaults/
+        run: |
+          if git ls-files defaults | grep -E '(^|/)gpui-kit\.d\.ts$|(^|/)jsconfig\.json$'; then
+            echo "::error::remove files written by herdr-app check"; exit 1; fi
+
+  dependencies:
+    needs: changes
+    if: needs.changes.outputs.security == 'true'
+    runs-on: ubuntu-24.04
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      # 0.21.2 could not parse CVSS 4.0 advisories and stopped before scanning anything, while
+      # the step still passed (found in M07). 0.23.0 reads the current database.
+      - name: Install cargo-audit
+        run: cargo install --locked cargo-audit --version 0.23.0
+      # M08 (S17): the Hub, the desktop connector and the shared contract crate have their own
+      # lockfiles; an advisory in any of them fails the check. Unmaintained-crate warnings are
+      # printed and do not fail (cargo-audit's default).
+      - name: RustSec advisories, web gateway / Hub (blocking)
+        run: cargo audit --file gateway/Cargo.lock
+      # `!cancelled()`: a failed audit above still lets every later audit run and print its
+      # advisories; the job fails if any blocking step failed.
+      - name: RustSec advisories, desktop connector (blocking)
+        if: ${{ !cancelled() }}
+        run: cargo audit --file connector/Cargo.lock
+      - name: RustSec advisories, rea-protocol (blocking)
+        if: ${{ !cancelled() }}
+        run: cargo audit --file protocol/rea-protocol/Cargo.lock
+      - name: RustSec advisories, desktop app (reported; see docs/MILESTONE-07-SECURITY-REPORT.md)
+        if: ${{ !cancelled() }}
+        run: |
+          if ! cargo audit --file Cargo.lock; then
+            echo "::warning::desktop Cargo.lock has open RustSec advisories (pre-existing, tracked)"
+          fi
+      - name: npm advisories, web app (blocking for high and critical)
+        if: ${{ !cancelled() }}
+        run: cd web && npm audit --audit-level=high
+
+  # ---- from ci-upgrade ----------------------------------------------------------------------------
+  # OpTermix M09 (S8, S11): the 0.8.0 -> 0.9.0 upgrade on disposable GitHub-hosted runners.
+  #   windows: scripts/m09/upgrade.ps1 (gates 6, 9 Windows leg, 11, 12): the published 0.8.0 MSI,
+  #            paired with Credential Manager and autostart on, then the 0.9.0 MSI built here, the
+  #            app opened, and the documented rollback.
+  #   linux:   scripts/m09/upgrade.sh run (gates 5, 9, 10, 11, 13 desktop part, 14) in its sandbox,
+  #            then the real `apt install` of the published 0.8.0 deb and of the 0.9.0 deb built
+  #            here (gate 5's apt leg), and the rollback with apt.
+  # Started by hand (and on pull requests to main): each leg builds a release. A branch whose
+  # manifests still say 0.8.0 is built as 0.9.0 in the runner's checkout only (an upgrade must be
+  # told apart by version, plan "M6 note"); the release commit already says 0.9.0. Nothing is
+  # published; results are workflow artifacts.
+  upgrade-windows:
+    needs: changes
+    if: needs.changes.outputs.upgrade == 'true'
+    env:
+      RUST_TOOLCHAIN: 1.95.0
+      ZIG_VERSION: 0.16.0
+      NODE_VERSION: 22.23.5
+      CARGO_INCREMENTAL: "0"
+      # The 0.8.0 reference release (this repository; GitHub redirects after the rename, plan M8).
+      OLD_TAG: v0.8.0
+      TEST_VERSION: 0.9.0
+    name: Windows upgrade (GitHub-hosted runner, windows-2022)
+    runs-on: windows-2022
+    timeout-minutes: 120
+    defaults:
+      run:
+        shell: pwsh
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          submodules: recursive
+          persist-credentials: false
+      - uses: dtolnay/rust-toolchain@683b588c487a69d01f6c6ddf40f036ff682cc2c8 # master
+        with:
+          toolchain: ${{ env.RUST_TOOLCHAIN }}
+      - uses: mlugg/setup-zig@d1434d08867e3ee9daa34448df10607b98908d29 # v2.2.1
+        with:
+          version: ${{ env.ZIG_VERSION }}
+      - uses: actions/setup-node@49933ea5288caeca8642d1e84afbd3f7d6820020 # v4.4.0
+        with:
+          node-version: ${{ env.NODE_VERSION }}
+      - name: The 0.8.0 MSI from the release (checked against its SHA256SUMS-windows.txt)
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+        run: |
+          New-Item -ItemType Directory -Force old | Out-Null
+          gh release download $env:OLD_TAG --repo $env:GITHUB_REPOSITORY --dir old --pattern 'HerdrREA-0.8.0-x64.msi' --pattern 'SHA256SUMS-windows.txt'  # name-check: keep (the published 0.8.0 MSI)
+          $want = (Select-String old/SHA256SUMS-windows.txt -Pattern '^([0-9a-f]{64}) +\*?HerdrREA-0\.8\.0-x64\.msi$').Matches[0].Groups[1].Value  # name-check: keep (0.8.0 MSI)
+          if ((Get-FileHash old/HerdrREA-0.8.0-x64.msi -Algorithm SHA256).Hash.ToLower() -ne $want) { throw '0.8.0 MSI checksum mismatch' }  # name-check: keep (0.8.0 MSI)
+      - name: Fetch and verify herdr-core 0.1.22
+        run: |
+          $dir = ".tools/vendor-core/0.1.22"; New-Item -ItemType Directory -Force $dir | Out-Null
+          Invoke-WebRequest https://releases.herdr.dev/core/0.1.22/herdr-core-windows-x86_64.zip -OutFile "$dir/hc.zip"
+          if ((Get-FileHash "$dir/hc.zip" -Algorithm SHA256).Hash.ToLower() -ne '37cae9d6c522e205efcdb55a42d354285f41b8cbb4c6e60fb505b73b151966c9') { throw 'herdr-core checksum mismatch' }
+          tar -xf "$dir/hc.zip" -C $dir
+      - name: Test version (runner checkout only, when the manifests still say 0.8.0)
+        run: |
+          $v = (Select-String Cargo.toml -Pattern '^version = "(.+)"' | Select-Object -First 1).Matches[0].Groups[1].Value
+          if ($v -eq '0.8.0') { pwsh -NoProfile -File scripts/m09/upgrade.ps1 -Action bump -Version $env:TEST_VERSION; if ($LASTEXITCODE) { exit 1 } }
+          elseif ($v -notmatch '^0\.9\.[0-9]+$') { throw "Cargo.toml says $v" }
+      - name: Build the app, the connector and the Hub test fixture
+        run: |
+          $env:LIBCLANG_PATH = "C:\Program Files\LLVM\bin"
+          cargo build --locked --release
+          if ($LASTEXITCODE) { exit 1 }
+          cargo build --locked --release --manifest-path connector/Cargo.toml
+          if ($LASTEXITCODE) { exit 1 }
+          cargo build --locked --manifest-path gateway/Cargo.toml
+          if ($LASTEXITCODE) { exit 1 }
+      - name: The 0.9.0 MSI
+        run: |
+          dotnet tool restore
+          $env:ZIG = (Get-Command zig).Source
+          pwsh -NoProfile -File packaging/windows/build-msi.ps1
+          if ($LASTEXITCODE) { exit 1 }
+      - name: Upgrade 0.8.0 -> 0.9.0, rollback (scripts/m09/upgrade.ps1)
+        timeout-minutes: 30
+        run: |
+          $new = Get-ChildItem dist -Filter 'OpTermix-*-x64.msi' | Select-Object -First 1
+          $v = (Select-String Cargo.toml -Pattern '^version = "(.+)"' | Select-Object -First 1).Matches[0].Groups[1].Value
+          $old = 'old/HerdrREA-0.8.0-x64.msi'  # name-check: keep (the published 0.8.0 MSI)
+          pwsh -NoProfile -File scripts/m09/upgrade.ps1 -Action run -Version $v -OldMsi $old -NewMsi $new.FullName `
+            -HubBin gateway\target\debug\optermix-hub.exe -Out "$env:RUNNER_TEMP\out\upgrade-windows.json"
+          if ($LASTEXITCODE) { exit 1 }
+      - name: Collect logs
+        if: ${{ !cancelled() }}
+        run: |
+          New-Item -ItemType Directory -Force "$env:RUNNER_TEMP\out" | Out-Null
+          Copy-Item "$env:RUNNER_TEMP\m09-s8\logs" "$env:RUNNER_TEMP\out\logs" -Recurse -ErrorAction SilentlyContinue
+          "GitHub-hosted Windows runner (windows-2022), run $env:GITHUB_RUN_ID, commit $env:GITHUB_SHA." | Set-Content "$env:RUNNER_TEMP\out\ENVIRONMENT.txt"
+      - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4.6.2
+        if: ${{ failure() }}  # logs only when something failed; storage is limited
+        continue-on-error: true
+        with:
+          name: ci-upgrade-windows
+          path: ${{ runner.temp }}/out/
+          if-no-files-found: warn
+          retention-days: 5
+
+  upgrade-linux:
+    needs: changes
+    if: needs.changes.outputs.upgrade == 'true'
+    env:
+      RUST_TOOLCHAIN: 1.95.0
+      ZIG_VERSION: 0.16.0
+      NODE_VERSION: 22.23.5
+      CARGO_INCREMENTAL: "0"
+      # The 0.8.0 reference release (this repository; GitHub redirects after the rename, plan M8).
+      OLD_TAG: v0.8.0
+      TEST_VERSION: 0.9.0
+    name: Linux upgrade (GitHub-hosted runner, ubuntu-24.04)
+    runs-on: ubuntu-24.04
+    timeout-minutes: 120
+    defaults:
+      run:
+        shell: bash
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          submodules: recursive
+          persist-credentials: false
+          fetch-depth: 0
+      - uses: dtolnay/rust-toolchain@683b588c487a69d01f6c6ddf40f036ff682cc2c8 # master
+        with:
+          toolchain: ${{ env.RUST_TOOLCHAIN }}
+      - uses: mlugg/setup-zig@d1434d08867e3ee9daa34448df10607b98908d29 # v2.2.1
+        with:
+          version: ${{ env.ZIG_VERSION }}
+      - uses: actions/setup-node@49933ea5288caeca8642d1e84afbd3f7d6820020 # v4.4.0
+        with:
+          node-version: ${{ env.NODE_VERSION }}
+      - name: Free runner disk (disposable runner only; the harness needs 4 GB free on / after the builds)
+        run: |
+          df -h /
+          sudo rm -rf /usr/share/dotnet /usr/local/lib/android /opt/ghc /usr/local/.ghcup /usr/share/swift
+          docker image prune -af >/dev/null || true
+          df -h /
+      - name: Runner packages (disposable runner only)
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y --no-install-recommends build-essential pkg-config clang-18 libclang-18-dev \
+            libxcb1-dev libxkbcommon-dev libxkbcommon-x11-dev libwayland-dev libvulkan-dev mesa-vulkan-drivers \
+            libfontconfig-dev libfreetype-dev python3 bubblewrap gnome-keyring libsecret-tools dbus xvfb
+          # Ubuntu 24.04 keeps unprivileged user namespaces from bwrap through AppArmor.
+          sudo sysctl -w kernel.apparmor_restrict_unprivileged_userns=0
+      - name: Fetch and verify Linux herdr-core 0.1.22
+        run: |
+          dir=.tools/vendor-core-linux; mkdir -p "$dir/0.1.22"
+          curl -fsSL --retry 3 -o "$dir/core.tar.gz" https://releases.herdr.dev/core/0.1.22/herdr-core-linux-x86_64.tar.gz
+          echo "3054ec3992ce80c5715d721caa9dcefa6056721d15dc113f4750afce763ba5df  $dir/core.tar.gz" | sha256sum -c
+          tar -xzf "$dir/core.tar.gz" -C "$dir/0.1.22" --no-same-owner
+          echo "b8a6ed378e1c8be04452aa23cf12ddec87f1479627d6b4f9ed7ab65abe8f619f  $dir/0.1.22/herdr-core" | sha256sum -c
+      - name: The 0.8.0 deb and tar.gz from the release (checked against SHA256SUMS.txt)
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+        run: |
+          mkdir -p .tools/m09/s8/rel
+          gh release download "$OLD_TAG" --repo "$GITHUB_REPOSITORY" --dir .tools/m09/s8/rel \
+            --pattern 'HerdrREA-0.8.0-linux-x86_64.*' --pattern SHA256SUMS.txt  # name-check: keep (the published 0.8.0 packages)
+          (cd .tools/m09/s8/rel && sha256sum -c --ignore-missing SHA256SUMS.txt)
+      - name: The 0.8.0 Hub and web app, built from the v0.8.0 tag (the image is not public)
+        run: |
+          git worktree add -f "$RUNNER_TEMP/v080" "$OLD_TAG"
+          cargo build --locked --release --manifest-path "$RUNNER_TEMP/v080/gateway/Cargo.toml"
+          (cd "$RUNNER_TEMP/v080/web" && npm ci --no-audit --no-fund && npx ng build)
+          h=.tools/m09/s8/hub080/herdr-rea; mkdir -p "$h/core"  # name-check: keep (0.8.0 Hub layout)
+          cp "$RUNNER_TEMP/v080/gateway/target/release/herdr-rea-gateway" "$h/"  # name-check: keep (0.8.0 Hub program)
+          cp -r "$RUNNER_TEMP/v080/web/dist/web/browser" "$h/web"
+          cp .tools/vendor-core-linux/0.1.22/herdr-core "$h/core/herdr-core"; ln -sf herdr-core "$h/core/hc"
+      - name: Web app of this tree
+        run: cd web && npm ci --no-audit --no-fund && npx ng build
+      - name: The 0.9.0 test build (deb, tar.gz, Hub; manifests restored afterwards)
+        env:
+          LIBCLANG_PATH: /usr/lib/llvm-18/lib
+        run: |
+          v=$(sed -n 's/^version = "\(.*\)"/\1/p' Cargo.toml | head -1)
+          [[ $v == 0.8.0 ]] && export S8_VERSION=$TEST_VERSION || export S8_VERSION=$v
+          bash scripts/m09/upgrade.sh build
+      - name: Upgrade in the sandbox (scripts/m09/upgrade.sh run)
+        timeout-minutes: 30
+        run: |
+          v=$(sed -n 's/^version = "\(.*\)"/\1/p' Cargo.toml | head -1)
+          [[ $v == 0.8.0 ]] && export S8_VERSION=$TEST_VERSION || export S8_VERSION=$v
+          df -h /
+          # Device programs run in bwrap with the device root shown as /opt, which hides
+          # setup-node's /opt/hostedtoolcache: give the harness a node outside /opt.
+          sudo install -m 0755 "$(command -v node)" /usr/local/bin/node
+          S8_NODE=/usr/local/bin/node S8_MIN_FREE_MB=4096 S8_EVID="$RUNNER_TEMP/out" bash scripts/m09/upgrade.sh run
+      - name: Real apt install 0.8.0 -> 0.9.0 and back (gate 5 apt leg, gate 9)
+        run: |
+          set -euo pipefail
+          old=$PWD/.tools/m09/s8/rel/HerdrREA-0.8.0-linux-x86_64.deb  # name-check: keep (the published 0.8.0 deb)
+          new=$(ls "$PWD"/.tools/m09/s8/new/optermix_*_amd64.deb)
+          sudo apt-get install -y "$old"
+          dpkg-query -W -f='${Status}\n' herdr-rea | grep -q 'install ok installed'  # name-check: keep (0.8.0 package)
+          sudo apt-get install -y "$new" 2>&1 | tee apt-upgrade.log
+          dpkg-query -W -f='${Status}\n' optermix | grep -q 'install ok installed'
+          ! dpkg-query -W -f='${Status}\n' herdr-rea 2>/dev/null | grep -q 'install ok installed'  # name-check: keep (0.8.0 package)
+          test "$(readlink /usr/bin/herdr-rea-connector)" = /opt/optermix/optermix-connector  # name-check: keep (compat link)
+          test "$(readlink /opt/herdr-rea/core/hc)" = /opt/optermix/core/hc  # name-check: keep (compat link)
+          /usr/bin/herdr-rea-connector version --json | grep -q '"connector_version":"0\.9\.'  # name-check: keep (compat link)
+          sudo apt-get remove -y optermix
+          sudo apt-get install -y "$old"
+          dpkg-query -W -f='${Status}\n' herdr-rea | grep -q 'install ok installed'  # name-check: keep (0.8.0 package)
+          sudo apt-get remove -y herdr-rea  # name-check: keep (0.8.0 package)
+          mkdir -p "$RUNNER_TEMP/out"; cp apt-upgrade.log "$RUNNER_TEMP/out/"
+      - name: Collect
+        if: ${{ !cancelled() }}
+        run: |
+          mkdir -p "$RUNNER_TEMP/out"
+          printf 'GitHub-hosted Linux runner (ubuntu-24.04), run %s, commit %s.\n' "$GITHUB_RUN_ID" "$GITHUB_SHA" > "$RUNNER_TEMP/out/ENVIRONMENT.txt"
+      - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4.6.2
+        if: ${{ failure() }}  # logs only when something failed; storage is limited
+        continue-on-error: true
+        with:
+          name: ci-upgrade-linux
+          path: ${{ runner.temp }}/out/
+          if-no-files-found: warn
+          retention-days: 5
