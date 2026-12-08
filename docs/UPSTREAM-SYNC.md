@@ -10,6 +10,7 @@ base to the new upstream commit.
 |---|---|---|---|---|
 | M01 (2026-11-24) | `e7c0296` (v0.1.17 + 1) | — (initial import) | — | — |
 | M05 (2026-11-24) | `2d1464e` | 8 commits, 21 files: editor blur / tab size / hard tabs / soft wrap, markdown editor colours and `raw_html(false)`, divider hover colours, window-wide mouse move/release, mouse back/forward buttons | `defaults/AGENTS.md`, `src/window.rs`, `src/mods/render_tests.rs` | applied cleanly; all `HERDR REA` markers kept; see MILESTONE-05-TEST-REPORT.md |
+| 0.9.1 (2026-12-08) | `4db83ff` (v0.1.20) | herdr-app 0.1.18–0.1.20: new layout look, WSL terminals on Windows, full-screen tab bar and WSL worktree fixes, lighter Files/Changes panels, `crates/herdr-shell` | 39 files with conflicts (`Cargo.toml`, `src/setup.rs`, `src/terminal.rs`, `src/window.rs`, settings mods, …) | resolved by hand (PR #65); all `HERDR REA` markers kept; 5 upstream test failures allow-listed in CI |
 
 ## Procedure
 

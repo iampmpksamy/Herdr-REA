@@ -10,7 +10,8 @@
 
 | Tag | Date | Title | Assets |
 |---|---|---|---|
-| v0.9.0 | 2026-12-08 | OpTermix 0.9.0 (M09 rename) — **Latest** | Windows MSI/ZIP, Linux deb/tar.gz, SHA256SUMS(-windows); GHCR private `optermix-hub:0.9.0(-uid1000)` |
+| v0.9.1 | 2026-12-08 | OpTermix 0.9.1 (upstream herdr-app 0.1.20) — **Latest** | Windows MSI/ZIP, Linux deb/tar.gz; Hub unchanged (0.9.0) |
+| v0.9.0 | 2026-12-08 | OpTermix 0.9.0 (M09 rename) | Windows MSI/ZIP, Linux deb/tar.gz, SHA256SUMS(-windows); GHCR private `optermix-hub:0.9.0(-uid1000)` |
 | v0.8.0 | 2026-11-28 | Herdr REA 0.8.0: unified ecosystem Hub (M08) | Windows MSI/ZIP, Linux deb/tar.gz, SHA256SUMS; GHCR private image `herdr-rea-gateway:0.8.0-uid1000` |
 | v0.7.0 | 2026-11-28 | secure web app and self-hosted gateway (M07) | tag |
 | v0.6.0 | 2026-11-25 | native Linux desktop (Ubuntu 24.04 x86-64) | release |
@@ -22,6 +23,8 @@
 
 | PR | Title | State | Merged |
 |---|---|---|---|
+| #65 | OpTermix 0.9.1: sync upstream herdr-app 0.1.20 | merged | 2026-12-08 |
+| #64 | M09 close-out: one ci.yml, wordmark, gate 7 | merged | 2026-12-08 |
 | #63 | M09: rename to OpTermix (0.9.0) | merged | 2026-12-08 |
 | #62 | M08 Unified ecosystem Hub (0.8.0) | merged | 2026-11-28 |
 | #2 | M07: secure web app and self-hosted gateway | merged | 2026-11-28 |
