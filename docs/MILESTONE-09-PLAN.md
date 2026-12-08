@@ -9,7 +9,7 @@ below.
 
 **Verdict (2026-12-08): RELEASED.** v0.9.0 is published (tag on `c99cd16`, the merge of PR #63),
 the repository is `iampmpksamy/OpTermix`, and the live CasaOS Hub runs 0.9.0 as "OpTermix Hub".
-**14 of 18 gates PASS**; gates 2, 3 and 14 wait only for things a person sees (the CasaOS tile, the
+**15 of 18 gates PASS**; gates 2, 3 and 14 wait only for things a person sees (the CasaOS tile, the
 Windows Start menu on a real PC, an installed PWA), and gate 10's real reboot is the person's (it
 passes simulated). See [Gate status (2026-12-08)](#gate-status-2026-12-08). The history below
 (written before the release) is kept as it was.
