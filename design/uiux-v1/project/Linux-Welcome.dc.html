@@ -17,104 +17,303 @@ button,input{font:inherit;color:inherit}
 </helmet>
 <div style="min-height: 900px; display: flex; flex-direction: column; background: #141518; color: #e7e7ea; font-family: Inter, system-ui, sans-serif; font-size: 13px">
 
-  <header style="min-height: 46px; box-sizing: border-box; display: flex; align-items: center; flex-wrap: wrap; gap: 8px; padding: 0 10px 0 14px; background: #0f1012; border-bottom: 1px solid #24262b">
-    <div style="display: flex; align-items: center; gap: 10px; flex-grow: 1; min-width: 0">
-      <div style="width: 22px; height: 22px; flex-shrink: 0; border-radius: 6px; background: #157a74; display: flex; align-items: center; justify-content: center">
-        <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="#e7fffb" stroke-width="2.4" stroke-linecap="round" aria-hidden="true"><path d="M5 7l5 5-5 5"></path><path d="M13 18h6"></path></svg>
-      </div>
-      <span style="font-weight: 700">Herdr REA</span>
+  <header style="min-height: 46px; box-sizing: border-box; display: flex; align-items: center; flex-wrap: wrap; gap: 8px; padding: 0 10px; background: #0f1012; border-bottom: 1px solid #24262b">
+    <div style="flex: 0 1 246px; min-width: 0; display: flex; align-items: center; gap: 4px">
+      <button style="flex: 1 1 0; min-width: 0; height: 28px; display: flex; align-items: center; gap: 8px; padding: 0 9px; border: 0; border-radius: 7px; background: #1e2024; color: #9a9ca3; text-align: left">
+        <span aria-hidden="true" style="width: 16px; height: 16px; flex-shrink: 0; border-radius: 4px; background: #0B111A; display: flex; align-items: center; justify-content: center"><svg width="10" height="10" viewBox="0 0 24 24" fill="none" stroke="#44E5AE" stroke-width="2.8" stroke-linecap="round" aria-hidden="true"><path d="M5 7l5 5-5 5"></path><path d="M13 18h6"></path></svg></span>
+        <span style="flex-grow: 1; min-width: 0; font-size: 12.5px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis">Search or run</span>
+        <span style="flex-shrink: 0; font-size: 11px; white-space: nowrap">Ctrl ⇧ P</span>
+      </button>
+      <button aria-label="Fold sidebar" style="width: 28px; height: 28px; flex-shrink: 0; border-radius: 7px; border: 0; background: none; color: #9a9ca3; display: flex; align-items: center; justify-content: center; padding: 0"><svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><rect x="3" y="4" width="18" height="16" rx="2"></rect><path d="M9 4v16"></path></svg></button>
     </div>
-    <div style="display: flex; align-items: center; gap: 6px">
-      <button aria-label="Main menu" style="width: 30px; height: 30px; border: 0; border-radius: 7px; background: none; color: #c4c6cc; display: flex; align-items: center; justify-content: center; padding: 0"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><path d="M4 7h16M4 12h16M4 17h16"></path></svg></button>
-      <div style="display: flex; align-items: center; gap: 10px; padding-left: 6px">
-        <button aria-label="Minimise" style="width: 24px; height: 24px; border-radius: 50%; border: 0; background: #24262b; color: #c4c6cc; display: flex; align-items: center; justify-content: center; padding: 0"><svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" aria-hidden="true"><path d="M6 17h12"></path></svg></button>
-        <button aria-label="Maximise" style="width: 24px; height: 24px; border-radius: 50%; border: 0; background: #24262b; color: #c4c6cc; display: flex; align-items: center; justify-content: center; padding: 0"><svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" aria-hidden="true"><rect x="6" y="6" width="12" height="12" rx="1.5"></rect></svg></button>
-        <button aria-label="Close" style="width: 24px; height: 24px; border-radius: 50%; border: 0; background: #24262b; color: #c4c6cc; display: flex; align-items: center; justify-content: center; padding: 0"><svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" aria-hidden="true"><path d="M7 7l10 10M17 7L7 17"></path></svg></button>
+    <div style="flex: 1 1 320px; display: flex; align-items: center; justify-content: flex-start; gap: 4px">
+      <button aria-label="New tab" style="width: 30px; height: 30px; border: 0; border-radius: 7px; background: none; color: #b4b6bc; display: flex; align-items: center; justify-content: center; padding: 0"><svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><path d="M12 5v14M5 12h14"></path></svg></button>
+    </div>
+    <div style="display: flex; align-items: center; gap: 6px; flex-wrap: wrap">
+      <button style="height: 30px; display: flex; align-items: center; gap: 6px; padding: 0 9px; border: 0; border-radius: 7px; background: none; color: #b4b6bc"><svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round" aria-hidden="true"><path d="M6 3h8l4 4v14H6z"></path><path d="M14 3v4h4"></path></svg>Files</button>
+      <button style="height: 30px; display: flex; align-items: center; gap: 6px; padding: 0 9px; border: 0; border-radius: 7px; background: none; color: #b4b6bc"><svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><circle cx="6" cy="6" r="2.5"></circle><circle cx="18" cy="18" r="2.5"></circle><path d="M6 8.5V14a4 4 0 0 0 4 4h5.5"></path></svg>Changes</button>
+      <div style="display: flex; align-items: center; gap: 8px; padding-left: 12px">
+        <button aria-label="Minimize" style="width: 24px; height: 24px; border-radius: 50%; border: 0; background: #24262b; color: #c4c6cc; display: flex; align-items: center; justify-content: center; padding: 0"><svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" aria-hidden="true"><path d="M6 17h12"></path></svg></button>
+        <button aria-label="Maximize" style="width: 24px; height: 24px; border-radius: 50%; border: 0; background: #24262b; color: #c4c6cc; display: flex; align-items: center; justify-content: center; padding: 0"><svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" aria-hidden="true"><rect x="6" y="6" width="12" height="12" rx="1.5"></rect></svg></button>
+        <button aria-label="Close window" style="width: 24px; height: 24px; border-radius: 50%; border: 0; background: #24262b; color: #c4c6cc; display: flex; align-items: center; justify-content: center; padding: 0"><svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" aria-hidden="true"><path d="M7 7l10 10M17 7L7 17"></path></svg></button>
       </div>
     </div>
   </header>
 
-  <main style="flex-grow: 1; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 16px; padding: 24px 16px">
-    <section aria-labelledby="welcome-title" style="width: 100%; max-width: 720px; box-sizing: border-box; border-radius: 14px; border: 1px solid #2a2c31; background: #17181b; padding: 32px; display: flex; flex-direction: column; gap: 20px; box-shadow: 0 24px 64px rgba(0,0,0,.35)">
+  <div style="flex-grow: 1; display: flex; flex-wrap: wrap">
 
-      <div style="display: flex; flex-direction: column; align-items: center; gap: 12px; text-align: center">
-        <div style="width: 48px; height: 48px; border-radius: 12px; background: #157a74; display: flex; align-items: center; justify-content: center">
-          <svg width="28" height="28" viewBox="0 0 24 24" fill="none" stroke="#e7fffb" stroke-width="2.4" stroke-linecap="round" aria-hidden="true"><path d="M5 7l5 5-5 5"></path><path d="M13 18h6"></path></svg>
-        </div>
-        <h1 id="welcome-title" style="margin: 0; font-size: 24px; font-weight: 700; letter-spacing: -.01em">Welcome to Herdr REA</h1>
-        <p style="margin: 0; max-width: 520px; color: #9a9ca3; font-size: 14px; line-height: 1.5; text-wrap: pretty">Choose how ubuntu-dev works. Either way, terminals run in herdr-core on this computer and keep running when you close the window.</p>
+    <aside style="flex: 1 1 264px; max-width: 100%; box-sizing: border-box; background: #0f1012; border-right: 1px solid #24262b; display: flex; flex-direction: column; padding-top: 8px">
+      <div style="display: flex; align-items: center; padding: 6px 16px 6px; color: #858890">
+        <span style="flex-grow: 1">Spaces</span>
+        <button aria-label="New space" style="background: none; border: 0; color: #9a9ca3; font-size: 16px; width: 24px; height: 24px; padding: 0">+</button>
       </div>
+      <div style="flex-grow: 1"></div>
+      <div style="border-top: 1px solid #24262b; padding: 10px 16px 4px; display: flex; align-items: center; gap: 6px; color: #858890">
+        <span style="flex-grow: 1; color: #9a9ca3">Agents</span>
+        <button aria-label="Sort agents: Priority" style="width: 24px; height: 24px; border: 0; border-radius: 6px; background: none; color: #9a9ca3; display: flex; align-items: center; justify-content: center; padding: 0"><svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><circle cx="12" cy="12" r="9"></circle><path d="M12 7v5l3 2"></path></svg></button>
+      </div>
+      <p style="margin: 0; padding: 0 16px; font-size: 12px; line-height: 18px; color: #858890">Agents show up here once they report their status.</p>
+      <div style="flex-grow: 1"></div>
+      <div style="border-top: 1px solid #24262b; padding: 6px 8px; display: flex; align-items: center; justify-content: space-between; gap: 8px">
+        <button style="height: 28px; min-width: 0; display: flex; align-items: center; gap: 9px; padding: 0 8px; border: 0; border-radius: 7px; background: none; color: #c4c6cc; font-size: 12.5px">
+          <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><rect x="4" y="5" width="16" height="11" rx="1.5"></rect><path d="M2 19h20"></path></svg>This computer<svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M6 9l6 6 6-6"></path></svg></button>
+        <a href="Linux-Keyring.dc.html" aria-label="Settings" style="width: 26px; height: 26px; flex-shrink: 0; border-radius: 7px; color: #9a9ca3; display: flex; align-items: center; justify-content: center; text-decoration: none">
+          <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><circle cx="12" cy="12" r="3"></circle><path d="M12 2v3M12 19v3M2 12h3M19 12h3M4.9 4.9l2.1 2.1M17 17l2.1 2.1M4.9 19.1L7 17M17 7l2.1-2.1"></path></svg></a>
+      </div>
+    </aside>
 
-      <div style="display: grid; grid-template-columns: repeat(auto-fit, minmax(min(300px, 100%), 1fr)); gap: 12px">
+    <main style="flex: 999 1 560px; min-width: 0; box-sizing: border-box; display: flex; flex-direction: column; align-items: center; justify-content: center; padding: 24px 16px">
+      <section aria-labelledby="welcome-title" style="width: 100%; max-width: 720px; height: 760px; box-sizing: border-box; border-radius: 14px; border: 1px solid #2a2c31; background: #17181b; display: flex; flex-direction: column; overflow: hidden; box-shadow: 0 24px 64px rgba(0,0,0,.35)">
 
-        <div style="border-radius: 12px; border: 1px solid #2a2c31; background: #141518; padding: 18px; display: flex; flex-direction: column; gap: 12px">
-          <div style="display: flex; align-items: center; gap: 12px">
-            <span style="width: 36px; height: 36px; flex-shrink: 0; border-radius: 9px; background: #1e2024; border: 1px solid #34363c; box-sizing: border-box; color: #c4c6cc; display: flex; align-items: center; justify-content: center"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><rect x="4" y="5" width="16" height="11" rx="1.5"></rect><path d="M2 19h20"></path></svg></span>
-            <div style="display: flex; flex-direction: column; gap: 2px">
-              <span style="font-size: 11px; color: #858890; letter-spacing: .04em; text-transform: uppercase">Local mode</span>
-              <h2 style="margin: 0; font-size: 15px; font-weight: 600">Use this computer only</h2>
-            </div>
+        <div style="min-height: 52px; flex-shrink: 0; box-sizing: border-box; display: flex; align-items: center; gap: 10px; padding: 0 12px 0 20px; border-bottom: 1px solid #24262b">
+          <div style="width: 24px; height: 24px; flex-shrink: 0; border-radius: 6px; background: #0B111A; display: flex; align-items: center; justify-content: center">
+            <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="#44E5AE" stroke-width="2.4" stroke-linecap="round" aria-hidden="true"><path d="M5 7l5 5-5 5"></path><path d="M13 18h6"></path></svg>
           </div>
-          <p style="margin: 0; color: #c4c6cc; line-height: 1.5">Terminals and agents run here. Nothing is sent anywhere.</p>
-          <ul style="margin: 0; padding: 0; list-style: none; display: flex; flex-direction: column; gap: 7px; font-size: 12px; color: #9a9ca3; text-wrap: pretty">
-            <li style="display: flex; align-items: flex-start; gap: 8px"><svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="#9a9ca3" stroke-width="2.4" stroke-linecap="round" aria-hidden="true" style="flex-shrink: 0; margin-top: 2px"><path d="M5 12h14"></path></svg>No account or Hub needed</li>
-            <li style="display: flex; align-items: flex-start; gap: 8px"><svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="#9a9ca3" stroke-width="2.4" stroke-linecap="round" aria-hidden="true" style="flex-shrink: 0; margin-top: 2px"><path d="M5 12h14"></path></svg>Add SSH machines such as nas-test directly</li>
-            <li style="display: flex; align-items: flex-start; gap: 8px"><svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="#9a9ca3" stroke-width="2.4" stroke-linecap="round" aria-hidden="true" style="flex-shrink: 0; margin-top: 2px"><path d="M5 12h14"></path></svg>Other devices cannot see this computer</li>
-          </ul>
+          <h1 id="welcome-title" style="margin: 0; font-size: 14px; font-weight: 600">Welcome to OpTermix</h1>
+          <span style="padding: 1px 6px; border-radius: 5px; border: 1px solid #34363c; color: #9a9ca3; font-size: 10.5px; font-weight: 600">BETA</span>
           <div style="flex-grow: 1"></div>
-          <a href="#" style="height: 36px; border-radius: 8px; border: 1px solid #34363c; background: #1e2024; color: #e7e7ea; text-decoration: none; display: flex; align-items: center; justify-content: center; font-weight: 500; box-sizing: border-box">Start locally</a>
+          <span style="font-size: 11.5px; color: #858890">Drag to move</span>
+          <a href="Linux-Workspace.dc.html" aria-label="Close" style="width: 26px; height: 26px; border-radius: 7px; color: #9a9ca3; display: flex; align-items: center; justify-content: center; text-decoration: none"><svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" aria-hidden="true"><path d="M7 7l10 10M17 7L7 17"></path></svg></a>
         </div>
 
-        <div style="border-radius: 12px; border: 1px solid #2a2c31; background: #141518; padding: 18px; display: flex; flex-direction: column; gap: 12px">
-          <div style="display: flex; align-items: center; gap: 12px">
-            <span style="width: 36px; height: 36px; flex-shrink: 0; border-radius: 9px; background: #1d3533; border: 1px solid #26393a; box-sizing: border-box; color: #2dd4bf; display: flex; align-items: center; justify-content: center"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round" aria-hidden="true"><path d="M7 18h10a4 4 0 0 0 .6-7.95A6 6 0 0 0 6.2 10.5 3.75 3.75 0 0 0 7 18z"></path></svg></span>
-            <div style="display: flex; flex-direction: column; gap: 2px">
-              <span style="font-size: 11px; color: #858890; letter-spacing: .04em; text-transform: uppercase">Hub</span>
-              <h2 style="margin: 0; font-size: 15px; font-weight: 600">Connect to your Hub</h2>
+        <div style="flex: 1 1 0; min-height: 0; overflow-y: auto; padding: 22px 22px 20px">
+
+          <sc-if value="{{isPage1}}" hint-placeholder-val="{{ true }}">
+            <div style="display: flex; flex-direction: column; gap: 18px">
+              <div style="display: flex; flex-direction: column; gap: 6px">
+                <h2 style="margin: 0; font-size: 18px; font-weight: 600">OpTermix runs your terminals in the background</h2>
+                <p style="margin: 0; font-size: 13px; line-height: 20px; color: #9a9ca3; text-wrap: pretty">The terminals and agents you open here don't live in this window. They run in herdr-core, a small background program on your computer. Close OpTermix, update it, or let it crash, and your agents keep working. Open it again and everything is where you left it, as long as the computer is on.</p>
+              </div>
+              <div style="display: flex; align-items: flex-start; gap: 12px">
+                <span style="width: 32px; height: 32px; flex-shrink: 0; border-radius: 9px; background: #1e2024; border: 1px solid #34363c; box-sizing: border-box; color: #2dd4bf; display: flex; align-items: center; justify-content: center"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><rect x="5" y="8" width="14" height="11" rx="3"></rect><path d="M12 4v4M9 13h.01M15 13h.01"></path></svg></span>
+                <div style="flex: 1; min-width: 0; display: flex; flex-direction: column; gap: 3px">
+                  <h3 style="margin: 0; font-size: 13.5px; font-weight: 600">Agents tell you when they need you</h3>
+                  <p style="margin: 0; font-size: 13px; line-height: 20px; color: #9a9ca3">A ring while one works, “Needs you” when it asks something, a sound when it finishes.</p>
+                </div>
+              </div>
+              <div style="display: flex; align-items: flex-start; gap: 12px">
+                <span style="width: 32px; height: 32px; flex-shrink: 0; border-radius: 9px; background: #1e2024; border: 1px solid #34363c; box-sizing: border-box; color: #2dd4bf; display: flex; align-items: center; justify-content: center"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round" aria-hidden="true"><path d="M4 5h11v8H8l-4 3z"></path><path d="M18 10h2v9l-4-3H10"></path></svg></span>
+                <div style="flex: 1; min-width: 0; display: flex; flex-direction: column; gap: 3px">
+                  <h3 style="margin: 0; font-size: 13.5px; font-weight: 600">Agents can start helpers</h3>
+                  <p style="margin: 0; font-size: 13px; line-height: 20px; color: #9a9ca3">They show up under the agent that started them. Click one to watch it.</p>
+                </div>
+              </div>
+              <div style="display: flex; align-items: flex-start; gap: 12px">
+                <span style="width: 32px; height: 32px; flex-shrink: 0; border-radius: 9px; background: #1e2024; border: 1px solid #34363c; box-sizing: border-box; color: #2dd4bf; display: flex; align-items: center; justify-content: center"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round" aria-hidden="true"><path d="M12 3l9 5-9 5-9-5z"></path><path d="M3 13l9 5 9-5"></path></svg></span>
+                <div style="flex: 1; min-width: 0; display: flex; flex-direction: column; gap: 3px">
+                  <h3 style="margin: 0; font-size: 13.5px; font-weight: 600">Your other machines, in the same window</h3>
+                  <p style="margin: 0; font-size: 13px; line-height: 20px; color: #9a9ca3">A server or a Mac mini runs its own herdr-core, so its agents keep going even while this laptop sleeps.</p>
+                </div>
+              </div>
+              <div style="height: 1px; background: #24262b"></div>
+              <div style="display: flex; align-items: center; gap: 10px">
+                <span id="w-appearance" style="width: 84px; flex-shrink: 0; color: #9a9ca3">Appearance</span>
+                <div role="group" aria-labelledby="w-appearance" style="display: flex; gap: 2px; padding: 2px; border-radius: 8px; border: 1px solid #2a2c31; background: #0f1012">
+                  <button aria-pressed="{{apSystemOn}}" onClick="{{pickSystem}}" style="padding: 4px 11px; border-radius: 6px; font-size: 12.5px; border: 1px solid {{apSystemBd}}; background: {{apSystemBg}}; color: {{apSystemFg}}">System</button>
+                  <button aria-pressed="{{apLightOn}}" onClick="{{pickLight}}" style="padding: 4px 11px; border-radius: 6px; font-size: 12.5px; border: 1px solid {{apLightBd}}; background: {{apLightBg}}; color: {{apLightFg}}">Light</button>
+                  <button aria-pressed="{{apDarkOn}}" onClick="{{pickDark}}" style="padding: 4px 11px; border-radius: 6px; font-size: 12.5px; border: 1px solid {{apDarkBd}}; background: {{apDarkBg}}; color: {{apDarkFg}}">Dark</button>
+                </div>
+              </div>
+              <div style="display: flex; align-items: center; gap: 10px">
+                <span id="w-size" style="width: 84px; flex-shrink: 0; color: #9a9ca3">Size</span>
+                <div role="group" aria-labelledby="w-size" style="display: flex; align-items: center; gap: 2px; padding: 2px; border-radius: 8px; border: 1px solid #2a2c31; background: #0f1012">
+                  <button aria-label="Make everything smaller" style="width: 28px; height: 26px; border: 0; border-radius: 6px; background: none; color: #9a9ca3; font-size: 14px; padding: 0">−</button>
+                  <span style="width: 44px; text-align: center; font-size: 12.5px">100%</span>
+                  <button aria-label="Make everything bigger" style="width: 28px; height: 26px; border: 0; border-radius: 6px; background: none; color: #9a9ca3; font-size: 14px; padding: 0">+</button>
+                </div>
+              </div>
+              <div style="display: flex; flex-direction: column; gap: 12px; padding: 16px; border-radius: 12px; border: 1px solid #2a2c31; background: #1e2024">
+                <div style="display: flex; align-items: center; gap: 10px">
+                  <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="#9a9ca3" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="3" y="4" width="18" height="16" rx="2"></rect><path d="M7 9l3 3-3 3M13 15h4"></path></svg>
+                  <h3 style="margin: 0; font-size: 13.5px; font-weight: 600">Coming from herdr?</h3>
+                </div>
+                <p style="margin: 0; font-size: 13px; line-height: 20px; color: #9a9ca3">This is a new app on a new core. Your herdr workspaces stay where they are; nothing moves over.</p>
+                <p style="margin: 0; font-size: 13px; line-height: 20px; color: #9a9ca3">Same idea as before: spaces, tabs and terminals.</p>
+                <p style="margin: 0; font-size: 13px; line-height: 20px; color: #9a9ca3">Want your keybinds and settings carried over? Give your agent this line:</p>
+                <div style="display: flex; flex-direction: column; gap: 10px; padding: 12px; border-radius: 10px; background: #141518; border: 1px solid #34363c">
+                  <div style="font-size: 13px; line-height: 20px">Read `herdr-app --skill`, then migrate my keybinds and settings from ~/.config/herdr/config.toml</div>
+                  <div style="display: flex">
+                    <sc-if value="{{migrateNotCopied}}" hint-placeholder-val="{{ true }}">
+                      <button onClick="{{copyMigrate}}" style="padding: 5px 12px; border-radius: 7px; border: 1px solid #34363c; background: #1e2024; color: #e7e7ea; font-size: 12.5px; font-weight: 500">Copy</button>
+                    </sc-if>
+                    <sc-if value="{{migrateCopied}}" hint-placeholder-val="{{ false }}">
+                      <button onClick="{{copyMigrate}}" style="padding: 5px 12px; border-radius: 7px; border: 1px solid #2f5a37; background: #16301f; color: #b9dc9f; font-size: 12.5px; font-weight: 500">Copied</button>
+                    </sc-if>
+                  </div>
+                </div>
+              </div>
             </div>
+          </sc-if>
+
+          <sc-if value="{{isPage2}}" hint-placeholder-val="{{ false }}">
+            <div style="display: flex; flex-direction: column; gap: 18px">
+              <div style="display: flex; flex-direction: column; gap: 6px">
+                <h2 style="margin: 0; font-size: 18px; font-weight: 600">Add your other machines</h2>
+                <p style="margin: 0; font-size: 13px; line-height: 20px; color: #9a9ca3; text-wrap: pretty">Pick a host from your ssh config. OpTermix connects, installs herdr-core there if it's missing, and lists that machine in the sidebar with its own spaces.</p>
+              </div>
+              <div style="border-radius: 12px; border: 1px solid #2a2c31; background: #141518; overflow: hidden; display: flex; flex-direction: column">
+                <div style="height: 42px; display: flex; align-items: center; gap: 10px; padding: 0 12px; border-bottom: 1px solid #2a2c31">
+                  <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="#9a9ca3" stroke-width="2" aria-hidden="true"><rect x="4" y="5" width="16" height="11" rx="1.5"></rect><path d="M2 19h20"></path></svg>
+                  <span style="flex-grow: 1; min-width: 0">This computer</span>
+                  <span style="font-size: 12px; color: #858890">here</span>
+                  <span style="width: 8px; height: 8px; border-radius: 50%; background: #9fd17a"></span>
+                </div>
+                <button style="height: 42px; display: flex; align-items: center; gap: 10px; padding: 0 12px; border: 0; background: none; color: #2dd4bf; text-align: left"><svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><path d="M12 5v14M5 12h14"></path></svg>Add a machine</button>
+              </div>
+              <p style="margin: 0; font-size: 13px; line-height: 20px; color: #9a9ca3">Not now? Add machine is in the machine menu at the bottom of the sidebar.</p>
+            </div>
+          </sc-if>
+
+          <sc-if value="{{isPage3}}" hint-placeholder-val="{{ false }}">
+            <div style="display: flex; flex-direction: column; gap: 14px">
+              <div style="display: flex; flex-direction: column; gap: 6px">
+                <h2 style="margin: 0; font-size: 18px; font-weight: 600">Choose your panels</h2>
+                <p style="margin: 0; font-size: 13px; line-height: 20px; color: #9a9ca3; text-wrap: pretty">OpTermix comes with a couple of panels. Turn one on and it appears beside your terminals. Drag this window aside to see it. Later, the buttons in the tab bar open and close them.</p>
+              </div>
+              <div style="display: flex; align-items: flex-start; gap: 12px; padding: 12px; border-radius: 12px; border: 1px solid {{filesBorder}}; background: {{filesBg}}">
+                <span style="width: 32px; height: 32px; flex-shrink: 0; border-radius: 9px; background: #1e2024; border: 1px solid #34363c; box-sizing: border-box; color: #e7e7ea; display: flex; align-items: center; justify-content: center"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round" aria-hidden="true"><path d="M6 3h8l4 4v14H6z"></path><path d="M14 3v4h4"></path></svg></span>
+                <div style="flex: 1; min-width: 0; display: flex; flex-direction: column; gap: 4px">
+                  <div style="display: flex; align-items: center; gap: 8px">
+                    <h3 id="w-panel-files" style="margin: 0; font-size: 13.5px; font-weight: 600">Files</h3>
+                    <span style="padding: 1px 6px; border-radius: 5px; background: #24262b; font-size: 11px; color: #9a9ca3">mods/files</span>
+                  </div>
+                  <p style="margin: 0; font-size: 13px; line-height: 20px; color: #9a9ca3">The folder you're in as a tree. Open a file to read it, highlighted.</p>
+                </div>
+                <button role="switch" aria-checked="{{filesChecked}}" aria-labelledby="w-panel-files" onClick="{{toggleFiles}}" style="width: 34px; height: 20px; flex-shrink: 0; margin-top: 4px; border-radius: 10px; border: 0; padding: 2px; box-sizing: border-box; display: flex; align-items: center; justify-content: {{filesJustify}}; background: {{filesTrack}}"><span style="width: 16px; height: 16px; border-radius: 50%; background: {{filesKnob}}"></span></button>
+              </div>
+              <div style="display: flex; align-items: flex-start; gap: 12px; padding: 12px; border-radius: 12px; border: 1px solid {{changesBorder}}; background: {{changesBg}}">
+                <span style="width: 32px; height: 32px; flex-shrink: 0; border-radius: 9px; background: #1e2024; border: 1px solid #34363c; box-sizing: border-box; color: #e7e7ea; display: flex; align-items: center; justify-content: center"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><circle cx="6" cy="6" r="2.5"></circle><circle cx="18" cy="18" r="2.5"></circle><path d="M6 8.5V14a4 4 0 0 0 4 4h5.5"></path></svg></span>
+                <div style="flex: 1; min-width: 0; display: flex; flex-direction: column; gap: 4px">
+                  <div style="display: flex; align-items: center; gap: 8px">
+                    <h3 id="w-panel-changes" style="margin: 0; font-size: 13.5px; font-weight: 600">Changes</h3>
+                    <span style="padding: 1px 6px; border-radius: 5px; background: #24262b; font-size: 11px; color: #9a9ca3">mods/changes</span>
+                  </div>
+                  <p style="margin: 0; font-size: 13px; line-height: 20px; color: #9a9ca3">What your agents changed: every file with its diff, and a commit box.</p>
+                </div>
+                <button role="switch" aria-checked="{{changesChecked}}" aria-labelledby="w-panel-changes" onClick="{{toggleChanges}}" style="width: 34px; height: 20px; flex-shrink: 0; margin-top: 4px; border-radius: 10px; border: 0; padding: 2px; box-sizing: border-box; display: flex; align-items: center; justify-content: {{changesJustify}}; background: {{changesTrack}}"><span style="width: 16px; height: 16px; border-radius: 50%; background: {{changesKnob}}"></span></button>
+              </div>
+              <div style="padding: 12px; border-radius: 10px; background: #1e2024">
+                <p style="margin: 0; font-size: 13px; line-height: 20px; color: #9a9ca3">Ask your agent for a board of your agents, your pull requests, a cost meter, or the sidebar on the right. Not sure what's possible? Ask it that too.</p>
+              </div>
+            </div>
+          </sc-if>
+
+          <sc-if value="{{isPage4}}" hint-placeholder-val="{{ false }}">
+            <div style="display: flex; flex-direction: column; gap: 16px">
+              <div style="display: flex; align-items: center; gap: 12px; padding: 12px; border-radius: 10px; border: 1px solid #2dd4bf; background: #16292a">
+                <span style="flex-shrink: 0; padding: 3px 8px; border-radius: 6px; border: 1px solid #34363c; background: #1e2024; font-size: 13px; font-weight: 600; white-space: nowrap">Ctrl ⇧ P</span>
+                <div style="flex: 1; min-width: 0; display: flex; flex-direction: column; gap: 2px">
+                  <h3 style="margin: 0; font-size: 13.5px; font-weight: 600">One key opens everything</h3>
+                  <p style="margin: 0; font-size: 13px; line-height: 20px; color: #b4b6bc">It opens the command palette, with every action by name and its key. It works the same in every layout.</p>
+                </div>
+              </div>
+              <div style="display: flex; flex-direction: column; gap: 6px">
+                <h2 style="margin: 0; font-size: 18px; font-weight: 600">Make it yours</h2>
+                <p style="margin: 0; font-size: 13px; line-height: 20px; color: #9a9ca3; text-wrap: pretty">Every part of this window is a layout or a mod: plain files your agent can change or add to. Give it this line to start:</p>
+              </div>
+              <div style="display: flex; flex-direction: column; gap: 10px; padding: 12px; border-radius: 10px; background: #141518; border: 1px solid #34363c">
+                <div style="font-size: 13px; line-height: 20px; overflow-wrap: anywhere">Read /home/pmpksamy/.config/optermix/AGENTS.md, then tell me what you can change in OpTermix.</div>
+                <div style="display: flex">
+                  <sc-if value="{{askNotCopied}}" hint-placeholder-val="{{ true }}">
+                    <button onClick="{{copyAsk}}" style="padding: 5px 12px; border-radius: 7px; border: 1px solid #34363c; background: #1e2024; color: #e7e7ea; font-size: 12.5px; font-weight: 500">Copy</button>
+                  </sc-if>
+                  <sc-if value="{{askCopied}}" hint-placeholder-val="{{ false }}">
+                    <button onClick="{{copyAsk}}" style="padding: 5px 12px; border-radius: 7px; border: 1px solid #2f5a37; background: #16301f; color: #b9dc9f; font-size: 12.5px; font-weight: 500">Copied</button>
+                  </sc-if>
+                </div>
+              </div>
+              <p style="margin: 0; font-size: 13px; line-height: 20px; color: #9a9ca3">Then ask for anything: “move the sidebar to the right”, “a panel with my pull requests”.</p>
+              <div style="display: flex; flex-direction: column; gap: 6px; padding: 12px; border-radius: 10px; background: #1e2024">
+                <h3 style="margin: 0; font-size: 13.5px; font-weight: 600">Your terminals, outside this window too</h3>
+                <p style="margin: 0; font-size: 13px; line-height: 20px; color: #9a9ca3">hc is herdr-core's command line. In any terminal, hc ls lists everything running and hc attach t3 jumps into one. Your agents can use it to start and watch other agents for you. Tell them to read hc's help, or make it a skill.</p>
+              </div>
+              <div style="display: flex; flex-direction: column; gap: 10px; padding: 12px; border-radius: 10px; background: #1e2024">
+                <h3 style="margin: 0; font-size: 13.5px; font-weight: 600">More examples in Settings</h3>
+                <p style="margin: 0; font-size: 13px; line-height: 20px; color: #9a9ca3">Settings › Look has more layouts to try or start from, Herdr 98 among them. Your agent can copy any of them and change anything.</p>
+              </div>
+              <p style="margin: 0; font-size: 13px; line-height: 20px; color: #9a9ca3">Something off or missing? Settings › Send feedback. We read every one.</p>
+            </div>
+          </sc-if>
+        </div>
+
+        <div style="flex-shrink: 0; display: flex; align-items: center; gap: 6px; padding: 12px 16px; border-top: 1px solid #24262b">
+          <div aria-hidden="true" style="display: flex; align-items: center; gap: 5px; padding-left: 6px">
+            <span style="width: {{dot1W}}; height: 6px; border-radius: 3px; background: {{dot1Bg}}"></span>
+            <span style="width: {{dot2W}}; height: 6px; border-radius: 3px; background: {{dot2Bg}}"></span>
+            <span style="width: {{dot3W}}; height: 6px; border-radius: 3px; background: {{dot3Bg}}"></span>
+            <span style="width: {{dot4W}}; height: 6px; border-radius: 3px; background: {{dot4Bg}}"></span>
           </div>
-          <p style="margin: 0; color: #c4c6cc; line-height: 1.5">See your machines, spaces and agents on every device. This computer stays usable offline.</p>
-          <ul style="margin: 0; padding: 0; list-style: none; display: flex; flex-direction: column; gap: 7px; font-size: 12px; color: #9a9ca3; text-wrap: pretty">
-            <li style="display: flex; align-items: flex-start; gap: 8px"><svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="#9a9ca3" stroke-width="2.4" stroke-linecap="round" aria-hidden="true" style="flex-shrink: 0; margin-top: 2px"><path d="M5 12h14"></path></svg>Enter the 10-character code shown on your Hub</li>
-            <li style="display: flex; align-items: flex-start; gap: 8px"><svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="#9a9ca3" stroke-width="2.4" stroke-linecap="round" aria-hidden="true" style="flex-shrink: 0; margin-top: 2px"><path d="M5 12h14"></path></svg>Compare the fingerprint, then the owner approves</li>
-            <li style="display: flex; align-items: flex-start; gap: 8px"><svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="#9a9ca3" stroke-width="2.4" stroke-linecap="round" aria-hidden="true" style="flex-shrink: 0; margin-top: 2px"><path d="M5 12h14"></path></svg>Only dials out. No port is opened on this computer</li>
-          </ul>
           <div style="flex-grow: 1"></div>
-          <a href="Linux-Keyring.dc.html" style="height: 36px; border-radius: 8px; border: 0; background: #2dd4bf; color: #04201c; text-decoration: none; display: flex; align-items: center; justify-content: center; font-weight: 600">Connect…</a>
+          <sc-if value="{{showBack}}" hint-placeholder-val="{{ false }}">
+            <button onClick="{{back}}" style="height: 34px; padding: 0 14px; border: 0; border-radius: 9px; background: none; color: #9a9ca3; font-weight: 500">Back</button>
+          </sc-if>
+          <sc-if value="{{showNext}}" hint-placeholder-val="{{ true }}">
+            <button onClick="{{next}}" style="height: 34px; display: flex; align-items: center; gap: 8px; padding: 0 14px; border: 0; border-radius: 9px; background: #2dd4bf; color: #04201c; font-weight: 600">Next<svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 12h14M13 6l6 6-6 6"></path></svg></button>
+          </sc-if>
+          <sc-if value="{{isPage2}}" hint-placeholder-val="{{ false }}">
+            <button onClick="{{next}}" style="height: 34px; display: flex; align-items: center; gap: 8px; padding: 0 14px; border: 0; border-radius: 9px; background: #2dd4bf; color: #04201c; font-weight: 600">Not now<svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 12h14M13 6l6 6-6 6"></path></svg></button>
+          </sc-if>
+          <sc-if value="{{isPage4}}" hint-placeholder-val="{{ false }}">
+            <a href="Linux-Workspace.dc.html" style="height: 34px; box-sizing: border-box; display: flex; align-items: center; gap: 8px; padding: 0 14px; border-radius: 9px; background: #2dd4bf; color: #04201c; font-weight: 600; text-decoration: none">Open a space<svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 12h14M13 6l6 6-6 6"></path></svg></a>
+          </sc-if>
         </div>
-      </div>
-
-      <p style="margin: 0; text-align: center; font-size: 12px; color: #9a9ca3">You can change this later in <span style="color: #c4c6cc">Settings → Ecosystem</span></p>
-
-      <div style="border-top: 1px solid #24262b; padding-top: 20px; display: grid; grid-template-columns: repeat(auto-fit, minmax(min(280px, 100%), 1fr)); gap: 20px">
-        <div style="display: flex; flex-direction: column; gap: 10px">
-          <h3 style="margin: 0; font-size: 13px; font-weight: 600">What syncs with the Hub</h3>
-          <ul style="margin: 0; padding: 0; list-style: none; display: flex; flex-direction: column; gap: 8px; color: #c4c6cc; font-size: 12.5px">
-            <li style="display: flex; align-items: flex-start; gap: 8px"><svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="#9fd17a" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" style="flex-shrink: 0; margin-top: 1px"><path d="M5 12l5 5 9-10"></path></svg>Machine names and online status</li>
-            <li style="display: flex; align-items: flex-start; gap: 8px"><svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="#9fd17a" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" style="flex-shrink: 0; margin-top: 1px"><path d="M5 12l5 5 9-10"></path></svg>Spaces, tabs and pane layout</li>
-            <li style="display: flex; align-items: flex-start; gap: 8px"><svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="#9fd17a" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" style="flex-shrink: 0; margin-top: 1px"><path d="M5 12l5 5 9-10"></path></svg>Agent status and Needs you requests</li>
-            <li style="display: flex; align-items: flex-start; gap: 8px"><svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="#9fd17a" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" style="flex-shrink: 0; margin-top: 1px"><path d="M5 12l5 5 9-10"></path></svg>Paired devices and who approved them</li>
-          </ul>
-        </div>
-        <div style="display: flex; flex-direction: column; gap: 10px">
-          <h3 style="margin: 0; font-size: 13px; font-weight: 600">What never syncs</h3>
-          <ul style="margin: 0; padding: 0; list-style: none; display: flex; flex-direction: column; gap: 8px; color: #c4c6cc; font-size: 12.5px">
-            <li style="display: flex; align-items: flex-start; gap: 8px"><svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="#c4c6cc" stroke-width="2" stroke-linecap="round" aria-hidden="true" style="flex-shrink: 0; margin-top: 1px"><rect x="5" y="11" width="14" height="9" rx="2"></rect><path d="M8 11V8a4 4 0 0 1 8 0v3"></path></svg>SSH keys</li>
-            <li style="display: flex; align-items: flex-start; gap: 8px"><svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="#c4c6cc" stroke-width="2" stroke-linecap="round" aria-hidden="true" style="flex-shrink: 0; margin-top: 1px"><rect x="5" y="11" width="14" height="9" rx="2"></rect><path d="M8 11V8a4 4 0 0 1 8 0v3"></path></svg>Provider logins for Claude Code, Codex and Gemini CLI</li>
-            <li style="display: flex; align-items: flex-start; gap: 8px"><svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="#c4c6cc" stroke-width="2" stroke-linecap="round" aria-hidden="true" style="flex-shrink: 0; margin-top: 1px"><rect x="5" y="11" width="14" height="9" rx="2"></rect><path d="M8 11V8a4 4 0 0 1 8 0v3"></path></svg>Shell history</li>
-            <li style="display: flex; align-items: flex-start; gap: 8px"><svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="#c4c6cc" stroke-width="2" stroke-linecap="round" aria-hidden="true" style="flex-shrink: 0; margin-top: 1px"><rect x="5" y="11" width="14" height="9" rx="2"></rect><path d="M8 11V8a4 4 0 0 1 8 0v3"></path></svg><span>Terminal text <span style="color: #9a9ca3">· shown live only on a device you open it on, never stored on the Hub</span></span></li>
-          </ul>
-        </div>
-      </div>
-    </section>
-
-    <p style="margin: 0; font-size: 12px; color: #9a9ca3">Herdr REA 0.8.0 for Linux · Ubuntu 24.04 · herdr-core is running</p>
-  </main>
+      </section>
+    </main>
+  </div>
 </div>
 </x-dc>
 <script type="text/x-dc" data-dc-script data-props='{"$preview":{"width":1440,"height":900}}'>
 class Component extends DCLogic {
-  renderVals() { return {}; }
+  renderVals() {
+    const s = this.state || {};
+    const page = s.page || 1;
+    const go = (n) => () => this.setState({ page: Math.max(1, Math.min(4, n)) });
+    const ap = s.appearance || 'system';
+    const seg = (v) => (ap === v
+      ? { on: 'true', bg: '#24262b', bd: '#34363c', fg: '#e7e7ea' }
+      : { on: 'false', bg: 'transparent', bd: 'transparent', fg: '#9a9ca3' });
+    const sys = seg('system'), light = seg('light'), dark = seg('dark');
+    const dot = (n) => (page === n ? { w: '16px', bg: '#e7e7ea' } : { w: '6px', bg: '#34363c' });
+    const d1 = dot(1), d2 = dot(2), d3 = dot(3), d4 = dot(4);
+    const sw = (on) => (on
+      ? { checked: 'true', border: '#2dd4bf', bg: '#16292a', track: '#2dd4bf', knob: '#04201c', justify: 'flex-end' }
+      : { checked: 'false', border: '#34363c', bg: 'transparent', track: '#34363c', knob: '#c4c6cc', justify: 'flex-start' });
+    const files = sw(s.files === true), changes = sw(s.changes === true);
+    const migrateCopied = s.migrateCopied === true;
+    const askCopied = s.askCopied === true;
+    return {
+      isPage1: page === 1,
+      isPage2: page === 2,
+      isPage3: page === 3,
+      isPage4: page === 4,
+      showBack: page > 1,
+      showNext: page === 1 || page === 3,
+      next: go(page + 1),
+      back: go(page - 1),
+      dot1W: d1.w, dot1Bg: d1.bg,
+      dot2W: d2.w, dot2Bg: d2.bg,
+      dot3W: d3.w, dot3Bg: d3.bg,
+      dot4W: d4.w, dot4Bg: d4.bg,
+      apSystemOn: sys.on, apSystemBg: sys.bg, apSystemBd: sys.bd, apSystemFg: sys.fg,
+      apLightOn: light.on, apLightBg: light.bg, apLightBd: light.bd, apLightFg: light.fg,
+      apDarkOn: dark.on, apDarkBg: dark.bg, apDarkBd: dark.bd, apDarkFg: dark.fg,
+      pickSystem: () => this.setState({ appearance: 'system' }),
+      pickLight: () => this.setState({ appearance: 'light' }),
+      pickDark: () => this.setState({ appearance: 'dark' }),
+      filesChecked: files.checked, filesBorder: files.border, filesBg: files.bg,
+      filesTrack: files.track, filesKnob: files.knob, filesJustify: files.justify,
+      toggleFiles: () => this.setState({ files: s.files !== true }),
+      changesChecked: changes.checked, changesBorder: changes.border, changesBg: changes.bg,
+      changesTrack: changes.track, changesKnob: changes.knob, changesJustify: changes.justify,
+      toggleChanges: () => this.setState({ changes: s.changes !== true }),
+      migrateCopied: migrateCopied,
+      migrateNotCopied: !migrateCopied,
+      copyMigrate: () => this.setState({ migrateCopied: true }),
+      askCopied: askCopied,
+      askNotCopied: !askCopied,
+      copyAsk: () => this.setState({ askCopied: true })
+    };
+  }
 }
 </script>
 </body>

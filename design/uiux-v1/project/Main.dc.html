@@ -2,7 +2,7 @@
 <html lang="en">
 <head>
 <meta charset="utf-8">
-<title>Herdr REA desktop workspace</title>
+<title>OpTermix desktop workspace</title>
 <script src="./support.js"></script>
 </head>
 <body>
@@ -20,44 +20,31 @@ button{font:inherit;color:inherit}
 
   <!-- Sidebar -->
   <aside style="flex: 1 1 264px; max-width: 100%; box-sizing: border-box; background: #0f1012; border-right: 1px solid #24262b; display: flex; flex-direction: column; min-height: 900px">
-    <div style="display: flex; align-items: center; gap: 10px; padding: 14px 14px 10px">
-      <div style="width: 22px; height: 22px; border-radius: 6px; background: #157a74; display: flex; align-items: center; justify-content: center">
-        <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="#e7fffb" stroke-width="2.4" stroke-linecap="round" aria-hidden="true"><path d="M5 7l5 5-5 5"></path><path d="M13 18h6"></path></svg>
-      </div>
-      <span style="font-weight: 700; font-size: 14px; flex-grow: 1">Herdr REA</span>
-      <button aria-label="Search" style="background: none; border: 0; width: 28px; height: 28px; border-radius: 6px; color: #9a9ca3; display: flex; align-items: center; justify-content: center"><svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><circle cx="11" cy="11" r="7"></circle><path d="M20 20l-4-4"></path></svg></button>
-      <button aria-label="Hide sidebar" style="background: none; border: 0; width: 28px; height: 28px; border-radius: 6px; color: #9a9ca3; display: flex; align-items: center; justify-content: center"><svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><rect x="3" y="4" width="18" height="16" rx="2"></rect><path d="M9 4v16"></path></svg></button>
+    <div style="display: flex; align-items: center; gap: 4px; padding: 11px 8px 7px 10px">
+      <button style="flex: 1 1 0; min-width: 0; height: 28px; display: flex; align-items: center; gap: 8px; padding: 0 9px; border: 0; border-radius: 7px; background: #1e2024; color: #9a9ca3; text-align: left">
+        <span style="width: 16px; height: 16px; flex-shrink: 0; border-radius: 4px; background: #0B111A; display: flex; align-items: center; justify-content: center"><svg width="11" height="11" viewBox="0 0 24 24" fill="none" stroke="#44E5AE" stroke-width="2.8" stroke-linecap="round" aria-hidden="true"><path d="M5 7l5 5-5 5"></path><path d="M13 18h6"></path></svg></span>
+        <span style="flex: 1 1 0; min-width: 0; font-size: 12.5px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis">Search or run</span>
+        <span style="flex-shrink: 0; font-size: 11px">Ctrl ⇧ P</span>
+      </button>
+      <button aria-label="Fold sidebar" style="background: none; border: 0; width: 26px; height: 26px; flex-shrink: 0; border-radius: 7px; color: #9a9ca3; display: flex; align-items: center; justify-content: center"><svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><rect x="3" y="4" width="18" height="16" rx="2"></rect><path d="M9 4v16"></path></svg></button>
     </div>
 
-    <!-- Needs you -->
-    <div style="margin: 6px 10px 4px; padding: 10px; border-radius: 10px; background: #2a1f14; border: 1px solid #5a3d1c; display: flex; flex-direction: column; gap: 8px">
-      <div style="display: flex; align-items: center; gap: 8px">
-        <span style="width: 8px; height: 8px; border-radius: 50%; background: #f5a55b"></span>
-        <span style="font-weight: 600; color: #f8c08a; flex-grow: 1">Needs you · 1</span>
-        <span style="font-size: 11px; color: #c9a27c">Alt+N</span>
-      </div>
-      <div style="font-size: 12px; color: #e7e7ea; line-height: 1.4">Claude Code in <b>herdr-core</b> wants to run <span style="font-family: 'JetBrains Mono', monospace; color: #f8c08a">cargo test</span></div>
-      <div style="display: flex; gap: 6px">
-        <button style="flex: 1; height: 28px; border-radius: 6px; border: 0; background: #f5a55b; color: #1d1206; font-weight: 600">Approve</button>
-        <button style="flex: 1; height: 28px; border-radius: 6px; border: 1px solid #5a3d1c; background: transparent; color: #f8c08a">Open</button>
-      </div>
-    </div>
-
-    <div style="display: flex; align-items: center; padding: 14px 16px 6px; color: #858890">
+    <div style="display: flex; align-items: center; padding: 10px 16px 6px; color: #858890">
       <span style="flex-grow: 1">Spaces</span>
       <button aria-label="New space" style="background: none; border: 0; color: #9a9ca3; font-size: 16px; width: 24px; height: 24px">+</button>
     </div>
 
     <div style="padding: 4px 16px; display: flex; align-items: center; gap: 8px; color: #858890; font-size: 12px">
       <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><rect x="3" y="4" width="18" height="12" rx="2"></rect><path d="M8 20h8"></path></svg>
-      <span style="flex-grow: 1">PMPK-WIN11 · this device</span>
+      <span style="flex-grow: 1">This computer</span>
+      <button aria-label="New space on this computer" style="background: none; border: 0; padding: 0 4px; color: #858890; font-size: 13px">+</button>
       <span style="width: 6px; height: 6px; border-radius: 50%; background: #9fd17a"></span>
+      <svg width="11" height="11" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M6 9l6 6 6-6"></path></svg>
     </div>
     <div style="display: flex; flex-direction: column; gap: 2px; padding: 2px 8px">
       <div style="display: flex; align-items: center; gap: 10px; padding: 7px 8px; border-radius: 8px; background: #1e2024">
         <span style="width: 20px; height: 20px; border-radius: 5px; background: #4f7ee8; color: #fff; font-size: 11px; font-weight: 700; display: flex; align-items: center; justify-content: center">H</span>
         <span style="flex-grow: 1; font-weight: 500">herdr-core</span>
-        <span style="width: 8px; height: 8px; border-radius: 50%; background: #f5a55b" title="Agent needs you"></span>
       </div>
       <div style="display: flex; align-items: center; gap: 10px; padding: 7px 8px; border-radius: 8px">
         <span style="width: 20px; height: 20px; border-radius: 5px; background: #8b5cf6; color: #fff; font-size: 11px; font-weight: 700; display: flex; align-items: center; justify-content: center">W</span>
@@ -69,58 +56,63 @@ button{font:inherit;color:inherit}
     <div style="padding: 12px 16px 4px; display: flex; align-items: center; gap: 8px; color: #858890; font-size: 12px">
       <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><rect x="3" y="4" width="18" height="7" rx="1.5"></rect><rect x="3" y="13" width="18" height="7" rx="1.5"></rect></svg>
       <span style="flex-grow: 1">nas-test · 10.0.0.2</span>
-      <span style="font-size: 11px">18 ms</span>
+      <button aria-label="New space on nas-test" style="background: none; border: 0; padding: 0 4px; color: #858890; font-size: 13px">+</button>
       <span style="width: 6px; height: 6px; border-radius: 50%; background: #9fd17a"></span>
+      <svg width="11" height="11" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M6 9l6 6 6-6"></path></svg>
     </div>
     <div style="display: flex; flex-direction: column; gap: 2px; padding: 2px 8px">
       <div style="display: flex; align-items: center; gap: 10px; padding: 7px 8px; border-radius: 8px">
         <span style="width: 20px; height: 20px; border-radius: 5px; background: #e07a3f; color: #fff; font-size: 11px; font-weight: 700; display: flex; align-items: center; justify-content: center">N</span>
         <span style="flex-grow: 1">nod</span>
-        <span style="width: 8px; height: 8px; border-radius: 50%; background: #7cb2ff" title="Agent working"></span>
       </div>
       <div style="display: flex; align-items: center; gap: 10px; padding: 7px 8px; border-radius: 8px">
         <span style="width: 20px; height: 20px; border-radius: 5px; background: #13a89e; color: #fff; font-size: 11px; font-weight: 700; display: flex; align-items: center; justify-content: center">C</span>
         <span style="flex-grow: 1">casaos-apps</span>
-        <span style="font-size: 11px; color: #858890">detached</span>
+        <span style="font-size: 11px; color: #858890">(detached)</span>
       </div>
     </div>
 
-    <div style="padding: 18px 16px 6px; display: flex; align-items: center; color: #858890">
-      <span style="flex-grow: 1">Agents · 3</span>
-      <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><circle cx="12" cy="12" r="9"></circle><path d="M12 7v5l3 2"></path></svg>
+    <!-- Agents, sorted by priority -->
+    <div style="margin-top: 14px; border-top: 1px solid #24262b; padding: 10px 16px 4px; display: flex; align-items: center; gap: 6px; color: #858890">
+      <span>Agents</span>
+      <span style="flex-grow: 1">3</span>
+      <button aria-label="Sort agents: Priority" style="background: none; border: 0; padding: 0; width: 24px; height: 24px; color: #9a9ca3; display: flex; align-items: center; justify-content: center"><svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><circle cx="12" cy="12" r="9"></circle><path d="M12 7v5l3 2"></path></svg></button>
     </div>
     <div style="display: flex; flex-direction: column; gap: 2px; padding: 0 8px">
-      <div style="display: flex; align-items: center; gap: 10px; padding: 7px 8px; border-radius: 8px">
-        <span style="width: 8px; height: 8px; border-radius: 50%; background: #f5a55b"></span>
-        <span style="flex-grow: 1">Claude Code</span>
-        <span style="font-size: 11px; color: #f8c08a">waiting</span>
+      <div style="display: flex; align-items: center; gap: 7px; padding: 6px 8px 2px; font-size: 11.5px; font-weight: 500; color: #f8c08a">Needs you<span style="font-weight: 400; color: #858890">1</span></div>
+      <div style="display: flex; align-items: center; gap: 7px; padding: 7px 8px; border-radius: 8px; background: #1e2024">
+        <span style="flex-grow: 1; min-width: 0">herdr-core <span style="color: #858890">· claude</span></span>
+        <span style="font-size: 11.5px; color: #858890">2m</span>
+        <span role="img" aria-label="Needs you" style="height: 18px; padding: 0 5px; border-radius: 5px; background: #3a2a18; color: #f8c08a; font-size: 10.5px; font-weight: 600; display: flex; align-items: center">!</span>
       </div>
-      <div style="display: flex; align-items: center; gap: 10px; padding: 7px 8px; border-radius: 8px">
-        <span style="width: 8px; height: 8px; border-radius: 50%; background: #7cb2ff"></span>
-        <span style="flex-grow: 1">Codex <span style="color: #858890">· nod</span></span>
-        <span style="font-size: 11px; color: #a9c9ff">working 4m</span>
+      <div style="display: flex; align-items: center; gap: 7px; padding: 6px 8px 2px; font-size: 11.5px; font-weight: 500; color: #b9dc9f">Done<span style="font-weight: 400; color: #858890">1</span></div>
+      <div style="display: flex; align-items: center; gap: 7px; padding: 7px 8px; border-radius: 8px">
+        <span style="flex-grow: 1; min-width: 0">website <span style="color: #858890">· opencode</span></span>
+        <span style="font-size: 11.5px; color: #858890">12m</span>
+        <span style="width: 14px; display: flex; justify-content: center"><span style="width: 7px; height: 7px; border-radius: 50%; background: #9fd17a"></span></span>
       </div>
-      <div style="display: flex; align-items: center; gap: 10px; padding: 7px 8px; border-radius: 8px">
-        <span style="width: 8px; height: 8px; border-radius: 50%; background: #9fd17a"></span>
-        <span style="flex-grow: 1">OpenCode <span style="color: #858890">· website</span></span>
-        <span style="font-size: 11px; color: #b9dc9f">done</span>
+      <div style="display: flex; align-items: center; gap: 7px; padding: 6px 8px 2px; font-size: 11.5px; font-weight: 500; color: #a9c9ff">Working<span style="font-weight: 400; color: #858890">1</span></div>
+      <div style="display: flex; align-items: center; gap: 7px; padding: 7px 8px; border-radius: 8px">
+        <span style="flex-grow: 1; min-width: 0">nod <span style="color: #858890">· codex</span></span>
+        <span style="font-size: 10px; color: #858890">nas-test</span>
+        <span style="font-size: 11.5px; color: #858890">4m</span>
+        <span style="width: 14px; display: flex; justify-content: center"><svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke-width="3" stroke-linecap="round" aria-hidden="true"><circle cx="12" cy="12" r="9" stroke="#2b4a73"></circle><path d="M12 3a9 9 0 0 1 9 9" stroke="#7cb2ff"></path></svg></span>
       </div>
     </div>
 
     <div style="flex-grow: 1"></div>
-    <div style="border-top: 1px solid #24262b; padding: 8px; display: flex; flex-direction: column; gap: 2px">
-      <button style="display: flex; align-items: center; gap: 10px; padding: 8px; border: 0; border-radius: 8px; background: none; color: #c4c6cc; text-align: left">
-        <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><circle cx="12" cy="12" r="3"></circle><path d="M12 2v3M12 19v3M2 12h3M19 12h3M4.9 4.9l2.1 2.1M17 17l2.1 2.1M4.9 19.1L7 17M17 7l2.1-2.1"></path></svg>Settings</button>
-      <button style="display: flex; align-items: center; gap: 10px; padding: 8px; border: 0; border-radius: 8px; background: none; color: #c4c6cc; text-align: left">
-        <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><path d="M12 5v14M5 12h14"></path></svg>Add machine</button>
+    <div style="border-top: 1px solid #24262b; padding: 6px 8px; display: flex; align-items: center; justify-content: space-between; gap: 8px">
+      <button style="display: flex; align-items: center; gap: 9px; height: 28px; min-width: 0; padding: 0 8px; border: 0; border-radius: 7px; background: none; color: #c4c6cc; font-size: 12.5px; text-align: left">
+        <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><rect x="3" y="4" width="18" height="12" rx="2"></rect><path d="M8 20h8"></path></svg>This computer<svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M6 9l6 6 6-6"></path></svg></button>
+      <a href="Win-Ecosystem.dc.html" aria-label="Settings" title="Settings" style="width: 26px; height: 26px; flex-shrink: 0; border-radius: 7px; color: #9a9ca3; display: flex; align-items: center; justify-content: center"><svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><circle cx="12" cy="12" r="3"></circle><path d="M12 2v3M12 19v3M2 12h3M19 12h3M4.9 4.9l2.1 2.1M17 17l2.1 2.1M4.9 19.1L7 17M17 7l2.1-2.1"></path></svg></a>
     </div>
   </aside>
 
   <!-- Main -->
   <main style="flex: 999 1 560px; min-width: 0; display: flex; flex-direction: column; min-height: 900px">
-    <div style="height: 44px; display: flex; align-items: center; gap: 6px; padding: 0 10px; border-bottom: 1px solid #24262b; flex-wrap: wrap">
+    <div style="min-height: 44px; display: flex; align-items: center; gap: 6px; padding: 0 10px; border-bottom: 1px solid #24262b; flex-wrap: wrap">
       <div style="display: flex; align-items: center; gap: 8px; height: 30px; padding: 0 10px; border-radius: 7px; background: #24262b; border: 1px solid #34363c">
-        <span style="width: 7px; height: 7px; border-radius: 50%; background: #f5a55b"></span>claude<span style="color: #858890">×</span>
+        claude<span role="img" aria-label="Needs you" style="width: 6px; height: 6px; border-radius: 50%; background: #f5a55b"></span><button aria-label="Close tab" style="background: none; border: 0; padding: 0; color: #858890">×</button>
       </div>
       <div style="display: flex; align-items: center; gap: 8px; height: 30px; padding: 0 10px; border-radius: 7px; color: #b4b6bc">
         <span style="font-family: 'JetBrains Mono', monospace; color: #858890">&gt;_</span>bash
@@ -128,22 +120,25 @@ button{font:inherit;color:inherit}
       <div style="display: flex; align-items: center; gap: 8px; height: 30px; padding: 0 10px; border-radius: 7px; color: #b4b6bc">
         <span style="font-family: 'JetBrains Mono', monospace; color: #858890">&gt;_</span>logs
       </div>
+      <button aria-label="New tab" style="background: none; border: 0; color: #b4b6bc; height: 30px; padding: 0 8px; font-size: 16px">+</button>
       <div style="flex-grow: 1"></div>
-      <button aria-label="New" style="background: none; border: 0; color: #b4b6bc; height: 30px; padding: 0 8px; font-size: 16px">+</button>
-      <a href="Win-Ecosystem.dc.html" title="Hub: Connected · Up to date" style="display: flex; align-items: center; gap: 6px; height: 24px; padding: 0 9px; border-radius: 99px; border: 1px solid #2a2c31; color: #c4c6cc; font-size: 12px; text-decoration: none"><span style="width: 6px; height: 6px; border-radius: 50%; background: #9fd17a"></span>Hub</a>
-      <button style="background: none; border: 0; color: #b4b6bc; height: 30px; padding: 0 8px">Files</button>
-      <button style="background: #1e2024; border: 1px solid #34363c; border-radius: 7px; color: #e7e7ea; height: 30px; padding: 0 10px">Changes <span style="color: #2dd4bf">4</span></button>
+      <button style="display: flex; align-items: center; gap: 6px; background: none; border: 0; border-radius: 7px; color: #b4b6bc; height: 28px; padding: 0 9px; font-size: 12.5px"><svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round" aria-hidden="true"><path d="M6 3h8l4 4v14H6z"></path><path d="M14 3v4h4"></path></svg>Files</button>
+      <button style="display: flex; align-items: center; gap: 6px; background: none; border: 0; border-radius: 7px; color: #b4b6bc; height: 28px; padding: 0 9px; font-size: 12.5px"><svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><circle cx="6" cy="6" r="2.5"></circle><circle cx="18" cy="18" r="2.5"></circle><path d="M6 8.5V14a4 4 0 0 0 4 4h5.5M18 15.5V10a4 4 0 0 0-4-4H8.5"></path></svg>Changes</button>
+      <div style="display: flex; gap: 8px; margin-left: 10px">
+        <button aria-label="Minimize" style="width: 28px; height: 28px; background: none; border: 0; border-radius: 6px; color: #b4b6bc; display: flex; align-items: center; justify-content: center"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" aria-hidden="true"><path d="M6 12h12"></path></svg></button>
+        <button aria-label="Maximize" style="width: 28px; height: 28px; background: none; border: 0; border-radius: 6px; color: #b4b6bc; display: flex; align-items: center; justify-content: center"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" aria-hidden="true"><rect x="6" y="6" width="12" height="12" rx="1.5"></rect></svg></button>
+        <button aria-label="Close window" style="width: 28px; height: 28px; background: none; border: 0; border-radius: 6px; color: #b4b6bc; display: flex; align-items: center; justify-content: center"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" aria-hidden="true"><path d="M7 7l10 10M17 7L7 17"></path></svg></button>
+      </div>
     </div>
 
     <div style="flex-grow: 1; display: flex; flex-wrap: wrap; gap: 8px; padding: 8px">
       <!-- Agent pane -->
       <section style="flex: 3 1 420px; min-width: 0; display: flex; flex-direction: column; border-radius: 10px; border: 1px solid #5a3d1c; background: #121316">
         <div style="height: 34px; display: flex; align-items: center; gap: 8px; padding: 0 12px; border-bottom: 1px solid #24262b; color: #c4c6cc">
-          <span style="width: 7px; height: 7px; border-radius: 50%; background: #f5a55b"></span>
           <span style="font-weight: 500">Claude Code</span>
-          <span style="color: #858890">~/herdr-core</span>
+          <span style="color: #858890">~/herdr-core · main</span>
           <div style="flex-grow: 1"></div>
-          <span style="font-size: 11px; padding: 2px 8px; border-radius: 99px; background: #2a1f14; color: #f8c08a">Waiting for you</span>
+          <span style="height: 18px; padding: 0 6px; border-radius: 5px; background: #3a2a18; color: #f8c08a; font-size: 10.5px; font-weight: 600; display: flex; align-items: center">Needs you</span>
         </div>
         <div style="flex-grow: 1; padding: 14px 16px; font-family: 'JetBrains Mono', monospace; font-size: 12.5px; line-height: 1.7; color: #d4d6db; white-space: pre-wrap">&gt; Fix the flaky reconnect test in session/mod.rs
 
@@ -154,19 +149,18 @@ button{font:inherit;color:inherit}
 
 <span style="color: #f8c08a">? Run this command?</span>
   cargo test -p herdr-core session::reconnect
+
+<span style="color: #2dd4bf">❯ 1. Yes</span>
+  2. Yes, and don't ask again for cargo test
+  3. No, and tell Claude what to do differently
 </div>
-        <div style="display: flex; gap: 8px; padding: 12px 16px; border-top: 1px solid #24262b; flex-wrap: wrap">
-          <button style="height: 32px; padding: 0 14px; border-radius: 7px; border: 0; background: #f5a55b; color: #1d1206; font-weight: 600">Yes, run it</button>
-          <button style="height: 32px; padding: 0 14px; border-radius: 7px; border: 1px solid #34363c; background: #1e2024; color: #e7e7ea">Always for cargo test</button>
-          <button style="height: 32px; padding: 0 14px; border-radius: 7px; border: 1px solid #34363c; background: transparent; color: #c4c6cc">No, tell Claude</button>
-        </div>
       </section>
 
       <!-- Right column -->
       <div style="flex: 2 1 320px; min-width: 0; display: flex; flex-direction: column; gap: 8px">
         <section style="flex: 1 1 0; display: flex; flex-direction: column; border-radius: 10px; border: 1px solid #2a2c31; background: #121316">
           <div style="height: 34px; display: flex; align-items: center; gap: 8px; padding: 0 12px; border-bottom: 1px solid #24262b; color: #c4c6cc">
-            <span style="font-family: 'JetBrains Mono', monospace; color: #858890">&gt;_</span>bash <span style="color: #858890">~/herdr-core</span>
+            <span style="font-family: 'JetBrains Mono', monospace; color: #858890">&gt;_</span>bash <span style="color: #858890">~/herdr-core · main</span>
           </div>
           <div style="flex-grow: 1; padding: 12px 14px; font-family: 'JetBrains Mono', monospace; font-size: 12px; line-height: 1.7; color: #c4c6cc; white-space: pre-wrap"><span style="color: #2dd4bf">pmpksamy@6DAiNAS</span>:~/herdr-core$ cargo build --release
    Compiling herdr-core v0.1.22
@@ -175,9 +169,9 @@ button{font:inherit;color:inherit}
         </section>
         <section style="flex: 1 1 0; display: flex; flex-direction: column; border-radius: 10px; border: 1px solid #2a2c31; background: #121316">
           <div style="height: 34px; display: flex; align-items: center; gap: 8px; padding: 0 12px; border-bottom: 1px solid #24262b; color: #c4c6cc">
-            <span style="width: 7px; height: 7px; border-radius: 50%; background: #7cb2ff"></span>Codex <span style="color: #858890">nas-test · ~/nod</span>
+            Codex <span style="color: #858890">~/nod</span>
             <div style="flex-grow: 1"></div>
-            <span style="font-size: 11px; color: #a9c9ff">working 4m</span>
+            <svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke-width="3" stroke-linecap="round" role="img" aria-label="Working"><circle cx="12" cy="12" r="9" stroke="#2b4a73"></circle><path d="M12 3a9 9 0 0 1 9 9" stroke="#7cb2ff"></path></svg>
           </div>
           <div style="flex-grow: 1; padding: 12px 14px; font-family: 'JetBrains Mono', monospace; font-size: 12px; line-height: 1.7; color: #c4c6cc; white-space: pre-wrap">• Updating docker-compose.yml
 • Running npm run build
@@ -185,15 +179,6 @@ button{font:inherit;color:inherit}
   ▸ building client bundle…</div>
         </section>
       </div>
-    </div>
-
-    <div style="height: 30px; display: flex; align-items: center; gap: 16px; padding: 0 14px; border-top: 1px solid #24262b; color: #9a9ca3; font-size: 12px; flex-wrap: wrap">
-      <span style="display: flex; align-items: center; gap: 6px; height: 20px; padding: 0 8px; border-radius: 99px; border: 1px solid #2f5a37; background: #16301f; color: #b9dc9f; font-size: 11.5px"><span style="width: 6px; height: 6px; border-radius: 50%; background: #9fd17a"></span>Connected · Up to date</span>
-      <span>This computer</span>
-      <span><span style="color: #f5a55b">●</span> 1 needs you</span>
-      <span><span style="color: #7cb2ff">●</span> 1 working</span>
-      <div style="flex-grow: 1"></div>
-      <span>Ctrl+Shift+P  commands</span>
     </div>
   </main>
 </div>

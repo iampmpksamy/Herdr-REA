@@ -860,7 +860,7 @@ jobs:
           ! dpkg-query -W -f='${Status}\n' herdr-rea 2>/dev/null | grep -q 'install ok installed'  # name-check: keep (0.8.0 package)
           test "$(readlink /usr/bin/herdr-rea-connector)" = /opt/optermix/optermix-connector  # name-check: keep (compat link)
           test "$(readlink /opt/herdr-rea/core/hc)" = /opt/optermix/core/hc  # name-check: keep (compat link)
-          /usr/bin/herdr-rea-connector version --json | grep -q '"connector_version":"0\.9\.'  # name-check: keep (compat link)
+          /usr/bin/herdr-rea-connector version --json | grep -Eq '"connector_version":"0\.(9|10)\.'  # name-check: keep (compat link)
           sudo apt-get remove -y optermix
           sudo apt-get install -y "$old"
           dpkg-query -W -f='${Status}\n' herdr-rea | grep -q 'install ok installed'  # name-check: keep (0.8.0 package)

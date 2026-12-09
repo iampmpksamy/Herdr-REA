@@ -4,7 +4,7 @@
   "v": 1,
   "at": "2026-11-26T10:00:00Z"
  },
- "title": "Herdr REA — UI/UX v1 · Ecosystem",
+ "title": "OpTermix - UI/UX v1",
  "launch": {
   "view": "canvas",
   "page": "ecosystem"
@@ -16,7 +16,7 @@
   },
   {
    "id": "desktop",
-   "name": "Windows desktop"
+   "name": "Windows app"
   },
   {
    "id": "linux",
@@ -24,15 +24,15 @@
   },
   {
    "id": "web",
-   "name": "Web Hub"
+   "name": "Web app"
   },
   {
    "id": "tablet",
-   "name": "Tablet"
+   "name": "Tablet app"
   },
   {
    "id": "mobile",
-   "name": "Mobile"
+   "name": "Mobile app"
   },
   {
    "id": "admin",
@@ -110,7 +110,8 @@
    "h": 900,
    "title": "Desktop · Pair this device",
    "expand": "fill",
-   "page": "desktop"
+   "page": "desktop",
+   "is_interactive": true
   },
   "Linux-Workspace.dc.html": {
    "x": 0,
@@ -127,7 +128,7 @@
    "y": 0,
    "w": 1440,
    "h": 900,
-   "title": "Linux · First run: local or Hub",
+   "title": "Linux · First run: welcome",
    "expand": "fill",
    "page": "linux",
    "is_interactive": true
@@ -137,7 +138,7 @@
    "y": 0,
    "w": 1440,
    "h": 900,
-   "title": "Linux · Paired: keyring + connector",
+   "title": "Linux · Settings → Ecosystem (paired)",
    "expand": "fill",
    "page": "linux",
    "is_interactive": true
@@ -147,7 +148,7 @@
    "y": 0,
    "w": 1440,
    "h": 1040,
-   "title": "Web Hub · Ecosystem home",
+   "title": "Web app · Home",
    "expand": "fill",
    "page": "web",
    "is_interactive": true
@@ -157,7 +158,7 @@
    "y": 0,
    "w": 1440,
    "h": 900,
-   "title": "Web Hub · Terminal workspace",
+   "title": "Web app · Terminal workspace",
    "expand": "fill",
    "page": "web",
    "is_interactive": true
@@ -167,7 +168,7 @@
    "y": 1160,
    "w": 1440,
    "h": 900,
-   "title": "Web Hub · Sign in",
+   "title": "Web app · Sign in",
    "expand": "fill",
    "page": "web"
   },
@@ -176,7 +177,7 @@
    "y": 1160,
    "w": 1440,
    "h": 900,
-   "title": "Web Hub · Approve a device",
+   "title": "Web app · Pair a device",
    "expand": "fill",
    "page": "web",
    "is_interactive": true
@@ -186,7 +187,7 @@
    "y": 0,
    "w": 1180,
    "h": 820,
-   "title": "Tablet · Terminal + key bar",
+   "title": "Tablet · Two panes, in control (Direct typing)",
    "page": "tablet"
   },
   "Tablet-Home.dc.html": {
@@ -194,76 +195,77 @@
    "y": 0,
    "w": 1180,
    "h": 820,
-   "title": "Tablet · Ecosystem home",
+   "title": "Tablet · Two panes, nothing open",
    "page": "tablet"
   },
   "Tablet-Split.dc.html": {
    "x": 2520,
    "y": 0,
-   "w": 1180,
-   "h": 820,
-   "title": "Tablet · Split workspace",
+   "w": 820,
+   "h": 1180,
+   "title": "Tablet · Upright: one pane, watching",
    "page": "tablet"
   },
   "Mobile-Spaces.dc.html": {
-   "x": 0,
-   "y": 0,
-   "w": 390,
-   "h": 844,
-   "title": "Mobile · Spaces",
-   "page": "mobile",
-   "is_interactive": true
-  },
-  "Mobile-Terminal.dc.html": {
-   "x": 470,
-   "y": 0,
-   "w": 390,
-   "h": 844,
-   "title": "Mobile · Terminal",
-   "page": "mobile",
-   "is_interactive": true
-  },
-  "Mobile-Agents.dc.html": {
-   "x": 940,
-   "y": 0,
-   "w": 390,
-   "h": 844,
-   "title": "Mobile · Agents inbox",
-   "page": "mobile",
-   "is_interactive": true
-  },
-  "Mobile-Machines.dc.html": {
-   "x": 1410,
-   "y": 0,
-   "w": 390,
-   "h": 844,
-   "title": "Mobile · Machines",
-   "page": "mobile",
-   "is_interactive": true
-  },
-  "Mobile-Settings.dc.html": {
    "x": 1880,
    "y": 0,
    "w": 390,
    "h": 844,
-   "title": "Mobile · Settings",
+   "title": "Mobile · Terminal, watching",
    "page": "mobile",
    "is_interactive": true
   },
-  "Mobile-Pair.dc.html": {
+  "Mobile-Terminal.dc.html": {
    "x": 2350,
    "y": 0,
    "w": 390,
    "h": 844,
-   "title": "Mobile · Pair this phone",
-   "page": "mobile"
+   "title": "Mobile · Terminal, in control",
+   "page": "mobile",
+   "is_interactive": true
   },
-  "Mobile-Login.dc.html": {
+  "Mobile-Agents.dc.html": {
+   "x": 1410,
+   "y": 0,
+   "w": 390,
+   "h": 844,
+   "title": "Mobile · Needs you",
+   "page": "mobile",
+   "is_interactive": true
+  },
+  "Mobile-Machines.dc.html": {
+   "x": 940,
+   "y": 0,
+   "w": 390,
+   "h": 844,
+   "title": "Mobile · Machines and terminals",
+   "page": "mobile",
+   "is_interactive": true
+  },
+  "Mobile-Settings.dc.html": {
    "x": 2820,
    "y": 0,
    "w": 390,
    "h": 844,
-   "title": "Mobile · Sign in",
+   "title": "Mobile · Hub and notifications",
+   "page": "mobile",
+   "is_interactive": true
+  },
+  "Mobile-Pair.dc.html": {
+   "x": 470,
+   "y": 0,
+   "w": 390,
+   "h": 844,
+   "title": "Mobile · Compare the fingerprint",
+   "page": "mobile",
+   "is_interactive": true
+  },
+  "Mobile-Login.dc.html": {
+   "x": 0,
+   "y": 0,
+   "w": 390,
+   "h": 844,
+   "title": "Mobile · Connect to your Hub",
    "page": "mobile",
    "is_interactive": true
   },
@@ -396,7 +398,7 @@
   "t_eco": {
    "x": 0,
    "y": -260,
-   "text": "Herdr REA ecosystem — UI/UX v1",
+   "text": "OpTermix ecosystem — UI/UX v1",
    "kind": "title1",
    "maxW": 2960,
    "page": "ecosystem"
@@ -405,14 +407,22 @@
    "x": 0,
    "y": 1020,
    "w": 420,
-   "text": "UX principles across platforms\n\n1. Agents that need you come first: a 'Needs you' queue on every platform, with Approve / Deny where the agent is asking.\n2. Same model everywhere: Machine → Space → Tab → Pane.\n3. Terminals keep running when you close the window or the phone app.\n4. One device controls a terminal; others observe until they Take control. Nothing typed is ever queued or replayed.\n5. Touch platforms get a key bar (Esc, Tab, Ctrl, arrows) instead of a hardware keyboard.",
+   "text": "UX principles across platforms\n\n1. Agents that need you come first: a 'Needs you' list on every platform, with the agent's own words. It opens the terminal; Approve / Deny show only where the Hub lists them for that prompt (none in release builds), and never on the phone.\n2. Same model everywhere: Machine → Space → Tab → Pane. The Android app shows machines and their terminals.\n3. Terminals keep running when you close the window or the phone app.\n4. One device controls a terminal; the others watch until they Take control. Nothing typed is ever queued or replayed.\n5. Touch platforms get a keys row (Esc, Tab, Ctrl, arrows) and can type a line at a time or key by key.\n6. The phone and tablet app is native (Android 13+): it pairs with a code and a fingerprint, signs every request with a key in the device's hardware, and notifies when an agent needs you.",
    "color": "teal",
+   "page": "ecosystem"
+  },
+  "n_checked": {
+   "x": 460,
+   "y": 1020,
+   "w": 420,
+   "text": "Checked against the code (2026-12-09)\n\nDesktop and Hub 0.9.1, Android app 0.10.0. Every screen on the Windows, Linux, Web, Tablet and Mobile pages was compared with the code and redrawn where it differed: words, sections, buttons and states are the code's own. The Tablet and Mobile pages now show the native Android app, not a web app in a browser.\n\nDesign only (not in the code): the Admin & users page (the Hub has one owner). There is no iOS app: an iPhone or iPad uses the web app in Safari.\n\nNames, machines, spaces and terminal output are sample data.",
+   "color": "green",
    "page": "ecosystem"
   },
   "t_desktop": {
    "x": 0,
    "y": -260,
-   "text": "Windows desktop",
+   "text": "Windows app — OpTermix 0.9.1",
    "kind": "title1",
    "maxW": 4480,
    "page": "desktop"
@@ -420,7 +430,7 @@
   "t_linux": {
    "x": 0,
    "y": -260,
-   "text": "Linux app (Ubuntu 24.04)",
+   "text": "Linux app — OpTermix 0.9.1 (Ubuntu 24.04)",
    "kind": "title1",
    "maxW": 4480,
    "page": "linux"
@@ -428,7 +438,7 @@
   "t_web": {
    "x": 0,
    "y": -260,
-   "text": "Web Hub — chatagent.6dainas.cloud",
+   "text": "Web app — OpTermix Hub 0.9.1",
    "kind": "title1",
    "maxW": 2960,
    "page": "web"
@@ -436,7 +446,7 @@
   "t_tablet": {
    "x": 0,
    "y": -260,
-   "text": "Tablet",
+   "text": "Tablet app — OpTermix for Android 0.10.0",
    "kind": "title1",
    "maxW": 3700,
    "page": "tablet"
@@ -444,7 +454,7 @@
   "t_mobile": {
    "x": 0,
    "y": -260,
-   "text": "Mobile — Android & iOS (browser / PWA)",
+   "text": "Mobile app — OpTermix for Android 0.10.0",
    "kind": "title1",
    "maxW": 3210,
    "page": "mobile"
@@ -461,7 +471,7 @@
    "x": 3510,
    "y": 2380,
    "w": 400,
-   "text": "Scope note\n\nThese user-management and invitation screens are the v1 UI design. The M08 Hub backend is single-owner: the milestone brief keeps more users off until each person's terminals and files run in isolation from the others. Devices, audit and security screens map to M08 features.",
+   "text": "Scope note\n\nThese user-management and invitation screens are design only: the OpTermix Hub (0.9.1) is single-owner, and more users stay off until each person's terminals and files run in isolation from the others. In the code the Devices, Audit and Security screens are sections of Settings (My devices, Audit history, Security), not an Admin area, and from 0.10.0 My devices also lists phones and tablets. These boards were renamed to OpTermix but not redrawn against the code.",
    "color": "orange",
    "page": "admin"
   }

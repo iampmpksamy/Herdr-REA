@@ -609,3 +609,20 @@ The owner said go ahead with S12 ("Sari pannu", after PR #69 was green). Newly e
 **Waiting for the owner:** the key backup; a test on the owner's phone (gate 16 names phone and
 tablet); the merge and the published v0.10.0 release (GitHub release with the APK, the Hub image);
 the live Hub upgrade (CasaOS tile, with backups first, as in MIGRATION-GUIDE).
+
+## S12 addendum (2026-12-09): three faults found by checking the design canvas against the code
+
+The UI/UX canvas (design/uiux-v1, now "OpTermix - UI/UX v1") was compared screen by screen with
+the code. That reading found three faults in the release candidate; all are fixed on
+`release/0.10.0`.
+
+| Fault | Fix | Newly run |
+|---|---|---|
+| **Phone width: "Take control" squeezed to a sliver.** On one header line the note ("Watching · … controls it") was measured first; at about 390 dp the button got what was left and its text wrapped a letter per line. The app had only run on a tablet | The terminal header takes two lines below 600 dp (name and button; then the note and the size); at 600 dp and wider the note gives way before the button. The Hub panel's two buttons go under each other where they do not fit | `PhoneLayoutTest` on the tablet, the screen drawn 360 dp wide: the button is one line (109 × 40 dp), the note has its own line, the keys row, the line field and Send fit: 2 pass. The whole pairing flow again: 2 pass. Pictures: [evidence/m10/s12/shots/](evidence/m10/s12/shots/) |
+| **Web Home showed a paired phone as "android 14 mobile" with a desktop icon** (Pair a device and My devices were right) | Home uses the same `deviceType()` and `deviceIconName()` | `m10-phone` (chrome, sandbox Hub) now also checks Home's card: 1 pass |
+| **CI: the 0.8.0 upgrade jobs took only 0.9.x** (two harness checks, a package file pattern, one check in the apt leg) | They accept 0.10.x | the Linux upgrade job's apt leg failed on the first 0.10.0 run for that reason; the rest of CI was green (12 of 13) |
+
+Also seen and left as it is for 0.10.0: the desktop app's own "My devices" list shows paired
+desktops only (the registry the Hub sends a connector has no phones); phones and tablets are
+listed, and revoked, in the web app. A phone was still not in hand: the phone-width test draws
+the phone's layout on the tablet.

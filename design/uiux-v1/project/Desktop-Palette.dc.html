@@ -17,88 +17,177 @@ button,input{font:inherit;color:inherit}
 </helmet>
 <div style="position: relative; min-height: 900px; display: flex; flex-wrap: wrap; background: #141518; color: #e7e7ea; font-family: Inter, system-ui, sans-serif; font-size: 13px">
 
-  <nav aria-label="Spaces" style="flex: 0 0 56px; background: #0f1012; border-right: 1px solid #24262b; display: flex; flex-direction: column; align-items: center; gap: 8px; padding: 12px 0">
-    <div style="width: 28px; height: 28px; border-radius: 7px; background: #157a74; display: flex; align-items: center; justify-content: center; margin-bottom: 8px">
-      <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="#e7fffb" stroke-width="2.4" stroke-linecap="round" aria-hidden="true"><path d="M5 7l5 5-5 5"></path><path d="M13 18h6"></path></svg>
+  <!-- The sidebar folded to a rail: space marks by machine, then the agents -->
+  <nav aria-label="Sidebar" style="flex: 0 0 56px; background: #0f1012; border-right: 1px solid #24262b; display: flex; flex-direction: column; align-items: center; gap: 2px; padding: 11px 0 6px; min-height: 900px; box-sizing: border-box">
+    <button aria-label="Expand sidebar" title="Expand sidebar" style="width: 26px; height: 26px; border: 0; border-radius: 7px; background: none; color: #9a9ca3; display: flex; align-items: center; justify-content: center"><svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><rect x="3" y="4" width="18" height="16" rx="2"></rect><path d="M9 4v16"></path></svg></button>
+    <button aria-label="New space" title="New space" style="margin-top: 10px; width: 26px; height: 26px; border: 0; border-radius: 7px; background: none; color: #9a9ca3; font-size: 16px">+</button>
+
+    <span role="img" aria-label="This computer" title="This computer" style="margin-top: 4px; width: 32px; height: 26px; color: #858890; display: flex; align-items: center; justify-content: center"><svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><rect x="3" y="4" width="18" height="12" rx="2"></rect><path d="M8 20h8"></path></svg></span>
+    <button aria-label="herdr-core" aria-current="true" title="herdr-core" style="position: relative; width: 32px; height: 26px; border: 0; border-radius: 6px; background: #1e2024; display: flex; align-items: center; justify-content: center">
+      <span style="width: 18px; height: 18px; border-radius: 5px; background: #4f7ee8; color: #fff; font-size: 10.5px; font-weight: 700; display: flex; align-items: center; justify-content: center">H</span>
+      <span role="img" aria-label="Needs you" style="position: absolute; right: 2px; font-size: 10px; color: #f5a55b">●</span>
+    </button>
+    <button aria-label="website" title="website" style="position: relative; width: 32px; height: 26px; border: 0; border-radius: 6px; background: none; display: flex; align-items: center; justify-content: center">
+      <span style="width: 18px; height: 18px; border-radius: 5px; background: #8b5cf6; color: #fff; font-size: 10.5px; font-weight: 700; display: flex; align-items: center; justify-content: center">W</span>
+    </button>
+
+    <span role="img" aria-label="nas-test · connected" title="nas-test · connected" style="margin-top: 4px; width: 32px; height: 26px; color: #858890; display: flex; align-items: center; justify-content: center"><svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><rect x="3" y="4" width="18" height="7" rx="1.5"></rect><rect x="3" y="13" width="18" height="7" rx="1.5"></rect></svg></span>
+    <button aria-label="nod" title="nod" style="position: relative; width: 32px; height: 26px; border: 0; border-radius: 6px; background: none; display: flex; align-items: center; justify-content: center">
+      <span style="width: 18px; height: 18px; border-radius: 5px; background: #e07a3f; color: #fff; font-size: 10.5px; font-weight: 700; display: flex; align-items: center; justify-content: center">N</span>
+      <span role="img" aria-label="Working" style="position: absolute; right: 2px; font-size: 10px; color: #7cb2ff">·</span>
+    </button>
+    <button aria-label="casaos-apps" title="casaos-apps" style="position: relative; width: 32px; height: 26px; border: 0; border-radius: 6px; background: none; display: flex; align-items: center; justify-content: center">
+      <span style="width: 18px; height: 18px; border-radius: 5px; background: #13a89e; color: #fff; font-size: 10.5px; font-weight: 700; display: flex; align-items: center; justify-content: center">C</span>
+    </button>
+
+    <div aria-label="Agents" role="group" style="margin-top: 14px; padding-top: 10px; border-top: 1px solid #24262b; width: 100%; display: flex; flex-direction: column; align-items: center; gap: 2px">
+      <button aria-label="herdr-core · claude · Needs you" title="herdr-core · claude" style="width: 36px; height: 26px; padding: 0 1px; border: 0; border-radius: 6px; background: none; color: #9a9ca3; font-size: 12px; display: flex; align-items: center; justify-content: flex-end; gap: 3px">1<span style="height: 16px; padding: 0 4px; border-radius: 5px; background: #3a2a18; color: #f8c08a; font-size: 10px; font-weight: 600; display: flex; align-items: center">!</span></button>
+      <button aria-label="website · opencode · Done" title="website · opencode" style="width: 36px; height: 26px; padding: 0 1px; border: 0; border-radius: 6px; background: none; color: #9a9ca3; font-size: 12px; display: flex; align-items: center; justify-content: flex-end; gap: 3px">2<span style="width: 14px; display: flex; justify-content: center"><span style="width: 7px; height: 7px; border-radius: 50%; background: #9fd17a"></span></span></button>
+      <button aria-label="nod · codex · Working" title="nod · codex" style="width: 36px; height: 26px; padding: 0 1px; border: 0; border-radius: 6px; background: none; color: #9a9ca3; font-size: 12px; display: flex; align-items: center; justify-content: flex-end; gap: 3px">3<span style="width: 14px; display: flex; justify-content: center"><svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke-width="3" stroke-linecap="round" aria-hidden="true"><circle cx="12" cy="12" r="9" stroke="#2b4a73"></circle><path d="M12 3a9 9 0 0 1 9 9" stroke="#7cb2ff"></path></svg></span></button>
     </div>
-    <div style="position: relative; width: 34px; height: 34px; border-radius: 8px; background: #4f7ee8; color: #fff; font-weight: 700; display: flex; align-items: center; justify-content: center; outline: 2px solid #2dd4bf; outline-offset: 2px">H<span style="position: absolute; top: -3px; right: -3px; width: 10px; height: 10px; border-radius: 50%; background: #f5a55b; border: 2px solid #0f1012"></span></div>
-    <div style="width: 34px; height: 34px; border-radius: 8px; background: #8b5cf6; color: #fff; font-weight: 700; display: flex; align-items: center; justify-content: center">W</div>
-    <div style="width: 24px; height: 1px; background: #2a2c31; margin: 4px 0"></div>
-    <div style="position: relative; width: 34px; height: 34px; border-radius: 8px; background: #e07a3f; color: #fff; font-weight: 700; display: flex; align-items: center; justify-content: center">N<span style="position: absolute; top: -3px; right: -3px; width: 10px; height: 10px; border-radius: 50%; background: #7cb2ff; border: 2px solid #0f1012"></span></div>
-    <div style="width: 34px; height: 34px; border-radius: 8px; background: #13a89e; color: #fff; font-weight: 700; display: flex; align-items: center; justify-content: center">C</div>
+
+    <div style="flex-grow: 1"></div>
+    <div style="width: 100%; padding-top: 6px; border-top: 1px solid #24262b; display: flex; justify-content: center; gap: 2px">
+      <button aria-label="This computer" title="This computer" style="width: 22px; height: 26px; border: 0; border-radius: 7px; background: none; color: #9a9ca3; display: flex; align-items: center; justify-content: center"><svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><rect x="3" y="4" width="18" height="12" rx="2"></rect><path d="M8 20h8"></path></svg></button>
+      <a href="Win-Ecosystem.dc.html" aria-label="Settings" title="Settings" style="width: 22px; height: 26px; border-radius: 7px; color: #9a9ca3; display: flex; align-items: center; justify-content: center"><svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><circle cx="12" cy="12" r="3"></circle><path d="M12 2v3M12 19v3M2 12h3M19 12h3M4.9 4.9l2.1 2.1M17 17l2.1 2.1M4.9 19.1L7 17M17 7l2.1-2.1"></path></svg></a>
+    </div>
   </nav>
 
   <main style="flex: 999 1 560px; min-width: 0; display: flex; flex-direction: column; min-height: 900px">
-    <div style="height: 44px; display: flex; align-items: center; gap: 6px; padding: 0 10px; border-bottom: 1px solid #24262b">
-      <div style="display: flex; align-items: center; gap: 8px; height: 30px; padding: 0 10px; border-radius: 7px; background: #24262b; border: 1px solid #34363c">session/mod.rs <span style="color: #2dd4bf">●</span></div>
-      <div style="display: flex; align-items: center; height: 30px; padding: 0 10px; color: #b4b6bc">claude</div>
+    <div style="min-height: 44px; display: flex; align-items: center; gap: 6px; padding: 0 10px; border-bottom: 1px solid #24262b; flex-wrap: wrap">
+      <div style="display: flex; align-items: center; gap: 8px; height: 30px; padding: 0 10px; border-radius: 7px; background: #24262b; border: 1px solid #34363c">
+        claude<span role="img" aria-label="Needs you" style="width: 6px; height: 6px; border-radius: 50%; background: #f5a55b"></span><button aria-label="Close tab" style="background: none; border: 0; padding: 0; color: #858890">×</button>
+      </div>
+      <div style="display: flex; align-items: center; gap: 8px; height: 30px; padding: 0 10px; border-radius: 7px; color: #b4b6bc"><span style="font-family: 'JetBrains Mono', monospace; color: #858890">&gt;_</span>bash</div>
+      <div style="display: flex; align-items: center; gap: 8px; height: 30px; padding: 0 10px; border-radius: 7px; color: #b4b6bc"><span style="font-family: 'JetBrains Mono', monospace; color: #858890">&gt;_</span>logs</div>
+      <button aria-label="New tab" style="background: none; border: 0; color: #b4b6bc; height: 30px; padding: 0 8px; font-size: 16px">+</button>
       <div style="flex-grow: 1"></div>
-      <button style="background: none; border: 0; color: #b4b6bc; height: 30px; padding: 0 8px">Files</button>
-      <button style="background: #1e2024; border: 1px solid #2dd4bf; border-radius: 7px; color: #e7e7ea; height: 30px; padding: 0 10px">Changes <span style="color: #2dd4bf">4</span></button>
+      <button style="display: flex; align-items: center; gap: 6px; background: none; border: 0; border-radius: 7px; color: #b4b6bc; height: 28px; padding: 0 9px; font-size: 12.5px"><svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round" aria-hidden="true"><path d="M6 3h8l4 4v14H6z"></path><path d="M14 3v4h4"></path></svg>Files</button>
+      <button aria-pressed="true" style="display: flex; align-items: center; gap: 6px; background: #24262b; border: 0; border-radius: 7px; color: #e7e7ea; height: 28px; padding: 0 9px; font-size: 12.5px"><svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><circle cx="6" cy="6" r="2.5"></circle><circle cx="18" cy="18" r="2.5"></circle><path d="M6 8.5V14a4 4 0 0 0 4 4h5.5M18 15.5V10a4 4 0 0 0-4-4H8.5"></path></svg>Changes</button>
+      <div style="display: flex; gap: 8px; margin-left: 10px">
+        <button aria-label="Minimize" style="width: 28px; height: 28px; background: none; border: 0; border-radius: 6px; color: #b4b6bc; display: flex; align-items: center; justify-content: center"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" aria-hidden="true"><path d="M6 12h12"></path></svg></button>
+        <button aria-label="Maximize" style="width: 28px; height: 28px; background: none; border: 0; border-radius: 6px; color: #b4b6bc; display: flex; align-items: center; justify-content: center"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" aria-hidden="true"><rect x="6" y="6" width="12" height="12" rx="1.5"></rect></svg></button>
+        <button aria-label="Close window" style="width: 28px; height: 28px; background: none; border: 0; border-radius: 6px; color: #b4b6bc; display: flex; align-items: center; justify-content: center"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" aria-hidden="true"><path d="M7 7l10 10M17 7L7 17"></path></svg></button>
+      </div>
     </div>
+
     <div style="flex-grow: 1; display: flex; flex-wrap: wrap">
-      <section style="flex: 999 1 480px; min-width: 0; display: flex; flex-direction: column; background: #121316">
-        <div style="height: 34px; display: flex; align-items: center; gap: 10px; padding: 0 14px; border-bottom: 1px solid #24262b; color: #9a9ca3; font-size: 12px">
-          <span style="color: #e7e7ea; font-weight: 500">src/session/mod.rs</span><span>diff vs HEAD</span><div style="flex-grow: 1"></div><span>LF · UTF-8 · This computer</span>
+      <!-- The active tab's terminal -->
+      <section aria-label="Claude Code terminal" style="flex: 999 1 480px; min-width: 0; display: flex; flex-direction: column; background: #121316">
+        <div style="height: 34px; display: flex; align-items: center; gap: 8px; padding: 0 12px; border-bottom: 1px solid #24262b; color: #c4c6cc">
+          <span style="font-weight: 500">Claude Code</span>
+          <span style="color: #858890">~/herdr-core · main</span>
+          <div style="flex-grow: 1"></div>
+          <span style="height: 18px; padding: 0 6px; border-radius: 5px; background: #3a2a18; color: #f8c08a; font-size: 10.5px; font-weight: 600; display: flex; align-items: center">Needs you</span>
         </div>
-        <div style="font-family: 'JetBrains Mono', monospace; font-size: 12.5px; line-height: 1.75; padding: 10px 0">
-          <div style="display: flex; padding: 0 14px; color: #9a9ca3"><span style="width: 40px; color: #6b6e76">118</span>pub async fn reconnect(&amp;mut self) -&gt; Result&lt;()&gt; {</div>
-          <div style="display: flex; padding: 0 14px; background: #3a1d1f; color: #ffb4b4"><span style="width: 40px; color: #c98a8a">119</span>−     sleep(Duration::from_millis(200)).await;</div>
-          <div style="display: flex; padding: 0 14px; background: #16301f; color: #b8f0c4"><span style="width: 40px; color: #86c495">119</span>+     self.pty.ready().await?;</div>
-          <div style="display: flex; padding: 0 14px; background: #16301f; color: #b8f0c4"><span style="width: 40px; color: #86c495">120</span>+     self.state = State::Ready;</div>
-          <div style="display: flex; padding: 0 14px; color: #9a9ca3"><span style="width: 40px; color: #6b6e76">121</span>      self.attach().await</div>
-          <div style="display: flex; padding: 0 14px; color: #9a9ca3"><span style="width: 40px; color: #6b6e76">122</span>}</div>
-        </div>
+        <div style="flex-grow: 1; padding: 14px 16px; font-family: 'JetBrains Mono', monospace; font-size: 12.5px; line-height: 1.7; color: #d4d6db; white-space: pre-wrap">&gt; Fix the flaky reconnect test in session/mod.rs
+
+<span style="color: #2dd4bf">●</span> Read src/session/mod.rs (412 lines)
+<span style="color: #2dd4bf">●</span> Edit src/session/mod.rs  <span style="color: #9fd17a">+18</span> <span style="color: #ff9a9a">−6</span>
+  Wait for the PTY to report ready before the
+  reconnect, instead of sleeping 200 ms.
+
+<span style="color: #f8c08a">? Run this command?</span>
+  cargo test -p herdr-core session::reconnect
+
+<span style="color: #2dd4bf">❯ 1. Yes</span>
+  2. Yes, and don't ask again for cargo test
+  3. No, and tell Claude what to do differently
+</div>
       </section>
 
-      <aside style="flex: 1 1 300px; min-width: 0; border-left: 1px solid #24262b; display: flex; flex-direction: column; background: #141518">
-        <div style="padding: 12px 14px 8px; display: flex; align-items: center; gap: 8px">
-          <span style="font-weight: 600; flex-grow: 1">Changes</span>
-          <span style="font-size: 12px; color: #9a9ca3">main ↑1</span>
+      <!-- The Changes panel: files, the picked file's diff, and the commit line -->
+      <aside aria-label="Changes" style="flex: 1 1 368px; min-width: 280px; max-width: 100%; box-sizing: border-box; border-left: 1px solid #24262b; display: flex; flex-direction: column; background: #141518">
+        <div style="height: 32px; flex-shrink: 0; display: flex; align-items: center; gap: 8px; padding: 0 14px; font-size: 12.5px">
+          <span style="font-weight: 500">Changes</span>
+          <span style="padding: 1px 5px; border-radius: 4px; border: 1px solid #34363c; font-size: 10px; color: #9a9ca3">4 files</span>
+          <div style="flex-grow: 1"></div>
+          <span style="font-size: 11px; color: #9fd17a">+27</span>
+          <span style="font-size: 11px; color: #ff9a9a">−8</span>
         </div>
-        <div style="padding: 6px 14px; font-size: 11px; color: #858890; letter-spacing: .04em">STAGED · 1</div>
-        <div style="display: flex; align-items: center; gap: 8px; padding: 6px 14px; background: #1e2024">
-          <span style="color: #e2c26b; font-family: 'JetBrains Mono', monospace; width: 12px">M</span><span style="flex-grow: 1">session/mod.rs</span>
-          <button aria-label="Unstage" style="width: 24px; height: 24px; border: 0; border-radius: 5px; background: #2a2c31; color: #c4c6cc">−</button>
+        <div style="height: 30px; flex-shrink: 0; display: flex; align-items: center; gap: 6px; padding: 0 12px; border-bottom: 1px solid #24262b; font-size: 11.5px; color: #9a9ca3">
+          <span style="color: #c4c6cc">main</span>
+          <span>· 1 staged · 3 unstaged</span>
+          <div style="flex-grow: 1"></div>
+          <button title="Stage every change (git add -A)" style="height: 20px; padding: 0 5px; border: 0; border-radius: 5px; background: none; color: #c4c6cc; font-size: 11px">Stage all</button>
+          <button title="Unstage everything; your edits stay" style="height: 20px; padding: 0 5px; border: 0; border-radius: 5px; background: none; color: #c4c6cc; font-size: 11px">Unstage all</button>
         </div>
-        <div style="padding: 12px 14px 6px; font-size: 11px; color: #858890; letter-spacing: .04em">CHANGES · 3</div>
-        <div style="display: flex; align-items: center; gap: 8px; padding: 6px 14px"><span style="color: #e2c26b; font-family: 'JetBrains Mono', monospace; width: 12px">M</span><span style="flex-grow: 1">Cargo.toml</span><button aria-label="Stage" style="width: 24px; height: 24px; border: 0; border-radius: 5px; background: #2a2c31; color: #c4c6cc">+</button></div>
-        <div style="display: flex; align-items: center; gap: 8px; padding: 6px 14px"><span style="color: #9fd17a; font-family: 'JetBrains Mono', monospace; width: 12px">A</span><span style="flex-grow: 1">tests/reconnect.rs</span><button aria-label="Stage" style="width: 24px; height: 24px; border: 0; border-radius: 5px; background: #2a2c31; color: #c4c6cc">+</button></div>
-        <div style="display: flex; align-items: center; gap: 8px; padding: 6px 14px"><span style="color: #ff9a9a; font-family: 'JetBrains Mono', monospace; width: 12px">D</span><span style="flex-grow: 1">tests/old_sleep.rs</span><button aria-label="Stage" style="width: 24px; height: 24px; border: 0; border-radius: 5px; background: #2a2c31; color: #c4c6cc">+</button></div>
-        <div style="flex-grow: 1"></div>
-        <div style="padding: 14px; border-top: 1px solid #24262b; display: flex; flex-direction: column; gap: 8px">
-          <label for="msg" style="font-size: 12px; color: #9a9ca3">Commit message</label>
-          <input id="msg" value="fix: wait for pty ready before reconnect" style="height: 34px; border-radius: 7px; border: 1px solid #34363c; background: #0f1012; padding: 0 10px; box-sizing: border-box">
-          <button style="height: 34px; border-radius: 7px; border: 0; background: #2dd4bf; color: #04201c; font-weight: 600">Commit 1 file</button>
+        <div style="flex-shrink: 0; padding: 6px; border-bottom: 1px solid #24262b; display: flex; flex-direction: column">
+          <div style="height: 28px; display: flex; align-items: center; gap: 8px; padding: 0 8px; border-radius: 7px; background: #24262b">
+            <span role="img" aria-label="Modified" style="width: 14px; font-size: 11px; color: #f8c08a">M</span>
+            <span role="img" aria-label="Staged" style="width: 10px; font-size: 10px; color: #9fd17a">●</span>
+            <span style="flex: 1 1 0; min-width: 0; white-space: nowrap; overflow: hidden; text-overflow: ellipsis"><span style="color: #9a9ca3">src/session/</span>mod.rs</span>
+            <span style="font-size: 11px; color: #9fd17a">+2</span><span style="font-size: 11px; color: #ff9a9a">−1</span>
+            <button aria-label="Discard changes…" title="Discard changes…" style="height: 20px; min-width: 20px; padding: 0 5px; border: 0; border-radius: 5px; background: none; color: #c4c6cc; font-size: 11px">↺</button>
+            <button aria-label="Unstage" title="Unstage" style="height: 20px; min-width: 20px; padding: 0 5px; border: 0; border-radius: 5px; background: none; color: #ff9a9a; font-size: 11px">−</button>
+          </div>
+          <div style="height: 28px; display: flex; align-items: center; gap: 8px; padding: 0 8px; border-radius: 7px">
+            <span role="img" aria-label="Modified" style="width: 14px; font-size: 11px; color: #f8c08a">M</span>
+            <span role="img" aria-label="Not staged" style="width: 10px; font-size: 10px; color: #858890">○</span>
+            <span style="flex: 1 1 0; min-width: 0; white-space: nowrap; overflow: hidden; text-overflow: ellipsis">Cargo.toml</span>
+            <span style="font-size: 11px; color: #9fd17a">+1</span><span style="font-size: 11px; color: #ff9a9a">−1</span>
+            <button aria-label="Discard changes…" title="Discard changes…" style="height: 20px; min-width: 20px; padding: 0 5px; border: 0; border-radius: 5px; background: none; color: #c4c6cc; font-size: 11px">↺</button>
+            <button aria-label="Stage" title="Stage" style="height: 20px; min-width: 20px; padding: 0 5px; border: 0; border-radius: 5px; background: none; color: #9fd17a; font-size: 11px">+</button>
+          </div>
+          <div style="height: 28px; display: flex; align-items: center; gap: 8px; padding: 0 8px; border-radius: 7px">
+            <span role="img" aria-label="Untracked" style="width: 14px; font-size: 11px; color: #9fd17a">A</span>
+            <span role="img" aria-label="Not staged" style="width: 10px; font-size: 10px; color: #858890">○</span>
+            <span style="flex: 1 1 0; min-width: 0; white-space: nowrap; overflow: hidden; text-overflow: ellipsis"><span style="color: #9a9ca3">tests/</span>reconnect.rs</span>
+            <span style="font-size: 11px; color: #9fd17a">+24</span>
+            <button aria-label="Stage" title="Stage" style="height: 20px; min-width: 20px; padding: 0 5px; border: 0; border-radius: 5px; background: none; color: #9fd17a; font-size: 11px">+</button>
+          </div>
+          <div style="height: 28px; display: flex; align-items: center; gap: 8px; padding: 0 8px; border-radius: 7px">
+            <span role="img" aria-label="Deleted" style="width: 14px; font-size: 11px; color: #ff9a9a">D</span>
+            <span role="img" aria-label="Not staged" style="width: 10px; font-size: 10px; color: #858890">○</span>
+            <span style="flex: 1 1 0; min-width: 0; white-space: nowrap; overflow: hidden; text-overflow: ellipsis"><span style="color: #9a9ca3">tests/</span>old_sleep.rs</span>
+            <span style="font-size: 11px; color: #ff9a9a">−6</span>
+            <button aria-label="Discard changes…" title="Discard changes…" style="height: 20px; min-width: 20px; padding: 0 5px; border: 0; border-radius: 5px; background: none; color: #c4c6cc; font-size: 11px">↺</button>
+            <button aria-label="Stage" title="Stage" style="height: 20px; min-width: 20px; padding: 0 5px; border: 0; border-radius: 5px; background: none; color: #9fd17a; font-size: 11px">+</button>
+          </div>
+        </div>
+        <div aria-label="Diff of src/session/mod.rs" role="region" style="flex-grow: 1; min-height: 0; overflow-x: auto; display: flex; flex-direction: column; font-family: 'JetBrains Mono', monospace; font-size: 12px; line-height: 22px; color: #c4c6cc">
+          <div style="padding: 0 12px; background: #1e2024; color: #9a9ca3; white-space: pre">@@ -118,4 +118,5 @@ impl Session {</div>
+          <div style="display: flex; gap: 10px"><span style="width: 32px; flex-shrink: 0; text-align: right; color: #858890">118</span><span style="white-space: pre">    pub async fn reconnect(&amp;mut self) -&gt; Result&lt;()&gt; {</span></div>
+          <div style="display: flex; gap: 10px; background: #3a1d1f; color: #ffcaca"><span style="width: 32px; flex-shrink: 0; text-align: right; color: #d79c9c">119</span><span style="white-space: pre">        sleep(Duration::from_millis(200)).await;</span></div>
+          <div style="display: flex; gap: 10px; background: #16301f; color: #c6f2d0"><span style="width: 32px; flex-shrink: 0; text-align: right; color: #93cfa2">119</span><span style="white-space: pre">        self.pty.ready().await?;</span></div>
+          <div style="display: flex; gap: 10px; background: #16301f; color: #c6f2d0"><span style="width: 32px; flex-shrink: 0; text-align: right; color: #93cfa2">120</span><span style="white-space: pre">        self.state = State::Ready;</span></div>
+          <div style="display: flex; gap: 10px"><span style="width: 32px; flex-shrink: 0; text-align: right; color: #858890">121</span><span style="white-space: pre">        self.attach().await</span></div>
+          <div style="display: flex; gap: 10px"><span style="width: 32px; flex-shrink: 0; text-align: right; color: #858890">122</span><span style="white-space: pre">    }</span></div>
+        </div>
+        <div style="flex-shrink: 0; display: flex; gap: 8px; padding: 10px; border-top: 1px solid #24262b">
+          <label for="msg" style="position: absolute; left: -9999px">Commit message</label>
+          <input id="msg" value="fix: wait for pty ready before reconnect" placeholder="Commit message" style="flex: 1 1 0; min-width: 0; height: 32px; border-radius: 8px; border: 1px solid #34363c; background: #141518; padding: 0 10px; box-sizing: border-box; font-size: 12px; color: #e7e7ea">
+          <button style="flex-shrink: 0; height: 32px; padding: 0 14px; border-radius: 8px; border: 0; background: #2dd4bf; color: #04201c; font-size: 12px; font-weight: 600">Commit 1</button>
         </div>
       </aside>
     </div>
   </main>
 
-  <div style="position: absolute; inset: 0; background: rgba(5,6,8,.55); display: flex; justify-content: center; align-items: flex-start; padding-top: 120px">
-    <div role="dialog" aria-label="Commands" style="width: min(640px, 92%); border-radius: 12px; background: #1b1c20; border: 1px solid #34363c; box-shadow: 0 24px 64px rgba(0,0,0,.5); overflow: hidden">
-      <div style="display: flex; align-items: center; gap: 10px; padding: 0 16px; height: 52px; border-bottom: 1px solid #2a2c31">
+  <!-- The command palette: a popup hanging under the top of the window (no dimming) -->
+  <div style="position: absolute; inset: 0; display: flex; justify-content: center; align-items: flex-start; padding: 60px 16px 0">
+    <div role="dialog" aria-label="Command palette" style="width: min(620px, 100%); box-sizing: border-box; display: flex; flex-direction: column; gap: 10px; padding: 18px 18px 12px; border-radius: 12px; background: #1b1c20; border: 1px solid #34363c; box-shadow: 0 24px 64px rgba(0,0,0,.5)">
+      <div style="height: 36px; flex-shrink: 0; display: flex; align-items: center; gap: 10px; padding: 0 10px; border-radius: 9px; border: 1px solid #2dd4bf; background: #141518">
         <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="#9a9ca3" stroke-width="2" aria-hidden="true"><circle cx="11" cy="11" r="7"></circle><path d="M20 20l-4-4"></path></svg>
-        <label for="q" style="position: absolute; left: -9999px">Search commands</label>
-        <input id="q" value="split" style="flex-grow: 1; height: 40px; border: 0; background: transparent; font-size: 15px; outline: none">
+        <label for="q" style="position: absolute; left: -9999px">Type a command…</label>
+        <input id="q" value="split" placeholder="Type a command…" style="flex: 1 1 0; min-width: 0; height: 34px; border: 0; background: transparent; font-size: 12.8px; outline: none; color: #e7e7ea">
         <span style="font-size: 11px; color: #858890">Esc</span>
       </div>
-      <div style="padding: 6px">
-        <div style="display: flex; align-items: center; gap: 10px; padding: 10px 12px; border-radius: 8px; background: #26393a">
-          <span style="flex-grow: 1"><b>Split</b> right</span><span style="font-size: 12px; color: #9fe3d8">Ctrl+Shift+O</span>
+      <div role="listbox" aria-label="Commands" style="display: flex; flex-direction: column; font-size: 12.8px">
+        <div role="option" aria-selected="true" style="height: 32px; display: flex; align-items: center; gap: 10px; padding: 0 10px; margin: 0 6px; border-radius: 7px; background: #26393a">
+          <span style="flex: 1 1 0; min-width: 0"><b style="font-weight: 600; color: #2dd4bf">Split</b> down</span><span style="font-size: 11.5px; color: #c4c6cc">Pane</span><span style="font-size: 11px; color: #9fe3d8">Ctrl ⇧ E</span>
         </div>
-        <div style="display: flex; align-items: center; gap: 10px; padding: 10px 12px; border-radius: 8px">
-          <span style="flex-grow: 1"><b>Split</b> down</span><span style="font-size: 12px; color: #9a9ca3">Ctrl+Shift+E</span>
+        <div role="option" aria-selected="false" style="height: 32px; display: flex; align-items: center; gap: 10px; padding: 0 10px; margin: 0 6px; border-radius: 7px">
+          <span style="flex: 1 1 0; min-width: 0; color: #c4c6cc"><b style="font-weight: 600; color: #2dd4bf">Split</b> right</span><span style="font-size: 11.5px; color: #858890">Pane</span><span style="font-size: 11px; color: #858890">Ctrl ⇧ O</span>
         </div>
-        <div style="display: flex; align-items: center; gap: 10px; padding: 10px 12px; border-radius: 8px">
-          <span style="flex-grow: 1"><b>Split</b> right with Claude Code</span><span style="font-size: 12px; color: #9a9ca3">agent</span>
+        <div role="option" aria-selected="false" style="height: 32px; display: flex; align-items: center; gap: 10px; padding: 0 10px; margin: 0 6px; border-radius: 7px">
+          <span style="flex: 1 1 0; min-width: 0; color: #c4c6cc">Find in workspace</span><span style="font-size: 11.5px; color: #858890">Search</span><span style="font-size: 11px; color: #858890">Ctrl ⇧ H</span>
         </div>
-        <div style="display: flex; align-items: center; gap: 10px; padding: 10px 12px; border-radius: 8px">
-          <span style="flex-grow: 1"><b>Split</b> right on nas-test</span><span style="font-size: 12px; color: #9a9ca3">machine</span>
+        <div role="option" aria-selected="false" style="height: 32px; display: flex; align-items: center; gap: 10px; padding: 0 10px; margin: 0 6px; border-radius: 7px">
+          <span style="flex: 1 1 0; min-width: 0; color: #c4c6cc">Toggle Files panel</span><span style="font-size: 11.5px; color: #858890">Panels</span>
         </div>
-      </div>
-      <div style="display: flex; gap: 16px; padding: 10px 16px; border-top: 1px solid #2a2c31; font-size: 12px; color: #858890">
-        <span>↑↓ move</span><span>Enter run</span><span>Tab show shortcut</span>
+        <div role="option" aria-selected="false" style="height: 32px; display: flex; align-items: center; gap: 10px; padding: 0 10px; margin: 0 6px; border-radius: 7px">
+          <span style="flex: 1 1 0; min-width: 0; color: #c4c6cc">Toggle Changes panel</span><span style="font-size: 11.5px; color: #858890">Panels</span>
+        </div>
       </div>
     </div>
   </div>

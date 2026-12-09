@@ -14,6 +14,7 @@ import androidx.compose.foundation.border
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.FlowRow
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxSize
@@ -228,9 +229,10 @@ fun PairedScreen(state: PairState.Paired, onCheck: () -> Unit, onForget: () -> U
             Hint("Hub: ${state.hubUrl}")
             Hint("Hub key: ${state.hubFingerprint}")
             Hint("This device: ${state.deviceName}")
-            Row(horizontalArrangement = Arrangement.spacedBy(12.dp)) {
-                Button(onCheck, Modifier.testTag("check_button"), enabled = !state.busy && state.status != Status.Checking) { Text("Check connection") }
-                OutlinedButton({ confirm = true }, Modifier.testTag("forget_button"), enabled = !state.busy, colors = ButtonDefaults.outlinedButtonColors(contentColor = Bad)) { Text("Forget this Hub") }
+            // The two buttons go under each other where they do not fit side by side (a phone).
+            FlowRow(horizontalArrangement = Arrangement.spacedBy(12.dp), verticalArrangement = Arrangement.spacedBy(4.dp)) {
+                Button(onCheck, Modifier.testTag("check_button"), enabled = !state.busy && state.status != Status.Checking) { Text("Check connection", maxLines = 1, softWrap = false) }
+                OutlinedButton({ confirm = true }, Modifier.testTag("forget_button"), enabled = !state.busy, colors = ButtonDefaults.outlinedButtonColors(contentColor = Bad)) { Text("Forget this Hub", maxLines = 1, softWrap = false) }
             }
         }
         NotifyPanel()

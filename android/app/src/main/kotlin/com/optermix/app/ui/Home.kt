@@ -301,15 +301,42 @@ fun TerminalScreen(open: OpenTerminal, onBack: () -> Unit, onTake: () -> Unit, o
     // Direct typing takes the keys as soon as this device controls the terminal.
     LaunchedEffect(typing, direct) { if (typing && direct) runCatching { focus.requestFocus() } }
     Column(modifier.fillMaxSize().background(Color(0xFF05080D)).safeDrawingPadding().imePadding().testTag("terminal_pane")) {
-        Row(Modifier.fillMaxWidth().background(Ground).padding(horizontal = 8.dp, vertical = 4.dp), verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-            TextButton(onBack, Modifier.testTag("back_button")) { Text(if (pane) "✕ Close" else "‹ Back") }
-            Text(open.label, color = Color.White, fontSize = 15.sp, fontWeight = FontWeight.SemiBold, maxLines = 1, overflow = TextOverflow.Ellipsis, modifier = Modifier.weight(1f))
-            Text(if (!open.control && !open.ended && open.holder != null) "${open.note} · ${open.holder} controls it" else open.note, color = if (open.ended) Warn else if (open.control) Accent else Muted,
-                fontSize = 13.sp, maxLines = 1, modifier = Modifier.testTag("terminal_note"))
-            Text("${open.cols}×${open.rows}", color = Muted, fontSize = 12.sp, fontFamily = FontFamily.Monospace)
-            if (!open.ended) {
-                if (open.control) OutlinedButton(onRelease, Modifier.testTag("release_button")) { Text("Release") }
-                else Button(onTake, Modifier.testTag("take_button")) { Text("Take control") }
+        // The header. On a narrow screen (a phone) it takes two lines, so that the button always
+        // has its room: the name and the button, then who controls the terminal and its size.
+        // (On one line the note was measured first and left the button a sliver.)
+        BoxWithConstraints(Modifier.fillMaxWidth().background(Ground)) {
+            val narrow = maxWidth < 600.dp
+            val note = if (!open.control && !open.ended && open.holder != null) "${open.note} · ${open.holder} controls it" else open.note
+            val noteColor = if (open.ended) Warn else if (open.control) Accent else Muted
+
+            @Composable
+            fun Action() {
+                if (!open.ended) {
+                    if (open.control) OutlinedButton(onRelease, Modifier.testTag("release_button")) { Text("Release", maxLines = 1, softWrap = false) }
+                    else Button(onTake, Modifier.testTag("take_button")) { Text("Take control", maxLines = 1, softWrap = false) }
+                }
+            }
+            if (narrow) {
+                Column(Modifier.fillMaxWidth().padding(horizontal = 8.dp, vertical = 4.dp)) {
+                    Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                        TextButton(onBack, Modifier.testTag("back_button")) { Text(if (pane) "✕ Close" else "‹ Back") }
+                        Text(open.label, color = Color.White, fontSize = 15.sp, fontWeight = FontWeight.SemiBold, maxLines = 1, overflow = TextOverflow.Ellipsis, modifier = Modifier.weight(1f).testTag("terminal_label"))
+                        Action()
+                    }
+                    Row(Modifier.fillMaxWidth().padding(start = 12.dp, end = 4.dp, bottom = 4.dp), verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                        Text(note, color = noteColor, fontSize = 13.sp, maxLines = 1, overflow = TextOverflow.Ellipsis, modifier = Modifier.weight(1f).testTag("terminal_note"))
+                        Text("${open.cols}×${open.rows}", color = Muted, fontSize = 12.sp, fontFamily = FontFamily.Monospace)
+                    }
+                }
+            } else {
+                Row(Modifier.fillMaxWidth().padding(horizontal = 8.dp, vertical = 4.dp), verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                    TextButton(onBack, Modifier.testTag("back_button")) { Text(if (pane) "✕ Close" else "‹ Back") }
+                    Text(open.label, color = Color.White, fontSize = 15.sp, fontWeight = FontWeight.SemiBold, maxLines = 1, overflow = TextOverflow.Ellipsis, modifier = Modifier.weight(1f).testTag("terminal_label"))
+                    // The note gives way before the button does.
+                    Text(note, color = noteColor, fontSize = 13.sp, maxLines = 1, overflow = TextOverflow.Ellipsis, modifier = Modifier.weight(1f, fill = false).testTag("terminal_note"))
+                    Text("${open.cols}×${open.rows}", color = Muted, fontSize = 12.sp, fontFamily = FontFamily.Monospace)
+                    Action()
+                }
             }
         }
         BoxWithConstraints(Modifier.weight(1f).fillMaxWidth()) {
