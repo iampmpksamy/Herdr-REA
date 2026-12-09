@@ -4,7 +4,7 @@ Target: **OpTermix 0.10.0**, a native Android app (phone and tablet) that is a c
 person's self-hosted OpTermix Hub. It is also the base that M11 (OpTermix Wear) builds on.
 Starting point: `main` at v0.9.1.
 
-Status (2026-12-09): **IN PROGRESS** (S0–S7 done; S8 next). All seven owner decisions are made
+Status (2026-12-09): **IN PROGRESS** (S0–S11 done; S12, the release, waits for the owner's OK). All seven owner decisions are made
 ([Owner decisions](#owner-decisions)). Nothing for Android is built yet.
 
 ## Scope
@@ -45,6 +45,7 @@ Out of scope (later milestones or blocked):
 | 5 | Release signing key | Generated on this host, kept outside the repo, with an encrypted backup the owner stores; the same key later becomes the Play upload key (phone and watch share it) | 2026-12-09 |
 | 6 | Terminal engine | **libghostty-vt through JNI**, the parser the desktop uses (`vendor/ghostty`, built by Zig 0.16 for `aarch64-linux-android` with the NDK; ghostty's build already has an `android_ndk` path) | 2026-12-09 |
 | 7 | Mobile key type | **ECDSA P-256 in Android Keystore for every phone and tablet** (hardware-backed on every device; the owner's Tab A8 has Keymaster 4.0, which has no Ed25519). The Hub and `rea-protocol` accept P-256 only for `kind: mobile`; desktops stay Ed25519 | 2026-12-09 |
+| 8 | Notifications | The owner asked for them. Built without any outside service: the app keeps one listening connection to the Hub open (a foreground service), opt-in. A push service (FCM, UnifiedPush) needs an account or a service outside the Hub: the owner does not want one now and will look at it later | 2026-12-09 |
 
 ## Design summary
 
@@ -127,7 +128,7 @@ telemetry; terminal input is never queued or replayed offline.
 11. Step-up routes from the phone need a fresh password (and device unlock).
 12. Needs You items appear; Approve/Deny are shown only when the agent lists them.
 13. The tablet shows the two-pane layout in landscape.
-14. No background service; idle data use is measured and recorded.
+14. No background service unless the person turned notifications on (decision 8); idle data use is measured and recorded.
 15. Upgrading the Hub from 0.9.x keeps pairing, devices and the hub id (drill).
 16. The signed APK installs on the owner's phone and tablet, and v0.10.0 is published.
 
@@ -327,3 +328,228 @@ Screenshots from the tablet: [evidence/m10/s7/shots/](evidence/m10/s7/shots/).
 **Not yet (S8 on).** Colours and text styles in the terminal view (the screen is plain text now);
 fitting the font to the terminal's width; typing (Take control, the keyboard, extra keys);
 the workspace layout (spaces, tabs); Needs You; the two-pane tablet layout.
+
+## S8 result (2026-12-09): colours, Take control and typing on the tablet
+
+Newly executed on `feature/m10-s8`, on the owner's Galaxy Tab A8 against a sandbox Hub on host
+loopback, as before.
+
+- **Colours and styles.** libghostty-vt writes the screen with SGR sequences only; `core/Sgr.kt`
+  reads them into styled spans (16, 256 and true colours, bold, dim, italic, underline, inverse,
+  strike). Any other escape sequence in that text is dropped, never shown or acted on. The cursor
+  is drawn where the engine says it is. The text is sized so the terminal's columns fit the width
+  (7 to 15 sp), and scrolls both ways when they cannot.
+- **Take control / Release.** The terminal opens watching. "Take control" asks the Hub for the
+  lease on the open stream; the Hub's `control` answer decides, and the header says who holds it
+  otherwise ("Watching · Browser controls it").
+- **Typing.** Only while this device holds the lease: a line field (Send adds Enter) and a keys
+  row (Esc, Tab, Ctrl, ^C, ^D, arrows, Backspace, Enter). Input is never queued: without an open
+  stream in control mode nothing is sent, now or later.
+
+| Run | Result | Serves |
+|---|---|---|
+| `testDebugUnitTest` (JVM): 9 from before, plus the SGR reader on the formatter's real output, hostile escapes dropped, key bytes | 12 pass | gates 8, 9 |
+| `connectedDebugAndroidTest` on the tablet: watching shows "Browser controls it" and no input field; after Take control a typed `printf` runs (green text on the tablet) and the Hub's lease names this device; `sleep 300` then ^C from the keys row, then another command; Release: watching again, no holder on the Hub | 1 pass (with the S5–S7 flow) | gates 8, 9 (device) |
+| same run: wrong code, denial | 1 pass | gate 3 |
+| `lintDebug` | 0 errors, 2 warnings | gate 1 |
+
+Screenshot from the tablet: [evidence/m10/s8/shots/](evidence/m10/s8/shots/).
+
+**Limits, stated.** Typing is by line plus single keys, not key by key: full-screen programs (vim,
+htop) can be watched and steered with the keys row but not typed into comfortably. A hardware
+keyboard is not read key by key either (S10). The terminal keeps its size when this device takes
+control (`fit=keep`); resizing it to the phone's screen is not built. A wide character before the
+cursor shifts the drawn cursor by a cell.
+
+## S9 result (2026-12-09): Needs You on the tablet
+
+Newly executed on `feature/m10-s9`, on the owner's Galaxy Tab A8 against a sandbox Hub on host
+loopback.
+
+- **The list.** The app subscribes to the `inbox` topic: the Hub's Needs You items (an agent that
+  wants permission, has a question, needs a sign-in, stopped with an error, or finished) show as
+  a card above the machines, newest first, live. A card opens its terminal.
+- **Mark seen.** One route was opened to phones, reviewed: `POST /api/v2/inbox/{id}/seen`. It
+  raises a terminal's seen mark to its turn (never lowers it, types nothing). Offered only where
+  the Hub lists it (a finished turn).
+- **Answers stay closed.** There are no Approve/Deny buttons in the app, and
+  `POST /inbox/{id}/answer` and the pin route are refused for a phone (`403 mobile_not_allowed`).
+  A phone answers an agent by opening the terminal and taking control: the person sees the prompt
+  they answer.
+
+| Run | Result | Serves |
+|---|---|---|
+| `gateway/tests/m10-mobile.mjs` (sandbox Hub): the S3 checks, with answer and pin in the closed list, and Mark seen open (404 for an item that does not exist, not 403) | 28 pass | gates 4, 12 |
+| `cargo test mobile` (gateway) | 9 pass | gate 4 |
+| `testDebugUnitTest`: inbox from the snapshot and its events, headline text, a malformed item dropped | 12 pass | gate 12 |
+| `connectedDebugAndroidTest` on the tablet: a fake agent reports over OSC 7501 (working, blocked for permission, done); the card "Claude Code wants permission" appears with no Mark seen and no answer button; then "Claude Code finished" with Mark seen, which takes the card away; then control again and ^C | 1 pass (with the S5–S8 flow) | gate 12 (device) |
+| same run: wrong code, denial | 1 pass | gate 3 |
+
+Evidence: [evidence/m10/s9/](evidence/m10/s9/).
+
+**Limits, stated (both lifted in S9b below).** No notifications. The card showed the agent and
+the kind without the prompt's text: the test's fake agent sent its `msg` as plain text, which the
+core does not keep (the note written here first, that the core keeps no message, was wrong).
+
+## S9b result (2026-12-09): the agent's words on the card, and notifications
+
+Asked for by the owner after S9. Newly executed on `feature/m10-notify`, on the owner's Galaxy Tab
+A8 against a sandbox Hub on host loopback.
+
+**The prompt's text.** The cause was in the tests, not in the product: herdr-core keeps a report's
+`msg` only as base64, and the fake agents sent it plain. Checked with the real core and the real
+agents (docs/AGENT-INTEGRATION.md, "The agent's own words"): Claude Code reports
+`msg:"trust this folder"`, Antigravity `msg:"Sign in required"`. The Hub already passed `msg` on.
+Changed: the app knows the agents by the names they report (`claude-code`), the card shows the
+words on their own line, and the web and app tests now send `msg` as the agents do and check the
+words on screen.
+
+**Notifications** (decision 8; ADR-21 amendment; TM-39): opt-in in the Hub panel; a foreground
+service keeps one signed stream open, subscribed to `inbox` only; a notification carries the
+agent's words, shows none of them on a locked screen, has no buttons, and opens its terminal.
+
+| Run | Result | Serves |
+|---|---|---|
+| The real core (0.1.22) with eight report forms, and Claude Code, Codex and Antigravity at their first screen in a sandbox terminal (no model call) | base64 `msg` kept; plain dropped; table in AGENT-INTEGRATION | gate 12 |
+| `web/e2e/m08-inbox.spec.ts` (chrome, sandbox Hub): the banner on Home and the card on Agents show "Run cargo test?" | 1 pass | gate 12 (web) |
+| `testDebugUnitTest`: 12 from before, the notification texts, the once/replace/remove rules, `claude-code`, the inbox-only subscription | 15 pass | gate 12 |
+| `connectedDebugAndroidTest` on the tablet: notifications off by default; on, the service says "Connected"; a prompt while the list is not on screen gives one notification "Claude Code wants permission" / "Run tests?" (private, public title "An agent needs you", no buttons); tapping it opens that terminal; the card shows the same words; with the app off screen a Tamil question from a second terminal is announced and shown on return; the finished turn removes the stale notification; revoked: the service ends and says why; Forget: none left | 1 pass (with the S5–S9 flow) | gates 5, 12 (device) |
+| same run: wrong code, denial | 1 pass | gate 3 |
+| `lintDebug` | 0 errors | gate 1 |
+
+Evidence: [evidence/m10/s9/](evidence/m10/s9/) (`App-Needs-You.png`, `App-Needs-You-Tamil.png`,
+`App-Notify-On.png`). No picture of the notification shade is kept: it would show the tablet's
+other notifications.
+
+**Limits, stated.**
+- Not tested: a restart of the tablet (the service is started again by `BOOT_COMPLETED` and
+  `MY_PACKAGE_REPLACED`; restarting the owner's tablet needs their word), and how long Android
+  keeps the connection on a sleeping device. Android may delay a notification while the device
+  sleeps deeply unless the app runs unrestricted on battery; a push service would not have this
+  limit (decision 8).
+- The open connection costs some battery; how much was not measured.
+- Google Play reviews the `specialUse` foreground service type at submission (a risk for the
+  store slice, not for the 0.10.0 APK).
+- An agent that sends no `msg` gives a card and a notification with the terminal's title instead.
+  Codex sent no report at all at its trust screen: nothing can be shown for it there.
+- A report whose `msg` has a line break or another control character is dropped whole by the
+  core (upstream behaviour, not changed here).
+
+## S10 result (2026-12-09): two panes, direct typing, a hardware keyboard, rotation
+
+Newly executed on `feature/m10-s10`, on the owner's Galaxy Tab A8 (900 × 1440 dp) against a sandbox
+Hub on host loopback.
+
+- **Two panes.** On a screen 840 dp wide or more that is wider than tall (a tablet in landscape)
+  the list stays on the left and the open terminal is on the right; the open terminal's row is
+  marked. Upright, and on a phone, the terminal has the whole screen as before.
+- **Rotation** no longer restarts the app: the open stream goes on, and control is kept.
+- **Direct typing.** A second way to type, next to "a line at a time": every key goes to the
+  terminal as it is pressed (the default when a hardware keyboard is attached; the `Line`/`Direct`
+  key switches). It works through a text field the keyboard talks to: each change of the field
+  is sent as its difference (a DEL per character taken away, then the new ones), so a word the
+  keyboard replaces is replaced in the terminal too. The field is a password field: the keyboard
+  does not predict, correct or remember what is typed.
+- **Keys.** Enter, Tab, Esc, Backspace, Delete, Insert, arrows, Home, End, Page Up/Down and F1 to
+  F12 from a hardware keyboard, with Shift, Alt and Ctrl as xterm sends them; Ctrl and Alt with a
+  character. Arrows, Home and End follow the program's cursor-key mode (DECCKM), read from
+  libghostty-vt, so vim and less get the sequences they ask for. The keys row gained Home, End,
+  PgUp and PgDn.
+- **Leaving and returning (gate 10).** When the app leaves the screen its streams close and a
+  lease this device held is given back at once (not after the Hub's 30 s grace; the same when a
+  controlled terminal is closed). On return the terminal that was open is watched again by
+  itself, its last screen still shown; it is never controlled again by itself.
+
+| Run | Result | Serves |
+|---|---|---|
+| `testDebugUnitTest`: 15 from before; xterm key sequences, modifiers, application cursor keys, Ctrl/Alt characters; the direct-typing difference (typing, Backspace into the cushion, a corrected word, a replaced field never taking more than was typed) | 19 pass | gates 9, 13 |
+| The native shim's self-check built for the host (`vt_jni.c` with `OPT_MAIN`, against the host libghostty-vt): the cursor-key mode reads reset, then set after `CSI ? 1 h` | `decckm 0 -> 1`, exit 0 (run by hand; not a CI job) | gate 9 |
+| `connectedDebugAndroidTest` on the tablet, landscape: list and terminal side by side; Direct: typed text is echoed before Enter, two Backspaces and a correction, Enter runs it, Up and Enter run it again, Ctrl+C ends `sleep 300`, the keys row's Ctrl with `l` clears the screen; both rotations keep control (one pane upright, two in landscape); leaving the screen frees the lease on the Hub, the return watches again without control, and a line typed after taking control anew runs | 1 pass (with the S5–S9b flow) | gates 9, 10, 13 (device) |
+| same run: wrong code, denial | 1 pass | gate 3 |
+| `lintDebug` | 0 errors, 2 warnings | gate 1 |
+
+Evidence: [evidence/m10/s10/shots/](evidence/m10/s10/shots/) (`App-Two-Pane.png`,
+`App-Portrait.png`, `App-Terminal-Direct.png`).
+
+**About the runs.** The final code passed twice in a row. Of the runs before it, one failed
+because the owner touched the tablet during the test (a terminal opened under the finger), and
+one timed out once at an older step (the output of the first typed line did not appear within
+20 s); that step passed in every other run and its cause was not found. The step now reports
+what the screen shows if it happens again.
+
+**Limits, stated.**
+- No physical keyboard was attached: hardware keys were sent as key events by the test, and the
+  on-screen keyboard was driven through Android's text input, not by tapping the Samsung
+  keyboard's keys. Both need a try by hand.
+- The terminal keeps its size. A terminal of the Hub's own core that nobody controls is 200 × 120
+  (the core's size for it), so its text is small on a tablet and scrolls sideways on a phone:
+  "fit to this screen" is not built.
+- No mouse or trackpad reporting, no paste, no selecting and copying text.
+- A phone was not tested (the owner's phone was not connected): there the layout is the one-pane
+  one this tablet shows upright.
+
+## S11 result (2026-12-09): security pass, idle data use, accessibility basics
+
+Newly executed on `feature/m10-s11`, on the owner's Galaxy Tab A8 against a sandbox Hub on host
+loopback. The security pass is the author's own reading of the app and of the Hub's changes
+since S3 (one route, `inbox/{id}/seen`); no second reviewer read it.
+
+**Security: found and changed.**
+
+| Found | Changed |
+|---|---|
+| The Hub proved its pinned key only on "Check connection" and at the app's start; the streams themselves compared public values (id and key) that an impostor can show | `HubClient.proves`: the Hub signs a fresh nonce with the pinned key before every events stream, before a terminal when the last proof is older than ten minutes, and before every connection of the notification service. A Hub showing another key gets no signed request (TM-37) |
+| A device-to-device transfer (Android 12 and later) could copy the app's stored pairing to a device without its key | data extraction rules exclude everything, for cloud backup and for transfer (TM-40) |
+| The recent-apps list showed a picture of the terminal | `setRecentsScreenshotEnabled(false)` (TM-40) |
+| Every `HubClient` made its own HTTP client: a spare connection stayed open per request for five minutes (8 connections where 2 were in use) | one shared client, one spare connection for a minute |
+
+**Security: looked at, left as it is.**
+- The Keystore key is usable while the device is locked. It has to be: the notification service
+  signs its connection with the screen off (decision 8), and the "unlocked device only" key
+  could not sign at all on the Tab A8 (S5). What an unlocked device in the wrong hands could do
+  is bounded by the route list (ADR-21), revocation, and the lock below if the owner wants it.
+- Exported: only the launcher activity. The service and the start receiver are not exported; a
+  terminal ref from an intent is checked against the ref format and only ever opens a terminal
+  for watching.
+- Nothing is written to the log; no secret is stored (the pairing data is ids and public keys).
+- Release builds refuse plain http (manifest and `HubUrl.parse`); only debug builds allow it.
+
+**Proposed, not built (the owner's call, and it needs the owner's hands to try):** an app lock,
+"ask for fingerprint or screen lock when OpTermix opens". It cannot be tested by the device
+tests: Android's unlock prompt takes the owner's own fingerprint or PIN.
+
+**Gate 11** ("step-up routes from the phone need a fresh password and device unlock"): no step-up
+route is open to phones in 0.10.0. The Hub's `POST /mobile/reauth` exists and is tested
+(`m10-mobile.mjs`); the app has no screen for it because nothing it does needs it yet.
+
+**Idle data use (gate 14),** measured: TCP payload bytes on the Hub's side of the app's
+connections, sampled every 5 s while a device test held each state for 150 s
+([evidence/m10/s11/idle-data.json](evidence/m10/s11/idle-data.json)).
+
+| State | Open streams | Bytes per minute | Per hour |
+|---|---|---|---|
+| The list on screen, notifications on | 2 (the app's, the service's) | 525 | 31.5 kB |
+| The app off screen: the notification service only | 1 | 263 | 15.8 kB |
+
+One stream costs about 263 bytes a minute (0.38 MB a day): the Hub's heartbeat every 15 s and the
+app's ping every 20 s. Not counted: TCP/IP headers and, over https, TLS records (the test Hub is
+plain http on loopback); with them the wire carries roughly three times as much. **Battery was
+not measured.** A message crosses each stream about every ten seconds, which keeps a phone's
+radio from resting on mobile data; fewer heartbeats for a background listener would be a change
+to the Hub's sync protocol and is not made here.
+
+**Accessibility basics.** The keys of the keys row are buttons of at least 48 dp each way with
+spoken names ("Left", "Control C", "Backspace", "Typing key by key. Switch to a line at a time");
+the terminal's text is readable by a screen reader as text; sizes follow the system font size
+except the terminal's own text, which is fitted to its columns. Not done: a TalkBack walk-through
+by a person, a contrast audit, a large-text check of every screen.
+
+| Run | Result | Serves |
+|---|---|---|
+| `testDebugUnitTest`: 19 from before, and the Hub proof against a loopback server (real Hub, impostor with the public key, recorded answer, another key) | 23 pass | gates 3, 6 |
+| `connectedDebugAndroidTest` on the tablet (the whole S5–S10 flow, now behind the proof) | 2 pass (the idle-data test is skipped without its argument) | gates 2–10, 12, 13 (device) |
+| The idle-data test with `idleSeconds=150`, bytes counted on the host | table above | gate 14 |
+| `lintDebug` | 0 errors, 1 warning (no x86_64 build for ChromeOS) | gate 1 |
+
+**Limits, stated.** No second reviewer; the backup and transfer exclusion and the recent-apps
+picture were not exercised on a device; battery not measured; the app lock is not built.

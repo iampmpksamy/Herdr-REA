@@ -25,6 +25,22 @@ class SyncTest {
         assertTrue(desk.online && desk.os == "linux" && desk.coreId == "0f1e2d3c4b5a69788796a5b4c3d2e1f0")
         val t = model.terminals().first { it.ref == "0f1e2d3c4b5a69788796a5b4c3d2e1f0/t1" }
         assertEquals(listOf("claude", "/home/user/src/api", desk.id), listOf(t.label, t.cwd, t.machineId))
+        // Needs You comes with the snapshot and follows its events.
+        val item = model.inbox().single()
+        assertEquals(listOf("Claude Code wants permission", "Run tests?", "api", t.ref, false), listOf(item.headline, item.msg, item.title, item.ref, item.canMarkSeen))
+        val done = JSONObject(snapshot.getJSONArray("inbox").getJSONObject(0).toString()).put("id", "ib" + "1".repeat(32)).put("kind", "done").put("since", item.since + 5).put("actions", org.json.JSONArray(listOf("open", "mark_seen")))
+        fun inboxEvent(op: String, key: String, v: JSONObject?) = JSONObject().put("type", "event").put("epoch", snapshot.getString("epoch")).put("seq", snapshot.getLong("seq")).put("topic", "inbox").put("op", op).put("key", key).also { if (v != null) it.put("value", v) }
+        assertTrue(model.apply(inboxEvent("upsert", done.getString("id"), done)))
+        assertEquals(listOf("Claude Code finished", "Claude Code wants permission"), model.inbox().map { it.headline })
+        assertTrue(model.inbox().first().canMarkSeen)
+        assertTrue(model.apply(inboxEvent("delete", done.getString("id"), null)))
+        assertEquals(1, model.inbox().size)
+        assertNull(InboxItem.of(JSONObject().put("id", "ib1").put("ref", "x")))
+        assertTrue(JSONObject(model.subscribe()).getJSONArray("topics").toString().contains("inbox"))
+        // The notification service asks for the inbox only.
+        assertEquals("[\"inbox\"]", JSONObject(SyncModel(listOf("inbox")).subscribe()).getJSONArray("topics").toString())
+        // A real agent names itself `claude-code`.
+        assertEquals("Claude Code wants permission", InboxItem.of(JSONObject(snapshot.getJSONArray("inbox").getJSONObject(0).toString()).put("app", "claude-code"))!!.headline)
         // Resuming names the cursor.
         assertEquals(snapshot.getLong("seq"), JSONObject(model.subscribe()).getJSONObject("since").getLong("seq"))
 

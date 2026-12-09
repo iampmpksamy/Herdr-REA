@@ -205,12 +205,17 @@ try {
     ["POST", "/api/v2/pairing/windows", ""], ["PUT", "/api/v2/settings/ecosystem", '{"mobile_enabled":false}'], ["GET", "/api/v2/devices", ""], ["POST", `/api/v2/devices/${P.device}/revoke`, ""],
     ["GET", "/api/v2/pairing/requests", ""], ["POST", `/api/v2/pairing/requests/${reqId}/approve`, '{"fingerprint_confirmed":true}'], ["POST", "/api/v2/auth/reauth", `{"password":"x"}`],
     ["PATCH", "/api/v2/prefs", "{}"], ["POST", "/api/v2/machines", "{}"], ["GET", "/api/v2/settings/ecosystem", ""], ["GET", "/api/v2/sync/status", ""],
+    // S9: a phone may mark a Needs You item seen, never answer it (Approve/Deny) or pin a terminal.
+    ["POST", `/api/v2/inbox/ib${"0".repeat(32)}/answer`, '{"action":"approve"}'], ["POST", "/api/v2/terminals/x/t1/pin", '{"pinned":true}'],
   ];
   const refusals = [];
   for (const [m, path, body] of closed) {
     const x = await raw(base, m, path, { headers: sig(m, path, body), body: body || undefined });
     refusals.push(`${m} ${path.replace(/dv_\w+|pr_\w+/, "<id>")} ${x.status} ${code(x)}`);
   }
+  const seenPath = `/api/v2/inbox/ib${"0".repeat(32)}/seen`;
+  const markSeen = await raw(base, "POST", seenPath, { headers: { ...sig("POST", seenPath, "{}"), "content-type": "application/json" }, body: "{}" });
+  record("G12", "Mark seen is open to a phone: an item that does not exist answers 404 not_found (not 403)", markSeen.status === 404 && code(markSeen) === "not_found", `${markSeen.status} ${code(markSeen)}`);
   const still = (await raw(base, "GET", "/api/v2/hub")).json;
   record("G4", `${closed.length} routes that are not on the list answer 403 mobile_not_allowed and change nothing (phones are still on)`,
     refusals.every((x) => x.endsWith("403 mobile_not_allowed")) && still.mobile_enabled === true, refusals.filter((x) => !x.endsWith("403 mobile_not_allowed")).join("; ") || "all 403 mobile_not_allowed");

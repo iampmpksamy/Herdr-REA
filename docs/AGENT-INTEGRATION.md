@@ -29,6 +29,34 @@ such a terminal is a shell, not a silent agent (`foreground.name` is in the shel
 reported to alert about. A known agent shows `unreported` briefly while it starts, before its
 first report, and whenever it clears its report; that is what the core knows at that moment.
 
+### The agent's own words (`msg`)
+
+A report may carry a short line of the agent's own (`msg`): what it wants. In the OSC it is
+**base64** (`msg=UnVuIHRlc3RzPw==` is "Run tests?"); herdr-core decodes it and gives the text in
+`status.msg`. Checked against herdr-core 0.1.22 on 2026-12-09:
+
+| Sent as | What the core keeps |
+|---|---|
+| base64, padded or not, UTF-8 inside (Tamil too), up to 900 characters tried | the text |
+| plain text (`msg=Run tests?`) | no `msg`; the rest of the report is kept |
+| base64 of text with a control character (a newline, ESC, BEL) | nothing: the whole report is dropped |
+
+What the installed agents sent at their first screen, in a new folder (no model call):
+
+| Agent | Report |
+|---|---|
+| Claude Code | `{app:"claude-code", state:"blocked", kind:"permission", msg:"trust this folder"}` |
+| Antigravity (`agy`) | `{app:"antigravity", state:"blocked", kind:"auth", msg:"Sign in required"}` |
+| Codex | none at its trust screen (`reported:false`): there is no status to show |
+
+The Hub passes `msg` on (display-sanitized, at most 200 characters) as the Needs You item's
+`msg`; the web app's banner and cards, the Android app's card and its notifications show it.
+Until M10 the test agents sent `msg` as plain text, so the tests saw none and a note here and in
+the tests said the core kept none. That note was wrong; the tests now send it as the agents do.
+
+A status also clears when the terminal's own shell is in the foreground again (the core's rule):
+a script that prints a report and returns leaves nothing.
+
 Code: `src/programs.rs` (`known_agent`), `src/window.rs` (publish: `status` or `unreported`),
 `defaults/mods/agents/main.js` (badge, group, sub-agents), `defaults/mods/peek/main.js` ("?").
 

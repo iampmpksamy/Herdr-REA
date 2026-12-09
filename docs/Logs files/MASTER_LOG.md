@@ -3,7 +3,7 @@
 > **Product:** OpTermix — One Terminal. Infinite Agents. Anywhere. (renamed from Herdr REA in M09)
 > **Repository:** `iampmpksamy/Herdr-REA` (to be renamed `iampmpksamy/OpTermix`)
 > **Working copy:** `/home/pmpksamy/herdr-rea-linux/app` (Linux host), this share holds an older checkout
-> **Last updated:** 2026-12-08
+> **Last updated:** 2026-12-09
 
 ---
 
@@ -35,6 +35,19 @@ M09 Rename to OpTermix (0.9.0) — **released 2026-12-08**: PR #63 merged (`c99c
 | Live Hub | backup → apply 0.9.0 → same hub_id/fingerprint, "OpTermix Hub", healthy; drill 34/0 first; backups `~/herdr-rea-backups/20261208T122111Z` | — | ✅ |
 | M09 close-out | PR #64: one `ci.yml` with a changes filter, wordmark SVGs, gate 7 (6/0, guard 26/0), Start menu check (Windows 27/0) | `30f6ef4` | ✅ |
 | 0.9.1 | PR #65: upstream herdr-app 0.1.18–0.1.20 synced (39 conflicts, all OpTermix markers kept); CI green, upgrade Windows 27/0, Linux 93/0; v0.9.1 published (Codeberg 504 needed two release re-runs) | `968a3c9` | ✅ |
+| Logs 0.9.1 | PR #66: logs and the upstream-sync table for 0.9.1 (docs only) | `1d89738` | ✅ |
+| SEC-08 | PR #67: desktop dependency security update, RustSec vulnerabilities 19 → 1 (`rsa` via upstream llrt stays) | `1fd13da` | ✅ |
+| Board | Project 8: M06, M07, M08, M09, OWN-03, SEC-08 closed and Done; M09's owner-device gates moved to TEST-07; Docker build cache pruned (20.8 GB) | — | ✅ |
+| M10 S0 | Android plan (7 owner decisions), SDK/NDK on /DATA, `android/` skeleton, libghostty-vt over JNI checked on the owner's Galaxy Tab A8, CI `android` job | `80fd4d5` | ✅ |
+| M10 S1–S3 | ADR-21: phones sign every request with a P-256 Keystore key (no cookie, no token); `rea-protocol` mobile feature; Hub schema 3, `mobile.rs`, deny-by-default route list; e2e 27/0, migrate 8/0, gateway 219 tests; independent review, 4 findings fixed | `7d088b4` (PR #68, draft) | ✅ CI green |
+| M10 S4 | Web app screens for phones: the toggle, one Pair page for desktops and phones, My devices, Security; `m10-phone` browser test passes on Chrome, Firefox and WebKit in CI | `3bfccae` (PR #68) | ✅ |
+| M10 S5 | Android app pairs: three screens, P-256 Keystore key, Hub signatures verified with Tink; 2 device tests pass on the owner's Galaxy Tab A8 against a sandbox Hub; 7 JVM tests | `7cc5e84` (PR #68) | ✅ |
+| M10 S6–S7 | App: the Hub's machines and terminals live (`rea-sync.v1`), one terminal watched through libghostty-vt; device test on the Tab A8 passes; PR #68 merged (S0–S7, CI 13/13) | `8b3fc0e` | ✅ |
+| M10 S8 | App: colours and cursor, Take control / Release, typing by line and a keys row; device test passes (typed output, ^C, lease named on the Hub); 12 JVM tests | `4772a9e` (PR #69) | 🔄 CI |
+| M10 S9 | App: Needs You list live, Mark seen (one reviewed route opened to phones; answers stay closed); Hub checks 28/28; device test passes | PR #69 | 🔄 CI |
+| M10 S9b | Asked by the owner: the agent's own words on the Needs You card (cause: the tests sent `msg` plain; the core keeps it as base64; real Claude Code and Antigravity send it) and notifications without a push service (opt-in foreground service, inbox only, no buttons, private on a locked screen); device test passes; web inbox test checks the words | PR #69 (CI 13/13) | ✅ |
+| M10 S10 | App: two panes on a tablet in landscape, rotation without a restart, direct typing (key by key), hardware-keyboard keys with the program's cursor-key mode, return to the app watches again and a lease is given back on leaving; 19 JVM tests; device test passes | PR #69 | 🔄 CI |
+| M10 S11 | Security pass (author's own): the Hub proves its pinned key before every stream, nothing backed up or transferred, no picture in recent apps, one shared HTTP client; idle data measured (263 B/min per stream); accessible keys; 23 JVM tests; device test passes | PR #69 | 🔄 CI |
 | Secret scan | full history (615 commits): no tokens/keys/passwords; private email only in `craft/agent-session.jsonl` on branch `craft-anything` (owner: no issue) | — | ✅ |
 
 ## 🧪 CI state (latest)

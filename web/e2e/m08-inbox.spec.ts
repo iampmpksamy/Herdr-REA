@@ -8,10 +8,11 @@ import { chmodSync, writeFileSync } from 'node:fs';
 import { SHOTS, WS, newContext, newTerminal, paneReady, signIn, snap, terminalText, typeLine } from './m08-helpers';
 
 const AGENT = `#!/bin/sh
-# A fake agent for the M08 inbox test: it reports through OSC 7501 only.
+# A fake agent for the M08 inbox test: it reports through OSC 7501 only. Its words (msg) are
+# base64 in the report, as herdr-core reads them ("Run cargo test?").
 printf '\\033]7501;state=working:app=claude\\033\\\\'
 sleep 1
-printf '\\033]7501;state=blocked:app=claude:kind=permission:msg=Run cargo test?\\033\\\\'
+printf '\\033]7501;state=blocked:app=claude:kind=permission:msg=UnVuIGNhcmdvIHRlc3Q/\\033\\\\'
 printf 'Run cargo test? [y/n] '
 read answer
 printf 'ANSWER=%s\\n' "$answer"
@@ -33,14 +34,17 @@ test('a blocked agent shows as Needs you everywhere; answered in its terminal', 
   await page.goto('/');
   const banner = page.getByRole('region', { name: 'Needs you' });
   await expect(banner).toContainText('Claude Code', { timeout: 15000 });
+  // The agent's own words come with its report (M10: they were dropped while the test sent them plain).
+  await expect(banner).toContainText('Run cargo test?');
   await snap(page, `${SHOTS}/Web-${browserName}.png`, true);
 
   // Agents: one card, Open terminal first, no Always, Approve/Deny only if listed.
   await page.goto('/agents');
   const card = page.getByRole('article').filter({ hasText: 'Claude Code' }).first();
   await expect(card).toBeVisible({ timeout: 15000 });
-  // The kind comes from the agent's report; the core 0.1.22 keeps no msg for this OSC form.
+  // The kind and the words come from the agent's report.
   await expect(card).toContainText(/wants permission|needs you/);
+  await expect(card.locator('.msg')).toHaveText('Run cargo test?');
   const labels = await card.getByRole('button').allInnerTexts();
   expect(labels[0]).toBe('Open terminal');
   expect(labels.some((l) => /always/i.test(l))).toBe(false);

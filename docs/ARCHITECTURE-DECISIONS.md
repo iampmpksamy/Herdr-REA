@@ -371,3 +371,30 @@ a table rebuild, and every connector query would need a kind filter); Ed25519 in
 phone (the key would be extractable); key rotation (no benefit for a non-exportable key).
 **Amends ADR-13 and ADR-20:** the reserved "Bearer for mobile" is not used; `Bearer` stays refused
 on `/api/v2`.
+
+**Amendment (2026-12-09, M10 S9b): notifications without a push service.** The owner asked for
+notifications. The Hub has no outside service to push through, and none is added: the app keeps
+the connection itself.
+
+- **Opt-in.** Off until the person turns on "Notify me when an agent needs me" in the app and
+  Android grants the notification permission.
+- **One listening stream.** A foreground service (Android type `specialUse`; Android shows that
+  it runs) keeps one signed `rea-sync.v1` stream open, subscribed to the `inbox` topic only. It
+  sends its subscription and nothing else: no input, no answer, no mark. This is the one
+  exception to "streams only while the app is on screen".
+- **What a notification says.** The agent, what it wants, and the agent's own words where its
+  report has any. On a locked screen only "An agent needs you" / "An agent finished". It has no
+  buttons: tapping it opens that terminal, watching, and the person answers there after taking
+  control.
+- **One per terminal, once.** A new item of the same terminal replaces its notification; an item
+  that is gone takes it away; nothing is announced twice (kept across a restart of the service);
+  nothing is posted while the list is on screen.
+- **Ends.** Turned off, or the Hub forgotten: the service stops and its notifications go. A
+  revoked device (`403 revoked` on its next upgrade) is told once and the choice turns off. Any
+  other refusal or loss is retried: 2 s doubling to 15 minutes (60 s at least after a refusal),
+  at once when the network returns.
+- **Starts again** after the device restarts or the app is updated, if it was on.
+- **Not built.** A push service (FCM or UnifiedPush) would deliver while the device sleeps deeply
+  without the open connection; it needs an account or a service outside the Hub, which is the
+  owner's decision. Until then Android may delay a notification on a sleeping device unless the
+  person lets the app run unrestricted on battery (the app says so and opens that setting).

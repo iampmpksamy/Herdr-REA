@@ -78,6 +78,25 @@ class HubClient(private val baseUrl: String, private val http: OkHttpClient = de
         return call("POST", "/api/v2/mobile/hello", body, credential(signer, hubId, deviceId, "POST", "/api/v2/mobile/hello", body))
     }
 
+    /**
+     * Whether the Hub at this address is the one this device was paired with: it shows the same
+     * id and key, and signs a nonce made now with that key (TM-37). Nothing of a stream is
+     * believed, and nothing is typed, before this said yes. Throws when the Hub cannot be
+     * reached or refuses this device ([HubError]).
+     */
+    fun proves(signer: Signer, hubId: String, hubPubkey: String, deviceId: String): Boolean {
+        val id = identity()
+        if (id.hubId != hubId || id.hubPubkey != hubPubkey) return false
+        val nonce = newNonce()
+        return PairLogic.helloOutcome(hello(signer, hubId, deviceId, nonce), hubId, hubPubkey, deviceId, nonce, now()) is HelloOutcome.Verified
+    }
+
+    /** `POST /api/v2/inbox/{id}/seen` (signed): marks a Needs You item seen. */
+    fun inboxSeen(signer: Signer, hubId: String, deviceId: String, itemId: String): JSONObject {
+        val target = "/api/v2/inbox/$itemId/seen"
+        return call("POST", target, "{}", credential(signer, hubId, deviceId, "POST", target, "{}"))
+    }
+
     /** `POST /api/v2/mobile/self/revoke` ("Forget this Hub"). */
     fun selfRevoke(signer: Signer, hubId: String, deviceId: String): JSONObject {
         val ts = now()
@@ -123,12 +142,23 @@ class HubClient(private val baseUrl: String, private val http: OkHttpClient = de
         private val JSON = "application/json".toMediaType()
         private const val MAX_ANSWER = 64 * 1024
 
-        /** No cookies, no redirects followed (a signed request is for the address it was signed for), short timeouts. */
-        fun defaultHttp(): OkHttpClient = OkHttpClient.Builder()
-            .followRedirects(false).followSslRedirects(false)
-            .connectTimeout(10, TimeUnit.SECONDS).readTimeout(15, TimeUnit.SECONDS).writeTimeout(15, TimeUnit.SECONDS)
-            // Open sockets: a ping every 20 s finds a dead connection (the Hub pings too).
-            .pingInterval(20, TimeUnit.SECONDS)
-            .build()
+        /**
+         * One HTTP client for the whole app: its requests share one small pool of connections
+         * (each `HubClient` making its own left a spare connection open per request for minutes).
+         * No cookies, no redirects followed (a signed request is for the address it was signed
+         * for), short timeouts.
+         */
+        private val shared: OkHttpClient by lazy {
+            OkHttpClient.Builder()
+                .followRedirects(false).followSslRedirects(false)
+                .connectTimeout(10, TimeUnit.SECONDS).readTimeout(15, TimeUnit.SECONDS).writeTimeout(15, TimeUnit.SECONDS)
+                // Open sockets: a ping every 20 s finds a dead connection (the Hub pings too).
+                .pingInterval(20, TimeUnit.SECONDS)
+                // A request's connection is kept for the next one for a minute, one at most.
+                .connectionPool(okhttp3.ConnectionPool(1, 60, TimeUnit.SECONDS))
+                .build()
+        }
+
+        fun defaultHttp(): OkHttpClient = shared
     }
 }

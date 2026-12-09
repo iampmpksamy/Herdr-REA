@@ -1,0 +1,17 @@
+{
+ "device": "Samsung Galaxy Tab A8 (SM-X205), Android 14",
+ "hub": "sandbox Hub on host loopback via adb reverse (REA_HUB_MOBILE=1)",
+ "label": "newly executed 2026-12-09",
+ "tests": [
+  {
+   "name": "pairsOnlyAfterTheOwnerApprovesThenProvesTheHubAndCanBeRevokedAndForgotten",
+   "seconds": 18.024,
+   "result": "PASS"
+  },
+  {
+   "name": "aWrongCodePairsNothingAndADeniedRequestEnds",
+   "seconds": 9.893,
+   "result": "PASS"
+  }
+ ]
+}

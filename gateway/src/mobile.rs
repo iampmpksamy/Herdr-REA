@@ -66,6 +66,10 @@ pub const ALLOWED: &[(&str, &str, usize)] = &[
     // The two sockets: events, and a terminal (observe; typing only while holding the lease).
     ("GET", "/events", 0),
     ("GET", "/attach/{id}/{*address}", 0),
+    // Needs You: "Mark seen" raises a terminal's seen mark to its turn (a label; never lowered,
+    // nothing typed). Answers (Approve/Deny) are not here: a phone answers in the terminal,
+    // after taking control.
+    ("POST", "/inbox/{id}/seen", limits::PAIRING_BODY_MAX),
     // The device's own routes.
     ("POST", "/mobile/hello", limits::PAIRING_BODY_MAX),
     ("POST", "/mobile/reauth", limits::PAIRING_BODY_MAX),

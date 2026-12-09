@@ -1,0 +1,28 @@
+{
+ "label": "newly measured 2026-12-09 (S11, gate 14)",
+ "device": "Samsung Galaxy Tab A8 (SM-X205), Android 14",
+ "how": "TCP payload bytes on the Hub's side of the app's connections (ss -tin, sampled every 5 s) while a device test held each state for 150 s; sandbox Hub on host loopback over adb reverse, plain http (no TLS records, no TCP/IP headers counted)",
+ "list_on_screen_notifications_on": {
+  "streams": 2,
+  "seconds": 145,
+  "hub_sent_bytes": 1188,
+  "hub_received_bytes": 84,
+  "bytes_per_minute": 525
+ },
+ "app_off_screen_notification_service_only": {
+  "streams": 1,
+  "seconds": 145,
+  "hub_sent_bytes": 594,
+  "hub_received_bytes": 42,
+  "bytes_per_minute": 263
+ },
+ "per_stream": {
+  "bytes_per_minute": 263,
+  "kilobytes_per_hour": 15.8,
+  "megabytes_per_day": 0.38
+ },
+ "before_the_shared_http_client": {
+  "note": "first run, 175 s per state: the same bytes per stream, but 6 more connections stood open without traffic (one per HubClient), closing after the 5-minute keep-alive",
+  "list_connections": 8
+ }
+}
