@@ -222,6 +222,17 @@ class PairingFlowTest {
         rule.onNodeWithTag("paired_title").assertExists()
         waitForStatus("Connected")
         shot("App-Paired")
+        // Synchronization (0.11.0): "Sync now" reads everything from the Hub anew, and the lists
+        // are current again.
+        rule.onNodeWithTag("sync_row").performScrollTo().performClick()
+        waitFor("sync_now")
+        rule.waitUntil(15_000) { screen().contains("Up to date") }
+        rule.onNodeWithTag("sync_now").performClick()
+        runCatching { rule.waitUntil(3_000) { screen().contains("Connecting") } }
+        rule.waitUntil(20_000) { screen().contains("Up to date") && screen().contains("Last change from the Hub at") }
+        shot("App-Sync")
+        rule.onNodeWithTag("settings_back").performClick()
+        waitFor("paired_title")
         val device = owner.devices().objects().single { it.getString("pubkey_fpr") == fingerprint }
         assertEquals(listOf("mobile", name, true), listOf(device.getString("kind"), device.getString("name"), device.getBoolean("online")))
         val deviceId = device.getString("device_id")
@@ -535,6 +546,44 @@ class PairingFlowTest {
         rule.waitUntil(15_000) { rule.onAllNodesWithTag("take_button").fetchSemanticsNodes().isNotEmpty() }
         socket.close(1000, null)
         rule.onNodeWithTag("back_button").performClick()
+        waitFor("home")
+    }
+
+    /**
+     * The pairing QR code (0.11.0). Its text, handed to the app as a QR scanner hands it over,
+     * fills the form; the request goes only to a Hub whose key has the fingerprint the code names.
+     */
+    @Test
+    fun aScannedCodeFillsTheFormAndPairsOnlyWithTheHubItNames() {
+        val code = owner.openWindow()
+        val fpr = owner.json("GET", "/api/v2/hub").getString("hub_fpr")
+        fun link(k: String) = "optermix://pair?v=1&h=${java.net.URLEncoder.encode(hub, "UTF-8")}&c=$code&k=$k"
+        fun scan(text: String) {
+            val view = android.content.Intent(android.content.Intent.ACTION_VIEW, android.net.Uri.parse(text)).setPackage(context.packageName).addFlags(android.content.Intent.FLAG_ACTIVITY_NEW_TASK)
+            assertTrue("the app takes pairing links", context.packageManager.queryIntentActivities(view, 0).any { it.activityInfo.name == MainActivity::class.java.name })
+            context.startActivity(view)
+        }
+        waitFor("hub_address")
+        // A code that names another key: the form is filled, and nothing is sent to this Hub.
+        val other = if (fpr.startsWith("0")) "1" + fpr.drop(1) else "0" + fpr.drop(1)
+        scan(link(other))
+        waitFor("scanned_note")
+        rule.onNodeWithTag("pair_button").performScrollTo().performClick()
+        rule.waitUntil(20_000) { screen().contains("another key") }
+        assertEquals("nothing reached the Hub", 0, owner.pending().length())
+        assertNull(DeviceKey.load())
+        // The Hub's own code: the request appears with this device's fingerprint; the owner approves.
+        scan(link(fpr))
+        rule.waitUntil(10_000) { screen().contains(fpr) }
+        shot("App-Setup-Scanned")
+        rule.onNodeWithTag("pair_button").performScrollTo().performClick()
+        val fingerprint = shownFingerprint()
+        val request = owner.pending().objects().single { it.getString("fingerprint") == fingerprint }
+        assertEquals(200, owner.call("POST", "/api/v2/pairing/requests/${request.getString("request_id")}/approve", JSONObject().put("fingerprint_confirmed", true)).first)
+        waitFor("home", 25_000)
+        // A link that arrives while this device is paired changes nothing.
+        scan(link(fpr))
+        Thread.sleep(1500)
         waitFor("home")
     }
 

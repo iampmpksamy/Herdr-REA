@@ -2,7 +2,7 @@ Herdr third-party notices
 =========================
 Regenerate with just notices. See licenses/README.md.
 
-Input-SHA256: 2d7addb2432a292bd445b5a1819557614bc619c2a1d6b31ffc6634001c1911a6 Cargo.lock
+Input-SHA256: 31a7eb182f1dbd13e8bc88760ad5c17f5c4d7830e6ed5f9700cd751a1bbf6260 Cargo.lock
 Input-SHA256: b03e1e8b3728cb9c61e7e8592ace34a974219070ac507c025fcb53d66a2312bd Cargo.toml
 Input-SHA256: c71d239df91726fc519c6eb72d318ec65820627232b2f796219e87dcf35d0ab4 LICENSE
 Input-SHA256: e58cb0de2dde300bcda769ca993fde2737f42c0274082f038621ab22975a49e2 about.toml
@@ -2750,7 +2750,7 @@ Apache License 2.0 (Apache-2.0)
 
 ----------------------------------------------------------------------
 Apache License 2.0 (Apache-2.0)
-  herdr-app 0.10.0
+  herdr-app 0.11.0
 
                                  Apache License
                            Version 2.0, January 2004
@@ -2956,7 +2956,7 @@ Apache License 2.0 (Apache-2.0)
 
 ----------------------------------------------------------------------
 Apache License 2.0 (Apache-2.0)
-  herdr-app 0.10.0
+  herdr-app 0.11.0
   codespan-reporting 0.13.1 — https://github.com/brendanzab/codespan
   crypto-primes 0.7.2 — https://github.com/entropyxyz/crypto-primes
   self_cell 1.3.0 — https://github.com/Voultapher/self_cell
@@ -11776,7 +11776,7 @@ Apache License 2.0 (Apache-2.0)
   llrt_utils 0.9.0-beta — https://github.com/awslabs/llrt
   llrt_zlib 0.9.0-beta — https://github.com/awslabs/llrt
   ghostty-sys 0.0.0
-  optermix-migrate 0.10.0
+  optermix-migrate 0.11.0
   gpui-fps 0.11.0 — https://github.com/longbridge/gpui-kit/tree/main/crates/fps
   accesskit 0.24.1 — https://github.com/AccessKit/accesskit
   accesskit_atspi_common 0.19.1 — https://github.com/AccessKit/accesskit
@@ -11987,12 +11987,12 @@ limitations under the License.
 
 ----------------------------------------------------------------------
 Apache License 2.0 (Apache-2.0)
-  herdr-app 0.10.0
-  herdr-app 0.10.0
-  herdr-app 0.10.0
-  herdr-app 0.10.0
-  herdr-app 0.10.0
-  herdr-app 0.10.0
+  herdr-app 0.11.0
+  herdr-app 0.11.0
+  herdr-app 0.11.0
+  herdr-app 0.11.0
+  herdr-app 0.11.0
+  herdr-app 0.11.0
   gpui-pre 0.3.14 — https://github.com/zed-industries/zed
   gpui-pre-apple 0.3.14 — https://github.com/zed-industries/zed
   gpui-pre-linux 0.3.14 — https://github.com/zed-industries/zed
@@ -12240,9 +12240,9 @@ Apache License
 
 ----------------------------------------------------------------------
 Apache License 2.0 (Apache-2.0)
-  herdr-app 0.10.0
-  herdr-app 0.10.0
-  herdr-app 0.10.0
+  herdr-app 0.11.0
+  herdr-app 0.11.0
+  herdr-app 0.11.0
   herdr-shell 0.7.1
   gpui-base 0.11.0 — https://github.com/longbridge/gpui-kit
 

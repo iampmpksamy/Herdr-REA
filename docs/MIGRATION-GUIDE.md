@@ -3,12 +3,49 @@
 One section per upgrade, newest first. Read the whole section, including its rollback, before
 you start.
 
+- [0.10.x to 0.11.0: the pairing QR code, Get the apps](#010x-to-0110-the-pairing-qr-code-get-the-apps): no
+  change of the database; the way back is the 0.10.0 image.
 - [0.9.x to 0.10.0: phones and tablets](#09x-to-0100-phones-and-tablets): the Hub's database
   moves to schema 3; the Android app; rollback.
 - [0.8.0 to 0.9.0: the rename to OpTermix](#080-to-090-the-rename-to-optermix): desktop (Linux,
   Windows), Hub (self-hosted Compose, CasaOS tile), rollback.
 - [0.7.0 to 0.8.0: the gateway becomes the Hub](#070-to-080-the-gateway-becomes-the-hub): the
   database migration of M08 (written when the product was still called by its 0.8.0 name).
+
+## 0.10.x to 0.11.0: the pairing QR code, Get the apps
+
+0.11.0 adds the pairing QR code (the web app shows it, the Android app scans it), "Get the apps"
+in every app, Synchronization in the Android app and the choice "this computer only or a Hub" in
+the desktop welcome. Nothing of an installation's data changes.
+
+- **Desktop apps** (Windows MSI, Linux packages): install over 0.10.x or 0.9.x as usual;
+  settings, pairing, device keys and running terminals stay.
+- **Android app**: install `OpTermix-0.11.0.apk` over 0.10.0. The pairing stays (the same
+  signing key; the key in the device's hardware is not touched). To scan the QR code the Hub
+  must be 0.11.0 too.
+- **Hub**: the database stays schema 3; the image changes. **Going back is starting the 0.10.0
+  image on the same data**: nothing is restored. Still take a backup first.
+
+Drilled on throwaway data with the real 0.10.0 image and the 0.11.0 image (identity, key,
+sessions, sign-in, schema 3 before and after, no migration copy, back to 0.10.0 on the same data,
+forward again): `scripts/m10-upgrade-drill.sh` with `REA_DRILL_OLD_IMAGE=optermix-hub:0.10.0-uid1000`
+and `REA_DRILL_NEW_IMAGE=optermix-hub:0.11.0-uid1000`; record in
+`docs/evidence/m10/release-0110/drill.json`.
+
+Self-hosted Compose, from `deployment/self-host/` of the 0.11.0 release:
+
+```sh
+./backup.sh
+sed -i 's/^REA_VERSION=.*/REA_VERSION=0.11.0/' .env
+./install.sh                                  # builds optermix-hub:0.11.0-uid<REA_UID>, backs up again, starts it
+./healthcheck.sh
+curl -s http://127.0.0.1:8787/api/v2/hub      # the same id and key fingerprint, version 0.11.0
+```
+
+CasaOS tile: the 0.11.0 `deployment/casaos/docker-compose.yml` changes `image:
+optermix-hub:0.11.0-uid1000` and nothing else. The steps are those of 0.9.0 below (image, drill
+as above, backup, apply, checks), each live step with the person's approval; to go back, apply the
+0.10.0 file again (`git show v0.10.0:deployment/casaos/docker-compose.yml`).
 
 ## 0.9.x to 0.10.0: phones and tablets
 

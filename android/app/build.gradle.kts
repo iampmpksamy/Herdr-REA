@@ -27,8 +27,9 @@ android {
         applicationId = "com.optermix.app"
         minSdk = 33
         targetSdk = 37
-        versionCode = 1
-        versionName = "0.10.0"
+        // The version as a number that only goes up: minor * 100 + patch (0.11.0 is 1100; 0.10.0 was 1).
+        versionCode = 1100
+        versionName = "0.11.0"
         ndk { abiFilters += listOf("arm64-v8a") }
         // Device tests (the owner's phone or tablet over adb) against a sandbox Hub:
         //   ./gradlew connectedDebugAndroidTest -Pandroid.testInstrumentationRunnerArguments.hub=http://127.0.0.1:<port> ...
@@ -53,6 +54,12 @@ android {
     }
 
     buildTypes {
+        debug {
+            // A package of its own (com.optermix.app.debug): a debug build and the device tests
+            // never replace, or on finishing remove, the released app installed on the same
+            // device with its pairing. (On 2026-12-10 a test run did exactly that.)
+            applicationIdSuffix = ".debug"
+        }
         release {
             // Not shrunk in 0.10.0: the JNI shim and the signature library are used as they are.
             isMinifyEnabled = false
@@ -80,6 +87,10 @@ dependencies {
     implementation(libs.androidx.lifecycle.runtime.compose)
     implementation(libs.okhttp)
     implementation(libs.tink.android)
+    implementation(libs.androidx.camera.camera2)
+    implementation(libs.androidx.camera.lifecycle)
+    implementation(libs.androidx.camera.view)
+    implementation(libs.zxing.core)
     testImplementation(libs.junit)
     testImplementation(libs.org.json)
     androidTestImplementation(platform(libs.compose.bom))

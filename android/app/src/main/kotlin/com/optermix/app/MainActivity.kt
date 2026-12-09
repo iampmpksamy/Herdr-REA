@@ -65,6 +65,15 @@ class MainActivity : ComponentActivity() {
     override fun onNewIntent(intent: Intent) {
         super.onNewIntent(intent)
         Notifier.ref(intent)?.let { wanted.value = it }
+        pairingLink(intent)
+    }
+
+    /**
+     * A pairing link another app handed over (what the Hub's QR code says, read by a QR scanner):
+     * it fills the form like a scan in this app, and only while this device is not paired.
+     */
+    private fun pairingLink(intent: Intent?) {
+        if (intent?.action == Intent.ACTION_VIEW) intent.dataString?.let { pairing.offer(it) }
     }
 
     override fun onCreate(savedInstanceState: Bundle?) {
@@ -72,12 +81,18 @@ class MainActivity : ComponentActivity() {
         super.onCreate(savedInstanceState)
         // The list of recent apps shows no picture of a terminal.
         setRecentsScreenshotEnabled(false)
-        if (savedInstanceState == null) wanted.value = Notifier.ref(intent)
+        if (savedInstanceState == null) {
+            wanted.value = Notifier.ref(intent)
+            pairingLink(intent)
+        }
         setContent {
             OpTermixTheme {
                 val pair by pairing.state.collectAsStateWithLifecycle()
                 when (val s = pair) {
-                    is PairState.Setup -> SetupScreen(s, pairing.defaultName, pairing::pair)
+                    is PairState.Setup -> {
+                        val scanned by pairing.scanned.collectAsStateWithLifecycle()
+                        SetupScreen(s, pairing.defaultName, pairing::pair, scanned, pairing::offer, pairing::taken)
+                    }
                     is PairState.Waiting -> WaitingScreen(s, pairing::cancel)
                     is PairState.Paired -> {
                         // The four places of the app; Spaces is where it opens.
@@ -135,7 +150,7 @@ class MainActivity : ComponentActivity() {
                                     Tab.Spaces -> SpacesTab(h, home::openTerminal, { pick(Tab.Agents) }, m.testTag("home"), selected = open?.ref)
                                     Tab.Agents -> AgentsTab(h, home::openTerminal, home::openItem, home::markSeen, m.testTag("home"))
                                     Tab.Machines -> MachinesTab(h, s.deviceName, tablet, m.testTag("home"))
-                                    Tab.Settings -> SettingsTab(s, pairing::check, { Notifier.setEnabled(applicationContext, false); home.stop(); pairing.forget() }, m)
+                                    Tab.Settings -> SettingsTab(s, h, pairing::check, { Notifier.setEnabled(applicationContext, false); home.stop(); pairing.forget() }, home::syncNow, m)
                                 }
                             }
                             // Back from another tab goes to Spaces first (an open terminal closes before that).

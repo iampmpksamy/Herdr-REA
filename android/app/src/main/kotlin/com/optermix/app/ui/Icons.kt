@@ -55,4 +55,10 @@ object Icons {
     // The terminal.
     val Eye = icon("M2 12s4-7 10-7 10 7 10 7-4 7-10 7S2 12 2 12z", circle(12f, 12f, 3f))
     val Prompt = icon("M5 7l5 5-5 5", "M13 18h6", width = 2.4f)
+
+    // Pairing, syncing, the other apps.
+    val Camera = icon("M4 8h3l2-3h6l2 3h3v11H4z", circle(12f, 13f, 3.5f), width = 1.8f)
+    val Sync = icon("M20 11A8 8 0 0 0 6.3 5.3L4 7.5", "M4 3.5v4h4", "M4 13a8 8 0 0 0 13.7 5.7l2.3-2.2", "M20 20.5v-4h-4")
+    val Download = icon("M12 4v11", "M7 11l5 5 5-5", "M5 20h14")
+    val Check = icon("M5 12.5l4.5 4.5L19 7.5")
 }

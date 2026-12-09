@@ -41,7 +41,8 @@ export type IconName =
   | 'logout'
   | 'terminal'
   | 'sidebar'
-  | 'zoom';
+  | 'zoom'
+  | 'download';
 
 /** Inline stroke icons (2 px, currentColor), decorative: `aria-hidden`. Never emoji. */
 @Component({
@@ -75,6 +76,7 @@ export type IconName =
         @case ('next') { <path d="M9 6l6 6-6 6"></path> }
         @case ('back') { <path d="M15 6l-6 6 6 6"></path> }
         @case ('more') { <path d="M5 12h.01M12 12h.01M19 12h.01"></path> }
+        @case ('download') { <path d="M12 4v11"></path><path d="M7 11l5 5 5-5"></path><path d="M5 20h14"></path> }
         @case ('split-right') { <rect x="3" y="4" width="18" height="16" rx="2"></rect><path d="M12 4v16"></path> }
         @case ('split-down') { <rect x="3" y="4" width="18" height="16" rx="2"></rect><path d="M3 12h18"></path> }
         @case ('folder') { <path d="M3 6a1 1 0 0 1 1-1h5l2 2h9a1 1 0 0 1 1 1v10a1 1 0 0 1-1 1H4a1 1 0 0 1-1-1z"></path> }

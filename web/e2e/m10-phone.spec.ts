@@ -5,6 +5,7 @@
 // fingerprint is confirmed; then the phone's signed requests work, My devices lists it, and
 // revoking it cuts it off at once. No connector and no sandbox device is needed, so this runs
 // wherever the Hub was started with REA_HUB_MOBILE=1 (CI too).
+import jsQR from 'jsqr';
 import { expect, test } from '@playwright/test';
 import { createHash, generateKeyPairSync, randomBytes, sign } from 'node:crypto';
 import { PASSWORD, RUN, SHOTS, hub, newContext, signIn, snap } from './m08-helpers';
@@ -67,6 +68,22 @@ function phone(name: string, model: string) {
   };
 }
 
+/**
+ * Reads a QR code from a picture of it (a PNG, as a screenshot gives): the picture is decoded to
+ * pixels in the page (no network, nothing the page's own rules forbid), the code in Node.
+ */
+async function readQr(page: import('@playwright/test').Page, png: Buffer): Promise<string | null> {
+  const px = await page.evaluate(async (b64) => {
+    const bytes = Uint8Array.from(atob(b64), (c) => c.charCodeAt(0));
+    const bmp = await createImageBitmap(new Blob([bytes], { type: 'image/png' }));
+    const canvas = new OffscreenCanvas(bmp.width, bmp.height);
+    const g = canvas.getContext('2d')!;
+    g.drawImage(bmp, 0, 0);
+    return { data: Array.from(g.getImageData(0, 0, bmp.width, bmp.height).data), width: bmp.width, height: bmp.height };
+  }, png.toString('base64'));
+  return jsQR(Uint8ClampedArray.from(px.data), px.width, px.height)?.data ?? null;
+}
+
 test('pair a phone: toggle, window, what it is, fingerprint, approve, signed requests, revoke', async ({ browser, browserName }) => {
   const name = `phone-${browserName}-${RUN}`;
   const model = `SM-${browserName.slice(0, 3).toUpperCase()}${RUN}`;
@@ -99,6 +116,20 @@ test('pair a phone: toggle, window, what it is, fingerprint, approve, signed req
   await expect(codeEl).toBeVisible({ timeout: 10000 });
   const code = (await codeEl.innerText()).trim();
   expect(page.url()).not.toContain(code.replace(/-/g, ''));
+
+  // The same code as a QR code for the app's camera (0.11.0). Read back from the picture on the
+  // page, it holds this Hub's address, the code and the Hub key's fingerprint, and nothing else.
+  const qr = page.getByTestId('pair-qr').locator('svg');
+  await expect(qr).toBeVisible();
+  const link = await readQr(page, await qr.screenshot());
+  expect(link, 'the QR code on the page can be read').toBeTruthy();
+  expect(link!.startsWith('optermix://pair?')).toBe(true);
+  const said = new URLSearchParams(link!.split('?')[1]);
+  expect([...said.keys()]).toEqual(['v', 'h', 'c', 'k']);
+  expect(said.get('v')).toBe('1');
+  expect(said.get('h')).toBe(new URL(page.url()).origin);
+  expect(said.get('c')!.replace(/-/g, '')).toBe(code.replace(/-/g, ''));
+  expect(said.get('k')).toBe((await (await page.request.get('/api/v2/hub')).json()).hub_fpr);
 
   // The phone enters the code.
   const p = phone(name, model);
@@ -174,5 +205,29 @@ test('pair a phone: toggle, window, what it is, fingerprint, approve, signed req
     await expect(page.getByText('Signed requests:').getByText('refused')).toBeVisible();
     expect((await p.get(hubId, '/api/v2/machines')).json?.error?.code).toBe('mobile_disabled');
   }
+  await ctx.close();
+});
+
+// Get the apps (0.11.0): every app in one place, as files of this Hub's own release.
+test('the apps page offers Windows, Linux and Android from this Hub\'s release, and the web app', async ({ browser, browserName }) => {
+  const { ctx, page } = await newContext(browser, { width: 1280, height: 900 });
+  await signIn(page);
+  const version: string = (await (await page.request.get('/api/v2/hub')).json()).version;
+  await page.goto('/apps');
+  await expect(page.getByRole('heading', { name: 'Get the apps' })).toBeVisible();
+  const files = `https://github.com/iampmpksamy/OpTermix/releases/download/v${version}`;
+  await expect(page.getByTestId('app-windows').getByRole('link', { name: 'Installer (.msi)' })).toHaveAttribute('href', `${files}/OpTermix-${version}-x64.msi`);
+  await expect(page.getByTestId('app-windows').getByRole('link', { name: 'Portable (.zip)' })).toHaveAttribute('href', `${files}/OpTermix-${version}-x64.zip`);
+  await expect(page.getByTestId('app-linux').getByRole('link', { name: 'Package (.deb)' })).toHaveAttribute('href', `${files}/optermix_${version}_amd64.deb`);
+  await expect(page.getByTestId('app-linux').getByRole('link', { name: 'Portable (.tar.gz)' })).toHaveAttribute('href', `${files}/OpTermix-${version}-linux-x86_64.tar.gz`);
+  await expect(page.getByTestId('app-android').getByRole('link', { name: 'App (.apk)' })).toHaveAttribute('href', `${files}/OpTermix-${version}.apk`);
+  await expect(page.getByTestId('app-web')).toContainText('You are using it');
+  await expect(page.getByRole('link', { name: 'release page on GitHub' })).toHaveAttribute('href', 'https://github.com/iampmpksamy/OpTermix/releases/latest');
+  // It is reached from the account menu and from Pair a device.
+  await page.goto('/');
+  await page.getByRole('button', { name: /Account menu/ }).click();
+  await page.getByRole('menuitem', { name: 'Get the apps' }).click();
+  await expect(page).toHaveURL(/\/apps$/);
+  await snap(page, `${SHOTS}/Web-Apps-${browserName}.png`, true);
   await ctx.close();
 });

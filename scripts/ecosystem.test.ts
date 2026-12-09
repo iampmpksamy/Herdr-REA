@@ -236,6 +236,10 @@ function loadSettings(values: Record<string, any>) {
   return new Function(...names, body)(...names.map((n) => { if (!(n in values)) throw new Error(`no mock for ${n}`); return values[n]; }));
 }
 
+// The window the settings overlay measures itself against (a gpui global in the app; since the
+// 0.9.1 sync of herdr-app the Settings render reads its size).
+(globalThis as any).window ??= { viewport_size: () => ({ width: 1280, height: 800 }) };
+
 const homes: string[] = [];
 afterEach(async () => { for (const h of homes.splice(0)) await rm(h, { recursive: true, force: true }); });
 
@@ -283,6 +287,8 @@ async function setup(opts: { section?: string; checking?: boolean; prepare?: (f:
     window: () => ({ platform: "linux" }),
     updates: () => ({ app: { version: "0.8.0", ready: null, updates: false }, core: { version: "0.1.22", managed: null, ready: null, updating: false, error: null }, checked: null, checks: false, checking: false, notes: [] }),
     theme: () => t, themes: () => [], fonts: () => [], telemetry: () => null, settings: () => ({ zoom: 1 }), layouts: () => ["main"], shared: () => null,
+    // Settings imports these since the 0.9.1 sync of herdr-app (Look): the layout in use and its options.
+    layout: () => "main", layoutOptions: () => [], unavailableLayoutOptions: () => [],
     hc: async () => ({ code: 0, stdout: '{"machines":[]}', stderr: "" }), run: () => null, writeTextFile: async () => null, playSound: () => null,
     props: () => ({ section: opts.section ?? "ecosystem", overlay: "o1" }), closeOverlay: (id: string) => { closed.push(id); },
     notify: (n: any) => { toasts.push(n); return "toast"; }, knownAgents: async () => [], keys: () => [],
@@ -1041,9 +1047,42 @@ test("devices, machines, audit and diagnostics read the connector's files and CL
   expect(s.text()).toContain("key in the Secret Service");
 });
 
+test("Get the apps: every app is a file of this app's release, opened in the browser; paired or not", async () => {
+  const fx = JSON.parse(await readFile(new URL("../protocol/rea-protocol/fixtures/downloads/files.json", import.meta.url), "utf8"));
+  const s = await pairedSetup();
+  const { downloadUrl, RELEASES, DOWNLOADS } = s.eco;
+  // The names are the ones the web app and the Android app use (the contract's fixture).
+  expect(RELEASES).toBe(fx.releases);
+  expect(DOWNLOADS.map((d: string[]) => d[0]).sort()).toEqual(Object.keys(fx.files).sort());
+  for (const [file, url] of Object.entries(fx.files)) expect(downloadUrl(file, fx.version)).toBe(url);
+  for (const odd of [...fx.not_a_version, null, undefined, 7]) expect(downloadUrl("android_apk", odd)).toBe(fx.latest);
+  expect(downloadUrl("__proto__", fx.version)).toBe(fx.latest);
+  // Paired: a tab. Every button opens exactly its file of this app's version (0.8.0 in this harness).
+  await s.click("eco-p-apps");
+  expect(s.text()).toContain("Android");
+  for (const [file] of DOWNLOADS) {
+    await s.click(`eco-dl-${file}`);
+    expect(s.fake.others.at(-1)).toEqual({ cmd: "xdg-open", args: [downloadUrl(file, "0.8.0")] });
+    expect(s.fake.others.at(-1)!.args[0].startsWith(`${fx.releases}/download/v0.8.0/`)).toBe(true);
+  }
+  await s.click("eco-dl-all");
+  expect(s.fake.others.at(-1)).toEqual({ cmd: "xdg-open", args: [fx.latest] });
+  await s.click("eco-dl-web");
+  expect(s.fake.others.at(-1)).toEqual({ cmd: "xdg-open", args: [HUB.url] });
+  // Not paired: the same list behind "Show", without the Hub button; nothing was asked of the connector for it.
+  const local = await setup();
+  expect(local.find("eco-apps")).toBeUndefined();
+  await local.click("eco-apps-show");
+  expect(local.find("eco-dl-windows_msi")).toBeDefined();
+  expect(local.find("eco-dl-web")).toBeUndefined();
+  const before = local.fake.others.length;
+  await local.click("eco-dl-linux_deb");
+  expect(local.fake.others.slice(before)).toEqual([{ cmd: "xdg-open", args: [downloadUrl("linux_deb", "0.8.0")] }]);
+});
+
 test("the mod never reads secrets: no key file, no key store, no Access token", async () => {
   const s = await pairedSetup();
-  for (const page of ["account", "server", "devices", "machines", "sync", "prefs", "security", "audit", "diagnostics", "privacy"]) {
+  for (const page of ["account", "server", "devices", "machines", "sync", "prefs", "security", "audit", "diagnostics", "privacy", "apps"]) {
     await s.click(`eco-p-${page}`);
     await s.tick(5);
     expect(s.text()).not.toContain(SECRET_MARKER);

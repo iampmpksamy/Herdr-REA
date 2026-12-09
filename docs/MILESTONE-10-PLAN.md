@@ -699,3 +699,59 @@ passphrase (both outcomes); the owner then made the real backup.
 
 Still open: a test on a phone; the names of spaces against a real desktop's layout; whether the
 apps get a sign-in or a QR code (the owner's decision).
+
+## After 0.10.0 (for 0.11.0): QR pairing, the welcome's choice, synchronization, Get the apps
+
+The owner asked (2026-12-10) for a sign-in by connecting to the server and a stand-alone choice on
+the first screen, for QR pairing with the synchronization that goes with it, for one Download
+button in every app that shows all apps, and how invitations would work. Asked what each should
+mean, the owner decided:
+
+| Question | Decision |
+|---|---|
+| How an app signs in to the server | **A code or a QR code only.** No password is typed into an app |
+| Stand-alone | **A choice of the desktop apps** ("Use this computer only"). A phone or tablet needs a Hub and shows the Hub connection only |
+| Where the apps are downloaded from | **The project's release page on GitHub** |
+
+Invitations (more than one person on a Hub) are design only and were not built: they need each
+person's terminals and files kept apart first, which the Hub does not do.
+
+| Built | Where | Newly run |
+|---|---|---|
+| **The pairing QR code.** Pair a device draws the window's code as a QR code beside it (`optermix://pair?v=1&h=…&c=…&k=…`: the address, the code, the Hub key's fingerprint). The Android app scans it (CameraX, ZXing on the device), which only fills the form; it then pairs only with the Hub whose key the code named | web `core/pairing-link.ts`, `ui/qr.ts`, `pages/pair.ts`; android `core/PairLink.kt`, `core/QrDecode.kt`, `ui/Scan.kt`; ADR-21 amendment; threat 41 | web unit 3; `m10-phone` (chrome) reads the QR code back from the page: 1 pass; android unit `PairLinkTest` 5; on the tablet with a sandbox Hub: a code naming another key sends nothing, the Hub's own code pairs: 1 pass |
+| **Synchronization** in the Android app: whether the lists are current, Sync now, what syncs and what never does | android `ui/Settings.kt`, `HomeViewModel.syncNow` | `ScreensTest`; the flow test presses Sync now against the sandbox Hub and the lists are current again |
+| **The welcome's choice** on the desktop: "Use this computer only" or "Connect to your Hub" (Settings > Ecosystem opens when the welcome ends), with what syncs and what never does | `defaults/frame/welcome/main.js` (a fifth page, second in order) | `mods::render_tests::local_state_and_overlay_initial_descriptions` 1 pass (five pages, the choice, the Hub chosen); all 97 mod render tests pass |
+| **Get the apps**: Windows, Linux, Android (files of the app's own release on GitHub) and the web app | web `/apps` (account menu, Home, Pair a device); android Settings; desktop Settings > Ecosystem (a tab when paired, "Show" when not); one fixture names the files for all three | web unit 2 and `m10-phone` (chrome) checks every link: 1 pass; android unit 2; `scripts/ecosystem.test.ts` 1 |
+| **Open-source licences** in the Android app (Settings > About): the 153 libraries of the release build with their licences, and the licence texts | `scripts/android-notices.py` writes `android/app/src/main/assets/third-party-notices.txt` from the release build's dependency list and each library's published licence | `ScreensTest` opens the page; `--check` says the file is current |
+
+Found on the way, and fixed:
+
+- **A device test run removed the owner's paired app from the tablet** (2026-12-10). Debug and
+  release builds had one package name; the test run replaced the released app and removed it on
+  finishing. A debug build is now `com.optermix.app.debug`. The released 0.10.0 was installed
+  again; the owner pairs again and revokes the old entry (its key no longer exists).
+- **The 31 script tests of Settings > Ecosystem had not run since 0.9.1**: the harness lacked what
+  the settings page imports since that sync (0 of 31 passed; CI does not run the script tests).
+  They pass again (32 with Get the apps) and are in `test:scripts`.
+- **The 0.10.0 APK carries no list of the software inside it.** The page above adds it from 0.11.0.
+
+Device tests on the Galaxy Tab A8 (Android 14) with a sandbox Hub built from this tree, one run:
+11 tests, 10 pass, 1 skipped (idle data, as before), 0 fail. JVM unit tests 35 pass. Lint 0 errors.
+Web unit tests 141 pass. Pictures: [evidence/m10/s13/shots/](evidence/m10/s13/shots/).
+
+**Not tested, said plainly.** The camera itself: reading a picture is tested with generated
+pictures, the pairing that follows with the text a scan gives, but no camera has yet read the code
+off a screen; the owner tries it once 0.11.0 is installed. No phone was in hand. The web tests ran
+in Chrome here (CI runs the other browsers). The desktop welcome and Get the apps were checked by
+their render and script tests, not by hand in a window. The release APK's size with the camera
+libraries was not measured (the debug APK is 53 MB).
+
+### 0.11.0 prepared (the owner's go-ahead of 2026-12-10 covers the version, the merge, publishing and the live Hub)
+
+Version 0.11.0 in the five crates, the web app and the Android app (version code 1100; 0.10.0
+was 1); the changelog; the CasaOS and self-host files (the image tag only); the migration guide
+(0.10.x to 0.11.0: no change of the database, the way back is the 0.10.0 image); the upgrade
+drill knows 0.10.x to 0.11.x; the upgrade harness and CI accept 0.11.x. CI fetches the Android
+libraries first with waits between tries (Maven Central answered a runner 429 and failed the
+first run of this branch before the build began), and checks that the list of software inside
+the app is current.

@@ -1,4 +1,4 @@
-# OpTermix for Android (0.10.0)
+# OpTermix for Android (0.11.0)
 
 The app shows the spaces, agents and machines of **your own OpTermix Hub** on a phone or tablet, lets
 you watch a terminal live, take control and type, and tells you when a coding agent waits for
@@ -9,7 +9,8 @@ Status: built and tested on a Samsung Galaxy Tab A8 (Android 14). Not yet tested
 ## What you need
 
 - Android 13 or later, a 64-bit ARM device (every phone and tablet of the last years).
-- OpTermix Hub 0.10.0 or later, reachable from the device over **https**.
+- OpTermix Hub 0.10.0 or later, reachable from the device over **https** (0.11.0 for the pairing
+  QR code).
 - On the Hub: phones are off until you turn them on, in two places:
   1. the Hub is started with `REA_HUB_MOBILE=1` (in the CasaOS app's settings, or your
      `docker run` / compose file);
@@ -24,10 +25,17 @@ on Google Play yet.
 
 ## Pair the device
 
-1. In the Hub's web app open **Pair a device** and open a pairing window. It shows a code.
-2. In the app type the Hub's address (`https://…`), the code, and a name for the device.
+1. In the Hub's web app open **Pair a device** and open a pairing window. It shows a code, and
+   beside it the same code as a **QR code** (from Hub 0.11.0).
+2. In the app tap **Scan the QR code on the Hub** and point the camera at it (Android asks for
+   the camera then; the picture is read on the device and not kept). The address and the code
+   are filled in. Or type the Hub's address (`https://…`) and the code. Give the device a name
+   and press **Pair this device**.
 3. Both screens now show a **fingerprint** (16 characters, in four groups of four). Compare them.
 4. In the web app tick "The phone shows the same fingerprint" and press **Approve device**.
+
+A scanned code also names your Hub's key: the app then pairs only with the Hub that has it, so a
+false address gets nothing. A typed code cannot do that, so check the address you type.
 
 The device makes a key that stays inside its secure hardware. No password or token is stored on
 it. The Hub's own key is remembered at pairing: if the address later answers as another Hub, the
@@ -44,8 +52,10 @@ The app has four tabs, at the bottom of a phone and down the left edge of a tabl
 - **Agents** shows the agents that wait for you first (below), then every other agent the Hub
   sees with what it is doing.
 - **Machines** shows what the Hub reaches and whether each is online, and this device.
-- **Settings** shows the Hub and whether it proves its key right now, notifications, and
-  **Forget this Hub**.
+- **Settings** shows the Hub and whether it proves its key right now, **Synchronization**
+  (whether the lists are current, **Sync now**, and what syncs with the Hub and what never does),
+  notifications, **Get the apps** (OpTermix for Windows, Linux and Android from the project's
+  release page, and your Hub's web app), and **Forget this Hub**.
 
 In a terminal:
 
@@ -81,10 +91,10 @@ and Android shows that it runs.
   it and deletes its key.
 - A paired device that is not used for 90 days lapses by itself.
 
-## What it does not do (0.10.0)
+## What it does not do (0.11.0)
 
 - No Approve/Deny buttons: you answer an agent in its terminal. No sign-in with a user name and
-  password: a device is paired with a code and approved by you. No QR code to scan yet.
+  password: a device is paired with a code (typed, or scanned as a QR code) and approved by you.
 - Agents are not started from the app, and machines are not added from it.
 - No changes to the workspace (new tabs, splits), no files, no Git, no settings of the Hub.
 - The terminal keeps the size it has; it is not resized to the screen. No mouse, no paste, no
@@ -92,6 +102,10 @@ and Android shows that it runs.
 - One Hub at a time.
 
 ## Building it (developers)
+
+A debug build is the package `com.optermix.app.debug` ("OpTermix debug"), the released app
+`com.optermix.app`: both can be on one device, and the device tests install and remove only the
+debug one. (Before 0.11.0 they shared a name, and a test run removed a paired app.)
 
 `android/` is a Gradle project (Kotlin, Jetpack Compose). The terminal engine is libghostty-vt
 (`vendor/ghostty`), built by Zig 0.16 for Android and wrapped by `android/native/vt_jni.c`.

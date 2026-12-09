@@ -1,0 +1,25 @@
+{
+  "about": "What a pairing QR code carries (0.11.0). The web app's Pair a device page draws `text` for an open pairing window; the OpTermix app for Android reads it with its camera. `h` is the address the owner's browser reaches the Hub at, `c` the window's one-time code, `k` the fingerprint of the Hub's key. Nothing else is in it.",
+  "format": "optermix://pair?v=1&h=<address, percent-encoded>&c=<code>&k=<fingerprint>",
+  "valid": [
+    { "text": "optermix://pair?v=1&h=https%3A%2F%2Fhub.example.com&c=K7QP2-M9XRD&k=3F2A-91C0-7B4E-D815", "address": "https://hub.example.com", "code": "K7QP2-M9XRD", "hub_fpr": "3F2A-91C0-7B4E-D815" },
+    { "text": "optermix://pair?v=1&h=https%3A%2F%2Fhub.example.com%3A8443&c=0123456789&k=0000-FFFF-A1B2-C3D4", "address": "https://hub.example.com:8443", "code": "0123456789", "hub_fpr": "0000-FFFF-A1B2-C3D4" }
+  ],
+  "valid_for_the_app_only": [
+    { "why": "a key this version does not know is ignored", "text": "optermix://pair?v=1&h=https%3A%2F%2Fhub.example.com&c=K7QP2-M9XRD&k=3F2A-91C0-7B4E-D815&later=1", "address": "https://hub.example.com", "code": "K7QP2-M9XRD", "hub_fpr": "3F2A-91C0-7B4E-D815" }
+  ],
+  "invalid": [
+    { "why": "not a pairing link", "text": "https://hub.example.com/pair?c=K7QP2-M9XRD" },
+    { "why": "another version", "text": "optermix://pair?v=2&h=https%3A%2F%2Fhub.example.com&c=K7QP2-M9XRD&k=3F2A-91C0-7B4E-D815" },
+    { "why": "no version", "text": "optermix://pair?h=https%3A%2F%2Fhub.example.com&c=K7QP2-M9XRD&k=3F2A-91C0-7B4E-D815" },
+    { "why": "cleartext address", "text": "optermix://pair?v=1&h=http%3A%2F%2Fhub.example.com&c=K7QP2-M9XRD&k=3F2A-91C0-7B4E-D815" },
+    { "why": "an address with a path", "text": "optermix://pair?v=1&h=https%3A%2F%2Fhub.example.com%2Fevil&c=K7QP2-M9XRD&k=3F2A-91C0-7B4E-D815" },
+    { "why": "an address with a user part", "text": "optermix://pair?v=1&h=https%3A%2F%2Fhub.example.com%40evil.example&c=K7QP2-M9XRD&k=3F2A-91C0-7B4E-D815" },
+    { "why": "a code that is not 10 characters", "text": "optermix://pair?v=1&h=https%3A%2F%2Fhub.example.com&c=K7QP2&k=3F2A-91C0-7B4E-D815" },
+    { "why": "no fingerprint", "text": "optermix://pair?v=1&h=https%3A%2F%2Fhub.example.com&c=K7QP2-M9XRD" },
+    { "why": "a fingerprint of another shape", "text": "optermix://pair?v=1&h=https%3A%2F%2Fhub.example.com&c=K7QP2-M9XRD&k=3f2a91c07b4ed815" },
+    { "why": "a key twice", "text": "optermix://pair?v=1&h=https%3A%2F%2Fhub.example.com&h=https%3A%2F%2Fevil.example&c=K7QP2-M9XRD&k=3F2A-91C0-7B4E-D815" },
+    { "why": "a broken escape", "text": "optermix://pair?v=1&h=https%3A%2F%ZZhub.example.com&c=K7QP2-M9XRD&k=3F2A-91C0-7B4E-D815" },
+    { "why": "another host of the scheme", "text": "optermix://open?v=1&h=https%3A%2F%2Fhub.example.com&c=K7QP2-M9XRD&k=3F2A-91C0-7B4E-D815" }
+  ]
+}

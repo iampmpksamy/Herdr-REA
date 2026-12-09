@@ -23,7 +23,10 @@ import androidx.compose.ui.test.getUnclippedBoundsInRoot
 import androidx.compose.ui.test.junit4.createEmptyComposeRule
 import androidx.compose.ui.test.onAllNodesWithTag
 import androidx.compose.ui.test.onNodeWithTag
+import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.performClick
+import androidx.compose.ui.test.performScrollTo
+import androidx.compose.ui.test.performTextReplacement
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.height
 import androidx.compose.ui.unit.width
@@ -32,6 +35,7 @@ import androidx.test.ext.junit.runners.AndroidJUnit4
 import androidx.test.platform.app.InstrumentationRegistry
 import com.optermix.app.core.InboxItem
 import com.optermix.app.core.Machine
+import com.optermix.app.core.PairLink
 import com.optermix.app.core.Sgr
 import com.optermix.app.core.SpaceInfo
 import com.optermix.app.core.Spaces
@@ -134,7 +138,7 @@ class ScreensTest {
 
     @Test
     fun pairingScreensAtAPhonesSize() {
-        phone { SetupScreen(PairState.Setup(), "Galaxy S24") { _, _, _ -> } }
+        phone { SetupScreen(PairState.Setup(), "Galaxy S24", { _, _, _, _ -> }) }
         rule.onNodeWithTag("hub_address").assertIsDisplayed()
         rule.onNodeWithTag("pairing_code").assertIsDisplayed()
         val pair = rule.onNodeWithTag("pair_button").assertIsDisplayed().getUnclippedBoundsInRoot()
@@ -146,6 +150,29 @@ class ScreensTest {
         val grid = rule.onNodeWithTag("fingerprint").assertIsDisplayed().getUnclippedBoundsInRoot()
         assertTrue("the fingerprint is one line: ${grid.height}", grid.height <= 56.dp && grid.width >= 300.dp)
         shot("App-Phone-Approve")
+    }
+
+    @Test
+    fun aScannedCodeFillsThePairingFormAndNamesTheHubsKey() {
+        var sent: List<String?>? = null
+        phone { SetupScreen(PairState.Setup(), "Galaxy S24", { a, c, n, k -> sent = listOf(a, c, n, k) }, scanned = PairLink("https://hub.example.com", "K7QP2-M9XRD", "3F2A-91C0-7B4E-D815")) }
+        // The scan card is offered where there is a camera; the form below it is filled.
+        if (InstrumentationRegistry.getInstrumentation().targetContext.packageManager.hasSystemFeature(android.content.pm.PackageManager.FEATURE_CAMERA_ANY)) rule.onNodeWithTag("scan_button").assertIsDisplayed()
+        rule.onNodeWithTag("hub_address").assertTextContains("hub.example.com")
+        rule.onNodeWithTag("pairing_code").assertTextContains("K7QP2-M9XRD")
+        rule.onNodeWithTag("scanned_note").performScrollTo().assertIsDisplayed()
+        shot("App-Phone-Connect-Scanned")
+        rule.onNodeWithTag("pair_button").performScrollTo().performClick()
+        rule.waitForIdle()
+        assertEquals("the Hub key's fingerprint goes with the request", listOf("hub.example.com", "K7QP2-M9XRD", "Galaxy S24", "3F2A-91C0-7B4E-D815"), sent)
+        // An address typed over the scanned one is not the Hub the code named: no fingerprint goes with it.
+        rule.onNodeWithTag("hub_address").performScrollTo().performTextReplacement("other.example.com")
+        rule.onNodeWithTag("hub_address").assertTextContains("other.example.com")
+        rule.waitUntil(5_000) { rule.onAllNodesWithTag("scanned_note").fetchSemanticsNodes().isEmpty() }
+        sent = null
+        rule.onNodeWithTag("pair_button").performScrollTo().performClick()
+        rule.waitForIdle()
+        assertEquals(listOf("other.example.com", "K7QP2-M9XRD", "Galaxy S24", null), sent)
     }
 
     @Test
@@ -169,12 +196,34 @@ class ScreensTest {
         show(Tab.Machines) { MachinesTab(home, "Galaxy S24", false) }
         assertEquals(4, rule.onAllNodesWithTag("machine_row").fetchSemanticsNodes().size)
         shot("App-Phone-Machines")
-        show(Tab.Settings) { SettingsTab(paired, {}, {}) }
+        show(Tab.Settings) { SettingsTab(paired, home, {}, {}, {}) }
         rule.onNodeWithTag("paired_title").assertTextContains("OpTermix Hub")
         rule.onNodeWithTag("status").assertTextContains("Connected. The Hub proved its key.")
         rule.onNodeWithTag("check_button").assertIsDisplayed()
         rule.onNodeWithTag("notify_switch").assertIsDisplayed()
         shot("App-Phone-Settings")
+        // Under Settings: synchronization (what syncs, what never does, Sync now) and the other apps.
+        var syncs = 0
+        show(Tab.Settings) { SettingsTab(paired, home.copy(synced = now), {}, {}, { syncs++ }) }
+        rule.onNodeWithTag("sync_row").performScrollTo().performClick()
+        rule.onNodeWithTag("settings_page").assertTextContains("Synchronization")
+        rule.onNodeWithTag("sync_state").assertTextContains("Up to date")
+        rule.onNodeWithTag("sync_now").performClick()
+        rule.waitForIdle()
+        assertEquals(1, syncs)
+        shot("App-Phone-Sync")
+        rule.onNodeWithTag("settings_back").performClick()
+        rule.onNodeWithTag("apps_row").performScrollTo().performClick()
+        rule.onNodeWithTag("settings_page").assertTextContains("Get the apps")
+        assertEquals("Windows, Linux, Android and the web app", 4, rule.onAllNodesWithTag("app_row").fetchSemanticsNodes().size)
+        shot("App-Phone-Apps")
+        rule.onNodeWithTag("settings_back").performClick()
+        // About: the software inside the app, with its licences.
+        rule.onNodeWithTag("about_row").performScrollTo().performClick()
+        rule.onNodeWithTag("settings_page").assertTextContains("Open-source licences")
+        rule.onNodeWithText("OpTermix for Android: third-party software", substring = true).assertExists()
+        rule.onNodeWithTag("settings_back").performClick()
+        rule.onNodeWithTag("paired_title").assertExists()
     }
 
     @Test

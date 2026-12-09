@@ -1544,7 +1544,7 @@ fn local_state_and_overlay_initial_descriptions(cx: &mut TestAppContext) {
     cx.update(herdr_shell::init);
     let start = Instant::now();
     let staged = Staged::new();
-    for page in 1..=4 {
+    for page in 1..=5 {
         let tree = describe(
             cx,
             &staged,
@@ -1555,9 +1555,18 @@ fn local_state_and_overlay_initial_descriptions(cx: &mut TestAppContext) {
             Some(&format!("this.page = {page};")),
         )
         .unwrap();
-        let expected = ["OpTermix runs your terminals in the background", "Add your other machines", "Choose your panels", "Make it yours"][page - 1];
+        let expected = ["OpTermix runs your terminals in the background", "Choose how this computer works", "Add your other machines", "Choose your panels", "Make it yours"][page - 1];
         assert!(tree.contains(expected), "welcome page {page}: {tree}");
+        // OpTermix 0.11.0: the second page offers this computer alone or a Hub, and says what syncs.
+        if page == 2 {
+            for said in ["Use this computer only", "Start locally", "Connect to your Hub", "What syncs with the Hub", "What never syncs", "Shell history", "You can change this later in Settings"] {
+                assert!(tree.contains(said), "welcome page 2 lacks {said:?}: {tree}");
+            }
+        }
     }
+    // Choosing the Hub says where pairing happens, and marks the card.
+    let tree = describe(cx, &staged, "frame/welcome", true, props(), updates("current", "current"), Some("this.page = 2; this.mode = 'hub';")).unwrap();
+    assert!(tree.contains("Ecosystem opens when you finish this welcome") && tree.contains("Connect\u{2026} \u{2713}"), "welcome page 2, Hub chosen: {tree}");
     for setup in ["", "this.sent = true;", "this.error = 'Fixture error';"] {
         let tree = describe(
             cx,

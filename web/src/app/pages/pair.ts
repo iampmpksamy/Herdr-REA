@@ -4,6 +4,8 @@ import { RouterLink } from '@angular/router';
 import { Api, ApiError } from '../core/api';
 import { DisplayTextPipe, ago, displayText, mmss } from '../core/display';
 import { HubApi } from '../core/hub';
+import { pairingLink } from '../core/pairing-link';
+import { QrCode } from '../ui/qr';
 import { Notices, errorText } from '../core/notices';
 import { SyncService } from '../core/sync';
 import { deviceIconName, deviceNoun, deviceType, isMobile, keyStoreText } from '../core/terms';
@@ -32,7 +34,7 @@ export function codeText(code: string): string {
  */
 @Component({
   selector: 'rea-pair',
-  imports: [FormsModule, RouterLink, DisplayTextPipe, Icon],
+  imports: [FormsModule, RouterLink, DisplayTextPipe, Icon, QrCode],
   changeDetection: ChangeDetectionStrategy.OnPush,
   styles: [
     `
@@ -44,6 +46,9 @@ export function codeText(code: string): string {
       .box h2 { font-size: 15px; }
       .win { border-color: var(--accent-bg); }
       .code { font: 600 34px/1.1 var(--mono); letter-spacing: .06em; color: var(--text); overflow-wrap: anywhere; }
+      .codewrap { display: flex; gap: 20px; flex-wrap: wrap; align-items: flex-start; }
+      .codecol { flex: 1 1 260px; min-width: 0; display: flex; flex-direction: column; gap: 14px; }
+      .qr { flex: 0 0 176px; display: flex; flex-direction: column; gap: 8px; text-align: center; }
       .count { font: 500 13px var(--mono); color: var(--accent-text); }
       .req { border-color: var(--attn-line); }
       .rt { display: flex; align-items: center; gap: 10px; flex-wrap: wrap; }
@@ -79,8 +84,19 @@ export function codeText(code: string): string {
                 @if (windowOpen()) { <span class="count" role="timer" aria-live="off">expires in {{ left() }}</span> }</div>
               @if (windowOpen()) {
                 @if (code()) {
-                  <div class="code" aria-label="Pairing code">{{ code() }}</div>
-                  <p class="hint">Enter it in OpTermix on the desktop you want to pair (Settings › Ecosystem › Pair), or in the OpTermix app on a phone or tablet. One device per code. It is shown only here, once.</p>
+                  <div class="codewrap">
+                    <div class="codecol">
+                      <div class="code" aria-label="Pairing code">{{ code() }}</div>
+                      <p class="hint">Enter it in OpTermix on the desktop you want to pair (Settings › Ecosystem › Pair), or in the OpTermix app on a phone or tablet. One device per code. It is shown only here, once.</p>
+                    </div>
+                    <!-- The same code for a phone's camera, with this Hub's address and key fingerprint. Only while phones may pair. -->
+                    @if (qr() && !mobileOff()) {
+                      <div class="qr" data-testid="pair-qr">
+                        <rea-qr [text]="qr()" label="QR code for the OpTermix app: this Hub's address and the one-time code" />
+                        <span class="hint">Or scan this in the OpTermix app on a phone or tablet. <a routerLink="/apps">Get the app</a></span>
+                      </div>
+                    }
+                  </div>
                 } @else {
                   <p class="hint">The code was shown when the window was opened and is not shown again. Close this window and open a new one for a new code.</p>
                 }
@@ -163,6 +179,8 @@ export class PairPage implements OnInit, OnDestroy {
   private tick = setInterval(() => this.now.set(this.api.issuedAt()), 1000);
   /** The one-time code of the window this page opened (memory only). */
   protected code = signal('');
+  /** What the QR code of that window says (memory only, like the code). */
+  protected qr = signal('');
   private codeWindow = '';
   protected busy = signal(false);
   protected matched = signal<Record<string, boolean>>({});
@@ -213,6 +231,7 @@ export class PairPage implements OnInit, OnDestroy {
   ngOnDestroy() {
     clearInterval(this.tick);
     this.code.set('');
+    this.qr.set('');
   }
 
   protected ago(ms: number | null) {
@@ -229,6 +248,8 @@ export class PairPage implements OnInit, OnDestroy {
       const w = await this.hub.openPairingWindow();
       this.codeWindow = w.window_id;
       this.code.set(codeText(w.code));
+      // The address is the one this browser reached the Hub at: the phone must reach it there too.
+      this.qr.set(w.hub_fpr ? pairingLink(location.origin, w.code, w.hub_fpr) : '');
     } catch (e) {
       const err = e as ApiError;
       this.notices.show(err.code === 'connectors_disabled' ? 'Turn on desktop connections or phones and tablets first (Settings › Server connection).' : 'Not opened: ' + errorText(e), 'error', 9000);
@@ -241,6 +262,7 @@ export class PairPage implements OnInit, OnDestroy {
     try {
       await this.hub.closePairingWindow();
       this.code.set('');
+      this.qr.set('');
     } catch (e) {
       this.notices.error(e, 'Not closed');
     }
@@ -252,6 +274,7 @@ export class PairPage implements OnInit, OnDestroy {
     try {
       await this.hub.approvePairing(r.request_id, this.names[r.request_id] ?? '');
       this.code.set('');
+      this.qr.set('');
       const name = displayText(this.names[r.request_id] || r.name, 40);
       this.notices.show(isMobile(r) ? `${name} paired. The app on the ${deviceNoun(r)} connects now.` : `${name} paired. Its connector dials out to the Hub now.`, 'ok', 9000);
       this.fetched.set([]);

@@ -94,6 +94,7 @@ object PairLogic {
             "credential_expired" -> "This device was not used for 90 days. Forget the Hub here and pair again."
             "unknown_device" -> "The Hub does not know this device. Forget the Hub here and pair again."
             "bad_identity" -> "This address did not answer like an OpTermix Hub. Check the address."
+            "other_hub" -> "The Hub at this address has another key than the QR code named. Nothing was sent to it. Scan the code again on your Hub's own page."
             "too_large", "invalid" -> "The Hub refused the request (${e.code}). Update the app."
             else -> "The Hub answered ${e.status} (${e.code})."
         }
