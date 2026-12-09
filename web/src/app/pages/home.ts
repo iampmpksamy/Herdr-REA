@@ -4,7 +4,7 @@ import { Api } from '../core/api';
 import { DisplayTextPipe, ago, basename, displayText } from '../core/display';
 import { viewGet } from '../core/local-view';
 import { SyncService } from '../core/sync';
-import { INBOX_KIND_TEXT, STATE_TEXT, agentName, agentState, isAgent, machineDot, roleLabel, routeName, routeText, terminalAgent } from '../core/terms';
+import { INBOX_KIND_TEXT, STATE_TEXT, agentName, agentState, deviceIconName, deviceType, isAgent, machineDot, roleLabel, routeName, routeText, terminalAgent } from '../core/terms';
 import { Machine } from '../core/wire';
 import { WorkspaceStore } from '../core/workspace-store';
 import { Icon } from '../ui/icon';
@@ -94,6 +94,9 @@ export class HomePage implements OnDestroy {
 
   protected base = basename;
   protected text = displayText;
+  /** A phone or tablet reads as one (`Android 14 phone · SM-S921B`), with its icon, as in My devices. */
+  protected deviceType = deviceType;
+  protected deviceIcon = deviceIconName;
   protected isOnline = (d: { online: boolean }) => d.online;
 
   protected newTerminal() {
