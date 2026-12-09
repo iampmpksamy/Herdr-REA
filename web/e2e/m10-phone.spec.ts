@@ -207,3 +207,27 @@ test('pair a phone: toggle, window, what it is, fingerprint, approve, signed req
   }
   await ctx.close();
 });
+
+// Get the apps (0.11.0): every app in one place, as files of this Hub's own release.
+test('the apps page offers Windows, Linux and Android from this Hub\'s release, and the web app', async ({ browser, browserName }) => {
+  const { ctx, page } = await newContext(browser, { width: 1280, height: 900 });
+  await signIn(page);
+  const version: string = (await (await page.request.get('/api/v2/hub')).json()).version;
+  await page.goto('/apps');
+  await expect(page.getByRole('heading', { name: 'Get the apps' })).toBeVisible();
+  const files = `https://github.com/iampmpksamy/OpTermix/releases/download/v${version}`;
+  await expect(page.getByTestId('app-windows').getByRole('link', { name: 'Installer (.msi)' })).toHaveAttribute('href', `${files}/OpTermix-${version}-x64.msi`);
+  await expect(page.getByTestId('app-windows').getByRole('link', { name: 'Portable (.zip)' })).toHaveAttribute('href', `${files}/OpTermix-${version}-x64.zip`);
+  await expect(page.getByTestId('app-linux').getByRole('link', { name: 'Package (.deb)' })).toHaveAttribute('href', `${files}/optermix_${version}_amd64.deb`);
+  await expect(page.getByTestId('app-linux').getByRole('link', { name: 'Portable (.tar.gz)' })).toHaveAttribute('href', `${files}/OpTermix-${version}-linux-x86_64.tar.gz`);
+  await expect(page.getByTestId('app-android').getByRole('link', { name: 'App (.apk)' })).toHaveAttribute('href', `${files}/OpTermix-${version}.apk`);
+  await expect(page.getByTestId('app-web')).toContainText('You are using it');
+  await expect(page.getByRole('link', { name: 'release page on GitHub' })).toHaveAttribute('href', 'https://github.com/iampmpksamy/OpTermix/releases/latest');
+  // It is reached from the account menu and from Pair a device.
+  await page.goto('/');
+  await page.getByRole('button', { name: /Account menu/ }).click();
+  await page.getByRole('menuitem', { name: 'Get the apps' }).click();
+  await expect(page).toHaveURL(/\/apps$/);
+  await snap(page, `${SHOTS}/Web-Apps-${browserName}.png`, true);
+  await ctx.close();
+});

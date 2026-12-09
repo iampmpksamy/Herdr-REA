@@ -93,7 +93,7 @@ export function codeText(code: string): string {
                     @if (qr() && !mobileOff()) {
                       <div class="qr" data-testid="pair-qr">
                         <rea-qr [text]="qr()" label="QR code for the OpTermix app: this Hub's address and the one-time code" />
-                        <span class="hint">Or scan this in the OpTermix app on a phone or tablet.</span>
+                        <span class="hint">Or scan this in the OpTermix app on a phone or tablet. <a routerLink="/apps">Get the app</a></span>
                       </div>
                     }
                   </div>

@@ -17,6 +17,7 @@ import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.verticalScroll
 import androidx.activity.compose.BackHandler
 import com.optermix.app.HomeState
+import com.optermix.app.core.Downloads
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.heightIn
@@ -207,9 +208,6 @@ private fun SyncPage(home: HomeState, onSyncNow: () -> Unit, onBack: () -> Unit,
     }
 }
 
-/** Where every OpTermix app is published. */
-private const val RELEASES = "https://github.com/iampmpksamy/OpTermix/releases"
-
 /** Get the apps: OpTermix for every kind of device, as files of the release this app belongs to. */
 @Composable
 private fun AppsPage(version: String, hubUrl: String, onBack: () -> Unit, modifier: Modifier = Modifier) {
@@ -218,7 +216,6 @@ private fun AppsPage(version: String, hubUrl: String, onBack: () -> Unit, modifi
     fun share(what: String, url: String) = runCatching {
         context.startActivity(Intent.createChooser(Intent(Intent.ACTION_SEND).setType("text/plain").putExtra(Intent.EXTRA_SUBJECT, what).putExtra(Intent.EXTRA_TEXT, url), null).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK))
     }
-    fun file(name: String) = if (version.isBlank()) "$RELEASES/latest" else "$RELEASES/download/v$version/$name"
 
     @Composable
     fun App(icon: ImageVector, title: String, about: String, action: String, tag: String, onClick: () -> Unit) {
@@ -234,16 +231,16 @@ private fun AppsPage(version: String, hubUrl: String, onBack: () -> Unit, modifi
     SubPage("Get the apps", onBack, modifier) {
         Text("OpTermix for your other devices. A desktop app works by itself; paired with your Hub, its terminals are reachable from here.", color = Muted, fontSize = 14.sp, lineHeight = 20.sp, modifier = Modifier.padding(horizontal = 4.dp))
         Group {
-            App(Icons.Monitor, "Windows", "x64 · installer (.msi)", "Share link", "app_windows") { share("OpTermix for Windows", file("OpTermix-$version-x64.msi")) }
+            App(Icons.Monitor, "Windows", "x64 · installer (.msi)", "Share link", "app_windows") { share("OpTermix for Windows", Downloads.url(Downloads.File.WINDOWS_MSI, version)) }
             Hairline()
-            App(Icons.Laptop, "Linux", "Ubuntu 24.04, x86-64 · .deb", "Share link", "app_linux") { share("OpTermix for Linux", file("optermix_${version}_amd64.deb")) }
+            App(Icons.Laptop, "Linux", "Ubuntu 24.04, x86-64 · .deb", "Share link", "app_linux") { share("OpTermix for Linux", Downloads.url(Downloads.File.LINUX_DEB, version)) }
             Hairline()
-            App(Icons.Phone, "Android", "Android 13 or later · .apk · this app is ${version.ifBlank { "installed" }}", "Download", "app_android") { open(file("OpTermix-$version.apk")) }
+            App(Icons.Phone, "Android", "Android 13 or later · .apk · this app is ${version.ifBlank { "installed" }}", "Download", "app_android") { open(Downloads.url(Downloads.File.ANDROID_APK, version)) }
             Hairline()
             App(Icons.Link, "Web app", hubUrl.removePrefix("https://").removePrefix("http://") + " · in any browser, no install", "Open", "app_web") { open(hubUrl) }
         }
         Group {
-            SettingRow(Icons.Download, "All files and release notes", Modifier.clickable(role = Role.Button) { open("$RELEASES/latest") }.testTag("app_releases"), sub = RELEASES.removePrefix("https://")) { Icon(Icons.ChevronRight, null, Modifier.size(16.dp), tint = Faint) }
+            SettingRow(Icons.Download, "All files and release notes", Modifier.clickable(role = Role.Button) { open(Downloads.LATEST) }.testTag("app_releases"), sub = Downloads.RELEASES.removePrefix("https://")) { Icon(Icons.ChevronRight, null, Modifier.size(16.dp), tint = Faint) }
         }
         Text(
             "The files come from the project's release page on GitHub. The desktop builds are not code-signed yet: compare the SHA-256 checksums listed there.",

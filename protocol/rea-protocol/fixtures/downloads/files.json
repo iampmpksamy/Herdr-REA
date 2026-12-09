@@ -1,0 +1,14 @@
+{
+  "about": "Where every OpTermix app is downloaded from (0.11.0): the files of one release on GitHub, named as scripts/package-linux.py, packaging/windows/build-msi.ps1 and the Android release name them. The web app, the Android app and the desktop app build these links from their own version; this file pins the names for all three.",
+  "releases": "https://github.com/iampmpksamy/OpTermix/releases",
+  "version": "0.10.0",
+  "files": {
+    "windows_msi": "https://github.com/iampmpksamy/OpTermix/releases/download/v0.10.0/OpTermix-0.10.0-x64.msi",
+    "windows_zip": "https://github.com/iampmpksamy/OpTermix/releases/download/v0.10.0/OpTermix-0.10.0-x64.zip",
+    "linux_deb": "https://github.com/iampmpksamy/OpTermix/releases/download/v0.10.0/optermix_0.10.0_amd64.deb",
+    "linux_tar": "https://github.com/iampmpksamy/OpTermix/releases/download/v0.10.0/OpTermix-0.10.0-linux-x86_64.tar.gz",
+    "android_apk": "https://github.com/iampmpksamy/OpTermix/releases/download/v0.10.0/OpTermix-0.10.0.apk"
+  },
+  "latest": "https://github.com/iampmpksamy/OpTermix/releases/latest",
+  "not_a_version": ["", "dev", "0.10", "0.10.0-rc1", "v0.10.0", "0.10.0/../x"]
+}

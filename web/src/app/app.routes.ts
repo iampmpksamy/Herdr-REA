@@ -45,6 +45,7 @@ export const routes: Routes = [
       { path: 'settings/:section', loadComponent: () => import('./pages/settings').then((m) => m.SettingsPage), title: 'Settings · OpTermix' },
       { path: 'admin', redirectTo: 'settings/account' },
       { path: 'pair', loadComponent: () => import('./pages/pair').then((m) => m.PairPage), title: 'Pair a device · OpTermix' },
+      { path: 'apps', loadComponent: () => import('./pages/apps').then((m) => m.AppsPage), title: 'Get the apps · OpTermix' },
     ],
   },
   { path: '**', redirectTo: '' },
