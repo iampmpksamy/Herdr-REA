@@ -1,5 +1,16 @@
 # Herdr changelog
 
+## [0.10.0] - 2026-12-09
+
+### New
+- **OpTermix for Android.** A native app for phones and tablets (Android 13 or later). Pair it with your Hub using a code and a fingerprint, see your spaces, agents and machines live on four tabs, watch a terminal, take control and type (a line at a time, or key by key with a keys row and a hardware keyboard), and see which agents need you with their own words. On a tablet held sideways the lists stay beside the terminal. It looks as the UI/UX v1 design does (design/uiux-v1): graphite and teal, an icon for each place, a coloured tile for each space. Install it from the APK on the release page: docs/ANDROID-APP.md.
+- **Notifications on the phone** when an agent wants permission, has a question or finishes. They are off until you turn them on in the app, show only "An agent needs you" on a locked screen, and need no outside service: the app keeps one connection to your Hub.
+- **The Hub pairs phones and tablets.** Every request of a phone is signed by a key that stays inside the device; there is no password or token on it. It is off until you turn it on: start the Hub with `REA_HUB_MOBILE=1`, then Settings › Server connection › Allow phones and tablets. My devices lists phones and tablets and revokes them at once.
+
+### Changed
+- The Hub's database moves to a new format on the first start of 0.10.0. It writes a verified copy (`gateway-v2-….db`) beside it first; going back to 0.9.x means restoring that copy. Steps: docs/MIGRATION-GUIDE.md.
+- The desktop apps are unchanged in this release apart from the version.
+
 ## [0.9.1] - 2026-12-08
 
 ### New

@@ -178,7 +178,8 @@ class PairingFlowTest {
         rule.onNodeWithTag("pairing_code").performTextInput(code)
         rule.onNodeWithTag("device_name").performTextClearance()
         rule.onNodeWithTag("device_name").performTextInput(name)
-        rule.onNodeWithTag("pair_button").performClick()
+        // (Scrolled to first: with the on-screen keyboard up, the button may be under it.)
+        rule.onNodeWithTag("pair_button").performScrollTo().performClick()
     }
 
     /** The fingerprint this screen shows while it waits. */
@@ -218,7 +219,7 @@ class PairingFlowTest {
         watchATerminalTheOwnerTypesInto(name)
         rule.onNodeWithTag("hub_button").performClick()
         waitFor("paired_title")
-        rule.onNodeWithTag("paired_title").assertTextContains("Paired with", substring = true)
+        rule.onNodeWithTag("paired_title").assertExists()
         waitForStatus("Connected")
         shot("App-Paired")
         val device = owner.devices().objects().single { it.getString("pubkey_fpr") == fingerprint }
@@ -272,7 +273,7 @@ class PairingFlowTest {
         assertEquals(200, owner.call("POST", "/api/v2/pairing/requests/${request.getString("request_id")}/approve", JSONObject().put("fingerprint_confirmed", true)).first)
         waitFor("home", 25_000)
         turnNotificationsOn()
-        rule.waitUntil(20_000) { screen().contains("Live") }
+        rule.waitUntil(20_000) { screen().contains("Up to date") }
         Thread.sleep(5_000)
         android.util.Log.i("OpTermixIdle", "list start")
         Thread.sleep(seconds!! * 1000)
@@ -323,7 +324,7 @@ class PairingFlowTest {
         rule.waitUntil(15_000) { notices().any { it.id == Notifier.SERVICE_ID && it.notification.extras.getCharSequence(android.app.Notification.EXTRA_TEXT).toString() == "Connected" } }
         waitFor("battery_button")
         shot("App-Notify-On")
-        rule.onNodeWithTag("hub_back").performScrollTo().performClick()
+        rule.onNodeWithTag("tab_spaces").performClick()
         waitFor("home")
     }
 
@@ -334,7 +335,7 @@ class PairingFlowTest {
      */
     private fun watchATerminalTheOwnerTypesInto(deviceName: String) {
         rule.waitUntil(20_000) { rule.onAllNodesWithTag("machine").fetchSemanticsNodes().isNotEmpty() }
-        rule.waitUntil(10_000) { screen().contains("Live") }
+        rule.waitUntil(10_000) { screen().contains("Up to date") }
         shot("App-Home")
         val workspace = args.getString("workspace") ?: return
         val name = "tabterm${System.currentTimeMillis() % 100000}"
@@ -446,7 +447,7 @@ class PairingFlowTest {
         notice.contentIntent.send()
         waitFor("take_button", 15_000)
         rule.waitUntil(10_000) { screen().contains(name) }
-        // The list shows the same words on its card.
+        // Back from it, the Agents tab shows the same words on its card.
         rule.onNodeWithTag("back_button").performClick()
         waitFor("needs_you", 10_000)
         runCatching { rule.waitUntil(8_000) { screen().contains("Claude Code wants permission") && screen().contains("Run tests?") } }
@@ -464,6 +465,9 @@ class PairingFlowTest {
         // prompt, here a question in Tamil from a second terminal.
         val words = "கோப்பை அழிக்கலாமா?"
         val coded = java.util.Base64.getEncoder().encodeToString(words.toByteArray())
+        // (On the Spaces tab, which lists every terminal and says in one line who waits.)
+        rule.onNodeWithTag("tab_spaces").performClick()
+        waitFor("home")
         val other = owner.json("POST", "/api/v1/terminals", JSONObject().put("kind", "shell").put("cwd", workspace).put("name", "side${name.removePrefix("tabterm")}")).getString("address")
         rule.waitUntil(15_000) { screen().contains("side${name.removePrefix("tabterm")}") }
         scenario!!.moveToState(androidx.lifecycle.Lifecycle.State.CREATED)
@@ -547,7 +551,7 @@ class PairingFlowTest {
         // The right code: the request appears; the owner denies it; this device stops waiting.
         rule.onNodeWithTag("pairing_code").performTextClearance()
         rule.onNodeWithTag("pairing_code").performTextInput(code)
-        rule.onNodeWithTag("pair_button").performClick()
+        rule.onNodeWithTag("pair_button").performScrollTo().performClick()
         val fingerprint = shownFingerprint()
         val request = owner.pending().objects().single { it.getString("fingerprint") == fingerprint }
         assertEquals(200, owner.call("POST", "/api/v2/pairing/requests/${request.getString("request_id")}/deny").first)

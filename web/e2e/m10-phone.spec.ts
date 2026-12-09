@@ -141,6 +141,15 @@ test('pair a phone: toggle, window, what it is, fingerprint, approve, signed req
   await expect(row.getByText('lapses after 90 days without use')).toBeVisible();
   await snap(page, `${SHOTS}/Admin-Devices-Phone-${browserName}.png`, true);
 
+  // Home's Devices card names it the same way (before 0.10.0 it read "android 14 mobile" with a
+  // desktop icon). Home is the desktop-width start page; a phone-sized window starts elsewhere.
+  if ((page.viewportSize()?.width ?? 0) > 1180) {
+    await page.goto('/');
+    await expect(page.locator('.dcard').filter({ hasText: name })).toContainText(`Android 14 phone · ${model}`, { timeout: 15000 });
+    await page.goto('/settings/devices');
+    await expect(row).toBeVisible({ timeout: 15000 });
+  }
+
   // Revoke: the dialog says what happens; then the phone is refused at once.
   await row.getByRole('button', { name: 'Revoke' }).click();
   const dlg = page.getByRole('dialog', { name: 'Revoke device' });

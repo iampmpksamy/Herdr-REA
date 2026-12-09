@@ -44,8 +44,13 @@ class SyncTest {
         // Resuming names the cursor.
         assertEquals(snapshot.getLong("seq"), JSONObject(model.subscribe()).getJSONObject("since").getLong("seq"))
 
+        // A machine's layout changed: its version is followed (its names are read again then).
+        val layout = fixture("h2c-event.json")
+        assertTrue(model.apply(layout))
+        assertEquals(mapOf(layout.getString("key") to 8L), model.layouts())
+        assertFalse("the same version again is no change", model.apply(layout))
         // Events this app does not list change nothing but move the cursor.
-        val other = fixture("h2c-event.json")
+        val other = fixture("h2c-event-prefs.json")
         assertFalse(model.apply(other))
         assertEquals(other.getLong("seq"), model.cursor!!.seq)
         assertFalse(model.apply(fixture("h2c-heartbeat.json")))

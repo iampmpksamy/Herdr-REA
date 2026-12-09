@@ -4,7 +4,7 @@
   "v": 1,
   "at": "2026-11-26T10:00:00Z"
  },
- "title": "Herdr REA — UI/UX v1 · Ecosystem",
+ "title": "OpTermix - UI/UX v1",
  "launch": {
   "view": "canvas",
   "page": "ecosystem"
@@ -16,7 +16,7 @@
   },
   {
    "id": "desktop",
-   "name": "Windows desktop"
+   "name": "Windows app"
   },
   {
    "id": "linux",
@@ -24,15 +24,15 @@
   },
   {
    "id": "web",
-   "name": "Web Hub"
+   "name": "Web app"
   },
   {
    "id": "tablet",
-   "name": "Tablet"
+   "name": "Tablet app"
   },
   {
    "id": "mobile",
-   "name": "Mobile"
+   "name": "Mobile app"
   },
   {
    "id": "admin",
@@ -396,7 +396,7 @@
   "t_eco": {
    "x": 0,
    "y": -260,
-   "text": "Herdr REA ecosystem — UI/UX v1",
+   "text": "OpTermix ecosystem — UI/UX v1",
    "kind": "title1",
    "maxW": 2960,
    "page": "ecosystem"

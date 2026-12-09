@@ -59,7 +59,8 @@ CORE_SHA=b8a6ed378e1c8be04452aa23cf12ddec87f1479627d6b4f9ed7ab65abe8f619f
 NODE=${S8_NODE:-$(command -v node || true)}  # the inner run gets it from the outer one (env -i)
 
 die() { echo "m09-upgrade: $*" >&2; exit 3; }
-[[ $S8_VERSION =~ ^0\.9\.[0-9]+(-dev)?$ ]] || die "S8_VERSION must be 0.9.x or 0.9.x-dev"
+# 0.10.x too (M10): the rename upgrade is still tested from the published 0.8.0 to this tree.
+[[ $S8_VERSION =~ ^0\.(9|10)\.[0-9]+(-dev)?$ ]] || die "S8_VERSION must be 0.9.x, 0.10.x or one of them with -dev"
 
 # ---- build ------------------------------------------------------------------------------------------
 MANIFESTS=(Cargo.toml Cargo.lock connector/Cargo.toml connector/Cargo.lock gateway/Cargo.toml gateway/Cargo.lock
@@ -339,7 +340,7 @@ cmd_run() {
   [[ ! -e $SB ]] || die "$SB exists: run 'scripts/m09/upgrade.sh clean' first"
   ( cd "$REL" && sha256sum -c --ignore-missing SHA256SUMS.txt >/dev/null ) || die "the 0.8.0 release files do not match SHA256SUMS.txt"
   [[ -x $HUB080/$LEGACY-gateway && -d $HUB080/web ]] || die "no 0.8.0 Hub in $HUB080: docker create + docker cp of /opt/$LEGACY from herdr-rea-gateway:0.8.0-uid1000 first"  # name-check: keep (0.8.0 image)
-  NEW_DEB=$(ls "$NEW"/optermix_0.9.*_amd64.deb 2>/dev/null | head -1); [[ -f $NEW_DEB ]] || die "no 0.9.0 deb in $NEW: run build"
+  NEW_DEB=$(ls "$NEW"/optermix_0.*_amd64.deb 2>/dev/null | head -1); [[ -f $NEW_DEB ]] || die "no 0.9.0 deb in $NEW: run build"
   [[ -x $NEW/optermix-hub && -f $ROOT/web/dist/web/browser/index.html ]] || die "no 0.9.0 Hub build or web build"
   for c in bwrap dbus-run-session gnome-keyring-daemon secret-tool node curl; do command -v $c >/dev/null || die "$c is required"; done
   [[ -n $NODE && -x $NODE ]] || die "node is required (full path)"
@@ -790,7 +791,7 @@ cmd_clean() {
 case "${1:-}" in
   build) cmd_build ;;
   run) cmd_run ;;
-  __inner) NEW_DEB=${NEW_DEB:?}; NEW_TGZ=$(ls "$NEW"/OpTermix-0.9.*-linux-x86_64.tar.gz | head -1); cmd_inner ;;
+  __inner) NEW_DEB=${NEW_DEB:?}; NEW_TGZ=$(ls "$NEW"/OpTermix-0.*-linux-x86_64.tar.gz | head -1); cmd_inner ;;
   clean) cmd_clean ;;
   *) sed -n 2,38p "$SELF"; exit 2 ;;
 esac

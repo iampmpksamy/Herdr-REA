@@ -1,7 +1,8 @@
 # Reserved ids for M10+ (Android, Wear OS, stores)
 
-Recorded in M09 (S12) so that no second rename is needed once anything is published. Nothing
-here is built yet: there is no Android or Wear code in this repository. The source of these
+Recorded in M09 (S12) so that no second rename is needed once anything is published. Since
+M10 the Android app exists (`android/`, application id `com.optermix.app`); nothing of Wear OS
+is built yet. The source of these
 values is the "Ids M09 fixes for M10+" table and the owner decisions of 2026-11-29 in
 [../MILESTONE-09-PLAN.md](../MILESTONE-09-PLAN.md). Where the two differ, the owner decision wins
 (see the Linux app id below).
@@ -19,6 +20,18 @@ values is the "Ids M09 fixes for M10+" table and the owner decisions of 2026-11-
 | Hub device kind for phones and watches | a new kind inside the existing `/api/v2` API and `rea-*` wire names; no new wire names | M10 Hub credential for non-browser apps | the M10 Hub release |
 | Play developer name | "OpTermix" | stores | reserved at M14–15; noted only |
 | Microsoft Partner Center name | "OpTermix" | stores | reserved at M14–15; noted only |
+
+## The Android release signing key (M10, 2026-12-09)
+
+Made on the owner's host with `scripts/m10-release-key.sh generate`, kept outside the repository
+(`~/optermix-release-key`, readable by the owner's account only), with one encrypted backup the
+owner stores elsewhere (`scripts/m10-release-key.sh backup <folder>`). RSA 4096, valid until
+2056, `CN=OpTermix`. Its certificate (public; what Android and, later, Play compare):
+
+`SHA-256 43:C0:9E:B5:54:01:87:95:04:AF:23:DB:D1:B9:02:AA:06:3D:78:FF:6D:3D:44:1F:87:40:87:E6:59:FD:0B:14`
+
+Every APK of `com.optermix.app` from 0.10.0 on is signed with it. It later becomes the Play
+upload key (the phone and the watch app share it).
 
 ## Notes and rules
 

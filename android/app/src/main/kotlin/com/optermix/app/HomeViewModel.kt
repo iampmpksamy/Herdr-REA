@@ -37,6 +37,8 @@ data class HomeState(
     /** Why the stream is down for good (the device was removed, phones were turned off), else null. */
     val stopped: String? = null,
     val open: OpenTerminal? = null,
+    /** The names of each machine's spaces and tabs (by machine id, then space id), where the Hub gave them. */
+    val spaces: Map<String, Map<String, com.optermix.app.core.SpaceInfo>> = emptyMap(),
 )
 
 /** The terminal on screen: its text as libghostty-vt read the stream. */
@@ -80,6 +82,10 @@ class HomeViewModel(app: Application) : AndroidViewModel(app) {
 
     /** The terminal that was on screen when the app left it: watched again on return. */
     private var resume: Terminal? = null
+
+    /** The layout version whose names were last asked for, by machine id. */
+    private val named = HashMap<String, Long>()
+    private var naming: Job? = null
 
     /** The app came to the screen: connect (or reconnect) the event stream. */
     fun start() {
@@ -155,6 +161,8 @@ class HomeViewModel(app: Application) : AndroidViewModel(app) {
     fun stop() {
         loop?.cancel()
         loop = null
+        naming?.cancel()
+        naming = null
         events?.cancel()
         events = null
         val s = _state.value
@@ -176,8 +184,36 @@ class HomeViewModel(app: Application) : AndroidViewModel(app) {
         if (!socket.close(1000, null)) socket.cancel()
     }
 
+    /**
+     * Reads the names of spaces and tabs of the machines whose layout changed (one signed GET a
+     * machine, only while the app is on screen). Without them the lists still work: a space is
+     * then shown under its first terminal's name.
+     */
+    private fun nameSpaces(machines: List<Machine>, layouts: Map<String, Long>) {
+        val paired = store.paired() ?: return
+        val key = DeviceKey.load() ?: return
+        val stale = synchronized(named) { machines.filter { it.online && layouts[it.id] != null && named[it.id] != layouts[it.id] }.map { it.id to layouts.getValue(it.id) } }
+        if (stale.isEmpty() || naming?.isActive == true) return
+        naming = viewModelScope.launch(Dispatchers.IO) {
+            // A burst of layout changes (someone drags a pane) is read once, after it settles.
+            delay(400)
+            val client = HubClient(paired.hub.url)
+            runCatching { client.identity() }
+            for ((machine, version) in stale) {
+                val names = runCatching { com.optermix.app.core.SpaceInfo.parse(client.workspace(key::sign, paired.hub.hubId, paired.deviceId, machine)) }.getOrNull()
+                synchronized(named) { named[machine] = version }
+                if (names != null) _state.update { it.copy(spaces = it.spaces + (machine to names)) }
+            }
+            // What changed while this ran is read next.
+            val (now, versions) = synchronized(model) { model.machines() to model.layouts() }
+            naming = null
+            nameSpaces(now, versions)
+        }
+    }
+
     private fun publish(live: Boolean) {
         val (machines, terminals, inbox) = synchronized(model) { Triple(model.machines(), model.terminals(), model.inbox()) }
+        nameSpaces(machines, synchronized(model) { model.layouts() })
         _state.update { s ->
             // A terminal on screen that ended elsewhere says so.
             val open = s.open?.let { o -> if (!o.ended && terminals.none { it.ref == o.ref }) o.copy(note = "This terminal ended.", ended = true) else o }

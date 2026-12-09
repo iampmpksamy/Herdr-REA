@@ -23,22 +23,35 @@ import androidx.compose.foundation.layout.safeDrawingPadding
 import androidx.compose.foundation.layout.width
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.unit.dp
+import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.runtime.Composable
+import androidx.compose.ui.platform.testTag
+import com.optermix.app.core.Spaces
+import com.optermix.app.ui.AgentsTab
+import com.optermix.app.ui.BottomTabs
 import com.optermix.app.ui.EmptyPane
+import com.optermix.app.ui.Line
+import com.optermix.app.ui.MachinesTab
+import com.optermix.app.ui.NavRail
+import com.optermix.app.ui.SettingsTab
+import com.optermix.app.ui.SpacesTab
+import com.optermix.app.ui.Tab
 import com.optermix.app.ui.Ground
 import android.content.Intent
 import androidx.compose.runtime.SideEffect
 import com.optermix.app.notify.Notifier
 import com.optermix.app.notify.Presence
-import com.optermix.app.ui.HomeScreen
 import com.optermix.app.ui.OpTermixTheme
-import com.optermix.app.ui.PairedScreen
 import com.optermix.app.ui.SetupScreen
 import com.optermix.app.ui.TerminalScreen
 import com.optermix.app.ui.WaitingScreen
 
 /**
- * OpTermix for Android (M10): pair with a Hub (S5), then its machines and terminals (S6, S7); on
- * a wide screen the list and the open terminal side by side (S10).
+ * OpTermix for Android (M10): pair with a Hub (S5), then its spaces, agents and machines on four
+ * tabs (S6, S7; the look is design/uiux-v1); on a wide screen a rail, the lists and the open
+ * terminal side by side (S10).
  * The app's own streams are open only between onStart and onStop. The one thing that may run in
  * the background is the notification service, when the person turned it on (notify/).
  */
@@ -67,8 +80,8 @@ class MainActivity : ComponentActivity() {
                     is PairState.Setup -> SetupScreen(s, pairing.defaultName, pairing::pair)
                     is PairState.Waiting -> WaitingScreen(s, pairing::cancel)
                     is PairState.Paired -> {
-                        // The Hub panel (connection check, Forget) is one tap away from the lists.
-                        var hubPanel by rememberSaveable { mutableStateOf(false) }
+                        // The four places of the app; Spaces is where it opens.
+                        var tab by rememberSaveable { mutableStateOf(Tab.Spaces) }
                         val h by home.state.collectAsStateWithLifecycle()
                         var started by remember { mutableStateOf(false) }
                         LifecycleStartEffect(Unit) {
@@ -91,35 +104,60 @@ class MainActivity : ComponentActivity() {
                             val ref = wanted.value ?: return@LaunchedEffect
                             val t = h.terminals.firstOrNull { it.ref == ref }
                             if (t != null) {
-                                hubPanel = false
+                                // Back from that terminal is the Agents tab, where its card is.
+                                tab = Tab.Agents
                                 home.openTerminal(t)
                             }
                             if (t != null || h.live) wanted.value = null
                         }
                         BoxWithConstraints(Modifier.fillMaxSize().background(Ground)) {
-                            // A tablet in landscape (840 dp and wider, and wider than tall): the list stays
-                            // beside the terminal. Upright, the terminal gets the whole width.
+                            // A tablet in landscape (840 dp and wider, and wider than tall): the lists stay
+                            // beside the terminal. Upright, and on a phone, the terminal gets the whole screen.
                             val wide = maxWidth >= 840.dp && maxWidth > maxHeight
-                            val onList = !hubPanel && (wide || open == null)
+                            val tablet = minOf(maxWidth, maxHeight) >= 600.dp
+                            // The lists that show Needs You are on screen.
+                            val onList = (tab == Tab.Spaces || tab == Tab.Agents) && (wide || open == null)
                             SideEffect { Presence.onList = onList }
-                            // The list is on screen: its cards say what the notifications said.
+                            // Their cards say what the notifications said.
                             LaunchedEffect(started, onList, h.inbox) { if (started && onList) Notifier.onScreen(applicationContext) }
-                            val showHub = { hubPanel = true; pairing.check() }
-                            when {
-                                hubPanel -> {
-                                    BackHandler { hubPanel = false }
-                                    PairedScreen(s, pairing::check, { Notifier.setEnabled(applicationContext, false); home.stop(); pairing.forget() }, onBack = { hubPanel = false })
+                            val pick: (Tab) -> Unit = { t ->
+                                tab = t
+                                // Settings shows whether the Hub proves its key right now.
+                                if (t == Tab.Settings) pairing.check()
+                            }
+                            // What stands around an open terminal: the other terminals of its space, and its Needs You item.
+                            val current = open?.let { o -> h.terminals.firstOrNull { it.ref == o.ref } }
+                            val siblings = current?.let { Spaces.siblings(it, h.terminals) }.orEmpty()
+                            val tabNames = current?.spaceId?.let { h.spaces[current.machineId]?.get(it)?.tabs }.orEmpty()
+                            val asking = open?.let { o -> h.inbox.firstOrNull { it.ref == o.ref } }
+                            val page: @Composable (Modifier) -> Unit = { m ->
+                                when (tab) {
+                                    Tab.Spaces -> SpacesTab(h, home::openTerminal, { pick(Tab.Agents) }, m.testTag("home"), selected = open?.ref)
+                                    Tab.Agents -> AgentsTab(h, home::openTerminal, home::openItem, home::markSeen, m.testTag("home"))
+                                    Tab.Machines -> MachinesTab(h, s.deviceName, tablet, m.testTag("home"))
+                                    Tab.Settings -> SettingsTab(s, pairing::check, { Notifier.setEnabled(applicationContext, false); home.stop(); pairing.forget() }, m)
                                 }
+                            }
+                            // Back from another tab goes to Spaces first (an open terminal closes before that).
+                            BackHandler(enabled = tab != Tab.Spaces && open == null) { tab = Tab.Spaces }
+                            when {
                                 wide -> Row(Modifier.fillMaxSize().safeDrawingPadding()) {
-                                    HomeScreen(h, home::openTerminal, showHub, home::openItem, home::markSeen, Modifier.width(400.dp).fillMaxHeight(), selected = open?.ref)
+                                    NavRail(tab, h.inbox.size, pick)
+                                    page(Modifier.width(380.dp).fillMaxHeight())
+                                    Box(Modifier.width(1.dp).fillMaxHeight().background(Line))
                                     if (open != null) {
-                                        TerminalScreen(open, home::closeTerminal, home::takeControl, home::releaseControl, home::type, Modifier.weight(1f).fillMaxHeight(), pane = true)
+                                        TerminalScreen(open, home::closeTerminal, home::takeControl, home::releaseControl, home::type, Modifier.weight(1f).fillMaxHeight(), pane = true,
+                                            siblings = siblings, tabNames = tabNames, onSwitch = home::openTerminal, asking = asking)
                                     } else {
                                         EmptyPane(Modifier.weight(1f).fillMaxHeight())
                                     }
                                 }
-                                open != null -> TerminalScreen(open, home::closeTerminal, home::takeControl, home::releaseControl, home::type)
-                                else -> HomeScreen(h, home::openTerminal, showHub, home::openItem, home::markSeen)
+                                open != null -> TerminalScreen(open, home::closeTerminal, home::takeControl, home::releaseControl, home::type,
+                                    siblings = siblings, tabNames = tabNames, onSwitch = home::openTerminal, asking = asking)
+                                else -> Column(Modifier.fillMaxSize().safeDrawingPadding()) {
+                                    Box(Modifier.weight(1f).fillMaxWidth()) { page(Modifier) }
+                                    BottomTabs(tab, h.inbox.size, pick)
+                                }
                             }
                         }
                     }

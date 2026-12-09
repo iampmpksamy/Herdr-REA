@@ -4,7 +4,7 @@ Target: **OpTermix 0.10.0**, a native Android app (phone and tablet) that is a c
 person's self-hosted OpTermix Hub. It is also the base that M11 (OpTermix Wear) builds on.
 Starting point: `main` at v0.9.1.
 
-Status (2026-12-09): **IN PROGRESS** (S0–S11 done; S12, the release, waits for the owner's OK). All seven owner decisions are made
+Status (2026-12-09): **IN PROGRESS** (S0–S11 done; S12: the release is prepared and drilled; publishing and the live Hub upgrade wait for the owner's OK). All seven owner decisions are made
 ([Owner decisions](#owner-decisions)). Nothing for Android is built yet.
 
 ## Scope
@@ -553,3 +553,121 @@ by a person, a contrast audit, a large-text check of every screen.
 
 **Limits, stated.** No second reviewer; the backup and transfer exclusion and the recent-apps
 picture were not exercised on a device; battery not measured; the app lock is not built.
+
+## S12 preparation (2026-12-09): release build and install guide (not the release)
+
+Done without the owner's OK because it publishes nothing: on `feature/m10-s12-prep`, not pushed.
+
+- `assembleRelease` builds. The release key is read from a properties file outside the
+  repository (`-Poptermix.signing=<file>` or `OPTERMIX_SIGNING`); without it the APK is unsigned,
+  which is what CI now builds as well (gate 1, "debug and release").
+- Smoke test of the release build on the owner's tablet, **signed with a throwaway test key, not
+  the release key**: it installs, starts in 3.7 s and shows the pairing screen; the manifest in
+  the APK has cleartext traffic off, backup off, the data extraction rules, and only the launcher
+  activity exported by the app (one library receiver, the profile installer's, is exported and
+  guarded by the system's DUMP permission). Uninstalled afterwards. The device tests were not run
+  against the release build.
+- `docs/ANDROID-APP.md`: install from the APK, pairing, use, notifications, a lost device, limits,
+  building and signing.
+
+**Waiting for the owner (S12 proper):** the release key (made on this host, with an encrypted
+backup the owner keeps: it needs a passphrase from the owner), version 0.10.0, the Hub image,
+the container upgrade drill, `REA_HUB_MOBILE` in the CasaOS file, the live Hub upgrade, the
+merge and the published release. Also open: a test on the owner's phone (gate 16 names both
+devices).
+
+## S12 result (2026-12-09): release 0.10.0 prepared (not published)
+
+The owner said go ahead with S12 ("Sari pannu", after PR #69 was green). Newly executed on
+`release/0.10.0`:
+
+- **Version 0.10.0** in every manifest and lock file, the web package and the Android app;
+  THIRD-PARTY-NOTICES regenerated (`bun scripts/notices.ts`); CHANGELOG.
+- **Deployment.** The CasaOS file names `optermix-hub:0.10.0-uid1000` and sets
+  `REA_HUB_MOBILE: "1"` (phones still need the owner's switch); the self-host files name 0.10.0
+  and `REA_HUB_MOBILE` (default 0); `restore.sh` names schema 3; SELF-HOST-DEPLOYMENT and a new
+  MIGRATION-GUIDE section (0.9.x to 0.10.0, with the rollback).
+- **Upgrade drill (gate 15)**, `scripts/m10-upgrade-drill.sh`, the real 0.9.0 image and the 0.10.0
+  image built from this tree, the tile's container settings, throwaway data:
+  **24 pass, 0 fail** ([evidence/m10/s12/drill.json](evidence/m10/s12/drill.json)): same Hub
+  id, key fingerprint and `hub.key`; the 0.9.0 session still valid and sign-in works; schema 3;
+  the pre-upgrade copy `gateway-v2-<UTC>.db` (0600, schema 2); phones allowed by the environment
+  and off until the owner turns them on; 0.9.0 refuses the migrated database; rollback with the
+  copy under 0.9.0 (same identity, the session valid again); upgrade again. The fixture's files
+  and the live container were unchanged. A first run read the schema while the Hub was running
+  and saw 2 (the new header was still in the write-ahead log): the drill now reads it after the
+  stop; that run is kept as `drill-first-run.json`.
+- **Release signing key (decision 5).** Made on this host with `scripts/m10-release-key.sh`
+  (RSA 4096, until 2056), outside the repository, readable by the owner's account only; its
+  certificate fingerprint is in docs/android/RESERVED-IDS.md. **The encrypted backup is the
+  owner's step** (the passphrase must not pass through the assistant).
+- **Signed APK.** `assembleRelease -Poptermix.signing=…`: `app-release.apk`, 0.10.0, signature
+  scheme v2, one signer whose certificate SHA-256 is the key's. Installed on the owner's tablet
+  and started (the activity manager reported it started; the tablet was locked, so the screen
+  itself was not seen), then uninstalled.
+
+**Waiting for the owner:** the key backup; a test on the owner's phone (gate 16 names phone and
+tablet); the merge and the published v0.10.0 release (GitHub release with the APK, the Hub image);
+the live Hub upgrade (CasaOS tile, with backups first, as in MIGRATION-GUIDE).
+
+## S12 addendum (2026-12-09): three faults found by checking the design canvas against the code
+
+The UI/UX canvas (design/uiux-v1, now "OpTermix - UI/UX v1") was compared screen by screen with
+the code. That reading found three faults in the release candidate; all are fixed on
+`release/0.10.0`.
+
+| Fault | Fix | Newly run |
+|---|---|---|
+| **Phone width: "Take control" squeezed to a sliver.** On one header line the note ("Watching · … controls it") was measured first; at about 390 dp the button got what was left and its text wrapped a letter per line. The app had only run on a tablet | The terminal header takes two lines below 600 dp (name and button; then the note and the size); at 600 dp and wider the note gives way before the button. The Hub panel's two buttons go under each other where they do not fit | `PhoneLayoutTest` on the tablet, the screen drawn 360 dp wide: the button is one line (109 × 40 dp), the note has its own line, the keys row, the line field and Send fit: 2 pass. The whole pairing flow again: 2 pass. Pictures: [evidence/m10/s12/shots/](evidence/m10/s12/shots/) |
+| **Web Home showed a paired phone as "android 14 mobile" with a desktop icon** (Pair a device and My devices were right) | Home uses the same `deviceType()` and `deviceIconName()` | `m10-phone` (chrome, sandbox Hub) now also checks Home's card: 1 pass |
+| **CI: the 0.8.0 upgrade jobs took only 0.9.x** (two harness checks, a package file pattern, one check in the apt leg) | They accept 0.10.x | the Linux upgrade job's apt leg failed on the first 0.10.0 run for that reason; the rest of CI was green (12 of 13) |
+
+Also seen and left as it is for 0.10.0: the desktop app's own "My devices" list shows paired
+desktops only (the registry the Hub sends a connector has no phones); phones and tablets are
+listed, and revoked, in the web app. A phone was still not in hand: the phone-width test draws
+the phone's layout on the tablet.
+
+## S12 addendum 2 (2026-12-10): the design leads; the Android app follows UI/UX v1
+
+The owner's decision on seeing the canvas of the first addendum: the UI/UX v1 design was the
+better one, and a canvas redrawn to mirror the code is not wanted. So:
+
+- **The canvas is the UI/UX v1 design again**, under the name OpTermix (the product's name and the
+  page names; nothing else differs from the 0.8.0 canvas). `design/uiux-v1` in the repository is
+  the same files.
+- **The Android app's screens were redone to that design** (its Mobile and Tablet pages): the
+  graphite grounds and the teal accent, a line icon for each place, four tabs (Spaces, Agents,
+  Machines, Settings; a rail on a tablet in landscape), a coloured letter tile for each space,
+  pills for states, amber cards for Needs You. What the app does is unchanged; how it is laid out
+  and how it looks changed.
+
+| What the design shows | In the app (0.10.0) |
+|---|---|
+| Spaces, grouped by machine, with a state dot | Yes. A machine's terminals are grouped by the space the desktop placed them in; the space's name and its tabs' names are read from the machine's layout document (`GET /machines/{id}/workspace`, already on the phone's route list; read again when the layout's version changes). A terminal in no space is its own row |
+| Agents: Needs you, then running agents | Yes: the Hub's Needs You items, then every other terminal whose agent reports a state (working, done, idle) or is a known agent program |
+| Machines | Yes: each machine with its state, and this device. Paired devices of other people's are not listed: the Hub does not send a phone the device list |
+| A terminal with tabs, the agent's question above the keys, a keys row | Yes: the other terminals of the same space are tabs; the agent's own words stand above the keys; "Take control" has its own bar at the bottom (this replaces the two-line header of the first addendum: the button no longer shares a line with the name at any width) |
+| Settings as rows with icons | Yes: server connection (with Check), Hub key, this device, notifications, about, Forget this Hub |
+| Sign in with a user name and password, a passkey | **No.** The device is paired with a code and approved by the owner; no password is typed into the app. Open question to the owner |
+| A QR code to pair | **No** (not built) |
+| Approve / Deny, Yes / Always / No | **No.** The Hub takes no answers from a phone (decision of S9): the person opens the terminal, takes control and types the answer |
+| Start an agent, add a machine, search, new space | **No** (not built for the phone) |
+
+**Newly run on the owner's Galaxy Tab A8 (Android 14) against a sandbox Hub built from this tree:**
+
+- The whole flow with the new screens: pairing after the owner's approval, the Hub's proof,
+  notifications, watching, taking control, typing by line and by key, Needs You on the Agents
+  tab, rotation between one and two panes, resuming, revoking, forgetting: 2 pass.
+- `ScreensTest` (new): every screen drawn with sample data at a phone's size (390 dp wide) and as
+  a tablet in landscape, checked for what must be on it: 4 pass. `PhoneLayoutTest` (360 dp): 2
+  pass. The idle-data test is skipped without its argument, as before: 8 pass, 1 skipped, 0 fail.
+- JVM unit tests 28 pass (5 new: agent states, space names, rows, times). Lint: 0 errors, 1 warning
+  (the known one).
+- Pictures of every screen: [evidence/m10/s12/shots/](evidence/m10/s12/shots/).
+
+**Not done, said plainly:** no phone was in hand (the phone's layout is drawn 360 and 390 dp wide
+on the tablet). Spaces with names were checked with sample data and with the protocol's fixture
+document, not against a real desktop's layout (the sandbox Hub's own terminals sit in no space).
+The idle data use (about 0.4 MB a day) was not measured again; the app now also listens for
+layout changes and reads a machine's layout document when it changes, while it is on screen. The
+fonts are the device's own (the design names Inter and JetBrains Mono).

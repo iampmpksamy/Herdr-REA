@@ -112,8 +112,8 @@
       <div class="grid">
         @for (d of paired(); track d.device_id) {
           <div class="card dcard">
-            <div class="mrow"><span class="dicon"><rea-icon [name]="d.os === 'linux' ? 'laptop' : 'desktop'" /></span>
-              <span class="grow"><b>{{ d.name | displayText: 40 }}</b><br /><span class="small muted">{{ d.os | displayText: 20 }} {{ d.kind | displayText: 20 }} · {{ d.app_version | displayText: 20 }}</span></span></div>
+            <div class="mrow"><span class="dicon"><rea-icon [name]="deviceIcon(d)" /></span>
+              <span class="grow"><b>{{ d.name | displayText: 40 }}</b><br /><span class="small muted">{{ deviceType(d) }} · {{ d.app_version | displayText: 20 }}</span></span></div>
             <div class="row small">
               @if (d.online) { <span class="chip ok"><span class="dot ok"></span>Online</span> } @else { <span class="chip off"><span class="dot off"></span>Last seen {{ ago(d.last_seen) }}</span> }
             </div>

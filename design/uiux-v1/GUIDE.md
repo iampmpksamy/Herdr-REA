@@ -1,5 +1,10 @@
 # Herdr REA — UI/UX v1 (Ecosystem) — designer guide
 
+> **Status (2026-12-10).** The canvas is this design, now under the name OpTermix. The Android app
+> (0.10.0) follows its Mobile and Tablet pages in look and layout; where a board shows something
+> the app or the Hub does not do yet (a sign-in with a password, a QR code, Approve / Deny on the
+> phone, starting an agent, adding a machine), the app leaves it out: docs/ANDROID-APP.md.
+
 Canvas root (write files here only): `ROOT=/home/pmpksamy/.tmp/codex/claude-1000/-DATA-Storage-Developer-FastSSD-Herdr-REA/5a6077cf-93a6-4ca3-a3e6-55c20cf9c39e/scratchpad/herdr-design`
 Artboards live at `$ROOT/project/<Name>.dc.html`. Do NOT touch `$ROOT/project/canvas.json` (the lead writes it). Do NOT publish anything.
 

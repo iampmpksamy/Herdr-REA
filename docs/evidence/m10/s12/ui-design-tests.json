@@ -1,0 +1,68 @@
+{
+ "label": "newly executed 2026-12-10 (S12 addendum 2: the app follows the UI/UX v1 design)",
+ "device": "Samsung Galaxy Tab A8 (SM-X205), Android 14",
+ "hub": "sandbox Hub built from this tree, on host loopback through adb reverse",
+ "result": {
+  "tests": 9,
+  "pass": 8,
+  "skipped": 1,
+  "fail": 0
+ },
+ "tests": [
+  {
+   "class": "PairingFlowTest",
+   "name": "pairsOnlyAfterTheOwnerApprovesThenProvesTheHubAndCanBeRevokedAndForgotten",
+   "result": "PASS"
+  },
+  {
+   "class": "PairingFlowTest",
+   "name": "aWrongCodePairsNothingAndADeniedRequestEnds",
+   "result": "PASS"
+  },
+  {
+   "class": "PairingFlowTest",
+   "name": "idleDataUseIsHeldForMeasuring",
+   "result": "SKIPPED",
+   "note": "runs only with the idleSeconds argument"
+  },
+  {
+   "class": "ScreensTest",
+   "name": "pairingScreensAtAPhonesSize",
+   "result": "PASS"
+  },
+  {
+   "class": "ScreensTest",
+   "name": "theFourTabsAtAPhonesSize",
+   "result": "PASS"
+  },
+  {
+   "class": "ScreensTest",
+   "name": "theTerminalAtAPhonesSize",
+   "result": "PASS"
+  },
+  {
+   "class": "ScreensTest",
+   "name": "aTabletInLandscapeShowsTheRailTheListAndTheTerminal",
+   "result": "PASS"
+  },
+  {
+   "class": "PhoneLayoutTest",
+   "name": "watchingWhileAnotherDeviceControlsItTheButtonKeepsItsRoom",
+   "result": "PASS"
+  },
+  {
+   "class": "PhoneLayoutTest",
+   "name": "inControlTheKeysRowAndTheLineFieldFit",
+   "result": "PASS"
+  }
+ ],
+ "earlier_runs_note": "before this run: the first full run had two failures, both in tests (a width threshold guessed too high; the pair button under the on-screen keyboard was clicked without scrolling to it) and none in the app; one JVM test was changed because the app now follows layout versions",
+ "jvm_unit_tests": {
+  "tests": 28,
+  "fail": 0
+ },
+ "lint": {
+  "errors": 0,
+  "warnings": 1
+ }
+}

@@ -1,17 +1,20 @@
-# OpTermix Hub (web gateway) as a single-tile 6DAiNAS-OS / CasaOS app. Release 0.9.0 (M09).
+# OpTermix Hub (web gateway) as a single-tile 6DAiNAS-OS / CasaOS app. Release 0.10.0 (M10).
 # Install or upgrade: sudo 6dainas-cli app-management apply herdr-rea -f deployment/casaos/docker-compose.yml
 # The app id, container name, data folders, port, network and core session keep their 0.8.0
 # names (herdr-rea; owner decisions 2026-11-29), so 0.8.0 -> 0.9.0 is an image change on the same
 # data with no database change (a 0.7.0 tile still moves to schema 2 on first start). Follow the
 # runbook in docs/MIGRATION-GUIDE.md (backup, the person's approval, checks, rollback to the
 # 0.8.0 image). Never apply it unasked.
+# 0.9.0 -> 0.10.0 changes the image and moves the database to schema 3 on the first start: the Hub
+# first writes a verified copy gateway-v2-<UTC>.db beside it. A 0.9.0 image does not open a
+# schema-3 database: rolling back means restoring that copy (docs/MIGRATION-GUIDE.md).
 # The image is built locally (deployment/self-host/Dockerfile with REA_UID=1000), not pulled.
 # HTTPS comes from the Cloudflare Tunnel (chatagent.6dainas.cloud -> http://127.0.0.1:8792).
 name: herdr-rea
 services:
   gateway:
     container_name: herdr-rea-gateway
-    image: optermix-hub:0.9.0-uid1000
+    image: optermix-hub:0.10.0-uid1000
     pull_policy: never
     restart: unless-stopped
     ports:
@@ -36,6 +39,9 @@ services:
       # Desktop connections stay off: the device routes (connector socket, pairing requests and
       # polls, self-revoke) answer 404. GET /api/v2/hub is always public.
       REA_HUB_CONNECTORS: "0"
+      # Phones and tablets (the OpTermix Android app, 0.10.0 and later): "1" only lets the owner
+      # turn them on in Settings › Server connection. They stay off until the owner does.
+      REA_HUB_MOBILE: "1"
       REA_HUB_NAME: OpTermix Hub
       # Cloudflare Tunnel in front: the client is CF-Connecting-IP, accepted only from
       # 172.31.92.1 (the hub network's gateway, which docker-proxy connects from).
@@ -84,6 +90,9 @@ services:
         - container: REA_HUB_CONNECTORS
           description:
             en_us: 1 = allow desktop connections (the owner must also turn them on in Settings). 0 = off.
+        - container: REA_HUB_MOBILE
+          description:
+            en_us: 1 = allow phones and tablets with the OpTermix app (the owner must also turn them on in Settings). 0 = off.
         - container: REA_HUB_NAME
           description:
             en_us: The Hub's name as paired desktops show it.

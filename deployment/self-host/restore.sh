@@ -125,5 +125,5 @@ if (( start )); then
   echo "restored from $dir (database schema $schema$( ((key)) && echo ', hub.key'))"
 else
   echo "restored from $dir (database schema $schema$( ((key)) && echo ', hub.key')); the gateway stays stopped"
-  echo "start it with a matching image: schema 1 runs on 0.7.x (0.8.x and later migrate it again), schema 2 runs on 0.8.x and later (self-host: REA_VERSION, plus REA_IMAGE=herdr-rea-gateway for 0.8.x and older, in .env, then ./install.sh --no-build)"  # name-check: keep (0.8.0 image name, rollback)
+  echo "start it with a matching image: schema 1 runs on 0.7.x (0.8.x and later migrate it again), schema 2 runs on 0.8.x and 0.9.x (0.10.x and later migrate it again), schema 3 runs on 0.10.x and later (self-host: REA_VERSION, plus REA_IMAGE=herdr-rea-gateway for 0.8.x and older, in .env, then ./install.sh --no-build)"  # name-check: keep (0.8.0 image name, rollback)
 fi
