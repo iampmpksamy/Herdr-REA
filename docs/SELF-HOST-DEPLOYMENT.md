@@ -56,6 +56,11 @@ device routes (the connector socket, pairing requests and polls, self-revoke) an
 `REA_HUB_CONNECTORS=1` only lets the owner turn them on in Settings
 ([DEVICE-PAIRING.md](DEVICE-PAIRING.md)).
 
+Phones and tablets (the OpTermix Android app, 0.10.0 and later; [ANDROID-APP.md](ANDROID-APP.md))
+are off as well: `REA_HUB_MOBILE=0`. `REA_HUB_MOBILE=1` only lets the owner turn them on in
+Settings › Server connection ("Allow phones and tablets"); a phone pairs with the same pairing
+window and fingerprint check as a desktop, and is listed and revoked under My devices.
+
 ## HTTPS on a private LAN (Caddy profile)
 
 1. In `.env`: `REA_LAN_IP=<this machine's LAN address>`, `REA_HOSTNAME=rea.lan`,

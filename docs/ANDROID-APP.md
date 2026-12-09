@@ -113,6 +113,9 @@ keyPassword=…
 ./gradlew assembleRelease -Poptermix.signing=/absolute/path/to/release-signing.properties
 ```
 
+The project's own key is made and backed up with `scripts/m10-release-key.sh` (its certificate's
+fingerprint is in docs/android/RESERVED-IDS.md).
+
 Android only installs an update that is signed with the same key as the installed app. A lost
 key means every user has to uninstall and pair again, so the key has one encrypted backup kept
 by the owner (docs/MILESTONE-10-PLAN.md, decision 5).

@@ -28,7 +28,7 @@ android {
         minSdk = 33
         targetSdk = 37
         versionCode = 1
-        versionName = "0.10.0-dev"
+        versionName = "0.10.0"
         ndk { abiFilters += listOf("arm64-v8a") }
         // Device tests (the owner's phone or tablet over adb) against a sandbox Hub:
         //   ./gradlew connectedDebugAndroidTest -Pandroid.testInstrumentationRunnerArguments.hub=http://127.0.0.1:<port> ...
