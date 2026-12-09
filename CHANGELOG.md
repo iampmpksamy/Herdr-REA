@@ -1,5 +1,19 @@
 # Herdr changelog
 
+## [Unreleased]
+
+### New
+- **Pair a phone or tablet by scanning a QR code.** Pair a device in the web app shows the code as a QR code too; the Android app scans it, fills in your Hub's address and the code, and pairs only with the Hub whose key the QR code names. You still compare the fingerprint and approve in the web app. Nothing but the address, the one-time code and the Hub key's fingerprint is in the QR code.
+- **Get the apps.** One list of OpTermix for Windows, Linux and Android (files of the release on GitHub) and the web app: in the web app (account menu, Home, Pair a device), in the Android app (Settings) and in the desktop app (Settings › Ecosystem).
+- **Android: Synchronization** under Settings: whether the lists are current, Sync now, and plainly what syncs with your Hub and what never does.
+- **Desktop: the welcome asks how this computer works**: use this computer only, or connect to your Hub (pairing opens in Settings › Ecosystem when the welcome ends), with what syncs and what never does.
+
+### Changed
+- Android: a debug build is its own package (`com.optermix.app.debug`), so it never replaces the released app on a device.
+
+### Fixed
+- The script tests of Settings › Ecosystem (31) had not run since 0.9.1: the test harness lacked what the settings page imports since then. They run again, with one more for Get the apps.
+
 ## [0.10.0] - 2026-12-09
 
 ### New

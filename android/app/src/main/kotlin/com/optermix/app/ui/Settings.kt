@@ -11,12 +11,16 @@ import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.ColumnScope
+import androidx.compose.foundation.layout.PaddingValues
+import androidx.compose.foundation.lazy.LazyColumn
+import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.verticalScroll
 import androidx.activity.compose.BackHandler
 import com.optermix.app.HomeState
+import androidx.core.net.toUri
 import com.optermix.app.core.Downloads
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxWidth
@@ -212,7 +216,7 @@ private fun SyncPage(home: HomeState, onSyncNow: () -> Unit, onBack: () -> Unit,
 @Composable
 private fun AppsPage(version: String, hubUrl: String, onBack: () -> Unit, modifier: Modifier = Modifier) {
     val context = LocalContext.current
-    fun open(url: String) = runCatching { context.startActivity(Intent(Intent.ACTION_VIEW, android.net.Uri.parse(url)).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)) }
+    fun open(url: String) = runCatching { context.startActivity(Intent(Intent.ACTION_VIEW, url.toUri()).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)) }
     fun share(what: String, url: String) = runCatching {
         context.startActivity(Intent.createChooser(Intent(Intent.ACTION_SEND).setType("text/plain").putExtra(Intent.EXTRA_SUBJECT, what).putExtra(Intent.EXTRA_TEXT, url), null).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK))
     }
@@ -249,6 +253,26 @@ private fun AppsPage(version: String, hubUrl: String, onBack: () -> Unit, modifi
     }
 }
 
+/**
+ * Open-source licences: the software inside this app and the texts of its licences, as
+ * scripts/android-notices.py wrote them from what the release build contains.
+ */
+@Composable
+private fun LicencesPage(onBack: () -> Unit, modifier: Modifier = Modifier) {
+    val context = LocalContext.current
+    val parts = remember { runCatching { context.assets.open("third-party-notices.txt").bufferedReader().use { it.readText() } }.getOrDefault("The list could not be read.").split("\n\n") }
+    BackHandler(onBack = onBack)
+    Column(modifier.fillMaxSize().background(Ground)) {
+        Row(Modifier.padding(start = 16.dp, end = 16.dp, top = 12.dp), verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(4.dp)) {
+            SquareButton(Icons.ChevronLeft, "Back to Settings", onBack, Modifier.testTag("settings_back"), container = Color.Transparent)
+            Text("Open-source licences", color = Ink, fontSize = 22.sp, fontWeight = FontWeight.Bold, maxLines = 1, overflow = TextOverflow.Ellipsis, modifier = Modifier.testTag("settings_page"))
+        }
+        LazyColumn(Modifier.fillMaxSize().testTag("licences"), contentPadding = PaddingValues(start = 20.dp, end = 20.dp, top = 12.dp, bottom = 24.dp), verticalArrangement = Arrangement.spacedBy(12.dp)) {
+            items(parts) { part -> Text(part, color = Muted, fontSize = 12.sp, lineHeight = 17.sp, fontFamily = FontFamily.Monospace) }
+        }
+    }
+}
+
 /** Settings: which Hub, whether it proved its key just now, synchronization, notifications, the other apps, and the way out. */
 @Composable
 fun SettingsTab(state: PairState.Paired, home: HomeState, onCheck: () -> Unit, onForget: () -> Unit, onSyncNow: () -> Unit, modifier: Modifier = Modifier) {
@@ -261,6 +285,7 @@ fun SettingsTab(state: PairState.Paired, home: HomeState, onCheck: () -> Unit, o
     when (page) {
         "sync" -> return SyncPage(home, onSyncNow, { page = "" }, modifier)
         "apps" -> return AppsPage(version, state.hubUrl, { page = "" }, modifier)
+        "licences" -> return LicencesPage({ page = "" }, modifier)
     }
     TabPage("Settings", modifier) {
         // The Hub this device is paired with.
@@ -305,7 +330,10 @@ fun SettingsTab(state: PairState.Paired, home: HomeState, onCheck: () -> Unit, o
             SettingRow(Icons.Download, "Get the apps", Modifier.clickable(role = Role.Button) { page = "apps" }.testTag("apps_row"), sub = "OpTermix for Windows, Linux and Android") { Icon(Icons.ChevronRight, null, Modifier.size(16.dp), tint = Faint) }
         }
         Group {
-            SettingRow(Icons.Info, "About") { Value(listOf("OpTermix", version).filter { it.isNotBlank() }.joinToString(" ")) }
+            SettingRow(Icons.Info, "About", Modifier.clickable(role = Role.Button) { page = "licences" }.testTag("about_row"), sub = "Open-source licences") {
+                Value(listOf("OpTermix", version).filter { it.isNotBlank() }.joinToString(" "))
+                Icon(Icons.ChevronRight, null, Modifier.size(16.dp), tint = Faint)
+            }
         }
         Group {
             Box(Modifier.fillMaxWidth().heightIn(min = 52.dp).clickable(enabled = !state.busy, role = Role.Button) { confirm = true }.testTag("forget_button"), contentAlignment = Alignment.Center) {

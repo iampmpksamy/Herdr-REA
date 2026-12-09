@@ -417,8 +417,25 @@ match, with these differences:
 - **Lifetime.** 90 days from the last use (each use in the last 60 days extends it). No rotation.
 - **Revocation.** The owner revokes it in the device list (step-up); "Forget this Hub" on the
   device is `POST /api/v2/mobile/self/revoke`, signed.
-- A QR code may carry only `{hub_url, window code}`. The code is not a credential, because
-  fingerprint approval is still required. Long-lived credentials never appear in QR codes or URLs.
+- **The pairing QR code (0.11.0).** Pair a device draws the open window's code as a QR code too,
+  while phones may pair. It says
+  `optermix://pair?v=1&h=<address, percent-encoded>&c=<window code>&k=<Hub key fingerprint>`:
+  the address the owner's browser reached the Hub at, the one-time code, and the fingerprint of
+  the Hub's public key (what `GET /api/v2/hub` gives anyone as `hub_fpr`). Nothing else is ever
+  in it: the code is not a credential, because fingerprint approval is still required, and
+  long-lived credentials never appear in QR codes or URLs. Like the code it exists only in the
+  page's memory, never in its address.
+  - The app reads it with the camera, on the device (`core/QrDecode.kt`), and only fills its
+    form: nothing is sent before the person presses Pair. Anything that is not exactly a
+    version-1 link with an https address, a 10-character code and a fingerprint is refused
+    whole (`core/PairLink.kt`).
+  - `k` is what a typed code does not have. Before it sends anything, the app compares it with
+    the fingerprint of the key the Hub at that address shows: another key ends the attempt
+    (`other_hub`) with no request made. An address typed over the scanned one has no `k`.
+  - The same text handed over by another app on the device (a QR scanner; `VIEW`, not
+    `BROWSABLE`, so no web page can open it) is treated as a scan.
+  - The format is pinned for the web app and the app by
+    `protocol/rea-protocol/fixtures/pairing-link/links.json`.
 
 Signed strings (`protocol/rea-protocol/src/auth_mobile.rs`), parts joined with `\n`:
 

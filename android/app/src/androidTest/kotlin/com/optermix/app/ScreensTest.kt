@@ -23,6 +23,7 @@ import androidx.compose.ui.test.getUnclippedBoundsInRoot
 import androidx.compose.ui.test.junit4.createEmptyComposeRule
 import androidx.compose.ui.test.onAllNodesWithTag
 import androidx.compose.ui.test.onNodeWithTag
+import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.performClick
 import androidx.compose.ui.test.performScrollTo
 import androidx.compose.ui.test.performTextReplacement
@@ -216,6 +217,11 @@ class ScreensTest {
         rule.onNodeWithTag("settings_page").assertTextContains("Get the apps")
         assertEquals("Windows, Linux, Android and the web app", 4, rule.onAllNodesWithTag("app_row").fetchSemanticsNodes().size)
         shot("App-Phone-Apps")
+        rule.onNodeWithTag("settings_back").performClick()
+        // About: the software inside the app, with its licences.
+        rule.onNodeWithTag("about_row").performScrollTo().performClick()
+        rule.onNodeWithTag("settings_page").assertTextContains("Open-source licences")
+        rule.onNodeWithText("OpTermix for Android: third-party software", substring = true).assertExists()
         rule.onNodeWithTag("settings_back").performClick()
         rule.onNodeWithTag("paired_title").assertExists()
     }

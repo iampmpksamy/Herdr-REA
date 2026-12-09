@@ -398,3 +398,16 @@ the connection itself.
   without the open connection; it needs an account or a service outside the Hub, which is the
   owner's decision. Until then Android may delay a notification on a sleeping device unless the
   person lets the app run unrestricted on battery (the app says so and opens that setting).
+
+**Amendment (2026-12-10, 0.11.0): the pairing QR code names the Hub's key.** The owner asked for
+QR pairing and chose it over a sign-in with a password in the apps ("Code / QR only"). The first
+text of this decision let a QR code carry the Hub's address and the window code only. It now also
+carries the fingerprint of the Hub's public key, which is public (`GET /api/v2/hub`) and no
+credential: the app sends its request only to a Hub whose key has that fingerprint, so a code that
+names a false address reaches nobody, which a typed code cannot promise. What does not change: the
+code is one device, ten minutes, and nothing without the owner's fingerprint approval; no session,
+password or long-lived credential is ever in a QR code or a URL; a scan only fills the form.
+Format and rules: [DEVICE-PAIRING.md](DEVICE-PAIRING.md) section 11; threats 41 and 42 in
+[ECOSYSTEM-SECURITY.md](ECOSYSTEM-SECURITY.md). Also decided by the owner: "Stand-alone" (this
+computer only) is a choice of the desktop apps' welcome, not of the phone app, which needs a Hub;
+the apps are downloaded from the project's GitHub release page.

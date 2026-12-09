@@ -1,0 +1,53 @@
+{
+ "label": "newly executed 2026-12-10 (after 0.10.0: QR pairing, synchronization, Get the apps, the welcome's choice)",
+ "device": "Samsung Galaxy Tab A8 (SM-X205), Android 14",
+ "hub": "sandbox Hub built from this tree, on host loopback through adb reverse",
+ "device_tests": {
+  "tests": 11,
+  "pass": 10,
+  "skipped": 1,
+  "fail": 0,
+  "names": [
+   "aScannedCodeFillsTheFormAndPairsOnlyWithTheHubItNames",
+   "pairsOnlyAfterTheOwnerApprovesThenProvesTheHubAndCanBeRevokedAndForgotten",
+   "aWrongCodePairsNothingAndADeniedRequestEnds",
+   "idleDataUseIsHeldForMeasuring (skipped)",
+   "PhoneLayoutTest x2",
+   "ScreensTest x5"
+  ]
+ },
+ "android_jvm_unit": {
+  "tests": 35,
+  "fail": 0
+ },
+ "android_lint": {
+  "errors": 0,
+  "warnings": 1
+ },
+ "web_unit": {
+  "tests": 141,
+  "fail": 0
+ },
+ "web_e2e_chrome": {
+  "spec": "m10-phone",
+  "tests": 2,
+  "fail": 0
+ },
+ "desktop": {
+  "mod_render_tests": {
+   "pass": 97,
+   "fail": 0
+  },
+  "ecosystem_script_tests": {
+   "pass": 32,
+   "fail": 0
+  }
+ },
+ "not_tested": [
+  "a camera reading the QR code off a screen",
+  "a phone",
+  "firefox and webkit locally (CI)",
+  "the desktop welcome and Get the apps by hand in a window"
+ ],
+ "earlier_runs_note": "one device run before the debug package name was changed ran no test and removed the owner's installed app; one ScreensTest case failed once on its own timing and passed after waiting for the screen"
+}

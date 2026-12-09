@@ -182,6 +182,30 @@ export const CAPABILITIES = [
   ["agent_answer", "Answer agents", "Answer an agent's question from another device (also needs Take control). Off until you turn it on."],
 ];
 
+// OpTermix 0.11.0: Get the apps. Every app is a file of one release on GitHub; the names are
+// the packagers' own and are pinned for the web app, the Android app and this page by
+// protocol/rea-protocol/fixtures/downloads/files.json.
+export const RELEASES = "https://github.com/iampmpksamy/OpTermix/releases";
+const DOWNLOAD_NAMES = {
+  windows_msi: (v) => `OpTermix-${v}-x64.msi`,
+  windows_zip: (v) => `OpTermix-${v}-x64.zip`,
+  linux_deb: (v) => `optermix_${v}_amd64.deb`,
+  linux_tar: (v) => `OpTermix-${v}-linux-x86_64.tar.gz`,
+  android_apk: (v) => `OpTermix-${v}.apk`,
+};
+/** The address of one file of release `version`, or the newest release's page when the version is not a plain x.y.z. */
+export function downloadUrl(file, version) {
+  const v = typeof version === "string" ? version : "";
+  return /^\d{1,4}\.\d{1,4}\.\d{1,4}$/.test(v) && Object.hasOwn(DOWNLOAD_NAMES, file) ? `${RELEASES}/download/v${v}/${DOWNLOAD_NAMES[file](v)}` : `${RELEASES}/latest`;
+}
+export const DOWNLOADS = [
+  ["windows_msi", "Windows", "x64 · installer (.msi)"],
+  ["windows_zip", "Windows, portable", "x64 · .zip: nothing is installed"],
+  ["linux_deb", "Linux", "Ubuntu 24.04, x86-64 · package (.deb)"],
+  ["linux_tar", "Linux, portable", "x86-64 · .tar.gz"],
+  ["android_apk", "Android", "Phones and tablets with Android 13 or later · .apk. Pair it by scanning the QR code on your Hub's Pair a device page."],
+];
+
 export const PAGES = [
   ["account", "Account"],
   ["server", "Server connection"],
@@ -193,6 +217,7 @@ export const PAGES = [
   ["audit", "Audit history"],
   ["diagnostics", "Diagnostics"],
   ["privacy", "Privacy"],
+  ["apps", "Get the apps"],
 ];
 
 const KEY_STORES = { "secret-service": "the Secret Service (GNOME Keyring or KWallet)", credman: "Windows Credential Manager", file: "a key file (weaker: anyone who can read your files can copy it)" };
@@ -721,6 +746,14 @@ export class Ecosystem {
     exec(cmd, args, { timeout: TIMEOUT }).catch(() => {});
   }
 
+  /** Opens a file or the newest page of the project's releases in the browser. Nothing else is ever opened from here. */
+  openRelease(url) {
+    if (typeof url !== "string" || !(url === `${RELEASES}/latest` || url.startsWith(`${RELEASES}/download/v`))) return;
+    const p = window()?.platform;
+    const [cmd, args] = p === "windows" ? ["rundll32", ["url.dll,FileProtocolHandler", url]] : p === "macos" ? ["open", [url]] : ["xdg-open", [url]];
+    exec(cmd, args, { timeout: TIMEOUT }).catch(() => {});
+  }
+
   /** Keyboard focus back on the Settings window, so Esc reaches it (and closes a question first). */
   refocus() {
     this.ui?.handle?.focus?.();
@@ -819,9 +852,10 @@ export class Ecosystem {
       return body
         .child(h_flex().gap(6).pb(6).child(this.chip(t, { label: "Local mode", tone: "neutral" }, 0)))
         .child(this.note(t, "The connector (optermix-connector) isn't installed beside OpTermix, so this computer works in Local mode only. Install an OpTermix package that includes it to pair with a Hub."))
-        .child(this.privacy(t, true));
+        .child(this.privacy(t, true))
+        .child(this.appsLink(t, ui, s));
     }
-    if (!paired) return body.child(this.unpaired(t, ui, cx, s));
+    if (!paired) return body.child(this.unpaired(t, ui, cx, s)).child(this.appsLink(t, ui, s));
     return body
       .child(this.header(t, ui, s))
       .child(this.messageLine(t) ?? div())
@@ -884,6 +918,7 @@ export class Ecosystem {
       // What status.json and the CLI say, not the derived "Remote access off".
       case "diagnostics": return this.diagnostics(t, ui, this.status ?? s);
       case "privacy": return this.privacy(t, false);
+      case "apps": return this.apps(t, ui, s);
       default: return this.account(t, ui, s);
     }
   }
@@ -1198,6 +1233,28 @@ export class Ecosystem {
       .when(Boolean(log), (el) => el.child(v_flex().id("eco-log").mt(10).p(10).rounded(8).border_1().border_color(t.border).bg(t.background)
         .when(Boolean(log.note), (e) => e.child(div().text_size(12).text_color(t.dim).child(log.note)))
         .children(log.lines.map((l, i) => div().id(`eco-log-${i}`).font_family("JetBrains Mono").text_size(11.5).text_color(t.muted).child(short(l, 220))))));
+  }
+
+  /** Get the apps: OpTermix for every kind of device, as files of this app's own release. */
+  apps(t, ui, s) {
+    const version = updates().app?.version;
+    const paired = isPaired(s);
+    const el = v_flex().w_full().id("eco-apps")
+      .child(this.note(t, "OpTermix for your other devices. A desktop app works by itself; paired with your Hub, its terminals are reachable from every device."));
+    for (const [file, title, about] of DOWNLOADS) {
+      el.child(ui.row(t, title, about, ui.button(t, `eco-dl-${file}`, "Download", () => this.openRelease(downloadUrl(file, version)))));
+    }
+    el.child(ui.row(t, "Web app", paired ? `${s.hub?.url ?? ""} in any browser, on any device: nothing to install.` : "Your Hub's address in any browser: nothing to install. Pair this computer to open it from here.",
+      paired ? ui.button(t, "eco-dl-web", "Open the Hub", () => this.openHub()) : div()));
+    el.child(ui.row(t, "All files and release notes", `${RELEASES.replace("https://", "")}, with the SHA-256 checksums. The desktop builds are not code-signed yet: compare them.`,
+      ui.button(t, "eco-dl-all", "Open", () => this.openRelease(`${RELEASES}/latest`))));
+    return el;
+  }
+
+  /** Where the apps are, for a computer that is not paired (the paired page has it as a tab). */
+  appsLink(t, ui, s) {
+    if (this.appsOpen) return v_flex().w_full().pt(14).child(ui.heading(t, "Get the apps")).child(this.apps(t, ui, s));
+    return v_flex().w_full().pt(14).child(ui.row(t, "Get the apps", "OpTermix for Windows, Linux and Android, and the web app.", ui.button(t, "eco-apps-show", "Show", (_e, cx) => { this.appsOpen = true; cx.notify(); })));
   }
 
   privacy(t, compact) {

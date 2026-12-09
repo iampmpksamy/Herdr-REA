@@ -6,7 +6,7 @@ import { spaces, run, theme, props, closeOverlay, setShared, shared, hc, appHome
 
 const I = (name) => `frame/welcome/${name}.svg`;
 const W = (name) => `mods/workspace-chrome/${name}.svg`;
-const PAGES = 4;
+const PAGES = 5;
 // The real app home (the old folder while its move waits, HERDR_APP_HOME, XDG_CONFIG_HOME).
 const ask = () => `Read ${appHome()}/AGENTS.md, then tell me what you can change in OpTermix.`;
 const MIGRATE = "Read `herdr-app --skill`, then migrate my keybinds and settings from ~/.config/herdr/config.toml";
@@ -16,6 +16,10 @@ const APPEARANCES = [
   ["dark", "Dark"],
 ];
 // The panels the layout offers (its "panel-body" stack), as the tab bar's buttons.
+// OpTermix 0.11.0: page 2 asks how this computer works (UI/UX v1 "First run: local or Hub").
+// What syncs and what never does, as Settings > Ecosystem > Privacy says it.
+const SYNCS = ["Machine names and online status", "Spaces, tabs and pane layout", "Agent status and Needs you requests", "Paired devices and who approved them"];
+const NEVER_SYNCS = ["SSH keys", "Provider logins for Claude Code, Codex and Gemini CLI", "Shell history", "Terminal text: shown live only on a device you open it on, never stored on the Hub"];
 const PANELS = [
   { id: "files", icon: "files", title: "Files", about: "The folder you're in as a tree. Open a file to read it, highlighted." },
   { id: "changes", icon: "git-compare", title: "Changes", about: "What your agents changed: every file with its diff, and a commit box." },
@@ -86,6 +90,8 @@ function find(node, id) {
 export default class Welcome extends View {
   init(_props, cx) {
     this.page = 1;
+    // How this computer works, once chosen on page 2: "local" or "hub" (null: not chosen, which is local).
+    this.mode = null;
     this.machines = [];
     this.copied = null;
     this.appearance = null;
@@ -103,7 +109,7 @@ export default class Welcome extends View {
     });
     // Machines added meanwhile (the Add a machine dialog) appear.
     cx.timer.every(3000, (cx) => {
-      if (this.page !== 2) return;
+      if (this.page !== 3) return;
       cx.spawn(async (cx) => {
         await this.loadMachines();
         cx.notify();
@@ -128,6 +134,8 @@ export default class Welcome extends View {
   start() {
     this.done("finished");
     if (spaces().length === 0) run("space.new");
+    // "Connect to your Hub" was chosen: pairing is in Settings > Ecosystem, which opens now.
+    if (this.mode === "hub") run("app.settings", { section: "ecosystem" });
   }
 
   setAppearance(value, cx) {
@@ -339,6 +347,84 @@ export default class Welcome extends View {
       .child(h_flex().gap(10).items_center().child(div().w(84).text_size(13).text_color(t.muted).child("Appearance")).child(this.segment(t, APPEARANCES, this.appearance, (v, cx) => this.setAppearance(v, cx))))
       .child(h_flex().gap(10).items_center().child(div().w(84).text_size(13).text_color(t.muted).child("Size")).child(this.sizeControl(t)))
       .child(this.comingFromHerdr(t));
+  }
+
+  modeCard(t, id, kicker, icon, title, body, points, label) {
+    const on = this.mode === id;
+    return v_flex()
+      .id(`w-mode-${id}`)
+      .flex_1()
+      .min_w(0)
+      .gap(10)
+      .p(14)
+      .rounded(12)
+      .border_1()
+      .border_color(on ? t.accent : t.border)
+      .bg(on ? t.accent + "10" : t.background)
+      .cursor_pointer()
+      .hover((s) => s.bg(t.hover))
+      .on_mouse_down("left", (_e, cx) => cx.stop_propagation())
+      .on_click((_e, cx) => {
+        this.mode = id;
+        cx.notify();
+      })
+      .child(
+        h_flex()
+          .gap(10)
+          .items_center()
+          .child(div().flex_none().w(32).h(32).rounded(9).bg(t.raised).border_1().border_color(t.border).flex().items_center().justify_center().child(svg(W(icon)).size(16).text_color(on ? t.accent : t.muted)))
+          .child(v_flex().flex_1().min_w(0).child(div().text_size(10.5).font_semibold().text_color(t.dim).child(kicker)).child(div().text_size(13.5).font_semibold().text_color(t.foreground).child(title))),
+      )
+      .child(this.para(t, body))
+      .children(points.map((p) => h_flex().gap(8).items_start().child(div().flex_none().mt(9).w(8).h(1).bg(t.dim)).child(div().flex_1().min_w(0).child(this.para(t, p)))))
+      .child(div().flex_1())
+      .child(
+        div()
+          .h(30)
+          .rounded(8)
+          .flex()
+          .items_center()
+          .justify_center()
+          .text_size(12.5)
+          .font_semibold()
+          .border_1()
+          .border_color(on ? t.accent : t.border)
+          .bg(on ? t.accent : t.raised)
+          .text_color(on ? t.accent_foreground : t.foreground)
+          .child(on ? `${label} \u2713` : label),
+      );
+  }
+
+  factList(t, heading, items, icon, color) {
+    return v_flex()
+      .flex_1()
+      .min_w(0)
+      .gap(6)
+      .child(div().text_size(12.5).font_semibold().text_color(t.foreground).child(heading))
+      .children(items.map((s) => h_flex().gap(8).items_start().child(svg(W(icon)).flex_none().mt(3).size(12).text_color(color)).child(div().flex_1().min_w(0).child(this.para(t, s)))));
+  }
+
+  pageMode(t) {
+    return v_flex()
+      .gap(16)
+      .child(this.title(t, "Choose how this computer works", "Either way, terminals run in herdr-core on this computer and keep running when you close the window."))
+      .child(
+        h_flex()
+          .gap(12)
+          .items_stretch()
+          .child(this.modeCard(t, "local", "LOCAL MODE", "monitor", "Use this computer only", "Terminals and agents run here. Nothing is sent anywhere.", ["No account or Hub needed", "Add SSH machines directly", "Other devices cannot see this computer"], "Start locally"))
+          .child(this.modeCard(t, "hub", "HUB", "server", "Connect to your Hub", "See your machines, spaces and agents on every device. This computer stays usable offline.", ["Enter the 10-character code shown on your Hub", "Compare the fingerprint, then the owner approves", "Only dials out. No port is opened on this computer"], "Connect\u2026")),
+      )
+      .child(
+        this.para(
+          t,
+          this.mode === "hub"
+            ? "Settings \u203a Ecosystem opens when you finish this welcome: pair there with the code from your Hub."
+            : "You can change this later in Settings \u203a Ecosystem.",
+        ),
+      )
+      .child(div().h(1).bg(t.border))
+      .child(h_flex().gap(16).items_start().child(this.factList(t, "What syncs with the Hub", SYNCS, "check", t.ansi2)).child(this.factList(t, "What never syncs", NEVER_SYNCS, "x", t.muted)));
   }
 
   machineRow(t, icon, name, note, ok) {
@@ -582,7 +668,7 @@ export default class Welcome extends View {
               .overflow_y_scroll()
               // Padding inside, not on the scroll area: there it counts as
               // content and a page that fits still shows a bar.
-              .child(div().px(22).pt(22).pb(20).child([this.pageOne, this.pageTwo, this.pageThree, this.pageFour][this.page - 1].call(this, t))),
+              .child(div().px(22).pt(22).pb(20).child([this.pageOne, this.pageMode, this.pageTwo, this.pageThree, this.pageFour][this.page - 1].call(this, t))),
           )
           .child(Scrollbar.vertical("w-body").mode("always").absolute().inset_0()),
       )
@@ -601,7 +687,7 @@ export default class Welcome extends View {
           .when(this.page > 1, (el) => el.child(this.button(t, "w-back", "Back", false, (_e, cx) => go(this.page - 1, cx))))
           .child(
             this.page < PAGES
-              ? this.button(t, "w-next", this.page === 2 && !this.machines.length ? "Not now" : "Next", true, (_e, cx) => go(this.page + 1, cx), "arrow-right")
+              ? this.button(t, "w-next", this.page === 3 && !this.machines.length ? "Not now" : "Next", true, (_e, cx) => go(this.page + 1, cx), "arrow-right")
               : this.button(t, "w-start", spaces().length ? "Done" : "Open a space", true, () => this.start(), "arrow-right"),
           ),
       );
