@@ -3,7 +3,7 @@ import snapshotFx from '../../../../protocol/rea-protocol/fixtures/sync/h2c-snap
 import { ApiError } from './api';
 import { ago, basename, displayText, elapsed, mmss } from './display';
 import { errorText } from './notices';
-import { agentState, connectorCommand, answerOutcomeText, answerPrompt, inboxButtons, roleLabel, routeText, seenTurn, worstState } from './terms';
+import { agentState, connectorCommand, answerOutcomeText, answerPrompt, deviceIconName, deviceNoun, deviceType, inboxButtons, isMobile, keyStoreText, roleLabel, routeText, seenTurn, worstState } from './terms';
 import { CHIP } from '../ui/status-chip';
 import { leaseLook } from '../ui/lease-banner';
 import { codeText, fprCells } from '../pages/pair';
@@ -181,5 +181,38 @@ describe('connectorCommand (M09 S6 review: the rebind and git-write hints)', () 
     expect(connectorCommand('1.0.0')).toBe('optermix-connector');
     expect(connectorCommand(null)).toBe('optermix-connector');
     expect(connectorCommand('')).toBe('optermix-connector');
+  });
+});
+
+describe('Devices: desktops, phones and tablets (M10)', () => {
+  const tablet = { kind: 'mobile', os: 'android 14', form: 'tablet', model: 'SM-X205' };
+  const request = { kind: 'mobile', os: 'android', os_version: '14', form: 'phone', model: 'SM-S911B' };
+  const desktop = { kind: 'desktop', os: 'linux', arch: 'x86_64' };
+
+  it('says what a device is: a paired one and a pairing request read the same', () => {
+    expect(deviceType(tablet)).toBe('Android 14 tablet · SM-X205');
+    expect(deviceType(request)).toBe('Android 14 phone · SM-S911B');
+    expect(deviceType({ kind: 'mobile', os: 'android', form: 'watch' })).toBe('Android watch');
+    expect(deviceType(desktop)).toBe('linux desktop');
+  });
+
+  it('uses the right word and icon', () => {
+    expect([deviceNoun(tablet), deviceNoun(request), deviceNoun({ kind: 'mobile', os: 'android', form: 'x' }), deviceNoun(desktop)]).toEqual(['tablet', 'phone', 'phone', 'desktop']);
+    expect([deviceIconName(tablet), deviceIconName(request), deviceIconName(desktop), deviceIconName({ kind: 'desktop', os: 'windows' })]).toEqual(['tablet', 'phone', 'laptop', 'desktop']);
+    expect([isMobile(tablet), isMobile(desktop), isMobile(null)]).toEqual([true, false, false]);
+  });
+
+  it('names key stores, and shows an unknown one as text', () => {
+    expect(keyStoreText('android-tee')).toBe('Device hardware (Android Keystore)');
+    expect(keyStoreText('android-strongbox')).toBe('Secure chip (Android StrongBox)');
+    expect(keyStoreText('secret-service')).toBe('GNOME Keyring / Secret Service');
+    expect(keyStoreText('something-new')).toBe('something-new');
+    expect(keyStoreText(undefined)).toBe('');
+  });
+
+  it('never shows a model as markup or with text-direction tricks', () => {
+    const hostile = deviceType({ kind: 'mobile', os: 'android', os_version: '14', form: 'phone', model: 'Pixel\u202E<b>x</b>\u0007' });
+    expect(hostile).not.toMatch(/[\u202E\u0007]/);
+    expect(hostile.startsWith('Android 14 phone · Pixel')).toBe(true);
   });
 });

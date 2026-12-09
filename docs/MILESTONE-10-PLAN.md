@@ -4,7 +4,7 @@ Target: **OpTermix 0.10.0**, a native Android app (phone and tablet) that is a c
 person's self-hosted OpTermix Hub. It is also the base that M11 (OpTermix Wear) builds on.
 Starting point: `main` at v0.9.1.
 
-Status (2026-12-09): **IN PROGRESS** (S0–S3 done; S4 next). All seven owner decisions are made
+Status (2026-12-09): **IN PROGRESS** (S0–S4 done; S5 next). All seven owner decisions are made
 ([Owner decisions](#owner-decisions)). Nothing for Android is built yet.
 
 ## Scope
@@ -222,3 +222,32 @@ approve dialog already works for a phone's request), the Android app beyond the 
 (S5 on), opening change routes to phones (workspace edits, starting terminals, Needs You answers:
 S8/S9, one reviewed line each), the container upgrade drill and `REA_HUB_MOBILE` in the CasaOS
 file (S12).
+
+## S4 result (2026-12-09): the web app's screens for phones
+
+Newly executed on `feature/m10-android`.
+
+- **Settings › Server connection:** an "Allow phones and tablets" switch (step-up), with what a
+  paired phone can do and whether `REA_HUB_MOBILE` lets it be turned on.
+- **Pair a device:** one page for desktops and phones. A phone's request shows what it is
+  (`Android 14 phone · <model>`), where its key lives, its fingerprint grid, and a warning that a
+  paired phone can watch terminals and type after taking control. Approve stays off until the
+  fingerprint is confirmed.
+- **My devices:** phones and tablets beside desktops (type, key storage, "In use" / "Not open",
+  "lapses after 90 days without use"), with rename and revoke; the revoke dialog says what
+  happens to a phone.
+- **Security:** a "Phones and tablets" card (no password or token on the phone; what it can and
+  cannot do; where to revoke a lost one).
+
+| Run | Result |
+|---|---|
+| `ng test` | 136 pass (4 new: device type, word, icon, key store, hostile model text) |
+| `web/e2e/m10-phone.spec.ts`, Chrome, sandbox Hub: toggle, window, a Node P-256 phone's request, fingerprint, approve, its signed requests, My devices, revoke (403 at once), toggle off | 1 pass |
+| Regression in the same run: `m08-pair` (a real connector pairs a desktop), `m08-mobile`, `m08-security`, `m09-brand` | 9 pass |
+
+`m10-phone` needs no connector and no sandbox device, so CI runs it on Chrome, Firefox and WebKit
+(the web job's Hub now starts with `REA_HUB_MOBILE=1`). Screenshots:
+[evidence/m10/s4/shots/](evidence/m10/s4/shots/).
+
+Gate 2's web half is done: a phone pairs only after the owner approves it in the web app with
+matching fingerprints. The gate itself is counted when the Android app does it (S5).

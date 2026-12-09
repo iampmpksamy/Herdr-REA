@@ -6,6 +6,7 @@ import { DisplayTextPipe, ago, displayText, mmss } from '../core/display';
 import { HubApi } from '../core/hub';
 import { Notices, errorText } from '../core/notices';
 import { SyncService } from '../core/sync';
+import { deviceIconName, deviceNoun, deviceType, isMobile, keyStoreText } from '../core/terms';
 import { PairingRequest } from '../core/wire';
 import { Icon } from '../ui/icon';
 
@@ -23,10 +24,11 @@ export function codeText(code: string): string {
 }
 
 /**
- * Pair a computer (contract ROUTES 'pair' PairApprovePage; FigCraft "Web · Pair a device",
- * Flow-Pairing): open a window, read the one-time code to the desktop, compare the fingerprint
- * on both screens, then approve with the password (step-up). The code is never read from the
- * URL and is shown only in this page's memory.
+ * Pair a device (contract ROUTES 'pair' PairApprovePage; FigCraft "Web · Pair a device",
+ * Flow-Pairing): open a window, read the one-time code to the desktop (or, M10, type it into the
+ * OpTermix app on a phone or tablet), compare the fingerprint on both screens, then approve with
+ * the password (step-up). The code is never read from the URL and is shown only in this page's
+ * memory.
  */
 @Component({
   selector: 'rea-pair',
@@ -60,13 +62,17 @@ export function codeText(code: string): string {
       <div class="page-inner">
         <div class="page-title">
           <div class="grow"><h1>Pair a device</h1>
-            <p class="muted" style="margin-top:6px">The desktop enters this code. Compare the fingerprint on both screens, then approve.</p></div>
+            <p class="muted" style="margin-top:6px">The device enters this code. Compare the fingerprint on both screens, then approve.</p></div>
           <a routerLink="/settings/devices" class="btn">Back to devices</a>
         </div>
         <div class="cols">
           <div class="main">
-            @if (connectorsOff()) {
-              <div class="notice-box attn">Desktop connections are off, so no desktop can pair. Turn them on in <a routerLink="/settings/server">Settings › Server connection</a>.</div>
+            @if (allOff()) {
+              <div class="notice-box attn">Desktop connections and phones and tablets are both off, so nothing can pair. Turn one on in <a routerLink="/settings/server">Settings › Server connection</a>.</div>
+            } @else if (connectorsOff()) {
+              <div class="notice-box">Only phones and tablets can pair now: desktop connections are off (<a routerLink="/settings/server">Settings › Server connection</a>).</div>
+            } @else if (mobileOff()) {
+              <div class="notice-box">Only desktops can pair now: phones and tablets are off (<a routerLink="/settings/server">Settings › Server connection</a>).</div>
             }
             <section class="card box win" aria-labelledby="wh">
               <div class="row"><h2 id="wh" class="grow">{{ windowOpen() ? 'Pairing window open' : 'Pairing window closed' }}</h2>
@@ -74,14 +80,14 @@ export function codeText(code: string): string {
               @if (windowOpen()) {
                 @if (code()) {
                   <div class="code" aria-label="Pairing code">{{ code() }}</div>
-                  <p class="hint">Enter it in OpTermix on the desktop you want to pair (Settings › Ecosystem › Pair). One device per code. It is shown only here, once.</p>
+                  <p class="hint">Enter it in OpTermix on the desktop you want to pair (Settings › Ecosystem › Pair), or in the OpTermix app on a phone or tablet. One device per code. It is shown only here, once.</p>
                 } @else {
                   <p class="hint">The code was shown when the window was opened and is not shown again. Close this window and open a new one for a new code.</p>
                 }
                 <div class="row wrap"><button type="button" class="btn" (click)="close()">Close window</button>
                   @if (sync.pairing().window?.failures) { <span class="hint">{{ sync.pairing().window?.failures }} wrong code{{ sync.pairing().window?.failures === 1 ? '' : 's' }} so far</span> }</div>
               } @else {
-                <p class="hint">Desktops can pair only while a window is open. It stays open 10 minutes and pairs one device.</p>
+                <p class="hint">A device can pair only while a window is open. It stays open 10 minutes and pairs one device.</p>
                 <div><button type="button" class="btn primary" [disabled]="busy()" (click)="open()">Open a pairing window</button></div>
               }
             </section>
@@ -89,8 +95,12 @@ export function codeText(code: string): string {
             @for (r of requests(); track r.request_id) {
               <section class="card box req" [attr.aria-label]="r.name + ' wants to join'">
                 <div class="rt"><span class="dot attn lg"></span><b>{{ r.name | displayText: 40 }} wants to join</b><span class="spacer"></span><span class="chip attn">Waiting for you</span></div>
-                <p class="hint">{{ r.os | displayText: 20 }} {{ r.arch | displayText: 12 }} · OpTermix {{ r.app_version | displayText: 20 }} · from {{ r.source_ip | displayText: 45 }} · requested {{ ago(r.created) }}
-                  @if (r.core_name) { · core {{ r.core_name | displayText: 30 }} ({{ r.core_id_short }}) }</p>
+                @if (isMobile(r)) {
+                  <p class="hint"><rea-icon [name]="icon(r)" [size]="14" /> {{ type(r) }} · OpTermix {{ r.app_version | displayText: 20 }} · key in {{ keyStore(r.key_store) }} · from {{ r.source_ip | displayText: 45 }} · requested {{ ago(r.created) }}</p>
+                } @else {
+                  <p class="hint">{{ r.os | displayText: 20 }} {{ r.arch | displayText: 12 }} · OpTermix {{ r.app_version | displayText: 20 }} · from {{ r.source_ip | displayText: 45 }} · requested {{ ago(r.created) }}
+                    @if (r.core_name) { · core {{ r.core_name | displayText: 30 }} ({{ r.core_id_short }}) }</p>
+                }
                 <div class="fprwrap">
                   <div>
                     <div class="hint" style="margin-bottom:6px">Fingerprint</div>
@@ -102,10 +112,14 @@ export function codeText(code: string): string {
                 </div>
                 <label class="tick" [class.on]="matched()[r.request_id]">
                   <input type="checkbox" [checked]="!!matched()[r.request_id]" (change)="setMatched(r.request_id, $any($event.target).checked)" />
-                  The desktop shows the same fingerprint
+                  The {{ noun(r) }} shows the same fingerprint
                 </label>
                 <label class="field"><span>Name (optional)</span><input [(ngModel)]="names[r.request_id]" [placeholder]="r.name" maxlength="64" aria-label="Device name" /></label>
-                <p class="hint">What the web may do on it (view, control, start, files…) is chosen on the desktop itself, in its Ecosystem settings.</p>
+                @if (isMobile(r)) {
+                  <div class="notice-box">A paired {{ noun(r) }} can see your machines and terminals and, after taking control, type into them, like a browser signed in here. Approve only a device that is yours. You can revoke it under Settings › My devices.</div>
+                } @else {
+                  <p class="hint">What the web may do on it (view, control, start, files…) is chosen on the desktop itself, in its Ecosystem settings.</p>
+                }
                 <div class="row wrap">
                   <button type="button" class="btn primary" [disabled]="!matched()[r.request_id] || busy()" (click)="approve(r)">Approve device</button>
                   <button type="button" class="btn danger" [disabled]="busy()" (click)="deny(r)">Deny</button>
@@ -113,7 +127,7 @@ export function codeText(code: string): string {
                 </div>
               </section>
             } @empty {
-              @if (windowOpen()) { <div class="card empty">Waiting for a desktop to enter the code…</div> }
+              @if (windowOpen()) { <div class="card empty">Waiting for a device to enter the code…</div> }
             }
           </div>
 
@@ -121,16 +135,16 @@ export function codeText(code: string): string {
             <section class="card box">
               <h2>How pairing works</h2>
               <ol class="steps">
-                <li>The desktop enters the code while this window is open.</li>
+                <li>The desktop, phone or tablet enters the code while this window is open.</li>
                 <li>Both screens show the same fingerprint. If they differ, deny.</li>
-                <li>After you approve, its connector dials out to the Hub. Nothing on the desktop listens for connections.</li>
+                <li>After you approve, a desktop's connector dials out to the Hub; nothing on the desktop listens for connections. A phone or tablet signs each request with a key that stays inside it.</li>
               </ol>
             </section>
             <section class="card box">
               <div class="row"><h2 class="grow">Paired devices · {{ paired().length }}</h2><a routerLink="/settings/devices" class="small manage">Manage</a></div>
               @for (d of paired(); track d.device_id) {
-                <div class="dev"><rea-icon [name]="d.os === 'linux' ? 'laptop' : 'desktop'" /><span class="grow">{{ d.name | displayText: 40 }}</span>
-                  <span class="muted">{{ d.online ? 'Online' : ago(d.last_seen) }}</span></div>
+                <div class="dev"><rea-icon [name]="icon(d)" /><span class="grow">{{ d.name | displayText: 40 }}</span>
+                  <span class="muted">{{ d.online ? (isMobile(d) ? 'In use' : 'Online') : ago(d.last_seen) }}</span></div>
               } @empty { <p class="hint">None yet.</p> }
             </section>
           </aside>
@@ -161,6 +175,12 @@ export class PairPage implements OnInit, OnDestroy {
     const e = this.eco();
     return !!e && !e.connectors_active;
   });
+  /** M10: phones and tablets (a Hub before 0.10 has no such switch: off). */
+  protected mobileOff = computed(() => {
+    const e = this.eco();
+    return !!e && !e.mobile_active;
+  });
+  protected allOff = computed(() => this.connectorsOff() && this.mobileOff());
   protected window = computed(() => this.sync.pairing().window);
   protected windowOpen = computed(() => {
     const w = this.window();
@@ -174,6 +194,11 @@ export class PairPage implements OnInit, OnDestroy {
   });
   protected paired = computed(() => this.sync.devices().filter((d) => !d.revoked));
   protected cells = fprCells;
+  protected isMobile = isMobile;
+  protected noun = deviceNoun;
+  protected type = deviceType;
+  protected icon = deviceIconName;
+  protected keyStore = keyStoreText;
 
   async ngOnInit() {
     try {
@@ -206,7 +231,7 @@ export class PairPage implements OnInit, OnDestroy {
       this.code.set(codeText(w.code));
     } catch (e) {
       const err = e as ApiError;
-      this.notices.show(err.code === 'connectors_disabled' ? 'Turn on desktop connections first (Settings › Server connection).' : 'Not opened: ' + errorText(e), 'error', 9000);
+      this.notices.show(err.code === 'connectors_disabled' ? 'Turn on desktop connections or phones and tablets first (Settings › Server connection).' : 'Not opened: ' + errorText(e), 'error', 9000);
     } finally {
       this.busy.set(false);
     }
@@ -227,11 +252,12 @@ export class PairPage implements OnInit, OnDestroy {
     try {
       await this.hub.approvePairing(r.request_id, this.names[r.request_id] ?? '');
       this.code.set('');
-      this.notices.show(`${displayText(this.names[r.request_id] || r.name, 40)} paired. Its connector dials out to the Hub now.`, 'ok', 9000);
+      const name = displayText(this.names[r.request_id] || r.name, 40);
+      this.notices.show(isMobile(r) ? `${name} paired. The app on the ${deviceNoun(r)} connects now.` : `${name} paired. Its connector dials out to the Hub now.`, 'ok', 9000);
       this.fetched.set([]);
     } catch (e) {
       const err = e as ApiError;
-      this.notices.show(err.code === 'expired' ? 'That request expired. Ask the desktop to enter a new code.' : 'Not approved: ' + errorText(e), 'error', 9000);
+      this.notices.show(err.code === 'expired' ? `That request expired. Open a new window and enter the new code on the ${deviceNoun(r)}.` : 'Not approved: ' + errorText(e), 'error', 9000);
     } finally {
       this.busy.set(false);
     }

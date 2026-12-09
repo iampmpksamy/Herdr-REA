@@ -1,0 +1,169 @@
+// OpTermix M10 (S4) m10-phone: pairing a phone from the web (ADR-21). The owner turns "phones and
+// tablets" on (step-up), opens a pairing window; a "phone" (Node crypto: an ECDSA P-256 key, as
+// Android Keystore holds one) sends a signed request with the code; the page shows what it is,
+// its fingerprint as a 4×4 grid and what a paired phone can do; Approve stays off until the
+// fingerprint is confirmed; then the phone's signed requests work, My devices lists it, and
+// revoking it cuts it off at once. No connector and no sandbox device is needed, so this runs
+// wherever the Hub was started with REA_HUB_MOBILE=1 (CI too).
+import { expect, test } from '@playwright/test';
+import { createHash, generateKeyPairSync, randomBytes, sign } from 'node:crypto';
+import { PASSWORD, RUN, SHOTS, hub, newContext, signIn, snap } from './m08-helpers';
+
+const BASE = process.env.REA_BASE ?? 'http://127.0.0.1:18788';
+
+test.describe.configure({ mode: 'serial' });
+
+/** Answers the step-up dialog if it comes up within 3 s of the action that may need it (a step-up
+ *  stays valid for 10 minutes, so it does not always come). */
+async function confirmPassword(page: import('@playwright/test').Page) {
+  const dlg = page.getByRole('dialog', { name: 'Confirm your password' });
+  await dlg.waitFor({ state: 'visible', timeout: 3000 }).catch(() => {});
+  if (await dlg.isVisible().catch(() => false)) {
+    await dlg.getByLabel('Password').fill(PASSWORD);
+    await dlg.getByRole('button', { name: 'Confirm' }).click();
+    await expect(dlg).toHaveCount(0);
+  }
+}
+
+const sha256 = (d: Buffer | string) => createHash('sha256').update(d).digest();
+const b64u = (n: number) => randomBytes(n).toString('base64url');
+
+/** A phone: a P-256 key and the signed strings of rea-mobile.v1 (docs/DEVICE-PAIRING.md, 11). */
+function phone(name: string, model: string) {
+  const { privateKey, publicKey } = generateKeyPairSync('ec', { namedCurve: 'prime256v1' });
+  const jwk = publicKey.export({ format: 'jwk' });
+  const raw = Buffer.concat([Buffer.from([4]), Buffer.from(jwk.x!, 'base64url'), Buffer.from(jwk.y!, 'base64url')]);
+  const signStr = (msg: string) => sign('sha256', Buffer.from(msg, 'utf8'), { key: privateKey, dsaEncoding: 'ieee-p1363' }).toString('base64url');
+  const pub = raw.toString('base64url');
+  const fingerprint = sha256(raw).subarray(0, 8).toString('hex').toUpperCase().match(/.{4}/g)!.join('-');
+  let device = '';
+  const post = async (path: string, body: unknown) => {
+    const r = await fetch(BASE + path, { method: 'POST', headers: { 'content-type': 'application/json' }, body: JSON.stringify(body) });
+    return { status: r.status, json: (await r.json().catch(() => null)) as any };
+  };
+  return {
+    name,
+    fingerprint,
+    /** The pairing request, with the code as the owner reads it out. */
+    async pair(hubId: string, code: string) {
+      const normalized = code.toUpperCase().replace(/[- ]/g, '');
+      const nonce = b64u(32), ts = Date.now();
+      const sig = signStr(['rea-mobile-pair.v1', hubId, sha256(normalized).toString('hex'), nonce, String(ts), pub].join('\n'));
+      return post('/api/v2/mobile/pairing/requests', { code, pubkey: pub, nonce, ts, name, form: 'phone', os: 'android', os_version: '14', model, app_version: '0.10.0', key_store: 'android-tee', sig });
+    },
+    async poll(hubId: string, requestId: string) {
+      const ts = Date.now();
+      const r = await post(`/api/v2/mobile/pairing/requests/${requestId}/poll`, { ts, sig: signStr(['rea-mobile-pair-poll.v1', hubId, requestId, String(ts)].join('\n')) });
+      if (r.json?.device_id) device = r.json.device_id;
+      return r;
+    },
+    /** One signed GET, as the app sends every request. */
+    async get(hubId: string, target: string) {
+      const nonce = b64u(32), ts = Date.now();
+      const sig = signStr(['rea-mobile-req.v1', hubId, device, 'GET', target, sha256('').toString('hex'), String(ts), nonce].join('\n'));
+      const r = await fetch(BASE + target, { headers: { authorization: `Rea-Mobile v=1,device=${device},ts=${ts},nonce=${nonce},sig=${sig}` } });
+      return { status: r.status, json: (await r.json().catch(() => null)) as any };
+    },
+  };
+}
+
+test('pair a phone: toggle, window, what it is, fingerprint, approve, signed requests, revoke', async ({ browser, browserName }) => {
+  const name = `phone-${browserName}-${RUN}`;
+  const model = `SM-${browserName.slice(0, 3).toUpperCase()}${RUN}`;
+  const { ctx, page } = await newContext(browser);
+  await signIn(page);
+  const eco = await hub(page, 'GET', '/api/v2/settings/ecosystem');
+  test.skip(!eco.json?.mobile_env, 'the Hub runs without REA_HUB_MOBILE=1');
+  const wasOn = eco.json.mobile_enabled === true;
+  const hubId = eco.json.hub_id as string;
+
+  // Settings › Server connection: allow phones and tablets (asks for the password).
+  await page.goto('/settings/server');
+  const toggle = page.getByRole('switch', { name: 'Allow phones and tablets' });
+  await expect(toggle).toBeVisible();
+  if (!(await toggle.isChecked())) {
+    await toggle.check({ force: true });
+    await confirmPassword(page);
+  }
+  await expect(toggle).toBeChecked({ timeout: 10000 });
+  await expect(page.getByText('accepted from paired devices')).toBeVisible();
+  await snap(page, `${SHOTS}/Web-Phones-Toggle-${browserName}.png`, true);
+
+  // Pair: a window and its code (a window left open by another spec is replaced).
+  await page.goto('/pair');
+  const closeOld = page.getByRole('button', { name: 'Close window' });
+  if (await closeOld.isVisible().catch(() => false)) await closeOld.click();
+  await page.getByRole('button', { name: 'Open a pairing window' }).click();
+  await confirmPassword(page);
+  const codeEl = page.getByLabel('Pairing code');
+  await expect(codeEl).toBeVisible({ timeout: 10000 });
+  const code = (await codeEl.innerText()).trim();
+  expect(page.url()).not.toContain(code.replace(/-/g, ''));
+
+  // The phone enters the code.
+  const p = phone(name, model);
+  const created = await p.pair(hubId, code);
+  expect(created.status, JSON.stringify(created.json)).toBe(201);
+  expect(created.json.fingerprint).toBe(p.fingerprint);
+
+  // The request appears live: what it is, its fingerprint, and what approving means.
+  const req = page.getByRole('region', { name: `${name} wants to join` });
+  await expect(req).toBeVisible({ timeout: 15000 });
+  await expect(req.getByText(`Android 14 phone · ${model}`)).toBeVisible();
+  await expect(req.getByText('Device hardware (Android Keystore)')).toBeVisible();
+  await expect(req.getByRole('img', { name: `Fingerprint ${p.fingerprint}` })).toBeVisible();
+  await expect(req.getByText(/A paired phone can see your machines and terminals/)).toBeVisible();
+  const approve = req.getByRole('button', { name: 'Approve device' });
+  await expect(approve).toBeDisabled();
+  // Until the owner approves, the key opens nothing.
+  expect((await p.poll(hubId, created.json.request_id)).json?.state).toBe('pending');
+  await snap(page, `${SHOTS}/Web-Approve-Phone-${browserName}.png`, true);
+  await req.getByText('The phone shows the same fingerprint').click();
+  await expect(approve).toBeEnabled();
+  await approve.click();
+  await confirmPassword(page);
+  await expect(page.getByText(/paired\. The app on the phone connects now/)).toBeVisible({ timeout: 15000 });
+
+  // The phone collects the approval and its signed requests are served.
+  await page.waitForTimeout(1100);
+  const approved = await p.poll(hubId, created.json.request_id);
+  expect(approved.json?.state, JSON.stringify(approved.json)).toBe('approved');
+  const machines = await p.get(hubId, '/api/v2/machines');
+  expect(machines.status).toBe(200);
+  expect((await p.get(hubId, '/api/v2/devices')).json?.error?.code).toBe('mobile_not_allowed');
+
+  // My devices lists it as what it is; it was just used.
+  await page.goto('/settings/devices');
+  const row = page.getByRole('row').filter({ hasText: name });
+  await expect(row).toBeVisible({ timeout: 15000 });
+  await expect(row.getByText(`Android 14 phone · ${model}`)).toBeVisible();
+  await expect(row.getByText('Device hardware (Android Keystore)')).toBeVisible();
+  await expect(row.getByText('lapses after 90 days without use')).toBeVisible();
+  await snap(page, `${SHOTS}/Admin-Devices-Phone-${browserName}.png`, true);
+
+  // Revoke: the dialog says what happens; then the phone is refused at once.
+  await row.getByRole('button', { name: 'Revoke' }).click();
+  const dlg = page.getByRole('dialog', { name: 'Revoke device' });
+  await expect(dlg.getByText(/nothing it types is taken any more/)).toBeVisible();
+  await dlg.getByRole('button', { name: 'Revoke' }).click();
+  await confirmPassword(page);
+  await expect(page.getByRole('row').filter({ hasText: name }).getByText('Revoked')).toBeVisible({ timeout: 15000 });
+  const after = await p.get(hubId, '/api/v2/machines');
+  expect([after.status, after.json?.error?.code]).toEqual([403, 'revoked']);
+
+  // Security says what a phone is and is not.
+  await page.goto('/settings/security');
+  await expect(page.getByRole('heading', { name: 'Phones and tablets' })).toBeVisible();
+  await expect(page.getByText(/It cannot approve a pairing, change settings/)).toBeVisible();
+
+  // Put the switch back as found.
+  if (!wasOn) {
+    await page.goto('/settings/server');
+    await page.getByRole('switch', { name: 'Allow phones and tablets' }).uncheck({ force: true });
+    await confirmPassword(page);
+    await expect(page.getByRole('switch', { name: 'Allow phones and tablets' })).not.toBeChecked({ timeout: 10000 });
+    await expect(page.getByText('Signed requests:').getByText('refused')).toBeVisible();
+    expect((await p.get(hubId, '/api/v2/machines')).json?.error?.code).toBe('mobile_disabled');
+  }
+  await ctx.close();
+});

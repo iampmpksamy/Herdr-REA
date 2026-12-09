@@ -9,7 +9,7 @@ import { AuditRow, HubApi } from '../core/hub';
 import { viewClear } from '../core/local-view';
 import { Notices, errorText } from '../core/notices';
 import { SyncService } from '../core/sync';
-import { machineDot, roleLabel, routeName } from '../core/terms';
+import { deviceIconName, deviceType, isMobile, keyStoreText, machineDot, roleLabel, routeName } from '../core/terms';
 import { Device, MachineSync } from '../core/wire';
 import { PREF_GROUPS, PREF_INFO, PRESET_THEMES, PrefInfo, parsePref, prefInput, prefText } from '../core/prefs';
 import { Icon, IconName } from '../ui/icon';
@@ -205,6 +205,17 @@ export class SettingsPage implements OnDestroy {
 
   // ---- server -------------------------------------------------------------------------------------
 
+  /** M10: phones and tablets (signed requests, ADR-21). */
+  protected async setMobile(on: boolean) {
+    try {
+      this.eco.set(await this.hub.putEcosystem({ mobile_enabled: on }));
+      this.notices.show(on ? 'Phones and tablets are allowed. Pair one under Pair a device.' : 'Phones and tablets are off. Their connections were closed, and open pairing windows too.', 'ok', 9000);
+    } catch (e) {
+      this.notices.error(e, 'Not changed');
+      await this.loadEco();
+    }
+  }
+
   protected async setConnectors(on: boolean) {
     try {
       this.eco.set(await this.hub.putEcosystem({ connectors_enabled: on }));
@@ -245,20 +256,19 @@ export class SettingsPage implements OnDestroy {
     this.revoking.set(null);
     try {
       await this.hub.revokeDevice(d.device_id);
-      this.notices.show(`${displayText(d.name, 40)} revoked. Its terminals keep running on its machine.`, 'ok');
+      this.notices.show(isMobile(d) ? `${displayText(d.name, 40)} revoked. It was disconnected and must pair again to come back.` : `${displayText(d.name, 40)} revoked. Its terminals keep running on its machine.`, 'ok');
     } catch (e) {
       this.notices.error(e, 'Not revoked');
     }
   }
 
   protected deviceIcon(d: Device): IconName {
-    return d.kind === 'browser' ? 'browser' : d.kind === 'phone' ? 'phone' : d.os === 'linux' ? 'laptop' : 'desktop';
+    return deviceIconName(d);
   }
 
-  protected keyStore(k: string): string {
-    const n: Record<string, string> = { 'secret-service': 'GNOME Keyring / Secret Service', 'windows-credential-manager': 'Windows Credential Manager', dpapi: 'Windows DPAPI', keychain: 'macOS Keychain', file: 'Protected file' };
-    return n[k] ?? displayText(k, 40);
-  }
+  protected keyStore = keyStoreText;
+  protected deviceType = deviceType;
+  protected isMobile = isMobile;
 
   // ---- machines, sync -----------------------------------------------------------------------------
 

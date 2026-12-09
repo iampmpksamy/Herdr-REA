@@ -338,8 +338,9 @@ jobs:
           cd web && npx playwright install --with-deps firefox webkit
           # The m08 specs need the Hub's connector routes (pairing, Ecosystem) and read REA_BASE;
           # workspace.spec commits on the Hub's own machine (REA_GW_GIT_WRITE=@hub, S14 narrowing).
+          # m10-phone pairs a phone (Node crypto P-256) and needs REA_HUB_MOBILE=1.
           cd .. && REA_GW_GIT_WRITE=@hub REA_GW_BIN=$PWD/gateway/target/release/optermix-hub REA_GW_WEB=$PWD/web/dist/web/browser \
-            REA_HUB_CONNECTORS=1 bash scripts/m07-gateway-run.sh start web 18788
+            REA_HUB_CONNECTORS=1 REA_HUB_MOBILE=1 bash scripts/m07-gateway-run.sh start web 18788
           W=$PWD/.tools/m07/web/ws; git -C $W init -q -b main; git -C $W config user.name CI; git -C $W config user.email ci@example.invalid
           mkdir -p shots; cd web
           REA_BASE=http://127.0.0.1:18788 REA_SETUP_TOKEN_FILE=$PWD/../.tools/m07/web/data/setup-token REA_WORKSPACE=$W REA_SHOTS=$PWD/../shots \
