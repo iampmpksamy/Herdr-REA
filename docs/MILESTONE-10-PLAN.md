@@ -671,3 +671,31 @@ document, not against a real desktop's layout (the sandbox Hub's own terminals s
 The idle data use (about 0.4 MB a day) was not measured again; the app now also listens for
 layout changes and reads a machine's layout document when it changes, while it is on screen. The
 fonts are the device's own (the design names Inter and JetBrains Mono).
+
+## Release 0.10.0 (2026-12-09 UTC): published, and the live Hub upgraded
+
+The owner approved, in this order: merging PR #70 and publishing v0.10.0, then the upgrade of the
+live Hub, then installing the app on the tablet and pairing it with that Hub.
+
+| Step | Result |
+|---|---|
+| CI on the release tree | 13 of 13 jobs green on `6a9b9983`; the merge commit `5b9985f6` has the same tree |
+| Merge and tag | PR #70 merged; tag `v0.10.0` on `5b9985f6` |
+| Android | `OpTermix-0.10.0.apk` built from the tag and signed with the release key (APK signature v2; certificate SHA-256 as in [android/RESERVED-IDS.md](android/RESERVED-IDS.md)); SHA-256 `de6ad7b82a53c1d8ad11e975b754f04417c8b234995b338490e1284c943dc6d3` |
+| Windows | workflow `release-windows` on the tag (run 48401893048): `OpTermix-0.10.0-x64.msi` `b9de6c1a…`, `.zip` `3f585b0b…`; both checked against `SHA256SUMS-windows.txt` after download |
+| Linux | built on this host from the tag: `optermix_0.10.0_amd64.deb` `486b6073…`, `OpTermix-0.10.0-linux-x86_64.tar.gz` `88d258bc…`, the manifest; `SHA256SUMS.txt` verified |
+| GitHub release | `v0.10.0` published 2026-12-09T21:29Z with ten files; the APK and the deb were downloaded from the published release and matched their checksums |
+| Hub image | `optermix-hub:0.10.0-uid1000` built from the tag with the capped builder (reports `optermix-hub 0.10.0`; revision label `5b9985f6`). Not pushed to a registry |
+| Drill with that image | 0.9.0 → 0.10.0 → back → again, on throwaway data: 24 pass, 0 fail ([evidence/m10/release/drill.json](evidence/m10/release/drill.json)) |
+| Live Hub: backup | before anything changed: database (schema 2), `hub.key`, the workspace and the tile's compose file, in a private folder on the host; checksums verified |
+| Live Hub: upgrade | applied 2026-12-09T20:52:28Z; healthy ten seconds later on `optermix-hub:0.10.0-uid1000`; the same `hub_id` and Hub key fingerprint as before; the Hub wrote its own pre-upgrade copy `backups/gateway-v2-20261209T205231Z.db`; the public address answers as 0.10.0; a backup of the new state (schema 3) was taken. `optermix-hub:0.9.0-uid1000` is kept: with the copy it is the way back |
+| Tablet | the signed APK installed over adb on the owner's Galaxy Tab A8 and opened. The owner turned on "Allow phones and tablets", paired it with the live Hub and reported that the app's tabs appeared (the owner's report; the pairing itself was done by the owner in the web app, as designed) |
+
+Found on the way: `scripts/m10-release-key.sh backup` failed in an SSH terminal ("Inappropriate
+ioctl for device": gpg's agent could not ask for the passphrase while the archive was piped in).
+gpg now asks on the terminal itself, and the script opens the file again with a second typing of
+the passphrase, so a typing mistake shows at once. Checked with a dummy key and a dummy
+passphrase (both outcomes); the owner then made the real backup.
+
+Still open: a test on a phone; the names of spaces against a real desktop's layout; whether the
+apps get a sign-in or a QR code (the owner's decision).

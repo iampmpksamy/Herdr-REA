@@ -9,9 +9,10 @@
 #   scripts/m10-release-key.sh show       the certificate's fingerprints (public; nothing secret)
 #   scripts/m10-release-key.sh backup <folder>
 #                                         one encrypted file <folder>/optermix-release-key-<date>.tar.gpg
-#                                         of both files. gpg asks for a passphrase on the terminal:
-#                                         run it yourself, in a terminal. Keep that file and its
-#                                         passphrase somewhere other than this computer.
+#                                         of both files. gpg asks for a passphrase on the terminal,
+#                                         and once more to open the file as a check: run it
+#                                         yourself, in a terminal (it works over SSH). Keep that
+#                                         file and its passphrase somewhere other than this computer.
 #
 # <dir> is $OPTERMIX_RELEASE_KEY_DIR, by default ~/optermix-release-key (0700). It must not be
 # inside a git checkout. Android installs an update only when it is signed with the same key as
@@ -61,11 +62,23 @@ case ${1:-} in
     [[ -t 0 ]] || die "run this in a terminal: gpg asks for the passphrase there"
     file=$out/optermix-release-key-$(date +%Y%m%d).tar.gpg
     [[ ! -e $file ]] || die "$file exists already"
+    # gpg asks on this terminal itself (loopback). Its agent's own prompt cannot: the input is the
+    # piped archive, and over SSH there is no desktop ("Inappropriate ioctl for device").
+    GPG_TTY=$(tty)
+    export GPG_TTY
+    echo "Choose a passphrase for the backup file and type it (nothing is shown while you type)."
     tar -C "$DIR" -cf - "$(basename "$JKS")" "$(basename "$PROPS")" \
-      | gpg --symmetric --cipher-algo AES256 --no-symkey-cache --output "$file"
+      | gpg --pinentry-mode loopback --symmetric --cipher-algo AES256 --no-symkey-cache --output "$file" \
+      || { rm -f "$file"; die "gpg did not write the backup"; }
     chmod 600 "$file" 2>/dev/null || true
-    echo "wrote $file ($(stat -c %s "$file") bytes)"
-    echo "Check it once: gpg --decrypt '$file' | tar -t   (it lists the two files)"
+    # Typed once only, so the file is opened again with it: a typing mistake shows now, not on
+    # the day the key is needed.
+    echo "Type the same passphrase once more: the file is opened with it to check it."
+    if ! gpg --pinentry-mode loopback --no-symkey-cache --quiet --decrypt "$file" | tar -t >/dev/null; then
+      rm -f "$file"
+      die "the file could not be opened with that passphrase (a typing mistake?). Nothing was kept: run this again"
+    fi
+    echo "wrote $file ($(stat -c %s "$file") bytes); it opens with your passphrase and holds both files"
     echo "Keep this file and its passphrase somewhere other than this computer."
     ;;
   *) sed -n '2,20p' "$0"; exit 2 ;;
