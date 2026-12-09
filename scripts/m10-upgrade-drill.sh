@@ -151,7 +151,6 @@ cmd_run() {
   check upgrade-version "it reports version 0.10.x ($ver)" test "${ver#0.10.}" != "$ver"
   check upgrade-identity "the same hub_id and Hub key fingerprint ($(hub_field hub_id), $(hub_field hub_fpr))" test "$(hub_field hub_id) $(hub_field hub_fpr)" = "$id $fpr"
   check upgrade-key "hub.key is byte-identical" cmp -s "$F/data/hub.key" "$C/data/hub.key"
-  check upgrade-schema "the database is schema 3 ($(schema_of "$C/data/gateway.db"))" test "$(schema_of "$C/data/gateway.db")" = 3
   local copy; copy=$(find "$C/data" -name 'gateway-v2-*.db' | head -1)
   check upgrade-backup "a pre-upgrade copy was written (${copy#"$C"/})" test -n "$copy"
   if [[ -n $copy ]]; then
@@ -166,6 +165,8 @@ cmd_run() {
   local health; health=$(docker inspect -f '{{if .State.Health}}{{.State.Health.Status}}{{else}}no health check{{end}}' "$NAME")
   rec upgrade-health NOTE "container state $(docker inspect -f '{{.State.Status}}' "$NAME"), health: $health"
   stop
+  # Read after the stop: while the Hub runs, the new header may still be in the write-ahead log.
+  check upgrade-schema "the database is schema 3 once the Hub stopped ($(schema_of "$C/data/gateway.db"))" test "$(schema_of "$C/data/gateway.db")" = 3
 
   # 4. The 0.9.0 image does not open the migrated database.
   start "$OLD_IMAGE" "$C"
@@ -185,8 +186,8 @@ cmd_run() {
     # 6. Upgrade again from the restored data.
     start "$NEW_IMAGE" "$R" REA_HUB_MOBILE=1
     check again-up "the new image answers on the restored data" up 90
-    check again-schema "schema 3 again ($(schema_of "$R/data/gateway.db"))" test "$(schema_of "$R/data/gateway.db")" = 3
     stop
+    check again-schema "schema 3 again once the Hub stopped ($(schema_of "$R/data/gateway.db"))" test "$(schema_of "$R/data/gateway.db")" = 3
   fi
 
   # 7. The fixture was never started again, and the live app was not touched.

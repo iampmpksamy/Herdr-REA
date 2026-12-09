@@ -1,6 +1,6 @@
 # 🚀 OpTermix Phase Tracker
 
-> Last updated: 2026-12-09 | M10 in progress (S0–S11 done; S12 release waits for the owner's OK)
+> Last updated: 2026-12-09 | M10 in progress (S0–S11 done; S12 prepared, waits for the owner's OK to publish)
 > Source of truth for gates: `docs/MILESTONE-09-PLAN.md`, `docs/MASTER-ROADMAP.md`
 
 ---
@@ -92,7 +92,7 @@
 * [x] S9 App A3: Needs You list with the agent's words, Mark seen, notifications (opt-in service; a push service is an owner decision)
 * [x] S10 Tablet two-pane (landscape), rotation, direct typing, hardware-keyboard keys, resume after background
 * [x] S11 Security pass (author's), idle data measured, accessibility basics (battery not measured; app lock proposed)
-* [ ] S12 Release 0.10.0 (signed APK, Hub image, live Hub upgrade with OK)
+* [~] S12 Release 0.10.0: prepared and drilled; publish, key backup, phone test and live Hub upgrade wait for the owner
 
 **M10 Score: 0/16 gates counted (Hub side of gates 2–9, 11, 15 pass in tests; gates are counted with the app)**
 

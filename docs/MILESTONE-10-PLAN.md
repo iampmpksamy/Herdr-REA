@@ -4,7 +4,7 @@ Target: **OpTermix 0.10.0**, a native Android app (phone and tablet) that is a c
 person's self-hosted OpTermix Hub. It is also the base that M11 (OpTermix Wear) builds on.
 Starting point: `main` at v0.9.1.
 
-Status (2026-12-09): **IN PROGRESS** (S0–S11 done; S12, the release, waits for the owner's OK). All seven owner decisions are made
+Status (2026-12-09): **IN PROGRESS** (S0–S11 done; S12: the release is prepared and drilled; publishing and the live Hub upgrade wait for the owner's OK). All seven owner decisions are made
 ([Owner decisions](#owner-decisions)). Nothing for Android is built yet.
 
 ## Scope
@@ -575,3 +575,37 @@ backup the owner keeps: it needs a passphrase from the owner), version 0.10.0, t
 the container upgrade drill, `REA_HUB_MOBILE` in the CasaOS file, the live Hub upgrade, the
 merge and the published release. Also open: a test on the owner's phone (gate 16 names both
 devices).
+
+## S12 result (2026-12-09): release 0.10.0 prepared (not published)
+
+The owner said go ahead with S12 ("Sari pannu", after PR #69 was green). Newly executed on
+`release/0.10.0`:
+
+- **Version 0.10.0** in every manifest and lock file, the web package and the Android app;
+  THIRD-PARTY-NOTICES regenerated (`bun scripts/notices.ts`); CHANGELOG.
+- **Deployment.** The CasaOS file names `optermix-hub:0.10.0-uid1000` and sets
+  `REA_HUB_MOBILE: "1"` (phones still need the owner's switch); the self-host files name 0.10.0
+  and `REA_HUB_MOBILE` (default 0); `restore.sh` names schema 3; SELF-HOST-DEPLOYMENT and a new
+  MIGRATION-GUIDE section (0.9.x to 0.10.0, with the rollback).
+- **Upgrade drill (gate 15)**, `scripts/m10-upgrade-drill.sh`, the real 0.9.0 image and the 0.10.0
+  image built from this tree, the tile's container settings, throwaway data:
+  **24 pass, 0 fail** ([evidence/m10/s12/drill.json](evidence/m10/s12/drill.json)): same Hub
+  id, key fingerprint and `hub.key`; the 0.9.0 session still valid and sign-in works; schema 3;
+  the pre-upgrade copy `gateway-v2-<UTC>.db` (0600, schema 2); phones allowed by the environment
+  and off until the owner turns them on; 0.9.0 refuses the migrated database; rollback with the
+  copy under 0.9.0 (same identity, the session valid again); upgrade again. The fixture's files
+  and the live container were unchanged. A first run read the schema while the Hub was running
+  and saw 2 (the new header was still in the write-ahead log): the drill now reads it after the
+  stop; that run is kept as `drill-first-run.json`.
+- **Release signing key (decision 5).** Made on this host with `scripts/m10-release-key.sh`
+  (RSA 4096, until 2056), outside the repository, readable by the owner's account only; its
+  certificate fingerprint is in docs/android/RESERVED-IDS.md. **The encrypted backup is the
+  owner's step** (the passphrase must not pass through the assistant).
+- **Signed APK.** `assembleRelease -Poptermix.signing=…`: `app-release.apk`, 0.10.0, signature
+  scheme v2, one signer whose certificate SHA-256 is the key's. Installed on the owner's tablet
+  and started (the activity manager reported it started; the tablet was locked, so the screen
+  itself was not seen), then uninstalled.
+
+**Waiting for the owner:** the key backup; a test on the owner's phone (gate 16 names phone and
+tablet); the merge and the published v0.10.0 release (GitHub release with the APK, the Hub image);
+the live Hub upgrade (CasaOS tile, with backups first, as in MIGRATION-GUIDE).

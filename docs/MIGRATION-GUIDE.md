@@ -3,10 +3,78 @@
 One section per upgrade, newest first. Read the whole section, including its rollback, before
 you start.
 
+- [0.9.x to 0.10.0: phones and tablets](#09x-to-0100-phones-and-tablets): the Hub's database
+  moves to schema 3; the Android app; rollback.
 - [0.8.0 to 0.9.0: the rename to OpTermix](#080-to-090-the-rename-to-optermix): desktop (Linux,
   Windows), Hub (self-hosted Compose, CasaOS tile), rollback.
 - [0.7.0 to 0.8.0: the gateway becomes the Hub](#070-to-080-the-gateway-becomes-the-hub): the
   database migration of M08 (written when the product was still called by its 0.8.0 name).
+
+## 0.9.x to 0.10.0: phones and tablets
+
+0.10.0 adds the OpTermix app for Android and lets the Hub pair phones and tablets
+([ANDROID-APP.md](ANDROID-APP.md); design and tests: [MILESTONE-10-PLAN.md](MILESTONE-10-PLAN.md)).
+The desktop apps only change their version: upgrade them as usual (the Windows MSI and the Linux
+packages keep everything, as from 0.9.0).
+
+### What changes on the Hub
+
+- **The database moves from schema 2 to schema 3 on the first start of 0.10.0** (new tables for
+  phones and tablets; nothing existing is rewritten). Before it changes anything, the Hub writes
+  a verified copy `backups/gateway-v2-<UTC>.db` (readable by its account only) in its data folder.
+- **A 0.9.x image does not open a schema-3 database** ("gateway.db is from a newer gateway").
+  Going back means restoring that copy together with `hub.key` (below).
+- The Hub's id, key, owner account, sessions and paired desktops stay as they were.
+- Phones and tablets are off until the owner turns them on: the Hub needs `REA_HUB_MOBILE=1`
+  (the CasaOS file sets it; self-host `.env` has `REA_HUB_MOBILE=0`), and then the owner's switch
+  in Settings › Server connection, "Allow phones and tablets" (asks for the password).
+
+Drilled on throwaway data with the real 0.9.0 image and the 0.10.0 image (identity, key, session,
+sign-in, schema 3, the pre-upgrade copy, the refusal by 0.9.0, rollback and upgrade again):
+`scripts/m10-upgrade-drill.sh`, record in `docs/evidence/m10/s12/drill.json`.
+
+### Hub: self-hosted Compose
+
+From `deployment/self-host/` of the 0.10.0 release (update the same checkout):
+
+```sh
+./backup.sh                                   # 1. a 0.9.x backup (gateway.db and hub.key)
+sed -i 's/^REA_VERSION=.*/REA_VERSION=0.10.0/' .env
+echo 'REA_HUB_MOBILE=1' >> .env               # 2. only if phones and tablets should be able to pair
+./install.sh                                  # 3. builds optermix-hub:0.10.0-uid<REA_UID>, backs up again, starts it
+./healthcheck.sh
+curl -s http://127.0.0.1:8787/api/v2/hub      # 4. the same id and key fingerprint, version 0.10.0
+```
+
+### Hub: CasaOS tile
+
+The 0.10.0 `deployment/casaos/docker-compose.yml` changes `image: optermix-hub:0.10.0-uid1000` and
+adds `REA_HUB_MOBILE: "1"`; everything else stays. The steps are those of 0.9.0 below with
+`0.10.0` for `0.9.0`, and with this drill in step 2:
+
+```sh
+HEAVY_WAIT_LOCK=14400 scripts/heavy.sh 3600 scripts/m10-upgrade-drill.sh build   # or build the release image as in step 1
+REA_DRILL_NEW_IMAGE=optermix-hub:0.10.0-uid1000 HEAVY_WAIT_LOCK=14400 scripts/heavy.sh 1200 scripts/m10-upgrade-drill.sh run
+```
+
+**Every live step needs the person's explicit approval for this upgrade, given at the time.** After
+step 5 also check that `data/backups/` in the tile's data folder holds the new
+`gateway-v2-<UTC>.db`, and keep `optermix-hub:0.9.0-uid1000` until the next release: with that
+copy it is the rollback.
+
+### Rolling back to 0.9.x
+
+Stop the 0.10.0 Hub, then put the pre-upgrade copy in place of the database and start the 0.9.x
+image. `restore.sh` does this from a backup folder made by `backup.sh` before the upgrade; to use
+the Hub's own copy instead, in the data folder (as the Hub's account):
+
+```sh
+mv gateway.db gateway.db.v3-aside
+cp -p backups/gateway-v2-<UTC>.db gateway.db     # hub.key stays: the copy was made next to it
+```
+
+Anything done on 0.10.0 after the upgrade (phones paired, devices revoked, sessions) is not in the
+copy. A phone paired on 0.10.0 must pair again after a later upgrade.
 
 ## 0.8.0 to 0.9.0: the rename to OpTermix
 

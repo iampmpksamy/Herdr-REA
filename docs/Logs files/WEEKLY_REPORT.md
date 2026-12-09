@@ -33,6 +33,7 @@ M09 finished: OpTermix 0.9.0 released, the repository renamed to `iampmpksamy/Op
 | 12-09 | M10 S9b: the agent's words on the card; notifications on the tablet | PR #69, device test ✅ |
 | 12-09 | M10 S10: two panes, direct typing, hardware keys, rotation | PR #69, device test ✅ |
 | 12-09 | M10 S11: security pass, idle data use measured, accessible keys | PR #69, device test ✅ |
+| 12-09 | PR #69 merged (S8–S11). M10 S12: release 0.10.0 prepared, Hub upgrade drill 24/24, signed APK | release/0.10.0 |
 
 ### Risks
 - Actions minutes when the repo returns to private (owner switches visibility).
