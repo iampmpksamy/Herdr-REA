@@ -719,7 +719,7 @@ jobs:
         run: |
           $v = (Select-String Cargo.toml -Pattern '^version = "(.+)"' | Select-Object -First 1).Matches[0].Groups[1].Value
           if ($v -eq '0.8.0') { pwsh -NoProfile -File scripts/m09/upgrade.ps1 -Action bump -Version $env:TEST_VERSION; if ($LASTEXITCODE) { exit 1 } }
-          elseif ($v -notmatch '^0\.9\.[0-9]+$') { throw "Cargo.toml says $v" }
+          elseif ($v -notmatch '^0\.(9|10)\.[0-9]+$') { throw "Cargo.toml says $v" }
       - name: Build the app, the connector and the Hub test fixture
         run: |
           $env:LIBCLANG_PATH = "C:\Program Files\LLVM\bin"
