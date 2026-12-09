@@ -1,5 +1,14 @@
 package com.optermix.app.ui
 
+import android.Manifest
+import android.content.Intent
+import android.provider.Settings
+import androidx.activity.compose.rememberLauncherForActivityResult
+import androidx.activity.result.contract.ActivityResultContracts
+import androidx.compose.material3.Switch
+import androidx.compose.runtime.remember
+import androidx.compose.ui.platform.LocalContext
+import com.optermix.app.notify.Notifier
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.layout.Arrangement
@@ -148,6 +157,61 @@ fun WaitingScreen(state: PairState.Waiting, onCancel: () -> Unit) {
 }
 
 /** Paired: which Hub, whether it proved its key just now, and the way out. */
+/**
+ * Notifications for Needs You: off until turned on here. Turning it on asks Android's permission
+ * and starts the service that keeps one connection to the Hub open (notify/NeedsYouService).
+ */
+@Composable
+private fun NotifyPanel() {
+    val context = LocalContext.current.applicationContext
+    var on by remember { mutableStateOf(Notifier.enabled(context) && Notifier.allowed(context)) }
+    var denied by remember { mutableStateOf(false) }
+    val ask = rememberLauncherForActivityResult(ActivityResultContracts.RequestPermission()) { granted ->
+        denied = !granted
+        if (granted) {
+            Notifier.setEnabled(context, true)
+            on = true
+        }
+    }
+    fun settings(action: String) = runCatching {
+        context.startActivity(Intent(action).putExtra(Settings.EXTRA_APP_PACKAGE, context.packageName).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK))
+    }
+    Panel {
+        Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(12.dp)) {
+            Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(4.dp)) {
+                Text("Notify me when an agent needs me", color = Color.White, fontSize = 16.sp, fontWeight = FontWeight.SemiBold)
+                Hint("OpTermix keeps one connection to your Hub open in the background and Android shows that it runs. It only listens: nothing is typed or answered from a notification.")
+            }
+            Switch(
+                checked = on,
+                onCheckedChange = { want ->
+                    denied = false
+                    when {
+                        !want -> {
+                            Notifier.setEnabled(context, false)
+                            on = false
+                        }
+                        Notifier.allowed(context) -> {
+                            Notifier.setEnabled(context, true)
+                            on = true
+                        }
+                        else -> ask.launch(Manifest.permission.POST_NOTIFICATIONS)
+                    }
+                },
+                modifier = Modifier.testTag("notify_switch"),
+            )
+        }
+        if (denied) {
+            Hint("Android does not let OpTermix show notifications. Allow them in the system settings, then turn this on.", Warn)
+            OutlinedButton({ settings(Settings.ACTION_APP_NOTIFICATION_SETTINGS) }) { Text("Notification settings") }
+        }
+        if (on) {
+            Hint("On a locked screen a notification says only that an agent needs you. Android may delay notifications while the device sleeps; allowing OpTermix to run unrestricted on battery makes them prompt.")
+            OutlinedButton({ settings(Settings.ACTION_IGNORE_BATTERY_OPTIMIZATION_SETTINGS) }, Modifier.testTag("battery_button")) { Text("Battery settings") }
+        }
+    }
+}
+
 @Composable
 fun PairedScreen(state: PairState.Paired, onCheck: () -> Unit, onForget: () -> Unit, onBack: () -> Unit) {
     var confirm by rememberSaveable { mutableStateOf(false) }
@@ -169,6 +233,7 @@ fun PairedScreen(state: PairState.Paired, onCheck: () -> Unit, onForget: () -> U
                 OutlinedButton({ confirm = true }, Modifier.testTag("forget_button"), enabled = !state.busy, colors = ButtonDefaults.outlinedButtonColors(contentColor = Bad)) { Text("Forget this Hub") }
             }
         }
+        NotifyPanel()
         OutlinedButton(onBack, Modifier.testTag("hub_back")) { Text("Back to machines") }
         Hint("If this device is lost, revoke it in the Hub's web app (Settings › My devices).")
     }

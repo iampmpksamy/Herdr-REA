@@ -4,7 +4,7 @@
 //
 //   ESC ] 7501 ; state=<working|idle|done|blocked|error> : app=<app> [: kind=<permission|question|auth>] ESC \
 //
-// (no `msg=`: 0.1.22 does not keep it). Its blocked prompts are answered by one key read from the
+// (it sends no `msg=`; the core keeps one only as base64, see docs/AGENT-INTEGRATION.md). Its blocked prompts are answered by one key read from the
 // terminal (raw mode): `y` approves, `n` denies, which is exactly what the connector's verified
 // test adapter (cargo feature `test-adapters`, connector/src/answers.rs) writes. Every key that
 // reaches it is logged, so a test can tell that an answer arrived exactly once.

@@ -37,6 +37,10 @@ class SyncTest {
         assertEquals(1, model.inbox().size)
         assertNull(InboxItem.of(JSONObject().put("id", "ib1").put("ref", "x")))
         assertTrue(JSONObject(model.subscribe()).getJSONArray("topics").toString().contains("inbox"))
+        // The notification service asks for the inbox only.
+        assertEquals("[\"inbox\"]", JSONObject(SyncModel(listOf("inbox")).subscribe()).getJSONArray("topics").toString())
+        // A real agent names itself `claude-code`.
+        assertEquals("Claude Code wants permission", InboxItem.of(JSONObject(snapshot.getJSONArray("inbox").getJSONObject(0).toString()).put("app", "claude-code"))!!.headline)
         // Resuming names the cursor.
         assertEquals(snapshot.getLong("seq"), JSONObject(model.subscribe()).getJSONObject("since").getLong("seq"))
 

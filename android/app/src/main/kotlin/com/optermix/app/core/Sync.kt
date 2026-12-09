@@ -49,7 +49,8 @@ data class InboxItem(val id: String, val ref: String, val app: String, val kind:
 
     companion object {
         private val KIND_TEXT = mapOf("permission" to "wants permission", "question" to "has a question", "auth" to "needs a sign-in", "error" to "stopped with an error", "done" to "finished")
-        private val APPS = mapOf("claude" to "Claude Code", "codex" to "Codex", "opencode" to "OpenCode", "agy" to "Antigravity", "antigravity" to "Antigravity", "gemini" to "Gemini CLI", "copilot" to "Copilot CLI", "pi" to "Pi")
+        // The names agents give themselves in their reports (`claude-code`), and their programs' names.
+        private val APPS = mapOf("claude-code" to "Claude Code", "claude" to "Claude Code", "codex" to "Codex", "opencode" to "OpenCode", "agy" to "Antigravity", "antigravity" to "Antigravity", "gemini" to "Gemini CLI", "copilot" to "Copilot CLI", "pi" to "Pi")
 
         fun of(j: JSONObject): InboxItem? {
             val id = j.optString("id")
@@ -85,7 +86,7 @@ data class Cursor(val epoch: String, val seq: Long)
  * The app's copy of what the Hub knows (machines and terminals), kept by `rea-sync.v1` messages:
  * a snapshot replaces it, an event changes one entry. Plain Kotlin, no socket in here.
  */
-class SyncModel {
+class SyncModel(private val topics: List<String> = listOf("machines", "terminals", "inbox")) {
     private val machines = LinkedHashMap<String, Machine>()
     private val terminals = LinkedHashMap<String, Terminal>()
     private val inbox = LinkedHashMap<String, InboxItem>()
@@ -139,7 +140,7 @@ class SyncModel {
     /** The first message on a (re)connected stream: resume after `cursor`, or start fresh. */
     fun subscribe(): String {
         val since = cursor?.let { JSONObject().put("epoch", it.epoch).put("seq", it.seq) } ?: JSONObject.NULL
-        return JSONObject().put("type", "subscribe").put("since", since).put("topics", org.json.JSONArray(listOf("machines", "terminals", "inbox"))).toString()
+        return JSONObject().put("type", "subscribe").put("since", since).put("topics", org.json.JSONArray(topics)).toString()
     }
 }
 

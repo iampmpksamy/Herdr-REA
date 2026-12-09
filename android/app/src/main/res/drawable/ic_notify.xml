@@ -1,0 +1,6 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- A terminal prompt (">_"), one colour: Android tints notification icons. -->
+<vector xmlns:android="http://schemas.android.com/apk/res/android" android:width="24dp" android:height="24dp" android:viewportWidth="24" android:viewportHeight="24">
+    <path android:fillColor="#FFFFFFFF" android:pathData="M4.3,6.3 L5.7,4.9 L12.8,12 L5.7,19.1 L4.3,17.7 L10,12 Z" />
+    <path android:fillColor="#FFFFFFFF" android:pathData="M12,17 H20 V19 H12 Z" />
+</vector>

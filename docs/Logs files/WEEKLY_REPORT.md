@@ -30,6 +30,7 @@ M09 finished: OpTermix 0.9.0 released, the repository renamed to `iampmpksamy/Op
 | 12-09 | M10 S6–S7: machines and a live terminal on the tablet; PR #68 merged | `8b3fc0e` ✅ |
 | 12-09 | M10 S8: colours, Take control, typing on the tablet | PR #69, device test ✅ |
 | 12-09 | M10 S9: Needs You on the tablet, Mark seen | PR #69, device test ✅ |
+| 12-09 | M10 S9b: the agent's words on the card; notifications on the tablet | PR #69, device test ✅ |
 
 ### Risks
 - Actions minutes when the repo returns to private (owner switches visibility).

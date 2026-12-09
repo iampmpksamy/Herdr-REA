@@ -91,8 +91,9 @@ fun HomeScreen(state: HomeState, onOpen: (Terminal) -> Unit, onHub: () -> Unit, 
                             Dot(Warn)
                             Column(Modifier.weight(1f)) {
                                 Text(item.headline, color = Color.White, fontSize = 15.sp, maxLines = 1, overflow = TextOverflow.Ellipsis)
-                                val detail = listOf(item.msg, item.title).filter { it.isNotBlank() }.joinToString(" · ")
-                                if (detail.isNotEmpty()) Text(detail, color = Muted, fontSize = 13.sp, maxLines = 2, overflow = TextOverflow.Ellipsis)
+                                // The agent's own words (its report's `msg`), then which terminal.
+                                if (item.msg.isNotBlank()) Text(item.msg, color = Color(0xFFE6EDF5), fontSize = 14.sp, fontFamily = FontFamily.Monospace, maxLines = 3, overflow = TextOverflow.Ellipsis, modifier = Modifier.testTag("inbox_msg"))
+                                if (item.title.isNotBlank()) Text(item.title, color = Muted, fontSize = 13.sp, maxLines = 1, overflow = TextOverflow.Ellipsis)
                             }
                             if (item.canMarkSeen) TextButton({ onSeen(item) }, Modifier.testTag("seen_button")) { Text("Mark seen") }
                         }

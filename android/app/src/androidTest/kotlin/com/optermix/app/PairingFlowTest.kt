@@ -13,6 +13,7 @@ import androidx.compose.ui.test.onAllNodesWithTag
 import androidx.compose.ui.test.onNodeWithTag
 import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.performClick
+import androidx.compose.ui.test.performScrollTo
 import androidx.compose.ui.test.performTextClearance
 import androidx.compose.ui.test.performTextInput
 import androidx.test.core.app.ActivityScenario
@@ -20,6 +21,7 @@ import androidx.test.ext.junit.runners.AndroidJUnit4
 import androidx.test.platform.app.InstrumentationRegistry
 import com.optermix.app.device.DeviceKey
 import com.optermix.app.device.HubStore
+import com.optermix.app.notify.Notifier
 import okhttp3.MediaType.Companion.toMediaType
 import okhttp3.OkHttpClient
 import okhttp3.Request
@@ -119,6 +121,7 @@ class PairingFlowTest {
         // A clean device: no key and nothing stored from an earlier run.
         DeviceKey.delete()
         HubStore(context).clear()
+        Notifier.setEnabled(context, false)
         scenario = ActivityScenario.launch(MainActivity::class.java)
     }
 
@@ -126,6 +129,7 @@ class PairingFlowTest {
     fun stop() {
         scenario?.close()
         if (hub.isNotEmpty()) {
+            Notifier.setEnabled(context, false)
             DeviceKey.delete()
             HubStore(context).clear()
         }
@@ -204,6 +208,7 @@ class PairingFlowTest {
         assertEquals(200, owner.call("POST", "/api/v2/pairing/requests/${request.getString("request_id")}/approve", JSONObject().put("fingerprint_confirmed", true)).first)
         // Paired: the Hub's machines come first; the Hub panel is one tap away.
         waitFor("home", 25_000)
+        turnNotificationsOn()
         watchATerminalTheOwnerTypesInto(name)
         rule.onNodeWithTag("hub_button").performClick()
         waitFor("paired_title")
@@ -231,6 +236,9 @@ class PairingFlowTest {
         rule.onNodeWithTag("check_button").performClick()
         waitForStatus("removed from the Hub")
         shot("App-Revoked")
+        // The notification service learns it too: it ends, turns the choice off and says why, once.
+        rule.waitUntil(30_000) { notices().none { it.id == Notifier.SERVICE_ID } && !Notifier.enabled(context) }
+        assertTrue(notices().single().notification.extras.getCharSequence(android.app.Notification.EXTRA_TEXT).toString().contains("was removed from"))
 
         // Forget this Hub: the key and what was stored are gone; the first screen is back.
         rule.onNodeWithTag("forget_button").performClick()
@@ -238,6 +246,28 @@ class PairingFlowTest {
         waitFor("hub_address")
         assertNull(DeviceKey.load())
         assertNull(HubStore(context).paired())
+        assertTrue("forgetting the Hub leaves no notification", notices().isEmpty())
+    }
+
+    private fun notices(): List<android.service.notification.StatusBarNotification> = context.getSystemService(android.app.NotificationManager::class.java).activeNotifications.toList()
+
+    /**
+     * Notifications are off until the person turns them on in the Hub panel; then Android shows
+     * that the app keeps a connection open (the service's own notification).
+     */
+    private fun turnNotificationsOn() {
+        assertTrue("off by default", !Notifier.enabled(context) && notices().isEmpty())
+        // Android's own permission dialog is not part of this app: granted as the person would.
+        androidx.test.platform.app.InstrumentationRegistry.getInstrumentation().uiAutomation.grantRuntimePermission(context.packageName, android.Manifest.permission.POST_NOTIFICATIONS)
+        rule.onNodeWithTag("hub_button").performClick()
+        waitFor("notify_switch")
+        rule.onNodeWithTag("notify_switch").performScrollTo().performClick()
+        rule.waitUntil(15_000) { notices().any { it.id == Notifier.SERVICE_ID && it.notification.channelId == Notifier.CHANNEL_LINK } }
+        rule.waitUntil(15_000) { notices().any { it.id == Notifier.SERVICE_ID && it.notification.extras.getCharSequence(android.app.Notification.EXTRA_TEXT).toString() == "Connected" } }
+        waitFor("battery_button")
+        shot("App-Notify-On")
+        rule.onNodeWithTag("hub_back").performScrollTo().performClick()
+        waitFor("home")
     }
 
     /**
@@ -295,24 +325,76 @@ class PairingFlowTest {
         rule.onNodeWithTag("input_line").performTextInput("echo TAB-\$((9*9))-after-ctrl-c")
         rule.onNodeWithTag("send_button").performClick()
         rule.waitUntil(20_000) { screen().contains("TAB-81-after-ctrl-c") }
-        // Gate 12 (S9): a running agent's report (OSC 7501, never read from the screen) becomes a
-        // Needs You card on the device; its finished turn offers Mark seen, which takes it off the
-        // list. The fake agent asks for permission, finishes 12 s later, and stays running.
+        // Gate 12 (S9): a running agent's report (OSC 7501, never read from the screen; its `msg`
+        // is base64 in the report, as the real agents send it) becomes a notification and a Needs
+        // You card with the agent's own words; its finished turn offers Mark seen. The fake agent
+        // asks for permission after 3 s, finishes 20 s later, and stays running.
         rule.onNodeWithTag("input_line").performTextInput(
-            "sh -c 'printf \"\\033]7501;state=working:app=claude\\033\\\\\\\\\"; sleep 1; printf \"\\033]7501;state=blocked:app=claude:kind=permission:msg=Run tests?\\033\\\\\\\\\"; sleep 12; printf \"\\033]7501;state=done:app=claude\\033\\\\\\\\\"; sleep 120'",
+            "sh -c 'printf \"\\033]7501;state=working:app=claude-code\\033\\\\\\\\\"; sleep 3; printf \"\\033]7501;state=blocked:app=claude-code:kind=permission:msg=UnVuIHRlc3RzPw==\\033\\\\\\\\\"; sleep 20; printf \"\\033]7501;state=done:app=claude-code\\033\\\\\\\\\"; sleep 120'",
         )
         rule.onNodeWithTag("send_button").performClick()
+        // Away from the list (the Hub panel): the prompt is announced by a notification that
+        // carries the agent's own words, shows nothing of them on a locked screen, and has no
+        // buttons.
+        rule.onNodeWithTag("back_button").performClick()
+        waitFor("home")
+        rule.onNodeWithTag("hub_button").performClick()
+        waitFor("paired_title")
+        val ref = "$core/$address"
+        runCatching { rule.waitUntil(20_000) { notices().any { it.tag == ref } } }.onFailure { throw AssertionError("no notification for $ref; active: ${notices().map { "${it.tag}:${it.id}" }}") }
+        val notice = notices().single { it.tag == ref }.notification
+        assertEquals(
+            listOf("Claude Code wants permission", "Run tests?", Notifier.CHANNEL_NEEDS, android.app.Notification.VISIBILITY_PRIVATE, "An agent needs you"),
+            listOf(
+                notice.extras.getCharSequence(android.app.Notification.EXTRA_TITLE).toString(), notice.extras.getCharSequence(android.app.Notification.EXTRA_TEXT).toString(), notice.channelId, notice.visibility,
+                notice.publicVersion.extras.getCharSequence(android.app.Notification.EXTRA_TITLE).toString(),
+            ),
+        )
+        assertTrue("a notification has no buttons: answering is done in the terminal", notice.actions.isNullOrEmpty())
+        // Tapping it opens that terminal, watching.
+        notice.contentIntent.send()
+        waitFor("take_button", 15_000)
+        rule.waitUntil(10_000) { screen().contains(name) }
+        // The list shows the same words on its card.
         rule.onNodeWithTag("back_button").performClick()
         waitFor("needs_you", 10_000)
-        // (This core keeps no message for this report form; the kind and the agent come through.)
-        runCatching { rule.waitUntil(8_000) { screen().contains("Claude Code wants permission") } }
+        runCatching { rule.waitUntil(8_000) { screen().contains("Claude Code wants permission") && screen().contains("Run tests?") } }
             .onFailure { throw AssertionError("the Needs You card is not as expected; the screen shows: ${screen()}") }
+        rule.onNodeWithTag("inbox_msg", useUnmergedTree = true).assertTextContains("Run tests?")
         assertTrue("no Mark seen and no answer buttons on a prompt", rule.onAllNodesWithTag("seen_button").fetchSemanticsNodes().isEmpty())
         shot("App-Needs-You")
-        rule.waitUntil(30_000) { screen().contains("Claude Code finished") }
+        // The turn finishes while the list is on screen: the card changes, and the notification
+        // of the prompt that is no longer there is taken away (none is posted for what is seen).
+        rule.waitUntil(40_000) { screen().contains("Claude Code finished") }
+        rule.waitUntil(10_000) { notices().none { it.tag == ref } }
         rule.onNodeWithTag("seen_button").performClick()
         rule.waitUntil(20_000) { rule.onAllNodesWithTag("needs_you").fetchSemanticsNodes().isEmpty() }
-        // A card opens its terminal; in control again, ^C ends the fake agent.
+        // The app leaves the screen (its own streams close): the service still announces a new
+        // prompt, here a question in Tamil from a second terminal.
+        val words = "கோப்பை அழிக்கலாமா?"
+        val coded = java.util.Base64.getEncoder().encodeToString(words.toByteArray())
+        val other = owner.json("POST", "/api/v1/terminals", JSONObject().put("kind", "shell").put("cwd", workspace).put("name", "side${name.removePrefix("tabterm")}")).getString("address")
+        rule.waitUntil(15_000) { screen().contains("side${name.removePrefix("tabterm")}") }
+        scenario!!.moveToState(androidx.lifecycle.Lifecycle.State.CREATED)
+        val asked = owner.socket("/api/v2/attach/$core/$other?cols=80&rows=24&mode=take&fit=keep&client_id=${com.optermix.app.core.newClientId()}", "rea-terminal.v2") { ws ->
+            val line = "sh -c 'printf \"\\033]7501;state=working:app=claude-code\\033\\\\\\\\\"; sleep 2; printf \"\\033]7501;state=blocked:app=claude-code:kind=question:msg=$coded\\033\\\\\\\\\"; sleep 120'\r"
+            ws.send(okio.ByteString.of(*line.toByteArray()))
+        }
+        val deadline = System.currentTimeMillis() + 25_000
+        while (notices().none { it.tag == "$core/$other" } && System.currentTimeMillis() < deadline) Thread.sleep(250)
+        val offScreen = notices().singleOrNull { it.tag == "$core/$other" }?.notification ?: throw AssertionError("no notification while the app was off screen; active: ${notices().map { "${it.tag}:${it.id}" }}")
+        assertEquals("Claude Code has a question" to words, offScreen.extras.getCharSequence(android.app.Notification.EXTRA_TITLE).toString() to offScreen.extras.getCharSequence(android.app.Notification.EXTRA_TEXT).toString())
+        // Back on screen at the list: the card shows the same words, and its notification is
+        // taken away (what it said is on screen now).
+        scenario!!.moveToState(androidx.lifecycle.Lifecycle.State.RESUMED)
+        rule.waitUntil(20_000) { screen().contains(words) }
+        rule.waitUntil(10_000) { notices().none { it.tag == "$core/$other" } }
+        shot("App-Needs-You-Tamil")
+        // ^C ends that fake agent: its status clears and the card goes.
+        asked.send(okio.ByteString.of(3))
+        rule.waitUntil(20_000) { rule.onAllNodesWithTag("needs_you").fetchSemanticsNodes().isEmpty() }
+        asked.close(1000, null)
+        // In control again, ^C ends the first fake agent.
         rule.onNodeWithText(name, substring = true).performClick()
         waitFor("take_button")
         rule.onNodeWithTag("take_button").performClick()

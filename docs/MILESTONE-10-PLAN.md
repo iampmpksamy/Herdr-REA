@@ -4,7 +4,7 @@ Target: **OpTermix 0.10.0**, a native Android app (phone and tablet) that is a c
 person's self-hosted OpTermix Hub. It is also the base that M11 (OpTermix Wear) builds on.
 Starting point: `main` at v0.9.1.
 
-Status (2026-12-09): **IN PROGRESS** (S0–S9 done; S10 next). All seven owner decisions are made
+Status (2026-12-09): **IN PROGRESS** (S0–S9b done; S10 next). All seven owner decisions are made
 ([Owner decisions](#owner-decisions)). Nothing for Android is built yet.
 
 ## Scope
@@ -45,6 +45,7 @@ Out of scope (later milestones or blocked):
 | 5 | Release signing key | Generated on this host, kept outside the repo, with an encrypted backup the owner stores; the same key later becomes the Play upload key (phone and watch share it) | 2026-12-09 |
 | 6 | Terminal engine | **libghostty-vt through JNI**, the parser the desktop uses (`vendor/ghostty`, built by Zig 0.16 for `aarch64-linux-android` with the NDK; ghostty's build already has an `android_ndk` path) | 2026-12-09 |
 | 7 | Mobile key type | **ECDSA P-256 in Android Keystore for every phone and tablet** (hardware-backed on every device; the owner's Tab A8 has Keymaster 4.0, which has no Ed25519). The Hub and `rea-protocol` accept P-256 only for `kind: mobile`; desktops stay Ed25519 | 2026-12-09 |
+| 8 | Notifications | The owner asked for them. Built without any outside service: the app keeps one listening connection to the Hub open (a foreground service), opt-in. A push service (FCM, UnifiedPush) stays an owner decision (it needs an account or a service outside the Hub) | 2026-12-09 |
 
 ## Design summary
 
@@ -386,7 +387,50 @@ loopback.
 
 Evidence: [evidence/m10/s9/](evidence/m10/s9/).
 
-**Limits, stated.** No notifications: the list is live only while the app is open (push needs a
-service outside the Hub, a later decision). The core keeps no message for the 7501 form the fake
-agent uses, so the card showed the agent and the kind without the prompt's text; a message shows
-where the Hub has one.
+**Limits, stated (both lifted in S9b below).** No notifications. The card showed the agent and
+the kind without the prompt's text: the test's fake agent sent its `msg` as plain text, which the
+core does not keep (the note written here first, that the core keeps no message, was wrong).
+
+## S9b result (2026-12-09): the agent's words on the card, and notifications
+
+Asked for by the owner after S9. Newly executed on `feature/m10-notify`, on the owner's Galaxy Tab
+A8 against a sandbox Hub on host loopback.
+
+**The prompt's text.** The cause was in the tests, not in the product: herdr-core keeps a report's
+`msg` only as base64, and the fake agents sent it plain. Checked with the real core and the real
+agents (docs/AGENT-INTEGRATION.md, "The agent's own words"): Claude Code reports
+`msg:"trust this folder"`, Antigravity `msg:"Sign in required"`. The Hub already passed `msg` on.
+Changed: the app knows the agents by the names they report (`claude-code`), the card shows the
+words on their own line, and the web and app tests now send `msg` as the agents do and check the
+words on screen.
+
+**Notifications** (decision 8; ADR-21 amendment; TM-39): opt-in in the Hub panel; a foreground
+service keeps one signed stream open, subscribed to `inbox` only; a notification carries the
+agent's words, shows none of them on a locked screen, has no buttons, and opens its terminal.
+
+| Run | Result | Serves |
+|---|---|---|
+| The real core (0.1.22) with eight report forms, and Claude Code, Codex and Antigravity at their first screen in a sandbox terminal (no model call) | base64 `msg` kept; plain dropped; table in AGENT-INTEGRATION | gate 12 |
+| `web/e2e/m08-inbox.spec.ts` (chrome, sandbox Hub): the banner on Home and the card on Agents show "Run cargo test?" | 1 pass | gate 12 (web) |
+| `testDebugUnitTest`: 12 from before, the notification texts, the once/replace/remove rules, `claude-code`, the inbox-only subscription | 15 pass | gate 12 |
+| `connectedDebugAndroidTest` on the tablet: notifications off by default; on, the service says "Connected"; a prompt while the list is not on screen gives one notification "Claude Code wants permission" / "Run tests?" (private, public title "An agent needs you", no buttons); tapping it opens that terminal; the card shows the same words; with the app off screen a Tamil question from a second terminal is announced and shown on return; the finished turn removes the stale notification; revoked: the service ends and says why; Forget: none left | 1 pass (with the S5–S9 flow) | gates 5, 12 (device) |
+| same run: wrong code, denial | 1 pass | gate 3 |
+| `lintDebug` | 0 errors | gate 1 |
+
+Evidence: [evidence/m10/s9/](evidence/m10/s9/) (`App-Needs-You.png`, `App-Needs-You-Tamil.png`,
+`App-Notify-On.png`). No picture of the notification shade is kept: it would show the tablet's
+other notifications.
+
+**Limits, stated.**
+- Not tested: a restart of the tablet (the service is started again by `BOOT_COMPLETED` and
+  `MY_PACKAGE_REPLACED`; restarting the owner's tablet needs their word), and how long Android
+  keeps the connection on a sleeping device. Android may delay a notification while the device
+  sleeps deeply unless the app runs unrestricted on battery; a push service would not have this
+  limit (decision 8).
+- The open connection costs some battery; how much was not measured.
+- Google Play reviews the `specialUse` foreground service type at submission (a risk for the
+  store slice, not for the 0.10.0 APK).
+- An agent that sends no `msg` gives a card and a notification with the terminal's title instead.
+  Codex sent no report at all at its trust screen: nothing can be shown for it there.
+- A report whose `msg` has a line break or another control character is dropped whole by the
+  core (upstream behaviour, not changed here).
