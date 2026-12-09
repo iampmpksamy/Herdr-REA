@@ -81,7 +81,8 @@ pub async fn resolve(st: &AppState, core_id: &str, address: &str) -> Result<Targ
 
 pub async fn attach(State(st): State<AppState>, ConnectInfo(peer): ConnectInfo<SocketAddr>, headers: HeaderMap, Path((core_id, address)): Path<(String, String)>, RawQuery(query): RawQuery, ws: WebSocketUpgrade) -> Response {
     // A cross-site page can open a WebSocket with the person's cookie: the Origin must be ours.
-    if !api::origin_ok(&st, &headers) {
+    // M10: a verified mobile upgrade has no Origin (mobile.rs `guard` refuses one).
+    if crate::mobile::current().is_none() && !api::origin_ok(&st, &headers) {
         return api::err(StatusCode::FORBIDDEN, "bad_origin", "WebSocket from an origin this Hub does not serve").into_response();
     }
     if api::bearer_credential(&headers) {

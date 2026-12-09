@@ -106,13 +106,18 @@ fn auth_scheme(v: &HeaderValue) -> Option<String> {
 }
 
 /// A device credential on a client API (M08, TM-10): an `x-rea-device*` header, or an
-/// `Authorization` header with a device scheme (`Rea-Device`, `Signature`, `Ed25519`). Client APIs
-/// take the owner's cookie session only. Refused on every cookie route of `/api/v1` and
-/// `/api/v2`. (`Basic` and, on `/api/v1`, `Bearer` headers that a reverse proxy or forward-auth
-/// layer passes upstream are left alone, as in 0.7.0.)
+/// `Authorization` header with a device scheme (`Rea-Device`, `Signature`, `Ed25519`, and M10's
+/// `Rea-Mobile`). Client APIs take the owner's cookie session only. Refused on every cookie
+/// route of `/api/v1` and `/api/v2`. (`Basic` and, on `/api/v1`, `Bearer` headers that a reverse
+/// proxy or forward-auth layer passes upstream are left alone, as in 0.7.0.)
+///
+/// M10 (ADR-21): the one exception is a `Rea-Mobile` request that mobile.rs `guard` verified for
+/// a route on its list. The guards below take that request's task-local context before they
+/// look at any header, so they never reach this check for it. Anywhere else (`/api/v1`, a route
+/// the middleware does not cover, a socket's re-check) the scheme is refused here.
 pub fn device_credential(headers: &HeaderMap) -> bool {
     headers.keys().any(|k| k.as_str().starts_with("x-rea-device"))
-        || headers.get_all(header::AUTHORIZATION).iter().any(|v| auth_scheme(v).is_some_and(|s| matches!(s.as_str(), "rea-device" | "signature" | "ed25519")))
+        || headers.get_all(header::AUTHORIZATION).iter().any(|v| auth_scheme(v).is_some_and(|s| matches!(s.as_str(), "rea-device" | "signature" | "ed25519" | "rea-mobile")))
 }
 
 /// `/api/v2` only: a `Bearer` scheme (reserved there for future mobile clients) or an
@@ -128,6 +133,10 @@ pub fn device_credential_refused() -> ApiError {
 }
 
 pub fn session(st: &AppState, headers: &HeaderMap) -> R<Session> {
+    // M10: a verified mobile request (mobile.rs `guard`, listed routes only).
+    if let Some(m) = crate::mobile::current() {
+        return Ok(m.session());
+    }
     if device_credential(headers) {
         return Err(device_credential_refused());
     }
@@ -138,6 +147,9 @@ pub fn session(st: &AppState, headers: &HeaderMap) -> R<Session> {
 /// [`session`] without refreshing the session's idle clock (M08 S5, TM-12): the 30 s re-check of
 /// open sockets, so an open page by itself never keeps a session alive.
 pub fn session_peek(st: &AppState, headers: &HeaderMap) -> R<Session> {
+    if let Some(m) = crate::mobile::current() {
+        return Ok(m.session());
+    }
     if device_credential(headers) {
         return Err(device_credential_refused());
     }
@@ -147,6 +159,11 @@ pub fn session_peek(st: &AppState, headers: &HeaderMap) -> R<Session> {
 
 /// For changes: a session, an allowed Origin, and that session's CSRF token.
 pub fn change_guard(st: &AppState, headers: &HeaderMap) -> R<Session> {
+    // M10: a verified mobile request needs no Origin and no CSRF token: its signature covers the
+    // method, the route and the body, and mobile.rs `guard` refused any cookie or Origin.
+    if let Some(m) = crate::mobile::current() {
+        return Ok(m.session());
+    }
     // M08: a device credential is refused as such (401) before the Origin check.
     if device_credential(headers) {
         return Err(device_credential_refused());

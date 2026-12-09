@@ -59,6 +59,13 @@ pub fn routes() -> Router<AppState> {
         .route("/devices/{id}", axum::routing::patch(rename_device))
         .route("/devices/{id}/revoke", post(revoke_device))
         .route("/connector", get(crate::link::endpoint))
+        // M10 (ADR-21): phones and tablets. Device routes (no cookie, no Origin, 4 KiB) for
+        // pairing and self-revoke; `hello` and `reauth` take a signed request (mobile.rs `guard`).
+        .route("/mobile/pairing/requests", post(crate::mobile::submit_route).layer(device_limit()))
+        .route("/mobile/pairing/requests/{id}/poll", post(crate::mobile::poll_route).layer(device_limit()))
+        .route("/mobile/self/revoke", post(crate::mobile::self_revoke_route).layer(device_limit()))
+        .route("/mobile/hello", post(crate::mobile::hello))
+        .route("/mobile/reauth", post(crate::mobile::reauth))
         .route("/sync/status", get(sync_status))
         // S5: realtime, terminals, machines and workspaces of Hub-owned cores.
         .route("/events", get(crate::sync_ws::events))
@@ -171,7 +178,13 @@ pub fn connectors_active(st: &AppState) -> bool {
 /// Device routes: 404 unless connectors are active; a browser's cookie or Origin is refused;
 /// bodies are 4 KiB or less.
 pub(crate) fn device_route(st: &AppState, headers: &HeaderMap, body: Option<&[u8]>) -> R<()> {
-    if !connectors_active(st) {
+    device_route_if(connectors_active(st), headers, body)
+}
+
+/// [`device_route`] for a route family that is on when `active` (M10: the mobile device routes
+/// follow `REA_HUB_MOBILE` and their own owner toggle).
+pub(crate) fn device_route_if(active: bool, headers: &HeaderMap, body: Option<&[u8]>) -> R<()> {
+    if !active {
         return Err(fail(StatusCode::NOT_FOUND, "not_found", "Not found", Value::Null));
     }
     if headers.contains_key(header::COOKIE) {
@@ -216,7 +229,7 @@ fn pair_err(e: PairError) -> Response {
     fail(e.status(), e.code(), e.message(), extra)
 }
 
-fn device_err(e: DeviceError) -> Response {
+pub(crate) fn device_err(e: DeviceError) -> Response {
     match e {
         DeviceError::Internal(x) => internal(x),
         DeviceError::RevMismatch(cur) => fail(StatusCode::CONFLICT, "rev_mismatch", "The device changed meanwhile", json!({"current": cur})),
@@ -243,7 +256,7 @@ async fn blocking<T: Send + 'static>(f: impl FnOnce() -> T + Send + 'static) -> 
 // ---- Hub identity, step-up, settings ---------------------------------------------------------
 
 pub fn identity(st: &AppState) -> R<HubIdentity> {
-    let pairing_open = connectors_active(st) && st.pairing.current(db::now_ms()).map_err(internal)?.is_some();
+    let pairing_open = (connectors_active(st) || crate::mobile::active(st)) && st.pairing.current(db::now_ms()).map_err(internal)?.is_some();
     Ok(HubIdentity {
         hub_id: st.hub.id.clone(),
         name: st.hub.name(),
@@ -252,6 +265,7 @@ pub fn identity(st: &AppState) -> R<HubIdentity> {
         hub_fpr: st.hub.key.fingerprint.clone(),
         protocols: PROTOCOLS.iter().map(|p| p.to_string()).collect(),
         connectors_enabled: connectors_active(st),
+        mobile_enabled: crate::mobile::active(st),
         pairing_open,
         server_time_ms: db::now_ms(),
     })
@@ -302,6 +316,9 @@ fn settings_view(st: &AppState) -> Value {
         "connectors_env": st.cfg.hub_connectors,
         "connectors_enabled": st.hub.connectors_enabled(),
         "connectors_active": connectors_active(st),
+        "mobile_env": st.cfg.hub_mobile,
+        "mobile_enabled": st.hub.mobile_enabled(),
+        "mobile_active": crate::mobile::active(st),
         "hub_name": st.hub.name(),
         "hub_name_from_env": st.cfg.hub_name.is_some(),
         "hub_id": st.hub.id,
@@ -321,10 +338,13 @@ async fn settings(State(st): State<AppState>, headers: HeaderMap) -> Response {
 #[serde(deny_unknown_fields)]
 struct SettingsBody {
     connectors_enabled: Option<bool>,
+    /// M10: phones and tablets.
+    mobile_enabled: Option<bool>,
     hub_name: Option<String>,
 }
 
-/// `PUT /api/v2/settings/ecosystem {connectors_enabled?, hub_name?}` (step-up; audited).
+/// `PUT /api/v2/settings/ecosystem {connectors_enabled?, mobile_enabled?, hub_name?}` (step-up;
+/// audited).
 async fn put_settings(State(st): State<AppState>, ConnectInfo(peer): ConnectInfo<SocketAddr>, headers: HeaderMap, body: Bytes) -> Response {
     if let Err(r) = stepped_up(&st, &headers) {
         return r;
@@ -354,6 +374,14 @@ async fn put_settings(State(st): State<AppState>, ConnectInfo(peer): ConnectInfo
                 db::audit(&db, &Audit { event: "connectors_enabled", detail: if on { "on" } else { "off" }, actor: "owner", machine_id: None, ip: &ip })?;
                 st.hub.set_connectors_enabled(on);
             }
+            if let Some(on) = b.mobile_enabled
+                && on != st.hub.mobile_enabled()
+            {
+                turned_off |= !on;
+                db.execute("UPDATE hub SET mobile_enabled = ?1, rev = rev + 1 WHERE id = 1", rusqlite::params![on as i64])?;
+                db::audit(&db, &Audit { event: "mobile_enabled", detail: if on { "on" } else { "off" }, actor: "owner", machine_id: None, ip: &ip })?;
+                st.hub.set_mobile_enabled(on);
+            }
             if let Some(n) = &name
                 && *n != st.hub.name()
             {
@@ -367,8 +395,8 @@ async fn put_settings(State(st): State<AppState>, ConnectInfo(peer): ConnectInfo
             return internal(e);
         }
     }
-    // Turning desktop connections off also ends an open pairing window and its pending requests,
-    // so turning them on later never revives an old code.
+    // Turning desktop connections (or phones and tablets) off also ends an open pairing window
+    // and its pending requests, so turning them on later never revives an old code.
     if turned_off && let Err(e) = st.pairing.close_window("connectors_off", &ip, db::now_ms()) {
         return internal(e);
     }
@@ -385,8 +413,9 @@ async fn open_window(State(st): State<AppState>, ConnectInfo(peer): ConnectInfo<
         Ok(s) => s,
         Err(r) => return r,
     };
-    if !connectors_active(&st) {
-        return fail(StatusCode::CONFLICT, "connectors_disabled", "Turn on desktop connections first (REA_HUB_CONNECTORS=1 and Settings > Ecosystem)", Value::Null);
+    // M10: a window serves desktops and phones alike; one of the two must be on.
+    if !connectors_active(&st) && !crate::mobile::active(&st) {
+        return fail(StatusCode::CONFLICT, "connectors_disabled", "Turn on desktop connections or phones and tablets first (Settings > Ecosystem)", Value::Null);
     }
     let ip = client_ip(&st, peer, &headers).to_string();
     match st.pairing.open_window(&s.id, &ip, db::now_ms()) {
@@ -463,7 +492,7 @@ async fn approve(State(st): State<AppState>, ConnectInfo(peer): ConnectInfo<Sock
         Err(r) => return r,
     };
     let ip = client_ip(&st, peer, &headers).to_string();
-    match st.pairing.approve(&id, &s.id, b.fingerprint_confirmed, b.name.as_deref(), &ip, db::now_ms()) {
+    match st.pairing.approve(&id, &s.id, b.fingerprint_confirmed, b.name.as_deref(), crate::mobile::active(&st), &ip, db::now_ms()) {
         Ok(a) => Json(a).into_response(),
         Err(e) => pair_err(e),
     }
@@ -535,7 +564,11 @@ async fn devices(State(st): State<AppState>, headers: HeaderMap) -> Response {
     if let Err(r) = owner(&st, &headers) {
         return r;
     }
-    match st.devices.list() {
+    // M10: phones and tablets follow the desktops (kind `mobile`, with `form` and `model`).
+    match st.devices.list().and_then(|mut list| {
+        list.extend(st.mobile.list(db::now_ms())?);
+        Ok(list)
+    }) {
         Ok(list) => Json(list).into_response(),
         Err(e) => internal(e),
     }
@@ -558,6 +591,12 @@ async fn rename_device(State(st): State<AppState>, ConnectInfo(peer): ConnectInf
         Err(r) => return r,
     };
     let ip = client_ip(&st, peer, &headers).to_string();
+    if matches!(st.mobile.get(&id), Ok(Some(_))) {
+        return match st.mobile.rename(&id, &b.name, b.base_rev, &ip, db::now_ms()) {
+            Ok(d) => Json(d).into_response(),
+            Err(e) => device_err(e),
+        };
+    }
     match st.devices.rename(&id, &b.name, b.base_rev, &ip) {
         Ok(d) => Json(d).into_response(),
         Err(e) => device_err(e),
@@ -571,6 +610,12 @@ async fn revoke_device(State(st): State<AppState>, ConnectInfo(peer): ConnectInf
         return r;
     }
     let ip = client_ip(&st, peer, &headers).to_string();
+    if matches!(st.mobile.get(&id), Ok(Some(_))) {
+        return match st.mobile.revoke(&id, "owner", "owner", &ip, db::now_ms()) {
+            Ok(newly) => Json(json!({"device_id": id, "revoked": true, "already": !newly})).into_response(),
+            Err(e) => device_err(e),
+        };
+    }
     match st.devices.revoke(&id, "owner", "owner", &ip, db::now_ms()) {
         Ok(newly) => Json(json!({"device_id": id, "revoked": true, "already": !newly})).into_response(),
         Err(e) => device_err(e),
@@ -1282,7 +1327,7 @@ async fn lease(State(st): State<AppState>, ConnectInfo(peer): ConnectInfo<Socket
 }
 
 #[cfg(test)]
-mod tests {
+pub(crate) mod tests {
     use crate::AppState;
     use axum::body::Body;
     use axum::extract::ConnectInfo;
@@ -1295,7 +1340,7 @@ mod tests {
 
     /// Every `(method, path)` that `routes()` declares, read from its source, so a route added
     /// there is covered without editing this test.
-    fn declared_routes() -> Vec<(Method, String)> {
+    pub(crate) fn declared_routes() -> Vec<(Method, String)> {
         // A Windows checkout has CRLF line ends (the Hub's unit tests also run on the Windows
         // runner, reported only): the parsing below looks for "\n}\n" and ")\n".
         let src = include_str!("api_v2.rs").replace("\r\n", "\n");
@@ -1315,7 +1360,7 @@ mod tests {
         out
     }
 
-    async fn call(st: &AppState, method: Method, path: &str, headers: &[(&str, &str)], body: Body) -> (StatusCode, Value) {
+    pub(crate) async fn call(st: &AppState, method: Method, path: &str, headers: &[(&str, &str)], body: Body) -> (StatusCode, Value) {
         let mut req = Request::builder().method(method).uri(path);
         for (k, v) in headers {
             req = req.header(*k, *v);
@@ -1328,29 +1373,29 @@ mod tests {
         (status, serde_json::from_slice(&bytes).unwrap_or(Value::Null))
     }
 
-    fn owner_cookie(st: &AppState) -> String {
+    pub(crate) fn owner_cookie(st: &AppState) -> String {
         let t = std::fs::read_to_string(st.auth.ensure_setup_token().unwrap().unwrap()).unwrap();
         st.auth.setup(t.trim(), "owner", "correct horse battery").unwrap();
         let (token, _) = st.auth.login("owner", "correct horse battery", "127.0.0.1".parse().unwrap(), "test").unwrap().unwrap();
         format!("{}={token}", st.cfg.cookie_name())
     }
 
-    fn count(st: &AppState, table: &str) -> i64 {
+    pub(crate) fn count(st: &AppState, table: &str) -> i64 {
         st.db.lock().query_row(&format!("SELECT COUNT(*) FROM {table}"), [], |r| r.get(0)).unwrap()
     }
 
     /// TM-14 over the real router: every non-GET route `routes()` declares, called with the
     /// owner's valid cookie and the allowed Origin but no `x-csrf-token`, is refused before it
     /// does anything: `403 bad_csrf` (owner routes, `change_guard`) or `403 cookie_refused`
-    /// (device routes, `device_route`). Nothing is written.
+    /// (device routes, `device_route`; M10: the mobile device routes too). Nothing is written.
     #[tokio::test]
     async fn every_declared_mutation_refuses_a_cookie_without_csrf() {
         let dir = crate::db::tests::temp("v2-tm14");
-        let st = crate::State::for_tests(&dir, true);
+        let st = crate::State::for_tests_with(&dir, true, |c| c.hub_mobile = true);
         let cookie = owner_cookie(&st);
         let routes = declared_routes();
         assert!(routes.len() >= 15, "the route list parsed: {routes:?}");
-        let (audit, windows, devices, toggles) = (count(&st, "audit"), count(&st, "pairing_windows"), count(&st, "devices"), st.hub.connectors_enabled());
+        let (audit, windows, devices, toggles) = (count(&st, "audit"), count(&st, "pairing_windows"), count(&st, "devices") + count(&st, "mobile_devices"), (st.hub.connectors_enabled(), st.hub.mobile_enabled()));
         let mut covered = 0;
         for (method, path) in routes.iter().filter(|(m, _)| *m != Method::GET) {
             // S5 routes add `{address}` and `{*address}` segments (a terminal address).
@@ -1362,9 +1407,9 @@ mod tests {
             covered += 1;
         }
         assert!(covered >= 11, "{covered} mutations covered");
-        assert_eq!((count(&st, "audit"), count(&st, "pairing_windows"), count(&st, "devices"), st.hub.connectors_enabled()), (audit, windows, devices, toggles), "nothing changed");
+        assert_eq!((count(&st, "audit"), count(&st, "pairing_windows"), count(&st, "devices") + count(&st, "mobile_devices"), (st.hub.connectors_enabled(), st.hub.mobile_enabled())), (audit, windows, devices, toggles), "nothing changed");
         // The parse itself: the known routes are all there.
-        for (m, p) in [(Method::POST, "/auth/reauth"), (Method::PUT, "/settings/ecosystem"), (Method::DELETE, "/pairing/windows/current"), (Method::PATCH, "/devices/{id}"), (Method::POST, "/pairing/requests")] {
+        for (m, p) in [(Method::POST, "/auth/reauth"), (Method::PUT, "/settings/ecosystem"), (Method::DELETE, "/pairing/windows/current"), (Method::PATCH, "/devices/{id}"), (Method::POST, "/pairing/requests"), (Method::POST, "/mobile/pairing/requests"), (Method::POST, "/mobile/hello"), (Method::POST, "/mobile/reauth")] {
             assert!(routes.iter().any(|(rm, rp)| *rm == m && rp == p), "{m} {p}");
         }
         let _ = std::fs::remove_dir_all(dir);

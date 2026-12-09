@@ -90,7 +90,8 @@ impl Limits {
 }
 
 pub async fn events(State(st): State<AppState>, headers: HeaderMap, ws: WebSocketUpgrade) -> Response {
-    if !api::origin_ok(&st, &headers) {
+    // M10: a verified mobile upgrade has no Origin (mobile.rs `guard` refuses one).
+    if crate::mobile::current().is_none() && !api::origin_ok(&st, &headers) {
         return api::err(StatusCode::FORBIDDEN, "bad_origin", "WebSocket from an origin this Hub does not serve").into_response();
     }
     if api::bearer_credential(&headers) {
@@ -134,7 +135,8 @@ pub fn for_session<'a>(e: &'a Stored, tag: &str) -> Cow<'a, str> {
 /// The full state, as of bus seq `seq`, for a socket of session `tag`.
 pub fn snapshot(st: &AppState, seq: u64, tag: &str) -> Snapshot {
     let machines = machines::list(&st.db.lock()).unwrap_or_default().iter().map(machines::MachineRow::view).collect();
-    let devices = st.devices.list().unwrap_or_default();
+    let mut devices = st.devices.list().unwrap_or_default();
+    devices.extend(st.mobile.list(db::now_ms()).unwrap_or_default());
     let mut terminals = Vec::new();
     for (core_id, address) in st.watch.terminal_refs() {
         let (mut info, holder) = st.leases.info(&core_id, &address);
@@ -316,7 +318,12 @@ fn publish_pairing(st: &AppState) {
 }
 
 fn publish_device(st: &AppState, id: &str) {
-    match st.devices.view(id) {
+    // M10: a mobile device's id is in `mobile_devices` (never in both tables).
+    let view = match st.devices.view(id) {
+        Ok(None) => st.mobile.view(id, db::now_ms()),
+        other => other,
+    };
+    match view {
         Ok(Some(d)) => {
             let rev = d.rev;
             st.bus.upsert(Topic::Devices, id, Some(rev), serde_json::to_value(d).expect("serializable"), None);

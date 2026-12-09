@@ -6,7 +6,7 @@ plugins {
 // libghostty-vt (vendor/ghostty, the desktop's terminal parser) built by Zig for Android and
 // wrapped by native/vt_jni.c; see native/build-vt.sh.
 val vtJniDir = layout.buildDirectory.dir("vt-jni")
-val buildVt by tasks.registering(Exec::class) {
+val buildVt = tasks.register<Exec>("buildVt") {
     val script = rootProject.file("native/build-vt.sh")
     inputs.file(script)
     inputs.file(rootProject.file("native/vt_jni.c"))

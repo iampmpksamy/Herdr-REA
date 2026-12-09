@@ -44,6 +44,9 @@ pub struct Config {
     /// M08 `REA_HUB_CONNECTORS=1`: the connector and public pairing routes may exist (the owner
     /// toggle must also be on). Default off: those routes answer 404.
     pub hub_connectors: bool,
+    /// M10 `REA_HUB_MOBILE=1`: phones and tablets may pair and sign requests (the owner toggle
+    /// must also be on). Default off: the mobile routes answer 404.
+    pub hub_mobile: bool,
     /// M08 `REA_HUB_NAME`: the Hub's display name; when set it is the name (settings cannot
     /// change it). Unset: the name stored in the database (first run: the host name).
     pub hub_name: Option<String>,
@@ -171,6 +174,7 @@ impl Config {
             session_idle: num("REA_GW_IDLE_MINUTES", 120)? * 60,
             max_terminals: num("REA_GW_MAX_TERMINALS", 32)? as usize,
             hub_connectors: parse_flag("REA_HUB_CONNECTORS", env("REA_HUB_CONNECTORS").as_deref())?,
+            hub_mobile: parse_flag("REA_HUB_MOBILE", env("REA_HUB_MOBILE").as_deref())?,
             hub_name: env("REA_HUB_NAME").map(|n| parse_hub_name(&n)).transpose()?,
             trusted_proxies: crate::proxy::parse_list(&env("REA_GW_TRUSTED_PROXIES").unwrap_or_default()).context("REA_GW_TRUSTED_PROXIES")?,
             client_ip_header: crate::proxy::parse_header(env("REA_GW_CLIENT_IP_HEADER").as_deref())?,

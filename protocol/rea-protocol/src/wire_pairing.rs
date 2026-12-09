@@ -32,6 +32,9 @@ pub struct HubIdentity {
     pub hub_fpr: String,
     pub protocols: Vec<String>,
     pub connectors_enabled: bool,
+    /// M10: phones and tablets may pair and sign requests (a 0.9.x Hub does not send it).
+    #[serde(default)]
+    pub mobile_enabled: bool,
     pub pairing_open: bool,
     pub server_time_ms: u64,
 }

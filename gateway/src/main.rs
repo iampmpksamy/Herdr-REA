@@ -25,6 +25,7 @@ mod import;
 mod leases;
 mod link;
 mod machines;
+mod mobile;
 mod pairing;
 mod prefs;
 mod proxy;
@@ -70,6 +71,9 @@ pub struct State {
     // M08 (S7)
     /// The authenticated rea-connector.v1 links, by device.
     pub links: link::Links,
+    // M10 (ADR-21)
+    /// Phones and tablets: their devices and signed requests.
+    pub mobile: mobile::Mobile,
 }
 
 impl State {
@@ -110,6 +114,7 @@ impl State {
             session_idle: 600,
             max_terminals: 4,
             hub_connectors: connectors,
+            hub_mobile: false,
             hub_name: None,
             trusted_proxies: vec![],
             client_ip_header: proxy::ClientIpHeader::default(),
@@ -123,7 +128,10 @@ impl State {
         let devices = devices::Devices::new(opened.db.clone(), notices.clone());
         let pairing = pairing::Pairing::new(opened.db.clone(), notices.clone());
         let (bus, watch, leases, shutdown) = State::s5(&core, &opened.db);
-        Arc::new(State { cfg, auth, core, terminals: ws::Terminals::new(4), db: opened.db, hub, devices, pairing, notices, bus, watch, leases, shutdown, links: link::Links::default() })
+        let mobile = mobile::Mobile::new(opened.db.clone(), notices.clone());
+        // Tests turn phones and tablets on with `f` (`hub_mobile`) and the owner toggle.
+        hub.set_mobile_enabled(cfg.hub_mobile);
+        Arc::new(State { cfg, auth, core, terminals: ws::Terminals::new(4), db: opened.db, hub, devices, pairing, notices, bus, watch, leases, shutdown, links: link::Links::default(), mobile })
     }
 }
 
@@ -155,7 +163,10 @@ fn app(state: AppState) -> Router {
     // `read_body`); the outer limit sits 64 KiB above the largest route limit so those routes
     // answer an over-limit body with their own `413 too_large` (anything larger is cut here).
     let v1 = api::routes().layer(DefaultBodyLimit::max(api::MAX_BODY));
-    let mut router = Router::new().nest("/api/v1", v1).nest("/api/v2", api_v2::routes()).with_state(state.clone());
+    // M10 (ADR-21): signed requests of phones and tablets are verified here, for `/api/v2` only
+    // and only for the routes on mobile.rs's list; every other request passes through untouched.
+    let v2 = api_v2::routes().layer(middleware::from_fn_with_state(state.clone(), mobile::guard));
+    let mut router = Router::new().nest("/api/v1", v1).nest("/api/v2", v2).with_state(state.clone());
     if let Some(web) = &state.cfg.web_dir {
         // The single-page app: unknown paths fall back to index.html (client-side routes).
         router = router.fallback_service(ServeDir::new(web).fallback(ServeFile::new(web.join("index.html"))));
@@ -250,18 +261,22 @@ async fn main() -> Result<()> {
     let bind = cfg.bind;
     let (notices, _) = tokio::sync::broadcast::channel(256);
     let hub = hubkey::Hub::new(opened.hub.hub_id.clone(), opened.hub.name.clone(), opened.hub.connectors_enabled, opened.key);
+    hub.set_mobile_enabled(opened.hub.mobile_enabled);
     tracing::info!(
-        "Hub {} \"{}\" (fingerprint {}); desktop connections: environment {}, owner toggle {}",
+        "Hub {} \"{}\" (fingerprint {}); desktop connections: environment {}, owner toggle {}; phones and tablets: environment {}, owner toggle {}",
         hub.id,
         hub.name(),
         hub.key.fingerprint,
         if cfg.hub_connectors { "on" } else { "off (REA_HUB_CONNECTORS=0)" },
-        if hub.connectors_enabled() { "on" } else { "off" }
+        if hub.connectors_enabled() { "on" } else { "off" },
+        if cfg.hub_mobile { "on" } else { "off (REA_HUB_MOBILE=0)" },
+        if hub.mobile_enabled() { "on" } else { "off" }
     );
     let devices = devices::Devices::new(opened.db.clone(), notices.clone());
     let pairing = pairing::Pairing::new(opened.db.clone(), notices.clone());
     let (bus, watch, leases, shutdown) = State::s5(&core, &opened.db);
-    let state = Arc::new(State { cfg, auth, core, terminals, db: opened.db, hub, devices, pairing, notices, bus, watch, leases, shutdown, links: link::Links::default() });
+    let mobile = mobile::Mobile::new(opened.db.clone(), notices.clone());
+    let state = Arc::new(State { cfg, auth, core, terminals, db: opened.db, hub, devices, pairing, notices, bus, watch, leases, shutdown, links: link::Links::default(), mobile });
     // S5: the Hub-core watcher, the notices → bus forwarder and the lease expiry ticker.
     corewatch::spawn(state.clone());
     sync_ws::spawn_notices(state.clone());

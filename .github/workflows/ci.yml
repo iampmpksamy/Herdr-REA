@@ -73,7 +73,7 @@ jobs:
           on desktop   '^(src/|crates/|vendor/|tests/|assets/|defaults/|packaging/|scripts/|distribution/|licenses/|protocol/|Cargo\.(toml|lock)$|build\.rs$|about\.toml$|THIRD-PARTY-NOTICES$|rust-toolchain|\.gitmodules$)'
           on connector '^(connector/|protocol/|crates/|scripts/)'
           on web       '^(web/|gateway/|protocol/|deployment/|defaults/|scripts/|distribution/)'
-          on android   '^(android/|vendor/ghostty/)'
+          on android   '^(android/|vendor/ghostty$|\.gitmodules$)'
           code='^(src/|crates/|vendor/|assets/|defaults/|packaging/|scripts/|distribution/|protocol/|connector/|gateway/|web/|deployment/|Cargo\.(toml|lock)$|build\.rs$)'
           if [[ $EVENT == pull_request && $BASE_REF != main ]]; then echo "upgrade=false" >> "$GITHUB_OUTPUT"; echo "upgrade=false (not a pull request to main)"
           elif [[ $EVENT == push ]]; then echo "upgrade=false" >> "$GITHUB_OUTPUT"; echo "upgrade=false (pushes: the pull request ran it)"
@@ -892,6 +892,8 @@ jobs:
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
         with:
+          # vendor/ghostty (libghostty-vt) is a submodule.
+          submodules: recursive
           persist-credentials: false
       - uses: mlugg/setup-zig@d1434d08867e3ee9daa34448df10607b98908d29
         with:
