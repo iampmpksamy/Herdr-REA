@@ -916,7 +916,8 @@ jobs:
       - name: Build (app and its device tests), unit tests, lint
         working-directory: android
         # The device tests (androidTest) run only on the owner's phone or tablet; here they must compile.
-        run: ./gradlew --no-daemon assembleDebug assembleDebugAndroidTest testDebugUnitTest lintDebug
+        # The release build is unsigned here: the release key is not in the repository or in CI.
+        run: ./gradlew --no-daemon assembleDebug assembleDebugAndroidTest testDebugUnitTest lintDebug assembleRelease
       - name: Lint and test reports (on failure)
         if: failure()
         uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4.6.2

@@ -1,3 +1,5 @@
+import java.util.Properties
+
 plugins {
     alias(libs.plugins.android.application)
     alias(libs.plugins.kotlin.compose)
@@ -33,9 +35,28 @@ android {
         testInstrumentationRunner = "androidx.test.runner.AndroidJUnitRunner"
     }
 
+    // The release key is never in the repository: a properties file outside it (storeFile,
+    // storePassword, keyAlias, keyPassword) is named by -Poptermix.signing=<file> or by the
+    // environment variable OPTERMIX_SIGNING. Without it `assembleRelease` gives an unsigned APK
+    // (what CI builds); see docs/ANDROID-APP.md, "Building a release".
+    val signingFile = ((findProperty("optermix.signing") as String?) ?: System.getenv("OPTERMIX_SIGNING"))?.let { file(it) }?.takeIf { it.isFile }
+    if (signingFile != null) {
+        val props = Properties().apply { signingFile.inputStream().use { load(it) } }
+        signingConfigs {
+            create("release") {
+                storeFile = file(props.getProperty("storeFile"))
+                storePassword = props.getProperty("storePassword")
+                keyAlias = props.getProperty("keyAlias")
+                keyPassword = props.getProperty("keyPassword")
+            }
+        }
+    }
+
     buildTypes {
         release {
+            // Not shrunk in 0.10.0: the JNI shim and the signature library are used as they are.
             isMinifyEnabled = false
+            if (signingFile != null) signingConfig = signingConfigs.getByName("release")
         }
     }
     buildFeatures {

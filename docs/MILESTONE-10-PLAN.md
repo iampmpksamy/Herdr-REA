@@ -553,3 +553,25 @@ by a person, a contrast audit, a large-text check of every screen.
 
 **Limits, stated.** No second reviewer; the backup and transfer exclusion and the recent-apps
 picture were not exercised on a device; battery not measured; the app lock is not built.
+
+## S12 preparation (2026-12-09): release build and install guide (not the release)
+
+Done without the owner's OK because it publishes nothing: on `feature/m10-s12-prep`, not pushed.
+
+- `assembleRelease` builds. The release key is read from a properties file outside the
+  repository (`-Poptermix.signing=<file>` or `OPTERMIX_SIGNING`); without it the APK is unsigned,
+  which is what CI now builds as well (gate 1, "debug and release").
+- Smoke test of the release build on the owner's tablet, **signed with a throwaway test key, not
+  the release key**: it installs, starts in 3.7 s and shows the pairing screen; the manifest in
+  the APK has cleartext traffic off, backup off, the data extraction rules, and only the launcher
+  activity exported by the app (one library receiver, the profile installer's, is exported and
+  guarded by the system's DUMP permission). Uninstalled afterwards. The device tests were not run
+  against the release build.
+- `docs/ANDROID-APP.md`: install from the APK, pairing, use, notifications, a lost device, limits,
+  building and signing.
+
+**Waiting for the owner (S12 proper):** the release key (made on this host, with an encrypted
+backup the owner keeps: it needs a passphrase from the owner), version 0.10.0, the Hub image,
+the container upgrade drill, `REA_HUB_MOBILE` in the CasaOS file, the live Hub upgrade, the
+merge and the published release. Also open: a test on the owner's phone (gate 16 names both
+devices).
