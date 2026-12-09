@@ -2,64 +2,59 @@
 <html lang="en">
 <head>
 <meta charset="utf-8">
-<title>Approve on the Hub</title>
+<title>Pair this phone</title>
 <script src="./support.js"></script>
 </head>
 <body>
 <x-dc>
 <helmet>
-<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&amp;family=JetBrains+Mono:wght@400;500;600;700&amp;display=swap" rel="stylesheet">
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&amp;family=JetBrains+Mono:wght@400;500&amp;display=swap" rel="stylesheet">
 <style>
 body{margin:0}
-a{color:#44E5AE}a:hover{color:#7AF0C8}
+a{color:#2dd4bf}a:hover{color:#5eead4}
 button,input{font:inherit;color:inherit}
-@keyframes optx-spin{to{transform:rotate(360deg)}}
 </style>
 </helmet>
-<div style="width: 390px; height: 844px; box-sizing: border-box; overflow: hidden; background: #0B111A; color: #FFFFFF; font-family: Inter, system-ui, sans-serif; font-size: 16px">
-  <div style="padding: 56px 24px 24px; display: flex; flex-direction: column; gap: 16px">
-    <div style="font-size: 28px; line-height: 33px; font-weight: 700; color: #44E5AE">OpTermix</div>
-    <h1 style="margin: 0; font-size: 20px; line-height: 24px; font-weight: 600; color: #FFFFFF"><span>Approve on</span> <span>OpTermix Hub</span></h1>
+<div style="width: 390px; height: 844px; box-sizing: border-box; display: flex; flex-direction: column; background: #0f1012; color: #e7e7ea; font-family: Inter, system-ui, sans-serif; font-size: 15px">
+  <div style="padding: 56px 20px 0 8px; display: flex; align-items: center; gap: 4px">
+    <a href="Mobile-Login.dc.html" aria-label="Back to sign in" style="width: 44px; height: 44px; flex-shrink: 0; display: flex; align-items: center; justify-content: center; color: #e7e7ea; text-decoration: none; font-size: 26px">‹</a>
+    <h1 style="margin: 0; font-size: 24px; font-weight: 700; letter-spacing: -.01em">Pair this phone</h1>
+  </div>
 
-    <div style="background: #121B28; border: 1px solid #233145; border-radius: 14px; padding: 17px; display: flex; flex-direction: column; gap: 12px">
-      <p style="margin: 0; font-size: 14px; line-height: 20px; color: #9FB0C3">The web app's Pair a device page shows a request from this device. Its fingerprint must be these same 16 characters. If anything differs, deny it there.</p>
+  <div style="flex-grow: 1; padding: 4px 20px 30px; display: flex; flex-direction: column; gap: 14px">
+    <p style="margin: 0; font-size: 14px; color: #9a9ca3; line-height: 1.45">On the Hub, open Devices and choose Pair a device.</p>
 
-      <div role="img" aria-label="Fingerprint 3F2A-91C0-7B4E-D815" style="display: flex; flex-direction: column; gap: 8px; font-family: 'JetBrains Mono', ui-monospace, monospace; font-size: 22px; font-weight: 600; color: #FFFFFF">
-        <div style="display: flex; gap: 8px">
-          <div style="width: 52px; height: 52px; box-sizing: border-box; border: 1px solid #233145; border-radius: 10px; background: #0B111A; display: flex; align-items: center; justify-content: center">3</div>
-          <div style="width: 52px; height: 52px; box-sizing: border-box; border: 1px solid #233145; border-radius: 10px; background: #0B111A; display: flex; align-items: center; justify-content: center">F</div>
-          <div style="width: 52px; height: 52px; box-sizing: border-box; border: 1px solid #233145; border-radius: 10px; background: #0B111A; display: flex; align-items: center; justify-content: center">2</div>
-          <div style="width: 52px; height: 52px; box-sizing: border-box; border: 1px solid #233145; border-radius: 10px; background: #0B111A; display: flex; align-items: center; justify-content: center">A</div>
-        </div>
-        <div style="display: flex; gap: 8px">
-          <div style="width: 52px; height: 52px; box-sizing: border-box; border: 1px solid #233145; border-radius: 10px; background: #0B111A; display: flex; align-items: center; justify-content: center">9</div>
-          <div style="width: 52px; height: 52px; box-sizing: border-box; border: 1px solid #233145; border-radius: 10px; background: #0B111A; display: flex; align-items: center; justify-content: center">1</div>
-          <div style="width: 52px; height: 52px; box-sizing: border-box; border: 1px solid #233145; border-radius: 10px; background: #0B111A; display: flex; align-items: center; justify-content: center">C</div>
-          <div style="width: 52px; height: 52px; box-sizing: border-box; border: 1px solid #233145; border-radius: 10px; background: #0B111A; display: flex; align-items: center; justify-content: center">0</div>
-        </div>
-        <div style="display: flex; gap: 8px">
-          <div style="width: 52px; height: 52px; box-sizing: border-box; border: 1px solid #233145; border-radius: 10px; background: #0B111A; display: flex; align-items: center; justify-content: center">7</div>
-          <div style="width: 52px; height: 52px; box-sizing: border-box; border: 1px solid #233145; border-radius: 10px; background: #0B111A; display: flex; align-items: center; justify-content: center">B</div>
-          <div style="width: 52px; height: 52px; box-sizing: border-box; border: 1px solid #233145; border-radius: 10px; background: #0B111A; display: flex; align-items: center; justify-content: center">4</div>
-          <div style="width: 52px; height: 52px; box-sizing: border-box; border: 1px solid #233145; border-radius: 10px; background: #0B111A; display: flex; align-items: center; justify-content: center">E</div>
-        </div>
-        <div style="display: flex; gap: 8px">
-          <div style="width: 52px; height: 52px; box-sizing: border-box; border: 1px solid #233145; border-radius: 10px; background: #0B111A; display: flex; align-items: center; justify-content: center">D</div>
-          <div style="width: 52px; height: 52px; box-sizing: border-box; border: 1px solid #233145; border-radius: 10px; background: #0B111A; display: flex; align-items: center; justify-content: center">8</div>
-          <div style="width: 52px; height: 52px; box-sizing: border-box; border: 1px solid #233145; border-radius: 10px; background: #0B111A; display: flex; align-items: center; justify-content: center">1</div>
-          <div style="width: 52px; height: 52px; box-sizing: border-box; border: 1px solid #233145; border-radius: 10px; background: #0B111A; display: flex; align-items: center; justify-content: center">5</div>
-        </div>
-      </div>
-
-      <a href="Mobile-Machines.dc.html" style="display: flex; align-items: center; gap: 12px; min-height: 44px; margin: -12px 0; color: #F5B458; text-decoration: none">
-        <svg width="18" height="18" viewBox="0 0 18 18" aria-hidden="true" style="flex-shrink: 0; animation: optx-spin 1s linear infinite"><circle cx="9" cy="9" r="8" fill="none" stroke="#44E5AE" stroke-width="2" stroke-linecap="round" stroke-dasharray="30 60"></circle></svg>
-        <span style="font-size: 14px; line-height: 20px">Waiting for your approval in the web app…</span>
-      </a>
-
-      <a href="Mobile-Login.dc.html" style="align-self: flex-start; display: flex; align-items: center; height: 48px; text-decoration: none">
-        <span style="display: flex; align-items: center; height: 40px; box-sizing: border-box; padding: 0 24px; border: 1px solid #49454F; border-radius: 20px; color: #9FB0C3; font-size: 14px; font-weight: 500; letter-spacing: .1px">Cancel</span>
-      </a>
+    <div style="position: relative; align-self: center; width: 300px; height: 300px; flex-shrink: 0; box-sizing: border-box; border-radius: 18px; border: 2px dashed #34363c; background: #121316; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 12px">
+      <span style="position: absolute; top: 40px; left: 40px; width: 30px; height: 30px; border-top: 3px solid #2dd4bf; border-left: 3px solid #2dd4bf; border-radius: 8px 0 0 0"></span>
+      <span style="position: absolute; top: 40px; right: 40px; width: 30px; height: 30px; border-top: 3px solid #2dd4bf; border-right: 3px solid #2dd4bf; border-radius: 0 8px 0 0"></span>
+      <span style="position: absolute; bottom: 40px; left: 40px; width: 30px; height: 30px; border-bottom: 3px solid #2dd4bf; border-left: 3px solid #2dd4bf; border-radius: 0 0 0 8px"></span>
+      <span style="position: absolute; bottom: 40px; right: 40px; width: 30px; height: 30px; border-bottom: 3px solid #2dd4bf; border-right: 3px solid #2dd4bf; border-radius: 0 0 8px 0"></span>
+      <svg width="32" height="32" viewBox="0 0 24 24" fill="none" stroke="#9a9ca3" stroke-width="1.8" stroke-linejoin="round" aria-hidden="true"><path d="M4 8h3l2-3h6l2 3h3v11H4z"></path><circle cx="12" cy="13" r="3.5"></circle></svg>
+      <span style="font-size: 14px; color: #c4c6cc; text-align: center; max-width: 180px; line-height: 1.4">Point at the QR code on the Hub</span>
     </div>
+
+    <div style="display: flex; flex-direction: column; gap: 6px">
+      <label for="pair-code" style="font-size: 13px; color: #9a9ca3">or enter the code</label>
+      <input id="pair-code" value="K7Q2-M9XA-4T" autocomplete="one-time-code" spellcheck="false" style="height: 52px; border-radius: 12px; border: 1px solid #2dd4bf; background: #17181b; padding: 0 14px; box-sizing: border-box; font-family: 'JetBrains Mono', monospace; font-size: 20px; letter-spacing: .12em; text-align: center; color: #e7e7ea">
+    </div>
+
+    <div style="border-radius: 14px; background: #17181b; border: 1px solid #2a2c31; padding: 12px 14px; display: flex; flex-direction: column; gap: 8px">
+      <div style="display: flex; align-items: center; gap: 8px">
+        <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="#2dd4bf" stroke-width="2" stroke-linejoin="round" aria-hidden="true"><path d="M12 3l7 3v6c0 4.5-3 7.5-7 9-4-1.5-7-4.5-7-9V6z"></path></svg>
+        <b style="font-weight: 600">Matches the Hub?</b>
+      </div>
+      <div role="group" aria-label="Fingerprint 3F2A 91C0 7B4E D815" style="display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 8px; font-family: 'JetBrains Mono', monospace; font-size: 18px; font-weight: 500; text-align: center">
+        <span style="padding: 7px 0; border-radius: 8px; background: #121316; border: 1px solid #24262b">3F2A</span>
+        <span style="padding: 7px 0; border-radius: 8px; background: #121316; border: 1px solid #24262b">91C0</span>
+        <span style="padding: 7px 0; border-radius: 8px; background: #121316; border: 1px solid #24262b">7B4E</span>
+        <span style="padding: 7px 0; border-radius: 8px; background: #121316; border: 1px solid #24262b">D815</span>
+      </div>
+      <span style="font-size: 13px; color: #9a9ca3">Pair only if all four groups match.</span>
+    </div>
+
+    <a href="Mobile-Spaces.dc.html" style="height: 52px; flex-shrink: 0; border-radius: 12px; background: #2dd4bf; color: #04201c; font-weight: 600; font-size: 16px; text-decoration: none; display: flex; align-items: center; justify-content: center">Pair</a>
+
+    <p style="margin: 0; font-size: 13px; color: #858890; line-height: 1.45; text-align: center">The QR code only carries the Hub address and a one-time code that expires in 10 minutes.</p>
   </div>
 </div>
 </x-dc>

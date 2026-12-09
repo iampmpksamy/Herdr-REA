@@ -2,63 +2,192 @@
 <html lang="en">
 <head>
 <meta charset="utf-8">
-<title>Tablet upright terminal</title>
+<title>Tablet split workspace</title>
 <script src="./support.js"></script>
 </head>
 <body>
 <x-dc>
 <helmet>
-<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&amp;family=JetBrains+Mono:wght@400;500;600;700&amp;display=swap" rel="stylesheet">
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&amp;family=JetBrains+Mono:wght@400;500&amp;display=swap" rel="stylesheet">
 <style>
 body{margin:0}
-a{color:#44E5AE}a:hover{color:#7AF0C8}
-button,input{font:inherit;color:inherit}
+a{color:#2dd4bf}a:hover{color:#5eead4}
+button{font:inherit;color:inherit}
 </style>
 </helmet>
-<div style="width: 820px; height: 1180px; box-sizing: border-box; border-radius: 28px; overflow: hidden; display: flex; flex-direction: column; background: #05080D; color: #FFFFFF; font-family: Inter, system-ui, sans-serif; font-size: 16px">
-  <div style="height: 24px; flex-shrink: 0"></div>
+<div style="width: 1180px; height: 820px; box-sizing: border-box; border-radius: 28px; overflow: hidden; display: flex; background: #141518; color: #e7e7ea; font-family: Inter, system-ui, sans-serif; font-size: 15px">
 
-  <div style="height: 56px; flex-shrink: 0; box-sizing: border-box; display: flex; align-items: center; gap: 8px; padding: 4px 8px; background: #0B111A">
-    <a href="Tablet-Home.dc.html" style="flex-shrink: 0; display: flex; align-items: center; justify-content: center; min-width: 58px; height: 48px; box-sizing: border-box; padding: 0 12px; color: #44E5AE; font-size: 14px; font-weight: 500; letter-spacing: .1px; text-decoration: none">‹ Back</a>
-    <span style="flex: 1; min-width: 0; font-size: 15px; line-height: 24px; font-weight: 600; white-space: nowrap; overflow: hidden; text-overflow: ellipsis">herdr-core</span>
-    <span style="flex-shrink: 0; font-size: 13px; line-height: 24px; color: #9FB0C3; white-space: nowrap"><span>Watching</span> · <span>Galaxy S24 · phone</span> <span>controls it</span></span>
-    <span style="flex-shrink: 0; font-family: 'JetBrains Mono', ui-monospace, monospace; font-size: 12px; line-height: 24px; color: #9FB0C3">60×40</span>
-    <button style="flex-shrink: 0; height: 48px; padding: 4px 0; border: 0; background: none">
-      <span style="display: flex; align-items: center; height: 40px; padding: 0 24px; border-radius: 20px; background: #44E5AE; color: #0B111A; font-size: 14px; font-weight: 500; letter-spacing: .1px">Take control</span>
-    </button>
-  </div>
-
-  <div style="flex: 1; min-height: 0; overflow: auto; scrollbar-width: none; padding: 10px">
-    <div style="font-family: 'JetBrains Mono', ui-monospace, monospace; font-size: 15px; line-height: 19.5px; color: #E6EDF5">
-      <div style="white-space: pre"><span style="color: #0DBC79">●</span> I'll run the reconnect tests.</div>
-      <div style="white-space: pre"> </div>
-      <div style="white-space: pre"><span style="color: #0DBC79">●</span> <span style="font-weight: 700">Bash</span>(cargo test -p herdr-core session::reconnect)</div>
-      <div style="white-space: pre">  └    <span style="color: #0DBC79; font-weight: 700">Compiling</span> herdr-core v0.1.22</div>
-      <div style="white-space: pre">        <span style="color: #0DBC79; font-weight: 700">Finished</span> `test` profile in 38.4s</div>
-      <div style="white-space: pre">         <span style="color: #0DBC79; font-weight: 700">Running</span> unittests src\lib.rs</div>
-      <div style="white-space: pre">     running 6 tests</div>
-      <div style="white-space: pre">     test session::reconnect::resume_cursor ... <span style="color: #0DBC79">ok</span></div>
-      <div style="white-space: pre">     test session::reconnect::stale_epoch ... <span style="color: #0DBC79">ok</span></div>
-      <div style="white-space: pre">     test session::reconnect::lease_released ... <span style="color: #0DBC79">ok</span></div>
-      <div style="white-space: pre">     test session::reconnect::observe_only ... <span style="color: #0DBC79">ok</span></div>
-      <div style="white-space: pre">     test session::reconnect::no_replay ... <span style="color: #0DBC79">ok</span></div>
-      <div style="white-space: pre">     test session::reconnect::backoff_cap ... <span style="color: #0DBC79">ok</span></div>
-      <div style="white-space: pre">     test result: <span style="color: #0DBC79">ok</span>. 6 passed; 0 failed</div>
-      <div style="white-space: pre"> </div>
-      <div style="white-space: pre"><span style="color: #0DBC79">●</span> All 6 reconnect tests pass. The resume cursor now</div>
-      <div style="white-space: pre">  survives a Hub restart.</div>
-      <div style="white-space: pre"> </div>
-      <div style="white-space: pre; color: #11A8CD">╭────────────────────────────────────────────────────────╮</div>
-      <div style="white-space: pre"><span style="color: #11A8CD">│</span> &gt; <span style="background: #8493A6; color: #05080D"> </span>                                                    <span style="color: #11A8CD">│</span></div>
-      <div style="white-space: pre; color: #11A8CD">╰────────────────────────────────────────────────────────╯</div>
-      <div style="white-space: pre">  ? for shortcuts</div>
+  <nav aria-label="Spaces" style="width: 72px; flex-shrink: 0; box-sizing: border-box; background: #0f1012; border-right: 1px solid #24262b; display: flex; flex-direction: column; align-items: center; gap: 10px; padding: 20px 0 18px">
+    <div style="width: 36px; height: 36px; border-radius: 10px; background: #157a74; display: flex; align-items: center; justify-content: center; margin-bottom: 10px">
+      <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="#e7fffb" stroke-width="2.4" stroke-linecap="round" aria-hidden="true"><path d="M5 7l5 5-5 5"></path><path d="M13 18h6"></path></svg>
     </div>
-  </div>
+    <button aria-label="herdr-core on PMPK-WIN11, Claude Code needs you" aria-current="true" style="position: relative; width: 44px; height: 44px; border-radius: 11px; border: 0; background: #4f7ee8; color: #fff; font-weight: 700; font-size: 16px; display: flex; align-items: center; justify-content: center; outline: 2px solid #2dd4bf; outline-offset: 3px">H<span style="position: absolute; top: -4px; right: -4px; width: 12px; height: 12px; border-radius: 50%; background: #f5a55b; border: 2px solid #0f1012"></span></button>
+    <button aria-label="website on PMPK-WIN11" style="width: 44px; height: 44px; border-radius: 11px; border: 0; background: #8b5cf6; color: #fff; font-weight: 700; font-size: 16px; display: flex; align-items: center; justify-content: center">W</button>
+    <div style="width: 28px; height: 1px; background: #2a2c31; margin: 2px 0"></div>
+    <button aria-label="rea-m08 on ubuntu-dev" style="width: 44px; height: 44px; border-radius: 11px; border: 0; background: #c0508a; color: #fff; font-weight: 700; font-size: 16px; display: flex; align-items: center; justify-content: center">R</button>
+    <div style="width: 28px; height: 1px; background: #2a2c31; margin: 2px 0"></div>
+    <button aria-label="nod on nas-test, Codex working" style="position: relative; width: 44px; height: 44px; border-radius: 11px; border: 0; background: #e07a3f; color: #fff; font-weight: 700; font-size: 16px; display: flex; align-items: center; justify-content: center">N<span style="position: absolute; top: -4px; right: -4px; width: 12px; height: 12px; border-radius: 50%; background: #7cb2ff; border: 2px solid #0f1012"></span></button>
+    <button aria-label="casaos-apps on nas-test" style="width: 44px; height: 44px; border-radius: 11px; border: 0; background: #13a89e; color: #fff; font-weight: 700; font-size: 16px; display: flex; align-items: center; justify-content: center">C</button>
+    <button aria-label="New space" style="width: 44px; height: 44px; border-radius: 11px; border: 1px dashed #34363c; background: transparent; color: #9a9ca3; display: flex; align-items: center; justify-content: center"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><path d="M12 5v14M5 12h14"></path></svg></button>
+    <div style="flex-grow: 1"></div>
+    <a href="Tablet-Home.dc.html" aria-label="Home" style="width: 44px; height: 44px; border-radius: 11px; color: #9a9ca3; display: flex; align-items: center; justify-content: center"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round" aria-hidden="true"><path d="M3 11l9-7 9 7"></path><path d="M5 9.5V20h5v-6h4v6h5V9.5"></path></svg></a>
+    <a href="#" aria-label="Settings" style="width: 44px; height: 44px; border-radius: 11px; color: #9a9ca3; display: flex; align-items: center; justify-content: center"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><circle cx="12" cy="12" r="3"></circle><path d="M12 2v3M12 19v3M2 12h3M19 12h3M4.9 4.9l2.1 2.1M17 17l2.1 2.1M4.9 19.1L7 17M17 7l2.1-2.1"></path></svg></a>
+  </nav>
 
-  <div style="height: 16px; flex-shrink: 0"></div>
+  <main style="flex-grow: 1; min-width: 0; display: flex; flex-direction: column">
+    <div style="height: 60px; flex-shrink: 0; box-sizing: border-box; display: flex; align-items: center; gap: 8px; padding: 0 12px 0 18px; border-bottom: 1px solid #24262b">
+      <div style="line-height: 1.25; margin-right: 10px">
+        <div style="font-weight: 600">herdr-core</div>
+        <div style="font-size: 12px; color: #9a9ca3">PMPK-WIN11 · main</div>
+      </div>
+      <div role="tablist" aria-label="Tabs" style="display: flex; gap: 4px">
+        <button role="tab" aria-selected="true" style="height: 44px; padding: 0 14px; border-radius: 9px; border: 1px solid #34363c; background: #24262b; display: flex; align-items: center; gap: 8px"><span style="width: 8px; height: 8px; border-radius: 50%; background: #f5a55b"></span>claude</button>
+        <button role="tab" aria-selected="false" style="height: 44px; padding: 0 14px; border-radius: 9px; border: 0; background: none; color: #b4b6bc">bash</button>
+        <button role="tab" aria-selected="false" style="height: 44px; padding: 0 14px; border-radius: 9px; border: 0; background: none; color: #b4b6bc">logs</button>
+      </div>
+      <div style="flex-grow: 1"></div>
+      <span style="display: inline-flex; align-items: center; gap: 7px; height: 30px; padding: 0 12px; border-radius: 99px; background: #16301f; border: 1px solid #2f5a37; color: #b9dc9f; font-size: 13px; font-weight: 500; white-space: nowrap"><span style="width: 7px; height: 7px; border-radius: 50%; background: #9fd17a"></span>Up to date</span>
+      <button style="height: 44px; padding: 0 14px; border-radius: 9px; border: 1px solid #34363c; background: #1e2024">Changes <span style="color: #2dd4bf">4</span></button>
+    </div>
+
+    <div style="flex-grow: 1; min-height: 0; box-sizing: border-box; display: flex; gap: 8px; padding: 8px">
+
+      <section aria-label="Claude Code pane" style="flex: 1 1 0; min-width: 0; display: flex; flex-direction: column; border-radius: 12px; border: 1px solid #5a3d1c; background: #121316; overflow: hidden">
+        <div style="height: 48px; flex-shrink: 0; box-sizing: border-box; display: flex; align-items: center; gap: 8px; padding: 0 4px 0 14px; border-bottom: 1px solid #24262b; color: #c4c6cc; font-size: 14px">
+          <span style="width: 8px; height: 8px; border-radius: 50%; background: #f5a55b"></span>
+          <span style="font-weight: 500; color: #e7e7ea">Claude Code</span>
+          <span style="color: #858890">~/herdr-core</span>
+          <div style="flex-grow: 1"></div>
+          <span style="display: inline-flex; align-items: center; gap: 6px; height: 28px; padding: 0 10px; border-radius: 99px; background: #1d3533; border: 1px solid #26393a; color: #9fe3d8; font-size: 12px; font-weight: 500; white-space: nowrap"><span style="width: 7px; height: 7px; border-radius: 50%; background: #2dd4bf"></span>You control</span>
+          <button aria-label="Pane options" style="width: 44px; height: 44px; border: 0; border-radius: 9px; background: none; color: #9a9ca3; font-size: 18px">⋯</button>
+        </div>
+        <div style="flex-grow: 1; min-height: 0; overflow: hidden; padding: 14px 16px; font-family: 'JetBrains Mono', monospace; font-size: 13px; line-height: 1.7; color: #d4d6db; white-space: pre-wrap">&gt; Fix the flaky reconnect test in
+  session/mod.rs
+
+<span style="color: #2dd4bf">●</span> Read src/session/mod.rs (412 lines)
+<span style="color: #2dd4bf">●</span> Edit src/session/mod.rs  <span style="color: #9fd17a">+18</span> <span style="color: #ff9a9a">−6</span>
+  Wait for the PTY to report ready
+  before the reconnect, instead of
+  sleeping 200 ms.
+
+<span style="color: #f8c08a">? Run this command?</span>
+  cargo test -p herdr-core
+    session::reconnect
+  1. Yes   2. Always for cargo test
+  3. No</div>
+        <div style="flex-shrink: 0; display: flex; gap: 8px; padding: 12px 14px; border-top: 1px solid #24262b">
+          <button style="flex: 1; height: 44px; border-radius: 9px; border: 0; background: #f5a55b; color: #1d1206; font-weight: 600; font-size: 14px">Yes, run it</button>
+          <button style="flex: 1; height: 44px; border-radius: 9px; border: 1px solid #34363c; background: #1e2024; color: #e7e7ea; font-size: 14px">Always</button>
+          <button style="flex: 1; height: 44px; border-radius: 9px; border: 1px solid #34363c; background: transparent; color: #c4c6cc; font-size: 14px">No</button>
+        </div>
+      </section>
+
+      <section aria-label="bash pane" style="flex: 1 1 0; min-width: 0; display: flex; flex-direction: column; border-radius: 12px; border: 1px solid #2a2c31; background: #121316; overflow: hidden">
+        <div style="height: 48px; flex-shrink: 0; box-sizing: border-box; display: flex; align-items: center; gap: 8px; padding: 0 4px 0 14px; border-bottom: 1px solid #24262b; color: #c4c6cc; font-size: 14px">
+          <span style="font-family: 'JetBrains Mono', monospace; color: #858890">&gt;_</span>
+          <span style="font-weight: 500; color: #e7e7ea">bash</span>
+          <span style="color: #858890">~/herdr-core</span>
+          <div style="flex-grow: 1"></div>
+          <button aria-label="Pane options" style="width: 44px; height: 44px; border: 0; border-radius: 9px; background: none; color: #9a9ca3; font-size: 18px">⋯</button>
+        </div>
+        <div style="flex-shrink: 0; display: flex; align-items: center; gap: 10px; padding: 8px 8px 8px 12px; border-bottom: 1px solid #24262b">
+          <span style="display: inline-flex; align-items: center; gap: 6px; height: 28px; padding: 0 10px; border-radius: 99px; background: #15243a; border: 1px solid #2b4a73; color: #a9c9ff; font-size: 12px; font-weight: 500; white-space: nowrap"><span style="width: 7px; height: 7px; border-radius: 50%; background: #7cb2ff"></span>Observing · PMPK-WIN11 controls</span>
+          <div style="flex-grow: 1"></div>
+          <button style="height: 44px; padding: 0 14px; border-radius: 9px; border: 1px solid #34363c; background: #1e2024; color: #e7e7ea; font-weight: 600; font-size: 14px; white-space: nowrap">Take control</button>
+        </div>
+        <div style="flex-grow: 1; min-height: 0; overflow: hidden; padding: 14px 16px; font-family: 'JetBrains Mono', monospace; font-size: 12.5px; line-height: 1.7; color: #c4c6cc; white-space: pre-wrap"><span style="color: #2dd4bf">~/herdr-core</span> $ git status -s
+ M Cargo.toml
+ M src/session/mod.rs
+ A tests/reconnect.rs
+ D tests/old_sleep.rs
+<span style="color: #2dd4bf">~/herdr-core</span> $ cargo build --release
+   Compiling herdr-core v0.1.22
+    Finished release [optimized] in 41.2s
+<span style="color: #2dd4bf">~/herdr-core</span> $ cargo clippy -p herdr-core
+    Checking herdr-core v0.1.22
+<span style="background: #7cb2ff; color: #121316"> </span></div>
+        <div style="flex-shrink: 0; display: flex; align-items: center; gap: 8px; padding: 12px 14px; border-top: 1px solid #24262b; font-size: 13px; color: #9a9ca3">
+          <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><path d="M2 12s4-7 10-7 10 7 10 7-4 7-10 7S2 12 2 12z"></path><circle cx="12" cy="12" r="3"></circle></svg>
+          <span>Typing is off while you observe. Nothing you type is queued.</span>
+        </div>
+      </section>
+    </div>
+
+    <div aria-label="Terminal keys" style="flex-shrink: 0; display: flex; align-items: center; gap: 8px; padding: 10px 16px; background: #1b1c20; border-top: 1px solid #2a2c31">
+      <button style="min-width: 60px; height: 44px; border-radius: 9px; border: 1px solid #34363c; background: #24262b">Esc</button>
+      <button style="min-width: 60px; height: 44px; border-radius: 9px; border: 1px solid #34363c; background: #24262b">Tab</button>
+      <button style="min-width: 60px; height: 44px; border-radius: 9px; border: 1px solid #2dd4bf; background: #1d3533; color: #9fe3d8">Ctrl</button>
+      <button style="min-width: 60px; height: 44px; border-radius: 9px; border: 1px solid #34363c; background: #24262b">Alt</button>
+      <button aria-label="Up" style="width: 52px; height: 44px; border-radius: 9px; border: 1px solid #34363c; background: #24262b">↑</button>
+      <button aria-label="Down" style="width: 52px; height: 44px; border-radius: 9px; border: 1px solid #34363c; background: #24262b">↓</button>
+      <button aria-label="Left" style="width: 52px; height: 44px; border-radius: 9px; border: 1px solid #34363c; background: #24262b">←</button>
+      <button aria-label="Right" style="width: 52px; height: 44px; border-radius: 9px; border: 1px solid #34363c; background: #24262b">→</button>
+      <div style="flex-grow: 1"></div>
+      <span style="font-size: 13px; color: #9a9ca3; white-space: nowrap">Keys go to <b style="color: #e7e7ea; font-weight: 500">claude</b></span>
+      <button style="height: 44px; padding: 0 14px; border-radius: 9px; border: 1px solid #34363c; background: #24262b">Paste</button>
+      <button style="height: 44px; padding: 0 14px; border-radius: 9px; border: 1px solid #34363c; background: #24262b">Split</button>
+    </div>
+  </main>
+
+  <aside aria-label="Agent activity" style="width: 240px; flex-shrink: 0; box-sizing: border-box; background: #0f1012; border-left: 1px solid #24262b; display: flex; flex-direction: column">
+    <div style="height: 60px; flex-shrink: 0; box-sizing: border-box; display: flex; align-items: center; gap: 8px; padding: 0 4px 0 16px; border-bottom: 1px solid #24262b">
+      <span style="font-weight: 600">Agents</span>
+      <span style="font-size: 13px; color: #9a9ca3; flex-grow: 1">4</span>
+      <button aria-label="Hide agent activity" style="width: 44px; height: 44px; border: 0; border-radius: 9px; background: none; color: #9a9ca3; display: flex; align-items: center; justify-content: center"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><rect x="3" y="4" width="18" height="16" rx="2"></rect><path d="M15 4v16"></path></svg></button>
+    </div>
+
+    <div style="display: flex; flex-direction: column; gap: 4px; padding: 10px">
+      <div style="padding: 4px 6px; font-size: 12px; color: #f8c08a; font-weight: 600; letter-spacing: .04em">NEEDS YOU · 1</div>
+      <button style="display: flex; flex-direction: column; gap: 4px; width: 100%; padding: 10px 12px; border-radius: 12px; border: 1px solid #5a3d1c; background: #2a1f14; text-align: left">
+        <span style="display: flex; align-items: center; gap: 8px; width: 100%"><span style="width: 8px; height: 8px; border-radius: 50%; background: #f5a55b"></span><b style="font-weight: 600; flex-grow: 1">Claude Code</b><span style="font-size: 12px; color: #d8c4b0">1m</span></span>
+        <span style="font-size: 13px; color: #f8c08a">Wants to run cargo test</span>
+        <span style="font-size: 12px; color: #d8c4b0">herdr-core · left pane</span>
+      </button>
+
+      <div style="padding: 10px 6px 4px; font-size: 12px; color: #858890; letter-spacing: .04em">RUNNING · 2</div>
+      <button style="display: flex; flex-direction: column; gap: 3px; width: 100%; min-height: 56px; padding: 9px 12px; border-radius: 10px; border: 0; background: transparent; text-align: left">
+        <span style="display: flex; align-items: center; gap: 8px; width: 100%"><span style="width: 8px; height: 8px; border-radius: 50%; background: #7cb2ff"></span><b style="font-weight: 500; flex-grow: 1">Codex</b><span style="font-size: 12px; color: #a9c9ff">working 4m</span></span>
+        <span style="font-size: 13px; color: #9a9ca3">nod · nas-test</span>
+        <span style="font-size: 12px; color: #a9c9ff">building client bundle</span>
+      </button>
+      <button style="display: flex; flex-direction: column; gap: 3px; width: 100%; min-height: 56px; padding: 9px 12px; border-radius: 10px; border: 0; background: transparent; text-align: left">
+        <span style="display: flex; align-items: center; gap: 8px; width: 100%"><span style="width: 8px; height: 8px; border-radius: 50%; background: #9fd17a"></span><b style="font-weight: 500; flex-grow: 1">OpenCode</b><span style="font-size: 12px; color: #b9dc9f">done</span></span>
+        <span style="font-size: 13px; color: #9a9ca3">website · PMPK-WIN11</span>
+        <span style="font-size: 12px; color: #b9dc9f">3 files changed</span>
+      </button>
+
+      <div style="padding: 10px 6px 4px; font-size: 12px; color: #858890; letter-spacing: .04em">IDLE · 1</div>
+      <button style="display: flex; flex-direction: column; gap: 3px; width: 100%; min-height: 56px; padding: 9px 12px; border-radius: 10px; border: 0; background: transparent; text-align: left">
+        <span style="display: flex; align-items: center; gap: 8px; width: 100%"><span style="width: 8px; height: 8px; border-radius: 50%; background: #858890"></span><b style="font-weight: 500; flex-grow: 1">Gemini CLI</b></span>
+        <span style="font-size: 13px; color: #9a9ca3">rea-m08 · ubuntu-dev</span>
+        <span style="font-size: 12px; color: #9a9ca3">No status</span>
+      </button>
+    </div>
+
+    <div style="border-top: 1px solid #24262b; padding: 10px 10px 6px; display: flex; flex-direction: column">
+      <div style="padding: 4px 6px 6px; font-size: 12px; color: #858890; letter-spacing: .04em">ATTACHED TO HERDR-CORE</div>
+      <div style="display: flex; align-items: center; gap: 10px; min-height: 48px; padding: 0 6px">
+        <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="#c4c6cc" stroke-width="2" stroke-linecap="round" aria-hidden="true"><rect x="5" y="3" width="14" height="18" rx="2"></rect><path d="M11 18h2"></path></svg>
+        <span style="flex-grow: 1; line-height: 1.3; font-size: 14px">iPad Air <span style="color: #858890">· you</span><br><span style="font-size: 12px; color: #9fe3d8">Controls claude</span></span>
+      </div>
+      <div style="display: flex; align-items: center; gap: 10px; min-height: 48px; padding: 0 6px">
+        <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="#c4c6cc" stroke-width="2" stroke-linecap="round" aria-hidden="true"><rect x="3" y="4" width="18" height="12" rx="2"></rect><path d="M8 20h8"></path></svg>
+        <span style="flex-grow: 1; line-height: 1.3; font-size: 14px">PMPK-WIN11<br><span style="font-size: 12px; color: #a9c9ff">Controls bash</span></span>
+      </div>
+      <div style="display: flex; align-items: center; gap: 10px; min-height: 48px; padding: 0 6px">
+        <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="#c4c6cc" stroke-width="2" stroke-linecap="round" aria-hidden="true"><circle cx="12" cy="12" r="9"></circle><path d="M3 12h18M12 3c3 3 3 15 0 18M12 3c-3 3-3 15 0 18"></path></svg>
+        <span style="flex-grow: 1; line-height: 1.3; font-size: 14px">Chrome on Windows<br><span style="font-size: 12px; color: #9a9ca3">Observing</span></span>
+      </div>
+    </div>
+
+    <div style="flex-grow: 1"></div>
+    <div style="padding: 12px; border-top: 1px solid #24262b">
+      <button style="width: 100%; height: 44px; border-radius: 10px; border: 0; background: #2dd4bf; color: #04201c; font-weight: 600">Start an agent</button>
+    </div>
+  </aside>
 </div>
 </x-dc>
-<script type="text/x-dc" data-dc-script data-props='{"$preview":{"width":820,"height":1180}}'>
+<script type="text/x-dc" data-dc-script data-props='{"$preview":{"width":1180,"height":820}}'>
 class Component extends DCLogic {
   renderVals() { return {}; }
 }

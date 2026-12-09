@@ -19,10 +19,21 @@ data class Machine(val id: String, val name: String, val role: String, val state
 data class Terminal(
     val ref: String, val machineId: String, val coreId: String, val address: String, val label: String, val cwd: String, val state: String,
     val cols: Int, val rows: Int, val holder: String?, val holderIsMe: Boolean,
+    /** Where the desktop placed it (its space and tab), when it is placed. */
+    val spaceId: String? = null, val tabId: String? = null,
+    /** The agent running in it ("Claude Code"), or "" for a plain program. */
+    val agent: String = "",
+    /** What that agent is doing, as the web app reads it: needs, error, working, done, idle, unreported; null without an agent. */
+    val agentState: String? = null,
+    /** The agent's own words about it, and when its state last changed (Unix ms; 0: unknown). */
+    val statusMsg: String = "", val statusMs: Long = 0,
 ) {
     val live: Boolean get() = state != "finished"
 
     companion object {
+        /** An id of the layout document (a space, a tab): two letters and 32 hex digits. */
+        private val ID = Regex("[a-z]{1,4}[0-9a-f]{32}")
+
         fun of(j: JSONObject): Terminal? {
             val core = j.optString("core_id")
             val address = j.optString("address")
@@ -30,10 +41,28 @@ data class Terminal(
             val holder = j.optJSONObject("lease")?.optJSONObject("holder")
             // What a person calls it: its name, else the program's title, else its address.
             val label = listOf(text(j, "name"), text(j, "title"), text(j, "argv0")).firstOrNull { it.isNotBlank() } ?: address
+            // The agent's state, read as the web app reads it (web core/terms.ts `agentState`).
+            val status = j.optJSONObject("status")
+            val reported = status?.let { text(it, "state") }.orEmpty()
+            val seen = j.optJSONObject("labels")?.let { text(it, "herdr.seen") }?.removePrefix("+")?.takeIf { Regex("\\d{1,18}").matches(it) }?.toLong() ?: 0
+            val program = listOf(j.optJSONObject("foreground")?.let { text(it, "name") }.orEmpty(), text(j, "argv0").substringAfterLast('/').substringAfterLast('\\'))
+                .map { it.lowercase().removeSuffix(".exe") }.firstOrNull { it in AGENT_PROGRAMS }
+            val agentState = when {
+                reported == "blocked" -> "needs"
+                reported == "error" -> "error"
+                reported == "working" -> "working"
+                reported == "done" -> if (seen >= j.optLong("turn", 0)) "idle" else "done"
+                reported.isNotEmpty() -> "idle"
+                program != null -> "unreported"
+                else -> null
+            }
+            val agent = status?.let { text(it, "app") }?.takeIf { it.isNotBlank() }?.let(::agentName) ?: program?.let(::agentName).orEmpty()
             return Terminal(
                 "$core/$address", j.optString("machine_id"), core, address, clean(label, 80), clean(text(j, "cwd"), 200), j.optString("state"),
                 j.optInt("cols", 80).coerceIn(10, 500), j.optInt("rows", 24).coerceIn(2, 300),
                 holder?.let { clean(it.optString("label"), 64) }, holder?.optBoolean("you", false) == true,
+                text(j, "space_id").takeIf { ID.matches(it) }, text(j, "tab_id").takeIf { ID.matches(it) },
+                agent, agentState, status?.let { clean(text(it, "msg"), 200) }.orEmpty(), j.optLong("status_ms", 0),
             )
         }
     }
@@ -49,8 +78,6 @@ data class InboxItem(val id: String, val ref: String, val app: String, val kind:
 
     companion object {
         private val KIND_TEXT = mapOf("permission" to "wants permission", "question" to "has a question", "auth" to "needs a sign-in", "error" to "stopped with an error", "done" to "finished")
-        // The names agents give themselves in their reports (`claude-code`), and their programs' names.
-        private val APPS = mapOf("claude-code" to "Claude Code", "claude" to "Claude Code", "codex" to "Codex", "opencode" to "OpenCode", "agy" to "Antigravity", "antigravity" to "Antigravity", "gemini" to "Gemini CLI", "copilot" to "Copilot CLI", "pi" to "Pi")
 
         fun of(j: JSONObject): InboxItem? {
             val id = j.optString("id")
@@ -58,7 +85,45 @@ data class InboxItem(val id: String, val ref: String, val app: String, val kind:
             if (!Regex("ib[0-9a-f]{32}").matches(id) || !Regex("[0-9a-f]{32}/t[0-9a-z]{1,16}").matches(ref)) return null
             val app = text(j, "app")
             val actions = j.optJSONArray("actions")?.let { a -> (0 until a.length()).map { a.optString(it) } } ?: emptyList()
-            return InboxItem(id, ref, APPS[app.lowercase()] ?: clean(app, 30), j.optString("kind"), clean(text(j, "msg"), 200), clean(text(j, "title"), 80), j.optLong("since", 0), actions)
+            return InboxItem(id, ref, if (app.isBlank()) "" else agentName(app), j.optString("kind"), clean(text(j, "msg"), 200), clean(text(j, "title"), 80), j.optLong("since", 0), actions)
+        }
+    }
+}
+
+/** The programs that are agents, by the name of their program, with the names people know them by. */
+private val AGENT_PROGRAMS = mapOf("claude" to "Claude Code", "codex" to "Codex", "opencode" to "OpenCode", "agy" to "Antigravity", "antigravity" to "Antigravity", "gemini" to "Gemini CLI", "copilot" to "Copilot CLI", "pi" to "Pi")
+
+/** "Claude Code" for `claude-code` or `claude` (the names agents give themselves in their reports, and their programs' names). */
+fun agentName(app: String): String = when (val k = app.lowercase()) {
+    "claude-code" -> "Claude Code"
+    else -> AGENT_PROGRAMS[k] ?: clean(app, 30)
+}
+
+/** A space of a machine's layout document: its name and the names of its tabs (by id). */
+data class SpaceInfo(val id: String, val name: String, val tabs: Map<String, String>) {
+    companion object {
+        /**
+         * The spaces in the Hub's answer to `GET /machines/{id}/workspace`, by id. Only names are
+         * read; anything that is not the expected shape is skipped (the desktop owns the shape).
+         */
+        fun parse(response: JSONObject): Map<String, SpaceInfo> {
+            val spaces = response.optJSONObject("value")?.optJSONArray("spaces") ?: return emptyMap()
+            val out = LinkedHashMap<String, SpaceInfo>()
+            for (i in 0 until minOf(spaces.length(), 200)) {
+                val s = spaces.optJSONObject(i) ?: continue
+                val id = text(s, "id")
+                if (id.isEmpty()) continue
+                val tabs = LinkedHashMap<String, String>()
+                s.optJSONArray("tabs")?.let { a ->
+                    for (k in 0 until minOf(a.length(), 200)) {
+                        val tab = a.optJSONObject(k) ?: continue
+                        val tid = text(tab, "id")
+                        if (tid.isNotEmpty()) tabs[tid] = clean(text(tab, "name"), 60)
+                    }
+                }
+                out[id] = SpaceInfo(id, clean(text(s, "name"), 60), tabs)
+            }
+            return out
         }
     }
 }
@@ -86,10 +151,14 @@ data class Cursor(val epoch: String, val seq: Long)
  * The app's copy of what the Hub knows (machines and terminals), kept by `rea-sync.v1` messages:
  * a snapshot replaces it, an event changes one entry. Plain Kotlin, no socket in here.
  */
-class SyncModel(private val topics: List<String> = listOf("machines", "terminals", "inbox")) {
+class SyncModel(private val topics: List<String> = listOf("machines", "terminals", "inbox", "workspaces")) {
     private val machines = LinkedHashMap<String, Machine>()
     private val terminals = LinkedHashMap<String, Terminal>()
     private val inbox = LinkedHashMap<String, InboxItem>()
+    private val layouts = LinkedHashMap<String, Long>()
+
+    /** The version of each machine's layout document (by machine id): a change means its spaces or tabs changed. */
+    fun layouts(): Map<String, Long> = layouts.toMap()
 
     /** Where to resume from after a reconnect; null asks for a snapshot. */
     var cursor: Cursor? = null
@@ -109,6 +178,8 @@ class SyncModel(private val topics: List<String> = listOf("machines", "terminals
                 machines.clear()
                 terminals.clear()
                 inbox.clear()
+                layouts.clear()
+                msg.optJSONObject("workspaces")?.let { w -> for (k in w.keys()) w.optJSONObject(k)?.let { layouts[k] = it.optLong("version", 0) } }
                 msg.optJSONArray("inbox")?.let { a -> for (i in 0 until a.length()) InboxItem.of(a.getJSONObject(i))?.let { inbox[it.id] = it } }
                 msg.optJSONArray("machines")?.let { a -> for (i in 0 until a.length()) Machine.of(a.getJSONObject(i))?.let { machines[it.id] = it } }
                 msg.optJSONArray("terminals")?.let { a -> for (i in 0 until a.length()) Terminal.of(a.getJSONObject(i))?.let { terminals[it.ref] = it } }
@@ -124,6 +195,7 @@ class SyncModel(private val topics: List<String> = listOf("machines", "terminals
                     "machines" -> if (delete) machines.remove(key) != null else Machine.of(value ?: return false)?.let { machines[it.id] = it } != null
                     "terminals" -> if (delete) terminals.remove(key) != null else Terminal.of(value ?: return false)?.let { terminals[it.ref] = it } != null
                     "inbox" -> if (delete) inbox.remove(key) != null else InboxItem.of(value ?: return false)?.let { inbox[it.id] = it } != null
+                    "workspaces" -> if (delete) layouts.remove(key) != null else (value ?: return false).let { v -> layouts.put(key, v.optLong("version", 0)) != v.optLong("version", 0) }
                     else -> false
                 }
             }

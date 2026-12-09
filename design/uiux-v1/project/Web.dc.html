@@ -18,138 +18,183 @@ button,input{font:inherit;color:inherit}
 <div style="min-height: 1040px; background: #141518; color: #e7e7ea; font-family: Inter, system-ui, sans-serif; font-size: 14px">
   <header style="border-bottom: 1px solid #24262b; background: #0f1012">
     <div style="max-width: 1240px; margin: 0 auto; padding: 0 24px; min-height: 60px; display: flex; align-items: center; gap: 16px; flex-wrap: wrap">
-      <a href="Web.dc.html" aria-label="OpTermix home" style="display: flex; align-items: center; gap: 10px; color: #e7e7ea; text-decoration: none">
-        <span style="width: 26px; height: 26px; border-radius: 7px; background: #0B111A; display: flex; align-items: center; justify-content: center">
-          <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="#44E5AE" stroke-width="2.4" stroke-linecap="round" aria-hidden="true"><path d="M5 7l5 5-5 5"></path><path d="M13 18h6"></path></svg>
-        </span>
+      <div style="display: flex; align-items: center; gap: 10px">
+        <div style="width: 26px; height: 26px; border-radius: 7px; background: #157a74; display: flex; align-items: center; justify-content: center">
+          <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="#e7fffb" stroke-width="2.4" stroke-linecap="round" aria-hidden="true"><path d="M5 7l5 5-5 5"></path><path d="M13 18h6"></path></svg>
+        </div>
         <span style="font-weight: 700; font-size: 15px">OpTermix</span>
         <span style="font-size: 12px; color: #9a9ca3; padding: 2px 8px; border-radius: 99px; border: 1px solid #2a2c31">Web</span>
-      </a>
+      </div>
       <nav aria-label="Main" style="display: flex; gap: 4px; flex-wrap: wrap">
-        <a href="Web.dc.html" aria-current="page" style="display: flex; align-items: center; gap: 8px; padding: 8px 12px; border-radius: 7px; background: #1e2024; color: #e7e7ea; font-weight: 600; text-decoration: none">Home</a>
-        <a href="Web-Workspace.dc.html" style="display: flex; align-items: center; gap: 8px; padding: 8px 12px; border-radius: 7px; color: #b4b6bc; text-decoration: none">Spaces</a>
-        <a href="#" style="display: flex; align-items: center; gap: 8px; padding: 8px 12px; border-radius: 7px; color: #b4b6bc; text-decoration: none">Agents<span style="min-width: 18px; height: 18px; padding: 0 5px; box-sizing: border-box; border-radius: 9px; background: #f5a55b; color: #1d1206; font-size: 11px; font-weight: 700; display: inline-flex; align-items: center; justify-content: center">1</span></a>
-        <a href="#" style="display: flex; align-items: center; gap: 8px; padding: 8px 12px; border-radius: 7px; color: #b4b6bc; text-decoration: none">Machines</a>
+        <a href="Web.dc.html" aria-current="page" style="padding: 8px 12px; border-radius: 7px; background: #1e2024; color: #e7e7ea; text-decoration: none">Home</a>
+        <a href="Web-Workspace.dc.html" style="padding: 8px 12px; border-radius: 7px; color: #b4b6bc; text-decoration: none">Spaces</a>
+        <a href="#" style="padding: 8px 12px; border-radius: 7px; color: #b4b6bc; text-decoration: none">Agents</a>
+        <a href="#" style="padding: 8px 12px; border-radius: 7px; color: #b4b6bc; text-decoration: none">Machines</a>
       </nav>
       <div style="flex-grow: 1"></div>
-      <button type="button" aria-label="Commands and search (Ctrl+K)" style="display: flex; align-items: center; gap: 8px; width: 280px; max-width: 100%; height: 36px; border-radius: 8px; border: 1px solid #2a2c31; background: #141518; color: #9a9ca3; padding: 0 10px; box-sizing: border-box; font-size: 13px">
-        <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><circle cx="11" cy="11" r="7"></circle><path d="M20 20l-3.5-3.5"></path></svg>
-        <span style="flex-grow: 1; text-align: left">Search spaces, terminals…</span>
-        <kbd style="font-family: 'JetBrains Mono', monospace; font-size: 11px; color: #858890">Ctrl+K</kbd>
-      </button>
-      <span role="status" aria-label="Status: Up to date" style="display: inline-flex; align-items: center; gap: 6px; height: 26px; padding: 0 10px; border-radius: 99px; background: #16301f; border: 1px solid #2f5a37; color: #b9dc9f; font-size: 12px; white-space: nowrap"><span style="width: 7px; height: 7px; border-radius: 50%; background: #9fd17a"></span>Up to date</span>
-      <div style="position: relative">
-        <button type="button" onClick="{{toggleMenu}}" aria-label="Account menu, signed in as pmpksamy" aria-haspopup="menu" aria-expanded="{{menuExpanded}}" style="width: 32px; height: 32px; border-radius: 50%; border: 0; background: #2a2c31; color: #e7e7ea; display: flex; align-items: center; justify-content: center; font-weight: 600; font-size: 13px">P</button>
-        <sc-if value="{{menuOpen}}" hint-placeholder-val="{{false}}">
-          <div role="menu" style="position: absolute; right: 0; top: 40px; z-index: 50; min-width: 220px; padding: 6px; border-radius: 10px; border: 1px solid #34363c; background: #17181b; box-shadow: 0 14px 40px rgba(0, 0, 0, .45); display: flex; flex-direction: column">
-            <div style="padding: 8px 10px; font-size: 13px; border-bottom: 1px solid #24262b; margin-bottom: 4px">pmpksamy <span style="color: #9a9ca3">· Owner</span></div>
-            <a role="menuitem" href="Admin-Overview.dc.html" style="display: flex; align-items: center; gap: 10px; height: 36px; padding: 0 10px; border-radius: 7px; color: #c4c6cc; text-decoration: none; font-size: 13px"><svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><circle cx="12" cy="12" r="3"></circle><path d="M12 2v3M12 19v3M2 12h3M19 12h3M4.9 4.9l2.1 2.1M17 17l2.1 2.1M4.9 19.1L7 17M17 7l2.1-2.1"></path></svg>Settings</a>
-            <a role="menuitem" href="Web-Approve.dc.html" style="display: flex; align-items: center; gap: 10px; height: 36px; padding: 0 10px; border-radius: 7px; color: #c4c6cc; text-decoration: none; font-size: 13px"><svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><path d="M12 5v14M5 12h14"></path></svg>Pair a device</a>
-            <a role="menuitem" href="Admin-Devices.dc.html" style="display: flex; align-items: center; gap: 10px; height: 36px; padding: 0 10px; border-radius: 7px; color: #c4c6cc; text-decoration: none; font-size: 13px"><svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round" aria-hidden="true"><path d="M12 3l8 3v6c0 4.5-3.4 8.3-8 9-4.6-.7-8-4.5-8-9V6z"></path></svg>Devices</a>
-            <a role="menuitem" href="Web-Login.dc.html" style="display: flex; align-items: center; gap: 10px; height: 36px; padding: 0 10px; border-radius: 7px; color: #c4c6cc; text-decoration: none; font-size: 13px"><svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M15 4h4v16h-4"></path><path d="M10 8l-4 4 4 4M6 12h10"></path></svg>Sign out</a>
-          </div>
-        </sc-if>
+      <label for="search" style="position: absolute; left: -9999px">Search spaces and files</label>
+      <input id="search" placeholder="Search spaces, files…  Ctrl+K" style="width: 260px; max-width: 100%; height: 36px; border-radius: 8px; border: 1px solid #2a2c31; background: #141518; padding: 0 12px; box-sizing: border-box">
+      <span style="display: inline-flex; align-items: center; gap: 6px; height: 26px; padding: 0 10px; border-radius: 99px; background: #16301f; border: 1px solid #2f5a37; color: #b9dc9f; font-size: 12px; white-space: nowrap"><span style="width: 7px; height: 7px; border-radius: 50%; background: #9fd17a"></span>Up to date</span>
+      <div style="display: flex; align-items: center; gap: 8px">
+        <a href="Admin-Overview.dc.html" style="display: inline-flex; align-items: center; gap: 6px; height: 32px; padding: 0 10px; border-radius: 7px; border: 1px solid #2a2c31; color: #c4c6cc; text-decoration: none; font-size: 13px">
+          <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round" aria-hidden="true"><path d="M12 3l8 3v6c0 4.5-3.4 8.3-8 9-4.6-.7-8-4.5-8-9V6z"></path></svg>Admin</a>
+        <div role="img" aria-label="Signed in as pmpksamy" style="width: 32px; height: 32px; border-radius: 50%; background: #2a2c31; display: flex; align-items: center; justify-content: center; font-weight: 600; font-size: 13px">P</div>
       </div>
     </div>
   </header>
 
   <div style="max-width: 1240px; margin: 0 auto; padding: 32px 24px 48px; display: flex; flex-direction: column; gap: 28px">
-    <div style="display: flex; align-items: flex-end; gap: 12px; flex-wrap: wrap">
+    <div style="display: flex; align-items: flex-end; gap: 16px; flex-wrap: wrap">
       <div style="flex-grow: 1">
         <h1 style="margin: 0 0 6px; font-size: 26px; font-weight: 700; letter-spacing: -.01em">Good evening, pmpksamy</h1>
-        <p style="margin: 0; color: #9a9ca3">3 agents running on 5 machines · 4 devices paired</p>
+        <p style="margin: 0; color: #9a9ca3">3 agents running on 4 machines · 5 devices paired</p>
       </div>
-      <a href="Web-Workspace.dc.html" style="height: 40px; padding: 0 16px; box-sizing: border-box; border-radius: 8px; border: 1px solid #34363c; background: #1e2024; color: #e7e7ea; font-weight: 500; text-decoration: none; display: inline-flex; align-items: center">Resume workspace</a>
-      <button style="height: 40px; padding: 0 16px; border-radius: 8px; border: 1px solid #34363c; background: #1e2024; font-weight: 500">New terminal</button>
+      <button style="height: 40px; padding: 0 16px; border-radius: 8px; border: 1px solid #34363c; background: #1e2024">New terminal</button>
       <button style="height: 40px; padding: 0 16px; border-radius: 8px; border: 0; background: #2dd4bf; color: #04201c; font-weight: 600">Start an agent</button>
     </div>
 
     <section aria-label="Needs you" style="border-radius: 12px; border: 1px solid #5a3d1c; background: #2a1f14; padding: 16px 20px; display: flex; align-items: center; gap: 16px; flex-wrap: wrap">
       <span style="width: 10px; height: 10px; border-radius: 50%; background: #f5a55b"></span>
-      <div style="flex: 1 1 320px; min-width: 0">
-        <div style="font-weight: 600; color: #f8c08a">Claude Code wants permission</div>
-        <div style="color: #e7e7ea; margin-top: 2px">rea-m08 · PMPK-WIN11 — <span style="font-family: 'JetBrains Mono', monospace; color: #f8c08a">cargo test -p herdr-core session::reconnect</span></div>
+      <div style="flex: 1 1 320px">
+        <div style="font-weight: 600; color: #f8c08a">Claude Code is waiting for you</div>
+        <div style="color: #e7e7ea; margin-top: 2px">rea-m08 · PMPK-WIN11 — wants to run <span style="font-family: 'JetBrains Mono', monospace; color: #f8c08a">cargo test -p herdr-core session::reconnect</span></div>
       </div>
-      <a href="#" style="height: 36px; padding: 0 14px; border-radius: 8px; border: 1px solid #5a3d1c; background: transparent; color: #f8c08a; font-weight: 500; text-decoration: none; display: inline-flex; align-items: center; box-sizing: border-box">All requests</a>
-      <a href="Web-Workspace.dc.html" style="height: 36px; padding: 0 14px; border-radius: 8px; border: 1px solid #f5a55b; background: #f5a55b; color: #1d1206; font-weight: 600; text-decoration: none; display: inline-flex; align-items: center; box-sizing: border-box">Open</a>
+      <button style="height: 36px; padding: 0 14px; border-radius: 7px; border: 0; background: #f5a55b; color: #1d1206; font-weight: 600">Approve</button>
+      <a href="Web-Workspace.dc.html" style="height: 36px; padding: 0 14px; border-radius: 7px; border: 1px solid #5a3d1c; background: transparent; color: #f8c08a; text-decoration: none; display: inline-flex; align-items: center; box-sizing: border-box">Open terminal</a>
+    </section>
+
+    <section aria-labelledby="dh">
+      <div style="display: flex; align-items: center; gap: 12px; margin: 0 0 12px; flex-wrap: wrap">
+        <h2 id="dh" style="margin: 0; font-size: 15px; font-weight: 600">Devices</h2>
+        <span style="font-size: 13px; color: #9a9ca3">5 paired · 3 online</span>
+        <div style="flex-grow: 1"></div>
+        <a href="Admin-Devices.dc.html" style="font-size: 13px; text-decoration: none">Manage devices</a>
+        <a href="Web-Approve.dc.html" style="display: inline-flex; align-items: center; gap: 6px; height: 32px; padding: 0 12px; border-radius: 7px; border: 1px solid #34363c; background: #1e2024; color: #e7e7ea; text-decoration: none; font-size: 13px">
+          <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><path d="M12 5v14M5 12h14"></path></svg>Pair a device</a>
+      </div>
+      <div style="display: grid; grid-template-columns: repeat(auto-fit, minmax(min(210px, 100%), 1fr)); gap: 12px">
+        <div style="border-radius: 12px; border: 1px solid #2a2c31; background: #17181b; padding: 14px; display: flex; flex-direction: column; gap: 12px">
+          <div style="display: flex; align-items: center; gap: 10px">
+            <span style="width: 32px; height: 32px; border-radius: 8px; background: #1e2024; color: #c4c6cc; display: flex; align-items: center; justify-content: center; flex-shrink: 0"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><rect x="3" y="4" width="18" height="12" rx="2"></rect><path d="M8 20h8M12 16v4"></path></svg></span>
+            <span style="flex-grow: 1; min-width: 0; line-height: 1.35"><b style="font-weight: 600; display: block">PMPK-WIN11</b><span style="font-size: 12px; color: #9a9ca3">Windows 11 desktop · 0.8.0</span></span>
+          </div>
+          <div style="display: flex; align-items: center; gap: 8px; font-size: 12px">
+            <span style="display: inline-flex; align-items: center; gap: 6px; height: 24px; padding: 0 9px; border-radius: 99px; background: #16301f; border: 1px solid #2f5a37; color: #b9dc9f"><span style="width: 6px; height: 6px; border-radius: 50%; background: #9fd17a"></span>Online</span>
+            <div style="flex-grow: 1"></div>
+            <span style="display: inline-flex; align-items: center; gap: 4px; color: #b9dc9f"><svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 12l5 5 9-10"></path></svg>Connector ok</span>
+          </div>
+        </div>
+        <div style="border-radius: 12px; border: 1px solid #2a2c31; background: #17181b; padding: 14px; display: flex; flex-direction: column; gap: 12px">
+          <div style="display: flex; align-items: center; gap: 10px">
+            <span style="width: 32px; height: 32px; border-radius: 8px; background: #1e2024; color: #c4c6cc; display: flex; align-items: center; justify-content: center; flex-shrink: 0"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><rect x="5" y="5" width="14" height="10" rx="1.5"></rect><path d="M3 19h18"></path></svg></span>
+            <span style="flex-grow: 1; min-width: 0; line-height: 1.35"><b style="font-weight: 600; display: block">ubuntu-dev</b><span style="font-size: 12px; color: #9a9ca3">Ubuntu 24.04 laptop · 0.8.0</span></span>
+          </div>
+          <div style="display: flex; align-items: center; gap: 8px; font-size: 12px">
+            <span style="display: inline-flex; align-items: center; gap: 6px; height: 24px; padding: 0 9px; border-radius: 99px; background: #16301f; border: 1px solid #2f5a37; color: #b9dc9f"><span style="width: 6px; height: 6px; border-radius: 50%; background: #9fd17a"></span>Online</span>
+            <div style="flex-grow: 1"></div>
+            <span style="display: inline-flex; align-items: center; gap: 4px; color: #b9dc9f"><svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 12l5 5 9-10"></path></svg>Connector ok</span>
+          </div>
+        </div>
+        <div style="border-radius: 12px; border: 1px solid #2a2c31; background: #17181b; padding: 14px; display: flex; flex-direction: column; gap: 12px">
+          <div style="display: flex; align-items: center; gap: 10px">
+            <span style="width: 32px; height: 32px; border-radius: 8px; background: #1d3533; color: #9fe3d8; display: flex; align-items: center; justify-content: center; flex-shrink: 0"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><rect x="3" y="4" width="18" height="16" rx="2"></rect><path d="M3 9h18M7 6.5h.01M10 6.5h.01"></path></svg></span>
+            <span style="flex-grow: 1; min-width: 0; line-height: 1.35"><b style="font-weight: 600; display: block">Chrome on Windows</b><span style="font-size: 12px; color: #9a9ca3">Browser · signed in 1 h ago</span></span>
+          </div>
+          <div style="display: flex; align-items: center; gap: 8px; font-size: 12px">
+            <span style="display: inline-flex; align-items: center; gap: 6px; height: 24px; padding: 0 9px; border-radius: 99px; background: #1d3533; color: #9fe3d8"><span style="width: 6px; height: 6px; border-radius: 50%; background: #2dd4bf"></span>This browser</span>
+            <div style="flex-grow: 1"></div>
+            <span style="color: #9a9ca3">11 h left</span>
+          </div>
+        </div>
+        <div style="border-radius: 12px; border: 1px solid #2a2c31; background: #17181b; padding: 14px; display: flex; flex-direction: column; gap: 12px">
+          <div style="display: flex; align-items: center; gap: 10px">
+            <span style="width: 32px; height: 32px; border-radius: 8px; background: #1e2024; color: #c4c6cc; display: flex; align-items: center; justify-content: center; flex-shrink: 0"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><rect x="7" y="3" width="10" height="18" rx="2"></rect><path d="M11 18h2"></path></svg></span>
+            <span style="flex-grow: 1; min-width: 0; line-height: 1.35"><b style="font-weight: 600; display: block">Pixel 8</b><span style="font-size: 12px; color: #9a9ca3">Android · installed web app</span></span>
+          </div>
+          <div style="display: flex; align-items: center; gap: 8px; font-size: 12px">
+            <span style="display: inline-flex; align-items: center; gap: 6px; height: 24px; padding: 0 9px; border-radius: 99px; border: 1px solid #2a2c31; color: #c4c6cc"><span style="width: 6px; height: 6px; border-radius: 50%; background: #858890"></span>Last seen 2 h ago</span>
+          </div>
+        </div>
+        <div style="border-radius: 12px; border: 1px solid #2a2c31; background: #17181b; padding: 14px; display: flex; flex-direction: column; gap: 12px">
+          <div style="display: flex; align-items: center; gap: 10px">
+            <span style="width: 32px; height: 32px; border-radius: 8px; background: #1e2024; color: #9a9ca3; display: flex; align-items: center; justify-content: center; flex-shrink: 0"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><rect x="5" y="3" width="14" height="18" rx="2"></rect><path d="M11 18h2"></path></svg></span>
+            <span style="flex-grow: 1; min-width: 0; line-height: 1.35"><b style="font-weight: 600; display: block; color: #c4c6cc">iPad Air</b><span style="font-size: 12px; color: #9a9ca3">Safari on iPadOS</span></span>
+          </div>
+          <div style="display: flex; align-items: center; gap: 8px; font-size: 12px">
+            <span style="display: inline-flex; align-items: center; gap: 6px; height: 24px; padding: 0 9px; border-radius: 99px; border: 1px solid #2a2c31; color: #9a9ca3"><span style="width: 6px; height: 6px; border-radius: 50%; background: #858890"></span>Offline</span>
+            <div style="flex-grow: 1"></div>
+            <span style="color: #9a9ca3">3 days ago</span>
+          </div>
+        </div>
+      </div>
     </section>
 
     <section aria-labelledby="mh">
       <div style="display: flex; align-items: center; gap: 12px; margin: 0 0 12px; flex-wrap: wrap">
         <h2 id="mh" style="margin: 0; font-size: 15px; font-weight: 600">Machines</h2>
-        <span style="font-size: 13px; color: #9a9ca3">4 online · 1 not online</span>
+        <span style="font-size: 13px; color: #9a9ca3">4 online · 1 offline</span>
         <div style="flex-grow: 1"></div>
-        <a href="#" style="font-size: 13px; text-decoration: none">Manage machines</a>
+        <a href="#" style="font-size: 13px; text-decoration: none">Add machine</a>
       </div>
       <div style="display: grid; grid-template-columns: repeat(auto-fit, minmax(min(210px, 100%), 1fr)); gap: 12px">
         <div style="border-radius: 12px; border: 1px solid #2a2c31; background: #17181b; padding: 14px 16px; display: flex; flex-direction: column; gap: 10px">
           <div style="display: flex; align-items: center; gap: 8px">
             <span style="width: 8px; height: 8px; border-radius: 50%; background: #9fd17a"></span>
             <span style="font-weight: 600; flex-grow: 1">PMPK-WIN11</span>
-            <span style="display: inline-flex; align-items: center; gap: 4px; font-size: 12px; color: #9a9ca3; white-space: nowrap"><svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><rect x="3" y="4" width="18" height="12" rx="2"></rect><path d="M8 20h8M12 16v4"></path></svg>connector</span>
+            <span style="display: inline-flex; align-items: center; gap: 4px; font-size: 12px; color: #9a9ca3"><svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><path d="M9 3v5M15 3v5"></path><path d="M7 8h10v3a5 5 0 0 1-10 0z"></path><path d="M12 16v5"></path></svg>connector</span>
           </div>
-          <div style="font-size: 12px; color: #9a9ca3; flex-grow: 1">Desktop · Windows · herdr-core 0.1.22 · OpTermix 0.9.1</div>
-          <div style="display: flex; align-items: center; gap: 16px; font-size: 13px">
+          <div style="font-size: 12px; color: #9a9ca3">Windows 11 · OpTermix 0.8.0</div>
+          <div style="display: flex; gap: 16px; font-size: 13px">
             <span><b>2</b> <span style="color: #9a9ca3">spaces</span></span>
             <span><b>1</b> <span style="color: #9a9ca3">agent</span></span>
-            <div style="flex-grow: 1"></div>
-            <span style="font-size: 12px; color: #9a9ca3">seen now</span>
           </div>
         </div>
         <div style="border-radius: 12px; border: 1px solid #2a2c31; background: #17181b; padding: 14px 16px; display: flex; flex-direction: column; gap: 10px">
           <div style="display: flex; align-items: center; gap: 8px">
             <span style="width: 8px; height: 8px; border-radius: 50%; background: #9fd17a"></span>
             <span style="font-weight: 600; flex-grow: 1">ubuntu-dev</span>
-            <span style="display: inline-flex; align-items: center; gap: 4px; font-size: 12px; color: #9a9ca3; white-space: nowrap"><svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><rect x="5" y="5" width="14" height="10" rx="1.5"></rect><path d="M3 19h18"></path></svg>connector</span>
+            <span style="display: inline-flex; align-items: center; gap: 4px; font-size: 12px; color: #9a9ca3"><svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><path d="M9 3v5M15 3v5"></path><path d="M7 8h10v3a5 5 0 0 1-10 0z"></path><path d="M12 16v5"></path></svg>connector</span>
           </div>
-          <div style="font-size: 12px; color: #9a9ca3; flex-grow: 1">Desktop · Linux · herdr-core 0.1.22 · OpTermix 0.9.1</div>
-          <div style="display: flex; align-items: center; gap: 16px; font-size: 13px">
+          <div style="font-size: 12px; color: #9a9ca3">Ubuntu 24.04 · OpTermix 0.8.0</div>
+          <div style="display: flex; gap: 16px; font-size: 13px">
             <span><b>1</b> <span style="color: #9a9ca3">space</span></span>
             <span><b>1</b> <span style="color: #9a9ca3">agent</span></span>
-            <div style="flex-grow: 1"></div>
-            <span style="font-size: 12px; color: #9a9ca3">seen 8 s ago</span>
           </div>
         </div>
         <div style="border-radius: 12px; border: 1px solid #2a2c31; background: #17181b; padding: 14px 16px; display: flex; flex-direction: column; gap: 10px">
           <div style="display: flex; align-items: center; gap: 8px">
             <span style="width: 8px; height: 8px; border-radius: 50%; background: #9fd17a"></span>
             <span style="font-weight: 600; flex-grow: 1">Hub container</span>
-            <span style="display: inline-flex; align-items: center; gap: 4px; font-size: 12px; color: #9a9ca3; white-space: nowrap"><svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round" aria-hidden="true"><path d="M12 3l8 4.5v9L12 21l-8-4.5v-9z"></path><path d="M4 7.5l8 4.5 8-4.5M12 12v9"></path></svg>on the Hub</span>
+            <span style="display: inline-flex; align-items: center; gap: 4px; font-size: 12px; color: #9a9ca3"><svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round" aria-hidden="true"><path d="M12 3l8 4.5v9L12 21l-8-4.5v-9z"></path><path d="M4 7.5l8 4.5 8-4.5M12 12v9"></path></svg>on the Hub</span>
           </div>
-          <div style="font-size: 12px; color: #9a9ca3; flex-grow: 1">Hub container · herdr-core 0.1.22</div>
-          <div style="display: flex; align-items: center; gap: 16px; font-size: 13px">
+          <div style="font-size: 12px; color: #9a9ca3">The Hub's own core · CasaOS</div>
+          <div style="display: flex; gap: 16px; font-size: 13px">
             <span><b>1</b> <span style="color: #9a9ca3">space</span></span>
             <span><b>1</b> <span style="color: #9a9ca3">agent</span></span>
-            <div style="flex-grow: 1"></div>
-            <span style="font-size: 12px; color: #9a9ca3">seen now</span>
           </div>
         </div>
         <div style="border-radius: 12px; border: 1px solid #2a2c31; background: #17181b; padding: 14px 16px; display: flex; flex-direction: column; gap: 10px">
           <div style="display: flex; align-items: center; gap: 8px">
             <span style="width: 8px; height: 8px; border-radius: 50%; background: #9fd17a"></span>
             <span style="font-weight: 600; flex-grow: 1">nas-test</span>
-            <span style="display: inline-flex; align-items: center; gap: 4px; font-size: 12px; color: #9a9ca3; white-space: nowrap"><svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><rect x="3" y="4" width="18" height="16" rx="2"></rect><path d="M7 10l3 2-3 2M12 15h4"></path></svg>SSH · 18 ms</span>
+            <span style="display: inline-flex; align-items: center; gap: 4px; font-size: 12px; color: #9a9ca3"><svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><rect x="3" y="4" width="18" height="16" rx="2"></rect><path d="M7 10l3 2-3 2M12 15h4"></path></svg>SSH · 18 ms</span>
           </div>
-          <div style="font-size: 12px; color: #9a9ca3; flex-grow: 1">SSH server · herdr-core 0.1.22</div>
-          <div style="display: flex; align-items: center; gap: 16px; font-size: 13px">
+          <div style="font-size: 12px; color: #9a9ca3">10.0.0.2 · herdr-core 0.1.18</div>
+          <div style="display: flex; gap: 16px; font-size: 13px">
             <span><b>1</b> <span style="color: #9a9ca3">space</span></span>
             <span><b>1</b> <span style="color: #9a9ca3">agent</span></span>
-            <div style="flex-grow: 1"></div>
-            <span style="font-size: 12px; color: #9a9ca3">seen 21 s ago</span>
           </div>
         </div>
         <div style="border-radius: 12px; border: 1px solid #2a2c31; background: #141518; padding: 14px 16px; display: flex; flex-direction: column; gap: 10px">
           <div style="display: flex; align-items: center; gap: 8px">
             <span style="width: 8px; height: 8px; border-radius: 50%; background: #6b6e76"></span>
             <span style="font-weight: 600; flex-grow: 1; color: #c4c6cc">build-box</span>
-            <span style="display: inline-flex; align-items: center; gap: 4px; font-size: 12px; color: #9a9ca3; white-space: nowrap"><svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><rect x="3" y="4" width="18" height="16" rx="2"></rect><path d="M7 10l3 2-3 2M12 15h4"></path></svg>SSH</span>
+            <span style="font-size: 12px; color: #9a9ca3">offline</span>
           </div>
-          <div style="font-size: 12px; color: #9a9ca3; flex-grow: 1">SSH server · herdr-core 0.1.22</div>
-          <div style="display: flex; align-items: center; gap: 16px; font-size: 13px; color: #9a9ca3">
+          <div style="font-size: 12px; color: #9a9ca3">Last seen 2 days ago</div>
+          <div style="display: flex; gap: 16px; font-size: 13px; color: #9a9ca3">
             <span><b style="color: #c4c6cc">0</b> spaces</span>
             <span><b style="color: #c4c6cc">0</b> agents</span>
-            <div style="flex-grow: 1"></div>
-            <span style="font-size: 12px">offline</span>
           </div>
         </div>
       </div>
@@ -167,7 +212,7 @@ button,input{font:inherit;color:inherit}
               <tr style="background: #17181b; color: #9a9ca3; text-align: left">
                 <th style="padding: 10px 16px; font-weight: 500">Space</th>
                 <th style="padding: 10px 16px; font-weight: 500">Machine</th>
-                <th style="padding: 10px 16px; font-weight: 500">Folder</th>
+                <th style="padding: 10px 16px; font-weight: 500">Branch</th>
                 <th style="padding: 10px 16px; font-weight: 500">Agent</th>
                 <th style="padding: 10px 16px; font-weight: 500">Last active</th>
                 <th style="padding: 10px 16px"><span style="position: absolute; left: -9999px">Actions</span></th>
@@ -177,42 +222,42 @@ button,input{font:inherit;color:inherit}
               <tr style="border-top: 1px solid #24262b">
                 <td style="padding: 12px 16px"><span style="display: inline-flex; align-items: center; gap: 10px"><span aria-hidden="true" style="width: 22px; height: 22px; border-radius: 6px; background: #c0508a; color: #fff; font-weight: 700; font-size: 11px; display: inline-flex; align-items: center; justify-content: center">R</span><b style="font-weight: 500">rea-m08</b></span></td>
                 <td style="padding: 12px 16px; color: #c4c6cc">PMPK-WIN11</td>
-                <td style="padding: 12px 16px; color: #c4c6cc; font-family: 'JetBrains Mono', monospace; font-size: 12px">rea-m08</td>
-                <td style="padding: 12px 16px"><span style="display: inline-flex; align-items: center; gap: 6px; white-space: nowrap"><span style="width: 7px; height: 7px; border-radius: 50%; background: #f5a55b"></span>Claude Code · waiting</span></td>
+                <td style="padding: 12px 16px; color: #c4c6cc; font-family: 'JetBrains Mono', monospace; font-size: 12px">m08</td>
+                <td style="padding: 12px 16px"><span style="display: inline-flex; align-items: center; gap: 6px"><span style="width: 7px; height: 7px; border-radius: 50%; background: #f5a55b"></span>Claude Code · waiting</span></td>
                 <td style="padding: 12px 16px; color: #9a9ca3">now</td>
-                <td style="padding: 12px 16px; text-align: right"><a href="Web-Workspace.dc.html" style="text-decoration: none">Open</a></td>
+                <td style="padding: 12px 16px; text-align: right"><a href="Web-Workspace.dc.html" style="font-weight: 500; text-decoration: none">Resume</a></td>
               </tr>
               <tr style="border-top: 1px solid #24262b">
                 <td style="padding: 12px 16px"><span style="display: inline-flex; align-items: center; gap: 10px"><span aria-hidden="true" style="width: 22px; height: 22px; border-radius: 6px; background: #e07a3f; color: #fff; font-weight: 700; font-size: 11px; display: inline-flex; align-items: center; justify-content: center">N</span><b style="font-weight: 500">nod</b></span></td>
                 <td style="padding: 12px 16px; color: #c4c6cc">nas-test</td>
-                <td style="padding: 12px 16px; color: #c4c6cc; font-family: 'JetBrains Mono', monospace; font-size: 12px">nod</td>
-                <td style="padding: 12px 16px"><span style="display: inline-flex; align-items: center; gap: 6px; white-space: nowrap"><span style="width: 7px; height: 7px; border-radius: 50%; background: #7cb2ff"></span>Codex · working</span></td>
+                <td style="padding: 12px 16px; color: #c4c6cc; font-family: 'JetBrains Mono', monospace; font-size: 12px">dev</td>
+                <td style="padding: 12px 16px"><span style="display: inline-flex; align-items: center; gap: 6px"><span style="width: 7px; height: 7px; border-radius: 50%; background: #7cb2ff"></span>Codex · working 4m</span></td>
                 <td style="padding: 12px 16px; color: #9a9ca3">4 min ago</td>
-                <td style="padding: 12px 16px; text-align: right"><a href="Web-Workspace.dc.html" style="text-decoration: none">Open</a></td>
+                <td style="padding: 12px 16px; text-align: right"><a href="Web-Workspace.dc.html" style="font-weight: 500; text-decoration: none">Resume</a></td>
               </tr>
               <tr style="border-top: 1px solid #24262b">
                 <td style="padding: 12px 16px"><span style="display: inline-flex; align-items: center; gap: 10px"><span aria-hidden="true" style="width: 22px; height: 22px; border-radius: 6px; background: #8b5cf6; color: #fff; font-weight: 700; font-size: 11px; display: inline-flex; align-items: center; justify-content: center">W</span><b style="font-weight: 500">website</b></span></td>
                 <td style="padding: 12px 16px; color: #c4c6cc">ubuntu-dev</td>
-                <td style="padding: 12px 16px; color: #c4c6cc; font-family: 'JetBrains Mono', monospace; font-size: 12px">website</td>
-                <td style="padding: 12px 16px"><span style="display: inline-flex; align-items: center; gap: 6px; white-space: nowrap"><span style="width: 7px; height: 7px; border-radius: 50%; background: #9fd17a"></span>OpenCode · done</span></td>
+                <td style="padding: 12px 16px; color: #c4c6cc; font-family: 'JetBrains Mono', monospace; font-size: 12px">feat/hero</td>
+                <td style="padding: 12px 16px"><span style="display: inline-flex; align-items: center; gap: 6px"><span style="width: 7px; height: 7px; border-radius: 50%; background: #9fd17a"></span>OpenCode · done</span></td>
                 <td style="padding: 12px 16px; color: #9a9ca3">12 min ago</td>
-                <td style="padding: 12px 16px; text-align: right"><a href="Web-Workspace.dc.html" style="text-decoration: none">Open</a></td>
+                <td style="padding: 12px 16px; text-align: right"><a href="Web-Workspace.dc.html" style="font-weight: 500; text-decoration: none">Resume</a></td>
               </tr>
               <tr style="border-top: 1px solid #24262b">
                 <td style="padding: 12px 16px"><span style="display: inline-flex; align-items: center; gap: 10px"><span aria-hidden="true" style="width: 22px; height: 22px; border-radius: 6px; background: #4f7ee8; color: #fff; font-weight: 700; font-size: 11px; display: inline-flex; align-items: center; justify-content: center">H</span><b style="font-weight: 500">herdr-core</b></span></td>
                 <td style="padding: 12px 16px; color: #c4c6cc">PMPK-WIN11</td>
-                <td style="padding: 12px 16px; color: #c4c6cc; font-family: 'JetBrains Mono', monospace; font-size: 12px">herdr-core</td>
-                <td style="padding: 12px 16px"><span style="display: inline-flex; align-items: center; gap: 6px; white-space: nowrap; color: #9a9ca3"><span style="width: 7px; height: 7px; border-radius: 50%; background: #6b6e76"></span>No agent</span></td>
+                <td style="padding: 12px 16px; color: #c4c6cc; font-family: 'JetBrains Mono', monospace; font-size: 12px">main</td>
+                <td style="padding: 12px 16px"><span style="display: inline-flex; align-items: center; gap: 6px"><span style="width: 7px; height: 7px; border-radius: 50%; background: #6b6e76"></span>No agent</span></td>
                 <td style="padding: 12px 16px; color: #9a9ca3">1 h ago</td>
-                <td style="padding: 12px 16px; text-align: right"><a href="Web-Workspace.dc.html" style="text-decoration: none">Open</a></td>
+                <td style="padding: 12px 16px; text-align: right"><a href="Web-Workspace.dc.html" style="font-weight: 500; text-decoration: none">Resume</a></td>
               </tr>
               <tr style="border-top: 1px solid #24262b">
                 <td style="padding: 12px 16px"><span style="display: inline-flex; align-items: center; gap: 10px"><span aria-hidden="true" style="width: 22px; height: 22px; border-radius: 6px; background: #13a89e; color: #fff; font-weight: 700; font-size: 11px; display: inline-flex; align-items: center; justify-content: center">C</span><b style="font-weight: 500">casaos-apps</b></span></td>
                 <td style="padding: 12px 16px; color: #c4c6cc">Hub container</td>
-                <td style="padding: 12px 16px; color: #c4c6cc; font-family: 'JetBrains Mono', monospace; font-size: 12px">casaos-apps</td>
-                <td style="padding: 12px 16px"><span style="display: inline-flex; align-items: center; gap: 6px; white-space: nowrap"><span style="width: 7px; height: 7px; border-radius: 50%; border: 1.5px solid #858890; box-sizing: border-box"></span>Gemini CLI · unreported</span></td>
+                <td style="padding: 12px 16px; color: #c4c6cc; font-family: 'JetBrains Mono', monospace; font-size: 12px">main</td>
+                <td style="padding: 12px 16px"><span style="display: inline-flex; align-items: center; gap: 6px"><span style="width: 7px; height: 7px; border-radius: 50%; background: #858890"></span>Gemini CLI · no status</span></td>
                 <td style="padding: 12px 16px; color: #9a9ca3">yesterday</td>
-                <td style="padding: 12px 16px; text-align: right"><a href="Web-Workspace.dc.html" style="text-decoration: none">Open</a></td>
+                <td style="padding: 12px 16px; text-align: right"><a href="Web-Workspace.dc.html" style="font-weight: 500; text-decoration: none">Resume</a></td>
               </tr>
             </tbody>
           </table>
@@ -222,84 +267,30 @@ button,input{font:inherit;color:inherit}
       <section aria-labelledby="yh" style="flex: 1 1 280px; min-width: 0">
         <div style="display: flex; align-items: center; gap: 12px; margin: 0 0 12px">
           <h2 id="yh" style="margin: 0; font-size: 15px; font-weight: 600; flex-grow: 1">Sync health</h2>
-          <a href="#" style="font-size: 13px; text-decoration: none">Details</a>
+          <a href="Admin-Audit.dc.html" style="font-size: 13px; text-decoration: none">Audit log</a>
         </div>
         <div style="border-radius: 12px; border: 1px solid #2a2c31; background: #17181b; padding: 16px; display: flex; flex-direction: column; gap: 12px">
           <div style="display: flex; align-items: center; gap: 8px; flex-wrap: wrap">
-            <span style="flex-grow: 1; font-family: 'JetBrains Mono', monospace; font-size: 12px; color: #c4c6cc">OpTermix Hub</span>
-            <span role="status" aria-label="Status: Up to date" style="display: inline-flex; align-items: center; gap: 6px; height: 24px; padding: 0 9px; border-radius: 99px; background: #16301f; border: 1px solid #2f5a37; color: #b9dc9f; font-size: 12px"><span style="width: 6px; height: 6px; border-radius: 50%; background: #9fd17a"></span>Up to date</span>
+            <span style="flex-grow: 1; font-family: 'JetBrains Mono', monospace; font-size: 12px; color: #c4c6cc">chatagent.6dainas.cloud</span>
+            <span style="display: inline-flex; align-items: center; gap: 6px; height: 24px; padding: 0 9px; border-radius: 99px; background: #16301f; border: 1px solid #2f5a37; color: #b9dc9f; font-size: 12px"><span style="width: 6px; height: 6px; border-radius: 50%; background: #9fd17a"></span>Up to date</span>
           </div>
           <dl style="margin: 0; display: flex; flex-direction: column; font-size: 13px">
-            <div style="display: flex; justify-content: space-between; gap: 12px; padding: 10px 0; border-top: 1px solid #24262b"><dt style="color: #9a9ca3">Last message</dt><dd style="margin: 0">now</dd></div>
-            <div style="display: flex; justify-content: space-between; gap: 12px; padding: 10px 0; border-top: 1px solid #24262b"><dt style="color: #9a9ca3">Machines online</dt><dd style="margin: 0">4 of 5</dd></div>
-            <div style="display: flex; justify-content: space-between; gap: 12px; padding: 10px 0; border-top: 1px solid #24262b"><dt style="color: #9a9ca3">Live terminals</dt><dd style="margin: 0">6</dd></div>
+            <div style="display: flex; justify-content: space-between; gap: 12px; padding: 10px 0; border-top: 1px solid #24262b"><dt style="color: #9a9ca3">Last sync</dt><dd style="margin: 0">2 s ago</dd></div>
+            <div style="display: flex; justify-content: space-between; gap: 12px; padding: 10px 0; border-top: 1px solid #24262b"><dt style="color: #9a9ca3">Pending changes</dt><dd style="margin: 0">0</dd></div>
+            <div style="display: flex; justify-content: space-between; gap: 12px; padding: 10px 0; border-top: 1px solid #24262b"><dt style="color: #9a9ca3">Conflicts</dt><dd style="margin: 0">0</dd></div>
             <div style="display: flex; justify-content: space-between; gap: 12px; padding: 10px 0; border-top: 1px solid #24262b"><dt style="color: #9a9ca3">Protocol</dt><dd style="margin: 0; font-family: 'JetBrains Mono', monospace; font-size: 12px">rea-sync.v1</dd></div>
           </dl>
-          <p style="margin: 0; font-size: 12px; color: #9a9ca3; line-height: 1.5">Space names, tabs and layout sync through the Hub. Nothing you type is queued or replayed.</p>
+          <p style="margin: 0; font-size: 12px; color: #9a9ca3; line-height: 1.5">Space names, tabs and layout sync to the Hub. Nothing you type is queued or replayed.</p>
         </div>
       </section>
     </div>
-
-    <section aria-labelledby="dh">
-      <div style="display: flex; align-items: center; gap: 12px; margin: 0 0 12px; flex-wrap: wrap">
-        <h2 id="dh" style="margin: 0; font-size: 15px; font-weight: 600">Devices</h2>
-        <span style="font-size: 13px; color: #9a9ca3">4 paired · 2 online</span>
-        <div style="flex-grow: 1"></div>
-        <a href="Admin-Devices.dc.html" style="font-size: 13px; text-decoration: none">Manage devices</a>
-        <a href="Web-Approve.dc.html" style="display: inline-flex; align-items: center; gap: 6px; height: 32px; padding: 0 12px; border-radius: 7px; border: 1px solid #34363c; background: #1e2024; color: #e7e7ea; text-decoration: none; font-size: 13px">
-          <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><path d="M12 5v14M5 12h14"></path></svg>Pair a device</a>
-      </div>
-      <div style="display: grid; grid-template-columns: repeat(auto-fit, minmax(min(210px, 100%), 1fr)); gap: 12px">
-        <div style="border-radius: 12px; border: 1px solid #2a2c31; background: #17181b; padding: 14px; display: flex; flex-direction: column; gap: 12px">
-          <div style="display: flex; align-items: center; gap: 10px">
-            <span style="width: 32px; height: 32px; border-radius: 8px; background: #1e2024; color: #c4c6cc; display: flex; align-items: center; justify-content: center; flex-shrink: 0"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><rect x="3" y="4" width="18" height="12" rx="2"></rect><path d="M8 20h8M12 16v4"></path></svg></span>
-            <span style="flex-grow: 1; min-width: 0; line-height: 1.35"><b style="font-weight: 600; display: block">PMPK-WIN11</b><span style="font-size: 12px; color: #9a9ca3">windows desktop · 0.9.1</span></span>
-          </div>
-          <div style="display: flex; align-items: center; gap: 8px; font-size: 12px">
-            <span style="display: inline-flex; align-items: center; gap: 6px; height: 24px; padding: 0 9px; border-radius: 99px; background: #16301f; border: 1px solid #2f5a37; color: #b9dc9f"><span style="width: 6px; height: 6px; border-radius: 50%; background: #9fd17a"></span>Online</span>
-          </div>
-        </div>
-        <div style="border-radius: 12px; border: 1px solid #2a2c31; background: #17181b; padding: 14px; display: flex; flex-direction: column; gap: 12px">
-          <div style="display: flex; align-items: center; gap: 10px">
-            <span style="width: 32px; height: 32px; border-radius: 8px; background: #1e2024; color: #c4c6cc; display: flex; align-items: center; justify-content: center; flex-shrink: 0"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><rect x="5" y="5" width="14" height="10" rx="1.5"></rect><path d="M3 19h18"></path></svg></span>
-            <span style="flex-grow: 1; min-width: 0; line-height: 1.35"><b style="font-weight: 600; display: block">ubuntu-dev</b><span style="font-size: 12px; color: #9a9ca3">linux desktop · 0.9.1</span></span>
-          </div>
-          <div style="display: flex; align-items: center; gap: 8px; font-size: 12px">
-            <span style="display: inline-flex; align-items: center; gap: 6px; height: 24px; padding: 0 9px; border-radius: 99px; background: #16301f; border: 1px solid #2f5a37; color: #b9dc9f"><span style="width: 6px; height: 6px; border-radius: 50%; background: #9fd17a"></span>Online</span>
-          </div>
-        </div>
-        <div style="border-radius: 12px; border: 1px solid #2a2c31; background: #17181b; padding: 14px; display: flex; flex-direction: column; gap: 12px">
-          <div style="display: flex; align-items: center; gap: 10px">
-            <span style="width: 32px; height: 32px; border-radius: 8px; background: #1e2024; color: #c4c6cc; display: flex; align-items: center; justify-content: center; flex-shrink: 0"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><rect x="7" y="3" width="10" height="18" rx="2"></rect><path d="M11 18h2"></path></svg></span>
-            <span style="flex-grow: 1; min-width: 0; line-height: 1.35"><b style="font-weight: 600; display: block">Galaxy S24</b><span style="font-size: 12px; color: #9a9ca3">Android 14 phone · SM-S921B · 0.10.0</span></span>
-          </div>
-          <div style="display: flex; align-items: center; gap: 8px; font-size: 12px">
-            <span style="display: inline-flex; align-items: center; gap: 6px; height: 24px; padding: 0 9px; border-radius: 99px; border: 1px solid #2a2c31; color: #9a9ca3"><span style="width: 6px; height: 6px; border-radius: 50%; background: #6b6e76"></span>Last seen 2 h ago</span>
-          </div>
-        </div>
-        <div style="border-radius: 12px; border: 1px solid #2a2c31; background: #17181b; padding: 14px; display: flex; flex-direction: column; gap: 12px">
-          <div style="display: flex; align-items: center; gap: 10px">
-            <span style="width: 32px; height: 32px; border-radius: 8px; background: #1e2024; color: #c4c6cc; display: flex; align-items: center; justify-content: center; flex-shrink: 0"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><rect x="4" y="3" width="16" height="18" rx="2"></rect><path d="M11 18h2"></path></svg></span>
-            <span style="flex-grow: 1; min-width: 0; line-height: 1.35"><b style="font-weight: 600; display: block">Galaxy Tab A8</b><span style="font-size: 12px; color: #9a9ca3">Android 14 tablet · SM-X205 · 0.10.0</span></span>
-          </div>
-          <div style="display: flex; align-items: center; gap: 8px; font-size: 12px">
-            <span style="display: inline-flex; align-items: center; gap: 6px; height: 24px; padding: 0 9px; border-radius: 99px; border: 1px solid #2a2c31; color: #9a9ca3"><span style="width: 6px; height: 6px; border-radius: 50%; background: #6b6e76"></span>Last seen 3 days ago</span>
-          </div>
-        </div>
-      </div>
-    </section>
   </div>
 </div>
 </x-dc>
 <script type="text/x-dc" data-dc-script data-props='{"$preview":{"width":1440,"height":1040}}'>
 class Component extends DCLogic {
   renderVals() {
-    const open = !!(this.state && this.state.menu);
-    return {
-      menuOpen: open,
-      menuExpanded: open ? 'true' : 'false',
-      toggleMenu: () => this.setState({ menu: !open })
-    };
+    return {};
   }
 }
 </script>

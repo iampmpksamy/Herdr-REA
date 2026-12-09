@@ -2,93 +2,63 @@
 <html lang="en">
 <head>
 <meta charset="utf-8">
-<title>Terminal in control</title>
+<title>Mobile terminal</title>
 <script src="./support.js"></script>
 </head>
 <body>
 <x-dc>
 <helmet>
-<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&amp;family=JetBrains+Mono:wght@400;500;600;700&amp;display=swap" rel="stylesheet">
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&amp;family=JetBrains+Mono:wght@400;500&amp;display=swap" rel="stylesheet">
 <style>
 body{margin:0}
-a{color:#44E5AE}a:hover{color:#7AF0C8}
-button,input{font:inherit;color:inherit}
-input::placeholder{color:#9FB0C3;opacity:1;font-family:Inter,system-ui,sans-serif;font-size:16px}
-input:focus{outline:2px solid #44E5AE;outline-offset:-2px}
+a{color:#2dd4bf}a:hover{color:#5eead4}
+button{font:inherit;color:inherit}
 </style>
 </helmet>
-<div style="width: 390px; height: 844px; box-sizing: border-box; overflow: hidden; display: flex; flex-direction: column; background: #05080D; color: #FFFFFF; font-family: Inter, system-ui, sans-serif; font-size: 16px">
-  <div style="height: 56px; flex-shrink: 0"></div>
-
-  <div style="height: 84px; flex-shrink: 0; box-sizing: border-box; padding: 4px 8px; background: #0B111A">
-    <div style="height: 48px; display: flex; align-items: center; gap: 8px">
-      <a href="Mobile-Machines.dc.html" style="flex-shrink: 0; display: flex; align-items: center; justify-content: center; min-width: 58px; height: 48px; box-sizing: border-box; padding: 0 12px; color: #44E5AE; font-size: 14px; font-weight: 500; letter-spacing: .1px; text-decoration: none">‹ Back</a>
-      <span style="flex: 1; min-width: 0; font-size: 15px; line-height: 24px; font-weight: 600; white-space: nowrap; overflow: hidden; text-overflow: ellipsis">herdr-core</span>
-      <a href="Mobile-Spaces.dc.html" style="flex-shrink: 0; display: flex; align-items: center; height: 48px; text-decoration: none">
-        <span style="display: flex; align-items: center; height: 40px; box-sizing: border-box; padding: 0 24px; border: 1px solid #49454F; border-radius: 20px; color: #9FB0C3; font-size: 14px; font-weight: 500; letter-spacing: .1px; white-space: nowrap">Release</span>
-      </a>
+<div style="width: 390px; height: 844px; box-sizing: border-box; display: flex; flex-direction: column; background: #121316; color: #e7e7ea; font-family: Inter, system-ui, sans-serif; font-size: 15px">
+  <div style="padding: 52px 12px 8px; display: flex; align-items: center; gap: 8px; background: #0f1012; border-bottom: 1px solid #24262b">
+    <a href="Mobile-Spaces.dc.html" aria-label="Back to spaces" style="width: 44px; height: 44px; display: flex; align-items: center; justify-content: center; color: #e7e7ea; text-decoration: none; font-size: 26px">‹</a>
+    <div style="flex-grow: 1; line-height: 1.3">
+      <div style="font-weight: 600">herdr-core</div>
+      <div style="font-size: 12px; color: #9a9ca3">This computer · main</div>
     </div>
-    <div style="display: flex; align-items: center; gap: 8px; padding: 0 4px 4px 12px">
-      <span style="flex: 1; min-width: 0; font-size: 13px; line-height: 24px; color: #44E5AE; white-space: nowrap; overflow: hidden; text-overflow: ellipsis">You control it</span>
-      <span style="flex-shrink: 0; font-family: 'JetBrains Mono', ui-monospace, monospace; font-size: 12px; line-height: 24px; color: #9FB0C3">60×40</span>
-    </div>
+    <button aria-label="More" style="width: 44px; height: 44px; border: 0; border-radius: 12px; background: #1e2024">⋯</button>
   </div>
 
-  <div style="flex: 1; min-height: 0; overflow: auto; scrollbar-width: none; padding: 10px">
-    <div style="font-family: 'JetBrains Mono', ui-monospace, monospace; font-size: 10.24px; line-height: 13.3px; color: #E6EDF5">
-      <div style="white-space: pre"><span style="color: #0DBC79">●</span> I'll run the reconnect tests.</div>
-      <div style="white-space: pre"> </div>
-      <div style="white-space: pre"><span style="color: #0DBC79">●</span> <span style="font-weight: 700">Bash</span>(cargo test -p herdr-core session::reconnect)</div>
-      <div style="white-space: pre">  └    <span style="color: #0DBC79; font-weight: 700">Compiling</span> herdr-core v0.1.22</div>
-      <div style="white-space: pre">        <span style="color: #0DBC79; font-weight: 700">Finished</span> `test` profile in 38.4s</div>
-      <div style="white-space: pre">         <span style="color: #0DBC79; font-weight: 700">Running</span> unittests src\lib.rs</div>
-      <div style="white-space: pre">     running 6 tests</div>
-      <div style="white-space: pre">     test session::reconnect::resume_cursor ... <span style="color: #0DBC79">ok</span></div>
-      <div style="white-space: pre">     test session::reconnect::stale_epoch ... <span style="color: #0DBC79">ok</span></div>
-      <div style="white-space: pre">     test session::reconnect::lease_released ... <span style="color: #0DBC79">ok</span></div>
-      <div style="white-space: pre">     test session::reconnect::observe_only ... <span style="color: #0DBC79">ok</span></div>
-      <div style="white-space: pre">     test session::reconnect::no_replay ... <span style="color: #0DBC79">ok</span></div>
-      <div style="white-space: pre">     test session::reconnect::backoff_cap ... <span style="color: #0DBC79">ok</span></div>
-      <div style="white-space: pre">     test result: <span style="color: #0DBC79">ok</span>. 6 passed; 0 failed</div>
-      <div style="white-space: pre"> </div>
-      <div style="white-space: pre"><span style="color: #0DBC79">●</span> All 6 reconnect tests pass. The resume cursor now</div>
-      <div style="white-space: pre">  survives a Hub restart.</div>
-      <div style="white-space: pre"> </div>
-      <div style="white-space: pre; color: #11A8CD">╭────────────────────────────────────────────────────────╮</div>
-      <div style="white-space: pre"><span style="color: #11A8CD">│</span> &gt; <span style="background: #44E5AE; color: #05080D"> </span>                                                    <span style="color: #11A8CD">│</span></div>
-      <div style="white-space: pre; color: #11A8CD">╰────────────────────────────────────────────────────────╯</div>
-      <div style="white-space: pre">  ? for shortcuts</div>
+  <div role="tablist" aria-label="Tabs" style="display: flex; gap: 6px; padding: 8px 12px; background: #0f1012">
+    <button role="tab" aria-selected="true" style="height: 36px; padding: 0 12px; border-radius: 9px; border: 1px solid #34363c; background: #24262b; display: flex; align-items: center; gap: 6px"><span style="width: 7px; height: 7px; border-radius: 50%; background: #f5a55b"></span>claude</button>
+    <button role="tab" aria-selected="false" style="height: 36px; padding: 0 12px; border-radius: 9px; border: 0; background: none; color: #b4b6bc">bash</button>
+    <button role="tab" aria-selected="false" style="height: 36px; padding: 0 12px; border-radius: 9px; border: 0; background: none; color: #b4b6bc">logs</button>
+  </div>
+
+  <div style="flex-grow: 1; padding: 14px; font-family: 'JetBrains Mono', monospace; font-size: 12.5px; line-height: 1.7; color: #d4d6db; white-space: pre-wrap; overflow: hidden">&gt; Fix the flaky reconnect
+  test in session/mod.rs
+
+<span style="color: #2dd4bf">●</span> Read src/session/mod.rs
+<span style="color: #2dd4bf">●</span> Edit src/session/mod.rs
+  <span style="color: #9fd17a">+18</span> <span style="color: #ff9a9a">−6</span>
+
+<span style="color: #f8c08a">? Run this command?</span>
+  cargo test -p herdr-core
+    session::reconnect</div>
+
+  <div style="margin: 0 12px 10px; padding: 12px; border-radius: 14px; background: #2a1f14; border: 1px solid #5a3d1c; display: flex; flex-direction: column; gap: 10px">
+    <div style="font-size: 13px; color: #f8c08a; font-weight: 600">Claude Code is asking</div>
+    <div style="display: flex; gap: 8px">
+      <button style="flex: 1; height: 44px; border-radius: 10px; border: 0; background: #f5a55b; color: #1d1206; font-weight: 600">Yes</button>
+      <button style="flex: 1; height: 44px; border-radius: 10px; border: 1px solid #5a3d1c; background: #1d1610; color: #f8c08a">Always</button>
+      <button style="flex: 1; height: 44px; border-radius: 10px; border: 1px solid #5a3d1c; background: transparent; color: #f8c08a">No</button>
     </div>
   </div>
 
-  <div style="flex-shrink: 0; display: flex; gap: 6px; padding: 6px 8px; background: #0B111A; overflow-x: auto; scrollbar-width: none; font-family: 'JetBrains Mono', ui-monospace, monospace; font-size: 14px">
-    <button aria-label="Typing a line at a time. Switch to key by key" style="flex-shrink: 0; min-width: 48px; height: 48px; box-sizing: border-box; padding: 0 14px; border: 1px solid #233145; border-radius: 8px; background: #121B28; color: #FFFFFF">Line</button>
-    <button aria-label="Escape" style="flex-shrink: 0; min-width: 48px; height: 48px; box-sizing: border-box; padding: 0 14px; border: 1px solid #233145; border-radius: 8px; background: #121B28; color: #FFFFFF">Esc</button>
-    <button style="flex-shrink: 0; min-width: 48px; height: 48px; box-sizing: border-box; padding: 0 14px; border: 1px solid #233145; border-radius: 8px; background: #121B28; color: #FFFFFF">Tab</button>
-    <button aria-label="Control" style="flex-shrink: 0; min-width: 48px; height: 48px; box-sizing: border-box; padding: 0 14px; border: 1px solid #233145; border-radius: 8px; background: #121B28; color: #FFFFFF">Ctrl</button>
-    <button aria-label="Control C" style="flex-shrink: 0; min-width: 48px; height: 48px; box-sizing: border-box; padding: 0 14px; border: 1px solid #233145; border-radius: 8px; background: #121B28; color: #FFFFFF">^C</button>
-    <button aria-label="Control D" style="flex-shrink: 0; min-width: 48px; height: 48px; box-sizing: border-box; padding: 0 14px; border: 1px solid #233145; border-radius: 8px; background: #121B28; color: #FFFFFF">^D</button>
-    <button aria-label="Left" style="flex-shrink: 0; min-width: 48px; height: 48px; box-sizing: border-box; padding: 0 14px; border: 1px solid #233145; border-radius: 8px; background: #121B28; color: #FFFFFF">←</button>
-    <button aria-label="Up" style="flex-shrink: 0; min-width: 48px; height: 48px; box-sizing: border-box; padding: 0 14px; border: 1px solid #233145; border-radius: 8px; background: #121B28; color: #FFFFFF">↑</button>
-    <button aria-label="Down" style="flex-shrink: 0; min-width: 48px; height: 48px; box-sizing: border-box; padding: 0 14px; border: 1px solid #233145; border-radius: 8px; background: #121B28; color: #FFFFFF">↓</button>
-    <button aria-label="Right" style="flex-shrink: 0; min-width: 48px; height: 48px; box-sizing: border-box; padding: 0 14px; border: 1px solid #233145; border-radius: 8px; background: #121B28; color: #FFFFFF">→</button>
-    <button style="flex-shrink: 0; min-width: 48px; height: 48px; box-sizing: border-box; padding: 0 14px; border: 1px solid #233145; border-radius: 8px; background: #121B28; color: #FFFFFF">Home</button>
-    <button style="flex-shrink: 0; min-width: 48px; height: 48px; box-sizing: border-box; padding: 0 14px; border: 1px solid #233145; border-radius: 8px; background: #121B28; color: #FFFFFF">End</button>
-    <button aria-label="Page up" style="flex-shrink: 0; min-width: 48px; height: 48px; box-sizing: border-box; padding: 0 14px; border: 1px solid #233145; border-radius: 8px; background: #121B28; color: #FFFFFF">PgUp</button>
-    <button aria-label="Page down" style="flex-shrink: 0; min-width: 48px; height: 48px; box-sizing: border-box; padding: 0 14px; border: 1px solid #233145; border-radius: 8px; background: #121B28; color: #FFFFFF">PgDn</button>
-    <button aria-label="Backspace" style="flex-shrink: 0; min-width: 48px; height: 48px; box-sizing: border-box; padding: 0 14px; border: 1px solid #233145; border-radius: 8px; background: #121B28; color: #FFFFFF">⌫</button>
-    <button aria-label="Enter" style="flex-shrink: 0; min-width: 48px; height: 48px; box-sizing: border-box; padding: 0 14px; border: 1px solid #233145; border-radius: 8px; background: #121B28; color: #FFFFFF">⏎</button>
+  <div aria-label="Terminal keys" style="display: grid; grid-template-columns: repeat(6, minmax(0, 1fr)); gap: 6px; padding: 8px 10px 30px; background: #1b1c20; border-top: 1px solid #2a2c31">
+    <button style="height: 44px; border-radius: 9px; border: 1px solid #34363c; background: #24262b; font-size: 13px">Esc</button>
+    <button style="height: 44px; border-radius: 9px; border: 1px solid #34363c; background: #24262b; font-size: 13px">Tab</button>
+    <button style="height: 44px; border-radius: 9px; border: 1px solid #34363c; background: #24262b; font-size: 13px">Ctrl</button>
+    <button aria-label="Up" style="height: 44px; border-radius: 9px; border: 1px solid #34363c; background: #24262b">↑</button>
+    <button aria-label="Down" style="height: 44px; border-radius: 9px; border: 1px solid #34363c; background: #24262b">↓</button>
+    <button aria-label="Show keyboard" style="height: 44px; border-radius: 9px; border: 0; background: #2dd4bf; color: #04201c; font-weight: 600; font-size: 13px">Aa</button>
   </div>
-
-  <div style="flex-shrink: 0; display: flex; align-items: center; gap: 8px; padding: 6px 8px; background: #0B111A">
-    <label for="input-line" style="position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap">Type a line; Send adds Enter</label>
-    <input id="input-line" placeholder="Type a line; Send adds Enter" autocomplete="off" spellcheck="false" style="flex: 1; min-width: 0; height: 56px; box-sizing: border-box; padding: 0 16px; border: 1px solid #233145; border-radius: 4px; background: transparent; color: #FFFFFF; font-family: 'JetBrains Mono', ui-monospace, monospace; font-size: 14px">
-    <button style="flex-shrink: 0; height: 48px; padding: 4px 0; border: 0; background: none">
-      <span style="display: flex; align-items: center; height: 40px; padding: 0 24px; border-radius: 20px; background: #44E5AE; color: #0B111A; font-size: 14px; font-weight: 500; letter-spacing: .1px">Send</span>
-    </button>
-  </div>
-
-  <div style="height: 24px; flex-shrink: 0"></div>
 </div>
 </x-dc>
 <script type="text/x-dc" data-dc-script data-props='{"$preview":{"width":390,"height":844}}'>

@@ -29,8 +29,8 @@ import org.junit.runner.RunWith
 /**
  * The terminal screen at a phone's width, drawn on whatever device runs the tests (no Hub is
  * needed): 360 dp is a small phone. On one header line the note ("Watching · … controls it") was
- * measured first and left "Take control" a sliver, one letter per line; the header now takes two
- * lines below 600 dp.
+ * measured first and left "Take control" a sliver, one letter per line. The header now has the
+ * name over the note, and "Take control" has its own bar above the bottom edge.
  */
 @RunWith(AndroidJUnit4::class)
 class PhoneLayoutTest {
@@ -70,8 +70,9 @@ class PhoneLayoutTest {
         val button = rule.onNodeWithTag("take_button").assertIsDisplayed().getUnclippedBoundsInRoot()
         assertTrue("Take control is a button of one line, not a sliver: ${button.width} x ${button.height}", button.width >= 90.dp && button.height <= 56.dp)
         rule.onNodeWithTag("terminal_note").assertIsDisplayed().assertTextContains("Watching · Chrome · Windows controls it")
+        // The note has the header's width under the name; "Take control" has its own bar at the bottom.
         val note = rule.onNodeWithTag("terminal_note").getUnclippedBoundsInRoot()
-        assertTrue("the note has its own line under the name and the button", note.top >= button.bottom - 12.dp && note.width >= 200.dp)
+        assertTrue("the note is not cut short (${note.width}) and the button is below it", note.width >= 170.dp && button.top >= note.bottom)
         rule.onNodeWithTag("back_button").assertIsDisplayed()
         rule.onNodeWithTag("terminal_label").assertIsDisplayed()
         rule.onNodeWithTag("terminal_text").assertIsDisplayed()
@@ -82,7 +83,7 @@ class PhoneLayoutTest {
     fun inControlTheKeysRowAndTheLineFieldFit() {
         show(terminal.copy(note = "You control it", control = true))
         val release = rule.onNodeWithTag("release_button").assertIsDisplayed().getUnclippedBoundsInRoot()
-        assertTrue("Release is a button of one line: ${release.width} x ${release.height}", release.width >= 80.dp && release.height <= 56.dp)
+        assertTrue("Release is a button of one line: ${release.width} x ${release.height}", release.width >= 64.dp && release.height <= 56.dp)
         rule.onNodeWithTag("terminal_note").assertIsDisplayed().assertTextContains("You control it")
         rule.onNodeWithTag("key_mode").assertIsDisplayed()
         rule.onNodeWithTag("input_line").assertIsDisplayed()

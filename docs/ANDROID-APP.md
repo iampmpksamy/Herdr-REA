@@ -1,6 +1,6 @@
 # OpTermix for Android (0.10.0)
 
-The app shows the machines and terminals of **your own OpTermix Hub** on a phone or tablet, lets
+The app shows the spaces, agents and machines of **your own OpTermix Hub** on a phone or tablet, lets
 you watch a terminal live, take control and type, and tells you when a coding agent waits for
 you. It talks to your Hub and to nothing else: there is no account and no service in between.
 
@@ -26,7 +26,7 @@ on Google Play yet.
 
 1. In the Hub's web app open **Pair a device** and open a pairing window. It shows a code.
 2. In the app type the Hub's address (`https://…`), the code, and a name for the device.
-3. Both screens now show a **fingerprint** (a 4×4 grid of characters). Compare them.
+3. Both screens now show a **fingerprint** (16 characters, in four groups of four). Compare them.
 4. In the web app tick "The phone shows the same fingerprint" and press **Approve device**.
 
 The device makes a key that stays inside its secure hardware. No password or token is stored on
@@ -35,42 +35,57 @@ app refuses it and sends it nothing.
 
 ## Use it
 
-- **The list** shows your machines and their terminals, live. On a tablet held sideways the list
-  stays on the left and the open terminal is on the right.
-- **A terminal** opens for watching. **Take control** lets this device type; the header says who
-  controls it otherwise. **Release** gives control back, and so does leaving the terminal or the
-  app.
+The app has four tabs, at the bottom of a phone and down the left edge of a tablet held sideways
+(there the lists stay on the left and the open terminal is on the right):
+
+- **Spaces** lists every machine's spaces, live, and the terminals that are in no space. A dot
+  says what the agent in it is doing (amber: it waits for you, blue: working, green: finished).
+  A tap opens the terminal; the other terminals of the same space are tabs above it.
+- **Agents** shows the agents that wait for you first (below), then every other agent the Hub
+  sees with what it is doing.
+- **Machines** shows what the Hub reaches and whether each is online, and this device.
+- **Settings** shows the Hub and whether it proves its key right now, notifications, and
+  **Forget this Hub**.
+
+In a terminal:
+
+- **A terminal** opens for watching. **Take control** (the bar at the bottom) lets this device
+  type; the header says who controls it otherwise. **Release** gives control back, and so does
+  leaving the terminal or the app.
 - **Typing.** `Line`: type a line and press Send (it adds Enter). `Direct`: every key goes to the
   terminal as you press it, which is what full-screen programs (vim, htop) need; it is the
   default when a keyboard is attached. The keys row has Esc, Tab, Ctrl, arrows, Home, End and
   the like. Nothing you type is kept to be sent later: without a connection it is not sent.
 - **Needs you.** When an agent wants permission, has a question, needs a sign-in, stopped with an
-  error or finished, a card appears above the list with the agent's own words. Tap it to open
-  its terminal; answer there after taking control. "Mark seen" clears a finished one.
+  error or finished, the Agents tab shows a card with the agent's own words and a badge counts
+  them; Spaces says it in one line, and the terminal itself shows the words above its keys.
+  **Open terminal** goes there; answer after taking control. "Mark seen" clears a finished one.
 
 ## Notifications
 
-In the app: **Hub › Notify me when an agent needs me**. Android asks for the notification
+In the app: **Settings › Notifications**. Android asks for the notification
 permission. While this is on, the app keeps one connection to your Hub open in the background,
 and Android shows that it runs.
 
 - A notification says which agent waits and for what. On a locked screen it says only
   "An agent needs you".
 - It has no buttons. Tapping it opens that terminal.
-- Android may delay notifications while the device sleeps. **Battery settings** in the same panel
+- Android may delay notifications while the device sleeps. **Battery settings** on the same card
   opens the system screen where you can let OpTermix run unrestricted.
 - The connection uses little data (about 0.4 MB a day of content; measured on the test tablet).
 
 ## If the device is lost, or you stop using it
 
 - Lost: in the web app, **Settings › My devices › Revoke**. It is cut off at once.
-- Not needed any more: in the app, **Hub › Forget this Hub**. The device tells the Hub to remove
+- Not needed any more: in the app, **Settings › Forget this Hub**. The device tells the Hub to remove
   it and deletes its key.
 - A paired device that is not used for 90 days lapses by itself.
 
 ## What it does not do (0.10.0)
 
-- No Approve/Deny buttons: you answer an agent in its terminal.
+- No Approve/Deny buttons: you answer an agent in its terminal. No sign-in with a user name and
+  password: a device is paired with a code and approved by you. No QR code to scan yet.
+- Agents are not started from the app, and machines are not added from it.
 - No changes to the workspace (new tabs, splits), no files, no Git, no settings of the Hub.
 - The terminal keeps the size it has; it is not resized to the screen. No mouse, no paste, no
   copying text out.

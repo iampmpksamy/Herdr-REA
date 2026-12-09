@@ -35,6 +35,7 @@ M09 finished: OpTermix 0.9.0 released, the repository renamed to `iampmpksamy/Op
 | 12-09 | M10 S11: security pass, idle data use measured, accessible keys | PR #69, device test ✅ |
 | 12-09 | PR #69 merged (S8–S11). M10 S12: release 0.10.0 prepared, Hub upgrade drill 24/24, signed APK | release/0.10.0 |
 | 12-09 | Design canvas → OpTermix - UI/UX v1, checked against the code; 3 faults found and fixed | PR #70 |
+| 12-10 | Canvas restored to the UI/UX v1 design; Android app redone to it; device tests 8 pass | PR #70 |
 
 ### Risks
 - Actions minutes when the repo returns to private (owner switches visibility).

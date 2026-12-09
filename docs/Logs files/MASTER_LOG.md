@@ -50,6 +50,7 @@ M09 Rename to OpTermix (0.9.0) — **released 2026-12-08**: PR #63 merged (`c99c
 | M10 S11 | Security pass (author's own): the Hub proves its pinned key before every stream, nothing backed up or transferred, no picture in recent apps, one shared HTTP client; idle data measured (263 B/min per stream); accessible keys; 23 JVM tests; device test passes | PR #69 | 🔄 CI |
 | M10 S12 | Release 0.10.0 prepared: versions, notices, changelog, deployment (REA_HUB_MOBILE), migration guide; Hub upgrade drill 0.9.0 → 0.10.0 24/24; release key made (backup: owner); signed APK installs on the tablet. Not published | release/0.10.0 | 🔄 CI |
 | M10 S12b | Design canvas renamed "OpTermix - UI/UX v1" and redrawn against the code (Windows, Linux, web, tablet, mobile); that reading found 3 faults, fixed: phone-width terminal header (button squeezed), web Home's phone row, CI upgrade jobs for 0.10.x | release/0.10.0 (PR #70) | 🔄 CI |
+| M10 S12c | Owner: the UI/UX v1 design leads. Canvas restored to it (name OpTermix); Android app screens redone to it (four tabs, icons, tiles, cards; spaces and agent states from the Hub) | release/0.10.0 (PR #70) | 🔄 CI |
 | Secret scan | full history (615 commits): no tokens/keys/passwords; private email only in `craft/agent-session.jsonl` on branch `craft-anything` (owner: no issue) | — | ✅ |
 
 ## 🧪 CI state (latest)

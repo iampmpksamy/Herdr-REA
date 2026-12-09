@@ -626,3 +626,48 @@ Also seen and left as it is for 0.10.0: the desktop app's own "My devices" list 
 desktops only (the registry the Hub sends a connector has no phones); phones and tablets are
 listed, and revoked, in the web app. A phone was still not in hand: the phone-width test draws
 the phone's layout on the tablet.
+
+## S12 addendum 2 (2026-12-10): the design leads; the Android app follows UI/UX v1
+
+The owner's decision on seeing the canvas of the first addendum: the UI/UX v1 design was the
+better one, and a canvas redrawn to mirror the code is not wanted. So:
+
+- **The canvas is the UI/UX v1 design again**, under the name OpTermix (the product's name and the
+  page names; nothing else differs from the 0.8.0 canvas). `design/uiux-v1` in the repository is
+  the same files.
+- **The Android app's screens were redone to that design** (its Mobile and Tablet pages): the
+  graphite grounds and the teal accent, a line icon for each place, four tabs (Spaces, Agents,
+  Machines, Settings; a rail on a tablet in landscape), a coloured letter tile for each space,
+  pills for states, amber cards for Needs You. What the app does is unchanged; how it is laid out
+  and how it looks changed.
+
+| What the design shows | In the app (0.10.0) |
+|---|---|
+| Spaces, grouped by machine, with a state dot | Yes. A machine's terminals are grouped by the space the desktop placed them in; the space's name and its tabs' names are read from the machine's layout document (`GET /machines/{id}/workspace`, already on the phone's route list; read again when the layout's version changes). A terminal in no space is its own row |
+| Agents: Needs you, then running agents | Yes: the Hub's Needs You items, then every other terminal whose agent reports a state (working, done, idle) or is a known agent program |
+| Machines | Yes: each machine with its state, and this device. Paired devices of other people's are not listed: the Hub does not send a phone the device list |
+| A terminal with tabs, the agent's question above the keys, a keys row | Yes: the other terminals of the same space are tabs; the agent's own words stand above the keys; "Take control" has its own bar at the bottom (this replaces the two-line header of the first addendum: the button no longer shares a line with the name at any width) |
+| Settings as rows with icons | Yes: server connection (with Check), Hub key, this device, notifications, about, Forget this Hub |
+| Sign in with a user name and password, a passkey | **No.** The device is paired with a code and approved by the owner; no password is typed into the app. Open question to the owner |
+| A QR code to pair | **No** (not built) |
+| Approve / Deny, Yes / Always / No | **No.** The Hub takes no answers from a phone (decision of S9): the person opens the terminal, takes control and types the answer |
+| Start an agent, add a machine, search, new space | **No** (not built for the phone) |
+
+**Newly run on the owner's Galaxy Tab A8 (Android 14) against a sandbox Hub built from this tree:**
+
+- The whole flow with the new screens: pairing after the owner's approval, the Hub's proof,
+  notifications, watching, taking control, typing by line and by key, Needs You on the Agents
+  tab, rotation between one and two panes, resuming, revoking, forgetting: 2 pass.
+- `ScreensTest` (new): every screen drawn with sample data at a phone's size (390 dp wide) and as
+  a tablet in landscape, checked for what must be on it: 4 pass. `PhoneLayoutTest` (360 dp): 2
+  pass. The idle-data test is skipped without its argument, as before: 8 pass, 1 skipped, 0 fail.
+- JVM unit tests 28 pass (5 new: agent states, space names, rows, times). Lint: 0 errors, 1 warning
+  (the known one).
+- Pictures of every screen: [evidence/m10/s12/shots/](evidence/m10/s12/shots/).
+
+**Not done, said plainly:** no phone was in hand (the phone's layout is drawn 360 and 390 dp wide
+on the tablet). Spaces with names were checked with sample data and with the protocol's fixture
+document, not against a real desktop's layout (the sandbox Hub's own terminals sit in no space).
+The idle data use (about 0.4 MB a day) was not measured again; the app now also listens for
+layout changes and reads a machine's layout document when it changes, while it is on screen. The
+fonts are the device's own (the design names Inter and JetBrains Mono).

@@ -97,6 +97,12 @@ class HubClient(private val baseUrl: String, private val http: OkHttpClient = de
         return call("POST", target, "{}", credential(signer, hubId, deviceId, "POST", target, "{}"))
     }
 
+    /** `GET /api/v2/machines/{id}/workspace` (signed): a machine's layout document. Only read here, for the names of its spaces and tabs. */
+    fun workspace(signer: Signer, hubId: String, deviceId: String, machineId: String): JSONObject {
+        val target = "/api/v2/machines/$machineId/workspace"
+        return call("GET", target, null, credential(signer, hubId, deviceId, "GET", target, ""), MAX_DOCUMENT)
+    }
+
     /** `POST /api/v2/mobile/self/revoke` ("Forget this Hub"). */
     fun selfRevoke(signer: Signer, hubId: String, deviceId: String): JSONObject {
         val ts = now()
@@ -124,13 +130,13 @@ class HubClient(private val baseUrl: String, private val http: OkHttpClient = de
         return http.newWebSocket(request, listener)
     }
 
-    private fun call(method: String, path: String, body: String?, authorization: String?): JSONObject {
+    private fun call(method: String, path: String, body: String?, authorization: String?, max: Int = MAX_ANSWER): JSONObject {
         val request = Request.Builder().url(baseUrl + path)
             .method(method, body?.toRequestBody(JSON))
             .apply { if (authorization != null) header("Authorization", authorization) }
             .build()
         http.newCall(request).execute().use { res ->
-            val text = res.body.string().take(MAX_ANSWER)
+            val text = res.body.string().take(max)
             val json = runCatching { JSONObject(text) }.getOrNull()
             if (res.isSuccessful && json != null) return json
             val error = json?.optJSONObject("error")
@@ -141,6 +147,9 @@ class HubClient(private val baseUrl: String, private val http: OkHttpClient = de
     companion object {
         private val JSON = "application/json".toMediaType()
         private const val MAX_ANSWER = 64 * 1024
+
+        /** A layout document may be larger than other answers (a longer one is not read: no names then). */
+        private const val MAX_DOCUMENT = 1024 * 1024
 
         /**
          * One HTTP client for the whole app: its requests share one small pool of connections
