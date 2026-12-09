@@ -4,7 +4,7 @@ Target: **OpTermix 0.10.0**, a native Android app (phone and tablet) that is a c
 person's self-hosted OpTermix Hub. It is also the base that M11 (OpTermix Wear) builds on.
 Starting point: `main` at v0.9.1.
 
-Status (2026-12-09): **IN PROGRESS** (S0–S5 done; S6 next). All seven owner decisions are made
+Status (2026-12-09): **IN PROGRESS** (S0–S7 done; S8 next). All seven owner decisions are made
 ([Owner decisions](#owner-decisions)). Nothing for Android is built yet.
 
 ## Scope
@@ -298,3 +298,32 @@ cd android && ./gradlew connectedDebugAndroidTest \
 
 Gates 2 and 6 now pass on a real device against a sandbox Hub. They are counted at release, with
 the signed APK and the live Hub (S12).
+
+## S6–S7 result (2026-12-09): machines and a live terminal on the tablet
+
+Newly executed on `feature/m10-android`, on the owner's Galaxy Tab A8 against a sandbox Hub on
+host loopback (`adb reverse`), as in S5.
+
+- **S6 Hub client.** `rea-sync.v1` over a signed upgrade: a snapshot, then events, kept in a small
+  model of machines and terminals; a reconnect resumes from its cursor (1 s to 30 s backoff). The
+  streams are open only between `onStart` and `onStop`: nothing runs in the background. A stream
+  the Hub ends (4401, or a refused upgrade) stops instead of retrying.
+- **S7 screens.** Home: the Hub's machines with their terminals, live, and who controls each.
+  Terminal: `rea-terminal.v2` in observe mode over a signed upgrade; the bytes go through
+  libghostty-vt (JNI: a terminal object with create, write, resize, text) and the screen is
+  shown as monospace text, scrolling both ways. Nothing typed on the device is sent.
+- Text from the Hub (names, titles, folders, holder labels) is cleaned of control and
+  text-direction characters and capped before it is shown.
+
+| Run | Result | Serves |
+|---|---|---|
+| `testDebugUnitTest` (JVM): 7 from S5, plus the sync model against the contract's own fixtures (`protocol/rea-protocol/fixtures/sync`), hostile entries cleaned or dropped | 9 pass | gate 7 |
+| `connectedDebugAndroidTest` on the tablet: after pairing, Home shows the Hub's machine live; a terminal the owner starts appears without a refresh; the owner types in a browser-like socket and the output (`TAB-42-seen`, then more) appears on the tablet | 1 pass (with the S5 flow) | gates 7, 8 (device) |
+| same run: wrong code, denial | 1 pass | gate 3 |
+| `lintDebug` | 0 errors, 2 warnings | gate 1 |
+
+Screenshots from the tablet: [evidence/m10/s7/shots/](evidence/m10/s7/shots/).
+
+**Not yet (S8 on).** Colours and text styles in the terminal view (the screen is plain text now);
+fitting the font to the terminal's width; typing (Take control, the keyboard, extra keys);
+the workspace layout (spaces, tabs); Needs You; the two-pane tablet layout.

@@ -93,6 +93,18 @@ class HubClient(private val baseUrl: String, private val http: OkHttpClient = de
         return Signed.credential(deviceId, ts, nonce, sig)
     }
 
+    /**
+     * One signed WebSocket (`/api/v2/events`, `/api/v2/attach/...`): the upgrade request carries
+     * the credential for exactly this target; nothing else authenticates the stream.
+     */
+    fun socket(signer: Signer, hubId: String, deviceId: String, target: String, protocol: String, listener: okhttp3.WebSocketListener): okhttp3.WebSocket {
+        val request = Request.Builder().url(baseUrl + target)
+            .header("Authorization", credential(signer, hubId, deviceId, "GET", target, ""))
+            .header("Sec-WebSocket-Protocol", protocol)
+            .build()
+        return http.newWebSocket(request, listener)
+    }
+
     private fun call(method: String, path: String, body: String?, authorization: String?): JSONObject {
         val request = Request.Builder().url(baseUrl + path)
             .method(method, body?.toRequestBody(JSON))
@@ -115,6 +127,8 @@ class HubClient(private val baseUrl: String, private val http: OkHttpClient = de
         fun defaultHttp(): OkHttpClient = OkHttpClient.Builder()
             .followRedirects(false).followSslRedirects(false)
             .connectTimeout(10, TimeUnit.SECONDS).readTimeout(15, TimeUnit.SECONDS).writeTimeout(15, TimeUnit.SECONDS)
+            // Open sockets: a ping every 20 s finds a dead connection (the Hub pings too).
+            .pingInterval(20, TimeUnit.SECONDS)
             .build()
     }
 }

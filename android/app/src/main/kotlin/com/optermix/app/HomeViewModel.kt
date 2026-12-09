@@ -1,0 +1,233 @@
+package com.optermix.app
+
+import android.app.Application
+import androidx.lifecycle.AndroidViewModel
+import androidx.lifecycle.viewModelScope
+import com.optermix.app.core.HubClient
+import com.optermix.app.core.Machine
+import com.optermix.app.core.SyncModel
+import com.optermix.app.core.Terminal
+import com.optermix.app.core.newClientId
+import com.optermix.app.device.DeviceKey
+import com.optermix.app.device.HubStore
+import com.optermix.vt.Vt
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.Job
+import kotlinx.coroutines.delay
+import kotlinx.coroutines.flow.MutableStateFlow
+import kotlinx.coroutines.flow.StateFlow
+import kotlinx.coroutines.flow.update
+import kotlinx.coroutines.launch
+import kotlinx.coroutines.withContext
+import okhttp3.Response
+import okhttp3.WebSocket
+import okhttp3.WebSocketListener
+import okio.ByteString
+import org.json.JSONObject
+
+/** The Hub's lists as this device shows them. */
+data class HomeState(
+    val hubName: String = "",
+    val machines: List<Machine> = emptyList(),
+    val terminals: List<Terminal> = emptyList(),
+    /** `live` once the first snapshot arrived; false while (re)connecting. */
+    val live: Boolean = false,
+    /** Why the stream is down for good (the device was removed, phones were turned off), else null. */
+    val stopped: String? = null,
+    val open: OpenTerminal? = null,
+)
+
+/** The terminal on screen: its text as libghostty-vt read the stream. */
+data class OpenTerminal(val ref: String, val label: String, val text: String = "", val cols: Int = 80, val rows: Int = 24, val note: String = "Connecting…", val ended: Boolean = false)
+
+/**
+ * After pairing (S6, S7): the Hub's machines and terminals through `rea-sync.v1`, and one
+ * terminal at a time through `rea-terminal.v2`, read-only (observe). Both sockets are signed
+ * upgrades. They exist only while the app is on screen ([start], [stop]): nothing runs in the
+ * background, and a return resumes the event stream from its cursor.
+ */
+class HomeViewModel(app: Application) : AndroidViewModel(app) {
+    private val store = HubStore(app)
+    private val model = SyncModel()
+    private val _state = MutableStateFlow(HomeState())
+    val state: StateFlow<HomeState> = _state
+    private var events: WebSocket? = null
+    private var loop: Job? = null
+    private var terminal: WebSocket? = null
+
+    /** The app came to the screen: connect (or reconnect) the event stream. */
+    fun start() {
+        val paired = store.paired() ?: return
+        val key = DeviceKey.load() ?: return
+        if (loop?.isActive == true) return
+        _state.update { it.copy(hubName = paired.hub.hubName.ifEmpty { "OpTermix Hub" }, stopped = null) }
+        loop = viewModelScope.launch {
+            val client = HubClient(paired.hub.url)
+            var wait = 1_000L
+            while (true) {
+                // The Hub's clock first, so this device's signatures carry an acceptable time.
+                val reachable = runCatching { withContext(Dispatchers.IO) { client.identity() } }.map { it.hubId == paired.hub.hubId && it.hubPubkey == paired.hub.hubPubkey }
+                if (reachable.getOrNull() == false) return@launch _state.update { it.copy(live = false, stopped = "This is not the Hub this device was paired with.") }
+                if (reachable.isSuccess) {
+                    val closed = kotlinx.coroutines.CompletableDeferred<Int>()
+                    events = client.socket(key::sign, paired.hub.hubId, paired.deviceId, "/api/v2/events", "rea-sync.v1", object : WebSocketListener() {
+                        override fun onOpen(webSocket: WebSocket, response: Response) {
+                            webSocket.send(model.subscribe())
+                        }
+
+                        override fun onMessage(webSocket: WebSocket, text: String) {
+                            val msg = runCatching { JSONObject(text) }.getOrNull() ?: return
+                            val changed = synchronized(model) { model.apply(msg) }
+                            if (changed || msg.optString("type") == "snapshot") publish(live = true)
+                            if (msg.optString("type") == "snapshot" || msg.optString("type") == "event") wait = 1_000L
+                        }
+
+                        override fun onClosing(webSocket: WebSocket, code: Int, reason: String) {
+                            webSocket.close(1000, null)
+                            closed.complete(code)
+                        }
+
+                        override fun onClosed(webSocket: WebSocket, code: Int, reason: String) {
+                            closed.complete(code)
+                        }
+
+                        override fun onFailure(webSocket: WebSocket, t: Throwable, response: Response?) {
+                            // A refused upgrade: 401/403 say the device may not connect any more.
+                            closed.complete(response?.code ?: 0)
+                        }
+                    })
+                    val code = closed.await()
+                    _state.update { it.copy(live = false) }
+                    // 4401: the Hub ended this device's stream (revoked, or phones turned off). 401/403: refused.
+                    if (code == 4401 || code == 401 || code == 403) {
+                        return@launch _state.update { it.copy(stopped = "The Hub ended this device's connection. Open Hub to check it.") }
+                    }
+                }
+                delay(wait)
+                wait = (wait * 2).coerceAtMost(30_000)
+            }
+        }
+    }
+
+    /** The app left the screen: no socket stays open. The lists stay as they were. */
+    fun stop() {
+        loop?.cancel()
+        loop = null
+        events?.cancel()
+        events = null
+        closeTerminal()
+        _state.update { it.copy(live = false) }
+    }
+
+    private fun publish(live: Boolean) {
+        val (machines, terminals) = synchronized(model) { model.machines() to model.terminals() }
+        _state.update { s ->
+            // A terminal on screen that ended elsewhere says so.
+            val open = s.open?.let { o -> if (!o.ended && terminals.none { it.ref == o.ref }) o.copy(note = "This terminal ended.", ended = true) else o }
+            s.copy(machines = machines, terminals = terminals, live = live, open = open)
+        }
+    }
+
+    /** Watches one terminal (observe: nothing typed here is sent). */
+    fun openTerminal(t: Terminal) {
+        closeTerminal()
+        val paired = store.paired() ?: return
+        val key = DeviceKey.load() ?: return
+        _state.update { it.copy(open = OpenTerminal(t.ref, t.label, cols = t.cols, rows = t.rows)) }
+        val target = "/api/v2/attach/${t.coreId}/${t.address}?cols=${t.cols}&rows=${t.rows}&mode=observe&fit=keep&client_id=${newClientId()}"
+        viewModelScope.launch(Dispatchers.IO) {
+            val client = HubClient(paired.hub.url)
+            runCatching { client.identity() }
+            terminal = client.socket(key::sign, paired.hub.hubId, paired.deviceId, target, "rea-terminal.v2", object : WebSocketListener() {
+                // The terminal engine is used under this lock: by this socket's reader thread, and
+                // by the one late refresh that shows the last bytes of a burst.
+                private val lock = Any()
+                private var vt: Vt? = null
+                private var shown = 0L
+                private var late: Job? = null
+
+                private fun show(note: String? = null, ended: Boolean = false, force: Boolean = false) {
+                    val now = System.currentTimeMillis()
+                    if (!force && note == null && now - shown < FRAME_MS) {
+                        // Output still streaming in: one refresh a frame later shows where it stopped.
+                        if (late?.isActive != true) {
+                            late = viewModelScope.launch(Dispatchers.IO) {
+                                delay(FRAME_MS)
+                                show(force = true)
+                            }
+                        }
+                        return
+                    }
+                    shown = now
+                    val text = synchronized(lock) { vt?.text().orEmpty() }
+                    _state.update { s -> s.open?.takeIf { it.ref == t.ref }?.let { o -> s.copy(open = o.copy(text = text, note = note ?: o.note, ended = ended || o.ended)) } ?: s }
+                }
+
+                private fun end(note: String) {
+                    show(note, ended = true, force = true)
+                    late?.cancel()
+                    synchronized(lock) {
+                        vt?.close()
+                        vt = null
+                    }
+                }
+
+                override fun onMessage(webSocket: WebSocket, bytes: ByteString) {
+                    synchronized(lock) { vt?.write(bytes.toByteArray()) }
+                    show()
+                }
+
+                override fun onMessage(webSocket: WebSocket, text: String) {
+                    val msg = runCatching { JSONObject(text) }.getOrNull() ?: return
+                    when (msg.optString("type")) {
+                        "hello" -> {
+                            val info = msg.optJSONObject("terminal")
+                            val cols = (info?.optInt("cols", t.cols) ?: t.cols).coerceIn(10, 500)
+                            val rows = (info?.optInt("rows", t.rows) ?: t.rows).coerceIn(2, 300)
+                            synchronized(lock) { vt = runCatching { Vt(cols, rows) }.getOrNull() }
+                            _state.update { s -> s.open?.takeIf { it.ref == t.ref }?.let { o -> s.copy(open = o.copy(cols = cols, rows = rows)) } ?: s }
+                            show(if (synchronized(lock) { vt } == null) "The terminal engine could not start." else "Watching", force = true)
+                        }
+                        "size" -> {
+                            val cols = msg.optInt("cols", 0)
+                            val rows = msg.optInt("rows", 0)
+                            if (cols in 10..500 && rows in 2..300) {
+                                synchronized(lock) { vt?.resize(cols, rows) }
+                                _state.update { s -> s.open?.takeIf { it.ref == t.ref }?.let { o -> s.copy(open = o.copy(cols = cols, rows = rows)) } ?: s }
+                                show(force = true)
+                            }
+                        }
+                        "exit" -> end("The program ended.")
+                        "lost" -> end(if (msg.optString("reason") == "machine_offline") "Its machine went offline." else "The connection to this terminal was lost.")
+                        "error" -> show(com.optermix.app.core.clean(msg.optString("message"), 160).ifEmpty { "The Hub refused this terminal." }, force = true)
+                    }
+                }
+
+                override fun onClosing(webSocket: WebSocket, code: Int, reason: String) {
+                    webSocket.close(1000, null)
+                }
+
+                override fun onClosed(webSocket: WebSocket, code: Int, reason: String) {
+                    end(if (code == 4401) "The Hub ended this device's connection." else "Closed.")
+                }
+
+                override fun onFailure(webSocket: WebSocket, e: Throwable, response: Response?) {
+                    end(if (response != null) "The Hub refused this terminal (${response.code})." else "The connection was lost.")
+                }
+            })
+        }
+    }
+
+    fun closeTerminal() {
+        terminal?.cancel()
+        terminal = null
+        _state.update { it.copy(open = null) }
+    }
+
+    override fun onCleared() = stop()
+
+    private companion object {
+        /** The screen text is re-read at most this often while output streams in. */
+        const val FRAME_MS = 50L
+    }
+}

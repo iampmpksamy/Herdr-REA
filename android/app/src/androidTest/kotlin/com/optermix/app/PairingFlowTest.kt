@@ -92,6 +92,16 @@ class PairingFlowTest {
 
         fun pending(): JSONArray = json("GET", "/api/v2/pairing/requests").getJSONArray("requests")
 
+        /** A terminal socket as the owner's browser opens one (cookie and Origin). */
+        fun socket(target: String, protocol: String, onHello: (okhttp3.WebSocket) -> Unit): okhttp3.WebSocket {
+            val request = Request.Builder().url(base + target).header("Origin", base).header("Cookie", cookie).header("Sec-WebSocket-Protocol", protocol).build()
+            return http.newWebSocket(request, object : okhttp3.WebSocketListener() {
+                override fun onMessage(webSocket: okhttp3.WebSocket, text: String) {
+                    if (JSONObject(text).optString("type") == "hello") onHello(webSocket)
+                }
+            })
+        }
+
         fun devices(): JSONArray = JSONArray(call("GET", "/api/v2/devices").second)
 
         companion object {
@@ -192,7 +202,11 @@ class PairingFlowTest {
         assertNull(HubStore(context).paired())
 
         assertEquals(200, owner.call("POST", "/api/v2/pairing/requests/${request.getString("request_id")}/approve", JSONObject().put("fingerprint_confirmed", true)).first)
-        waitFor("paired_title", 25_000)
+        // Paired: the Hub's machines come first; the Hub panel is one tap away.
+        waitFor("home", 25_000)
+        watchATerminalTheOwnerTypesInto()
+        rule.onNodeWithTag("hub_button").performClick()
+        waitFor("paired_title")
         rule.onNodeWithTag("paired_title").assertTextContains("Paired with", substring = true)
         waitForStatus("Connected")
         shot("App-Paired")
@@ -224,6 +238,46 @@ class PairingFlowTest {
         waitFor("hub_address")
         assertNull(DeviceKey.load())
         assertNull(HubStore(context).paired())
+    }
+
+    /**
+     * Gates 7 and 8 on the device: the lists are the Hub's, and a terminal the owner types into
+     * shows its live output here (observe). Needs the argument `workspace` (a folder under the
+     * sandbox Hub's roots); without it this part is skipped.
+     */
+    private fun watchATerminalTheOwnerTypesInto() {
+        rule.waitUntil(20_000) { rule.onAllNodesWithTag("machine").fetchSemanticsNodes().isNotEmpty() }
+        rule.waitUntil(10_000) { screen().contains("Live") }
+        shot("App-Home")
+        val workspace = args.getString("workspace") ?: return
+        val name = "tabterm${System.currentTimeMillis() % 100000}"
+        val started = owner.json("POST", "/api/v1/terminals", JSONObject().put("kind", "shell").put("cwd", workspace).put("name", name))
+        val address = started.getString("address")
+        val core = JSONArray(owner.call("GET", "/api/v2/machines").second).objects().first { it.getString("role") == "hub-container" }.getString("core_id")
+        // It appears in the list without a refresh (the event stream).
+        rule.waitUntil(15_000) { screen().contains(name) }
+        // The owner takes control in a browser-like socket and types.
+        val typed = java.util.concurrent.CountDownLatch(1)
+        val socket = owner.socket("/api/v2/attach/$core/$address?cols=80&rows=24&mode=take&fit=keep&client_id=${com.optermix.app.core.newClientId()}", "rea-terminal.v2") { ws ->
+            ws.send(okio.ByteString.of(*"echo TAB-\$((6*7))-seen\r".toByteArray()))
+            typed.countDown()
+        }
+        assertTrue("the owner's terminal socket opened", typed.await(15, java.util.concurrent.TimeUnit.SECONDS))
+        rule.onNodeWithText(name, substring = true).performClick()
+        waitFor("terminal_text")
+        try {
+            rule.waitUntil(20_000) { screen().contains("TAB-42-seen") }
+        } catch (e: androidx.compose.ui.test.ComposeTimeoutException) {
+            throw AssertionError("the terminal's output did not reach this screen; it shows: ${screen()}", e)
+        }
+        rule.onNodeWithTag("terminal_note").assertTextContains("Watching")
+        shot("App-Terminal")
+        // More output arrives while watching.
+        socket.send(okio.ByteString.of(*"echo TAB-\$((7*7))-more\r".toByteArray()))
+        rule.waitUntil(20_000) { screen().contains("TAB-49-more") }
+        socket.close(1000, null)
+        rule.onNodeWithTag("back_button").performClick()
+        waitFor("home")
     }
 
     @Test

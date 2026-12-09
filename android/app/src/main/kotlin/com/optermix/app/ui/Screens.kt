@@ -149,7 +149,7 @@ fun WaitingScreen(state: PairState.Waiting, onCancel: () -> Unit) {
 
 /** Paired: which Hub, whether it proved its key just now, and the way out. */
 @Composable
-fun PairedScreen(state: PairState.Paired, onCheck: () -> Unit, onForget: () -> Unit) {
+fun PairedScreen(state: PairState.Paired, onCheck: () -> Unit, onForget: () -> Unit, onBack: () -> Unit) {
     var confirm by rememberSaveable { mutableStateOf(false) }
     Page {
         Text("Paired with ${state.hubName}", color = Color.White, fontSize = 20.sp, fontWeight = FontWeight.SemiBold, modifier = Modifier.testTag("paired_title"))
@@ -169,7 +169,8 @@ fun PairedScreen(state: PairState.Paired, onCheck: () -> Unit, onForget: () -> U
                 OutlinedButton({ confirm = true }, Modifier.testTag("forget_button"), enabled = !state.busy, colors = ButtonDefaults.outlinedButtonColors(contentColor = Bad)) { Text("Forget this Hub") }
             }
         }
-        Hint("Machines and terminals come to this screen next. If this device is lost, revoke it in the Hub's web app (Settings › My devices).")
+        OutlinedButton(onBack, Modifier.testTag("hub_back")) { Text("Back to machines") }
+        Hint("If this device is lost, revoke it in the Hub's web app (Settings › My devices).")
     }
     if (confirm) {
         AlertDialog(
