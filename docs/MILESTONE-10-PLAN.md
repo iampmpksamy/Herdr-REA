@@ -4,7 +4,7 @@ Target: **OpTermix 0.10.0**, a native Android app (phone and tablet) that is a c
 person's self-hosted OpTermix Hub. It is also the base that M11 (OpTermix Wear) builds on.
 Starting point: `main` at v0.9.1.
 
-Status (2026-12-09): **IN PROGRESS** (S0–S7 done; S8 next). All seven owner decisions are made
+Status (2026-12-09): **IN PROGRESS** (S0–S8 done; S9 next). All seven owner decisions are made
 ([Owner decisions](#owner-decisions)). Nothing for Android is built yet.
 
 ## Scope
@@ -327,3 +327,35 @@ Screenshots from the tablet: [evidence/m10/s7/shots/](evidence/m10/s7/shots/).
 **Not yet (S8 on).** Colours and text styles in the terminal view (the screen is plain text now);
 fitting the font to the terminal's width; typing (Take control, the keyboard, extra keys);
 the workspace layout (spaces, tabs); Needs You; the two-pane tablet layout.
+
+## S8 result (2026-12-09): colours, Take control and typing on the tablet
+
+Newly executed on `feature/m10-s8`, on the owner's Galaxy Tab A8 against a sandbox Hub on host
+loopback, as before.
+
+- **Colours and styles.** libghostty-vt writes the screen with SGR sequences only; `core/Sgr.kt`
+  reads them into styled spans (16, 256 and true colours, bold, dim, italic, underline, inverse,
+  strike). Any other escape sequence in that text is dropped, never shown or acted on. The cursor
+  is drawn where the engine says it is. The text is sized so the terminal's columns fit the width
+  (7 to 15 sp), and scrolls both ways when they cannot.
+- **Take control / Release.** The terminal opens watching. "Take control" asks the Hub for the
+  lease on the open stream; the Hub's `control` answer decides, and the header says who holds it
+  otherwise ("Watching · Browser controls it").
+- **Typing.** Only while this device holds the lease: a line field (Send adds Enter) and a keys
+  row (Esc, Tab, Ctrl, ^C, ^D, arrows, Backspace, Enter). Input is never queued: without an open
+  stream in control mode nothing is sent, now or later.
+
+| Run | Result | Serves |
+|---|---|---|
+| `testDebugUnitTest` (JVM): 9 from before, plus the SGR reader on the formatter's real output, hostile escapes dropped, key bytes | 12 pass | gates 8, 9 |
+| `connectedDebugAndroidTest` on the tablet: watching shows "Browser controls it" and no input field; after Take control a typed `printf` runs (green text on the tablet) and the Hub's lease names this device; `sleep 300` then ^C from the keys row, then another command; Release: watching again, no holder on the Hub | 1 pass (with the S5–S7 flow) | gates 8, 9 (device) |
+| same run: wrong code, denial | 1 pass | gate 3 |
+| `lintDebug` | 0 errors, 2 warnings | gate 1 |
+
+Screenshot from the tablet: [evidence/m10/s8/shots/](evidence/m10/s8/shots/).
+
+**Limits, stated.** Typing is by line plus single keys, not key by key: full-screen programs (vim,
+htop) can be watched and steered with the keys row but not typed into comfortably. A hardware
+keyboard is not read key by key either (S10). The terminal keeps its size when this device takes
+control (`fit=keep`); resizing it to the phone's screen is not built. A wide character before the
+cursor shifts the drawn cursor by a cell.

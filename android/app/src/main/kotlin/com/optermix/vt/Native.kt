@@ -15,8 +15,11 @@ internal object Native {
 
     @JvmStatic external fun resize(handle: Long, cols: Int, rows: Int): Boolean
 
-    /** The screen as UTF-8, rows separated by line feeds; null on error. */
-    @JvmStatic external fun text(handle: Long): ByteArray?
+    /** The screen as UTF-8; `styled` adds SGR sequences and separates rows by CR LF; null on error. */
+    @JvmStatic external fun text(handle: Long, styled: Boolean): ByteArray?
+
+    /** Column | row << 16 | visible << 32; -1 on error. */
+    @JvmStatic external fun cursor(handle: Long): Long
 }
 
 /**
@@ -34,8 +37,18 @@ class Vt(cols: Int, rows: Int) : AutoCloseable {
         if (handle != 0L) Native.resize(handle, cols, rows)
     }
 
-    /** The screen now, trailing spaces trimmed. */
-    fun text(): String = if (handle == 0L) "" else Native.text(handle)?.toString(Charsets.UTF_8).orEmpty()
+    /** The screen now as plain text, trailing spaces trimmed. */
+    fun text(): String = if (handle == 0L) "" else Native.text(handle, false)?.toString(Charsets.UTF_8).orEmpty()
+
+    /** The screen now with its colours and styles as SGR sequences (see `Sgr.parse`). */
+    fun styled(): String = if (handle == 0L) "" else Native.text(handle, true)?.toString(Charsets.UTF_8).orEmpty()
+
+    /** The cursor's column and row (from 0), or null when it is hidden or unknown. */
+    fun cursor(): Pair<Int, Int>? {
+        if (handle == 0L) return null
+        val c = Native.cursor(handle)
+        return if (c < 0 || (c shr 32) == 0L) null else (c and 0xffff).toInt() to ((c shr 16) and 0xffff).toInt()
+    }
 
     override fun close() {
         val h = handle

@@ -30,11 +30,14 @@ int optermix_vt_resize(Vt* v, uint16_t cols, uint16_t rows) {
   return v && ghostty_terminal_resize(v->term, cols, rows, 0, 0) == GHOSTTY_SUCCESS ? 0 : -1;
 }
 
-// The screen as plain text (malloc'd, NUL-terminated); rows separated by '\n'.
-int optermix_vt_text(Vt* v, char** out, size_t* out_len) {
+// The screen (malloc'd, NUL-terminated). styled = 0: plain text, rows separated by '\n'.
+// styled = 1: the same text with SGR sequences (CSI ... m) for colours and styles, rows separated
+// by "\r\n"; no other escape sequence is emitted (every "extra" is off).
+int optermix_vt_text(Vt* v, int styled, char** out, size_t* out_len) {
   if (!v) return -1;
   GhosttyFormatterTerminalOptions o; memset(&o, 0, sizeof o);
-  o.size = sizeof o; o.emit = GHOSTTY_FORMATTER_FORMAT_PLAIN; o.trim = true;
+  o.size = sizeof o; o.emit = styled ? GHOSTTY_FORMATTER_FORMAT_VT : GHOSTTY_FORMATTER_FORMAT_PLAIN; o.trim = true;
+  o.extra.size = sizeof o.extra; o.extra.screen.size = sizeof o.extra.screen;
   GhosttyFormatter f = NULL;
   if (ghostty_formatter_terminal_new(NULL, &f, v->term, o) != GHOSTTY_SUCCESS) return -2;
   uint8_t* p = NULL; size_t n = 0;
@@ -46,6 +49,17 @@ int optermix_vt_text(Vt* v, char** out, size_t* out_len) {
   }
   ghostty_formatter_free(f);
   return rc;
+}
+
+// The cursor: column and row (from 0) in the low and high 16 bits, bit 32 set when it is visible;
+// -1 on error.
+int64_t optermix_vt_cursor(Vt* v) {
+  if (!v) return -1;
+  uint16_t x = 0, y = 0; bool visible = true;
+  if (ghostty_terminal_get(v->term, GHOSTTY_TERMINAL_DATA_CURSOR_X, &x) != GHOSTTY_SUCCESS) return -1;
+  if (ghostty_terminal_get(v->term, GHOSTTY_TERMINAL_DATA_CURSOR_Y, &y) != GHOSTTY_SUCCESS) return -1;
+  ghostty_terminal_get(v->term, GHOSTTY_TERMINAL_DATA_CURSOR_VISIBLE, &visible);
+  return (int64_t)x | ((int64_t)y << 16) | ((int64_t)(visible ? 1 : 0) << 32);
 }
 
 #ifndef OPT_MAIN
@@ -76,9 +90,13 @@ JNIEXPORT jboolean JNICALL FN(resize)(JNIEnv* env, jclass cls, jlong h, jint col
 }
 
 // The screen as UTF-8 bytes (Java's modified UTF-8 would mangle characters outside the BMP).
-JNIEXPORT jbyteArray JNICALL FN(text)(JNIEnv* env, jclass cls, jlong h) {
+JNIEXPORT jlong JNICALL FN(cursor)(JNIEnv* env, jclass cls, jlong h) {
+  return (jlong)optermix_vt_cursor((Vt*)(intptr_t)h);
+}
+
+JNIEXPORT jbyteArray JNICALL FN(text)(JNIEnv* env, jclass cls, jlong h, jboolean styled) {
   char* out = NULL; size_t n = 0;
-  if (optermix_vt_text((Vt*)(intptr_t)h, &out, &n) != 0) return NULL;
+  if (optermix_vt_text((Vt*)(intptr_t)h, styled ? 1 : 0, &out, &n) != 0) return NULL;
   jbyteArray a = (*env)->NewByteArray(env, (jsize)n);
   if (a) (*env)->SetByteArrayRegion(env, a, 0, (jsize)n, (const jbyte*)out);
   free(out);
@@ -93,8 +111,9 @@ int main(void) {
   optermix_vt_write(v, (const uint8_t*)a, strlen(a));
   optermix_vt_write(v, (const uint8_t*)b, strlen(b));
   char* out = NULL; size_t n = 0;
-  int rc = optermix_vt_text(v, &out, &n);
-  printf("rc=%d\n---\n%s\n---\n", rc, out ? out : "");
+  int rc = optermix_vt_text(v, 0, &out, &n);
+  int64_t c = optermix_vt_cursor(v);
+  printf("rc=%d cursor=%d,%d visible=%d\n---\n%s\n---\n", rc, (int)(c & 0xffff), (int)((c >> 16) & 0xffff), (int)(c >> 32), out ? out : "");
   free(out);
   rc |= optermix_vt_resize(v, 20, 3);
   optermix_vt_free(v);

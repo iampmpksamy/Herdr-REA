@@ -38,11 +38,22 @@ data class HomeState(
 )
 
 /** The terminal on screen: its text as libghostty-vt read the stream. */
-data class OpenTerminal(val ref: String, val label: String, val text: String = "", val cols: Int = 80, val rows: Int = 24, val note: String = "Connecting…", val ended: Boolean = false)
+data class OpenTerminal(
+    val ref: String, val label: String, val text: String = "", val cols: Int = 80, val rows: Int = 24, val note: String = "Connecting…", val ended: Boolean = false,
+    /** The screen as rows of styled spans (what is drawn); `text` is the same without styles. */
+    val screen: List<List<com.optermix.app.core.Span>> = emptyList(),
+    /** The cursor's column and row, when it is shown. */
+    val cursor: Pair<Int, Int>? = null,
+    /** True while this device holds the terminal's control lease: only then is typing sent. */
+    val control: Boolean = false,
+    /** Who controls it when this device does not. */
+    val holder: String? = null,
+)
 
 /**
- * After pairing (S6, S7): the Hub's machines and terminals through `rea-sync.v1`, and one
- * terminal at a time through `rea-terminal.v2`, read-only (observe). Both sockets are signed
+ * After pairing (S6 to S8): the Hub's machines and terminals through `rea-sync.v1`, and one
+ * terminal at a time through `rea-terminal.v2`: watched (observe) until the person takes
+ * control, and typed into only while this device holds the lease. Both sockets are signed
  * upgrades. They exist only while the app is on screen ([start], [stop]): nothing runs in the
  * background, and a return resumes the event stream from its cursor.
  */
@@ -159,8 +170,17 @@ class HomeViewModel(app: Application) : AndroidViewModel(app) {
                         return
                     }
                     shown = now
-                    val text = synchronized(lock) { vt?.text().orEmpty() }
-                    _state.update { s -> s.open?.takeIf { it.ref == t.ref }?.let { o -> s.copy(open = o.copy(text = text, note = note ?: o.note, ended = ended || o.ended)) } ?: s }
+                    val (text, styled, cursor) = synchronized(lock) { Triple(vt?.text().orEmpty(), vt?.styled().orEmpty(), vt?.cursor()) }
+                    val screen = com.optermix.app.core.Sgr.parse(styled)
+                    _state.update { s -> s.open?.takeIf { it.ref == t.ref }?.let { o -> s.copy(open = o.copy(text = text, screen = screen, cursor = cursor, note = note ?: o.note, ended = ended || o.ended, control = o.control && !ended)) } ?: s }
+                }
+
+                /** Who may type now: from `hello` and every `control` message of the Hub. */
+                private fun mode(msg: JSONObject) {
+                    val control = msg.optString("mode") == "control"
+                    val holder = msg.optJSONObject("lease")?.optJSONObject("holder")
+                    val who = holder?.takeIf { !it.optBoolean("you", false) }?.let { com.optermix.app.core.clean(it.optString("label"), 64) }
+                    _state.update { s -> s.open?.takeIf { it.ref == t.ref }?.let { o -> s.copy(open = o.copy(control = control, holder = who, note = if (control) "You control it" else "Watching")) } ?: s }
                 }
 
                 private fun end(note: String) {
@@ -186,7 +206,12 @@ class HomeViewModel(app: Application) : AndroidViewModel(app) {
                             val rows = (info?.optInt("rows", t.rows) ?: t.rows).coerceIn(2, 300)
                             synchronized(lock) { vt = runCatching { Vt(cols, rows) }.getOrNull() }
                             _state.update { s -> s.open?.takeIf { it.ref == t.ref }?.let { o -> s.copy(open = o.copy(cols = cols, rows = rows)) } ?: s }
-                            show(if (synchronized(lock) { vt } == null) "The terminal engine could not start." else "Watching", force = true)
+                            mode(msg)
+                            show(if (synchronized(lock) { vt } == null) "The terminal engine could not start." else null, force = true)
+                        }
+                        "control" -> {
+                            mode(msg)
+                            show(force = true)
                         }
                         "size" -> {
                             val cols = msg.optInt("cols", 0)
@@ -218,6 +243,27 @@ class HomeViewModel(app: Application) : AndroidViewModel(app) {
         }
     }
 
+    /** "Take control": asks the Hub for this terminal's lease (the Hub's `control` answer decides). */
+    fun takeControl() {
+        if (_state.value.open?.ended == false) terminal?.send("""{"type":"take"}""")
+    }
+
+    /** Gives the lease back; this device watches again. */
+    fun releaseControl() {
+        if (_state.value.open?.control == true) terminal?.send("""{"type":"release"}""")
+    }
+
+    /**
+     * Types into the terminal: sent only while this device holds control (the Hub drops it
+     * otherwise too). Never queued: with no open stream it is not sent, now or later.
+     */
+    fun type(text: String) {
+        val open = _state.value.open ?: return
+        if (!open.control || open.ended || text.isEmpty()) return
+        val bytes = text.toByteArray()
+        if (bytes.size <= MAX_INPUT) terminal?.send(ByteString.of(*bytes))
+    }
+
     fun closeTerminal() {
         terminal?.cancel()
         terminal = null
@@ -229,5 +275,8 @@ class HomeViewModel(app: Application) : AndroidViewModel(app) {
     private companion object {
         /** The screen text is re-read at most this often while output streams in. */
         const val FRAME_MS = 50L
+
+        /** One message of typed input (`limits::CLIENT_INPUT_MAX` is 64 KiB; a line is far less). */
+        const val MAX_INPUT = 16 * 1024
     }
 }

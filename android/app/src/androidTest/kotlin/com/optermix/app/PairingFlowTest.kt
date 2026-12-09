@@ -204,7 +204,7 @@ class PairingFlowTest {
         assertEquals(200, owner.call("POST", "/api/v2/pairing/requests/${request.getString("request_id")}/approve", JSONObject().put("fingerprint_confirmed", true)).first)
         // Paired: the Hub's machines come first; the Hub panel is one tap away.
         waitFor("home", 25_000)
-        watchATerminalTheOwnerTypesInto()
+        watchATerminalTheOwnerTypesInto(name)
         rule.onNodeWithTag("hub_button").performClick()
         waitFor("paired_title")
         rule.onNodeWithTag("paired_title").assertTextContains("Paired with", substring = true)
@@ -241,11 +241,11 @@ class PairingFlowTest {
     }
 
     /**
-     * Gates 7 and 8 on the device: the lists are the Hub's, and a terminal the owner types into
-     * shows its live output here (observe). Needs the argument `workspace` (a folder under the
+     * Gates 7, 8 and 9 on the device: the lists are the Hub's, a terminal the owner types into
+     * shows its live output here (observe), and this device types only after Take control. Needs the argument `workspace` (a folder under the
      * sandbox Hub's roots); without it this part is skipped.
      */
-    private fun watchATerminalTheOwnerTypesInto() {
+    private fun watchATerminalTheOwnerTypesInto(deviceName: String) {
         rule.waitUntil(20_000) { rule.onAllNodesWithTag("machine").fetchSemanticsNodes().isNotEmpty() }
         rule.waitUntil(10_000) { screen().contains("Live") }
         shot("App-Home")
@@ -270,11 +270,35 @@ class PairingFlowTest {
         } catch (e: androidx.compose.ui.test.ComposeTimeoutException) {
             throw AssertionError("the terminal's output did not reach this screen; it shows: ${screen()}", e)
         }
-        rule.onNodeWithTag("terminal_note").assertTextContains("Watching")
+        rule.onNodeWithTag("terminal_note").assertTextContains("Watching", substring = true)
         shot("App-Terminal")
         // More output arrives while watching.
         socket.send(okio.ByteString.of(*"echo TAB-\$((7*7))-more\r".toByteArray()))
         rule.waitUntil(20_000) { screen().contains("TAB-49-more") }
+
+        // Gate 9: while watching there is nothing to type into; after Take control a typed line
+        // runs in the terminal, and the Hub names this device as the holder.
+        assertTrue(rule.onAllNodesWithTag("input_line").fetchSemanticsNodes().isEmpty())
+        rule.onNodeWithTag("take_button").performClick()
+        rule.waitUntil(15_000) { screen().contains("You control it") }
+        waitFor("input_line")
+        rule.onNodeWithTag("input_line").performTextInput("printf '\\033[1;32mGREEN\\033[0m TAB-%s-typed\\n' \$((8*8))")
+        rule.onNodeWithTag("send_button").performClick()
+        rule.waitUntil(20_000) { screen().contains("GREEN TAB-64-typed") }
+        shot("App-Terminal-Control")
+        val holder = owner.json("GET", "/api/v2/terminals/$core/$address").getJSONObject("lease").optJSONObject("holder")
+        assertTrue("the lease names this device: $holder", holder?.optString("label").orEmpty().contains(deviceName))
+        // A key from the keys row: Ctrl+C ends a running command.
+        rule.onNodeWithTag("input_line").performTextInput("sleep 300")
+        rule.onNodeWithTag("send_button").performClick()
+        rule.onNodeWithTag("key_ctrl_c").performClick()
+        rule.onNodeWithTag("input_line").performTextInput("echo TAB-\$((9*9))-after-ctrl-c")
+        rule.onNodeWithTag("send_button").performClick()
+        rule.waitUntil(20_000) { screen().contains("TAB-81-after-ctrl-c") }
+        // Release: watching again, nothing to type into, no holder on the Hub.
+        rule.onNodeWithTag("release_button").performClick()
+        rule.waitUntil(15_000) { rule.onAllNodesWithTag("input_line").fetchSemanticsNodes().isEmpty() && rule.onAllNodesWithTag("take_button").fetchSemanticsNodes().isNotEmpty() }
+        rule.waitUntil(10_000) { owner.json("GET", "/api/v2/terminals/$core/$address").getJSONObject("lease").isNull("holder") }
         socket.close(1000, null)
         rule.onNodeWithTag("back_button").performClick()
         waitFor("home")
