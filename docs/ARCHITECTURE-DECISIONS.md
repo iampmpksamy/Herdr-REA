@@ -334,6 +334,18 @@ connector devices.
 - **Lifetime.** A credential expires after 90 days without use; each use within its last 60 days
   extends it. There is no rotation: the key cannot leave the device, and a lost phone is revoked
   in the web app. "Forget this Hub" on the phone is a signed self-revoke.
+- **Revocation is immediate.** The device's next request answers `403 revoked`. Its open sockets
+  are woken and close (4401) at once, and nothing a socket receives after the revocation is
+  acted on (input, a take): the check is in memory, on every message, and does not wait for the
+  30 s re-check.
+- **Nobody is locked out by someone else's requests.** A device's request budget (20/s, burst 60)
+  is spent only by a new request that its own key signed: a bad signature for a known device id,
+  or a replayed request, costs it nothing. Refused requests are audited at most 30 times per
+  address and 300 times overall in ten minutes, then refused without a row.
+- **What a paired phone can do.** The route list limits the Hub's *management* API. The terminal
+  socket is on it, so a paired phone can watch any terminal and, after taking control, type
+  into it, like the web app's terminal view. Pairing a phone is therefore as serious as signing
+  a browser in. The app asks for the device unlock before it opens (S5).
 - **Switches.** `REA_HUB_MOBILE=1` and an owner toggle (step-up, default off), like desktop
   connections. Off means the mobile routes answer 404 and the credential 403 `mobile_disabled`.
 - **Hub identity.** `POST /api/v2/mobile/hello {nonce}` returns the Hub's Ed25519 signature over
@@ -345,7 +357,14 @@ that cannot hold a cookie safely, and a signature per request means a recorded r
 after 120 s and useless twice. A route list in one place is easier to review than a check in
 every handler.
 **Trust boundary.** Unchanged from ADR-13 (AR-1): the TLS terminator can read responses and could
-inject frames into an open socket. Signed requests do not change that.
+inject frames into an open socket. Signed requests do not change that. It could also alter what
+no signature covers: the name, form, model and key store a pairing request shows the owner, and
+the display fields of the poll and `hello` answers. The key (and so the fingerprint the owner
+compares), the device id and the Hub's identity are covered.
+**Reviewed.** An independent read of S3 (2026-12-09) found no way past the signature or the route
+list. Its findings (a device id could exhaust a phone's budget; the event stream carried the
+device list and pairing state; a revoked phone's socket waited for a timer; self-revoke told
+which ids exist) are fixed and tested (TM-33, TM-36, TM-38).
 **Rejected:** the browser cookie in the app (ADR-13); a session token minted from one signed
 handshake (a bearer in all but name); mobile rows in `devices` (its `key_store` CHECK would need
 a table rebuild, and every connector query would need a kind filter); Ed25519 in software on the

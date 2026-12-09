@@ -244,12 +244,22 @@ try {
   await reused.open;
   record("G3", "the events socket opens only for a fresh signed upgrade: unsigned, with an Origin, signed for another route, and a replayed upgrade are refused",
     E.opened && !noSig.opened && !sigOrigin.opened && !forOther.opened && !reused.opened, `signed ${E.opened}; unsigned ${noSig.opened}, origin ${sigOrigin.opened}, other route ${forOther.opened}, replay ${reused.opened}`);
-  E.msg({ type: "subscribe", since: null, topics: ["machines", "devices", "terminals", "leases", "inbox"] });
+  // The owner opens a pairing window: the phone's stream must not show it (nor other devices).
+  const wHidden = await A.call("POST", "/api/v2/pairing/windows");
+  E.msg({ type: "subscribe", since: null, topics: [] });
   await E.wait((m) => m.type === "snapshot");
   const snap = E.msgs.find((m) => m.type === "snapshot");
   const me = snap?.devices?.find((d) => d.device_id === P.device);
   record("G7", "rea-sync.v1 for a phone: a snapshot with the Hub's machines and this phone as a mobile device, online",
     !!snap && snap.machines.length >= 1 && me?.kind === "mobile" && me.form === "phone" && me.model === "SM-TEST1" && me.online === true && me.machine_id == null, JSON.stringify(me ?? {}).slice(0, 240));
+  const ownerPending = (await A.call("GET", "/api/v2/pairing/requests")).json;
+  await A.call("DELETE", "/api/v2/pairing/windows/current");
+  await A.call("PATCH", `/api/v2/devices/${P.device}`, { name: "Sandbox Phone", base_rev: me?.rev });
+  await sleep(700);
+  const hiddenEvents = E.msgs.filter((m) => m.type === "event" && (m.topic === "devices" || m.topic === "pairing"));
+  record("G4", "the phone's event stream (all topics asked) carries no pairing state and no device but itself, in the snapshot and afterwards",
+    wHidden.status === 201 && ownerPending?.window?.open === true && snap.devices.length === 1 && snap.pairing?.window == null && snap.pairing?.requests?.length === 0 && hiddenEvents.length === 0,
+    `owner sees a window: ${ownerPending?.window?.open}; phone snapshot devices ${snap?.devices?.length}, window ${JSON.stringify(snap?.pairing?.window ?? null)}; devices/pairing events ${hiddenEvents.length}`);
 
   // A terminal the owner starts on the Hub's core; the phone observes it.
   const MID = theirs2.json.find((m) => m.role === "hub-container")?.machine_id;
@@ -300,19 +310,33 @@ try {
   await A.call("POST", "/api/v2/auth/reauth", { password: PW });
 
   // ======================= revocation =======================
+  // The phone holds control of the terminal when the owner revokes it (a lost phone).
   const E2 = ws("/api/v2/events", "rea-sync.v1", sig("GET", "/api/v2/events"));
-  const T2 = ws(phonePath, "rea-terminal.v2", sig("GET", phonePath));
-  await Promise.all([E2.open, T2.open]);
+  const takePath = attachPath({ cols: 80, rows: 24, mode: "take", fit: "keep", client_id: clientId() });
+  const T2 = ws(takePath, "rea-terminal.v2", sig("GET", takePath));
+  const watchPath = attachPath({ cols: 80, rows: 24, mode: "observe", fit: "keep", client_id: clientId() });
+  const O2 = ws(watchPath, "rea-terminal.v2", { origin: A.origin, cookie: A.cookie });
+  await Promise.all([E2.open, T2.open, O2.open]);
+  await T2.wait((m) => (m.type === "hello" || m.type === "control") && m.mode === "control", 8000);
+  T2.type("echo M10-$((9*9))-before\r");
+  const beforeRevoke = await O2.sees("M10-81-before");
   const devs = (await A.call("GET", "/api/v2/devices")).json;
   const row = devs?.find((d) => d.device_id === P.device);
   const t0 = Date.now();
   const rv = await A.call("POST", `/api/v2/devices/${P.device}/revoke`);
+  // Whatever the phone still sends after the revocation is taken by nobody.
+  for (let i = 0; i < 5; i++) { try { T2.type("echo M10-$((8*8))-revoked\r"); } catch {} await sleep(20); }
   const after = await raw(base, "GET", "/api/v2/machines", { headers: sig("GET", "/api/v2/machines") });
-  await until(() => E2.closed !== null && T2.closed !== null, 35000, 100);
+  await until(() => E2.closed !== null && T2.closed !== null, 35000, 50);
   metrics.revoked_sockets_closed_ms = Math.max(E2.closedAt ?? Infinity, T2.closedAt ?? Infinity) - t0;
-  record("G5", "the owner's device list shows the phone; revoking it refuses its next request (403 revoked) and closes its sockets (4401) within 31 s",
-    E2.opened && T2.opened && row?.kind === "mobile" && rv.status === 200 && rv.json.revoked === true && after.status === 403 && code(after) === "revoked" && E2.closed === 4401 && T2.closed === 4401 && metrics.revoked_sockets_closed_ms <= 31000,
-    `request ${after.status} ${code(after)}; events ${E2.closed}, terminal ${T2.closed} after ${metrics.revoked_sockets_closed_ms} ms`);
+  await sleep(1500);
+  const typedAfter = O2.text.includes("M10-64-revoked");
+  record("G5", "the owner's device list shows the phone; revoking it while it holds control: its next request is 403 revoked, its sockets close (4401) within 2 s, and nothing it types afterwards reaches the terminal",
+    E2.opened && T2.opened && beforeRevoke && row?.kind === "mobile" && rv.status === 200 && rv.json.revoked === true && after.status === 403 && code(after) === "revoked" && E2.closed === 4401 && T2.closed === 4401 &&
+    metrics.revoked_sockets_closed_ms <= 2000 && !typedAfter,
+    `typed before: ${beforeRevoke}; request ${after.status} ${code(after)}; events ${E2.closed}, terminal ${T2.closed} after ${metrics.revoked_sockets_closed_ms} ms; typed after revoke: ${typedAfter ? "REACHED THE TERMINAL" : "dropped"}`);
+  const freed = await until(async () => (await A.call("GET", `/api/v2/terminals/${coreId}/${addr}`)).json?.lease?.holder === null, 35000, 200);
+  record("G5", "the revoked phone's lease is released (no holder) once its socket is gone", freed);
 
   // ======================= Forget this Hub =======================
   const Q = phone("Sandbox Tablet", "tablet", "SM-TEST2");

@@ -246,10 +246,19 @@ async fn run(st: AppState, mut socket: WebSocket, core_id: String, address: Stri
     check.tick().await;
     // Typed input since the last re-check (only that refreshes the session's idle clock).
     let mut active = false;
+    // M10: a phone's or tablet's socket closes when its device is revoked, not at the next tick.
+    let mobile = crate::mobile::socket_device(&headers);
+    let mut cut = st.mobile.changes();
     // A change announced between the decision and the subscription.
     reconcile(&st, &t, &who, &mut live, &mut socket).await;
     loop {
         tokio::select! {
+            _ = cut.changed(), if mobile.is_some() => {
+                if !ws::still_valid(&st, &headers, &session_id, false) {
+                    close_with(&mut socket, close::AUTH, "session ended").await;
+                    break;
+                }
+            }
             item = live.stream.recv() => match item {
                 Some(Stream::Data(bytes)) => {
                     let n = bytes.len();
@@ -273,6 +282,11 @@ async fn run(st: AppState, mut socket: WebSocket, core_id: String, address: Stri
                 }
             },
             msg = socket.recv() => match msg {
+                // M10: nothing is taken from a revoked phone (input, a take), whatever is queued.
+                Some(Ok(_)) if crate::mobile::socket_cut(&st, mobile.as_deref()) => {
+                    close_with(&mut socket, close::AUTH, "session ended").await;
+                    break;
+                }
                 Some(Ok(Message::Binary(bytes))) => {
                     if current(&t, &who, &live) && input_allowed(live.mode, bytes.len()) {
                         t.ep.core.input(live.channel, &bytes).await;

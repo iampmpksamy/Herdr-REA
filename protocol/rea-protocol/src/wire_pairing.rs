@@ -68,7 +68,8 @@ impl HubIdentity {
 pub enum DeviceKind {
     Desktop,
     Server,
-    /// Reserved (future mobile); not built in M08.
+    /// A phone, tablet or watch (M10). Never accepted in a [`PairRequest`]: mobile devices pair
+    /// with `wire_mobile::MobilePairRequest` on their own route.
     Mobile,
 }
 
@@ -126,7 +127,7 @@ impl PairRequest {
         }
         short("core.version", &self.core.version)?;
         if self.kind == DeviceKind::Mobile {
-            return Err("mobile pairing is not built in M08".into());
+            return Err("a phone or tablet pairs on the mobile route (rea-mobile.v1)".into());
         }
         Ok(())
     }

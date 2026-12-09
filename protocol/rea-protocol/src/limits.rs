@@ -150,6 +150,12 @@ pub const MOBILE_EXTEND_BELOW_MS: u64 = 60 * 24 * 3600 * 1000;
 /// Signed requests of one mobile device: a token bucket.
 pub const MOBILE_REQS_PER_SEC: u32 = 20;
 pub const MOBILE_REQS_BURST: u32 = 60;
+/// Refused mobile requests (a bad signature, an unknown device) are audited at most this often
+/// per address (an IPv6 /64) and overall in ten minutes; the rest are refused without a row, so
+/// a flood cannot grow the audit table. Nobody is locked out by them: a request that verifies
+/// is always served.
+pub const MOBILE_BAD_AUDIT_PER_IP_PER_10MIN: u32 = 30;
+pub const MOBILE_BAD_AUDIT_PER_10MIN: u32 = 300;
 /// `last_seen` of a mobile device is written at most this often.
 pub const MOBILE_SEEN_EVERY_MS: u64 = 60_000;
 

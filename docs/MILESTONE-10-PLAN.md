@@ -4,7 +4,7 @@ Target: **OpTermix 0.10.0**, a native Android app (phone and tablet) that is a c
 person's self-hosted OpTermix Hub. It is also the base that M11 (OpTermix Wear) builds on.
 Starting point: `main` at v0.9.1.
 
-Status (2026-12-09): **IN PROGRESS (S0)**. All seven owner decisions are made
+Status (2026-12-09): **IN PROGRESS** (S0–S3 done; S4 next). All seven owner decisions are made
 ([Owner decisions](#owner-decisions)). Nothing for Android is built yet.
 
 ## Scope
@@ -48,33 +48,36 @@ Out of scope (later milestones or blocked):
 
 ## Design summary
 
-### Mobile credential (new ADR-21)
+### Mobile credential (ADR-21, built in S1–S3)
 
 ADR-13 keeps two rules: no bearer tokens on `/api/v2` (they would cross Cloudflare's TLS
-termination), and native clients do not reuse the browser cookie. The phone therefore works like
-a desktop device:
+termination), and native clients do not reuse the browser cookie. A phone is therefore a *mobile
+device* with its own key and no session at all
+([ARCHITECTURE-DECISIONS.md](ARCHITECTURE-DECISIONS.md) ADR-21,
+[DEVICE-PAIRING.md](DEVICE-PAIRING.md) section 11):
 
-1. **Pairing** reuses the M08 flow (`/api/v2/pairing/*`):
-   - The owner opens a pairing window in the web app and reads out the 10-character code.
-   - The phone sends a `PairRequest` with `kind: mobile`, `key_store: android-keystore` and a P-256
-     public key (`alg: p256`). It has
-     no `core` or `connector_version`, so these become optional only for `mobile`.
-   - The owner compares fingerprints and approves (step-up). Approval creates the device, not a
-     machine.
-   - The phone pins the Hub key.
-2. **Requests** carry a per-request ECDSA P-256 signature instead of a cookie:
-   - Proposed canonical string:
-     `rea-mobile-req.v1\nhub_id\ndevice_id\nMETHOD\npath?query\nsha256(body)\nts\nnonce`, with
-     ±120 s and single-use nonces, as in pairing.
-   - It travels in one header (`Authorization: Rea-Device …`). That header is refused on every
-     cookie route today, so the two paths never mix.
-   - The two WebSockets (`/events`, `/attach`) sign the upgrade request the same way.
-   - No token is ever issued, so nothing reusable crosses the proxy.
-3. **Scopes:** a mobile device gets `["mobile"]` (not `connector`). Routes that need a step-up for
-   the owner need a fresh password step-up from the phone too. The existing
-   `x-rea-client-class: phone` rule (ending terminals needs a step-up) applies.
-4. **Revocation and rotation:** owner revoke, self-revoke on "Forget this Hub", and key rotation
-   as for desktops. A revoked phone's sockets close with 4403.
+1. **Pairing** uses the owner's pairing window, the typed code and the fingerprint match:
+   - The phone sends a `MobilePairRequest` (P-256 public key, form, model, Android version, key
+     store) to `POST /api/v2/mobile/pairing/requests`.
+   - The owner compares fingerprints and approves in the web app (step-up). Approval creates a
+     row in `mobile_devices` (schema 3) and no machine.
+   - The phone polls, gets an answer signed by the Hub's Ed25519 key, and pins that key.
+2. **Requests** carry a signature and nothing else:
+   - `Authorization: Rea-Mobile v=1,device=…,ts=…,nonce=…,sig=…`, signed over
+     `rea-mobile-req.v1`, hub_id, device_id, METHOD, path and query, hex(SHA-256(body)), ts, nonce.
+   - `ts` within 120 s; a nonce is accepted once and stored until it lapses.
+   - The two WebSocket upgrades (`/events`, `/attach`) are signed the same way.
+   - No cookie, bearer or token is ever issued, so nothing reusable crosses the proxy.
+3. **Deny by default.** One middleware admits a signed request only to the routes on its list
+   (`mobile::ALLOWED`): machines, workspaces, terminals, agents, the inbox and preferences
+   (read), the two sockets, and the device's own `hello` and `reauth`. Every other route answers
+   `403 mobile_not_allowed`. Later slices open a route by adding one line, as a reviewed decision.
+4. **Step-up** is per device: `POST /api/v2/mobile/reauth` with the owner's password, 10 minutes.
+5. **Lifetime and revocation.** 90 days from the last use, no rotation (the key cannot leave the
+   phone). The owner revokes a device in the web app; "Forget this Hub" is a signed self-revoke.
+   A revoked device's next request is `403 revoked`; its sockets are woken and close at once
+   (4401), and nothing they receive after the revocation is acted on.
+6. **Switches.** `REA_HUB_MOBILE=1` and an owner toggle (default off).
 
 ### Android app
 
@@ -115,7 +118,7 @@ telemetry; terminal input is never queued or replayed offline.
 2. A phone pairs with a sandbox Hub only after the owner approves it in the web app with matching fingerprints.
 3. A wrong code, a reused nonce, a stale `ts`, a bad signature, or a request with no signature is refused (end-to-end test).
 4. Phone requests carry no cookie and no bearer, and get no token; cookie routes still refuse device credentials (M08 security test passes unchanged).
-5. A revoked phone loses API access and its sockets close (4403) within seconds.
+5. A revoked phone loses API access at once, its sockets close (4401) within 2 s, and nothing it sends afterwards is acted on.
 6. A changed Hub key is refused by the app with a clear message.
 7. The phone lists machines, workspaces and terminals that match the web app.
 8. The terminal view shows live output (observe) on a real phone.
@@ -175,3 +178,47 @@ telemetry; terminal input is never queued or replayed offline.
   (`NoSuchAlgorithmException`). This confirms decision 7.
 - CI: a new `android` job in `ci.yml` (bucket `android/`, `vendor/ghostty/`) installs platform
   37.2 and NDK r30 on the runner's SDK and runs the same three tasks.
+
+## S1–S3 result (2026-12-09): the Hub knows phones
+
+All newly executed on `feature/m10-android`.
+
+- **S1** ADR-21; threat rows 32–38 and tests TM-32…TM-38 in
+  [ECOSYSTEM-SECURITY.md](ECOSYSTEM-SECURITY.md); [DEVICE-PAIRING.md](DEVICE-PAIRING.md) section 11.
+- **S2** `rea-protocol` feature `mobile` (RustCrypto `p256` 0.14): the signed strings, strict
+  P-256 verification, the pairing bodies, the `Rea-Mobile` credential. 121 tests with all
+  features (9 new, with the RFC 6979 vector).
+- **S3** Hub: schema 3 (additive), `gateway/src/mobile.rs`, the guards, the sockets, the owner's
+  toggle and device list. `cargo test`: 219 pass (9 new mobile tests, one of which calls every
+  declared route with a valid signature); clippy clean. Evidence:
+  [evidence/m10/s3/](evidence/m10/s3/).
+
+| Run | Result | Serves |
+|---|---|---|
+| `gateway/tests/m10-mobile.mjs` (sandbox Hub and core, real sockets, a Node P-256 "phone") | 27 pass, 0 fail | gates 2, 3, 4, 5, 6, 7, 8, 9, 11 (Hub side) |
+| `gateway/tests/m10-migrate.mjs` (the real 0.9.0 binary → the new Hub → back) | 8 pass, 0 fail | gate 15 (Hub side; the container drill comes with S12) |
+| `gateway/tests/m08-migrate.mjs` (0.7.0 → schema 3 → back) | 14 pass, 0 fail | regression |
+| `gateway/tests/m08-pairing.mjs`, `m08-sync.mjs`, `m08-connector.mjs` (the real connector) | 72, 47 and 54 pass, 0 fail | regression (desktop pairing, sockets, relayed terminals) |
+
+Measured: a phone holding control of a terminal was revoked; both its sockets closed 32 ms later,
+and what it typed after the revocation never reached the terminal.
+
+**Independent review.** A second reader went through S3 looking for ways in. It found no way past
+the signature or the route list, and four weaknesses, all fixed and tested before this was pushed:
+
+| Finding | Fix |
+|---|---|
+| Knowing a device id (or replaying one request) could use up that phone's request budget | the budget is spent only by a new request the device's own key signed |
+| A flood of bad signatures wrote an audit row each | audited at most 30 per address and 300 overall in ten minutes |
+| The event stream gave a phone the device list and pairing state the route list withholds | a phone's stream carries neither; its snapshot names only itself |
+| A revoked phone's socket closed at a 30 s timer, which a stalled socket could delay | sockets are woken by the revocation, and every message is checked against it |
+
+Stated in ADR-21 as by design: a paired phone can type into any terminal after taking control
+(like the web app), so pairing a phone is as serious as signing a browser in; and the TLS
+terminator could alter display-only fields (AR-1).
+
+Not done yet, by plan: the web app's screens for phones (S4: the API is there and the existing
+approve dialog already works for a phone's request), the Android app beyond the S0 check screen
+(S5 on), opening change routes to phones (workspace edits, starting terminals, Needs You answers:
+S8/S9, one reviewed line each), the container upgrade drill and `REA_HUB_MOBILE` in the CasaOS
+file (S12).

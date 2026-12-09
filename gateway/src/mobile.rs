@@ -41,7 +41,7 @@ use rea_protocol::{auth, auth_mobile, limits, sanitize};
 use rusqlite::{Connection, OptionalExtension, Row, TransactionBehavior, params};
 use serde::Deserialize;
 use serde_json::{Value, json};
-use std::collections::HashMap;
+use std::collections::{HashMap, HashSet};
 use std::net::{IpAddr, SocketAddr};
 use std::sync::{Arc, Mutex};
 use tokio::sync::broadcast;
@@ -279,6 +279,9 @@ impl Refusal {
     }
 }
 
+/// Hub times of audited refusals: per address, and overall.
+type Refusals = (HashMap<IpAddr, Vec<u64>>, Vec<u64>);
+
 /// A token bucket of one device's signed requests.
 struct Bucket {
     tokens: f64,
@@ -294,7 +297,18 @@ pub struct Mobile {
     active: Mutex<HashMap<String, u64>>,
     /// Hub time of the last purge of lapsed nonces.
     purged: Mutex<u64>,
+    /// Hub times of the audited refusals (bad signatures, unknown devices): per address (an IPv6
+    /// /64), and overall.
+    bad: Mutex<Refusals>,
+    /// Devices revoked since this process started (memory only; a socket opened before its
+    /// device was revoked asks this on every message, without touching the database).
+    cut: Mutex<HashSet<String>>,
+    /// Bumped by every revocation and when phones and tablets are turned off: open mobile sockets
+    /// wait on it and re-check themselves at once instead of at their next 30 s tick.
+    changes: tokio::sync::watch::Sender<u64>,
 }
+
+const TEN_MIN_MS: u64 = 600_000;
 
 /// A device counts as online this long after its last verified request or socket re-check
 /// (sockets are re-checked every 30 s).
@@ -304,7 +318,16 @@ const PURGE_EVERY_MS: u64 = 30_000;
 
 impl Mobile {
     pub fn new(db: Arc<Db>, notices: broadcast::Sender<Notice>) -> Mobile {
-        Mobile { db, notices, buckets: Mutex::new(HashMap::new()), active: Mutex::new(HashMap::new()), purged: Mutex::new(0) }
+        Mobile {
+            db,
+            notices,
+            buckets: Mutex::new(HashMap::new()),
+            active: Mutex::new(HashMap::new()),
+            purged: Mutex::new(0),
+            bad: Mutex::new((HashMap::new(), Vec::new())),
+            cut: Mutex::new(HashSet::new()),
+            changes: tokio::sync::watch::channel(0).0,
+        }
     }
 
     fn notify(&self, n: Notice) {
@@ -372,8 +395,27 @@ impl Mobile {
         db::audit(&db, &Audit { event: "device_revoked", detail: &format!("{id} {reason} mobile"), actor, machine_id: None, ip })?;
         drop(db);
         self.active.lock().unwrap_or_else(|p| p.into_inner()).remove(id);
+        // Its open sockets: nothing more is taken from them, and they close now.
+        self.cut.lock().unwrap_or_else(|p| p.into_inner()).insert(id.to_owned());
+        self.bump();
         self.notify(Notice::Revoked(id.to_owned()));
         Ok(true)
+    }
+
+    /// Whether this device was revoked while this process ran.
+    pub fn is_cut(&self, id: &str) -> bool {
+        self.cut.lock().unwrap_or_else(|p| p.into_inner()).contains(id)
+    }
+
+    /// Tells every open mobile socket to re-check itself now.
+    pub fn bump(&self) {
+        self.changes.send_modify(|g| *g += 1);
+    }
+
+    /// For an open mobile socket: resolves (`changed()`) when a device was revoked or phones and
+    /// tablets were turned off.
+    pub fn changes(&self) -> tokio::sync::watch::Receiver<u64> {
+        self.changes.subscribe()
     }
 
     /// `POST /api/v2/mobile/self/revoke` ("Forget this Hub"): signed by the device's key. A
@@ -382,7 +424,8 @@ impl Mobile {
         if !ids::is_id(IdKind::Device, &body.device_id) {
             return Err(DeviceError::Invalid("not a device id".into()));
         }
-        let d = self.get(&body.device_id)?.ok_or(DeviceError::NotFound)?;
+        // An unknown device answers like a bad signature: the route does not say which ids exist.
+        let d = self.get(&body.device_id)?.ok_or(DeviceError::BadSignature)?;
         body.verify(&ids::b64u_encode(&d.pubkey), hub_id, now).map_err(|e| if e == auth::AuthError::Stale { DeviceError::Stale } else { DeviceError::BadSignature })?;
         self.revoke(&body.device_id, "self", &format!("device:{}", body.device_id), ip, now)
     }
@@ -486,6 +529,33 @@ impl Mobile {
         Ok((status, answer.signed(hub_key, hub_id, request_id, &pubkey), reason))
     }
 
+    /// A refused request (a bad signature, an unknown device) from `ip`: true when it gets an
+    /// audit row. At most 30 per address and 300 overall in ten minutes are audited; the rest
+    /// are refused without one, so a flood cannot grow the audit table. Nothing is blocked: a
+    /// request that verifies is served whatever its address sent before (an address shared by
+    /// several phones, or one a proxy hides, cannot be locked out by one sender).
+    pub fn audit_refusal(&self, ip: Option<IpAddr>, now: u64) -> bool {
+        let mut bad = self.bad.lock().unwrap_or_else(|p| p.into_inner());
+        let (per_ip, all) = &mut *bad;
+        all.retain(|t| now < *t + TEN_MIN_MS);
+        if all.len() >= limits::MOBILE_BAD_AUDIT_PER_10MIN as usize {
+            return false;
+        }
+        if let Some(ip) = ip {
+            if per_ip.len() >= 10_000 {
+                per_ip.retain(|_, v| v.iter().any(|t| now < *t + TEN_MIN_MS));
+            }
+            let mine = per_ip.entry(proxy::rate_key(ip)).or_default();
+            mine.retain(|t| now < *t + TEN_MIN_MS);
+            if mine.len() >= limits::MOBILE_BAD_AUDIT_PER_IP_PER_10MIN as usize {
+                return false;
+            }
+            mine.push(now);
+        }
+        all.push(now);
+        true
+    }
+
     /// Whether one more signed request of this device is allowed now.
     fn admit(&self, device_id: &str, now: u64) -> bool {
         let mut b = self.buckets.lock().unwrap_or_else(|p| p.into_inner());
@@ -503,8 +573,8 @@ impl Mobile {
         true
     }
 
-    /// Verifies one signed request: the time window, the device, its rate, the signature over
-    /// exactly this method, target and body, the device's state, and the nonce (accepted once).
+    /// Verifies one signed request: the time window, the device, the signature over exactly this
+    /// method, target and body, the device's state, the nonce (accepted once) and its rate.
     /// On success the device's `last_seen` and lifetime are refreshed. The order matters: nothing
     /// about a device's state is said before its signature verified.
     #[allow(clippy::too_many_arguments)]
@@ -514,9 +584,6 @@ impl Mobile {
             return Err(Refusal::Stale);
         }
         let d = self.get(&cred.device_id).map_err(internal)?.ok_or(Refusal::UnknownDevice)?;
-        if !self.admit(&d.id, now) {
-            return Err(Refusal::RateLimited);
-        }
         cred.verify(&ids::b64u_encode(&d.pubkey), hub_id, method, target, &ids::sha256_hex(body)).map_err(|_| Refusal::BadSignature)?;
         match d.check_live(now) {
             Err(DeviceError::Revoked) => return Err(Refusal::Revoked),
@@ -525,6 +592,16 @@ impl Mobile {
         }
         let db = self.db.lock();
         let sql = |e: rusqlite::Error| Refusal::Internal(e.to_string());
+        // A request seen before is refused before it costs the device anything: only a new
+        // request signed by the device's own key spends its budget. Someone who knows a device
+        // id, or replays a recorded request, cannot use the budget up.
+        let seen: Option<i64> = db.query_row("SELECT 1 FROM mobile_nonces WHERE device_id = ?1 AND nonce = ?2", params![d.id, cred.nonce], |r| r.get(0)).optional().map_err(sql)?;
+        if seen.is_some() {
+            return Err(Refusal::NonceSeen);
+        }
+        if !self.admit(&d.id, now) {
+            return Err(Refusal::RateLimited);
+        }
         {
             let mut purged = self.purged.lock().unwrap_or_else(|p| p.into_inner());
             if now >= *purged + PURGE_EVERY_MS {
@@ -619,7 +696,8 @@ pub async fn guard(State(st): State<AppState>, req: Request, next: Next) -> Resp
     let uri = req.extensions().get::<OriginalUri>().map(|o| o.0.clone()).unwrap_or_else(|| req.uri().clone());
     let target = uri.path_and_query().map(|p| p.as_str().to_owned()).unwrap_or_else(|| uri.path().to_owned());
     let peer = req.extensions().get::<ConnectInfo<SocketAddr>>().map(|c| c.0);
-    let ip = peer.map(|p| proxy::of(&st.cfg, p, req.headers()).to_string()).unwrap_or_default();
+    let addr = peer.map(|p| proxy::of(&st.cfg, p, req.headers()));
+    let ip = addr.map(|a| a.to_string()).unwrap_or_default();
     let (mut parts, body) = req.into_parts();
     let body = match crate::workspace_ops::read_body(&parts.headers, body, max_body).await {
         Ok(b) => b,
@@ -629,8 +707,10 @@ pub async fn guard(State(st): State<AppState>, req: Request, next: Next) -> Resp
     let d = match st.mobile.authenticate(&st.hub.id, &cred, &method, &target, &body, &ip, now) {
         Ok(d) => d,
         Err(e) => {
-            if e == Refusal::BadSignature {
-                let _ = db::audit(&st.db.lock(), &Audit { event: "mobile_bad_signature", detail: &cred.device_id, actor: "system", machine_id: None, ip: &ip });
+            // Audited, but only so often (a flood of them must not grow the audit table).
+            if matches!(e, Refusal::BadSignature | Refusal::UnknownDevice) && st.mobile.audit_refusal(addr, now) {
+                let event = if e == Refusal::BadSignature { "mobile_bad_signature" } else { "mobile_unknown_device" };
+                let _ = db::audit(&st.db.lock(), &Audit { event, detail: &cred.device_id, actor: "system", machine_id: None, ip: &ip });
             }
             return e.response(now);
         }
@@ -645,12 +725,30 @@ pub async fn guard(State(st): State<AppState>, req: Request, next: Next) -> Resp
     CTX.scope(ctx, next.run(Request::from_parts(parts, Body::from(body)))).await
 }
 
+/// The device of a mobile socket, from the headers of its (verified) upgrade; None for any other
+/// socket. For sync_ws.rs, which keeps the owner's device list and pairing state off it.
+pub fn socket_device(headers: &HeaderMap) -> Option<String> {
+    if !has_scheme(headers) {
+        return None;
+    }
+    // A header that carries the scheme but does not parse never passed `guard`; an id that names
+    // no device filters everything out.
+    Some(credential_header(headers).ok().flatten().and_then(Credential::parse).map(|c| c.device_id).unwrap_or_default())
+}
+
 /// For ws.rs `client_label`: the label [`guard`] set on a verified mobile request.
 pub fn label(headers: &HeaderMap) -> Option<String> {
     if !has_scheme(headers) {
         return None;
     }
     headers.get(&LABEL_HEADER).and_then(|v| std::str::from_utf8(v.as_bytes()).ok()).map(sanitize::holder_label)
+}
+
+/// For the socket loops, on every message a client sends: true when `device` (a mobile socket's)
+/// was revoked or phones and tablets were turned off. In memory, so it costs nothing per
+/// keystroke, and it does not wait for a timer: a revoked phone types nothing more.
+pub fn socket_cut(st: &AppState, device: Option<&str>) -> bool {
+    device.is_some_and(|d| !active(st) || st.mobile.is_cut(d))
 }
 
 /// For ws.rs `still_valid` (the 30 s re-check of an open socket): `None` when the socket is not
@@ -1017,6 +1115,7 @@ mod tests {
         // Revoked by the owner: 403 revoked to its own signature, nothing to another's.
         assert!(st.mobile.revoke(&dev2, "owner", "owner", IP, at + 2_000).unwrap());
         assert!(!st.mobile.revoke(&dev2, "owner", "owner", IP, at + 2_001).unwrap(), "already revoked");
+        assert!(st.mobile.is_cut(&dev2) && !st.mobile.is_cut(&dev), "its open sockets are cut now");
         assert_eq!(go2(at + 3_000).unwrap_err(), Refusal::Revoked);
         assert_eq!(count(&st, "mobile_nonces"), st.db.lock().query_row("SELECT COUNT(*) FROM mobile_nonces WHERE device_id != ?1", params![dev2], |r| r.get::<_, i64>(0)).unwrap(), "its nonces are gone");
         let v = st.mobile.view(&dev2, at + 3_000).unwrap().unwrap();
@@ -1026,6 +1125,8 @@ mod tests {
         let dev3 = paired(&st, &key3, T0 + 5_000);
         let t = T0 + 6_000;
         assert!(matches!(st.mobile.self_revoke(&st.hub.id, &MobileSelfRevoke::signed(&key2, &st.hub.id, &dev3, t), IP, t), Err(DeviceError::BadSignature)));
+        let nobody = ids::new_id(IdKind::Device);
+        assert!(matches!(st.mobile.self_revoke(&st.hub.id, &MobileSelfRevoke::signed(&key3, &st.hub.id, &nobody, t), IP, t), Err(DeviceError::BadSignature)), "an unknown device answers like a bad signature");
         assert!(matches!(st.mobile.self_revoke(&st.hub.id, &MobileSelfRevoke::signed(&key3, &st.hub.id, &dev3, t - 121_000), IP, t), Err(DeviceError::Stale)));
         assert!(st.mobile.self_revoke(&st.hub.id, &MobileSelfRevoke::signed(&key3, &st.hub.id, &dev3, t), IP, t).unwrap());
         assert_eq!(st.mobile.get(&dev3).unwrap().unwrap().revoked_reason.as_deref(), Some("self"));
@@ -1225,6 +1326,7 @@ mod tests {
         assert!(crate::ws::still_valid(&st, &h, &sid, false) && crate::ws::still_valid(&st, &h, &sid, true));
         assert_eq!(socket_still_valid(&st, &h, &session_id("dv_other")), Some(false), "another device's socket id");
         assert_eq!(socket_still_valid(&st, &HeaderMap::new(), &sid), None, "not a mobile socket");
+        assert_eq!((socket_device(&h).as_deref(), socket_device(&HeaderMap::new())), (Some(dev.as_str()), None));
         // The label is the one the guard set, never one the scheme does not vouch for.
         assert_eq!(label(&h), None);
         h.insert(LABEL_HEADER, HeaderValue::from_bytes("Küche · tablet".as_bytes()).unwrap());
@@ -1235,12 +1337,64 @@ mod tests {
         // Outside a verified request the scheme is a device credential like any other.
         assert!(crate::api::device_credential(&h));
         assert!(crate::api::session(&st, &h).is_err() && crate::api::change_guard(&st, &h).is_err());
+        // What a socket asks on every message, and what wakes it: the toggle and a revocation.
+        let woken = st.mobile.changes();
+        assert!(!socket_cut(&st, Some(&dev)) && !socket_cut(&st, None) && !woken.has_changed().unwrap());
         st.hub.set_mobile_enabled(false);
         assert_eq!(socket_still_valid(&st, &h, &sid), Some(false), "phones turned off");
+        assert!(socket_cut(&st, Some(&dev)) && !socket_cut(&st, None), "a browser's socket is never cut by it");
         st.hub.set_mobile_enabled(true);
+        assert!(!socket_cut(&st, Some(&dev)));
         st.mobile.revoke(&dev, "owner", "owner", IP, db::now_ms()).unwrap();
+        assert!(socket_cut(&st, Some(&dev)) && woken.has_changed().unwrap(), "cut and woken by the revocation");
         assert_eq!(socket_still_valid(&st, &h, &sid), Some(false), "revoked");
         assert!(!crate::ws::still_valid(&st, &h, &sid, true));
+        let _ = std::fs::remove_dir_all(dir);
+    }
+
+    /// Review finding (S3): knowing a device id, or replaying a recorded request, must not lock a
+    /// phone out, and a flood of refused requests must not grow the audit table.
+    #[tokio::test]
+    async fn a_flood_of_refused_requests_locks_nobody_out_and_is_audited_only_so_often() {
+        let (dir, st) = hub("flood");
+        owner_cookie(&st);
+        let key = MobileKey::generate();
+        let dev = paired(&st, &key, db::now_ms());
+        let other = MobileKey::generate();
+        let uri = "/api/v2/machines";
+        let audited = |event: &str| st.db.lock().query_row("SELECT COUNT(*) FROM audit WHERE event = ?1", params![event], |r| r.get::<_, i64>(0)).unwrap();
+        // More bad signatures for a known device than a burst, and unknown devices, from one address.
+        for i in 0..(limits::MOBILE_REQS_BURST + 20) {
+            let h = signed_headers(&st, &other, &dev, "GET", uri, b"");
+            let (status, v) = call(&st, Method::GET, uri, &[("authorization", &h)], Body::empty()).await;
+            assert_eq!((status, v["error"]["code"].as_str()), (StatusCode::UNAUTHORIZED, Some("bad_signature")), "attempt {i}");
+        }
+        for _ in 0..10 {
+            let h = signed_headers(&st, &other, &ids::new_id(IdKind::Device), "GET", uri, b"");
+            assert_eq!(call(&st, Method::GET, uri, &[("authorization", &h)], Body::empty()).await.0, StatusCode::UNAUTHORIZED);
+        }
+        assert_eq!(audited("mobile_bad_signature") + audited("mobile_unknown_device"), limits::MOBILE_BAD_AUDIT_PER_IP_PER_10MIN as i64, "audited up to the cap, then refused without a row");
+        // The device's own key is served at once: neither its budget nor its address is used up.
+        let once = signed_headers(&st, &key, &dev, "GET", uri, b"");
+        assert_eq!(call(&st, Method::GET, uri, &[("authorization", &once)], Body::empty()).await.0, StatusCode::OK);
+        // A recorded request replayed over and over is refused each time and costs the device nothing.
+        for _ in 0..(limits::MOBILE_REQS_BURST + 20) {
+            let (status, v) = call(&st, Method::GET, uri, &[("authorization", &once)], Body::empty()).await;
+            assert_eq!((status, v["error"]["code"].as_str()), (StatusCode::CONFLICT, Some("nonce_seen")));
+        }
+        for i in 0..(limits::MOBILE_REQS_BURST - 1) {
+            let h = signed_headers(&st, &key, &dev, "GET", uri, b"");
+            assert_eq!(call(&st, Method::GET, uri, &[("authorization", &h)], Body::empty()).await.0, StatusCode::OK, "the whole burst is still there: {i}");
+        }
+        // The audit cap is per address and overall, for ten minutes.
+        let now = db::now_ms();
+        assert!(!st.mobile.audit_refusal(Some("127.0.0.1".parse().unwrap()), now) && st.mobile.audit_refusal(Some("198.51.100.9".parse().unwrap()), now));
+        assert!(st.mobile.audit_refusal(Some("127.0.0.1".parse().unwrap()), now + TEN_MIN_MS + 1));
+        let fresh = Mobile::new(st.db.clone(), st.notices.clone());
+        let granted = (0..1000u32).filter(|i| fresh.audit_refusal(Some(IpAddr::from([10, 0, (i >> 8) as u8, *i as u8])), now)).count();
+        assert_eq!(granted, limits::MOBILE_BAD_AUDIT_PER_10MIN as usize, "many addresses share one overall cap");
+        // Sign-in is a different table: nothing above counted against it.
+        assert!(!st.auth.rate_limited("127.0.0.1".parse().unwrap()));
         let _ = std::fs::remove_dir_all(dir);
     }
 

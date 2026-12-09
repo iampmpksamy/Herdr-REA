@@ -182,8 +182,17 @@ pub async fn run(st: AppState, mut socket: WebSocket, link: Arc<Link>, core_id: 
     // Input or a resize over the link's outbound budget: dropped (never queued), counted, and
     // the browser told at most once a second.
     let mut dropped_told: Option<std::time::Instant> = None;
+    // M10: a phone's or tablet's socket closes when its device is revoked, not at the next tick.
+    let mobile = crate::mobile::socket_device(&headers);
+    let mut cut = st.mobile.changes();
     loop {
         tokio::select! {
+            _ = cut.changed(), if mobile.is_some() => {
+                if !ws::still_valid(&st, &headers, &session_id, false) {
+                    close_with(&mut socket, close::AUTH, "session ended").await;
+                    break;
+                }
+            }
             ev = rx.recv() => match ev {
                 Some(RelayEvent::Data(bytes)) => {
                     let n = bytes.len();
@@ -261,6 +270,11 @@ pub async fn run(st: AppState, mut socket: WebSocket, link: Arc<Link>, core_id: 
                 }
             },
             msg = socket.recv() => match msg {
+                // M10: nothing is taken from a revoked phone (input, a take), whatever is queued.
+                Some(Ok(_)) if crate::mobile::socket_cut(&st, mobile.as_deref()) => {
+                    close_with(&mut socket, close::AUTH, "session ended").await;
+                    break;
+                }
                 Some(Ok(Message::Binary(bytes))) => {
                     if input_allowed(mode, bytes.len()) {
                         if link.input(sid, &bytes) {

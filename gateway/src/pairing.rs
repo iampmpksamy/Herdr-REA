@@ -295,7 +295,7 @@ fn kind_name(k: DeviceKind) -> &'static str {
     match k {
         DeviceKind::Desktop => "desktop",
         DeviceKind::Server => "server",
-        // Refused by PairRequest::check (not built in M08).
+        // Refused by PairRequest::check: a phone or tablet pairs on its own route (mobile.rs).
         DeviceKind::Mobile => "mobile",
     }
 }

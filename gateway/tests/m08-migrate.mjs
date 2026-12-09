@@ -1,12 +1,13 @@
-// HERDR REA M08 S4: database migration v1 → v2 and rollback with the real binaries.
+// HERDR REA M08 S4: database migration v1 → the current schema (2 in M08, 3 since M10) and rollback
+// with the real binaries.
 //   node gateway/tests/m08-migrate.mjs <port> <gateway-0.7.0> <gateway-new> <work-dir> [out.json]
 //
 // 1. The 0.7.0 gateway creates a v1 database (owner, a session, a failed login).
-// 2. The new Hub opens it: verified 0600 backup with its SHA-256, schema 2, the old session and
+// 2. The new Hub opens it: verified 0600 backup with its SHA-256, the current schema, the old session and
 //    the password still work, GET /api/v2/hub answers.
 //    2b. `backup <file>` while it runs writes the database and <file>.hub.key; restoring the
 //    database alone is refused, with the key copy the Hub keeps its identity (S4 review).
-// 3. 0.7.0 refuses the migrated database (it can never run on schema 2).
+// 3. 0.7.0 refuses the migrated database (it can never run on a newer schema).
 // 4. Rollback: the backup restored into a fresh data folder runs under 0.7.0 (login, old session).
 // 5. Roll forward again: the new Hub migrates the restored copy.
 // No core is involved (REA_GW_HC points nowhere, so neither gateway starts one); everything
@@ -28,6 +29,8 @@ const record = (name, ok, detail = "") => {
 const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
 const sha = (p) => createHash("sha256").update(readFileSync(p)).digest("hex");
 const PW = "correct horse battery staple";
+/** The schema the new Hub writes (gateway/src/db.rs SCHEMA_VERSION). */
+const SCHEMA = 3;
 
 function env(data) {
   // A clean environment: no HC_*, no CLAUDE*/CODEX_*; the core path points nowhere.
@@ -96,7 +99,7 @@ try {
   record("backup and sidecar are 0600 in a 0700 folder; hub.key 0600",
     (statSync(bpath).mode & 0o777) === 0o600 && (statSync(`${data}/backups/${sumFile}`).mode & 0o777) === 0o600 && (statSync(`${data}/backups`).mode & 0o777) === 0o700 &&
     (statSync(`${data}/hub.key`).mode & 0o777) === 0o600 && statSync(`${data}/hub.key`).size === 32);
-  record("the log names the migration and the backup's SHA-256", g.text().includes("migrated from schema 1 to 2") && g.text().includes(sha(bpath)), "");
+  record("the log names the migration and the backup's SHA-256", g.text().includes(`migrated from schema 1 to ${SCHEMA}`) && g.text().includes(sha(bpath)), "");
   r = await call("GET", "/api/v1/auth/me", undefined, cookie);
   const relog = await call("POST", "/api/v1/auth/login", { username: "owner", password: PW });
   const hub = await call("GET", "/api/v2/hub");
@@ -109,7 +112,7 @@ try {
   const keyCopy = `${online}.hub.key`;
   record("the backup command writes the database and <file>.hub.key (the Hub's key, 0600) while the Hub runs",
     existsSync(online) && existsSync(keyCopy) && (statSync(online).mode & 0o777) === 0o600 && (statSync(keyCopy).mode & 0o777) === 0o600 &&
-    readFileSync(keyCopy).equals(readFileSync(`${data}/hub.key`)) && sqlite(online, "PRAGMA user_version")[0][0] === 2 && said.includes(".hub.key"), said.trim());
+    readFileSync(keyCopy).equals(readFileSync(`${data}/hub.key`)) && sqlite(online, "PRAGMA user_version")[0][0] === SCHEMA && said.includes(".hub.key"), said.trim());
   await g.stop();
   // The restore drill: the database copy alone is refused; with its key copy the Hub keeps its identity.
   const drill = `${work}/drill`;
@@ -132,18 +135,18 @@ try {
   const owner2 = sqlite(`${data}/gateway.db`, "SELECT username, hash FROM owner")[0];
   const audit2 = sqlite(`${data}/gateway.db`, "SELECT ts, event, detail, actor FROM audit ORDER BY rowid");
   const sessions2 = sqlite(`${data}/gateway.db`, "SELECT id, revoked, reauth_until FROM sessions ORDER BY id");
-  record("schema 2 keeps the owner, every 0.7.0 session and every audit row",
-    v2 === 2 && JSON.stringify(owner2) === JSON.stringify(owner1) && sessions1.every(([id, rev]) => sessions2.some((s) => s[0] === id && s[1] === rev && s[2] === 0)) &&
+  record(`schema ${SCHEMA} keeps the owner, every 0.7.0 session and every audit row`,
+    v2 === SCHEMA && JSON.stringify(owner2) === JSON.stringify(owner1) && sessions1.every(([id, rev]) => sessions2.some((s) => s[0] === id && s[1] === rev && s[2] === 0)) &&
     audit1.every(([ts, e, d], i) => audit2[i][0] === ts && audit2[i][1] === e && audit2[i][2] === d && audit2[i][3] === "owner"), `v${v2}, ${sessions2.length} sessions, ${audit2.length} audit`);
   const bv = sqlite(bpath, "PRAGMA user_version")[0][0];
   const bOwner = sqlite(bpath, "SELECT username, hash FROM owner")[0];
   const bjournal = sqlite(bpath, "PRAGMA journal_mode")[0][0];
   record("the backup is schema 1 with the same owner, a self-contained file (journal mode delete)", bv === 1 && JSON.stringify(bOwner) === JSON.stringify(owner1) && bjournal === "delete", `${bv} ${bjournal}`);
 
-  // 3. 0.7.0 refuses schema 2.
+  // 3. 0.7.0 refuses the newer schema.
   g = await start(oldBin, data, `${work}/old-refuses.log`);
   await sleep(500);
-  record("0.7.0 refuses the migrated database (newer schema 2) and does not serve", g.exited() !== null && g.exited() !== 0 && g.text().includes("newer gateway (schema 2)"), g.text().trim().split("\n").pop());
+  record(`0.7.0 refuses the migrated database (newer schema ${SCHEMA}) and does not serve`, g.exited() !== null && g.exited() !== 0 && g.text().includes(`newer gateway (schema ${SCHEMA})`), g.text().trim().split("\n").pop());
   await g.stop();
 
   // 4. Rollback: restore the backup into a fresh data folder and run 0.7.0.
@@ -163,18 +166,18 @@ try {
   g = await start(newBin, data2, `${work}/new-2.log`);
   const rf = await call("POST", "/api/v1/auth/login", { username: "owner", password: PW });
   const backups2 = readdirSync(`${data2}/backups`).filter((f) => f.endsWith(".db"));
-  record("roll forward: the new Hub migrates the restored copy again (with its own backup)", rf.status === 200 && backups2.length === 1 && g.text().includes("migrated from schema 1 to 2"), backups2.join(","));
+  record("roll forward: the new Hub migrates the restored copy again (with its own backup)", rf.status === 200 && backups2.length === 1 && g.text().includes(`migrated from schema 1 to ${SCHEMA}`), backups2.join(","));
   await g.stop();
   // 6. A newer (v3) database is refused by the new Hub, untouched.
   const data3 = `${work}/future`;
   mkdirSync(data3, { recursive: true }); chmodSync(data3, 0o700);
   copyFileSync(`${data}/gateway.db`, `${data3}/gateway.db`);
-  execFileSync("python3", ["-I", "-c", "import sqlite3,sys\nc=sqlite3.connect(sys.argv[1]); c.execute('PRAGMA journal_mode=DELETE'); c.execute('PRAGMA user_version=3'); c.commit(); c.close()", `${data3}/gateway.db`]);
+  execFileSync("python3", ["-I", "-c", "import sqlite3,sys\nc=sqlite3.connect(sys.argv[1]); c.execute('PRAGMA journal_mode=DELETE'); c.execute('PRAGMA user_version=' + sys.argv[2]); c.commit(); c.close()", `${data3}/gateway.db`, String(SCHEMA + 1)]);
   const s3 = sha(`${data3}/gateway.db`);
   g = await start(newBin, data3, `${work}/new-v3.log`);
   await sleep(500);
-  record("the new Hub refuses a schema 3 database without changing a byte (no backup, no key)",
-    g.exited() !== null && g.exited() !== 0 && g.text().includes("newer gateway (schema 3)") && sha(`${data3}/gateway.db`) === s3 && !existsSync(`${data3}/backups`) && !existsSync(`${data3}/hub.key`),
+  record(`the new Hub refuses a schema ${SCHEMA + 1} database without changing a byte (no backup, no key)`,
+    g.exited() !== null && g.exited() !== 0 && g.text().includes(`newer gateway (schema ${SCHEMA + 1})`) && sha(`${data3}/gateway.db`) === s3 && !existsSync(`${data3}/backups`) && !existsSync(`${data3}/hub.key`),
     g.text().trim().split("\n").pop());
   await g.stop();
 } catch (e) {
