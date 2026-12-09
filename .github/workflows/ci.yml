@@ -913,15 +913,18 @@ jobs:
             ~/.gradle/wrapper
           key: optermix-android-${{ hashFiles('android/**/*.gradle.kts', 'android/gradle/libs.versions.toml', 'android/gradle/wrapper/gradle-wrapper.properties') }}
           restore-keys: optermix-android-
-      # Maven Central now and then answers a runner with 429 (too many requests) and the build
-      # fails before it starts (2026-12-09, twice). The libraries are fetched first, with waits
-      # between tries; the build itself then runs once.
-      - name: Fetch the libraries (retried)
+      - name: Build (app and its device tests), unit tests, lint
         working-directory: android
+        # The device tests (androidTest) run only on the owner's phone or tablet; here they must compile.
+        # The release build is unsigned here: the release key is not in the repository or in CI.
+        # Maven Central now and then answers a runner with 429 (too many requests) and the build
+        # fails before it starts (2026-12-09, twice). Only such a failure is tried again, after a
+        # wait; any other failure ends the job at once.
         run: |
           for try in 1 2 3 4; do
-            if ./gradlew --no-daemon -q :app:androidDependencies > /dev/null; then exit 0; fi
-            echo "::warning::fetching the libraries failed (try $try of 4); waiting"
+            if ./gradlew --no-daemon assembleDebug assembleDebugAndroidTest testDebugUnitTest lintDebug assembleRelease 2>&1 | tee "$RUNNER_TEMP/gradle.log"; then exit 0; fi
+            grep -qE 'Too Many Requests|Could not GET|Connection reset|Read timed out|Connect timed out' "$RUNNER_TEMP/gradle.log" || exit 1
+            echo "::warning::a library could not be fetched (try $try of 4); waiting"
             sleep $((try * 60))
           done
           exit 1
@@ -930,11 +933,6 @@ jobs:
         run: |
           ./gradlew --no-daemon -q :app:dependencies --configuration releaseRuntimeClasspath > "$RUNNER_TEMP/android-deps.txt"
           python3 ../scripts/android-notices.py "$RUNNER_TEMP/android-deps.txt" --check
-      - name: Build (app and its device tests), unit tests, lint
-        working-directory: android
-        # The device tests (androidTest) run only on the owner's phone or tablet; here they must compile.
-        # The release build is unsigned here: the release key is not in the repository or in CI.
-        run: ./gradlew --no-daemon assembleDebug assembleDebugAndroidTest testDebugUnitTest lintDebug assembleRelease
       - name: Lint and test reports (on failure)
         if: failure()
         uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4.6.2
