@@ -195,12 +195,29 @@ class ScreensTest {
         show(Tab.Machines) { MachinesTab(home, "Galaxy S24", false) }
         assertEquals(4, rule.onAllNodesWithTag("machine_row").fetchSemanticsNodes().size)
         shot("App-Phone-Machines")
-        show(Tab.Settings) { SettingsTab(paired, {}, {}) }
+        show(Tab.Settings) { SettingsTab(paired, home, {}, {}, {}) }
         rule.onNodeWithTag("paired_title").assertTextContains("OpTermix Hub")
         rule.onNodeWithTag("status").assertTextContains("Connected. The Hub proved its key.")
         rule.onNodeWithTag("check_button").assertIsDisplayed()
         rule.onNodeWithTag("notify_switch").assertIsDisplayed()
         shot("App-Phone-Settings")
+        // Under Settings: synchronization (what syncs, what never does, Sync now) and the other apps.
+        var syncs = 0
+        show(Tab.Settings) { SettingsTab(paired, home.copy(synced = now), {}, {}, { syncs++ }) }
+        rule.onNodeWithTag("sync_row").performScrollTo().performClick()
+        rule.onNodeWithTag("settings_page").assertTextContains("Synchronization")
+        rule.onNodeWithTag("sync_state").assertTextContains("Up to date")
+        rule.onNodeWithTag("sync_now").performClick()
+        rule.waitForIdle()
+        assertEquals(1, syncs)
+        shot("App-Phone-Sync")
+        rule.onNodeWithTag("settings_back").performClick()
+        rule.onNodeWithTag("apps_row").performScrollTo().performClick()
+        rule.onNodeWithTag("settings_page").assertTextContains("Get the apps")
+        assertEquals("Windows, Linux, Android and the web app", 4, rule.onAllNodesWithTag("app_row").fetchSemanticsNodes().size)
+        shot("App-Phone-Apps")
+        rule.onNodeWithTag("settings_back").performClick()
+        rule.onNodeWithTag("paired_title").assertExists()
     }
 
     @Test

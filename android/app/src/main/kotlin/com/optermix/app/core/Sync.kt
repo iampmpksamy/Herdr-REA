@@ -209,6 +209,11 @@ class SyncModel(private val topics: List<String> = listOf("machines", "terminals
         }
     }
 
+    /** Forgets where the stream was: the next connection asks the Hub for everything anew ("Sync now"). */
+    fun reset() {
+        cursor = null
+    }
+
     /** The first message on a (re)connected stream: resume after `cursor`, or start fresh. */
     fun subscribe(): String {
         val since = cursor?.let { JSONObject().put("epoch", it.epoch).put("seq", it.seq) } ?: JSONObject.NULL

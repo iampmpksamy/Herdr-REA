@@ -222,6 +222,17 @@ class PairingFlowTest {
         rule.onNodeWithTag("paired_title").assertExists()
         waitForStatus("Connected")
         shot("App-Paired")
+        // Synchronization (0.11.0): "Sync now" reads everything from the Hub anew, and the lists
+        // are current again.
+        rule.onNodeWithTag("sync_row").performScrollTo().performClick()
+        waitFor("sync_now")
+        rule.waitUntil(15_000) { screen().contains("Up to date") }
+        rule.onNodeWithTag("sync_now").performClick()
+        runCatching { rule.waitUntil(3_000) { screen().contains("Connecting") } }
+        rule.waitUntil(20_000) { screen().contains("Up to date") && screen().contains("Last change from the Hub at") }
+        shot("App-Sync")
+        rule.onNodeWithTag("settings_back").performClick()
+        waitFor("paired_title")
         val device = owner.devices().objects().single { it.getString("pubkey_fpr") == fingerprint }
         assertEquals(listOf("mobile", name, true), listOf(device.getString("kind"), device.getString("name"), device.getBoolean("online")))
         val deviceId = device.getString("device_id")

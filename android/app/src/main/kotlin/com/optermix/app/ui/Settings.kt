@@ -10,6 +10,13 @@ import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.ColumnScope
+import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.foundation.layout.widthIn
+import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.verticalScroll
+import androidx.activity.compose.BackHandler
+import com.optermix.app.HomeState
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.heightIn
@@ -122,13 +129,142 @@ private fun Notifications() {
     }
 }
 
-/** Settings: which Hub, whether it proved its key just now, notifications, and the way out. */
+/** A page under Settings: the way back, its title, its cards. */
 @Composable
-fun SettingsTab(state: PairState.Paired, onCheck: () -> Unit, onForget: () -> Unit, modifier: Modifier = Modifier) {
+private fun SubPage(title: String, onBack: () -> Unit, modifier: Modifier = Modifier, content: @Composable ColumnScope.() -> Unit) {
+    BackHandler(onBack = onBack)
+    Box(modifier.fillMaxSize().background(Ground), contentAlignment = Alignment.TopCenter) {
+        Column(Modifier.widthIn(max = 640.dp).fillMaxWidth().verticalScroll(rememberScrollState()).padding(start = 16.dp, end = 16.dp, top = 12.dp, bottom = 20.dp), verticalArrangement = Arrangement.spacedBy(10.dp)) {
+            Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(4.dp)) {
+                SquareButton(Icons.ChevronLeft, "Back to Settings", onBack, Modifier.testTag("settings_back"), container = Color.Transparent)
+                Text(title, color = Ink, fontSize = 22.sp, fontWeight = FontWeight.Bold, maxLines = 1, overflow = TextOverflow.Ellipsis, modifier = Modifier.testTag("settings_page"))
+            }
+            content()
+        }
+    }
+}
+
+/** One line of a list of facts: a small icon and what it says. */
+@Composable
+private fun Fact(icon: ImageVector, tint: Color, title: String, about: String? = null) {
+    Row(Modifier.fillMaxWidth().padding(horizontal = 14.dp, vertical = 11.dp), horizontalArrangement = Arrangement.spacedBy(12.dp)) {
+        Icon(icon, null, Modifier.padding(top = 2.dp).size(18.dp), tint = tint)
+        Column(verticalArrangement = Arrangement.spacedBy(2.dp)) {
+            Text(title, color = Ink, fontSize = 15.sp, lineHeight = 21.sp)
+            if (about != null) Text(about, color = Muted, fontSize = 13.sp, lineHeight = 19.sp)
+        }
+    }
+}
+
+private fun syncWord(home: HomeState): String = if (home.live) "Up to date" else if (home.stopped != null) "Stopped" else "Connecting…"
+
+/**
+ * Synchronization: whether this device's lists are current, "Sync now", and plainly what goes
+ * between this device and the Hub and what never does (the lists of the UI/UX v1 welcome screen,
+ * as they hold for a phone).
+ */
+@Composable
+private fun SyncPage(home: HomeState, onSyncNow: () -> Unit, onBack: () -> Unit, modifier: Modifier = Modifier) {
+    SubPage("Synchronization", onBack, modifier) {
+        Group {
+            Row(Modifier.fillMaxWidth().padding(14.dp), verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(12.dp)) {
+                IconTile(Icons.Sync, if (home.live) Ok else Muted)
+                Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(2.dp)) {
+                    Text(syncWord(home), color = Ink, fontSize = 16.sp, fontWeight = FontWeight.Medium, modifier = Modifier.testTag("sync_state"))
+                    val at = if (home.synced > 0) "Last change from the Hub at ${java.text.DateFormat.getTimeInstance().format(java.util.Date(home.synced))}" else "Nothing received from the Hub yet"
+                    Text(home.stopped ?: at, color = Muted, fontSize = 13.sp, lineHeight = 19.sp)
+                }
+            }
+            Hairline()
+            Row(Modifier.fillMaxWidth().padding(horizontal = 14.dp, vertical = 10.dp), verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(12.dp)) {
+                val agents = home.terminals.count { it.agentState != null }
+                Text("${home.machines.size} machines · ${home.terminals.size} terminals · $agents agents · ${home.inbox.size} need you", color = Muted, fontSize = 13.sp, lineHeight = 19.sp, modifier = Modifier.weight(1f))
+                QuietButton("Sync now", onSyncNow, Modifier.testTag("sync_now"), enabled = home.stopped == null, height = 40.dp)
+            }
+        }
+        SectionLabel("What syncs with the Hub")
+        Group {
+            Fact(Icons.Check, Ok, "Machine names and whether they are online")
+            Hairline()
+            Fact(Icons.Check, Ok, "Spaces, tabs and terminal names")
+            Hairline()
+            Fact(Icons.Check, Ok, "Agent status and Needs you requests", "with the agent's own words")
+            Hairline()
+            Fact(Icons.Check, Ok, "Who controls a terminal")
+        }
+        SectionLabel("What never syncs")
+        Group {
+            Fact(Icons.Lock, Muted, "Terminal text", "Shown live only while you watch a terminal. This app keeps none of it.")
+            Hairline()
+            Fact(Icons.Lock, Muted, "SSH keys, provider logins and shell history", "They stay on the machine they are on.")
+            Hairline()
+            Fact(Icons.Lock, Muted, "Passwords", "None is typed into this app or kept on this device: it signs with a key in its secure hardware.")
+        }
+        Text(
+            "The lists are live while this app is on screen. With it closed nothing is read, unless you turned notifications on: then one connection listens for Needs you.",
+            color = Faint, fontSize = 13.sp, lineHeight = 19.sp, modifier = Modifier.padding(horizontal = 4.dp, vertical = 6.dp),
+        )
+    }
+}
+
+/** Where every OpTermix app is published. */
+private const val RELEASES = "https://github.com/iampmpksamy/OpTermix/releases"
+
+/** Get the apps: OpTermix for every kind of device, as files of the release this app belongs to. */
+@Composable
+private fun AppsPage(version: String, hubUrl: String, onBack: () -> Unit, modifier: Modifier = Modifier) {
+    val context = LocalContext.current
+    fun open(url: String) = runCatching { context.startActivity(Intent(Intent.ACTION_VIEW, android.net.Uri.parse(url)).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)) }
+    fun share(what: String, url: String) = runCatching {
+        context.startActivity(Intent.createChooser(Intent(Intent.ACTION_SEND).setType("text/plain").putExtra(Intent.EXTRA_SUBJECT, what).putExtra(Intent.EXTRA_TEXT, url), null).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK))
+    }
+    fun file(name: String) = if (version.isBlank()) "$RELEASES/latest" else "$RELEASES/download/v$version/$name"
+
+    @Composable
+    fun App(icon: ImageVector, title: String, about: String, action: String, tag: String, onClick: () -> Unit) {
+        Row(Modifier.fillMaxWidth().heightIn(min = 64.dp).padding(horizontal = 14.dp, vertical = 10.dp).testTag("app_row"), verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(12.dp)) {
+            IconTile(icon)
+            Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(2.dp)) {
+                Text(title, color = Ink, fontSize = 16.sp, fontWeight = FontWeight.Medium, maxLines = 1, overflow = TextOverflow.Ellipsis)
+                Text(about, color = Muted, fontSize = 13.sp, lineHeight = 18.sp)
+            }
+            QuietButton(action, onClick, Modifier.testTag(tag), height = 40.dp)
+        }
+    }
+    SubPage("Get the apps", onBack, modifier) {
+        Text("OpTermix for your other devices. A desktop app works by itself; paired with your Hub, its terminals are reachable from here.", color = Muted, fontSize = 14.sp, lineHeight = 20.sp, modifier = Modifier.padding(horizontal = 4.dp))
+        Group {
+            App(Icons.Monitor, "Windows", "x64 · installer (.msi)", "Share link", "app_windows") { share("OpTermix for Windows", file("OpTermix-$version-x64.msi")) }
+            Hairline()
+            App(Icons.Laptop, "Linux", "Ubuntu 24.04, x86-64 · .deb", "Share link", "app_linux") { share("OpTermix for Linux", file("optermix_${version}_amd64.deb")) }
+            Hairline()
+            App(Icons.Phone, "Android", "Android 13 or later · .apk · this app is ${version.ifBlank { "installed" }}", "Download", "app_android") { open(file("OpTermix-$version.apk")) }
+            Hairline()
+            App(Icons.Link, "Web app", hubUrl.removePrefix("https://").removePrefix("http://") + " · in any browser, no install", "Open", "app_web") { open(hubUrl) }
+        }
+        Group {
+            SettingRow(Icons.Download, "All files and release notes", Modifier.clickable(role = Role.Button) { open("$RELEASES/latest") }.testTag("app_releases"), sub = RELEASES.removePrefix("https://")) { Icon(Icons.ChevronRight, null, Modifier.size(16.dp), tint = Faint) }
+        }
+        Text(
+            "The files come from the project's release page on GitHub. The desktop builds are not code-signed yet: compare the SHA-256 checksums listed there.",
+            color = Faint, fontSize = 13.sp, lineHeight = 19.sp, modifier = Modifier.padding(horizontal = 4.dp, vertical = 6.dp),
+        )
+    }
+}
+
+/** Settings: which Hub, whether it proved its key just now, synchronization, notifications, the other apps, and the way out. */
+@Composable
+fun SettingsTab(state: PairState.Paired, home: HomeState, onCheck: () -> Unit, onForget: () -> Unit, onSyncNow: () -> Unit, modifier: Modifier = Modifier) {
     var confirm by rememberSaveable { mutableStateOf(false) }
+    // The page under Settings that is open ("" is Settings itself).
+    var page by rememberSaveable { mutableStateOf("") }
     val context = LocalContext.current
     val version = remember { runCatching { context.packageManager.getPackageInfo(context.packageName, 0).versionName }.getOrNull().orEmpty() }
     val checking = state.status == Status.Unchecked || state.status == Status.Checking
+    when (page) {
+        "sync" -> return SyncPage(home, onSyncNow, { page = "" }, modifier)
+        "apps" -> return AppsPage(version, state.hubUrl, { page = "" }, modifier)
+    }
     TabPage("Settings", modifier) {
         // The Hub this device is paired with.
         Group {
@@ -161,8 +297,16 @@ fun SettingsTab(state: PairState.Paired, onCheck: () -> Unit, onForget: () -> Un
             SettingRow(Icons.Shield, "Hub key") { Value(state.hubFingerprint, mono = true) }
             Hairline()
             SettingRow(Icons.Devices, "This device") { Value(state.deviceName) }
+            Hairline()
+            SettingRow(Icons.Sync, "Synchronization", Modifier.clickable(role = Role.Button) { page = "sync" }.testTag("sync_row")) {
+                Text(syncWord(home), color = if (home.live) OkText else Muted, fontSize = 14.sp, maxLines = 1)
+                Icon(Icons.ChevronRight, null, Modifier.size(16.dp), tint = Faint)
+            }
         }
         Notifications()
+        Group {
+            SettingRow(Icons.Download, "Get the apps", Modifier.clickable(role = Role.Button) { page = "apps" }.testTag("apps_row"), sub = "OpTermix for Windows, Linux and Android") { Icon(Icons.ChevronRight, null, Modifier.size(16.dp), tint = Faint) }
+        }
         Group {
             SettingRow(Icons.Info, "About") { Value(listOf("OpTermix", version).filter { it.isNotBlank() }.joinToString(" ")) }
         }

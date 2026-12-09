@@ -39,6 +39,8 @@ data class HomeState(
     val open: OpenTerminal? = null,
     /** The names of each machine's spaces and tabs (by machine id, then space id), where the Hub gave them. */
     val spaces: Map<String, Map<String, com.optermix.app.core.SpaceInfo>> = emptyMap(),
+    /** When the Hub last sent a change that was applied here (this device's clock, Unix ms; 0: not yet). */
+    val synced: Long = 0,
 )
 
 /** The terminal on screen: its text as libghostty-vt read the stream. */
@@ -109,7 +111,7 @@ class HomeViewModel(app: Application) : AndroidViewModel(app) {
                 if (reachable.getOrNull() == false) return@launch _state.update { it.copy(live = false, stopped = "This is not the Hub this device was paired with.") }
                 // Refused before any stream (removed from the Hub, or phones turned off there).
                 (reachable.exceptionOrNull() as? com.optermix.app.core.HubError)?.takeIf { it.status == 401 || it.status == 403 }?.let {
-                    return@launch _state.update { it.copy(live = false, stopped = "The Hub ended this device's connection. Open Hub to check it.") }
+                    return@launch _state.update { it.copy(live = false, stopped = "The Hub ended this device's connection. Open Settings to check it.") }
                 }
                 if (reachable.isSuccess) {
                     provenAt = android.os.SystemClock.elapsedRealtime()
@@ -144,7 +146,7 @@ class HomeViewModel(app: Application) : AndroidViewModel(app) {
                     _state.update { it.copy(live = false) }
                     // 4401: the Hub ended this device's stream (revoked, or phones turned off). 401/403: refused.
                     if (code == 4401 || code == 401 || code == 403) {
-                        return@launch _state.update { it.copy(stopped = "The Hub ended this device's connection. Open Hub to check it.") }
+                        return@launch _state.update { it.copy(stopped = "The Hub ended this device's connection. Open Settings to check it.") }
                     }
                 }
                 delay(wait)
@@ -217,8 +219,21 @@ class HomeViewModel(app: Application) : AndroidViewModel(app) {
         _state.update { s ->
             // A terminal on screen that ended elsewhere says so.
             val open = s.open?.let { o -> if (!o.ended && terminals.none { it.ref == o.ref }) o.copy(note = "This terminal ended.", ended = true) else o }
-            s.copy(machines = machines, terminals = terminals, inbox = inbox, live = live, open = open)
+            s.copy(machines = machines, terminals = terminals, inbox = inbox, live = live, open = open, synced = System.currentTimeMillis())
         }
+    }
+
+    /**
+     * "Sync now": everything is read from the Hub anew (machines, terminals, Needs You and the
+     * names of spaces), instead of only what changed since the last message. The open terminal's
+     * own stream is not touched.
+     */
+    fun syncNow() {
+        synchronized(model) { model.reset() }
+        synchronized(named) { named.clear() }
+        _state.update { it.copy(live = false) }
+        // The stream ends here; the loop connects again within a second and gets a snapshot.
+        events?.cancel()
     }
 
     /** "Mark seen" on a Needs You item (the Hub's event stream then takes it off the list). */

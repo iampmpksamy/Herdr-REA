@@ -150,7 +150,7 @@ class MainActivity : ComponentActivity() {
                                     Tab.Spaces -> SpacesTab(h, home::openTerminal, { pick(Tab.Agents) }, m.testTag("home"), selected = open?.ref)
                                     Tab.Agents -> AgentsTab(h, home::openTerminal, home::openItem, home::markSeen, m.testTag("home"))
                                     Tab.Machines -> MachinesTab(h, s.deviceName, tablet, m.testTag("home"))
-                                    Tab.Settings -> SettingsTab(s, pairing::check, { Notifier.setEnabled(applicationContext, false); home.stop(); pairing.forget() }, m)
+                                    Tab.Settings -> SettingsTab(s, h, pairing::check, { Notifier.setEnabled(applicationContext, false); home.stop(); pairing.forget() }, home::syncNow, m)
                                 }
                             }
                             // Back from another tab goes to Spaces first (an open terminal closes before that).
