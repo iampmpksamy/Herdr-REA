@@ -9,6 +9,10 @@
     <uses-permission android:name="android.permission.FOREGROUND_SERVICE_SPECIAL_USE" />
     <uses-permission android:name="android.permission.RECEIVE_BOOT_COMPLETED" />
     <uses-permission android:name="android.permission.ACCESS_NETWORK_STATE" />
+    <!-- The camera, only to read the pairing QR code on the Hub's page, and only after the person
+         chooses "Scan" (asked then). A device without a camera can still install the app. -->
+    <uses-permission android:name="android.permission.CAMERA" />
+    <uses-feature android:name="android.hardware.camera.any" android:required="false" />
 
     <application
         android:usesCleartextTraffic="false"
@@ -27,6 +31,14 @@
             <intent-filter>
                 <action android:name="android.intent.action.MAIN" />
                 <category android:name="android.intent.category.LAUNCHER" />
+            </intent-filter>
+            <!-- A pairing link (what the Hub's QR code says) handed over by another app on this
+                 device, such as a QR scanner. It only fills the form: nothing is sent before the
+                 person presses Pair. Not BROWSABLE: a web page cannot open it. -->
+            <intent-filter>
+                <action android:name="android.intent.action.VIEW" />
+                <category android:name="android.intent.category.DEFAULT" />
+                <data android:scheme="optermix" android:host="pair" />
             </intent-filter>
         </activity>
         <service

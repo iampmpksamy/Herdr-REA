@@ -24,6 +24,7 @@ import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.Icon
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.saveable.rememberSaveable
@@ -48,6 +49,7 @@ import androidx.compose.ui.unit.sp
 import com.optermix.app.PairState
 import com.optermix.app.R
 import com.optermix.app.core.Fingerprint
+import com.optermix.app.core.PairLink
 
 /** One centred column, at most 480 dp wide (a phone fills it, a tablet centres it), scrolling above the keyboard. */
 @Composable
@@ -72,28 +74,57 @@ private fun Lead(text: String, color: Color = Muted) = Text(text, color = color,
 @Composable
 private fun Footnote(text: String) = Text(text, color = Faint, fontSize = 13.sp, lineHeight = 19.sp, textAlign = TextAlign.Center, modifier = Modifier.fillMaxWidth().padding(top = 10.dp))
 
-/** Not paired: the Hub's address, the owner's code and this device's name. */
+/**
+ * Not paired: the Hub's address, the owner's code and this device's name, typed or read from the
+ * QR code on the Hub's Pair a device page (`onScan` takes a scanned text and says whether it was
+ * a pairing code; `scanned` is what it said, until this form took it: `onTaken`).
+ */
 @Composable
-fun SetupScreen(state: PairState.Setup, defaultName: String, onPair: (address: String, code: String, name: String) -> Unit) {
+fun SetupScreen(
+    state: PairState.Setup, defaultName: String, onPair: (address: String, code: String, name: String, hubFpr: String?) -> Unit,
+    scanned: PairLink? = null, onScan: (String) -> Boolean = { false }, onTaken: () -> Unit = {},
+) {
     var address by rememberSaveable { mutableStateOf("") }
     var code by rememberSaveable { mutableStateOf("") }
     var name by rememberSaveable { mutableStateOf(defaultName) }
+    // The fingerprint a QR code named, and the address it named it for (an address typed over it has none).
+    var pinned by rememberSaveable { mutableStateOf<String?>(null) }
+    var pinnedFor by rememberSaveable { mutableStateOf("") }
+    LaunchedEffect(scanned) {
+        if (scanned != null) {
+            address = scanned.address.removePrefix("https://")
+            code = scanned.code
+            pinned = scanned.hubFpr
+            pinnedFor = address
+            onTaken()
+        }
+    }
+    val fpr = pinned?.takeIf { address == pinnedFor }
     Page {
         LogoTile()
         Column(Modifier.padding(bottom = 6.dp), verticalArrangement = Arrangement.spacedBy(6.dp)) {
             Title("Connect to your Hub")
             Lead("Pair this device with your Hub to reach your machines, spaces and agents.")
         }
+        if (!state.busy) ScanCard(onScan)
+        Text("or enter the code", color = Faint, fontSize = 13.sp)
         LabeledField("Hub address", address, { address = it }, "hub_address", placeholder = "hub.example.com", enabled = !state.busy,
             keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Uri, imeAction = ImeAction.Next, autoCorrectEnabled = false))
         LabeledField("Pairing code", code, { code = it.take(16) }, "pairing_code", placeholder = "XXXXX-XXXXX", enabled = !state.busy, mono = true,
             keyboardOptions = KeyboardOptions(capitalization = KeyboardCapitalization.Characters, keyboardType = KeyboardType.Ascii, imeAction = ImeAction.Next, autoCorrectEnabled = false))
         LabeledField("This device's name", name, { name = it.take(64) }, "device_name", enabled = !state.busy, keyboardOptions = KeyboardOptions(imeAction = ImeAction.Done))
+        if (fpr != null) {
+            // Read from a QR code: say so, and what the code adds to a typed one.
+            Row(Modifier.fillMaxWidth().background(OkGround, RoundedCornerShape(12.dp)).border(1.dp, OkLine, RoundedCornerShape(12.dp)).padding(12.dp).testTag("scanned_note"), verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(10.dp)) {
+                Icon(Icons.Shield, null, Modifier.size(18.dp), tint = Ok)
+                Text("Read from the QR code. This device pairs only with the Hub whose key is $fpr.", color = OkText, fontSize = 13.sp, lineHeight = 19.sp)
+            }
+        }
         if (state.error != null) Lead(state.error, Bad)
-        PrimaryButton("Pair this device", { onPair(address, code, name) }, Modifier.fillMaxWidth().padding(top = 6.dp).testTag("pair_button"), enabled = !state.busy && address.isNotBlank() && code.isNotBlank(), busy = state.busy)
+        PrimaryButton("Pair this device", { onPair(address, code, name, fpr) }, Modifier.fillMaxWidth().padding(top = 6.dp).testTag("pair_button"), enabled = !state.busy && address.isNotBlank() && code.isNotBlank(), busy = state.busy)
         Row(Modifier.fillMaxWidth().background(Card, RoundedCornerShape(14.dp)).border(1.dp, Line, RoundedCornerShape(14.dp)).padding(14.dp), horizontalArrangement = Arrangement.spacedBy(12.dp)) {
             IconTile(Icons.Devices, Accent)
-            Lead("In the Hub's web app, open Pair a device and open a pairing window. Type its code here.")
+            Lead("In the Hub's web app, open Pair a device and open a pairing window. Scan its QR code, or type its code here.")
         }
         Footnote("This device makes a key that stays inside its secure hardware. No password is stored here. A paired device can see your machines and terminals and, after taking control, type into them.")
     }

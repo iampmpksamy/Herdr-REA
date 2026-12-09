@@ -80,8 +80,33 @@ class PairViewModel(app: Application) : AndroidViewModel(app) {
     private fun pairedState(hub: HubStore.Hub, status: Status, busy: Boolean = false) =
         PairState.Paired(hub.hubName.ifEmpty { "OpTermix Hub" }, hub.url, com.optermix.app.core.Fingerprint.of(com.optermix.app.core.B64u.decode(hub.hubPubkey) ?: ByteArray(0)), hub.deviceName, status, busy)
 
-    /** Sends the pairing request. `allowCleartext` only in debug builds (a test Hub over http). */
-    fun pair(address: String, code: String, name: String) {
+    /** What a scanned QR code (or a pairing link another app handed over) said, until the form took it. */
+    private val _scanned = MutableStateFlow<com.optermix.app.core.PairLink?>(null)
+    val scanned: StateFlow<com.optermix.app.core.PairLink?> = _scanned
+
+    /**
+     * Takes the text of a QR code. It only fills the form (nothing is sent before the person
+     * presses Pair). False when it is not a pairing code of a Hub, or this device is paired or
+     * waiting already.
+     */
+    fun offer(text: String): Boolean {
+        val s = _state.value
+        if (s !is PairState.Setup || s.busy) return false
+        _scanned.value = com.optermix.app.core.PairLink.parse(text, BuildConfig.DEBUG) ?: return false
+        return true
+    }
+
+    /** The form took what was scanned. */
+    fun taken() {
+        _scanned.value = null
+    }
+
+    /**
+     * Sends the pairing request. `allowCleartext` only in debug builds (a test Hub over http).
+     * `hubFpr` is the fingerprint a QR code named for this address: the request goes only to a
+     * Hub whose key has it.
+     */
+    fun pair(address: String, code: String, name: String, hubFpr: String? = null) {
         if ((_state.value as? PairState.Setup)?.busy == true) return
         val url = HubUrl.parse(address, BuildConfig.DEBUG)
         val normalized = PairingCode.normalize(code)
@@ -96,6 +121,8 @@ class PairViewModel(app: Application) : AndroidViewModel(app) {
                 withContext(Dispatchers.IO) {
                     val client = HubClient(url!!)
                     val hub = client.identity()
+                    // The QR code named the Hub's key: an address that answers with another key gets nothing.
+                    if (hubFpr != null && com.optermix.app.core.Fingerprint.of(com.optermix.app.core.B64u.decode(hub.hubPubkey) ?: ByteArray(0)) != hubFpr) throw HubError(200, "other_hub", "", null)
                     if (!hub.mobileEnabled) throw HubError(403, "mobile_disabled", "", null)
                     if (!hub.pairingOpen) throw HubError(404, "not_found", "", null)
                     val key = DeviceKey.create()

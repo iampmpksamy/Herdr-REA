@@ -53,6 +53,12 @@ android {
     }
 
     buildTypes {
+        debug {
+            // A package of its own (com.optermix.app.debug): a debug build and the device tests
+            // never replace, or on finishing remove, the released app installed on the same
+            // device with its pairing. (On 2026-12-10 a test run did exactly that.)
+            applicationIdSuffix = ".debug"
+        }
         release {
             // Not shrunk in 0.10.0: the JNI shim and the signature library are used as they are.
             isMinifyEnabled = false
@@ -80,6 +86,10 @@ dependencies {
     implementation(libs.androidx.lifecycle.runtime.compose)
     implementation(libs.okhttp)
     implementation(libs.tink.android)
+    implementation(libs.androidx.camera.camera2)
+    implementation(libs.androidx.camera.lifecycle)
+    implementation(libs.androidx.camera.view)
+    implementation(libs.zxing.core)
     testImplementation(libs.junit)
     testImplementation(libs.org.json)
     androidTestImplementation(platform(libs.compose.bom))

@@ -5,6 +5,7 @@
 // fingerprint is confirmed; then the phone's signed requests work, My devices lists it, and
 // revoking it cuts it off at once. No connector and no sandbox device is needed, so this runs
 // wherever the Hub was started with REA_HUB_MOBILE=1 (CI too).
+import jsQR from 'jsqr';
 import { expect, test } from '@playwright/test';
 import { createHash, generateKeyPairSync, randomBytes, sign } from 'node:crypto';
 import { PASSWORD, RUN, SHOTS, hub, newContext, signIn, snap } from './m08-helpers';
@@ -67,6 +68,22 @@ function phone(name: string, model: string) {
   };
 }
 
+/**
+ * Reads a QR code from a picture of it (a PNG, as a screenshot gives): the picture is decoded to
+ * pixels in the page (no network, nothing the page's own rules forbid), the code in Node.
+ */
+async function readQr(page: import('@playwright/test').Page, png: Buffer): Promise<string | null> {
+  const px = await page.evaluate(async (b64) => {
+    const bytes = Uint8Array.from(atob(b64), (c) => c.charCodeAt(0));
+    const bmp = await createImageBitmap(new Blob([bytes], { type: 'image/png' }));
+    const canvas = new OffscreenCanvas(bmp.width, bmp.height);
+    const g = canvas.getContext('2d')!;
+    g.drawImage(bmp, 0, 0);
+    return { data: Array.from(g.getImageData(0, 0, bmp.width, bmp.height).data), width: bmp.width, height: bmp.height };
+  }, png.toString('base64'));
+  return jsQR(Uint8ClampedArray.from(px.data), px.width, px.height)?.data ?? null;
+}
+
 test('pair a phone: toggle, window, what it is, fingerprint, approve, signed requests, revoke', async ({ browser, browserName }) => {
   const name = `phone-${browserName}-${RUN}`;
   const model = `SM-${browserName.slice(0, 3).toUpperCase()}${RUN}`;
@@ -99,6 +116,20 @@ test('pair a phone: toggle, window, what it is, fingerprint, approve, signed req
   await expect(codeEl).toBeVisible({ timeout: 10000 });
   const code = (await codeEl.innerText()).trim();
   expect(page.url()).not.toContain(code.replace(/-/g, ''));
+
+  // The same code as a QR code for the app's camera (0.11.0). Read back from the picture on the
+  // page, it holds this Hub's address, the code and the Hub key's fingerprint, and nothing else.
+  const qr = page.getByTestId('pair-qr').locator('svg');
+  await expect(qr).toBeVisible();
+  const link = await readQr(page, await qr.screenshot());
+  expect(link, 'the QR code on the page can be read').toBeTruthy();
+  expect(link!.startsWith('optermix://pair?')).toBe(true);
+  const said = new URLSearchParams(link!.split('?')[1]);
+  expect([...said.keys()]).toEqual(['v', 'h', 'c', 'k']);
+  expect(said.get('v')).toBe('1');
+  expect(said.get('h')).toBe(new URL(page.url()).origin);
+  expect(said.get('c')!.replace(/-/g, '')).toBe(code.replace(/-/g, ''));
+  expect(said.get('k')).toBe((await (await page.request.get('/api/v2/hub')).json()).hub_fpr);
 
   // The phone enters the code.
   const p = phone(name, model);

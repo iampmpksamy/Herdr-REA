@@ -24,6 +24,8 @@ import androidx.compose.ui.test.junit4.createEmptyComposeRule
 import androidx.compose.ui.test.onAllNodesWithTag
 import androidx.compose.ui.test.onNodeWithTag
 import androidx.compose.ui.test.performClick
+import androidx.compose.ui.test.performScrollTo
+import androidx.compose.ui.test.performTextReplacement
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.height
 import androidx.compose.ui.unit.width
@@ -32,6 +34,7 @@ import androidx.test.ext.junit.runners.AndroidJUnit4
 import androidx.test.platform.app.InstrumentationRegistry
 import com.optermix.app.core.InboxItem
 import com.optermix.app.core.Machine
+import com.optermix.app.core.PairLink
 import com.optermix.app.core.Sgr
 import com.optermix.app.core.SpaceInfo
 import com.optermix.app.core.Spaces
@@ -134,7 +137,7 @@ class ScreensTest {
 
     @Test
     fun pairingScreensAtAPhonesSize() {
-        phone { SetupScreen(PairState.Setup(), "Galaxy S24") { _, _, _ -> } }
+        phone { SetupScreen(PairState.Setup(), "Galaxy S24", { _, _, _, _ -> }) }
         rule.onNodeWithTag("hub_address").assertIsDisplayed()
         rule.onNodeWithTag("pairing_code").assertIsDisplayed()
         val pair = rule.onNodeWithTag("pair_button").assertIsDisplayed().getUnclippedBoundsInRoot()
@@ -146,6 +149,29 @@ class ScreensTest {
         val grid = rule.onNodeWithTag("fingerprint").assertIsDisplayed().getUnclippedBoundsInRoot()
         assertTrue("the fingerprint is one line: ${grid.height}", grid.height <= 56.dp && grid.width >= 300.dp)
         shot("App-Phone-Approve")
+    }
+
+    @Test
+    fun aScannedCodeFillsThePairingFormAndNamesTheHubsKey() {
+        var sent: List<String?>? = null
+        phone { SetupScreen(PairState.Setup(), "Galaxy S24", { a, c, n, k -> sent = listOf(a, c, n, k) }, scanned = PairLink("https://hub.example.com", "K7QP2-M9XRD", "3F2A-91C0-7B4E-D815")) }
+        // The scan card is offered where there is a camera; the form below it is filled.
+        if (InstrumentationRegistry.getInstrumentation().targetContext.packageManager.hasSystemFeature(android.content.pm.PackageManager.FEATURE_CAMERA_ANY)) rule.onNodeWithTag("scan_button").assertIsDisplayed()
+        rule.onNodeWithTag("hub_address").assertTextContains("hub.example.com")
+        rule.onNodeWithTag("pairing_code").assertTextContains("K7QP2-M9XRD")
+        rule.onNodeWithTag("scanned_note").performScrollTo().assertIsDisplayed()
+        shot("App-Phone-Connect-Scanned")
+        rule.onNodeWithTag("pair_button").performScrollTo().performClick()
+        rule.waitForIdle()
+        assertEquals("the Hub key's fingerprint goes with the request", listOf("hub.example.com", "K7QP2-M9XRD", "Galaxy S24", "3F2A-91C0-7B4E-D815"), sent)
+        // An address typed over the scanned one is not the Hub the code named: no fingerprint goes with it.
+        rule.onNodeWithTag("hub_address").performScrollTo().performTextReplacement("other.example.com")
+        rule.onNodeWithTag("hub_address").assertTextContains("other.example.com")
+        rule.waitUntil(5_000) { rule.onAllNodesWithTag("scanned_note").fetchSemanticsNodes().isEmpty() }
+        sent = null
+        rule.onNodeWithTag("pair_button").performScrollTo().performClick()
+        rule.waitForIdle()
+        assertEquals(listOf("other.example.com", "K7QP2-M9XRD", "Galaxy S24", null), sent)
     }
 
     @Test
