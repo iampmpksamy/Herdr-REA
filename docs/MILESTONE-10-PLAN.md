@@ -4,7 +4,7 @@ Target: **OpTermix 0.10.0**, a native Android app (phone and tablet) that is a c
 person's self-hosted OpTermix Hub. It is also the base that M11 (OpTermix Wear) builds on.
 Starting point: `main` at v0.9.1.
 
-Status (2026-12-09): **IN PROGRESS** (S0–S4 done; S5 next). All seven owner decisions are made
+Status (2026-12-09): **IN PROGRESS** (S0–S5 done; S6 next). All seven owner decisions are made
 ([Owner decisions](#owner-decisions)). Nothing for Android is built yet.
 
 ## Scope
@@ -251,3 +251,50 @@ Newly executed on `feature/m10-android`.
 
 Gate 2's web half is done: a phone pairs only after the owner approves it in the web app with
 matching fingerprints. The gate itself is counted when the Android app does it (S5).
+
+## S5 result (2026-12-09): the app pairs, on the owner's tablet
+
+Newly executed on `feature/m10-android`, on the owner's Galaxy Tab A8 (SM-X205, Android 14) over
+adb wireless debugging, against a sandbox Hub that listens on this host's loopback only
+(`adb reverse`: nothing was opened on the LAN, no firewall or device setting was changed).
+
+**The app** (`android/app`, debug build; release builds refuse `http://`):
+
+- **Connect to your Hub:** the Hub's address, the owner's pairing code, this device's name.
+- **Approve on <Hub>:** the fingerprint as the same 4×4 grid the web app shows, while it polls.
+- **Paired with <Hub>:** "Connected. The Hub proved its key." after `hello`; the Hub's address
+  and key fingerprint; Check connection; Forget this Hub.
+- The key is ECDSA P-256 made in Android Keystore (`android-tee` on this tablet). The app refuses
+  to pair with a software-only key, and signs once as a self-check before it sends anything.
+- The Hub's Ed25519 signatures (the approval, `hello`) are verified with Tink: Android has no
+  Ed25519 before version 15. An answer the pinned key did not sign is never believed.
+- No password, cookie or token is stored: only the Hub's address, id, public key and name, and
+  this device's id and name, in app-private storage.
+
+| Run | Result | Serves |
+|---|---|---|
+| `testDebugUnitTest` (JVM): the signed strings equal the Hub's, DER → `r‖s`, the RFC 8032 vector through Tink, poll and `hello` answers believed only when the pinned Hub signed them, addresses, codes, messages | 7 pass | gates 3, 6 |
+| `connectedDebugAndroidTest` on the tablet: pairs only after the owner approves the request with the fingerprint this screen shows (kind, model, Android version, hardware key store as the owner sees them); `hello` verified; a Hub key other than the pinned one is refused; a revoked device is told so; Forget removes the key | 1 pass | gates 2, 6 (device) |
+| same run: a wrong code pairs nothing and keeps no key; a denied request ends the wait | 1 pass | gate 3 (device) |
+| `lintDebug` | 0 errors, 2 warnings (no x86_64 ABI for ChromeOS; `allowBackup`) | gate 1 |
+
+Screenshots from the tablet (the app's own window): [evidence/m10/s5/shots/](evidence/m10/s5/shots/).
+
+**Found on the device.** A key generated with "unlocked device required" is created on this tablet
+but then refuses to sign ("User not authenticated", Keymaster 4.0). The flag is not used; the key
+is still non-exportable and hardware-backed. Asking for the device unlock before the app opens is
+S11's (with a signing self-test per device), not a key property.
+
+**CI** builds the app and its device tests, runs the JVM tests and lint. The device tests
+themselves need the owner's phone or tablet:
+
+```
+scripts/m08-sandbox.sh hub-start an 18960        # REA_HUB_MOBILE=1; owner set up once
+adb reverse tcp:18960 tcp:18960
+cd android && ./gradlew connectedDebugAndroidTest \
+  -Pandroid.testInstrumentationRunnerArguments.hub=http://127.0.0.1:18960 \
+  -Pandroid.testInstrumentationRunnerArguments.ownerPassword=<sandbox owner password>
+```
+
+Gates 2 and 6 now pass on a real device against a sandbox Hub. They are counted at release, with
+the signed APK and the live Hub (S12).

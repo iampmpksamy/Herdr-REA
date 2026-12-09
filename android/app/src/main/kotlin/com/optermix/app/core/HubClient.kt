@@ -1,0 +1,120 @@
+package com.optermix.app.core
+
+import com.google.crypto.tink.subtle.Ed25519Verify
+import okhttp3.MediaType.Companion.toMediaType
+import okhttp3.OkHttpClient
+import okhttp3.Request
+import okhttp3.RequestBody.Companion.toRequestBody
+import org.json.JSONObject
+import java.io.IOException
+import java.util.concurrent.TimeUnit
+
+/** An answer of the Hub that is not a success: its HTTP status and `{error:{code, message}}`. */
+class HubError(val status: Int, val code: String, message: String, val body: JSONObject?) : IOException(message)
+
+/** `GET /api/v2/hub`, checked: a Hub id, a 32-byte key and that key's fingerprint. */
+data class HubIdentity(val hubId: String, val name: String, val version: String, val hubPubkey: String, val hubFpr: String, val mobileEnabled: Boolean, val pairingOpen: Boolean, val serverTimeMs: Long)
+
+/** What signs for this device: the Keystore key on a phone, a plain key in a JVM test. */
+fun interface Signer {
+    /** b64u of the 64-byte `r || s` signature of `message`. */
+    fun sign(message: String): String
+}
+
+/**
+ * The Hub's Ed25519 signature (b64u) of `message` by the key pinned at pairing. Android has no
+ * Ed25519 before version 15, so Tink's implementation verifies it.
+ */
+fun hubSigned(hubPubkey: String, message: String, signature: String?): Boolean {
+    val key = B64u.decode(hubPubkey)?.takeIf { it.size == 32 } ?: return false
+    val sig = signature?.let { B64u.decode(it) }?.takeIf { it.size == 64 } ?: return false
+    return runCatching { Ed25519Verify(key).verify(sig, message.toByteArray()) }.isSuccess
+}
+
+/**
+ * The Hub's HTTP API as this app uses it (blocking calls: run them off the main thread).
+ * `clock` gives the Hub's time, so a phone with a wrong clock still signs acceptable timestamps.
+ */
+class HubClient(private val baseUrl: String, private val http: OkHttpClient = defaultHttp()) {
+    /** Hub time minus this device's time, learnt from the Hub's identity answer. */
+    @Volatile
+    var clockOffsetMs: Long = 0
+
+    fun now(): Long = System.currentTimeMillis() + clockOffsetMs
+
+    fun identity(): HubIdentity {
+        val j = call("GET", "/api/v2/hub", null, null)
+        val id = HubIdentity(
+            hubId = j.getString("hub_id"),
+            name = j.optString("name").take(64),
+            version = j.optString("version").take(32),
+            hubPubkey = j.getString("hub_pubkey"),
+            hubFpr = j.getString("hub_fpr"),
+            mobileEnabled = j.optBoolean("mobile_enabled", false),
+            pairingOpen = j.optBoolean("pairing_open", false),
+            serverTimeMs = j.optLong("server_time_ms", 0),
+        )
+        val key = B64u.decode(id.hubPubkey)
+        if (!Ids.isHub(id.hubId) || key?.size != 32 || Fingerprint.of(key) != id.hubFpr) {
+            throw HubError(200, "bad_identity", "This address did not answer like an OpTermix Hub", j)
+        }
+        if (id.serverTimeMs > 0) clockOffsetMs = id.serverTimeMs - System.currentTimeMillis()
+        return id
+    }
+
+    /** `POST /api/v2/mobile/pairing/requests`: the signed request with the owner's code. */
+    fun pair(body: JSONObject): JSONObject = call("POST", "/api/v2/mobile/pairing/requests", body.toString(), null)
+
+    /** `POST .../poll`: 200 pending or approved; the final states come as [HubError] 410 with the answer in `body`. */
+    fun poll(signer: Signer, hubId: String, requestId: String): JSONObject {
+        val ts = now()
+        val body = JSONObject().put("ts", ts).put("sig", signer.sign(Signed.pairPoll(hubId, requestId, ts)))
+        return call("POST", "/api/v2/mobile/pairing/requests/$requestId/poll", body.toString(), null)
+    }
+
+    /** `POST /api/v2/mobile/hello` (signed): the Hub signs this device's fresh nonce. */
+    fun hello(signer: Signer, hubId: String, deviceId: String, nonce: String): JSONObject {
+        val body = JSONObject().put("nonce", nonce).toString()
+        return call("POST", "/api/v2/mobile/hello", body, credential(signer, hubId, deviceId, "POST", "/api/v2/mobile/hello", body))
+    }
+
+    /** `POST /api/v2/mobile/self/revoke` ("Forget this Hub"). */
+    fun selfRevoke(signer: Signer, hubId: String, deviceId: String): JSONObject {
+        val ts = now()
+        val body = JSONObject().put("device_id", deviceId).put("ts", ts).put("sig", signer.sign(Signed.selfRevoke(hubId, deviceId, ts)))
+        return call("POST", "/api/v2/mobile/self/revoke", body.toString(), null)
+    }
+
+    /** The `Authorization` value for one request: this method, target and body, once. */
+    fun credential(signer: Signer, hubId: String, deviceId: String, method: String, target: String, body: String): String {
+        val ts = now()
+        val nonce = newNonce()
+        val sig = signer.sign(Signed.request(hubId, deviceId, method, target, hex(sha256(body.toByteArray())), ts, nonce))
+        return Signed.credential(deviceId, ts, nonce, sig)
+    }
+
+    private fun call(method: String, path: String, body: String?, authorization: String?): JSONObject {
+        val request = Request.Builder().url(baseUrl + path)
+            .method(method, body?.toRequestBody(JSON))
+            .apply { if (authorization != null) header("Authorization", authorization) }
+            .build()
+        http.newCall(request).execute().use { res ->
+            val text = res.body.string().take(MAX_ANSWER)
+            val json = runCatching { JSONObject(text) }.getOrNull()
+            if (res.isSuccessful && json != null) return json
+            val error = json?.optJSONObject("error")
+            throw HubError(res.code, error?.optString("code").orEmpty().ifEmpty { "http_${res.code}" }, error?.optString("message").orEmpty(), json)
+        }
+    }
+
+    companion object {
+        private val JSON = "application/json".toMediaType()
+        private const val MAX_ANSWER = 64 * 1024
+
+        /** No cookies, no redirects followed (a signed request is for the address it was signed for), short timeouts. */
+        fun defaultHttp(): OkHttpClient = OkHttpClient.Builder()
+            .followRedirects(false).followSslRedirects(false)
+            .connectTimeout(10, TimeUnit.SECONDS).readTimeout(15, TimeUnit.SECONDS).writeTimeout(15, TimeUnit.SECONDS)
+            .build()
+    }
+}

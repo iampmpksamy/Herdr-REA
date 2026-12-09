@@ -28,6 +28,9 @@ android {
         versionCode = 1
         versionName = "0.10.0-dev"
         ndk { abiFilters += listOf("arm64-v8a") }
+        // Device tests (the owner's phone or tablet over adb) against a sandbox Hub:
+        //   ./gradlew connectedDebugAndroidTest -Pandroid.testInstrumentationRunnerArguments.hub=http://127.0.0.1:<port> ...
+        testInstrumentationRunner = "androidx.test.runner.AndroidJUnitRunner"
     }
 
     buildTypes {
@@ -35,7 +38,10 @@ android {
             isMinifyEnabled = false
         }
     }
-    buildFeatures { compose = true }
+    buildFeatures {
+        compose = true
+        buildConfig = true
+    }
     sourceSets["main"].jniLibs.directories.add(vtJniDir.get().asFile.absolutePath)
     packaging { jniLibs { useLegacyPackaging = false } }
 }
@@ -49,5 +55,15 @@ dependencies {
     implementation(libs.compose.ui)
     implementation(libs.compose.material3)
     implementation(libs.compose.ui.tooling.preview)
+    implementation(libs.androidx.lifecycle.viewmodel.compose)
+    implementation(libs.androidx.lifecycle.runtime.compose)
+    implementation(libs.okhttp)
+    implementation(libs.tink.android)
     testImplementation(libs.junit)
+    testImplementation(libs.org.json)
+    androidTestImplementation(platform(libs.compose.bom))
+    androidTestImplementation(libs.compose.ui.test.junit4)
+    androidTestImplementation(libs.androidx.test.runner)
+    androidTestImplementation(libs.androidx.test.ext.junit)
+    debugImplementation(libs.compose.ui.test.manifest)
 }
