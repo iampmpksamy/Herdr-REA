@@ -20,6 +20,9 @@ internal object Native {
 
     /** Column | row << 16 | visible << 32; -1 on error. */
     @JvmStatic external fun cursor(handle: Long): Long
+
+    /** One terminal mode (DEC private unless `ansi`): 1 set, 0 reset, -1 unknown. */
+    @JvmStatic external fun mode(handle: Long, value: Int, ansi: Boolean): Int
 }
 
 /**
@@ -42,6 +45,9 @@ class Vt(cols: Int, rows: Int) : AutoCloseable {
 
     /** The screen now with its colours and styles as SGR sequences (see `Sgr.parse`). */
     fun styled(): String = if (handle == 0L) "" else Native.text(handle, true)?.toString(Charsets.UTF_8).orEmpty()
+
+    /** The program asked for application cursor keys (DECCKM): arrows are then sent as `ESC O A`. */
+    fun appCursor(): Boolean = handle != 0L && Native.mode(handle, 1, false) == 1
 
     /** The cursor's column and row (from 0), or null when it is hidden or unknown. */
     fun cursor(): Pair<Int, Int>? {

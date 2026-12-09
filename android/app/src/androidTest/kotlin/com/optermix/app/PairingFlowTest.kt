@@ -13,6 +13,11 @@ import androidx.compose.ui.test.onAllNodesWithTag
 import androidx.compose.ui.test.onNodeWithTag
 import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.performClick
+import androidx.compose.ui.input.key.Key
+import androidx.compose.ui.test.performKeyInput
+import androidx.compose.ui.test.pressKey
+import androidx.compose.ui.test.withKeyDown
+import androidx.compose.ui.test.ExperimentalTestApi
 import androidx.compose.ui.test.performScrollTo
 import androidx.compose.ui.test.performTextClearance
 import androidx.compose.ui.test.performTextInput
@@ -50,6 +55,7 @@ import org.junit.runner.RunWith
  * `hub` (for example http://127.0.0.1:18960 through `adb reverse`), `ownerPassword`. Without
  * `hub` the tests are skipped.
  */
+@OptIn(ExperimentalTestApi::class)
 @RunWith(AndroidJUnit4::class)
 class PairingFlowTest {
     @get:Rule
@@ -249,6 +255,21 @@ class PairingFlowTest {
         assertTrue("forgetting the Hub leaves no notification", notices().isEmpty())
     }
 
+    private fun widthDp(): Int {
+        var w = 0
+        scenario!!.onActivity { w = it.resources.configuration.screenWidthDp }
+        return w
+    }
+
+    /** The app's rule: the list beside the terminal on a screen 840 dp wide or more that is wider than tall. */
+    private fun twoPanes(): Boolean = widthDp() >= 840 && widthDp() > heightDp()
+
+    private fun heightDp(): Int {
+        var h = 0
+        scenario!!.onActivity { h = it.resources.configuration.screenHeightDp }
+        return h
+    }
+
     private fun notices(): List<android.service.notification.StatusBarNotification> = context.getSystemService(android.app.NotificationManager::class.java).activeNotifications.toList()
 
     /**
@@ -302,6 +323,9 @@ class PairingFlowTest {
         }
         rule.onNodeWithTag("terminal_note").assertTextContains("Watching", substring = true)
         shot("App-Terminal")
+        // Gate 13 (S10): on a wide screen (a tablet in landscape) the list stays beside the
+        // terminal; on a narrow one the terminal takes the screen.
+        assertEquals("two panes exactly on a wide screen in landscape (now ${widthDp()} x ${heightDp()} dp)", twoPanes(), rule.onAllNodesWithTag("home").fetchSemanticsNodes().isNotEmpty())
         // More output arrives while watching.
         socket.send(okio.ByteString.of(*"echo TAB-\$((7*7))-more\r".toByteArray()))
         rule.waitUntil(20_000) { screen().contains("TAB-49-more") }
@@ -314,7 +338,7 @@ class PairingFlowTest {
         waitFor("input_line")
         rule.onNodeWithTag("input_line").performTextInput("printf '\\033[1;32mGREEN\\033[0m TAB-%s-typed\\n' \$((8*8))")
         rule.onNodeWithTag("send_button").performClick()
-        rule.waitUntil(20_000) { screen().contains("GREEN TAB-64-typed") }
+        runCatching { rule.waitUntil(20_000) { screen().contains("GREEN TAB-64-typed") } }.onFailure { throw AssertionError("the typed line's output did not appear; the screen shows: ${screen()}") }
         shot("App-Terminal-Control")
         val holder = owner.json("GET", "/api/v2/terminals/$core/$address").getJSONObject("lease").optJSONObject("holder")
         assertTrue("the lease names this device: $holder", holder?.optString("label").orEmpty().contains(deviceName))
@@ -325,6 +349,37 @@ class PairingFlowTest {
         rule.onNodeWithTag("input_line").performTextInput("echo TAB-\$((9*9))-after-ctrl-c")
         rule.onNodeWithTag("send_button").performClick()
         rule.waitUntil(20_000) { screen().contains("TAB-81-after-ctrl-c") }
+        // S10: Direct typing. Every key goes to the terminal as it is pressed: the shell echoes
+        // the text before Enter; Enter, an arrow and Ctrl+C come as a hardware keyboard sends them.
+        rule.onNodeWithTag("key_mode").performClick()
+        waitFor("direct_input")
+        assertTrue("Direct has no line field", rule.onAllNodesWithTag("input_line").fetchSemanticsNodes().isEmpty())
+        rule.onNodeWithTag("direct_input").performTextInput("echo TAB-\$((5*5))-direkt")
+        rule.waitUntil(15_000) { screen().contains("echo TAB-\$((5*5))-direkt") }
+        assertFalse("not run before Enter", screen().contains("TAB-25-direkt"))
+        // A correction: Backspace twice, then the right letters.
+        rule.onNodeWithTag("direct_input").performKeyInput { pressKey(Key.Backspace); pressKey(Key.Backspace) }
+        rule.onNodeWithTag("direct_input").performTextInput("ct")
+        rule.onNodeWithTag("direct_input").performKeyInput { pressKey(Key.Enter) }
+        rule.waitUntil(20_000) { screen().contains("TAB-25-direct") }
+        // Up recalls the line (the shell's history), Enter runs it again.
+        rule.onNodeWithTag("direct_input").performKeyInput { pressKey(Key.DirectionUp); pressKey(Key.Enter) }
+        runCatching { rule.waitUntil(20_000) { Regex("TAB-25-direct").findAll(screen()).count() >= 2 } }.onFailure { throw AssertionError("Up and Enter did not run the line again; the screen shows: ${screen()}") }
+        // Ctrl+C from the keyboard ends a running command.
+        rule.onNodeWithTag("direct_input").performTextInput("sleep 300")
+        rule.onNodeWithTag("direct_input").performKeyInput { pressKey(Key.Enter) }
+        rule.onNodeWithTag("direct_input").performKeyInput { withKeyDown(Key.CtrlLeft) { pressKey(Key.C) } }
+        rule.onNodeWithTag("direct_input").performTextInput("echo TAB-\$((6*6))-after-keyboard-ctrl-c")
+        rule.onNodeWithTag("direct_input").performKeyInput { pressKey(Key.Enter) }
+        rule.waitUntil(20_000) { screen().contains("TAB-36-after-keyboard-ctrl-c") }
+        // The keys row's Ctrl with a typed letter: Ctrl+L clears the screen.
+        rule.onNodeWithTag("key_ctrl").performClick()
+        rule.onNodeWithTag("direct_input").performTextInput("l")
+        rule.waitUntil(15_000) { !screen().contains("TAB-36-after-keyboard-ctrl-c") }
+        shot("App-Terminal-Direct")
+        // Back to a line at a time for what follows.
+        rule.onNodeWithTag("key_mode").performClick()
+        waitFor("input_line")
         // Gate 12 (S9): a running agent's report (OSC 7501, never read from the screen; its `msg`
         // is base64 in the report, as the real agents send it) becomes a notification and a Needs
         // You card with the agent's own words; its finished turn offers Mark seen. The fake agent
@@ -404,6 +459,40 @@ class PairingFlowTest {
         rule.onNodeWithTag("release_button").performClick()
         rule.waitUntil(15_000) { rule.onAllNodesWithTag("input_line").fetchSemanticsNodes().isEmpty() && rule.onAllNodesWithTag("take_button").fetchSemanticsNodes().isNotEmpty() }
         rule.waitUntil(10_000) { owner.json("GET", "/api/v2/terminals/$core/$address").getJSONObject("lease").isNull("holder") }
+        // Rotation (S10): the screen turns without the stream starting again: this device keeps
+        // control through both turns. Upright the terminal has the screen (one pane); in
+        // landscape on a tablet the list is beside it (two panes).
+        rule.onNodeWithTag("take_button").performClick()
+        waitFor("release_button", 15_000)
+        for (orientation in listOf(android.content.pm.ActivityInfo.SCREEN_ORIENTATION_PORTRAIT, android.content.pm.ActivityInfo.SCREEN_ORIENTATION_LANDSCAPE)) {
+            val portrait = orientation == android.content.pm.ActivityInfo.SCREEN_ORIENTATION_PORTRAIT
+            scenario!!.onActivity { it.requestedOrientation = orientation }
+            rule.waitUntil(15_000) { (widthDp() < heightDp()) == portrait }
+            rule.waitUntil(10_000) { rule.onAllNodesWithTag("terminal_text").fetchSemanticsNodes().isNotEmpty() }
+            rule.waitUntil(10_000) { twoPanes() == rule.onAllNodesWithTag("home").fetchSemanticsNodes().isNotEmpty() }
+            assertEquals("two panes exactly on a wide screen in landscape (now ${widthDp()} x ${heightDp()} dp)", !portrait && widthDp() >= 840, rule.onAllNodesWithTag("home").fetchSemanticsNodes().isNotEmpty())
+            assertTrue("control is kept through the turn: the same stream", rule.onAllNodesWithTag("release_button").fetchSemanticsNodes().isNotEmpty())
+            shot(if (portrait) "App-Portrait" else "App-Two-Pane")
+        }
+        scenario!!.onActivity { it.requestedOrientation = android.content.pm.ActivityInfo.SCREEN_ORIENTATION_UNSPECIFIED }
+        // Gate 10: the app leaves the screen and returns. Its streams were closed (the Hub took
+        // the lease back); the terminal is watched again by itself, its last screen still there,
+        // and it is live: taking control anew, a typed line runs.
+        scenario!!.moveToState(androidx.lifecycle.Lifecycle.State.CREATED)
+        val gone = System.currentTimeMillis() + 10_000
+        while (!owner.json("GET", "/api/v2/terminals/$core/$address").getJSONObject("lease").isNull("holder") && System.currentTimeMillis() < gone) Thread.sleep(200)
+        assertTrue("leaving the screen gives the lease back", owner.json("GET", "/api/v2/terminals/$core/$address").getJSONObject("lease").isNull("holder"))
+        scenario!!.moveToState(androidx.lifecycle.Lifecycle.State.RESUMED)
+        runCatching { rule.waitUntil(20_000) { rule.onAllNodesWithTag("take_button").fetchSemanticsNodes().isNotEmpty() && screen().contains("Watching") } }
+            .onFailure { throw AssertionError("the terminal was not watched again after the return; the screen shows: ${screen()}") }
+        assertTrue("never controlled again by itself", rule.onAllNodesWithTag("release_button").fetchSemanticsNodes().isEmpty())
+        rule.onNodeWithTag("take_button").performClick()
+        waitFor("input_line", 15_000)
+        rule.onNodeWithTag("input_line").performTextInput("echo TAB-\$((4*4))-resumed")
+        rule.onNodeWithTag("send_button").performClick()
+        rule.waitUntil(20_000) { screen().contains("TAB-16-resumed") }
+        rule.onNodeWithTag("release_button").performClick()
+        rule.waitUntil(15_000) { rule.onAllNodesWithTag("take_button").fetchSemanticsNodes().isNotEmpty() }
         socket.close(1000, null)
         rule.onNodeWithTag("back_button").performClick()
         waitFor("home")

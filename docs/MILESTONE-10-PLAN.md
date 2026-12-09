@@ -4,7 +4,7 @@ Target: **OpTermix 0.10.0**, a native Android app (phone and tablet) that is a c
 person's self-hosted OpTermix Hub. It is also the base that M11 (OpTermix Wear) builds on.
 Starting point: `main` at v0.9.1.
 
-Status (2026-12-09): **IN PROGRESS** (S0–S9b done; S10 next). All seven owner decisions are made
+Status (2026-12-09): **IN PROGRESS** (S0–S10 done; S11 next). All seven owner decisions are made
 ([Owner decisions](#owner-decisions)). Nothing for Android is built yet.
 
 ## Scope
@@ -45,7 +45,7 @@ Out of scope (later milestones or blocked):
 | 5 | Release signing key | Generated on this host, kept outside the repo, with an encrypted backup the owner stores; the same key later becomes the Play upload key (phone and watch share it) | 2026-12-09 |
 | 6 | Terminal engine | **libghostty-vt through JNI**, the parser the desktop uses (`vendor/ghostty`, built by Zig 0.16 for `aarch64-linux-android` with the NDK; ghostty's build already has an `android_ndk` path) | 2026-12-09 |
 | 7 | Mobile key type | **ECDSA P-256 in Android Keystore for every phone and tablet** (hardware-backed on every device; the owner's Tab A8 has Keymaster 4.0, which has no Ed25519). The Hub and `rea-protocol` accept P-256 only for `kind: mobile`; desktops stay Ed25519 | 2026-12-09 |
-| 8 | Notifications | The owner asked for them. Built without any outside service: the app keeps one listening connection to the Hub open (a foreground service), opt-in. A push service (FCM, UnifiedPush) stays an owner decision (it needs an account or a service outside the Hub) | 2026-12-09 |
+| 8 | Notifications | The owner asked for them. Built without any outside service: the app keeps one listening connection to the Hub open (a foreground service), opt-in. A push service (FCM, UnifiedPush) needs an account or a service outside the Hub: the owner does not want one now and will look at it later | 2026-12-09 |
 
 ## Design summary
 
@@ -128,7 +128,7 @@ telemetry; terminal input is never queued or replayed offline.
 11. Step-up routes from the phone need a fresh password (and device unlock).
 12. Needs You items appear; Approve/Deny are shown only when the agent lists them.
 13. The tablet shows the two-pane layout in landscape.
-14. No background service; idle data use is measured and recorded.
+14. No background service unless the person turned notifications on (decision 8); idle data use is measured and recorded.
 15. Upgrading the Hub from 0.9.x keeps pairing, devices and the hub id (drill).
 16. The signed APK installs on the owner's phone and tablet, and v0.10.0 is published.
 
@@ -434,3 +434,56 @@ other notifications.
   Codex sent no report at all at its trust screen: nothing can be shown for it there.
 - A report whose `msg` has a line break or another control character is dropped whole by the
   core (upstream behaviour, not changed here).
+
+## S10 result (2026-12-09): two panes, direct typing, a hardware keyboard, rotation
+
+Newly executed on `feature/m10-s10`, on the owner's Galaxy Tab A8 (900 × 1440 dp) against a sandbox
+Hub on host loopback.
+
+- **Two panes.** On a screen 840 dp wide or more that is wider than tall (a tablet in landscape)
+  the list stays on the left and the open terminal is on the right; the open terminal's row is
+  marked. Upright, and on a phone, the terminal has the whole screen as before.
+- **Rotation** no longer restarts the app: the open stream goes on, and control is kept.
+- **Direct typing.** A second way to type, next to "a line at a time": every key goes to the
+  terminal as it is pressed (the default when a hardware keyboard is attached; the `Line`/`Direct`
+  key switches). It works through a text field the keyboard talks to: each change of the field
+  is sent as its difference (a DEL per character taken away, then the new ones), so a word the
+  keyboard replaces is replaced in the terminal too. The field is a password field: the keyboard
+  does not predict, correct or remember what is typed.
+- **Keys.** Enter, Tab, Esc, Backspace, Delete, Insert, arrows, Home, End, Page Up/Down and F1 to
+  F12 from a hardware keyboard, with Shift, Alt and Ctrl as xterm sends them; Ctrl and Alt with a
+  character. Arrows, Home and End follow the program's cursor-key mode (DECCKM), read from
+  libghostty-vt, so vim and less get the sequences they ask for. The keys row gained Home, End,
+  PgUp and PgDn.
+- **Leaving and returning (gate 10).** When the app leaves the screen its streams close and a
+  lease this device held is given back at once (not after the Hub's 30 s grace; the same when a
+  controlled terminal is closed). On return the terminal that was open is watched again by
+  itself, its last screen still shown; it is never controlled again by itself.
+
+| Run | Result | Serves |
+|---|---|---|
+| `testDebugUnitTest`: 15 from before; xterm key sequences, modifiers, application cursor keys, Ctrl/Alt characters; the direct-typing difference (typing, Backspace into the cushion, a corrected word, a replaced field never taking more than was typed) | 19 pass | gates 9, 13 |
+| The native shim's self-check built for the host (`vt_jni.c` with `OPT_MAIN`, against the host libghostty-vt): the cursor-key mode reads reset, then set after `CSI ? 1 h` | `decckm 0 -> 1`, exit 0 (run by hand; not a CI job) | gate 9 |
+| `connectedDebugAndroidTest` on the tablet, landscape: list and terminal side by side; Direct: typed text is echoed before Enter, two Backspaces and a correction, Enter runs it, Up and Enter run it again, Ctrl+C ends `sleep 300`, the keys row's Ctrl with `l` clears the screen; both rotations keep control (one pane upright, two in landscape); leaving the screen frees the lease on the Hub, the return watches again without control, and a line typed after taking control anew runs | 1 pass (with the S5–S9b flow) | gates 9, 10, 13 (device) |
+| same run: wrong code, denial | 1 pass | gate 3 |
+| `lintDebug` | 0 errors, 2 warnings | gate 1 |
+
+Evidence: [evidence/m10/s10/shots/](evidence/m10/s10/shots/) (`App-Two-Pane.png`,
+`App-Portrait.png`, `App-Terminal-Direct.png`).
+
+**About the runs.** The final code passed twice in a row. Of the runs before it, one failed
+because the owner touched the tablet during the test (a terminal opened under the finger), and
+one timed out once at an older step (the output of the first typed line did not appear within
+20 s); that step passed in every other run and its cause was not found. The step now reports
+what the screen shows if it happens again.
+
+**Limits, stated.**
+- No physical keyboard was attached: hardware keys were sent as key events by the test, and the
+  on-screen keyboard was driven through Android's text input, not by tapping the Samsung
+  keyboard's keys. Both need a try by hand.
+- The terminal keeps its size. A terminal of the Hub's own core that nobody controls is 200 × 120
+  (the core's size for it), so its text is small on a tablet and scrolls sideways on a phone:
+  "fit to this screen" is not built.
+- No mouse or trackpad reporting, no paste, no selecting and copying text.
+- A phone was not tested (the owner's phone was not connected): there the layout is the one-pane
+  one this tablet shows upright.

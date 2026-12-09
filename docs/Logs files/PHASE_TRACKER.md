@@ -1,6 +1,6 @@
 # 🚀 OpTermix Phase Tracker
 
-> Last updated: 2026-12-09 | M10 in progress (S0–S9b done; PR #68 merged)
+> Last updated: 2026-12-09 | M10 in progress (S0–S10 done; PR #68 merged)
 > Source of truth for gates: `docs/MILESTONE-09-PLAN.md`, `docs/MASTER-ROADMAP.md`
 
 ---
@@ -90,7 +90,7 @@
 * [x] S7 App A1: machines, terminals, a terminal watched live (workspace layout later)
 * [x] S8 App A2: colours, take control, typing by line and keys row (key-by-key later)
 * [x] S9 App A3: Needs You list with the agent's words, Mark seen, notifications (opt-in service; a push service is an owner decision)
-* [ ] S10 Tablet layout
+* [x] S10 Tablet two-pane (landscape), rotation, direct typing, hardware-keyboard keys, resume after background
 * [ ] S11 Security pass, performance
 * [ ] S12 Release 0.10.0 (signed APK, Hub image, live Hub upgrade with OK)
 

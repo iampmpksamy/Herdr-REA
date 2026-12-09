@@ -62,6 +62,14 @@ int64_t optermix_vt_cursor(Vt* v) {
   return (int64_t)x | ((int64_t)y << 16) | ((int64_t)(visible ? 1 : 0) << 32);
 }
 
+// One terminal mode (DEC private unless `ansi`): 1 set, 0 reset, -1 unknown.
+int optermix_vt_mode(Vt* v, uint16_t value, int ansi) {
+  if (!v) return -1;
+  GhosttyTerminalModeConfig m = { .mode = ghostty_mode_new(value, ansi != 0), .value = false };
+  if (ghostty_terminal_get(v->term, GHOSTTY_TERMINAL_DATA_MODE, &m) != GHOSTTY_SUCCESS) return -1;
+  return m.value ? 1 : 0;
+}
+
 #ifndef OPT_MAIN
 #include <jni.h>
 #define FN(name) Java_com_optermix_vt_Native_##name
@@ -94,6 +102,11 @@ JNIEXPORT jlong JNICALL FN(cursor)(JNIEnv* env, jclass cls, jlong h) {
   return (jlong)optermix_vt_cursor((Vt*)(intptr_t)h);
 }
 
+JNIEXPORT jint JNICALL FN(mode)(JNIEnv* env, jclass cls, jlong h, jint value, jboolean ansi) {
+  if (value < 0 || value > 0x7fff) return -1;
+  return (jint)optermix_vt_mode((Vt*)(intptr_t)h, (uint16_t)value, ansi ? 1 : 0);
+}
+
 JNIEXPORT jbyteArray JNICALL FN(text)(JNIEnv* env, jclass cls, jlong h, jboolean styled) {
   char* out = NULL; size_t n = 0;
   if (optermix_vt_text((Vt*)(intptr_t)h, styled ? 1 : 0, &out, &n) != 0) return NULL;
@@ -115,6 +128,11 @@ int main(void) {
   int64_t c = optermix_vt_cursor(v);
   printf("rc=%d cursor=%d,%d visible=%d\n---\n%s\n---\n", rc, (int)(c & 0xffff), (int)((c >> 16) & 0xffff), (int)(c >> 32), out ? out : "");
   free(out);
+  // DECCKM (application cursor keys): reset at first, set by CSI ? 1 h.
+  int before = optermix_vt_mode(v, 1, 0);
+  optermix_vt_write(v, (const uint8_t*)"\x1b[?1h", 5);
+  printf("decckm %d -> %d\n", before, optermix_vt_mode(v, 1, 0));
+  rc |= (before == 0 && optermix_vt_mode(v, 1, 0) == 1) ? 0 : 1;
   rc |= optermix_vt_resize(v, 20, 3);
   optermix_vt_free(v);
   return rc;

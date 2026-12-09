@@ -50,6 +50,8 @@ data class OpenTerminal(
     val control: Boolean = false,
     /** Who controls it when this device does not. */
     val holder: String? = null,
+    /** The program asked for application cursor keys (vim, less): arrows are sent as `ESC O A`. */
+    val appCursor: Boolean = false,
 )
 
 /**
@@ -68,10 +70,23 @@ class HomeViewModel(app: Application) : AndroidViewModel(app) {
     private var loop: Job? = null
     private var terminal: WebSocket? = null
 
+    /** Goes up with every attach and detach: a stream that is no longer the current one changes nothing. */
+    @Volatile
+    private var attach = 0
+
+    /** The terminal that was on screen when the app left it: watched again on return. */
+    private var resume: Terminal? = null
+
     /** The app came to the screen: connect (or reconnect) the event stream. */
     fun start() {
         val paired = store.paired() ?: return
         val key = DeviceKey.load() ?: return
+        // Back on screen: the terminal that was open is watched again (never controlled again by
+        // itself: the person takes control anew).
+        resume?.let { t ->
+            resume = null
+            openTerminal(t)
+        }
         if (loop?.isActive == true) return
         _state.update { it.copy(hubName = paired.hub.hubName.ifEmpty { "OpTermix Hub" }, stopped = null) }
         loop = viewModelScope.launch {
@@ -122,14 +137,33 @@ class HomeViewModel(app: Application) : AndroidViewModel(app) {
         }
     }
 
-    /** The app left the screen: no socket stays open. The lists stay as they were. */
+    /**
+     * The app left the screen: no socket of the app stays open. The lists stay as they were, and
+     * so does the open terminal's last screen, marked paused (its stream is closed, and a lease
+     * this device held is given back).
+     */
     fun stop() {
         loop?.cancel()
         loop = null
         events?.cancel()
         events = null
-        closeTerminal()
-        _state.update { it.copy(live = false) }
+        val s = _state.value
+        resume = s.open?.takeIf { !it.ended }?.let { o -> s.terminals.firstOrNull { it.ref == o.ref } }
+        detach()
+        _state.update { it.copy(live = false, open = if (resume != null) it.open?.copy(control = false, holder = null, note = "Paused") else null) }
+    }
+
+    /**
+     * Ends the open terminal's stream. A lease this device holds is given back first: the Hub
+     * would otherwise keep it for its 30 s grace (meant for a reload), and nobody types from a
+     * screen that is gone. The close is the orderly one, so the release is sent before it.
+     */
+    private fun detach() {
+        attach++
+        val socket = terminal ?: return
+        terminal = null
+        if (_state.value.open?.control == true) socket.send("""{"type":"release"}""")
+        if (!socket.close(1000, null)) socket.cancel()
     }
 
     private fun publish(live: Boolean) {
@@ -161,15 +195,20 @@ class HomeViewModel(app: Application) : AndroidViewModel(app) {
 
     /** Watches one terminal (observe: nothing typed here is sent). */
     fun openTerminal(t: Terminal) {
-        closeTerminal()
         val paired = store.paired() ?: return
         val key = DeviceKey.load() ?: return
-        _state.update { it.copy(open = OpenTerminal(t.ref, t.label, cols = t.cols, rows = t.rows)) }
+        // The same terminal again (a return to the app): its last screen stays until the new stream draws.
+        val before = _state.value.open?.takeIf { it.ref == t.ref }
+        detach()
+        resume = null
+        val mine = attach
+        _state.update { it.copy(open = before?.copy(note = "Reconnecting…", ended = false, control = false, holder = null) ?: OpenTerminal(t.ref, t.label, cols = t.cols, rows = t.rows)) }
         val target = "/api/v2/attach/${t.coreId}/${t.address}?cols=${t.cols}&rows=${t.rows}&mode=observe&fit=keep&client_id=${newClientId()}"
         viewModelScope.launch(Dispatchers.IO) {
             val client = HubClient(paired.hub.url)
             runCatching { client.identity() }
-            terminal = client.socket(key::sign, paired.hub.hubId, paired.deviceId, target, "rea-terminal.v2", object : WebSocketListener() {
+            if (mine != attach) return@launch
+            val socket = client.socket(key::sign, paired.hub.hubId, paired.deviceId, target, "rea-terminal.v2", object : WebSocketListener() {
                 // The terminal engine is used under this lock: by this socket's reader thread, and
                 // by the one late refresh that shows the last bytes of a burst.
                 private val lock = Any()
@@ -178,6 +217,7 @@ class HomeViewModel(app: Application) : AndroidViewModel(app) {
                 private var late: Job? = null
 
                 private fun show(note: String? = null, ended: Boolean = false, force: Boolean = false) {
+                    if (mine != attach) return
                     val now = System.currentTimeMillis()
                     if (!force && note == null && now - shown < FRAME_MS) {
                         // Output still streaming in: one refresh a frame later shows where it stopped.
@@ -190,13 +230,20 @@ class HomeViewModel(app: Application) : AndroidViewModel(app) {
                         return
                     }
                     shown = now
-                    val (text, styled, cursor) = synchronized(lock) { Triple(vt?.text().orEmpty(), vt?.styled().orEmpty(), vt?.cursor()) }
-                    val screen = com.optermix.app.core.Sgr.parse(styled)
-                    _state.update { s -> s.open?.takeIf { it.ref == t.ref }?.let { o -> s.copy(open = o.copy(text = text, screen = screen, cursor = cursor, note = note ?: o.note, ended = ended || o.ended, control = o.control && !ended)) } ?: s }
+                    // No engine (not started yet, or ended): the screen stays as it was.
+                    val read = synchronized(lock) { vt?.let { Triple(it.text() to it.styled(), it.cursor(), it.appCursor()) } }
+                    val screen = read?.let { com.optermix.app.core.Sgr.parse(it.first.second) }
+                    _state.update { s ->
+                        s.open?.takeIf { it.ref == t.ref }?.let { o ->
+                            val drawn = if (read != null && screen != null) o.copy(text = read.first.first, screen = screen, cursor = read.second, appCursor = read.third) else o
+                            s.copy(open = drawn.copy(note = note ?: o.note, ended = ended || o.ended, control = o.control && !ended))
+                        } ?: s
+                    }
                 }
 
                 /** Who may type now: from `hello` and every `control` message of the Hub. */
                 private fun mode(msg: JSONObject) {
+                    if (mine != attach) return
                     val control = msg.optString("mode") == "control"
                     val holder = msg.optJSONObject("lease")?.optJSONObject("holder")
                     val who = holder?.takeIf { !it.optBoolean("you", false) }?.let { com.optermix.app.core.clean(it.optString("label"), 64) }
@@ -260,6 +307,8 @@ class HomeViewModel(app: Application) : AndroidViewModel(app) {
                     end(if (response != null) "The Hub refused this terminal (${response.code})." else "The connection was lost.")
                 }
             })
+            // Closed or replaced while this one was connecting: it is not kept.
+            if (mine == attach) terminal = socket else socket.cancel()
         }
     }
 
@@ -285,8 +334,8 @@ class HomeViewModel(app: Application) : AndroidViewModel(app) {
     }
 
     fun closeTerminal() {
-        terminal?.cancel()
-        terminal = null
+        detach()
+        resume = null
         _state.update { it.copy(open = null) }
     }
 
