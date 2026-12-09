@@ -6,6 +6,8 @@ import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.horizontalScroll
 import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.ui.semantics.Role
+import androidx.compose.foundation.layout.defaultMinSize
 import android.content.res.Configuration
 import androidx.compose.foundation.gestures.detectTapGestures
 import androidx.compose.ui.input.pointer.pointerInput
@@ -185,9 +187,14 @@ private fun screenText(open: OpenTerminal): AnnotatedString = buildAnnotatedStri
     }
 }
 
+/** One key of the keys row: a button at least 48 dp each way, read out by its name (`spoken`). */
 @Composable
-private fun Key(label: String, tag: String, onClick: () -> Unit) {
-    Box(Modifier.background(Card, RoundedCornerShape(8.dp)).border(1.dp, Line, RoundedCornerShape(8.dp)).clickable(onClick = onClick).padding(horizontal = 14.dp, vertical = 10.dp).testTag(tag), contentAlignment = Alignment.Center) {
+private fun Key(label: String, tag: String, spoken: String = label, onClick: () -> Unit) {
+    Box(
+        Modifier.defaultMinSize(minWidth = 48.dp, minHeight = 48.dp).background(Card, RoundedCornerShape(8.dp)).border(1.dp, Line, RoundedCornerShape(8.dp))
+            .clickable(role = Role.Button, onClickLabel = spoken, onClick = onClick).semantics { contentDescription = spoken }.padding(horizontal = 14.dp, vertical = 10.dp).testTag(tag),
+        contentAlignment = Alignment.Center,
+    ) {
         Text(label, color = Color.White, fontFamily = FontFamily.Monospace, fontSize = 14.sp)
     }
 }
@@ -256,7 +263,7 @@ private fun DirectInput(open: OpenTerminal, ctrl: Boolean, onCtrlUsed: () -> Uni
             if (bytes.isNotEmpty()) onType(bytes)
             value = if (change.reset) rest else new
         },
-        modifier = modifier.focusRequester(focus).testTag("direct_input").onPreviewKeyEvent { e ->
+        modifier = modifier.focusRequester(focus).testTag("direct_input").semantics { contentDescription = "Keys typed here go straight to the terminal" }.onPreviewKeyEvent { e ->
             if (e.type != KeyEventType.KeyDown) return@onPreviewKeyEvent false
             val bytes = hardwareBytes(e, open.appCursor) ?: return@onPreviewKeyEvent false
             if (bytes.isNotEmpty()) onType(bytes)
@@ -320,22 +327,22 @@ fun TerminalScreen(open: OpenTerminal, onBack: () -> Unit, onTake: () -> Unit, o
         if (typing) {
             Row(Modifier.fillMaxWidth().background(Ground).horizontalScroll(rememberScrollState()).padding(horizontal = 8.dp, vertical = 6.dp), horizontalArrangement = Arrangement.spacedBy(6.dp)) {
                 fun key(k: TermKey) = onType(KeyBytes.special(k, appCursor = open.appCursor))
-                Key(if (direct) "Direct ●" else "Line", "key_mode") { direct = !direct; ctrl = false }
-                Key("Esc", "key_esc") { key(TermKey.ESC) }
+                Key(if (direct) "Direct ●" else "Line", "key_mode", if (direct) "Typing key by key. Switch to a line at a time" else "Typing a line at a time. Switch to key by key") { direct = !direct; ctrl = false }
+                Key("Esc", "key_esc", "Escape") { key(TermKey.ESC) }
                 Key("Tab", "key_tab") { key(TermKey.TAB) }
-                Key(if (ctrl) "Ctrl ●" else "Ctrl", "key_ctrl") { ctrl = !ctrl }
-                Key("^C", "key_ctrl_c") { onType(Keys.ctrl('c')!!) }
-                Key("^D", "key_ctrl_d") { onType(Keys.ctrl('d')!!) }
-                Key("←", "key_left") { key(TermKey.LEFT) }
-                Key("↑", "key_up") { key(TermKey.UP) }
-                Key("↓", "key_down") { key(TermKey.DOWN) }
-                Key("→", "key_right") { key(TermKey.RIGHT) }
+                Key(if (ctrl) "Ctrl ●" else "Ctrl", "key_ctrl", if (ctrl) "Control, on for the next key" else "Control") { ctrl = !ctrl }
+                Key("^C", "key_ctrl_c", "Control C") { onType(Keys.ctrl('c')!!) }
+                Key("^D", "key_ctrl_d", "Control D") { onType(Keys.ctrl('d')!!) }
+                Key("←", "key_left", "Left") { key(TermKey.LEFT) }
+                Key("↑", "key_up", "Up") { key(TermKey.UP) }
+                Key("↓", "key_down", "Down") { key(TermKey.DOWN) }
+                Key("→", "key_right", "Right") { key(TermKey.RIGHT) }
                 Key("Home", "key_home") { key(TermKey.HOME) }
                 Key("End", "key_end") { key(TermKey.END) }
-                Key("PgUp", "key_pgup") { key(TermKey.PAGE_UP) }
-                Key("PgDn", "key_pgdn") { key(TermKey.PAGE_DOWN) }
-                Key("⌫", "key_backspace") { key(TermKey.BACKSPACE) }
-                Key("⏎", "key_enter") { key(TermKey.ENTER) }
+                Key("PgUp", "key_pgup", "Page up") { key(TermKey.PAGE_UP) }
+                Key("PgDn", "key_pgdn", "Page down") { key(TermKey.PAGE_DOWN) }
+                Key("⌫", "key_backspace", "Backspace") { key(TermKey.BACKSPACE) }
+                Key("⏎", "key_enter", "Enter") { key(TermKey.ENTER) }
             }
             Row(Modifier.fillMaxWidth().background(Ground).padding(horizontal = 8.dp, vertical = 6.dp), verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                 if (direct) {

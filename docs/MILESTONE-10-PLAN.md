@@ -4,7 +4,7 @@ Target: **OpTermix 0.10.0**, a native Android app (phone and tablet) that is a c
 person's self-hosted OpTermix Hub. It is also the base that M11 (OpTermix Wear) builds on.
 Starting point: `main` at v0.9.1.
 
-Status (2026-12-09): **IN PROGRESS** (S0–S10 done; S11 next). All seven owner decisions are made
+Status (2026-12-09): **IN PROGRESS** (S0–S11 done; S12, the release, waits for the owner's OK). All seven owner decisions are made
 ([Owner decisions](#owner-decisions)). Nothing for Android is built yet.
 
 ## Scope
@@ -487,3 +487,69 @@ what the screen shows if it happens again.
 - No mouse or trackpad reporting, no paste, no selecting and copying text.
 - A phone was not tested (the owner's phone was not connected): there the layout is the one-pane
   one this tablet shows upright.
+
+## S11 result (2026-12-09): security pass, idle data use, accessibility basics
+
+Newly executed on `feature/m10-s11`, on the owner's Galaxy Tab A8 against a sandbox Hub on host
+loopback. The security pass is the author's own reading of the app and of the Hub's changes
+since S3 (one route, `inbox/{id}/seen`); no second reviewer read it.
+
+**Security: found and changed.**
+
+| Found | Changed |
+|---|---|
+| The Hub proved its pinned key only on "Check connection" and at the app's start; the streams themselves compared public values (id and key) that an impostor can show | `HubClient.proves`: the Hub signs a fresh nonce with the pinned key before every events stream, before a terminal when the last proof is older than ten minutes, and before every connection of the notification service. A Hub showing another key gets no signed request (TM-37) |
+| A device-to-device transfer (Android 12 and later) could copy the app's stored pairing to a device without its key | data extraction rules exclude everything, for cloud backup and for transfer (TM-40) |
+| The recent-apps list showed a picture of the terminal | `setRecentsScreenshotEnabled(false)` (TM-40) |
+| Every `HubClient` made its own HTTP client: a spare connection stayed open per request for five minutes (8 connections where 2 were in use) | one shared client, one spare connection for a minute |
+
+**Security: looked at, left as it is.**
+- The Keystore key is usable while the device is locked. It has to be: the notification service
+  signs its connection with the screen off (decision 8), and the "unlocked device only" key
+  could not sign at all on the Tab A8 (S5). What an unlocked device in the wrong hands could do
+  is bounded by the route list (ADR-21), revocation, and the lock below if the owner wants it.
+- Exported: only the launcher activity. The service and the start receiver are not exported; a
+  terminal ref from an intent is checked against the ref format and only ever opens a terminal
+  for watching.
+- Nothing is written to the log; no secret is stored (the pairing data is ids and public keys).
+- Release builds refuse plain http (manifest and `HubUrl.parse`); only debug builds allow it.
+
+**Proposed, not built (the owner's call, and it needs the owner's hands to try):** an app lock,
+"ask for fingerprint or screen lock when OpTermix opens". It cannot be tested by the device
+tests: Android's unlock prompt takes the owner's own fingerprint or PIN.
+
+**Gate 11** ("step-up routes from the phone need a fresh password and device unlock"): no step-up
+route is open to phones in 0.10.0. The Hub's `POST /mobile/reauth` exists and is tested
+(`m10-mobile.mjs`); the app has no screen for it because nothing it does needs it yet.
+
+**Idle data use (gate 14),** measured: TCP payload bytes on the Hub's side of the app's
+connections, sampled every 5 s while a device test held each state for 150 s
+([evidence/m10/s11/idle-data.json](evidence/m10/s11/idle-data.json)).
+
+| State | Open streams | Bytes per minute | Per hour |
+|---|---|---|---|
+| The list on screen, notifications on | 2 (the app's, the service's) | 525 | 31.5 kB |
+| The app off screen: the notification service only | 1 | 263 | 15.8 kB |
+
+One stream costs about 263 bytes a minute (0.38 MB a day): the Hub's heartbeat every 15 s and the
+app's ping every 20 s. Not counted: TCP/IP headers and, over https, TLS records (the test Hub is
+plain http on loopback); with them the wire carries roughly three times as much. **Battery was
+not measured.** A message crosses each stream about every ten seconds, which keeps a phone's
+radio from resting on mobile data; fewer heartbeats for a background listener would be a change
+to the Hub's sync protocol and is not made here.
+
+**Accessibility basics.** The keys of the keys row are buttons of at least 48 dp each way with
+spoken names ("Left", "Control C", "Backspace", "Typing key by key. Switch to a line at a time");
+the terminal's text is readable by a screen reader as text; sizes follow the system font size
+except the terminal's own text, which is fitted to its columns. Not done: a TalkBack walk-through
+by a person, a contrast audit, a large-text check of every screen.
+
+| Run | Result | Serves |
+|---|---|---|
+| `testDebugUnitTest`: 19 from before, and the Hub proof against a loopback server (real Hub, impostor with the public key, recorded answer, another key) | 23 pass | gates 3, 6 |
+| `connectedDebugAndroidTest` on the tablet (the whole S5–S10 flow, now behind the proof) | 2 pass (the idle-data test is skipped without its argument) | gates 2–10, 12, 13 (device) |
+| The idle-data test with `idleSeconds=150`, bytes counted on the host | table above | gate 14 |
+| `lintDebug` | 0 errors, 1 warning (no x86_64 build for ChromeOS) | gate 1 |
+
+**Limits, stated.** No second reviewer; the backup and transfer exclusion and the recent-apps
+picture were not exercised on a device; battery not measured; the app lock is not built.

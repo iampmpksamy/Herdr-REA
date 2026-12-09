@@ -47,6 +47,7 @@ M09 Rename to OpTermix (0.9.0) — **released 2026-12-08**: PR #63 merged (`c99c
 | M10 S9 | App: Needs You list live, Mark seen (one reviewed route opened to phones; answers stay closed); Hub checks 28/28; device test passes | PR #69 | 🔄 CI |
 | M10 S9b | Asked by the owner: the agent's own words on the Needs You card (cause: the tests sent `msg` plain; the core keeps it as base64; real Claude Code and Antigravity send it) and notifications without a push service (opt-in foreground service, inbox only, no buttons, private on a locked screen); device test passes; web inbox test checks the words | PR #69 (CI 13/13) | ✅ |
 | M10 S10 | App: two panes on a tablet in landscape, rotation without a restart, direct typing (key by key), hardware-keyboard keys with the program's cursor-key mode, return to the app watches again and a lease is given back on leaving; 19 JVM tests; device test passes | PR #69 | 🔄 CI |
+| M10 S11 | Security pass (author's own): the Hub proves its pinned key before every stream, nothing backed up or transferred, no picture in recent apps, one shared HTTP client; idle data measured (263 B/min per stream); accessible keys; 23 JVM tests; device test passes | PR #69 | 🔄 CI |
 | Secret scan | full history (615 commits): no tokens/keys/passwords; private email only in `craft/agent-session.jsonl` on branch `craft-anything` (owner: no issue) | — | ✅ |
 
 ## 🧪 CI state (latest)

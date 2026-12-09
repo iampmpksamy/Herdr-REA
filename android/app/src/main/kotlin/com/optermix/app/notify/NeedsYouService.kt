@@ -10,6 +10,7 @@ import android.net.Network
 import android.os.Build
 import android.os.IBinder
 import com.optermix.app.core.HubClient
+import com.optermix.app.core.HubError
 import com.optermix.app.core.NoticeBook
 import com.optermix.app.core.SyncModel
 import com.optermix.app.device.DeviceKey
@@ -90,9 +91,14 @@ class NeedsYouService : Service() {
         val book = NoticeBook(Notifier.loadShown(this))
         var wait = FIRST_WAIT
         while (true) {
-            // The Hub's clock first (signatures carry its time), and that it still is this Hub.
-            val same = runCatching { client.identity() }.map { it.hubId == paired.hub.hubId && it.hubPubkey == paired.hub.hubPubkey }
+            // The Hub proves the key pinned at pairing first (and gives its clock): what an
+            // impostor says is never shown as a notification.
+            val same = runCatching { client.proves(key::sign, paired.hub.hubId, paired.hub.hubPubkey, paired.deviceId) }
             if (same.getOrNull() == false) return end("The address answers as another Hub than the one this device was paired with.")
+            val refused = (same.exceptionOrNull() as? HubError)?.takeIf { it.status == 401 || it.status == 403 }
+            if (refused?.code == "revoked") return end("This device was removed from $name. Pair it again to use the Hub.")
+            // Refused for another reason (phones turned off on the Hub): asked again, slowly.
+            if (refused != null) wait = wait.coerceAtLeast(REFUSED_WAIT)
             if (same.isSuccess) {
                 val closed = CompletableDeferred<String>()
                 socket = client.socket(key::sign, paired.hub.hubId, paired.deviceId, "/api/v2/events", "rea-sync.v1", object : WebSocketListener() {

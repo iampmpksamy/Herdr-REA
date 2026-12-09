@@ -74,6 +74,10 @@ class HomeViewModel(app: Application) : AndroidViewModel(app) {
     @Volatile
     private var attach = 0
 
+    /** When the Hub last proved its key to this process (elapsed time; 0: not yet). */
+    @Volatile
+    private var provenAt = 0L
+
     /** The terminal that was on screen when the app left it: watched again on return. */
     private var resume: Terminal? = null
 
@@ -93,10 +97,16 @@ class HomeViewModel(app: Application) : AndroidViewModel(app) {
             val client = HubClient(paired.hub.url)
             var wait = 1_000L
             while (true) {
-                // The Hub's clock first, so this device's signatures carry an acceptable time.
-                val reachable = runCatching { withContext(Dispatchers.IO) { client.identity() } }.map { it.hubId == paired.hub.hubId && it.hubPubkey == paired.hub.hubPubkey }
+                // First the Hub proves the key pinned at pairing over a fresh nonce (this also reads
+                // its clock, so this device's signatures carry an acceptable time). No stream before that.
+                val reachable = runCatching { withContext(Dispatchers.IO) { client.proves(key::sign, paired.hub.hubId, paired.hub.hubPubkey, paired.deviceId) } }
                 if (reachable.getOrNull() == false) return@launch _state.update { it.copy(live = false, stopped = "This is not the Hub this device was paired with.") }
+                // Refused before any stream (removed from the Hub, or phones turned off there).
+                (reachable.exceptionOrNull() as? com.optermix.app.core.HubError)?.takeIf { it.status == 401 || it.status == 403 }?.let {
+                    return@launch _state.update { it.copy(live = false, stopped = "The Hub ended this device's connection. Open Hub to check it.") }
+                }
                 if (reachable.isSuccess) {
+                    provenAt = android.os.SystemClock.elapsedRealtime()
                     val closed = kotlinx.coroutines.CompletableDeferred<Int>()
                     events = client.socket(key::sign, paired.hub.hubId, paired.deviceId, "/api/v2/events", "rea-sync.v1", object : WebSocketListener() {
                         override fun onOpen(webSocket: WebSocket, response: Response) {
@@ -206,8 +216,16 @@ class HomeViewModel(app: Application) : AndroidViewModel(app) {
         val target = "/api/v2/attach/${t.coreId}/${t.address}?cols=${t.cols}&rows=${t.rows}&mode=observe&fit=keep&client_id=${newClientId()}"
         viewModelScope.launch(Dispatchers.IO) {
             val client = HubClient(paired.hub.url)
-            runCatching { client.identity() }
+            // A terminal is opened only on a Hub that proved its key in the last ten minutes;
+            // otherwise it proves it now.
+            val proven = if (provenAt != 0L && android.os.SystemClock.elapsedRealtime() - provenAt < PROOF_MS) runCatching { client.identity() }.map { true }
+            else runCatching { client.proves(key::sign, paired.hub.hubId, paired.hub.hubPubkey, paired.deviceId) }
             if (mine != attach) return@launch
+            if (proven.getOrNull() != true) {
+                val why = if (proven.isSuccess) "This is not the Hub this device was paired with." else "The Hub could not be reached."
+                return@launch _state.update { s -> s.open?.takeIf { it.ref == t.ref }?.let { o -> s.copy(open = o.copy(note = why, ended = true, control = false)) } ?: s }
+            }
+            if (proven.getOrNull() == true && (provenAt == 0L || android.os.SystemClock.elapsedRealtime() - provenAt >= PROOF_MS)) provenAt = android.os.SystemClock.elapsedRealtime()
             val socket = client.socket(key::sign, paired.hub.hubId, paired.deviceId, target, "rea-terminal.v2", object : WebSocketListener() {
                 // The terminal engine is used under this lock: by this socket's reader thread, and
                 // by the one late refresh that shows the last bytes of a burst.
@@ -344,6 +362,9 @@ class HomeViewModel(app: Application) : AndroidViewModel(app) {
     private companion object {
         /** The screen text is re-read at most this often while output streams in. */
         const val FRAME_MS = 50L
+
+        /** How long a proof of the Hub's key stands before a terminal asks for a new one. */
+        const val PROOF_MS = 10 * 60_000L
 
         /** One message of typed input (`limits::CLIENT_INPUT_MAX` is 64 KiB; a line is far less). */
         const val MAX_INPUT = 16 * 1024

@@ -57,6 +57,8 @@ class MainActivity : ComponentActivity() {
     override fun onCreate(savedInstanceState: Bundle?) {
         enableEdgeToEdge()
         super.onCreate(savedInstanceState)
+        // The list of recent apps shows no picture of a terminal.
+        setRecentsScreenshotEnabled(false)
         if (savedInstanceState == null) wanted.value = Notifier.ref(intent)
         setContent {
             OpTermixTheme {

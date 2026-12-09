@@ -255,6 +255,42 @@ class PairingFlowTest {
         assertTrue("forgetting the Hub leaves no notification", notices().isEmpty())
     }
 
+    /**
+     * Gate 14: how much the app sends and receives while nothing happens. The test only holds
+     * the two states for `idleSeconds` each (the list on screen with notifications on, then the
+     * app off screen with only the notification service connected) and marks them in the log;
+     * the bytes are counted outside, on the Hub's side of the connections
+     * (docs/MILESTONE-10-PLAN.md, S11). Skipped unless `idleSeconds` is given.
+     */
+    @Test
+    fun idleDataUseIsHeldForMeasuring() {
+        val seconds = args.getString("idleSeconds")?.toLongOrNull()
+        assumeTrue("not asked for (argument idleSeconds)", seconds != null)
+        enter(owner.openWindow(), "Idle test ${System.currentTimeMillis() % 100000}")
+        val fingerprint = shownFingerprint()
+        val request = owner.pending().objects().single { it.getString("fingerprint") == fingerprint }
+        assertEquals(200, owner.call("POST", "/api/v2/pairing/requests/${request.getString("request_id")}/approve", JSONObject().put("fingerprint_confirmed", true)).first)
+        waitFor("home", 25_000)
+        turnNotificationsOn()
+        rule.waitUntil(20_000) { screen().contains("Live") }
+        Thread.sleep(5_000)
+        android.util.Log.i("OpTermixIdle", "list start")
+        Thread.sleep(seconds!! * 1000)
+        android.util.Log.i("OpTermixIdle", "list end")
+        scenario!!.moveToState(androidx.lifecycle.Lifecycle.State.CREATED)
+        Thread.sleep(5_000)
+        android.util.Log.i("OpTermixIdle", "background start")
+        Thread.sleep(seconds * 1000)
+        android.util.Log.i("OpTermixIdle", "background end")
+        scenario!!.moveToState(androidx.lifecycle.Lifecycle.State.RESUMED)
+        waitFor("hub_button")
+        rule.onNodeWithTag("hub_button").performClick()
+        waitFor("forget_button")
+        rule.onNodeWithTag("forget_button").performScrollTo().performClick()
+        rule.onNodeWithTag("forget_confirm").performClick()
+        waitFor("hub_address")
+    }
+
     private fun widthDp(): Int {
         var w = 0
         scenario!!.onActivity { w = it.resources.configuration.screenWidthDp }
