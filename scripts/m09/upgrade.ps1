@@ -41,7 +41,7 @@ $legacyRun = 'HerdrREAConnector'       # name-check: keep (0.8.0 Run value)
 
 if ($Action -eq 'bump') {
     # 0.10.x too (M10): the rename upgrade is still tested from the published 0.8.0 to this tree.
-    if ($Version -cnotmatch '^0\.(9|10)\.[0-9]+$') { throw 'Version must be 0.9.x or 0.10.x' }
+    if ($Version -cnotmatch '^0\.(9|10|11)\.[0-9]+$') { throw 'Version must be 0.9.x, 0.10.x or 0.11.x' }
     $ours = 'herdr-app', 'optermix-connector', 'optermix-hub', 'rea-protocol', 'optermix-migrate'
     foreach ($f in 'Cargo.toml', 'connector/Cargo.toml', 'gateway/Cargo.toml', 'protocol/rea-protocol/Cargo.toml', 'crates/optermix-migrate/Cargo.toml') {
         $p = Join-Path $repo $f; $t = [IO.File]::ReadAllText($p)

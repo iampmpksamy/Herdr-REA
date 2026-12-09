@@ -745,3 +745,13 @@ off a screen; the owner tries it once 0.11.0 is installed. No phone was in hand.
 in Chrome here (CI runs the other browsers). The desktop welcome and Get the apps were checked by
 their render and script tests, not by hand in a window. The release APK's size with the camera
 libraries was not measured (the debug APK is 53 MB).
+
+### 0.11.0 prepared (the owner's go-ahead of 2026-12-10 covers the version, the merge, publishing and the live Hub)
+
+Version 0.11.0 in the five crates, the web app and the Android app (version code 1100; 0.10.0
+was 1); the changelog; the CasaOS and self-host files (the image tag only); the migration guide
+(0.10.x to 0.11.0: no change of the database, the way back is the 0.10.0 image); the upgrade
+drill knows 0.10.x to 0.11.x; the upgrade harness and CI accept 0.11.x. CI fetches the Android
+libraries first with waits between tries (Maven Central answered a runner 429 and failed the
+first run of this branch before the build began), and checks that the list of software inside
+the app is current.

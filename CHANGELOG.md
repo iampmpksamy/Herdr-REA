@@ -1,6 +1,6 @@
 # Herdr changelog
 
-## [Unreleased]
+## [0.11.0] - 2026-12-09
 
 ### New
 - **Pair a phone or tablet by scanning a QR code.** Pair a device in the web app shows the code as a QR code too; the Android app scans it, fills in your Hub's address and the code, and pairs only with the Hub whose key the QR code names. You still compare the fingerprint and approve in the web app. Nothing but the address, the one-time code and the Hub key's fingerprint is in the QR code.

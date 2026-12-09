@@ -1,6 +1,7 @@
 #!/usr/bin/env bash
 # OpTermix M10 S12: the Hub container upgrade drill 0.9.0 -> 0.10.0 (gate 15), with the CasaOS
-# tile's container settings, on throwaway data.
+# tile's container settings, on throwaway data. It also drills 0.10.x -> 0.11.x, which does not
+# change the database (set REA_DRILL_OLD_IMAGE and REA_DRILL_NEW_IMAGE; see below).
 #
 #   scripts/m10-upgrade-drill.sh build   build optermix-hub:0.10.0-dev-uid1000 from this checkout
 #                                        (HEAD plus the tracked working-tree changes, via
@@ -42,8 +43,18 @@ BASE=http://127.0.0.1:$PORT
 
 die() { echo "m10-upgrade-drill: $*" >&2; exit 3; }
 [[ $PORT =~ ^1889[0-9]$ ]] || die "REA_DRILL_PORT must be in 18890-18899"
-case $NEW_IMAGE in optermix-hub:0.10.*-uid1000) ;; *) die "REA_DRILL_NEW_IMAGE must be optermix-hub:0.10.x…-uid1000" ;; esac
-case $OLD_IMAGE in optermix-hub:0.9.*-uid1000) ;; *) die "REA_DRILL_OLD_IMAGE must be optermix-hub:0.9.x-uid1000" ;; esac
+# The two upgrades this drill knows: 0.9.x -> 0.10.x (the database moves from schema 2 to 3) and
+# 0.10.x -> 0.11.x (no change of the database: REA_DRILL_OLD_IMAGE=optermix-hub:0.10.0-uid1000
+# REA_DRILL_NEW_IMAGE=optermix-hub:0.11.0-uid1000).
+series() { local v=${1#optermix-hub:}; v=${v%-uid1000}; echo "${v%.*}" | cut -d. -f1,2; }
+OLD_SERIES=$(series "$OLD_IMAGE"); NEW_SERIES=$(series "$NEW_IMAGE")
+case "$OLD_SERIES>$NEW_SERIES" in
+  "0.9>0.10") OLD_SCHEMA=2; NEW_SCHEMA=3 ;;
+  "0.10>0.11") OLD_SCHEMA=3; NEW_SCHEMA=3 ;;
+  *) die "this drill knows 0.9.x -> 0.10.x and 0.10.x -> 0.11.x (optermix-hub:<version>-uid1000), not $OLD_IMAGE -> $NEW_IMAGE" ;;
+esac
+case $NEW_IMAGE in optermix-hub:0.1[01].*-uid1000) ;; *) die "REA_DRILL_NEW_IMAGE must be optermix-hub:<version>-uid1000" ;; esac
+case $OLD_IMAGE in optermix-hub:0.9.*-uid1000|optermix-hub:0.10.*-uid1000) ;; *) die "REA_DRILL_OLD_IMAGE must be optermix-hub:<version>-uid1000" ;; esac
 [[ $(realpath -m "$EVID") =~ ^"$ROOT"/docs/evidence/m10/[a-z0-9-]+$ ]] || die "REA_DRILL_EVID must be a folder in docs/evidence/m10"
 redact() { sed -e "s#$ROOT#<repo>#g" -e "s#$HOME#~#g"; }
 
@@ -125,20 +136,20 @@ cmd_run() {
   local F=$WORK/fixture C=$WORK/copy R=$WORK/rollback d
   for d in "$F" "$C" "$R"; do mkdir -p "$d"/{data,home,workspace}; done
 
-  # 1. The fixture: the real 0.9.0 image, an owner, a session.
+  # 1. The fixture: the real old image, an owner, a session.
   start "$OLD_IMAGE" "$F"
-  check fixture-up "the 0.9.0 image answers on 127.0.0.1:$PORT" up 60
+  check fixture-up "the $OLD_SERIES image answers on 127.0.0.1:$PORT" up 60
   local token code
   token=$(cat "$F/data/setup-token" 2>/dev/null || true)
   code=$(curl -sS -m 10 -o /dev/null -w '%{http_code}' -X POST "$BASE/api/v1/setup" -H "origin: $BASE" -H 'content-type: application/json' \
     -d "{\"token\":\"$token\",\"username\":\"owner\",\"password\":\"$PASSWORD\"}")
   check fixture-owner "the owner account is created with the setup token ($code)" test "$code" = 200
-  code=$(login "$WORK/old.jar"); check fixture-session "the owner signs in on 0.9.0 ($code)" test "$code" = 200
+  code=$(login "$WORK/old.jar"); check fixture-session "the owner signs in on $OLD_SERIES ($code)" test "$code" = 200
   local id fpr ver
   id=$(hub_field hub_id); fpr=$(hub_field hub_fpr); ver=$(hub_field version)
-  check fixture-version "the fixture Hub is 0.9.x (version $ver, $id, key $fpr)" test "${ver#0.9.}" != "$ver"
+  check fixture-version "the fixture Hub is $OLD_SERIES.x (version $ver, $id, key $fpr)" test "${ver#"$OLD_SERIES".}" != "$ver"
   stop
-  check fixture-schema "the fixture database is schema 2 ($(schema_of "$F/data/gateway.db"))" test "$(schema_of "$F/data/gateway.db")" = 2
+  check fixture-schema "the fixture database is schema $OLD_SCHEMA ($(schema_of "$F/data/gateway.db"))" test "$(schema_of "$F/data/gateway.db")" = "$OLD_SCHEMA"
   local fixture_sum; fixture_sum=$(cd "$F" && find data -type f ! -name '*-wal' ! -name '*-shm' -exec sha256sum {} + | sort -k2 | sha256sum | cut -d' ' -f1)
 
   # 2. The copy the drill runs on.
@@ -146,48 +157,69 @@ cmd_run() {
 
   # 3. Upgrade: the new image on the copy, phones allowed by the environment.
   start "$NEW_IMAGE" "$C" REA_HUB_MOBILE=1
-  check upgrade-up "the new image answers on the 0.9.0 data" up 90
+  check upgrade-up "the new image answers on the $OLD_SERIES data" up 90
   ver=$(hub_field version)
-  check upgrade-version "it reports version 0.10.x ($ver)" test "${ver#0.10.}" != "$ver"
+  check upgrade-version "it reports version $NEW_SERIES.x ($ver)" test "${ver#"$NEW_SERIES".}" != "$ver"
   check upgrade-identity "the same hub_id and Hub key fingerprint ($(hub_field hub_id), $(hub_field hub_fpr))" test "$(hub_field hub_id) $(hub_field hub_fpr)" = "$id $fpr"
   check upgrade-key "hub.key is byte-identical" cmp -s "$F/data/hub.key" "$C/data/hub.key"
-  local copy; copy=$(find "$C/data" -name 'gateway-v2-*.db' | head -1)
-  check upgrade-backup "a pre-upgrade copy was written (${copy#"$C"/})" test -n "$copy"
-  if [[ -n $copy ]]; then
-    check upgrade-backup-mode "the copy is readable by the Hub's account only ($(stat -c %a "$copy"))" test "$(stat -c %a "$copy")" = 600
-    check upgrade-backup-schema "the copy is a schema-2 database ($(schema_of "$copy"))" test "$(schema_of "$copy")" = 2
+  local copy; copy=$(find "$C/data" -name "gateway-v$OLD_SCHEMA-*.db" | head -1)
+  if [[ $OLD_SCHEMA != "$NEW_SCHEMA" ]]; then
+    check upgrade-backup "a pre-upgrade copy was written (${copy#"$C"/})" test -n "$copy"
+    if [[ -n $copy ]]; then
+      check upgrade-backup-mode "the copy is readable by the Hub's account only ($(stat -c %a "$copy"))" test "$(stat -c %a "$copy")" = 600
+      check upgrade-backup-schema "the copy is a schema-$OLD_SCHEMA database ($(schema_of "$copy"))" test "$(schema_of "$copy")" = "$OLD_SCHEMA"
+    fi
+  else
+    check upgrade-no-migration "the database is not migrated: no pre-upgrade copy is written" test -z "$copy"
   fi
   code=$(authed "$WORK/old.jar" /api/v2/settings/ecosystem)
-  check upgrade-session "the session made on 0.9.0 is still valid ($code)" test "$code" = 200
+  check upgrade-session "the session made on $OLD_SERIES is still valid ($code)" test "$code" = 200
   local mobile; mobile=$(python3 -I -c 'import json,sys; d=json.load(open(sys.argv[1])); print(d.get("mobile_env"), d.get("mobile_enabled"))' "$WORK/last.json" 2>/dev/null || echo "? ?")
   check upgrade-mobile-off "phones are allowed by the environment and off until the owner turns them on (mobile_env, mobile_enabled: $mobile)" test "$mobile" = "True False"
-  code=$(login "$WORK/new.jar"); check upgrade-login "the owner signs in on 0.10.0 with the same password ($code)" test "$code" = 200
+  code=$(login "$WORK/new.jar"); check upgrade-login "the owner signs in on $NEW_SERIES with the same password ($code)" test "$code" = 200
   local health; health=$(docker inspect -f '{{if .State.Health}}{{.State.Health.Status}}{{else}}no health check{{end}}' "$NAME")
   rec upgrade-health NOTE "container state $(docker inspect -f '{{.State.Status}}' "$NAME"), health: $health"
   stop
   # Read after the stop: while the Hub runs, the new header may still be in the write-ahead log.
-  check upgrade-schema "the database is schema 3 once the Hub stopped ($(schema_of "$C/data/gateway.db"))" test "$(schema_of "$C/data/gateway.db")" = 3
+  check upgrade-schema "the database is schema $NEW_SCHEMA once the Hub stopped ($(schema_of "$C/data/gateway.db"))" test "$(schema_of "$C/data/gateway.db")" = "$NEW_SCHEMA"
 
-  # 4. The 0.9.0 image does not open the migrated database.
+  if [[ $OLD_SCHEMA == "$NEW_SCHEMA" ]]; then
+    # 4. No migration: going back is starting the old image on the same data, with nothing restored.
+    start "$OLD_IMAGE" "$C"
+    check rollback-up "the $OLD_SERIES image answers on the data the new image ran on" up 60
+    check rollback-identity "the same hub_id and Hub key fingerprint" test "$(hub_field hub_id) $(hub_field hub_fpr)" = "$id $fpr"
+    code=$(authed "$WORK/old.jar" /api/v2/settings/ecosystem); check rollback-session "the first session is still valid under $OLD_SERIES ($code)" test "$code" = 200
+    code=$(authed "$WORK/new.jar" /api/v2/settings/ecosystem); check rollback-new-session "a session made on $NEW_SERIES is valid under $OLD_SERIES too ($code)" test "$code" = 200
+    stop
+    # 5. And forward again.
+    start "$NEW_IMAGE" "$C" REA_HUB_MOBILE=1
+    check again-up "the new image answers again" up 90
+    check again-identity "the same hub_id and Hub key fingerprint" test "$(hub_field hub_id) $(hub_field hub_fpr)" = "$id $fpr"
+    stop
+    check again-schema "schema $NEW_SCHEMA once the Hub stopped ($(schema_of "$C/data/gateway.db"))" test "$(schema_of "$C/data/gateway.db")" = "$NEW_SCHEMA"
+    copy=
+  else
+  # 4. The old image does not open the migrated database.
   start "$OLD_IMAGE" "$C"
-  if up 15; then rec rollback-refused FAIL "the 0.9.0 image served the schema-3 database"; else
-    rec rollback-refused PASS "the 0.9.0 image does not serve the schema-3 database: $(docker logs "$NAME" 2>&1 | grep -iE 'schema|newer|version' | tail -1 | cut -c1-200)"
+  if up 15; then rec rollback-refused FAIL "the $OLD_SERIES image served the schema-$NEW_SCHEMA database"; else
+    rec rollback-refused PASS "the $OLD_SERIES image does not serve the schema-$NEW_SCHEMA database: $(docker logs "$NAME" 2>&1 | grep -iE 'schema|newer|version' | tail -1 | cut -c1-200)"
   fi
   stop
+  fi
 
-  # 5. Rollback: the pre-upgrade copy and hub.key in a fresh folder, under 0.9.0.
+  # 5. Rollback (a migrated database): the pre-upgrade copy and hub.key in a fresh folder, under the old image.
   if [[ -n $copy ]]; then
     cp -a "$copy" "$R/data/gateway.db"; cp -a "$C/data/hub.key" "$R/data/hub.key"
     start "$OLD_IMAGE" "$R"
-    check rollback-up "the 0.9.0 image answers on the restored copy" up 60
+    check rollback-up "the $OLD_SERIES image answers on the restored copy" up 60
     check rollback-identity "the same hub_id and Hub key fingerprint" test "$(hub_field hub_id) $(hub_field hub_fpr)" = "$id $fpr"
-    code=$(authed "$WORK/old.jar" /api/v2/settings/ecosystem); check rollback-session "the 0.9.0 session is valid again ($code)" test "$code" = 200
+    code=$(authed "$WORK/old.jar" /api/v2/settings/ecosystem); check rollback-session "the $OLD_SERIES session is valid again ($code)" test "$code" = 200
     stop
     # 6. Upgrade again from the restored data.
     start "$NEW_IMAGE" "$R" REA_HUB_MOBILE=1
     check again-up "the new image answers on the restored data" up 90
     stop
-    check again-schema "schema 3 again once the Hub stopped ($(schema_of "$R/data/gateway.db"))" test "$(schema_of "$R/data/gateway.db")" = 3
+    check again-schema "schema $NEW_SCHEMA again once the Hub stopped ($(schema_of "$R/data/gateway.db"))" test "$(schema_of "$R/data/gateway.db")" = "$NEW_SCHEMA"
   fi
 
   # 7. The fixture was never started again, and the live app was not touched.

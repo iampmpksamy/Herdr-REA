@@ -719,7 +719,7 @@ jobs:
         run: |
           $v = (Select-String Cargo.toml -Pattern '^version = "(.+)"' | Select-Object -First 1).Matches[0].Groups[1].Value
           if ($v -eq '0.8.0') { pwsh -NoProfile -File scripts/m09/upgrade.ps1 -Action bump -Version $env:TEST_VERSION; if ($LASTEXITCODE) { exit 1 } }
-          elseif ($v -notmatch '^0\.(9|10)\.[0-9]+$') { throw "Cargo.toml says $v" }
+          elseif ($v -notmatch '^0\.(9|10|11)\.[0-9]+$') { throw "Cargo.toml says $v" }
       - name: Build the app, the connector and the Hub test fixture
         run: |
           $env:LIBCLANG_PATH = "C:\Program Files\LLVM\bin"
@@ -860,7 +860,7 @@ jobs:
           ! dpkg-query -W -f='${Status}\n' herdr-rea 2>/dev/null | grep -q 'install ok installed'  # name-check: keep (0.8.0 package)
           test "$(readlink /usr/bin/herdr-rea-connector)" = /opt/optermix/optermix-connector  # name-check: keep (compat link)
           test "$(readlink /opt/herdr-rea/core/hc)" = /opt/optermix/core/hc  # name-check: keep (compat link)
-          /usr/bin/herdr-rea-connector version --json | grep -Eq '"connector_version":"0\.(9|10)\.'  # name-check: keep (compat link)
+          /usr/bin/herdr-rea-connector version --json | grep -Eq '"connector_version":"0\.(9|10|11)\.'  # name-check: keep (compat link)
           sudo apt-get remove -y optermix
           sudo apt-get install -y "$old"
           dpkg-query -W -f='${Status}\n' herdr-rea | grep -q 'install ok installed'  # name-check: keep (0.8.0 package)
@@ -913,6 +913,23 @@ jobs:
             ~/.gradle/wrapper
           key: optermix-android-${{ hashFiles('android/**/*.gradle.kts', 'android/gradle/libs.versions.toml', 'android/gradle/wrapper/gradle-wrapper.properties') }}
           restore-keys: optermix-android-
+      # Maven Central now and then answers a runner with 429 (too many requests) and the build
+      # fails before it starts (2026-12-09, twice). The libraries are fetched first, with waits
+      # between tries; the build itself then runs once.
+      - name: Fetch the libraries (retried)
+        working-directory: android
+        run: |
+          for try in 1 2 3 4; do
+            if ./gradlew --no-daemon -q :app:androidDependencies > /dev/null; then exit 0; fi
+            echo "::warning::fetching the libraries failed (try $try of 4); waiting"
+            sleep $((try * 60))
+          done
+          exit 1
+      - name: The list of software inside the app is current
+        working-directory: android
+        run: |
+          ./gradlew --no-daemon -q :app:dependencies --configuration releaseRuntimeClasspath > "$RUNNER_TEMP/android-deps.txt"
+          python3 ../scripts/android-notices.py "$RUNNER_TEMP/android-deps.txt" --check
       - name: Build (app and its device tests), unit tests, lint
         working-directory: android
         # The device tests (androidTest) run only on the owner's phone or tablet; here they must compile.
