@@ -44,6 +44,7 @@ M09 Rename to OpTermix (0.9.0) — **released 2026-12-08**: PR #63 merged (`c99c
 | M10 S5 | Android app pairs: three screens, P-256 Keystore key, Hub signatures verified with Tink; 2 device tests pass on the owner's Galaxy Tab A8 against a sandbox Hub; 7 JVM tests | `7cc5e84` (PR #68) | ✅ |
 | M10 S6–S7 | App: the Hub's machines and terminals live (`rea-sync.v1`), one terminal watched through libghostty-vt; device test on the Tab A8 passes; PR #68 merged (S0–S7, CI 13/13) | `8b3fc0e` | ✅ |
 | M10 S8 | App: colours and cursor, Take control / Release, typing by line and a keys row; device test passes (typed output, ^C, lease named on the Hub); 12 JVM tests | `4772a9e` (PR #69) | 🔄 CI |
+| M10 S9 | App: Needs You list live, Mark seen (one reviewed route opened to phones; answers stay closed); Hub checks 28/28; device test passes | PR #69 | 🔄 CI |
 | Secret scan | full history (615 commits): no tokens/keys/passwords; private email only in `craft/agent-session.jsonl` on branch `craft-anything` (owner: no issue) | — | ✅ |
 
 ## 🧪 CI state (latest)

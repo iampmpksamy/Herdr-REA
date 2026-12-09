@@ -29,6 +29,7 @@ M09 finished: OpTermix 0.9.0 released, the repository renamed to `iampmpksamy/Op
 | 12-09 | M10 S5: the Android app pairs on the owner's Tab A8 (sandbox Hub) | 2 device tests ✅ |
 | 12-09 | M10 S6–S7: machines and a live terminal on the tablet; PR #68 merged | `8b3fc0e` ✅ |
 | 12-09 | M10 S8: colours, Take control, typing on the tablet | PR #69, device test ✅ |
+| 12-09 | M10 S9: Needs You on the tablet, Mark seen | PR #69, device test ✅ |
 
 ### Risks
 - Actions minutes when the repo returns to private (owner switches visibility).
@@ -38,7 +39,7 @@ M09 finished: OpTermix 0.9.0 released, the repository renamed to `iampmpksamy/Op
 ### Next week
 - Owner-only M09 gates: 2 CasaOS tile screenshot, 3 Start menu/PWA seen, 14 installed PWA, 10 real reboot.
 - Repo back to private; remove `herdr-rea_default` network after OK.
-- M10: S9 Needs You, S10 tablet layout and hardware keyboard, S11 security pass, S12 release (signed APK, live Hub upgrade with OK).
+- M10: S10 tablet layout and hardware keyboard, S11 security pass, S12 release (signed APK, live Hub upgrade with OK).
 
 ---
 

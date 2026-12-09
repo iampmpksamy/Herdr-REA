@@ -1,0 +1,175 @@
+{
+  "results": [
+    {
+      "gate": "setup",
+      "check": "setup: sandbox Hub up with REA_HUB_MOBILE=1; phones off until the owner turns them on; rea-mobile.v1 announced",
+      "result": "PASS",
+      "detail": "{\"mobile_enabled\":false,\"protocols\":[\"rea-connector.v1\",\"rea-sync.v1\",\"rea-terminal.v2\",\"rea-mobile.v1\"]}"
+    },
+    {
+      "gate": "G2",
+      "check": "G2: phones off: the mobile pairing route is 404, a signed request 403 mobile_disabled, no window opens",
+      "result": "PASS",
+      "detail": "404 403 mobile_disabled 409"
+    },
+    {
+      "gate": "G2",
+      "check": "G2: the owner turns phones and tablets on (step-up)",
+      "result": "PASS",
+      "detail": "{\"connectors_env\":false,\"connectors_enabled\":false,\"connectors_active\":false,\"mobile_env\":true,\"mobile_enabled\":true,\"mobile_active\":true,\"hub_name\":\"M10 Mobile Hub\",\"hub_name_from_env\":true,\"hub_id\":"
+    },
+    {
+      "gate": "G3",
+      "check": "G3: pairing refuses a wrong code (403 bad_code), a stale ts (401), another key's signature (401), a cookie (403) and an Origin (403)",
+      "result": "PASS",
+      "detail": "403 bad_code, 401 stale_timestamp, 401 bad_signature, 403 cookie_refused, 403 origin_refused"
+    },
+    {
+      "gate": "G2",
+      "check": "G2: a signed pairing request is taken once: 201 with the key's fingerprint and the Hub's key; the same body again is 409 nonce_seen",
+      "result": "PASS",
+      "detail": "201 true 409 nonce_seen"
+    },
+    {
+      "gate": "G2",
+      "check": "G2: the owner sees a phone: kind mobile, form, model, Android version, key store and the same fingerprint",
+      "result": "PASS",
+      "detail": "{\"request_id\":\"pr_1z7wzxgnvt2e7q2ez09gjwvrjz\",\"name\":\"Sandbox Phone\",\"kind\":\"mobile\",\"os\":\"android\",\"arch\":\"\",\"app_version\":\"0.10.0\",\"connector_version\":\"\",\"key_store\":\"android-tee\",\"core_id\":\"\",\"core_id_short\":\"\",\"core_name\":\"\",\"core_version\":\"\",\"source_ip\":\"127.0.0.1\",\"created\":1796807083592,\"age_"
+    },
+    {
+      "gate": "G2",
+      "check": "G2: before approval the poll says pending and the key opens nothing (401 unknown_device)",
+      "result": "PASS",
+      "detail": "pending 401 unknown_device"
+    },
+    {
+      "gate": "G2",
+      "check": "G2: approval needs the fingerprint confirmed; then the poll is approved, signed by the Hub's Ed25519 key, with scope mobile and no machine",
+      "result": "PASS",
+      "detail": "422 200 approved sig true"
+    },
+    {
+      "gate": "G7",
+      "check": "G7: a signed GET /machines answers what the owner's browser gets",
+      "result": "PASS",
+      "detail": "1 machine(s)"
+    },
+    {
+      "gate": "G4",
+      "check": "G4: no cookie is ever set for a phone; no credential is 401, a bearer 401, a signature beside the owner's cookie 403, with an Origin 403",
+      "result": "PASS",
+      "detail": "401 unauthenticated, 401 device_credential_refused, 403 cookie_refused, 403 origin_refused"
+    },
+    {
+      "gate": "G3",
+      "check": "G3: a request is taken once (409 nonce_seen); signed for another route or query 401; a stale clock 401 with the Hub's time; another key 401; /api/v1 never",
+      "result": "PASS",
+      "detail": "409 nonce_seen, 401 bad_signature, 401 bad_signature, 401 stale_timestamp, 401 bad_signature, 401 device_credential_refused"
+    },
+    {
+      "gate": "G12",
+      "check": "G12: Mark seen is open to a phone: an item that does not exist answers 404 not_found (not 403)",
+      "result": "PASS",
+      "detail": "404 not_found"
+    },
+    {
+      "gate": "G4",
+      "check": "G4: 13 routes that are not on the list answer 403 mobile_not_allowed and change nothing (phones are still on)",
+      "result": "PASS",
+      "detail": "all 403 mobile_not_allowed"
+    },
+    {
+      "gate": "G6",
+      "check": "G6: hello: the Hub signs the phone's fresh nonce with the key pinned at pairing (a recorded answer does not verify); the body is part of the signature",
+      "result": "PASS",
+      "detail": "200 401 bad_signature"
+    },
+    {
+      "gate": "G11",
+      "check": "G11: step-up from the phone: a wrong password is 401, the right one gives 10 minutes",
+      "result": "PASS",
+      "detail": "401 200"
+    },
+    {
+      "gate": "G3",
+      "check": "G3: the events socket opens only for a fresh signed upgrade: unsigned, with an Origin, signed for another route, and a replayed upgrade are refused",
+      "result": "PASS",
+      "detail": "signed true; unsigned false, origin false, other route false, replay false"
+    },
+    {
+      "gate": "G7",
+      "check": "G7: rea-sync.v1 for a phone: a snapshot with the Hub's machines and this phone as a mobile device, online",
+      "result": "PASS",
+      "detail": "{\"device_id\":\"dv_0dc3755a0pemdcnmnswp24qp1a\",\"kind\":\"mobile\",\"name\":\"Sandbox Phone\",\"os\":\"android 14\",\"arch\":\"\",\"app_version\":\"0.10.0\",\"connector_version\":\"\",\"key_store\":\"android-tee\",\"pubkey_fpr\":\"9FE4-E8EE-B6A6-A3E3\",\"scopes\":[\"mobile\"],\""
+    },
+    {
+      "gate": "G4",
+      "check": "G4: the phone's event stream (all topics asked) carries no pairing state and no device but itself, in the snapshot and afterwards",
+      "result": "PASS",
+      "detail": "owner sees a window: true; phone snapshot devices 1, window null; devices/pairing events 0"
+    },
+    {
+      "gate": "G7",
+      "check": "G7: a terminal the owner starts reaches the phone's event stream and its signed terminal list",
+      "result": "PASS",
+      "detail": "98c2fea3/t1"
+    },
+    {
+      "gate": "G8",
+      "check": "G8: a phone's signed terminal socket shows the live output of a terminal the owner types into (observe)",
+      "result": "PASS",
+      "detail": "hello {\"type\":\"hello\",\"protocol\":\"rea-terminal.v2\",\"terminal\":{\"core_id\":\"98c2fea30fe1684fb9820722dad4f2ab\",\"address\":\"t1\",\"machine_id\":\"mc_2vyh1cs58ajyrnv5w3asvt9djn"
+    },
+    {
+      "gate": "G9",
+      "check": "G9: typing from the phone reaches the terminal only after Take control; the lease then names the phone",
+      "result": "PASS",
+      "detail": "observer input dropped; took true; holder {\"label\":\"Sandbox Phone · phone\",\"kind\":\"remote\",\"you\":false}"
+    },
+    {
+      "gate": "G9",
+      "check": "G9: Release gives control back (no holder)",
+      "result": "PASS",
+      "detail": ""
+    },
+    {
+      "gate": "G3",
+      "check": "G3: after a Hub restart a request recorded before it is still refused (409 nonce_seen); the device and the owner's toggle are kept",
+      "result": "PASS",
+      "detail": "200 409 nonce_seen 200"
+    },
+    {
+      "gate": "G5",
+      "check": "G5: the owner's device list shows the phone; revoking it while it holds control: its next request is 403 revoked, its sockets close (4401) within 2 s, and nothing it types afterwards reaches the terminal",
+      "result": "PASS",
+      "detail": "typed before: true; request 403 revoked; events 4401, terminal 4401 after 9 ms; typed after revoke: dropped"
+    },
+    {
+      "gate": "G5",
+      "check": "G5: the revoked phone's lease is released (no holder) once its socket is gone",
+      "result": "PASS",
+      "detail": ""
+    },
+    {
+      "gate": "G5",
+      "check": "G5: a second device (a tablet) pairs and works; Forget this Hub is a signed self-revoke that only its own key can make",
+      "result": "PASS",
+      "detail": "201 200 200; other key 401; forget 200; then 403 revoked"
+    },
+    {
+      "gate": "G4",
+      "check": "G4: gateway.db: schema 3; two mobile devices (p256, 65-byte public keys, scope mobile), no desktop device, no machine, no session for a phone",
+      "result": "PASS",
+      "detail": "{\"version\":3,\"mobile\":[[\"phone\",\"p256\",65,\"android-tee\",\"[\\\"mobile\\\"]\",\"owner\"],[\"tablet\",\"p256\",65,\"android-tee\",\"[\\\"mobile\\\"]\",\"self\"]],\"desktop_devices\":0,\"machines_owned\":0,\"sessions\":2}"
+    },
+    {
+      "gate": "G4",
+      "check": "G4: audit: the toggle, both requests and approvals (mobile), both revocations, the phone's step-up as device:<id>, the bad signatures; no password or pairing code in the database or the Hub log",
+      "result": "PASS",
+      "detail": "16 audit rows"
+    }
+  ],
+  "metrics": {
+    "revoked_sockets_closed_ms": 9
+  }
+}

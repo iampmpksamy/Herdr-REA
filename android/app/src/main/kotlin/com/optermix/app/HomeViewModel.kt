@@ -30,6 +30,8 @@ data class HomeState(
     val hubName: String = "",
     val machines: List<Machine> = emptyList(),
     val terminals: List<Terminal> = emptyList(),
+    /** Needs You: agents that wait for the person, newest first. */
+    val inbox: List<com.optermix.app.core.InboxItem> = emptyList(),
     /** `live` once the first snapshot arrived; false while (re)connecting. */
     val live: Boolean = false,
     /** Why the stream is down for good (the device was removed, phones were turned off), else null. */
@@ -131,12 +133,30 @@ class HomeViewModel(app: Application) : AndroidViewModel(app) {
     }
 
     private fun publish(live: Boolean) {
-        val (machines, terminals) = synchronized(model) { model.machines() to model.terminals() }
+        val (machines, terminals, inbox) = synchronized(model) { Triple(model.machines(), model.terminals(), model.inbox()) }
         _state.update { s ->
             // A terminal on screen that ended elsewhere says so.
             val open = s.open?.let { o -> if (!o.ended && terminals.none { it.ref == o.ref }) o.copy(note = "This terminal ended.", ended = true) else o }
-            s.copy(machines = machines, terminals = terminals, live = live, open = open)
+            s.copy(machines = machines, terminals = terminals, inbox = inbox, live = live, open = open)
         }
+    }
+
+    /** "Mark seen" on a Needs You item (the Hub's event stream then takes it off the list). */
+    fun markSeen(item: com.optermix.app.core.InboxItem) {
+        val paired = store.paired() ?: return
+        val key = DeviceKey.load() ?: return
+        viewModelScope.launch(Dispatchers.IO) {
+            runCatching {
+                val client = HubClient(paired.hub.url)
+                runCatching { client.identity() }
+                client.inboxSeen(key::sign, paired.hub.hubId, paired.deviceId, item.id)
+            }
+        }
+    }
+
+    /** Opens the terminal a Needs You item is about. */
+    fun openItem(item: com.optermix.app.core.InboxItem) {
+        _state.value.terminals.firstOrNull { it.ref == item.ref }?.let(::openTerminal)
     }
 
     /** Watches one terminal (observe: nothing typed here is sent). */

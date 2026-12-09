@@ -295,6 +295,29 @@ class PairingFlowTest {
         rule.onNodeWithTag("input_line").performTextInput("echo TAB-\$((9*9))-after-ctrl-c")
         rule.onNodeWithTag("send_button").performClick()
         rule.waitUntil(20_000) { screen().contains("TAB-81-after-ctrl-c") }
+        // Gate 12 (S9): a running agent's report (OSC 7501, never read from the screen) becomes a
+        // Needs You card on the device; its finished turn offers Mark seen, which takes it off the
+        // list. The fake agent asks for permission, finishes 12 s later, and stays running.
+        rule.onNodeWithTag("input_line").performTextInput(
+            "sh -c 'printf \"\\033]7501;state=working:app=claude\\033\\\\\\\\\"; sleep 1; printf \"\\033]7501;state=blocked:app=claude:kind=permission:msg=Run tests?\\033\\\\\\\\\"; sleep 12; printf \"\\033]7501;state=done:app=claude\\033\\\\\\\\\"; sleep 120'",
+        )
+        rule.onNodeWithTag("send_button").performClick()
+        rule.onNodeWithTag("back_button").performClick()
+        waitFor("needs_you", 10_000)
+        // (This core keeps no message for this report form; the kind and the agent come through.)
+        runCatching { rule.waitUntil(8_000) { screen().contains("Claude Code wants permission") } }
+            .onFailure { throw AssertionError("the Needs You card is not as expected; the screen shows: ${screen()}") }
+        assertTrue("no Mark seen and no answer buttons on a prompt", rule.onAllNodesWithTag("seen_button").fetchSemanticsNodes().isEmpty())
+        shot("App-Needs-You")
+        rule.waitUntil(30_000) { screen().contains("Claude Code finished") }
+        rule.onNodeWithTag("seen_button").performClick()
+        rule.waitUntil(20_000) { rule.onAllNodesWithTag("needs_you").fetchSemanticsNodes().isEmpty() }
+        // A card opens its terminal; in control again, ^C ends the fake agent.
+        rule.onNodeWithText(name, substring = true).performClick()
+        waitFor("take_button")
+        rule.onNodeWithTag("take_button").performClick()
+        waitFor("input_line", 15_000)
+        rule.onNodeWithTag("key_ctrl_c").performClick()
         // Release: watching again, nothing to type into, no holder on the Hub.
         rule.onNodeWithTag("release_button").performClick()
         rule.waitUntil(15_000) { rule.onAllNodesWithTag("input_line").fetchSemanticsNodes().isEmpty() && rule.onAllNodesWithTag("take_button").fetchSemanticsNodes().isNotEmpty() }

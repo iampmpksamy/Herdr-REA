@@ -4,7 +4,7 @@ Target: **OpTermix 0.10.0**, a native Android app (phone and tablet) that is a c
 person's self-hosted OpTermix Hub. It is also the base that M11 (OpTermix Wear) builds on.
 Starting point: `main` at v0.9.1.
 
-Status (2026-12-09): **IN PROGRESS** (S0–S8 done; S9 next). All seven owner decisions are made
+Status (2026-12-09): **IN PROGRESS** (S0–S9 done; S10 next). All seven owner decisions are made
 ([Owner decisions](#owner-decisions)). Nothing for Android is built yet.
 
 ## Scope
@@ -359,3 +359,34 @@ htop) can be watched and steered with the keys row but not typed into comfortabl
 keyboard is not read key by key either (S10). The terminal keeps its size when this device takes
 control (`fit=keep`); resizing it to the phone's screen is not built. A wide character before the
 cursor shifts the drawn cursor by a cell.
+
+## S9 result (2026-12-09): Needs You on the tablet
+
+Newly executed on `feature/m10-s9`, on the owner's Galaxy Tab A8 against a sandbox Hub on host
+loopback.
+
+- **The list.** The app subscribes to the `inbox` topic: the Hub's Needs You items (an agent that
+  wants permission, has a question, needs a sign-in, stopped with an error, or finished) show as
+  a card above the machines, newest first, live. A card opens its terminal.
+- **Mark seen.** One route was opened to phones, reviewed: `POST /api/v2/inbox/{id}/seen`. It
+  raises a terminal's seen mark to its turn (never lowers it, types nothing). Offered only where
+  the Hub lists it (a finished turn).
+- **Answers stay closed.** There are no Approve/Deny buttons in the app, and
+  `POST /inbox/{id}/answer` and the pin route are refused for a phone (`403 mobile_not_allowed`).
+  A phone answers an agent by opening the terminal and taking control: the person sees the prompt
+  they answer.
+
+| Run | Result | Serves |
+|---|---|---|
+| `gateway/tests/m10-mobile.mjs` (sandbox Hub): the S3 checks, with answer and pin in the closed list, and Mark seen open (404 for an item that does not exist, not 403) | 28 pass | gates 4, 12 |
+| `cargo test mobile` (gateway) | 9 pass | gate 4 |
+| `testDebugUnitTest`: inbox from the snapshot and its events, headline text, a malformed item dropped | 12 pass | gate 12 |
+| `connectedDebugAndroidTest` on the tablet: a fake agent reports over OSC 7501 (working, blocked for permission, done); the card "Claude Code wants permission" appears with no Mark seen and no answer button; then "Claude Code finished" with Mark seen, which takes the card away; then control again and ^C | 1 pass (with the S5–S8 flow) | gate 12 (device) |
+| same run: wrong code, denial | 1 pass | gate 3 |
+
+Evidence: [evidence/m10/s9/](evidence/m10/s9/).
+
+**Limits, stated.** No notifications: the list is live only while the app is open (push needs a
+service outside the Hub, a later decision). The core keeps no message for the 7501 form the fake
+agent uses, so the card showed the agent and the kind without the prompt's text; a message shows
+where the Hub has one.

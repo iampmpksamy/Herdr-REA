@@ -78,6 +78,12 @@ class HubClient(private val baseUrl: String, private val http: OkHttpClient = de
         return call("POST", "/api/v2/mobile/hello", body, credential(signer, hubId, deviceId, "POST", "/api/v2/mobile/hello", body))
     }
 
+    /** `POST /api/v2/inbox/{id}/seen` (signed): marks a Needs You item seen. */
+    fun inboxSeen(signer: Signer, hubId: String, deviceId: String, itemId: String): JSONObject {
+        val target = "/api/v2/inbox/$itemId/seen"
+        return call("POST", target, "{}", credential(signer, hubId, deviceId, "POST", target, "{}"))
+    }
+
     /** `POST /api/v2/mobile/self/revoke` ("Forget this Hub"). */
     fun selfRevoke(signer: Signer, hubId: String, deviceId: String): JSONObject {
         val ts = now()

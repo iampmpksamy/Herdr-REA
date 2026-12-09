@@ -54,7 +54,7 @@ class MainActivity : ComponentActivity() {
                                 PairedScreen(s, pairing::check, { home.stop(); pairing.forget() }, onBack = { hubPanel = false })
                             }
                             open != null -> TerminalScreen(open, home::closeTerminal, home::takeControl, home::releaseControl, home::type)
-                            else -> HomeScreen(h, home::openTerminal) { hubPanel = true; pairing.check() }
+                            else -> HomeScreen(h, home::openTerminal, { hubPanel = true; pairing.check() }, home::openItem, home::markSeen)
                         }
                     }
                 }

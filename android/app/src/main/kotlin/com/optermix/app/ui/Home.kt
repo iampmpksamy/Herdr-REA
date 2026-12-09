@@ -58,6 +58,7 @@ import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import com.optermix.app.HomeState
 import com.optermix.app.OpenTerminal
+import com.optermix.app.core.InboxItem
 import com.optermix.app.core.Terminal
 
 private val Card = Color(0xFF121B28)
@@ -70,7 +71,7 @@ private fun Dot(color: Color) = Box(Modifier.size(9.dp).background(color, Circle
 
 /** The Hub's machines and their terminals, live. */
 @Composable
-fun HomeScreen(state: HomeState, onOpen: (Terminal) -> Unit, onHub: () -> Unit) {
+fun HomeScreen(state: HomeState, onOpen: (Terminal) -> Unit, onHub: () -> Unit, onItem: (InboxItem) -> Unit, onSeen: (InboxItem) -> Unit) {
     Box(Modifier.fillMaxSize().background(Ground).safeDrawingPadding().testTag("home"), contentAlignment = Alignment.TopCenter) {
         Column(Modifier.widthIn(max = 720.dp).fillMaxWidth().verticalScroll(rememberScrollState()).padding(horizontal = 20.dp, vertical = 16.dp), verticalArrangement = Arrangement.spacedBy(14.dp)) {
             Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(10.dp)) {
@@ -81,6 +82,23 @@ fun HomeScreen(state: HomeState, onOpen: (Terminal) -> Unit, onHub: () -> Unit) 
                 TextButton(onHub, Modifier.testTag("hub_button")) { Text("Hub") }
             }
             if (state.stopped != null) Text(state.stopped, color = Warn, fontSize = 14.sp, modifier = Modifier.testTag("stopped"))
+            if (state.inbox.isNotEmpty()) {
+                // Needs You: who waits, and for what. Answering is typing in its terminal (Take control).
+                Column(Modifier.fillMaxWidth().background(Card, RoundedCornerShape(14.dp)).border(1.dp, Warn.copy(alpha = 0.5f), RoundedCornerShape(14.dp)).padding(vertical = 10.dp).testTag("needs_you")) {
+                    Text("Needs you · ${state.inbox.size}", color = Warn, fontSize = 15.sp, fontWeight = FontWeight.SemiBold, modifier = Modifier.padding(horizontal = 16.dp, vertical = 6.dp))
+                    for (item in state.inbox) {
+                        Row(Modifier.fillMaxWidth().clickable { onItem(item) }.padding(horizontal = 16.dp, vertical = 10.dp).testTag("inbox_item"), verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(12.dp)) {
+                            Dot(Warn)
+                            Column(Modifier.weight(1f)) {
+                                Text(item.headline, color = Color.White, fontSize = 15.sp, maxLines = 1, overflow = TextOverflow.Ellipsis)
+                                val detail = listOf(item.msg, item.title).filter { it.isNotBlank() }.joinToString(" · ")
+                                if (detail.isNotEmpty()) Text(detail, color = Muted, fontSize = 13.sp, maxLines = 2, overflow = TextOverflow.Ellipsis)
+                            }
+                            if (item.canMarkSeen) TextButton({ onSeen(item) }, Modifier.testTag("seen_button")) { Text("Mark seen") }
+                        }
+                    }
+                }
+            }
             if (state.live && state.machines.isEmpty()) Text("This Hub has no machines yet.", color = Muted, fontSize = 14.sp)
             for (m in state.machines) {
                 val terminals = state.terminals.filter { it.machineId == m.id }
