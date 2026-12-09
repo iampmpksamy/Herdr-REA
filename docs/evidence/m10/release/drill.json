@@ -1,0 +1,138 @@
+{
+ "label": "newly executed",
+ "command": "scripts/heavy.sh 1200 scripts/m10-upgrade-drill.sh run",
+ "started": "2026-12-10T02:21:05+05:30",
+ "ended": "2026-12-10T02:21:26+05:30",
+ "old_image": "optermix-hub:0.9.0-uid1000",
+ "new_image": "optermix-hub:0.10.0-uid1000",
+ "new_image_id": "sha256:19f16abc16fac0abc5ba39037dd9faec773bfaaa68190e7951fae841a95fb7c8",
+ "pass": 24,
+ "fail": 0,
+ "steps": [
+  {
+   "step": "fixture-up",
+   "result": "PASS",
+   "detail": "the 0.9.0 image answers on 127.0.0.1:18896"
+  },
+  {
+   "step": "fixture-owner",
+   "result": "PASS",
+   "detail": "the owner account is created with the setup token (200)"
+  },
+  {
+   "step": "fixture-session",
+   "result": "PASS",
+   "detail": "the owner signs in on 0.9.0 (200)"
+  },
+  {
+   "step": "fixture-version",
+   "result": "PASS",
+   "detail": "the fixture Hub is 0.9.x (version 0.9.0, hb_1frvq7ab9c7f75yh25yz98j5zz, key A5FA-FDEC-3806-A6F7)"
+  },
+  {
+   "step": "fixture-schema",
+   "result": "PASS",
+   "detail": "the fixture database is schema 2 (2)"
+  },
+  {
+   "step": "upgrade-up",
+   "result": "PASS",
+   "detail": "the new image answers on the 0.9.0 data"
+  },
+  {
+   "step": "upgrade-version",
+   "result": "PASS",
+   "detail": "it reports version 0.10.x (0.10.0)"
+  },
+  {
+   "step": "upgrade-identity",
+   "result": "PASS",
+   "detail": "the same hub_id and Hub key fingerprint (hb_1frvq7ab9c7f75yh25yz98j5zz, A5FA-FDEC-3806-A6F7)"
+  },
+  {
+   "step": "upgrade-key",
+   "result": "PASS",
+   "detail": "hub.key is byte-identical"
+  },
+  {
+   "step": "upgrade-backup",
+   "result": "PASS",
+   "detail": "a pre-upgrade copy was written (data/backups/gateway-v2-20261209T205107Z.db)"
+  },
+  {
+   "step": "upgrade-backup-mode",
+   "result": "PASS",
+   "detail": "the copy is readable by the Hub's account only (600)"
+  },
+  {
+   "step": "upgrade-backup-schema",
+   "result": "PASS",
+   "detail": "the copy is a schema-2 database (2)"
+  },
+  {
+   "step": "upgrade-session",
+   "result": "PASS",
+   "detail": "the session made on 0.9.0 is still valid (200)"
+  },
+  {
+   "step": "upgrade-mobile-off",
+   "result": "PASS",
+   "detail": "phones are allowed by the environment and off until the owner turns them on (mobile_env, mobile_enabled: True False)"
+  },
+  {
+   "step": "upgrade-login",
+   "result": "PASS",
+   "detail": "the owner signs in on 0.10.0 with the same password (200)"
+  },
+  {
+   "step": "upgrade-health",
+   "result": "NOTE",
+   "detail": "container state running, health: starting"
+  },
+  {
+   "step": "upgrade-schema",
+   "result": "PASS",
+   "detail": "the database is schema 3 once the Hub stopped (3)"
+  },
+  {
+   "step": "rollback-refused",
+   "result": "PASS",
+   "detail": "the 0.9.0 image does not serve the schema-3 database:     gateway.db is from a newer gateway (schema 3); refusing to change it"
+  },
+  {
+   "step": "rollback-up",
+   "result": "PASS",
+   "detail": "the 0.9.0 image answers on the restored copy"
+  },
+  {
+   "step": "rollback-identity",
+   "result": "PASS",
+   "detail": "the same hub_id and Hub key fingerprint"
+  },
+  {
+   "step": "rollback-session",
+   "result": "PASS",
+   "detail": "the 0.9.0 session is valid again (200)"
+  },
+  {
+   "step": "again-up",
+   "result": "PASS",
+   "detail": "the new image answers on the restored data"
+  },
+  {
+   "step": "again-schema",
+   "result": "PASS",
+   "detail": "schema 3 again once the Hub stopped (3)"
+  },
+  {
+   "step": "fixture-untouched",
+   "result": "PASS",
+   "detail": "the fixture's files are as they were"
+  },
+  {
+   "step": "live-untouched",
+   "result": "PASS",
+   "detail": "the live container is as it was (sha256:8171266095fa1186cc1e8b5f96e589df97e08c711936cb118b97e)"
+  }
+ ]
+}
