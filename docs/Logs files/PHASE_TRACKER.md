@@ -1,6 +1,6 @@
 # 🚀 OpTermix Phase Tracker
 
-> Last updated: 2026-12-08 | M09 released, 0.9.1 (upstream 0.1.20) released
+> Last updated: 2026-12-09 | M10 in progress (S0–S8 done; PR #68 merged)
 > Source of truth for gates: `docs/MILESTONE-09-PLAN.md`, `docs/MASTER-ROADMAP.md`
 
 ---
@@ -77,9 +77,24 @@
 
 **M09 Score: 15/18 gates PASS; open (owner only): 2 CasaOS tile screenshot, 3 tile/Start menu/PWA seen, 14 installed PWA; gate 10 real reboot**
 
-## M10 — Android 📋 PLANNED
+## M10 — Android 🔄 IN PROGRESS (plan: docs/MILESTONE-10-PLAN.md; PR #68 merged, PR #69 S8)
 * [x] Static audit of Herdr Mobile 0.4.3 (M03)
-* [ ] Client of the M08 Hub
+* [x] Owner decisions 1–7: native Kotlin; Samsung phone/tablet tests; SDK on /DATA; Android 13+; signing key on host; libghostty-vt via JNI; P-256 keys
+* [x] S0 skeleton: `android/` (com.optermix.app), libghostty-vt over JNI and a TEE P-256 key checked on the Tab A8, CI job
+* [x] S1 ADR-21, threat rows 32–38
+* [x] S2 `rea-protocol` mobile feature (P-256 signed requests)
+* [x] S3 Hub: schema 3, mobile pairing, signed requests, route list, immediate revocation; e2e 27/0; reviewed
+* [x] S4 Web app screens for phones (toggle, approve, device list); browser test on 3 engines
+* [x] S5 App: pairing screen, Keystore key, pinned Hub key; 2 device tests pass on the Tab A8
+* [x] S6 App: Hub client (signed OkHttp, events socket with resume)
+* [x] S7 App A1: machines, terminals, a terminal watched live (workspace layout later)
+* [x] S8 App A2: colours, take control, typing by line and keys row (key-by-key later)
+* [ ] S9 App: agents and Needs You
+* [ ] S10 Tablet layout
+* [ ] S11 Security pass, performance
+* [ ] S12 Release 0.10.0 (signed APK, Hub image, live Hub upgrade with OK)
+
+**M10 Score: 0/16 gates counted (Hub side of gates 2–9, 11, 15 pass in tests; gates are counted with the app)**
 
 ## M11 — OpTermix Wear (Wear OS) 📋 PLANNED
 ## M12 — iOS 📋 PLANNED
@@ -91,6 +106,8 @@
 ## 📌 Post-M09 backlog
 * [x] One `ci.yml` with a changes filter (branch `feature/m09-closeout`)
 * [x] Upstream sync to herdr-app 0.1.20 → v0.9.1 (PR #65)
+* [x] SEC-08 desktop dependency security update (PR #67)
+* [x] Docker build cache pruned (#56)
 * [ ] Remove `herdr-rea_default` Docker network after 0.9.0 is accepted (with OK)
 * [x] Wordmark SVG (`design/brand/optermix-wordmark*.svg`, `optermix-logo.svg`)
 * [ ] Domains and manual trademark searches (owner)

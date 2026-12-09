@@ -1,6 +1,6 @@
 # 📊 OpTermix (Herdr REA) — Weekly Report
 
-> **Last updated:** 2026-12-08
+> **Last updated:** 2026-12-09
 
 ---
 
@@ -22,6 +22,13 @@ M09 finished: OpTermix 0.9.0 released, the repository renamed to `iampmpksamy/Op
 | 12-08 | Wiki rewritten (11 pages) | ✅ |
 | 12-08 | PR #64 close-out: one `ci.yml`, wordmark SVGs, gate 7 (6/0), Start menu check (27/0) | `30f6ef4` ✅ |
 | 12-08 | PR #65 upstream sync 0.1.20 (39 conflicts, markers kept), **v0.9.1** published | `968a3c9` ✅ |
+| 12-09 | PR #66 logs, PR #67 SEC-08 (19 → 1 advisories), Project 8 cleaned up | `1fd13da` ✅ |
+| 12-09 | M10 S0: Android skeleton, libghostty-vt via JNI and TEE key checked on the Tab A8 | `80fd4d5` ✅ |
+| 12-09 | M10 S1–S3: Hub knows phones (P-256 signed requests, schema 3), reviewed | PR #68 draft, e2e 27/0 |
+| 12-09 | M10 S4: web app screens for phones | browser test on Chrome, Firefox, WebKit ✅ |
+| 12-09 | M10 S5: the Android app pairs on the owner's Tab A8 (sandbox Hub) | 2 device tests ✅ |
+| 12-09 | M10 S6–S7: machines and a live terminal on the tablet; PR #68 merged | `8b3fc0e` ✅ |
+| 12-09 | M10 S8: colours, Take control, typing on the tablet | PR #69, device test ✅ |
 
 ### Risks
 - Actions minutes when the repo returns to private (owner switches visibility).
@@ -31,7 +38,7 @@ M09 finished: OpTermix 0.9.0 released, the repository renamed to `iampmpksamy/Op
 ### Next week
 - Owner-only M09 gates: 2 CasaOS tile screenshot, 3 Start menu/PWA seen, 14 installed PWA, 10 real reboot.
 - Repo back to private; remove `herdr-rea_default` network after OK.
-- Plan M10 (Android).
+- M10: S9 Needs You, S10 tablet layout and hardware keyboard, S11 security pass, S12 release (signed APK, live Hub upgrade with OK).
 
 ---
 
