@@ -17,6 +17,61 @@ export function connectorCommand(appVersion: string | null | undefined): string 
   return legacy ? 'herdr-rea-connector' : 'optermix-connector'; // name-check: keep (0.8.x machines only have the old connector name)
 }
 
+/** What the lists need of a paired device or of a pairing request. */
+export interface DeviceLike {
+  kind: string;
+  os: string;
+  arch?: string;
+  form?: string | null;
+  model?: string | null;
+  os_version?: string;
+}
+
+/** A phone, tablet or watch (M10, ADR-21): kind `mobile`. It has no connector and no machine. */
+export function isMobile(d: Pick<DeviceLike, 'kind'> | null | undefined): boolean {
+  return d?.kind === 'mobile';
+}
+
+/** The word for a device in a sentence: `phone`, `tablet`, `watch`, else `desktop`. */
+export function deviceNoun(d: DeviceLike): string {
+  if (!isMobile(d)) return 'desktop';
+  return d.form === 'tablet' || d.form === 'watch' ? d.form : 'phone';
+}
+
+/** The icon of a device row. */
+export function deviceIconName(d: DeviceLike): 'phone' | 'tablet' | 'browser' | 'laptop' | 'desktop' {
+  if (isMobile(d)) return d.form === 'tablet' ? 'tablet' : 'phone';
+  return d.kind === 'browser' ? 'browser' : d.kind === 'phone' ? 'phone' : d.os === 'linux' ? 'laptop' : 'desktop';
+}
+
+/**
+ * What a device is, for a list or a pairing request: `linux desktop`, or for a mobile device
+ * `Android 14 tablet · SM-X205` (a paired device carries the version inside `os`, a request
+ * beside it).
+ */
+export function deviceType(d: DeviceLike): string {
+  if (!isMobile(d)) return [displayText(d.os, 20), displayText(d.kind, 20)].filter(Boolean).join(' ');
+  const os = displayText([d.os, d.os_version].filter(Boolean).join(' '), 30).replace(/^android\b/i, 'Android');
+  const what = [os, deviceNoun(d)].filter(Boolean).join(' ');
+  const model = displayText(d.model ?? '', 40);
+  return model ? `${what} · ${model}` : what;
+}
+
+const KEY_STORES: Record<string, string> = {
+  'secret-service': 'GNOME Keyring / Secret Service',
+  'windows-credential-manager': 'Windows Credential Manager',
+  dpapi: 'Windows DPAPI',
+  keychain: 'macOS Keychain',
+  file: 'Protected file',
+  'android-tee': 'Device hardware (Android Keystore)',
+  'android-strongbox': 'Secure chip (Android StrongBox)',
+};
+
+/** Where a device says its key lives. */
+export function keyStoreText(k: string | null | undefined): string {
+  return KEY_STORES[k ?? ''] ?? displayText(k ?? '', 40);
+}
+
 export type AgentState = 'needs' | 'error' | 'working' | 'done' | 'idle' | 'unreported' | null;
 
 const KNOWN_AGENTS: Record<string, string> = {

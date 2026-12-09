@@ -14,6 +14,9 @@ description = "OpTermix shared contract (M08): ids, limits, wire messages, works
 default = []
 # Ed25519 sign/verify of the exact signed strings, key and nonce generation.
 crypto = ["dep:ed25519-dalek", "dep:rand"]
+# Mobile devices (M10, ADR-21): ECDSA P-256 verification of phone and tablet signatures and the
+# rea-mobile.v1 wire types. Only the Hub enables it (the connector's lockfile stays as it is).
+mobile = ["crypto", "dep:p256"]
 # The tokio framed `hc connect` client (moved from gateway/src/core.rs).
 hc = ["dep:tokio", "dep:anyhow"]
 
@@ -27,5 +30,6 @@ sha2 = "0.11.1"
 thiserror = "2.0.21"
 ed25519-dalek = { version = "3.0.0", optional = true }
 rand = { version = "0.10.4", optional = true }
+p256 = { version = "0.14.0", optional = true, default-features = false, features = ["ecdsa", "sha256"] }
 tokio = { version = "1.54.1", optional = true, features = ["process", "io-util", "sync", "time", "rt", "macros"] }
 anyhow = { version = "1.0.105", optional = true }

@@ -327,6 +327,35 @@ impl Auth {
         Ok(Some(until))
     }
 
+    /// M10: step-up for a mobile device (`POST /api/v2/mobile/reauth`, a signed request): the
+    /// owner's password again, with the same failure limits as [`Auth::reauth`]. Sets the
+    /// device's `reauth_until`; None for a wrong password or a device that is gone or revoked.
+    pub fn reauth_mobile(&self, device_id: &str, password: &str, ip: IpAddr) -> Result<Option<u64>> {
+        let hash: Option<String> = self.db.lock().query_row("SELECT hash FROM owner WHERE id = 1", [], |r| r.get(0)).optional()?;
+        let ok = match &hash {
+            Some(h) => verify_password(password, h),
+            None => {
+                verify_password(password, &self.dummy_hash);
+                false
+            }
+        };
+        let actor = format!("device:{device_id}");
+        let audit_as = |db: &Connection, event: &str| db::audit(db, &db::Audit { event, detail: device_id, actor: &actor, machine_id: None, ip: &ip.to_string() });
+        if !ok {
+            self.failed(ip);
+            audit_as(&self.db.lock(), "reauth_failed")?;
+            return Ok(None);
+        }
+        let until = db::now_ms() + rea_protocol::limits::REAUTH_MS;
+        let db = self.db.lock();
+        let n = db.execute("UPDATE mobile_devices SET reauth_until = ?1 WHERE id = ?2 AND revoked IS NULL", params![until as i64, device_id])?;
+        if n == 0 {
+            return Ok(None);
+        }
+        audit_as(&db, "reauth")?;
+        Ok(Some(until))
+    }
+
     pub fn revoke(&self, id: &str) -> Result<bool> {
         let db = self.db.lock();
         let n = db.execute("UPDATE sessions SET revoked = 1 WHERE id = ?1 AND revoked = 0", params![id])?;

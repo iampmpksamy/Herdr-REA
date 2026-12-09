@@ -21,10 +21,10 @@ hex = "0.4.3"
 hyper = "1.13.0"
 hyper-util = { version = "0.1.21", features = ["tokio"] }
 rand = "0.10.4"
-# The M08 shared contract: wire types, ids, limits, the signed strings (Ed25519, feature crypto)
-# and the framed `hc connect` client (feature hc). Its serde_json features (preserve_order,
+# The M08 shared contract: wire types, ids, limits, the signed strings (Ed25519, feature crypto;
+# M10: P-256 for phones and tablets, feature mobile) and the framed `hc connect` client (feature hc). Its serde_json features (preserve_order,
 # float_roundtrip) unify into this build.
-rea-protocol = { path = "../protocol/rea-protocol", features = ["hc", "crypto"] }
+rea-protocol = { path = "../protocol/rea-protocol", features = ["hc", "crypto", "mobile"] }
 rusqlite = { version = "0.43.0", features = ["bundled", "backup"] }
 serde = { version = "1.0.229", features = ["derive"] }
 serde_json = "1.0.154"

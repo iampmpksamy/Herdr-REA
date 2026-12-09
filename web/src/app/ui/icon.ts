@@ -33,6 +33,7 @@ export type IconName =
   | 'trash'
   | 'edit'
   | 'phone'
+  | 'tablet'
   | 'browser'
   | 'key'
   | 'alert'
@@ -83,6 +84,7 @@ export type IconName =
         @case ('trash') { <path d="M4 7h16M10 11v6M14 11v6M6 7l1 13h10l1-13M9 7V4h6v3"></path> }
         @case ('edit') { <path d="M4 20h4L19 9l-4-4L4 16z"></path> }
         @case ('phone') { <rect x="7" y="3" width="10" height="18" rx="2"></rect><path d="M11 18h2"></path> }
+        @case ('tablet') { <rect x="4" y="3" width="16" height="18" rx="2"></rect><path d="M11 18h2"></path> }
         @case ('browser') { <rect x="3" y="4" width="18" height="16" rx="2"></rect><path d="M3 9h18M7 6.5h.01M10 6.5h.01"></path> }
         @case ('key') { <circle cx="8" cy="15" r="4"></circle><path d="M11 12l9-9M17 6l3 3"></path> }
         @case ('alert') { <path d="M12 3l10 18H2z"></path><path d="M12 10v5M12 18h.01"></path> }

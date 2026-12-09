@@ -102,11 +102,13 @@ pub struct Hub {
     pub key: HubKey,
     name: std::sync::RwLock<String>,
     connectors_enabled: std::sync::atomic::AtomicBool,
+    /// M10: the owner's "phones and tablets" toggle (`hub.mobile_enabled`).
+    mobile_enabled: std::sync::atomic::AtomicBool,
 }
 
 impl Hub {
     pub fn new(id: String, name: String, connectors_enabled: bool, key: HubKey) -> Hub {
-        Hub { id, key, name: std::sync::RwLock::new(name), connectors_enabled: std::sync::atomic::AtomicBool::new(connectors_enabled) }
+        Hub { id, key, name: std::sync::RwLock::new(name), connectors_enabled: std::sync::atomic::AtomicBool::new(connectors_enabled), mobile_enabled: std::sync::atomic::AtomicBool::new(false) }
     }
 
     pub fn name(&self) -> String {
@@ -124,6 +126,15 @@ impl Hub {
 
     pub fn set_connectors_enabled(&self, on: bool) {
         self.connectors_enabled.store(on, std::sync::atomic::Ordering::SeqCst)
+    }
+
+    /// M10: the owner toggle for phones and tablets (`REA_HUB_MOBILE` is separate: both must be on).
+    pub fn mobile_enabled(&self) -> bool {
+        self.mobile_enabled.load(std::sync::atomic::Ordering::SeqCst)
+    }
+
+    pub fn set_mobile_enabled(&self, on: bool) {
+        self.mobile_enabled.store(on, std::sync::atomic::Ordering::SeqCst)
     }
 }
 

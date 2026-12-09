@@ -135,6 +135,30 @@ pub const PREV_KEY_VALID_MS: u64 = 24 * 3600 * 1000;
 pub const REAUTH_MS: u64 = 10 * 60 * 1000;
 pub const SESSION_REVALIDATE_MS: u64 = 30_000;
 
+// ---- mobile devices (M10, ADR-21) -----------------------------------------------------------
+/// A P-256 public key on the wire: the uncompressed point `04 || X || Y`.
+pub const MOBILE_PUBKEY_BYTES: usize = 65;
+/// A P-256 signature on the wire: `r || s`.
+pub const MOBILE_SIG_BYTES: usize = 64;
+/// The longest `Authorization: Rea-Mobile ...` value the Hub reads.
+pub const MOBILE_CREDENTIAL_MAX: usize = 512;
+/// The longest path and query a mobile request may sign.
+pub const MOBILE_TARGET_MAX: usize = 2048;
+/// A mobile credential lapses this long after its last use ([`CREDENTIAL_LIFETIME_MS`]); a use
+/// with less than this left extends it to the full lifetime again.
+pub const MOBILE_EXTEND_BELOW_MS: u64 = 60 * 24 * 3600 * 1000;
+/// Signed requests of one mobile device: a token bucket.
+pub const MOBILE_REQS_PER_SEC: u32 = 20;
+pub const MOBILE_REQS_BURST: u32 = 60;
+/// Refused mobile requests (a bad signature, an unknown device) are audited at most this often
+/// per address (an IPv6 /64) and overall in ten minutes; the rest are refused without a row, so
+/// a flood cannot grow the audit table. Nobody is locked out by them: a request that verifies
+/// is always served.
+pub const MOBILE_BAD_AUDIT_PER_IP_PER_10MIN: u32 = 30;
+pub const MOBILE_BAD_AUDIT_PER_10MIN: u32 = 300;
+/// `last_seen` of a mobile device is written at most this often.
+pub const MOBILE_SEEN_EVERY_MS: u64 = 60_000;
+
 // ---- leases ---------------------------------------------------------------------------------
 /// A remote entry expires this long after its holder has no control stream.
 pub const LEASE_EXPIRY_MS: u64 = 30_000;

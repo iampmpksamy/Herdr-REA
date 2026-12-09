@@ -87,6 +87,10 @@ export interface Device {
   revoked_reason: string | null;
   machine_id: string | null;
   rev: number;
+  /** A phone, tablet or watch (M10, kind `mobile`): `phone`, `tablet` or `watch`. */
+  form?: string | null;
+  /** A mobile device's model, as it reported it. */
+  model?: string | null;
 }
 
 export interface WorkspaceSummary {
@@ -192,6 +196,10 @@ export interface PairingRequest {
   expires_at: number;
   fingerprint: string;
   state: string;
+  /** A phone's, tablet's or watch's request (M10, kind `mobile`). */
+  form?: string;
+  os_version?: string;
+  model?: string;
 }
 
 export interface PairingState {

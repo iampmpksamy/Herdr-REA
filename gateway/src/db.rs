@@ -1,15 +1,19 @@
-//! gateway.db (M08): schema version 2, the v1 → v2 migration with an automatic, verified backup,
-//! the Hub row and the online backup command. `migrate()` moved here from auth.rs.
+//! gateway.db: schema version 3 (M08 made 2, M10 makes 3), the migrations with an automatic,
+//! verified backup, the Hub row and the online backup command. `migrate()` moved here from auth.rs.
 //!
-//! Rules (contract data_model "gateway.db MIGRATION v2"):
-//! - A database from a newer gateway (user_version > 2) is refused before anything is written.
-//! - Before migrating a v1 database, an online SQLite backup is written to
-//!   `<data>/backups/gateway-v1-<UTC yyyymmddThhmmssZ>.db` (0600) with its SHA-256 beside it
-//!   (`.db.sha256`, 0600). The backup is re-opened read-only and checked (integrity, version 1,
-//!   same owner) before the migration starts; any failure aborts with the database unchanged.
+//! Rules (contract data_model "gateway.db MIGRATION v2"; the same for v3):
+//! - A database from a newer gateway (user_version > 3) is refused before anything is written.
+//! - Before migrating a v1 or v2 database, an online SQLite backup is written to
+//!   `<data>/backups/gateway-v<n>-<UTC yyyymmddThhmmssZ>.db` (0600) with its SHA-256 beside it
+//!   (`.db.sha256`, 0600). The backup is re-opened read-only and checked (integrity, the old
+//!   version, same owner) before the migration starts; any failure aborts with the database
+//!   unchanged.
 //! - The migration runs in one transaction.
-//! - Rollback: stop the Hub, put the backup in place as gateway.db, start the 0.7.0 (`-prev`)
-//!   image. 0.7.0 refuses user_version 2, so it can never run on a migrated database.
+//! - Rollback: stop the Hub, put the backup in place as gateway.db, start the image that wrote it
+//!   (0.7.0 for v1, 0.8.x or 0.9.x for v2). An older gateway refuses a newer user_version, so it
+//!   can never run on a migrated database.
+//! - v3 (M10, ADR-21) only adds: the `mobile_devices` and `mobile_nonces` tables, two columns on
+//!   `pairing_requests` and one on `hub`. No existing row changes.
 
 use crate::hubkey::{self, HubKey};
 use anyhow::{Context, Result, bail};
@@ -18,7 +22,7 @@ use rusqlite::{Connection, OpenFlags, OptionalExtension, params};
 use std::path::{Path, PathBuf};
 use std::sync::{Arc, Mutex, MutexGuard};
 
-pub const SCHEMA_VERSION: i64 = 2;
+pub const SCHEMA_VERSION: i64 = 3;
 pub const DB_FILE: &str = "gateway.db";
 pub const BACKUP_DIR: &str = "backups";
 
@@ -128,6 +132,42 @@ ALTER TABLE audit ADD COLUMN ip TEXT NOT NULL DEFAULT '';
 CREATE INDEX audit_ts ON audit(ts);
 ";
 
+/// Version 3 (M10, ADR-21), applied on top of V2: phones, tablets and watches. Additive only.
+/// `mobile_devices` is separate from `devices` on purpose: another key type (ECDSA P-256, the
+/// 65-byte uncompressed point), another credential (signed requests), no machine and no link.
+/// `mobile_nonces` holds each accepted request nonce until it can no longer pass the time check.
+/// A mobile pairing request is a `pairing_requests` row of kind `mobile` (so the window's rules
+/// cover it): `mobile` is its JSON `{form, os_version, model}` and `mobile_device_id` the device
+/// its approval created (`device_id` and `machine_id` stay NULL).
+const V3: &str = "
+CREATE TABLE mobile_devices (
+  id TEXT PRIMARY KEY,
+  form TEXT NOT NULL CHECK (form IN ('phone','tablet','watch')),
+  name TEXT NOT NULL,
+  os TEXT NOT NULL, os_version TEXT NOT NULL, model TEXT NOT NULL, app_version TEXT NOT NULL,
+  alg TEXT NOT NULL CHECK (alg = 'p256'),
+  pubkey BLOB NOT NULL UNIQUE CHECK (length(pubkey) = 65), pubkey_fpr TEXT NOT NULL,
+  key_store TEXT NOT NULL,
+  scopes TEXT NOT NULL DEFAULT '[\"mobile\"]',
+  created INTEGER NOT NULL, approved INTEGER NOT NULL, approved_by_session TEXT NOT NULL,
+  expires INTEGER NOT NULL,
+  last_seen INTEGER, last_ip TEXT NOT NULL DEFAULT '',
+  reauth_until INTEGER NOT NULL DEFAULT 0,
+  revoked INTEGER, revoked_reason TEXT,
+  rev INTEGER NOT NULL DEFAULT 1
+);
+CREATE TABLE mobile_nonces (
+  device_id TEXT NOT NULL REFERENCES mobile_devices(id),
+  nonce TEXT NOT NULL,
+  expires INTEGER NOT NULL,
+  PRIMARY KEY (device_id, nonce)
+) WITHOUT ROWID;
+CREATE INDEX mobile_nonces_expires ON mobile_nonces(expires);
+ALTER TABLE pairing_requests ADD COLUMN mobile TEXT;
+ALTER TABLE pairing_requests ADD COLUMN mobile_device_id TEXT REFERENCES mobile_devices(id);
+ALTER TABLE hub ADD COLUMN mobile_enabled INTEGER NOT NULL DEFAULT 0;
+";
+
 pub fn now_s() -> u64 {
     std::time::SystemTime::now().duration_since(std::time::UNIX_EPOCH).map(|d| d.as_secs()).unwrap_or(0)
 }
@@ -169,6 +209,8 @@ pub struct HubRow {
     pub name: String,
     pub pubkey: Vec<u8>,
     pub connectors_enabled: bool,
+    /// M10: the owner's "phones and tablets" toggle.
+    pub mobile_enabled: bool,
 }
 
 pub struct Opened {
@@ -256,8 +298,8 @@ pub fn open(data_dir: &Path, hub_name: Option<&str>) -> Result<Opened> {
         let (path, sha) = backup_before_migrating(&conn, data_dir, v).context("backup before migrating failed; gateway.db was not changed")?;
         backup = Some((path, sha));
     }
-    // A new or migrating database gets the Hub identity now; an existing v2 Hub never re-keys.
-    let (key, key_created) = if v < SCHEMA_VERSION { HubKey::load_or_create(data_dir)? } else { (HubKey::load(data_dir)?, false) };
+    // A new or v1 database gets the Hub identity now; a Hub that has one (v2 on) never re-keys.
+    let (key, key_created) = if v < 2 { HubKey::load_or_create(data_dir)? } else { (HubKey::load(data_dir)?, false) };
     conn.pragma_update(None, "journal_mode", "WAL")?;
     conn.pragma_update(None, "foreign_keys", "ON")?;
     if v < SCHEMA_VERSION {
@@ -287,12 +329,16 @@ fn migrate(conn: &mut Connection, from: i64, key: &HubKey, name: &str, backup: O
     if from < 1 {
         tx.execute_batch(V1)?;
     }
-    tx.execute_batch(V2)?;
-    let t = now_ms();
-    tx.execute(
-        "INSERT INTO hub (id, hub_id, name, pubkey, connectors_enabled, created, rev) VALUES (1, ?1, ?2, ?3, 0, ?4, 1)",
-        params![ids::new_id(IdKind::Hub), name, key.public_bytes().to_vec(), t as i64],
-    )?;
+    if from < 2 {
+        tx.execute_batch(V2)?;
+        tx.execute(
+            "INSERT INTO hub (id, hub_id, name, pubkey, connectors_enabled, created, rev) VALUES (1, ?1, ?2, ?3, 0, ?4, 1)",
+            params![ids::new_id(IdKind::Hub), name, key.public_bytes().to_vec(), now_ms() as i64],
+        )?;
+    }
+    if from < 3 {
+        tx.execute_batch(V3)?;
+    }
     let detail = match backup {
         Some((p, sha)) => format!("schema {from} -> {SCHEMA_VERSION}; backup {} sha256 {sha}", p.file_name().and_then(|n| n.to_str()).unwrap_or("?")),
         None => format!("schema {from} -> {SCHEMA_VERSION}; new database"),
@@ -305,8 +351,8 @@ fn migrate(conn: &mut Connection, from: i64, key: &HubKey, name: &str, backup: O
 
 pub fn hub_row(conn: &Connection) -> Result<Option<HubRow>> {
     Ok(conn
-        .query_row("SELECT hub_id, name, pubkey, connectors_enabled FROM hub WHERE id = 1", [], |r| {
-            Ok(HubRow { hub_id: r.get(0)?, name: r.get(1)?, pubkey: r.get(2)?, connectors_enabled: r.get::<_, i64>(3)? != 0 })
+        .query_row("SELECT hub_id, name, pubkey, connectors_enabled, mobile_enabled FROM hub WHERE id = 1", [], |r| {
+            Ok(HubRow { hub_id: r.get(0)?, name: r.get(1)?, pubkey: r.get(2)?, connectors_enabled: r.get::<_, i64>(3)? != 0, mobile_enabled: r.get::<_, i64>(4)? != 0 })
         })
         .optional()?)
 }
@@ -414,7 +460,7 @@ pub fn backup(data_dir: &Path, to: &Path) -> Result<Option<PathBuf>> {
             Some(std::fs::read(data_dir.join(hubkey::FILE))?)
         }
         Err(e) if e.kind() == std::io::ErrorKind::NotFound => {
-            if user_version(&src)? >= SCHEMA_VERSION {
+            if user_version(&src)? >= 2 {
                 bail!("{} is missing: this database cannot be restored without it", data_dir.join(hubkey::FILE).display());
             }
             None
@@ -499,14 +545,14 @@ pub(crate) mod tests {
     }
 
     #[test]
-    fn a_v1_database_migrates_to_v2_keeping_owner_sessions_and_audit() {
+    fn a_v1_database_migrates_to_the_current_schema_keeping_owner_sessions_and_audit() {
         let d = temp("v1");
         let (hash, sessions) = v1_fixture(&d);
         let o = open(&d, None).unwrap();
         let m = o.migration.clone().unwrap();
-        assert_eq!((m.from, m.to), (1, 2));
+        assert_eq!((m.from, m.to), (1, SCHEMA_VERSION));
         let c = o.db.lock();
-        assert_eq!(user_version(&c).unwrap(), 2);
+        assert_eq!(user_version(&c).unwrap(), SCHEMA_VERSION);
         let (name, h): (String, String) = c.query_row("SELECT username, hash FROM owner WHERE id = 1", [], |r| Ok((r.get(0)?, r.get(1)?))).unwrap();
         assert_eq!((name.as_str(), h.as_str()), ("owner", hash.as_str()));
         let rows: Vec<(String, i64, i64)> =
@@ -526,12 +572,12 @@ pub(crate) mod tests {
         ]);
         assert_eq!(audit[3].1, "db_migrated");
         assert!(audit[3].2.contains(m.backup_sha256.as_deref().unwrap()), "the migration audit names the backup's hash");
-        // Every v2 table exists, and the Hub row matches hub.key.
-        for t in ["hub", "devices", "pairing_windows", "pairing_requests", "machines", "machine_cores", "machine_sightings", "workspace_cache", "op_log", "prefs"] {
+        // Every v2 and v3 table exists, and the Hub row matches hub.key.
+        for t in ["hub", "devices", "pairing_windows", "pairing_requests", "machines", "machine_cores", "machine_sightings", "workspace_cache", "op_log", "prefs", "mobile_devices", "mobile_nonces"] {
             let n: i64 = c.query_row("SELECT COUNT(*) FROM sqlite_master WHERE type = 'table' AND name = ?1", params![t], |r| r.get(0)).unwrap();
             assert_eq!(n, 1, "{t}");
         }
-        assert!(ids::is_id(IdKind::Hub, &o.hub.hub_id) && o.key.matches(&o.hub.pubkey) && !o.hub.connectors_enabled);
+        assert!(ids::is_id(IdKind::Hub, &o.hub.hub_id) && o.key.matches(&o.hub.pubkey) && !o.hub.connectors_enabled && !o.hub.mobile_enabled);
         drop(c);
         // The backup: 0600 in a 0700 folder, its hash beside it, schema 1.
         let b = m.backup.unwrap();
@@ -564,7 +610,7 @@ pub(crate) mod tests {
         drop(o);
         // 0.7.0 refuses the migrated database ...
         let err = open_like_070(&d).unwrap_err().to_string();
-        assert!(err.contains("newer gateway (schema 2)"), "{err}");
+        assert!(err.contains(&format!("newer gateway (schema {SCHEMA_VERSION})")), "{err}");
         // ... and opens the restored backup, owner and password intact.
         let r = d.join("restored");
         std::fs::create_dir_all(&r).unwrap();
@@ -585,15 +631,15 @@ pub(crate) mod tests {
 
     #[test]
     fn a_newer_database_is_refused_untouched() {
-        let d = temp("v3");
+        let d = temp("newer");
         std::fs::create_dir_all(&d).unwrap();
         {
             let c = Connection::open(d.join(DB_FILE)).unwrap();
-            c.execute_batch("CREATE TABLE future (x INTEGER); PRAGMA user_version = 3;").unwrap();
+            c.execute_batch(&format!("CREATE TABLE future (x INTEGER); PRAGMA user_version = {};", SCHEMA_VERSION + 1)).unwrap();
         }
         let before = file_sha(&d.join(DB_FILE));
         let err = open(&d, None).err().unwrap().to_string();
-        assert!(err.contains("newer gateway (schema 3)"), "{err}");
+        assert!(err.contains(&format!("newer gateway (schema {})", SCHEMA_VERSION + 1)), "{err}");
         assert_eq!(file_sha(&d.join(DB_FILE)), before, "not a byte changed");
         assert!(!d.join(BACKUP_DIR).exists(), "no backup made");
         assert!(!d.join("hub.key").exists(), "no Hub key made");
@@ -602,11 +648,11 @@ pub(crate) mod tests {
     }
 
     #[test]
-    fn a_new_database_is_created_at_v2_with_a_hub_row() {
+    fn a_new_database_is_created_at_the_current_schema_with_a_hub_row() {
         let d = temp("fresh");
         let o = open(&d, Some("Home Hub")).unwrap();
         let m = o.migration.clone().unwrap();
-        assert_eq!((m.from, m.to), (0, 2));
+        assert_eq!((m.from, m.to), (0, SCHEMA_VERSION));
         assert!(m.backup.is_none() && o.key_created);
         assert_eq!(o.hub.name, "Home Hub");
         drop(o);
@@ -614,6 +660,89 @@ pub(crate) mod tests {
         assert_eq!(open(&d, Some("Renamed")).unwrap().hub.name, "Renamed");
         assert_eq!(open(&d, None).unwrap().hub.name, "Renamed");
         let _ = std::fs::remove_dir_all(d);
+    }
+
+    /// A 0.8.x / 0.9.x database (schema 2) with a paired desktop, as it is on disk.
+    pub fn v2_fixture(data_dir: &Path) -> (String, Vec<u8>) {
+        std::fs::create_dir_all(data_dir).unwrap();
+        let (key, _) = HubKey::load_or_create(data_dir).unwrap();
+        let c = Connection::open(data_dir.join(DB_FILE)).unwrap();
+        c.pragma_update(None, "journal_mode", "WAL").unwrap();
+        c.execute_batch(&format!("BEGIN; {V1} {V2} PRAGMA user_version = 2; COMMIT;")).unwrap();
+        let hub_id = ids::new_id(IdKind::Hub);
+        c.execute("INSERT INTO owner (id, username, hash, created) VALUES (1, 'owner', 'h', 1700000000)", []).unwrap();
+        c.execute("INSERT INTO hub (id, hub_id, name, pubkey, connectors_enabled, created, rev) VALUES (1, ?1, 'Old Hub', ?2, 1, 1, 4)", params![hub_id, key.public_bytes().to_vec()]).unwrap();
+        c.execute(
+            "INSERT INTO devices (id, kind, name, os, arch, app_version, connector_version, pubkey, pubkey_fpr, key_store, created, approved, approved_by_session, expires)
+             VALUES ('dv_a', 'desktop', 'PC', 'linux', 'x86_64', '0.9.1', '0.9.1', x'0102', 'F', 'secret-service', 1, 1, 's', 9)",
+            [],
+        )
+        .unwrap();
+        c.execute("INSERT INTO pairing_windows (id, code_hash, created, expires, failures, closed, opened_by_session) VALUES ('pw_a', 'h', 1, 2, 0, 3, 's')", []).unwrap();
+        c.execute(
+            "INSERT INTO pairing_requests (id, window_id, pubkey, pubkey_fpr, nonce, name, kind, os, arch, app_version, connector_version, key_store, core_id, core_name, core_version, source_ip, created, expires, state, device_id)
+             VALUES ('pr_a', 'pw_a', x'0102', 'F', 'n', 'PC', 'desktop', 'linux', 'x86_64', '0.9.1', '0.9.1', 'secret-service', 'c', 'c', '1', '', 1, 2, 'claimed', 'dv_a')",
+            [],
+        )
+        .unwrap();
+        (hub_id, key.public_bytes().to_vec())
+    }
+
+    /// M10: a schema-2 Hub (0.8.x, 0.9.x) moves to schema 3 with a verified backup; its Hub
+    /// identity, devices and pairing history are unchanged, and nothing mobile is on.
+    #[test]
+    fn a_v2_database_migrates_to_v3_keeping_the_hub_devices_and_pairing_rows() {
+        let d = temp("v2");
+        let (hub_id, pubkey) = v2_fixture(&d);
+        let key_before = file_sha(&d.join("hub.key"));
+        let o = open(&d, None).unwrap();
+        let m = o.migration.clone().unwrap();
+        assert_eq!((m.from, m.to), (2, 3));
+        assert!(!o.key_created && file_sha(&d.join("hub.key")) == key_before, "the Hub key is the same file");
+        assert_eq!((o.hub.hub_id.as_str(), o.hub.name.as_str(), o.hub.pubkey.as_slice(), o.hub.connectors_enabled, o.hub.mobile_enabled), (hub_id.as_str(), "Old Hub", pubkey.as_slice(), true, false));
+        let c = o.db.lock();
+        assert_eq!(user_version(&c).unwrap(), 3);
+        let dev: (String, String, i64) = c.query_row("SELECT id, key_store, rev FROM devices", [], |r| Ok((r.get(0)?, r.get(1)?, r.get(2)?))).unwrap();
+        assert_eq!(dev, ("dv_a".to_owned(), "secret-service".to_owned(), 1));
+        let req: (String, Option<String>, Option<String>, Option<String>) = c.query_row("SELECT state, device_id, mobile, mobile_device_id FROM pairing_requests WHERE id = 'pr_a'", [], |r| Ok((r.get(0)?, r.get(1)?, r.get(2)?, r.get(3)?))).unwrap();
+        assert_eq!(req, ("claimed".to_owned(), Some("dv_a".to_owned()), None, None));
+        let n: i64 = c.query_row("SELECT (SELECT COUNT(*) FROM mobile_devices) + (SELECT COUNT(*) FROM mobile_nonces)", [], |r| r.get(0)).unwrap();
+        assert_eq!(n, 0);
+        let fk: i64 = c.query_row("SELECT COUNT(*) FROM pragma_foreign_key_check", [], |r| r.get(0)).unwrap();
+        assert_eq!(fk, 0);
+        // A mobile key is 65 bytes, one form of three, one algorithm.
+        let ins = |form: &str, alg: &str, key: Vec<u8>| {
+            c.execute(
+                "INSERT INTO mobile_devices (id, form, name, os, os_version, model, app_version, alg, pubkey, pubkey_fpr, key_store, created, approved, approved_by_session, expires)
+                 VALUES (?1, ?2, 'Tab', 'android', '14', 'SM-X205', '0.10.0', ?3, ?4, 'F', 'android-tee', 1, 1, 's', 9)",
+                params![format!("dv_{}", key.len() + form.len() + alg.len()), form, alg, key],
+            )
+        };
+        assert!(ins("tablet", "p256", vec![4u8; 65]).is_ok());
+        assert!(ins("tablet", "p256", vec![4u8; 65]).is_err(), "a key belongs to one device");
+        assert!(ins("tablet", "p256", vec![4u8; 32]).is_err(), "not an Ed25519-sized key");
+        assert!(ins("laptop", "p256", vec![5u8; 65]).is_err() && ins("phone", "ed25519", vec![6u8; 65]).is_err());
+        drop(c);
+        // The backup is the schema-2 database: 0.9.x opens it as it was.
+        let b = m.backup.unwrap();
+        let fname = b.file_name().unwrap().to_str().unwrap().to_owned();
+        assert!(fname.starts_with("gateway-v2-") && fname.ends_with("Z.db"), "{fname}");
+        let bc = Connection::open_with_flags(&b, OpenFlags::SQLITE_OPEN_READ_ONLY).unwrap();
+        assert_eq!(user_version(&bc).unwrap(), 2);
+        let cols: i64 = bc.query_row("SELECT COUNT(*) FROM pragma_table_info('hub') WHERE name = 'mobile_enabled'", [], |r| r.get(0)).unwrap();
+        assert_eq!(cols, 0, "the backup has no v3 column");
+        drop(bc);
+        drop(o);
+        // A second start migrates nothing; a schema-2 Hub without its hub.key is refused, not re-keyed.
+        assert!(open(&d, None).unwrap().migration.is_none());
+        let d2 = temp("v2-nokey");
+        v2_fixture(&d2);
+        std::fs::remove_file(d2.join("hub.key")).unwrap();
+        let err = open(&d2, None).err().unwrap().to_string();
+        assert!(err.contains("hub.key is missing"), "{err}");
+        assert!(!d2.join("hub.key").exists());
+        let _ = std::fs::remove_dir_all(d);
+        let _ = std::fs::remove_dir_all(d2);
     }
 
     #[test]
@@ -668,7 +797,7 @@ pub(crate) mod tests {
         assert_eq!(key_copy, d.join("copy.db.hub.key"));
         assert!(backup(&d, &copy).is_err(), "never overwrites");
         let c = Connection::open_with_flags(&copy, OpenFlags::SQLITE_OPEN_READ_ONLY).unwrap();
-        assert_eq!(user_version(&c).unwrap(), 2);
+        assert_eq!(user_version(&c).unwrap(), SCHEMA_VERSION);
         // The key copy: the same 32 bytes, owner-only.
         assert_eq!(std::fs::read(&key_copy).unwrap(), std::fs::read(d.join("hub.key")).unwrap());
         #[cfg(unix)]

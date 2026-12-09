@@ -86,6 +86,11 @@ impl Terminals {
 /// and idle sessions fail it. Only `active` (input was typed since the last re-check) refreshes
 /// the session's idle clock: an open page by itself never keeps a session alive (TM-12).
 pub fn still_valid(st: &AppState, headers: &HeaderMap, session_id: &str, active: bool) -> bool {
+    // M10: a mobile device's socket (its upgrade was a verified signed request) stays while its
+    // device is live; it has no cookie session and no Origin.
+    if let Some(ok) = crate::mobile::socket_still_valid(st, headers, session_id) {
+        return ok;
+    }
     if api::device_credential(headers) || !api::origin_ok(st, headers) {
         return false;
     }
@@ -95,6 +100,10 @@ pub fn still_valid(st: &AppState, headers: &HeaderMap, session_id: &str, active:
 
 /// A short label for a lease holder from the browser's User-Agent ("Firefox · Linux").
 pub fn client_label(headers: &HeaderMap, v1: bool) -> String {
+    // M10: a phone or tablet is labelled by its device name ("Tab A8 · tablet").
+    if let Some(l) = crate::mobile::label(headers) {
+        return l;
+    }
     let ua = headers.get(header::USER_AGENT).and_then(|v| v.to_str().ok()).unwrap_or("");
     let browser = [("Edg/", "Edge"), ("Firefox/", "Firefox"), ("Chrome/", "Chrome"), ("Safari/", "Safari"), ("node", "Node")].iter().find(|(k, _)| ua.contains(k)).map(|(_, n)| *n).unwrap_or("Browser");
     let os = [("Android", "Android"), ("iPhone", "iPhone"), ("iPad", "iPad"), ("Windows", "Windows"), ("Mac OS X", "macOS"), ("Linux", "Linux")].iter().find(|(k, _)| ua.contains(k)).map(|(_, n)| *n);

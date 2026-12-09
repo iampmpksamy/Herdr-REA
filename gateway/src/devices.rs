@@ -117,6 +117,8 @@ impl DeviceRow {
             revoked_reason: self.revoked_reason.clone(),
             machine_id,
             rev: self.rev,
+            form: None,
+            model: None,
         }
     }
 }

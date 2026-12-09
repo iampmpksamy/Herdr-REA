@@ -1,0 +1,329 @@
+# Milestone 10 plan — OpTermix for Android
+
+Target: **OpTermix 0.10.0**, a native Android app (phone and tablet) that is a client of the
+person's self-hosted OpTermix Hub. It is also the base that M11 (OpTermix Wear) builds on.
+Starting point: `main` at v0.9.1.
+
+Status (2026-12-09): **IN PROGRESS** (S0–S7 done; S8 next). All seven owner decisions are made
+([Owner decisions](#owner-decisions)). Nothing for Android is built yet.
+
+## Scope
+
+In scope (0.10.0):
+
+- **Hub:** a phone/tablet credential (the device kind `mobile`, which M08 reserved), its pairing,
+  owner approval in the web app, scoped access to `/api/v2`, `/events` and `/attach`, and
+  revocation;
+- **Android app** (`android/` in this repository, `applicationId` `com.optermix.app`):
+  - pairing with a Hub;
+  - machines, workspaces, tabs and terminals, read-only first;
+  - a terminal view with take-control typing;
+  - agents and Needs You;
+  - a two-pane tablet layout;
+- **Builds:** CI builds the app, and a signed APK is attached to the GitHub release (sideload).
+
+Out of scope (later milestones or blocked):
+
+- **Play Store upload.** The ids become permanent there, so it needs the domains, trademark
+  searches and a Play developer account first ([android/RESERVED-IDS.md](android/RESERVED-IDS.md)).
+- **Push notifications** (FCM or UnifiedPush). They are deferred by ADR-20 and planned
+  content-free with M11.
+- **Direct SSH from the phone**, as in the older design in
+  [android/FUTURE-ANDROID-ARCHITECTURE.md](android/FUTURE-ANDROID-ARCHITECTURE.md). The phone
+  reaches machines only through the Hub.
+- **Files/Git editing on the phone.** Browsing may come in A3 if time allows.
+- **Wear OS** (M11) and **iOS** (M12).
+
+## Owner decisions
+
+| # | Decision | Answer | Date |
+|---|---|---|---|
+| 1 | App type | Native Kotlin + Jetpack Compose (Material 3), not a wrapped PWA | 2026-12-09 |
+| 2 | Test devices | The owner's Samsung phone and Samsung tablet over adb wireless debugging. No emulator (no VMs on this host) | 2026-12-09 |
+| 3 | SDK location | an `android-sdk` folder on the host's /DATA SSD, outside the repo (not the shared root disk); Docker build cache pruned first (#56) | 2026-12-09 |
+| 4 | Minimum Android | **Android 13 (API 33)** (the key type is now decision 7) | 2026-12-09 |
+| 5 | Release signing key | Generated on this host, kept outside the repo, with an encrypted backup the owner stores; the same key later becomes the Play upload key (phone and watch share it) | 2026-12-09 |
+| 6 | Terminal engine | **libghostty-vt through JNI**, the parser the desktop uses (`vendor/ghostty`, built by Zig 0.16 for `aarch64-linux-android` with the NDK; ghostty's build already has an `android_ndk` path) | 2026-12-09 |
+| 7 | Mobile key type | **ECDSA P-256 in Android Keystore for every phone and tablet** (hardware-backed on every device; the owner's Tab A8 has Keymaster 4.0, which has no Ed25519). The Hub and `rea-protocol` accept P-256 only for `kind: mobile`; desktops stay Ed25519 | 2026-12-09 |
+
+## Design summary
+
+### Mobile credential (ADR-21, built in S1–S3)
+
+ADR-13 keeps two rules: no bearer tokens on `/api/v2` (they would cross Cloudflare's TLS
+termination), and native clients do not reuse the browser cookie. A phone is therefore a *mobile
+device* with its own key and no session at all
+([ARCHITECTURE-DECISIONS.md](ARCHITECTURE-DECISIONS.md) ADR-21,
+[DEVICE-PAIRING.md](DEVICE-PAIRING.md) section 11):
+
+1. **Pairing** uses the owner's pairing window, the typed code and the fingerprint match:
+   - The phone sends a `MobilePairRequest` (P-256 public key, form, model, Android version, key
+     store) to `POST /api/v2/mobile/pairing/requests`.
+   - The owner compares fingerprints and approves in the web app (step-up). Approval creates a
+     row in `mobile_devices` (schema 3) and no machine.
+   - The phone polls, gets an answer signed by the Hub's Ed25519 key, and pins that key.
+2. **Requests** carry a signature and nothing else:
+   - `Authorization: Rea-Mobile v=1,device=…,ts=…,nonce=…,sig=…`, signed over
+     `rea-mobile-req.v1`, hub_id, device_id, METHOD, path and query, hex(SHA-256(body)), ts, nonce.
+   - `ts` within 120 s; a nonce is accepted once and stored until it lapses.
+   - The two WebSocket upgrades (`/events`, `/attach`) are signed the same way.
+   - No cookie, bearer or token is ever issued, so nothing reusable crosses the proxy.
+3. **Deny by default.** One middleware admits a signed request only to the routes on its list
+   (`mobile::ALLOWED`): machines, workspaces, terminals, agents, the inbox and preferences
+   (read), the two sockets, and the device's own `hello` and `reauth`. Every other route answers
+   `403 mobile_not_allowed`. Later slices open a route by adding one line, as a reviewed decision.
+4. **Step-up** is per device: `POST /api/v2/mobile/reauth` with the owner's password, 10 minutes.
+5. **Lifetime and revocation.** 90 days from the last use, no rotation (the key cannot leave the
+   phone). The owner revokes a device in the web app; "Forget this Hub" is a signed self-revoke.
+   A revoked device's next request is `403 revoked`; its sockets are woken and close at once
+   (4401), and nothing they receive after the revocation is acted on.
+6. **Switches.** `REA_HUB_MOBILE=1` and an owner toggle (default off).
+
+### Android app
+
+| Layer | Choice |
+|---|---|
+| UI | Kotlin, Jetpack Compose, Material 3; OpTermix colours `#44E5AE` / `#0B111A`; phone and tablet (window size classes) |
+| Hub client | OkHttp (HTTP + WebSocket) with the signing interceptor; kotlinx.serialization models that mirror `rea-protocol` JSON |
+| Keys | Android Keystore, non-exportable ECDSA P-256 key (decision 7); biometric/device-credential unlock before step-up actions |
+| Hub trust | Hub URL plus the pinned `hub_pubkey` from pairing; a changed Hub key is refused, never accepted silently |
+| Terminal | libghostty-vt (JNI, arm64 and x86_64 `.so`) parses the stream; Compose draws the cell grid. `rea-terminal.v2`: observe by default; typing only after "Take control" (lease); an extra-keys row (Esc, Ctrl, Tab, arrows) |
+| Background | none: no service and nothing kept alive. Reconnect on resume using `rea-sync.v1` resume cursors |
+| Storage | Hub URL, device id, pinned key, preferences in app-private storage; no secrets in plain files |
+
+Security rules carried over: deep links (`optermix://`) never add a Hub, key or command; no
+telemetry; terminal input is never queued or replayed offline.
+
+## Slices
+
+| Slice | Work | Needs |
+|---|---|---|
+| S0 | Baseline: SDK, NDK and Gradle on /DATA; spike: libghostty-vt built by Zig for `aarch64-linux-android` and called from a JNI shim; Android project skeleton; CI job (build + unit tests + lint); adb wireless pairing with the owner's phone | owner's phone for the adb pairing |
+| S1 | ADR-21 mobile credential, threat-model update, contract amendments | — |
+| S2 | `rea-protocol`: `mobile` PairRequest variant, `android-keystore` key store, `rea-mobile-req.v1` canonical string and verifier, with tests | — |
+| S3 | Hub: mobile pairing (no machine), signed-request auth on `/api/v2`, `/events`, `/attach`, scopes, rate limits, revocation; owner toggle; `gateway/tests/m10-mobile.mjs` end to end | — |
+| S4 | Web app: approve a phone (fingerprint, step-up), devices list shows phones and tablets, revoke | — |
+| S5 | App: pairing screen (Hub URL, code, fingerprint check), Keystore key, pinned Hub key, Forget Hub | phone |
+| S6 | App: Hub client (signed OkHttp, events socket with resume, models) and unit tests against a sandbox Hub | — |
+| S7 | App A1: machines, workspaces, tabs, terminal list; read-only terminal view (observe) | phone |
+| S8 | App A2: take control, keyboard and extra keys, resize/fit, release; reconnect after the app is backgrounded | phone |
+| S9 | App: agents and Needs You (Approve/Deny only when the agent lists them; today release builds have no verified adapters, ADR-18) | phone |
+| S10 | Tablet two-pane layout; landscape; hardware keyboard | tablet |
+| S11 | Security pass (Hub and app), performance (battery, data use on an idle Hub connection), accessibility basics | phone |
+| S12 | Release: 0.10.0 version bump, signed APK on the GitHub release, Hub image 0.10.0, docs (install from APK, pairing a phone), live Hub upgrade with OK | owner OK |
+
+## Gates (0.10.0)
+
+1. CI builds the Android app (debug and release), runs unit tests and lint: green.
+2. A phone pairs with a sandbox Hub only after the owner approves it in the web app with matching fingerprints.
+3. A wrong code, a reused nonce, a stale `ts`, a bad signature, or a request with no signature is refused (end-to-end test).
+4. Phone requests carry no cookie and no bearer, and get no token; cookie routes still refuse device credentials (M08 security test passes unchanged).
+5. A revoked phone loses API access at once, its sockets close (4401) within 2 s, and nothing it sends afterwards is acted on.
+6. A changed Hub key is refused by the app with a clear message.
+7. The phone lists machines, workspaces and terminals that match the web app.
+8. The terminal view shows live output (observe) on a real phone.
+9. Typing works only after Take control; the desktop and web see the lease change; Release gives it back.
+10. After the app is backgrounded and resumed, terminals and events resume without a full reload.
+11. Step-up routes from the phone need a fresh password (and device unlock).
+12. Needs You items appear; Approve/Deny are shown only when the agent lists them.
+13. The tablet shows the two-pane layout in landscape.
+14. No background service; idle data use is measured and recorded.
+15. Upgrading the Hub from 0.9.x keeps pairing, devices and the hub id (drill).
+16. The signed APK installs on the owner's phone and tablet, and v0.10.0 is published.
+
+## Risks
+
+- **Android 13 minimum (decision 4).** Older phones are excluded (a P-256 variant would be needed).
+- **The device key lives only in the phone's Keystore.** A lost phone is handled by revoking it
+  in the web app; re-pairing a new phone is the recovery path.
+- **Terminal engine (decision 6).** The JNI build adds the NDK and a Zig cross-build to the app
+  build and to CI, and the native library must be kept in step with the desktop's `vendor/ghostty`.
+  The S0 spike proves it before any UI work depends on it.
+- **Device-only testing.** UI tests run only while the owner's phone is connected. CI covers
+  builds and unit tests.
+- **Two key types in the Hub.** Desktops sign with Ed25519 and phones with P-256 (decision 7).
+  The verifier picks the algorithm from the device's stored kind, never from the request.
+- **Disk.** `/DATA/Storage/Developer-FastSSD` is an NTFS (fuseblk) volume: Zig's build cache
+  fails there (rename with `RENAME_NOREPLACE` returns EINVAL). The SDK and NDK (read-only) live on
+  /DATA; build caches (Zig, Gradle) and the Android project build stay on the ext4 root disk.
+
+## S0 spike result (2026-12-09)
+
+- SDK: cmdline-tools, platform 37.2 (AndroidX now needs compileSdk 37.1+), build-tools 36.1.0,
+  NDK r30 (30.0.16248370, stable) in the `android-sdk` folder on the /DATA SSD (2.8 GB).
+- `vendor/ghostty` builds libghostty-vt for `aarch64-linux-android.33` unchanged with Zig 0.16
+  (`ANDROID_HOME` set; ghostty's `android_ndk` path and 16 KB pages): 205 exported
+  `ghostty_*` functions, needs only `libc`/`libm`.
+- A 40-line C JNI shim, linked with the static library by the NDK's clang, gives a 1.8 MB
+  `libopt-vt.so` (arm64, stripped, 16 KB pages) that exports
+  `Java_com_optermix_vt_Native_plainText`.
+- The same shim on the host (x86_64) feeds SGR colours, CR/LF and a cursor move into a 40×5
+  terminal and returns the expected screen text.
+- adb wireless pairing with the owner's Galaxy Tab A8 (SM-X205, Android 14, One UI 6.1, arm64,
+  Unisoc) works from this host (adb 37.0.3).
+- The same code built as an Android executable runs **on the tablet** and prints the expected
+  screen: libghostty-vt works on the device's CPU.
+- **The tablet has no KeyMint.** It reports Keymaster 4.0
+  (`android.hardware.hardware_keystore=4`, `android.hardware.keymaster@4.0-service`, first API
+  level 30). Keymaster 4 has no Ed25519, so decision 4's hardware-backed Ed25519 key is **not
+  possible on this tablet**. Hardware-backed ECDSA P-256 works on every Android Keystore. See
+  decision 7.
+- **App skeleton** (`android/`, Gradle 9.9.3 wrapper, AGP 9.5.3, Kotlin 2.5.0 Compose plugin,
+  Compose BOM 2026.12.00, compileSdk 37.2, minSdk 33, arm64 only). `native/build-vt.sh` builds
+  libghostty-vt and the JNI shim before every build. `assembleDebug`, `testDebugUnitTest` (1 test)
+  and `lintDebug` (0 errors, 2 warnings: no x86_64 ABI for ChromeOS, `allowBackup`) pass.
+- **On the tablet** (debug APK, 2026-12-09 05:13): the app loads `libopt-vt.so` through JNI and
+  shows the parsed screen; an ECDSA **P-256 key is generated in the TEE** (`level=tee`) and
+  signs and verifies; an Ed25519 Keystore key can be generated but **cannot sign**
+  (`NoSuchAlgorithmException`). This confirms decision 7.
+- CI: a new `android` job in `ci.yml` (bucket `android/`, `vendor/ghostty/`) installs platform
+  37.2 and NDK r30 on the runner's SDK and runs the same three tasks.
+
+## S1–S3 result (2026-12-09): the Hub knows phones
+
+All newly executed on `feature/m10-android`.
+
+- **S1** ADR-21; threat rows 32–38 and tests TM-32…TM-38 in
+  [ECOSYSTEM-SECURITY.md](ECOSYSTEM-SECURITY.md); [DEVICE-PAIRING.md](DEVICE-PAIRING.md) section 11.
+- **S2** `rea-protocol` feature `mobile` (RustCrypto `p256` 0.14): the signed strings, strict
+  P-256 verification, the pairing bodies, the `Rea-Mobile` credential. 121 tests with all
+  features (9 new, with the RFC 6979 vector).
+- **S3** Hub: schema 3 (additive), `gateway/src/mobile.rs`, the guards, the sockets, the owner's
+  toggle and device list. `cargo test`: 219 pass (9 new mobile tests, one of which calls every
+  declared route with a valid signature); clippy clean. Evidence:
+  [evidence/m10/s3/](evidence/m10/s3/).
+
+| Run | Result | Serves |
+|---|---|---|
+| `gateway/tests/m10-mobile.mjs` (sandbox Hub and core, real sockets, a Node P-256 "phone") | 27 pass, 0 fail | gates 2, 3, 4, 5, 6, 7, 8, 9, 11 (Hub side) |
+| `gateway/tests/m10-migrate.mjs` (the real 0.9.0 binary → the new Hub → back) | 8 pass, 0 fail | gate 15 (Hub side; the container drill comes with S12) |
+| `gateway/tests/m08-migrate.mjs` (0.7.0 → schema 3 → back) | 14 pass, 0 fail | regression |
+| `gateway/tests/m08-pairing.mjs`, `m08-sync.mjs`, `m08-connector.mjs` (the real connector) | 72, 47 and 54 pass, 0 fail | regression (desktop pairing, sockets, relayed terminals) |
+
+Measured: a phone holding control of a terminal was revoked; both its sockets closed 32 ms later,
+and what it typed after the revocation never reached the terminal.
+
+**Independent review.** A second reader went through S3 looking for ways in. It found no way past
+the signature or the route list, and four weaknesses, all fixed and tested before this was pushed:
+
+| Finding | Fix |
+|---|---|
+| Knowing a device id (or replaying one request) could use up that phone's request budget | the budget is spent only by a new request the device's own key signed |
+| A flood of bad signatures wrote an audit row each | audited at most 30 per address and 300 overall in ten minutes |
+| The event stream gave a phone the device list and pairing state the route list withholds | a phone's stream carries neither; its snapshot names only itself |
+| A revoked phone's socket closed at a 30 s timer, which a stalled socket could delay | sockets are woken by the revocation, and every message is checked against it |
+
+Stated in ADR-21 as by design: a paired phone can type into any terminal after taking control
+(like the web app), so pairing a phone is as serious as signing a browser in; and the TLS
+terminator could alter display-only fields (AR-1).
+
+Not done yet, by plan: the web app's screens for phones (S4: the API is there and the existing
+approve dialog already works for a phone's request), the Android app beyond the S0 check screen
+(S5 on), opening change routes to phones (workspace edits, starting terminals, Needs You answers:
+S8/S9, one reviewed line each), the container upgrade drill and `REA_HUB_MOBILE` in the CasaOS
+file (S12).
+
+## S4 result (2026-12-09): the web app's screens for phones
+
+Newly executed on `feature/m10-android`.
+
+- **Settings › Server connection:** an "Allow phones and tablets" switch (step-up), with what a
+  paired phone can do and whether `REA_HUB_MOBILE` lets it be turned on.
+- **Pair a device:** one page for desktops and phones. A phone's request shows what it is
+  (`Android 14 phone · <model>`), where its key lives, its fingerprint grid, and a warning that a
+  paired phone can watch terminals and type after taking control. Approve stays off until the
+  fingerprint is confirmed.
+- **My devices:** phones and tablets beside desktops (type, key storage, "In use" / "Not open",
+  "lapses after 90 days without use"), with rename and revoke; the revoke dialog says what
+  happens to a phone.
+- **Security:** a "Phones and tablets" card (no password or token on the phone; what it can and
+  cannot do; where to revoke a lost one).
+
+| Run | Result |
+|---|---|
+| `ng test` | 136 pass (4 new: device type, word, icon, key store, hostile model text) |
+| `web/e2e/m10-phone.spec.ts`, Chrome, sandbox Hub: toggle, window, a Node P-256 phone's request, fingerprint, approve, its signed requests, My devices, revoke (403 at once), toggle off | 1 pass |
+| Regression in the same run: `m08-pair` (a real connector pairs a desktop), `m08-mobile`, `m08-security`, `m09-brand` | 9 pass |
+
+`m10-phone` needs no connector and no sandbox device, so CI runs it on Chrome, Firefox and WebKit
+(the web job's Hub now starts with `REA_HUB_MOBILE=1`). Screenshots:
+[evidence/m10/s4/shots/](evidence/m10/s4/shots/).
+
+Gate 2's web half is done: a phone pairs only after the owner approves it in the web app with
+matching fingerprints. The gate itself is counted when the Android app does it (S5).
+
+## S5 result (2026-12-09): the app pairs, on the owner's tablet
+
+Newly executed on `feature/m10-android`, on the owner's Galaxy Tab A8 (SM-X205, Android 14) over
+adb wireless debugging, against a sandbox Hub that listens on this host's loopback only
+(`adb reverse`: nothing was opened on the LAN, no firewall or device setting was changed).
+
+**The app** (`android/app`, debug build; release builds refuse `http://`):
+
+- **Connect to your Hub:** the Hub's address, the owner's pairing code, this device's name.
+- **Approve on <Hub>:** the fingerprint as the same 4×4 grid the web app shows, while it polls.
+- **Paired with <Hub>:** "Connected. The Hub proved its key." after `hello`; the Hub's address
+  and key fingerprint; Check connection; Forget this Hub.
+- The key is ECDSA P-256 made in Android Keystore (`android-tee` on this tablet). The app refuses
+  to pair with a software-only key, and signs once as a self-check before it sends anything.
+- The Hub's Ed25519 signatures (the approval, `hello`) are verified with Tink: Android has no
+  Ed25519 before version 15. An answer the pinned key did not sign is never believed.
+- No password, cookie or token is stored: only the Hub's address, id, public key and name, and
+  this device's id and name, in app-private storage.
+
+| Run | Result | Serves |
+|---|---|---|
+| `testDebugUnitTest` (JVM): the signed strings equal the Hub's, DER → `r‖s`, the RFC 8032 vector through Tink, poll and `hello` answers believed only when the pinned Hub signed them, addresses, codes, messages | 7 pass | gates 3, 6 |
+| `connectedDebugAndroidTest` on the tablet: pairs only after the owner approves the request with the fingerprint this screen shows (kind, model, Android version, hardware key store as the owner sees them); `hello` verified; a Hub key other than the pinned one is refused; a revoked device is told so; Forget removes the key | 1 pass | gates 2, 6 (device) |
+| same run: a wrong code pairs nothing and keeps no key; a denied request ends the wait | 1 pass | gate 3 (device) |
+| `lintDebug` | 0 errors, 2 warnings (no x86_64 ABI for ChromeOS; `allowBackup`) | gate 1 |
+
+Screenshots from the tablet (the app's own window): [evidence/m10/s5/shots/](evidence/m10/s5/shots/).
+
+**Found on the device.** A key generated with "unlocked device required" is created on this tablet
+but then refuses to sign ("User not authenticated", Keymaster 4.0). The flag is not used; the key
+is still non-exportable and hardware-backed. Asking for the device unlock before the app opens is
+S11's (with a signing self-test per device), not a key property.
+
+**CI** builds the app and its device tests, runs the JVM tests and lint. The device tests
+themselves need the owner's phone or tablet:
+
+```
+scripts/m08-sandbox.sh hub-start an 18960        # REA_HUB_MOBILE=1; owner set up once
+adb reverse tcp:18960 tcp:18960
+cd android && ./gradlew connectedDebugAndroidTest \
+  -Pandroid.testInstrumentationRunnerArguments.hub=http://127.0.0.1:18960 \
+  -Pandroid.testInstrumentationRunnerArguments.ownerPassword=<sandbox owner password>
+```
+
+Gates 2 and 6 now pass on a real device against a sandbox Hub. They are counted at release, with
+the signed APK and the live Hub (S12).
+
+## S6–S7 result (2026-12-09): machines and a live terminal on the tablet
+
+Newly executed on `feature/m10-android`, on the owner's Galaxy Tab A8 against a sandbox Hub on
+host loopback (`adb reverse`), as in S5.
+
+- **S6 Hub client.** `rea-sync.v1` over a signed upgrade: a snapshot, then events, kept in a small
+  model of machines and terminals; a reconnect resumes from its cursor (1 s to 30 s backoff). The
+  streams are open only between `onStart` and `onStop`: nothing runs in the background. A stream
+  the Hub ends (4401, or a refused upgrade) stops instead of retrying.
+- **S7 screens.** Home: the Hub's machines with their terminals, live, and who controls each.
+  Terminal: `rea-terminal.v2` in observe mode over a signed upgrade; the bytes go through
+  libghostty-vt (JNI: a terminal object with create, write, resize, text) and the screen is
+  shown as monospace text, scrolling both ways. Nothing typed on the device is sent.
+- Text from the Hub (names, titles, folders, holder labels) is cleaned of control and
+  text-direction characters and capped before it is shown.
+
+| Run | Result | Serves |
+|---|---|---|
+| `testDebugUnitTest` (JVM): 7 from S5, plus the sync model against the contract's own fixtures (`protocol/rea-protocol/fixtures/sync`), hostile entries cleaned or dropped | 9 pass | gate 7 |
+| `connectedDebugAndroidTest` on the tablet: after pairing, Home shows the Hub's machine live; a terminal the owner starts appears without a refresh; the owner types in a browser-like socket and the output (`TAB-42-seen`, then more) appears on the tablet | 1 pass (with the S5 flow) | gates 7, 8 (device) |
+| same run: wrong code, denial | 1 pass | gate 3 |
+| `lintDebug` | 0 errors, 2 warnings | gate 1 |
+
+Screenshots from the tablet: [evidence/m10/s7/shots/](evidence/m10/s7/shots/).
+
+**Not yet (S8 on).** Colours and text styles in the terminal view (the screen is plain text now);
+fitting the font to the terminal's width; typing (Take control, the keyboard, extra keys);
+the workspace layout (spaces, tabs); Needs You; the two-pane tablet layout.

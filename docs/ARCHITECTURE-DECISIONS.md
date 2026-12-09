@@ -298,3 +298,76 @@ Not built in M08, by decision:
 
 **Why.** The judges' must-fix lists and the homelab's one-heavy-job constraint. The 30 gates are
 met by desktop-and-web scenarios.
+
+## ADR-21 Phones and tablets sign every request with a P-256 Keystore key (M10)
+
+**Decision.** A phone, tablet or watch is a *mobile device*: its own table (`mobile_devices`,
+schema 3), its own key type and its own credential. It never shares a code path with desktop
+connector devices.
+
+- **Key.** ECDSA P-256, generated in Android Keystore, non-exportable (owner decision 7 in
+  [MILESTONE-10-PLAN.md](MILESTONE-10-PLAN.md): the owner's tablet has Keymaster 4.0, which
+  cannot sign with Ed25519). On the wire the public key is the 65-byte uncompressed point and a
+  signature is the 64-byte `r || s`, both b64u. The Hub stores public keys only. Desktops stay
+  Ed25519; the two key types live in different tables, so the verifier never has to choose.
+- **Pairing** reuses the owner-opened window, the typed code and the fingerprint match of ADR-14
+  (one device per window), on its own device routes: `POST /api/v2/mobile/pairing/requests` and
+  `.../{id}/poll`. Approval (step-up) creates the mobile device and no machine. The poll answer
+  is signed by the Hub's Ed25519 key, which the app pins.
+- **Requests.** Every request carries
+  `Authorization: Rea-Mobile v=1,device=<dv_>,ts=<ms>,nonce=<b64u 32>,sig=<b64u 64>`. The
+  signature is over `rea-mobile-req.v1`, hub_id, device_id, METHOD, path and query as sent,
+  hex(SHA-256(body)), ts, nonce (joined with `\n`). `ts` must be within 120 s; a nonce is
+  accepted once (stored in `mobile_nonces` until it can no longer pass the time check, so a Hub
+  restart does not reopen the window). The two WebSocket upgrades are signed the same way. No
+  cookie, no bearer and no token exist for a mobile device, so nothing reusable crosses the TLS
+  terminator (the reason ADR-13 rejected bearer refresh tokens).
+- **Deny by default.** One middleware on `/api/v2` verifies the credential and admits it only to
+  an explicit list of (method, route) pairs: reads of machines, workspaces, terminals, agents,
+  the inbox and preferences, the events and terminal sockets, and the mobile routes (`hello`,
+  `reauth`, `self/revoke`). Everything else answers `403 mobile_not_allowed`: a phone can never
+  approve a pairing, change settings, manage devices or machines, or change the password. A
+  request with a `Cookie` or `Origin` header is refused, so a browser can never use the scheme.
+  Outside a verified request the scheme is refused like every device credential (TM-10 holds).
+- **Step-up.** `POST /api/v2/mobile/reauth {password}` (signed) gives the device 10 minutes, with
+  the login rate limits. Step-up routes opened to phones later check it.
+- **Lifetime.** A credential expires after 90 days without use; each use within its last 60 days
+  extends it. There is no rotation: the key cannot leave the device, and a lost phone is revoked
+  in the web app. "Forget this Hub" on the phone is a signed self-revoke.
+- **Revocation is immediate.** The device's next request answers `403 revoked`. Its open sockets
+  are woken and close (4401) at once, and nothing a socket receives after the revocation is
+  acted on (input, a take): the check is in memory, on every message, and does not wait for the
+  30 s re-check.
+- **Nobody is locked out by someone else's requests.** A device's request budget (20/s, burst 60)
+  is spent only by a new request that its own key signed: a bad signature for a known device id,
+  or a replayed request, costs it nothing. Refused requests are audited at most 30 times per
+  address and 300 times overall in ten minutes, then refused without a row.
+- **What a paired phone can do.** The route list limits the Hub's *management* API. The terminal
+  socket is on it, so a paired phone can watch any terminal and, after taking control, type
+  into it, like the web app's terminal view. Pairing a phone is therefore as serious as signing
+  a browser in. The app asks for the device unlock before it opens (S5).
+- **Switches.** `REA_HUB_MOBILE=1` and an owner toggle (step-up, default off), like desktop
+  connections. Off means the mobile routes answer 404 and the credential 403 `mobile_disabled`.
+- **Hub identity.** `POST /api/v2/mobile/hello {nonce}` returns the Hub's Ed25519 signature over
+  `rea-mobile-hello.v1`, hub_id, device_id, nonce, ts. The app checks it against the key it
+  pinned at pairing and refuses a Hub whose key changed.
+
+**Why.** It keeps ADR-13's rule (no reusable secret on the wire or in the database) for a client
+that cannot hold a cookie safely, and a signature per request means a recorded request is useless
+after 120 s and useless twice. A route list in one place is easier to review than a check in
+every handler.
+**Trust boundary.** Unchanged from ADR-13 (AR-1): the TLS terminator can read responses and could
+inject frames into an open socket. Signed requests do not change that. It could also alter what
+no signature covers: the name, form, model and key store a pairing request shows the owner, and
+the display fields of the poll and `hello` answers. The key (and so the fingerprint the owner
+compares), the device id and the Hub's identity are covered.
+**Reviewed.** An independent read of S3 (2026-12-09) found no way past the signature or the route
+list. Its findings (a device id could exhaust a phone's budget; the event stream carried the
+device list and pairing state; a revoked phone's socket waited for a timer; self-revoke told
+which ids exist) are fixed and tested (TM-33, TM-36, TM-38).
+**Rejected:** the browser cookie in the app (ADR-13); a session token minted from one signed
+handshake (a bearer in all but name); mobile rows in `devices` (its `key_store` CHECK would need
+a table rebuild, and every connector query would need a kind filter); Ed25519 in software on the
+phone (the key would be extractable); key rotation (no benefit for a non-exportable key).
+**Amends ADR-13 and ADR-20:** the reserved "Bearer for mobile" is not used; `Bearer` stays refused
+on `/api/v2`.

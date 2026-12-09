@@ -1,0 +1,44 @@
+{
+  "results": [
+    {
+      "check": "the 0.9.x Hub made a schema-2 database: owner, session, desktop connections on, one paired desktop with its machine",
+      "result": "PASS",
+      "detail": "user_version 2; 0.9.0-dev; device dv_39wbta…"
+    },
+    {
+      "check": "the new Hub starts on it and writes a verified backup first (gateway-v2-<UTC>.db + .sha256, 0600 in a 0700 folder)",
+      "result": "PASS",
+      "detail": "gateway-v2-20261209T010241Z.db,gateway-v2-20261209T010241Z.db.sha256"
+    },
+    {
+      "check": "the log names the migration (schema 2 to 3) and the backup's SHA-256",
+      "result": "PASS",
+      "detail": "2026-12-09T01:02:41.901197Z  WARN gateway.db migrated from schema 2 to 3; the previous database is backed up at <work>/data/backups/gateway-v2-20261209T010241Z.db (sha256 3c66cd310f89ba4bc7686ad472f976ec5ef6e14f29d96cb41b3a7a006637e1de)"
+    },
+    {
+      "check": "after migration: the same Hub id, key and name; the 0.9.x session and the password work; the desktop device is unchanged; phones and tablets are off",
+      "result": "PASS",
+      "detail": "0.9.1; me 200, login 200, devices 1"
+    },
+    {
+      "check": "schema 3 at rest: hub, owner, devices, machines and pairing rows byte-equal to schema 2; hub.key the same file; nothing mobile",
+      "result": "PASS",
+      "detail": "user_version 3; mobile [0,0,0,0]"
+    },
+    {
+      "check": "the backup is schema 2 with the same rows (what 0.9.x wrote)",
+      "result": "PASS",
+      "detail": ""
+    },
+    {
+      "check": "0.9.x refuses the migrated database (newer schema 3) and leaves it unchanged",
+      "result": "PASS",
+      "detail": "    gateway.db is from a newer gateway (schema 3); refusing to change it"
+    },
+    {
+      "check": "rollback: 0.9.x runs on the restored backup with the same Hub identity, session and device",
+      "result": "PASS",
+      "detail": "0.9.0-dev; me 200; devices 1"
+    }
+  ]
+}

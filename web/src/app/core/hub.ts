@@ -262,8 +262,9 @@ export class HubApi {
     return this.api.v2<any>('GET', '/settings/ecosystem');
   }
 
-  putEcosystem(body: { connectors_enabled?: boolean; hub_name?: string }) {
-    return this.api.v2<any>('PUT', '/settings/ecosystem', body, { reason: 'Changing how desktops connect needs your password' });
+  putEcosystem(body: { connectors_enabled?: boolean; mobile_enabled?: boolean; hub_name?: string }) {
+    const reason = body.mobile_enabled === undefined ? 'Changing how desktops connect needs your password' : 'Changing whether phones and tablets may connect needs your password';
+    return this.api.v2<any>('PUT', '/settings/ecosystem', body, { reason });
   }
 
   openPairingWindow() {

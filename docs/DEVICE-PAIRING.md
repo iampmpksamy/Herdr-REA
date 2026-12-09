@@ -394,12 +394,43 @@ address), a `Revoked` notice for the link (S7) and a `Machine` notice for the ma
 Owner revoke and rename need step-up; rename is compare-and-set on `rev`
 (`409 rev_mismatch` with the current record).
 
-## 11. Future mobile (reserved, not built in M08)
+## 11. Phones and tablets (M10, ADR-21)
 
-- The same request and poll API with `kind: 'mobile'`.
+A phone, tablet or watch pairs through the same owner-opened window, typed code and fingerprint
+match, with these differences:
+
+- **Switches.** `REA_HUB_MOBILE=1` and the owner toggle "phones and tablets" (step-up, default
+  off). A window opens when desktops or phones are on.
+- **Key.** ECDSA P-256 from Android Keystore (TEE or StrongBox), never exportable. `pubkey` is
+  the 65-byte uncompressed point and `sig` the 64-byte `r || s`, both b64u. The fingerprint is
+  `fpr()` of those 65 bytes.
+- **Routes.** `POST /api/v2/mobile/pairing/requests` (`MobilePairRequest`: code, pubkey, nonce,
+  ts, name, form `phone|tablet|watch`, os, os_version, model, app_version, key_store
+  `android-tee|android-strongbox`, sig) and `POST /api/v2/mobile/pairing/requests/{id}/poll`.
+  Same limits and answers as steps 3 and 5. The desktop routes answer 404 for a mobile request
+  and the mobile routes for a desktop's.
+- **Approval** (step 4, the same route) creates a row in `mobile_devices` with scope `mobile`.
+  No machine is created and no link exists.
+- **Afterwards** the device has no session and no token: every request is signed
+  (`Authorization: Rea-Mobile v=1,device=…,ts=…,nonce=…,sig=…`) and reaches only the routes on
+  the mobile list. `POST /api/v2/mobile/hello` lets the app check the Hub's pinned key.
+- **Lifetime.** 90 days from the last use (each use in the last 60 days extends it). No rotation.
+- **Revocation.** The owner revokes it in the device list (step-up); "Forget this Hub" on the
+  device is `POST /api/v2/mobile/self/revoke`, signed.
 - A QR code may carry only `{hub_url, window code}`. The code is not a credential, because
-  fingerprint approval is still required.
-- Long-lived credentials never appear in QR codes or URLs.
+  fingerprint approval is still required. Long-lived credentials never appear in QR codes or URLs.
+
+Signed strings (`protocol/rea-protocol/src/auth_mobile.rs`), parts joined with `\n`:
+
+| String | Signer | Parts |
+|---|---|---|
+| pair | device (P-256) | `rea-mobile-pair.v1`, hub_id, hex(SHA-256(normalized code)), nonce, ts, pubkey |
+| poll | device | `rea-mobile-pair-poll.v1`, hub_id, request_id, ts |
+| request | device | `rea-mobile-req.v1`, hub_id, device_id, METHOD, path and query, hex(SHA-256(body)), ts, nonce |
+| self-revoke | device | `rea-mobile-self-revoke.v1`, hub_id, device_id, ts |
+| approved | Hub (Ed25519) | `rea-mobile-pair-approved.v1`, hub_id, request_id, device pubkey, device_id |
+| final | Hub | `rea-mobile-pair-final.v1`, hub_id, request_id, device pubkey, state |
+| hello | Hub | `rea-mobile-hello.v1`, hub_id, device_id, nonce, ts |
 
 ## Signed strings
 

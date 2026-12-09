@@ -90,7 +90,8 @@ impl Limits {
 }
 
 pub async fn events(State(st): State<AppState>, headers: HeaderMap, ws: WebSocketUpgrade) -> Response {
-    if !api::origin_ok(&st, &headers) {
+    // M10: a verified mobile upgrade has no Origin (mobile.rs `guard` refuses one).
+    if crate::mobile::current().is_none() && !api::origin_ok(&st, &headers) {
         return api::err(StatusCode::FORBIDDEN, "bad_origin", "WebSocket from an origin this Hub does not serve").into_response();
     }
     if api::bearer_credential(&headers) {
@@ -134,7 +135,8 @@ pub fn for_session<'a>(e: &'a Stored, tag: &str) -> Cow<'a, str> {
 /// The full state, as of bus seq `seq`, for a socket of session `tag`.
 pub fn snapshot(st: &AppState, seq: u64, tag: &str) -> Snapshot {
     let machines = machines::list(&st.db.lock()).unwrap_or_default().iter().map(machines::MachineRow::view).collect();
-    let devices = st.devices.list().unwrap_or_default();
+    let mut devices = st.devices.list().unwrap_or_default();
+    devices.extend(st.mobile.list(db::now_ms()).unwrap_or_default());
     let mut terminals = Vec::new();
     for (core_id, address) in st.watch.terminal_refs() {
         let (mut info, holder) = st.leases.info(&core_id, &address);
@@ -197,8 +199,15 @@ struct Sub {
 }
 
 /// Serves one `subscribe`: the missed events, or `resync` (when resuming) and a snapshot.
-async fn subscribe(st: &AppState, socket: &mut WebSocket, s: &Subscribe, tag: &str) -> Option<Sub> {
-    let topics = if s.topics.is_empty() { Topic::ALL.to_vec() } else { s.topics.clone() };
+///
+/// M10 (ADR-21): `mobile` is the device of a phone's or tablet's socket. Such a socket never gets
+/// the `devices` and `pairing` topics (the owner's device list and pairing requests are not on
+/// the mobile route list either): its snapshot names only its own device and no window.
+async fn subscribe(st: &AppState, socket: &mut WebSocket, s: &Subscribe, tag: &str, mobile: Option<&str>) -> Option<Sub> {
+    let mut topics = if s.topics.is_empty() { Topic::ALL.to_vec() } else { s.topics.clone() };
+    if mobile.is_some() {
+        topics.retain(|t| !matches!(t, Topic::Devices | Topic::Pairing));
+    }
     let (head, rx) = st.bus.subscribe();
     let replay = match &s.since {
         None => Err(None),
@@ -222,7 +231,12 @@ async fn subscribe(st: &AppState, socket: &mut WebSocket, s: &Subscribe, tag: &s
             {
                 return None;
             }
-            if socket.send(msg(&HubMsg::Snapshot(Box::new(snapshot(st, head, tag))))).await.is_err() {
+            let mut snap = snapshot(st, head, tag);
+            if let Some(device) = mobile {
+                snap.devices.retain(|d| d.device_id == device);
+                snap.pairing = PairingState::default();
+            }
+            if socket.send(msg(&HubMsg::Snapshot(Box::new(snap)))).await.is_err() {
                 return None;
             }
         }
@@ -232,6 +246,8 @@ async fn subscribe(st: &AppState, socket: &mut WebSocket, s: &Subscribe, tag: &s
 
 async fn run(st: AppState, mut socket: WebSocket, session_id: String, headers: HeaderMap) {
     let tag = ids::session_tag(&session_id);
+    // M10: a phone's or tablet's socket (its upgrade was a verified signed request).
+    let mobile = crate::mobile::socket_device(&headers);
     let mut sub: Option<Sub> = None;
     let mut heartbeat = tokio::time::interval(Duration::from_millis(limits::SYNC_HEARTBEAT_MS));
     heartbeat.tick().await;
@@ -239,15 +255,28 @@ async fn run(st: AppState, mut socket: WebSocket, session_id: String, headers: H
     check.tick().await;
     let mut shutdown = st.shutdown.subscribe();
     let mut limits = Limits::new();
+    // M10: a phone's or tablet's socket closes when its device is revoked, not at the next tick.
+    let mut cut = st.mobile.changes();
     loop {
         tokio::select! {
+            _ = cut.changed(), if mobile.is_some() => {
+                if !ws::still_valid(&st, &headers, &session_id, false) {
+                    close_with(&mut socket, close::AUTH, "session ended").await;
+                    break;
+                }
+            }
             m = socket.recv() => match m {
+                // M10: a revoked phone gets no further snapshot.
+                Some(Ok(_)) if crate::mobile::socket_cut(&st, mobile.as_deref()) => {
+                    close_with(&mut socket, close::AUTH, "session ended").await;
+                    break;
+                }
                 Some(Ok(Message::Text(raw))) => match serde_json::from_str::<ClientMsg>(raw.as_str()) {
                     Ok(m) if !limits.admit(matches!(m, ClientMsg::Subscribe(_)), Instant::now()) => {
                         close_with(&mut socket, close::RATE, "rate").await;
                         break;
                     }
-                    Ok(ClientMsg::Subscribe(s)) => match subscribe(&st, &mut socket, &s, &tag).await {
+                    Ok(ClientMsg::Subscribe(s)) => match subscribe(&st, &mut socket, &s, &tag, mobile.as_deref()).await {
                         Some(x) => sub = Some(x),
                         None => break,
                     },
@@ -285,7 +314,7 @@ async fn run(st: AppState, mut socket: WebSocket, session_id: String, headers: H
                 if overflow {
                     let topics = s.topics.clone();
                     if socket.send(msg(&HubMsg::Resync(Resync { reason: ResyncReason::Overflow }))).await.is_err() { break; }
-                    match subscribe(&st, &mut socket, &Subscribe { since: None, topics }, &tag).await {
+                    match subscribe(&st, &mut socket, &Subscribe { since: None, topics }, &tag, mobile.as_deref()).await {
                         Some(x) => sub = Some(x),
                         None => break,
                     }
@@ -316,7 +345,12 @@ fn publish_pairing(st: &AppState) {
 }
 
 fn publish_device(st: &AppState, id: &str) {
-    match st.devices.view(id) {
+    // M10: a mobile device's id is in `mobile_devices` (never in both tables).
+    let view = match st.devices.view(id) {
+        Ok(None) => st.mobile.view(id, db::now_ms()),
+        other => other,
+    };
+    match view {
         Ok(Some(d)) => {
             let rev = d.rev;
             st.bus.upsert(Topic::Devices, id, Some(rev), serde_json::to_value(d).expect("serializable"), None);
