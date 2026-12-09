@@ -178,6 +178,12 @@ pub struct Device {
     pub revoked_reason: Option<String>,
     pub machine_id: Option<String>,
     pub rev: u64,
+    /// A mobile device (M10, kind `mobile`): `phone`, `tablet` or `watch`.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub form: Option<String>,
+    /// A mobile device: the model it reported.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub model: Option<String>,
 }
 
 #[derive(Clone, Debug, PartialEq, Eq, Serialize, Deserialize)]

@@ -39,6 +39,9 @@ pub mod wire_terminal;
 
 #[cfg(feature = "crypto")]
 pub mod auth;
+#[cfg(feature = "mobile")]
+pub mod auth_mobile;
+pub mod wire_mobile;
 #[cfg(feature = "hc")]
 pub mod hc;
 
@@ -51,8 +54,10 @@ pub const CONNECTOR_PROTOCOL: &str = "rea-connector.v1";
 pub const SYNC_PROTOCOL: &str = "rea-sync.v1";
 /// WebSocket subprotocol of the client terminal stream.
 pub const TERMINAL_PROTOCOL: &str = "rea-terminal.v2";
+/// The signed-request scheme of phones and tablets (M10, ADR-21).
+pub const MOBILE_PROTOCOL: &str = "rea-mobile.v1";
 /// Every protocol a Hub announces in GET /api/v2/hub.
-pub const PROTOCOLS: [&str; 3] = [CONNECTOR_PROTOCOL, SYNC_PROTOCOL, TERMINAL_PROTOCOL];
+pub const PROTOCOLS: [&str; 4] = [CONNECTOR_PROTOCOL, SYNC_PROTOCOL, TERMINAL_PROTOCOL, MOBILE_PROTOCOL];
 /// The layout document a desktop owns on its core.
 pub const HERDR_APP_DOC: &str = "herdr-app";
 /// The lease document REA owns on each core.
