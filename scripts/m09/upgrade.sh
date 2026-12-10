@@ -60,7 +60,7 @@ NODE=${S8_NODE:-$(command -v node || true)}  # the inner run gets it from the ou
 
 die() { echo "m09-upgrade: $*" >&2; exit 3; }
 # 0.10.x too (M10): the rename upgrade is still tested from the published 0.8.0 to this tree.
-[[ $S8_VERSION =~ ^0\.(9|10|11)\.[0-9]+(-dev)?$ ]] || die "S8_VERSION must be 0.9.x, 0.10.x, 0.11.x or one of them with -dev"
+[[ $S8_VERSION =~ ^0\.(9|[1-9][0-9])\.[0-9]+(-dev)?$ ]] || die "S8_VERSION must be 0.9.x or a later 0.x, or one of them with -dev"
 
 # ---- build ------------------------------------------------------------------------------------------
 MANIFESTS=(Cargo.toml Cargo.lock connector/Cargo.toml connector/Cargo.lock gateway/Cargo.toml gateway/Cargo.lock

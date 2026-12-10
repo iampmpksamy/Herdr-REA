@@ -1,6 +1,6 @@
 # Herdr changelog
 
-## [Unreleased]
+## [0.12.0] - 2026-12-10
 
 ### New
 - **Android 10 and 32-bit phones.** OpTermix for Android installs on Android 10 or later (it needed Android 13) and on 32-bit ARM phones as well as 64-bit ones. Tested on a Samsung Galaxy J8 (Android 10, a 32-bit system) beside the Galaxy Tab A8.

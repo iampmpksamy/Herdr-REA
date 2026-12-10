@@ -30,9 +30,9 @@ android {
         // 0.11.0 needed Android 13 (33). What differs below 13 is in docs/ANDROID-APP.md.
         minSdk = 29
         targetSdk = 37
-        // The version as a number that only goes up: minor * 100 + patch (0.11.0 is 1100; 0.10.0 was 1).
-        versionCode = 1100
-        versionName = "0.11.0"
+        // The version as a number that only goes up: minor * 100 + patch (0.12.0 is 1200; 0.10.0 was 1).
+        versionCode = 1200
+        versionName = "0.12.0"
         // 64-bit and 32-bit ARM (many phones of the Android 10 years run a 32-bit system).
         ndk { abiFilters += listOf("arm64-v8a", "armeabi-v7a") }
         // Device tests (the owner's phone or tablet over adb) against a sandbox Hub:

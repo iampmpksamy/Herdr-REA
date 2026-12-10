@@ -841,7 +841,7 @@ checksum = "7e036b411754132fd6b74e94b74e9a13c5cf606fa93d1885c35860d3060820b1"
 
 [[package]]
 name = "optermix-connector"
-version = "0.11.0"
+version = "0.12.0"
 dependencies = [
  "anyhow",
  "futures-util",
@@ -866,7 +866,7 @@ dependencies = [
 
 [[package]]
 name = "optermix-migrate"
-version = "0.11.0"
+version = "0.12.0"
 
 [[package]]
 name = "ordered-stream"
@@ -996,7 +996,7 @@ checksum = "63b8176103e19a2643978565ca18b50549f6101881c443590420e4dc998a3c69"
 
 [[package]]
 name = "rea-protocol"
-version = "0.11.0"
+version = "0.12.0"
 dependencies = [
  "anyhow",
  "ed25519-dalek",

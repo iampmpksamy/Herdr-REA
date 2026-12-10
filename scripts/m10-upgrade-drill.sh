@@ -1,6 +1,6 @@
 #!/usr/bin/env bash
 # OpTermix M10 S12: the Hub container upgrade drill 0.9.0 -> 0.10.0 (gate 15), with the CasaOS
-# tile's container settings, on throwaway data. It also drills 0.10.x -> 0.11.x, which does not
+# tile's container settings, on throwaway data. It also drills the later upgrades, which do not
 # change the database (set REA_DRILL_OLD_IMAGE and REA_DRILL_NEW_IMAGE; see below).
 #
 #   scripts/m10-upgrade-drill.sh build   build optermix-hub:0.10.0-dev-uid1000 from this checkout
@@ -43,18 +43,22 @@ BASE=http://127.0.0.1:$PORT
 
 die() { echo "m10-upgrade-drill: $*" >&2; exit 3; }
 [[ $PORT =~ ^1889[0-9]$ ]] || die "REA_DRILL_PORT must be in 18890-18899"
-# The two upgrades this drill knows: 0.9.x -> 0.10.x (the database moves from schema 2 to 3) and
-# 0.10.x -> 0.11.x (no change of the database: REA_DRILL_OLD_IMAGE=optermix-hub:0.10.0-uid1000
-# REA_DRILL_NEW_IMAGE=optermix-hub:0.11.0-uid1000).
+# The upgrades this drill knows: 0.9.x -> 0.10.x (the database moves from schema 2 to 3), and
+# from a 0.10.x or later to a later one, none of which changed the database so far (schema 3):
+# for 0.11.0 -> 0.12.0, REA_DRILL_OLD_IMAGE=optermix-hub:0.11.0-uid1000
+# REA_DRILL_NEW_IMAGE=optermix-hub:0.12.0-uid1000. A release that changes the schema gets a line
+# of its own below; until it has one the drill fails on it, since it checks the schema it finds.
 series() { local v=${1#optermix-hub:}; v=${v%-uid1000}; echo "${v%.*}" | cut -d. -f1,2; }
 OLD_SERIES=$(series "$OLD_IMAGE"); NEW_SERIES=$(series "$NEW_IMAGE")
 case "$OLD_SERIES>$NEW_SERIES" in
   "0.9>0.10") OLD_SCHEMA=2; NEW_SCHEMA=3 ;;
-  "0.10>0.11") OLD_SCHEMA=3; NEW_SCHEMA=3 ;;
-  *) die "this drill knows 0.9.x -> 0.10.x and 0.10.x -> 0.11.x (optermix-hub:<version>-uid1000), not $OLD_IMAGE -> $NEW_IMAGE" ;;
+  0.1[0-9]'>'0.1[0-9])
+    [[ ${OLD_SERIES#0.} -lt ${NEW_SERIES#0.} ]] || die "the new image must be a later release than the old one ($OLD_IMAGE -> $NEW_IMAGE)"
+    OLD_SCHEMA=3; NEW_SCHEMA=3 ;;
+  *) die "this drill knows 0.9.x -> 0.10.x and upgrades between 0.10.x and later releases (optermix-hub:<version>-uid1000), not $OLD_IMAGE -> $NEW_IMAGE" ;;
 esac
-case $NEW_IMAGE in optermix-hub:0.1[01].*-uid1000) ;; *) die "REA_DRILL_NEW_IMAGE must be optermix-hub:<version>-uid1000" ;; esac
-case $OLD_IMAGE in optermix-hub:0.9.*-uid1000|optermix-hub:0.10.*-uid1000) ;; *) die "REA_DRILL_OLD_IMAGE must be optermix-hub:<version>-uid1000" ;; esac
+case $NEW_IMAGE in optermix-hub:0.1[0-9].*-uid1000) ;; *) die "REA_DRILL_NEW_IMAGE must be optermix-hub:<version>-uid1000" ;; esac
+case $OLD_IMAGE in optermix-hub:0.9.*-uid1000|optermix-hub:0.1[0-9].*-uid1000) ;; *) die "REA_DRILL_OLD_IMAGE must be optermix-hub:<version>-uid1000" ;; esac
 [[ $(realpath -m "$EVID") =~ ^"$ROOT"/docs/evidence/m10/[a-z0-9-]+$ ]] || die "REA_DRILL_EVID must be a folder in docs/evidence/m10"
 redact() { sed -e "s#$ROOT#<repo>#g" -e "s#$HOME#~#g"; }
 

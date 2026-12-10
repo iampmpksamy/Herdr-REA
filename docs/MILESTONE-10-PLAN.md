@@ -41,9 +41,9 @@ Out of scope (later milestones or blocked):
 | 1 | App type | Native Kotlin + Jetpack Compose (Material 3), not a wrapped PWA | 2026-12-09 |
 | 2 | Test devices | The owner's Samsung phone and Samsung tablet over adb wireless debugging. No emulator (no VMs on this host) | 2026-12-09 |
 | 3 | SDK location | an `android-sdk` folder on the host's /DATA SSD, outside the repo (not the shared root disk); Docker build cache pruned first (#56) | 2026-12-09 |
-| 4 | Minimum Android | **Android 10 (API 29)**, on 64-bit and 32-bit ARM, from the version after 0.11.0 (the owner, 2026-12-10: their phone is a Galaxy J8 with Android 10 on a 32-bit system). 0.10.0 and 0.11.0: Android 13 (API 33), 64-bit only. (The key type is decision 7) | 2026-12-09, changed 2026-12-10 |
+| 4 | Minimum Android | **Android 10 (API 29)**, on 64-bit and 32-bit ARM, from 0.12.0 (the owner, 2026-12-10: their phone is a Galaxy J8 with Android 10 on a 32-bit system). 0.10.0 and 0.11.0: Android 13 (API 33), 64-bit only. (The key type is decision 7) | 2026-12-09, changed 2026-12-10 |
 | 5 | Release signing key | Generated on this host, kept outside the repo, with an encrypted backup the owner stores; the same key later becomes the Play upload key (phone and watch share it) | 2026-12-09 |
-| 6 | Terminal engine | **libghostty-vt through JNI**, the parser the desktop uses (`vendor/ghostty`, built by Zig 0.16 for `aarch64-linux-android` with the NDK; ghostty's build already has an `android_ndk` path); from the version after 0.11.0 also for `arm-linux-androideabi` (32-bit ARM), with the one by-value call made from Zig (`android/native/vt_abi.zig`) | 2026-12-09 |
+| 6 | Terminal engine | **libghostty-vt through JNI**, the parser the desktop uses (`vendor/ghostty`, built by Zig 0.16 for `aarch64-linux-android` with the NDK; ghostty's build already has an `android_ndk` path); from 0.12.0 also for `arm-linux-androideabi` (32-bit ARM), with the one by-value call made from Zig (`android/native/vt_abi.zig`) | 2026-12-09 |
 | 7 | Mobile key type | **ECDSA P-256 in Android Keystore for every phone and tablet** (hardware-backed on every device; the owner's Tab A8 has Keymaster 4.0, which has no Ed25519). The Hub and `rea-protocol` accept P-256 only for `kind: mobile`; desktops stay Ed25519 | 2026-12-09 |
 | 8 | Notifications | The owner asked for them. Built without any outside service: the app keeps one listening connection to the Hub open (a foreground service), opt-in. A push service (FCM, UnifiedPush) needs an account or a service outside the Hub: the owner does not want one now and will look at it later | 2026-12-09 |
 
@@ -867,3 +867,15 @@ rides on the request `m10-phone` makes, so the tests ask the Hub for no more tha
 
 The live Hub still serves 0.11.0: there the pages do not scroll until the next release is
 installed (zooming out, or a larger window, reaches what is cut off).
+
+### Release 0.12.0 prepared (2026-12-10)
+
+The owner's go-ahead for both pull requests and the release ("sari pannu", 2026-12-10) after the
+record of 0.11.0 (#73) and this work (#74) were green in CI. Prepared as its own step, as before:
+the version is 0.12.0 in the five manifests and their lock files, the web app and the Android app
+(version code 1200); the third-party notices are regenerated; the CasaOS and self-host files name
+`optermix-hub:0.12.0`; [MIGRATION-GUIDE.md](MIGRATION-GUIDE.md) has the section "0.11.x to
+0.12.0" (no change of the database; the way back is the 0.11.0 image). The version checks of the
+upgrade tests and of CI no longer list each release (0.9.x and every later 0.x pass), and the
+upgrade drill takes any pair of releases from 0.10 on, so the next release edits neither.
+

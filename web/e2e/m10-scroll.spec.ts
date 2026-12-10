@@ -1,4 +1,4 @@
-// OpTermix (after 0.11.0) m10-scroll: a page taller than the window scrolls inside the window.
+// OpTermix (0.12.0) m10-scroll: a page taller than the window scrolls inside the window.
 // Found by the owner: on Pair a device, "Approve device" lay below the window and the page did
 // not scroll; only zooming the browser out reached it. The rule that gives a page the height left
 // under the top bar was in the shell's scoped styles and matched no page, so every page was as

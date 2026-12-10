@@ -1,16 +1,16 @@
-# OpTermix for Android (0.11.0)
+# OpTermix for Android (0.12.0)
 
 The app shows the spaces, agents and machines of **your own OpTermix Hub** on a phone or tablet, lets
 you watch a terminal live, take control and type, and tells you when a coding agent waits for
 you. It talks to your Hub and to nothing else: there is no account and no service in between.
 
-Status: built and tested on a Samsung Galaxy Tab A8 (Android 14, 64-bit) and, after 0.11.0, on a
+Status: built and tested on a Samsung Galaxy Tab A8 (Android 14, 64-bit) and, from 0.12.0, on a
 Samsung Galaxy J8 phone (Android 10, 32-bit).
 
 ## What you need
 
-- Android 10 or later, on a 64-bit or a 32-bit ARM device (from the version after 0.11.0;
-  0.10.0 and 0.11.0 need Android 13 and a 64-bit device).
+- Android 10 or later, on a 64-bit or a 32-bit ARM device (from 0.12.0; 0.10.0 and 0.11.0 need
+  Android 13 and a 64-bit device).
 - OpTermix Hub 0.10.0 or later, reachable from the device over **https** (0.11.0 for the pairing
   QR code).
 - On the Hub: phones are off until you turn them on, in two places:
@@ -106,7 +106,7 @@ one connection to your Hub open in the background, and Android shows that it run
   it and deletes its key.
 - A paired device that is not used for 90 days lapses by itself.
 
-## What it does not do (0.11.0)
+## What it does not do (0.12.0)
 
 - No Approve/Deny buttons: you answer an agent in its terminal. No sign-in with a user name and
   password: a device is paired with a code (typed, or scanned as a QR code) and approved by you.

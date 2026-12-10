@@ -412,7 +412,7 @@ Format and rules: [DEVICE-PAIRING.md](DEVICE-PAIRING.md) section 11; threats 41 
 computer only) is a choice of the desktop apps' welcome, not of the phone app, which needs a Hub;
 the apps are downloaded from the project's GitHub release page.
 
-**Amendment (2026-12-10, after 0.11.0): Android 10 and 32-bit ARM.** The owner's phone is a
+**Amendment (2026-12-10, 0.12.0): Android 10 and 32-bit ARM.** The owner's phone is a
 Galaxy J8: Android 10 on a 32-bit system. The app of 0.10.0 and 0.11.0 (Android 13, 64-bit ARM
 only) does not install on it, and the owner chose to support such phones in the next version. The
 minimum becomes **Android 10 (API 29)**, the oldest version the app is tested on, and the app
