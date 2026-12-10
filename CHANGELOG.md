@@ -11,6 +11,8 @@
 - A phone held sideways keeps one pane; the list beside the terminal is for screens at least 840 dp wide and 480 dp high (tablets).
 
 ### Fixed
+- Web: **a page taller than the window did not scroll** (since 0.8.0). On Pair a device, "Approve device" lay below the window and could only be reached by zooming the browser out; Home, Settings and Get the apps were cut off the same way in a small window. Pages now scroll inside the window, at every size.
+- Web, Pair a device: a request that arrives is brought into view by itself, so you see at once that the device has entered (or scanned) the code.
 - Android: **Take control** pressed in the first moment after a terminal opened, before its stream was connected, did nothing and said nothing. The button is now off until the stream is open.
 
 ## [0.11.0] - 2026-12-09

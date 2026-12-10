@@ -836,3 +836,27 @@ Before the last run the phone's runs failed, one cause at a time, in the order o
 by eye; an Android 11, 12 or 13 device; another 32-bit device; a build signed with the release
 key on the phone (it comes with the release). The version is still 0.11.0 in the tree: the
 number and the release are their own step, with the owner's go-ahead.
+
+### Found by the owner: the web app's pages did not scroll (2026-12-10)
+
+The owner paired the tablet with the live Hub (0.11.0) by scanning the QR code: the scan works.
+On the web side, "Approve device" lay below the browser window and the page could not be
+scrolled; they reached the button only by zooming the browser out.
+
+| | |
+|---|---|
+| What was wrong | No page of the web app scrolled, at any window size. A page was as tall as its content (Pair a device with a request: 1242 px in a 1440 x 900 window), the body does not scroll by design, and whatever lay below the window could not be reached. Pair a device grew past a laptop's window with the QR code of 0.11.0; Home, Settings and Get the apps are cut the same way in a small window |
+| Cause | The rule that gives the routed page the height left under the top bar (`.content > :not(router-outlet):not(.offline)`) was in the shell component's own styles. Angular scopes those to the shell's own elements, and a routed page is not one of them: the rule matched nothing. It has been there since the web UI of 0.8.0 |
+| Why no test saw it | Playwright scrolls an element into view by script before it clicks it, and that works on a box that does not scroll for a person. Every browser test that clicked below the fold passed (their window is 1440 x 900, and Pair a device with a request is taller than that too) |
+| Fix | The rule is in the global stylesheet (`web/src/styles.css`, `rea-shell .content > ...`), where it reaches the page. Nothing else changes: `.page` was written to scroll inside that height all along |
+| Also | A request that arrives on Pair a device is brought into view by itself (once; calm when the system asks for reduced motion): it appears under the window's card, which fills a laptop's window, so nothing seemed to happen when the device had entered the code |
+| Test | `web/e2e/m10-scroll.spec.ts` (new) measures the page's box and turns the mouse wheel itself, never letting Playwright scroll: five pages take the height the window leaves and scroll inside it; with a waiting request, "Approve device" is reached with the wheel at 1366 x 625, 1024 x 640 and 412 x 780 and nothing lies over it; the request is in view when it arrives. Run against the styles of 0.11.0 it fails (the page is as tall as its content); with the fix it passes |
+
+Newly run on 2026-12-10 against a sandbox Hub serving this tree's web build, in Chrome: 27 browser
+tests, 19 pass, 8 skipped (they need a connector binary or an SSH fixture, which this run did not
+give them), 0 fail, with the phone and tablet layouts (`m08-mobile`), the workspace's responsive
+layouts, pairing a phone (`m10-phone`) and the new spec; after the request was made to come into
+view, `m10-scroll`, `m10-phone` and `m08-mobile` again: 8 pass. In Firefox, `m10-scroll` and
+`m10-phone`: 4 pass. Web unit tests: 141 pass. WebKit, and the other specs in Firefox, run in CI.
+The live Hub still serves 0.11.0: there the pages do not scroll until the
+next release is installed (zooming out, or a larger window, reaches what is cut off).
