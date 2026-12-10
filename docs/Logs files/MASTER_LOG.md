@@ -54,6 +54,7 @@ M09 Rename to OpTermix (0.9.0) — **released 2026-12-08**: PR #63 merged (`c99c
 | M10 release | v0.10.0 published (APK, MSI/ZIP, deb/tar.gz); live Hub upgraded 0.9.0 → 0.10.0 with the same identity; tablet paired with it by the owner | main `5b9985f6`, tag v0.10.0 | ✅ |
 | M10b (0.11.0) | QR pairing (web shows, Android scans, the Hub's key pinned), Android Synchronization, Get the apps in web / Android / desktop, the desktop welcome's local-or-Hub choice, Android open-source licences | feature/m10b-qr-welcome-downloads | ✅ merged (#72) |
 | 0.11.0 release | v0.11.0 published (APK, MSI/ZIP, deb/tar.gz); live Hub upgraded 0.10.0 → 0.11.0 with the same identity; tablet app 0.11.0 | main `b1a2955e`, tag v0.11.0 | ✅ |
+| Android 10 + 32-bit ARM | minSdk 29 and `armeabi-v7a` beside `arm64-v8a`; a crash of the 32-bit terminal engine found and fixed (Zig and C pass a structure differently on 32-bit ARM); Take control before the stream is open fixed; tested on the owner's Galaxy J8 (Android 10) and Tab A8 | branch `feature/android10-armv7` | 🔄 PR |
 | Secret scan | full history (615 commits): no tokens/keys/passwords; private email only in `craft/agent-session.jsonl` on branch `craft-anything` (owner: no issue) | — | ✅ |
 
 ## 🧪 CI state (latest)

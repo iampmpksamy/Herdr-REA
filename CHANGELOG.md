@@ -1,5 +1,18 @@
 # Herdr changelog
 
+## [Unreleased]
+
+### New
+- **Android 10 and 32-bit phones.** OpTermix for Android installs on Android 10 or later (it needed Android 13) and on 32-bit ARM phones as well as 64-bit ones. Tested on a Samsung Galaxy J8 (Android 10, a 32-bit system) beside the Galaxy Tab A8.
+
+### Changed
+- Android 10 to 12: the app's window is marked secure, which is the only way there to keep a terminal out of the list of recent apps; screenshots of the app are blocked on those versions. Android 13 and later are as before (no picture in the recent-apps list, screenshots allowed).
+- Android 10 to 12 have no notification permission to ask for: the app does not ask, and the system's own switch for the app's notifications decides.
+- A phone held sideways keeps one pane; the list beside the terminal is for screens at least 840 dp wide and 480 dp high (tablets).
+
+### Fixed
+- Android: **Take control** pressed in the first moment after a terminal opened, before its stream was connected, did nothing and said nothing. The button is now off until the stream is open.
+
 ## [0.11.0] - 2026-12-09
 
 ### New

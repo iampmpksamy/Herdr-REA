@@ -17,6 +17,8 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.asAndroidBitmap
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.test.assertIsDisplayed
+import androidx.compose.ui.test.assertIsEnabled
+import androidx.compose.ui.test.assertIsNotEnabled
 import androidx.compose.ui.test.assertTextContains
 import androidx.compose.ui.test.captureToImage
 import androidx.compose.ui.test.getUnclippedBoundsInRoot
@@ -126,7 +128,7 @@ class ScreensTest {
     private val home = HomeState("OpTermix Hub", machines, terminals, listOf(asks, done), live = true, spaces = spaces)
     private val paired = PairState.Paired("OpTermix Hub", "https://hub.example.com", "3F2A-91C0-7B4E-D815", "Galaxy S24", Status.Connected)
     private val lines = "> Fix the flaky reconnect test\r\n\r\n\u001b[36m●\u001b[0m Read src/session/mod.rs\r\n\u001b[36m●\u001b[0m Edit src/session/mod.rs\r\n  \u001b[32m+18\u001b[0m \u001b[31m-6\u001b[0m\r\n\r\n\u001b[33m? Run this command?\u001b[0m\r\n  cargo test -p herdr-core\r\n    session::reconnect"
-    private val open = OpenTerminal("$core/t1", "claude", text = "Run this command?", cols = 60, rows = 40, note = "Watching", screen = Sgr.parse(lines), cursor = 0 to 9, holder = "Chrome · Windows")
+    private val open = OpenTerminal("$core/t1", "claude", text = "Run this command?", cols = 60, rows = 40, note = "Watching", screen = Sgr.parse(lines), cursor = 0 to 9, holder = "Chrome · Windows", live = true)
 
     @Composable
     private fun Tabs(tab: Tab, content: @Composable () -> Unit) {
@@ -170,8 +172,13 @@ class ScreensTest {
         rule.onNodeWithTag("hub_address").assertTextContains("other.example.com")
         rule.waitUntil(5_000) { rule.onAllNodesWithTag("scanned_note").fetchSemanticsNodes().isEmpty() }
         sent = null
-        rule.onNodeWithTag("pair_button").performScrollTo().performClick()
-        rule.waitForIdle()
+        // Typing opened the keyboard, and on a real phone the form moves while it slides in: a
+        // press aimed at where the button was can miss it. Press until one arrives (it only records).
+        rule.waitUntil(10_000) {
+            rule.onNodeWithTag("pair_button").performScrollTo().performClick()
+            rule.waitForIdle()
+            sent != null
+        }
         assertEquals(listOf("other.example.com", "K7QP2-M9XRD", "Galaxy S24", null), sent)
     }
 
@@ -235,7 +242,7 @@ class ScreensTest {
         rule.onNodeWithTag("terminal_note").assertIsDisplayed().assertTextContains("Watching · Chrome · Windows controls it")
         val note = rule.onNodeWithTag("terminal_note").getUnclippedBoundsInRoot()
         assertTrue("the note is not cut short: ${note.width}", note.width >= 170.dp)
-        val take = rule.onNodeWithTag("take_button").assertIsDisplayed().getUnclippedBoundsInRoot()
+        val take = rule.onNodeWithTag("take_button").assertIsDisplayed().assertIsEnabled().getUnclippedBoundsInRoot()
         assertTrue("Take control is a button of one line: ${take.width} x ${take.height}", take.width >= 90.dp && take.height <= 56.dp && take.right <= 390.dp)
         rule.onNodeWithTag("asking").assertIsDisplayed()
         // The space's two terminals are tabs; a tap on the other one asks for it.
@@ -251,10 +258,17 @@ class ScreensTest {
         rule.onNodeWithTag("key_mode").assertIsDisplayed()
         assertTrue("no Take control while this device controls it", rule.onAllNodesWithTag("take_button").fetchSemanticsNodes().isEmpty())
         shot("App-Phone-Terminal-Control")
+        // Before the stream is open there is no connection to ask control on: the button is
+        // there, and off (a press then was lost, and nothing said so).
+        scenario?.onActivity {
+            it.setContent { OpTermixTheme { Box(Modifier.width(390.dp).height(800.dp).background(Ground).testTag("frame")) { TerminalScreen(open.copy(note = "Connecting…", holder = null, live = false), {}, {}, {}, {}, siblings = siblings, tabNames = names, asking = null) } } }
+        }
+        rule.onNodeWithTag("take_button").assertIsDisplayed().assertIsNotEnabled()
     }
 
     @Test
     fun aTabletInLandscapeShowsTheRailTheListAndTheTerminal() {
+        org.junit.Assume.assumeTrue("a tablet's layout: not drawn on a phone", InstrumentationRegistry.getInstrumentation().targetContext.resources.configuration.smallestScreenWidthDp >= 600)
         scenario = ActivityScenario.launch(MainActivity::class.java).also { s ->
             s.onActivity {
                 it.requestedOrientation = ActivityInfo.SCREEN_ORIENTATION_LANDSCAPE

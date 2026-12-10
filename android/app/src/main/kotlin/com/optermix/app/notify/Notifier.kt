@@ -1,5 +1,6 @@
 package com.optermix.app.notify
 
+import android.os.Build
 import android.Manifest
 import android.app.Notification
 import android.app.NotificationChannel
@@ -55,7 +56,9 @@ object Notifier {
 
     /** Android lets this app show notifications. */
     fun allowed(context: Context): Boolean =
-        context.checkSelfPermission(Manifest.permission.POST_NOTIFICATIONS) == PackageManager.PERMISSION_GRANTED && manager(context).areNotificationsEnabled()
+        // Before Android 13 there is no notification permission to grant: the system's own switch decides.
+        (Build.VERSION.SDK_INT < Build.VERSION_CODES.TIRAMISU || context.checkSelfPermission(Manifest.permission.POST_NOTIFICATIONS) == PackageManager.PERMISSION_GRANTED) &&
+            manager(context).areNotificationsEnabled()
 
     fun active(context: Context): Boolean = enabled(context) && allowed(context) && HubStore(context).paired() != null
 
@@ -140,7 +143,8 @@ object Notifier {
             .setContentText(state)
             .setOngoing(true)
             .setContentIntent(open(context, null))
-            .setForegroundServiceBehavior(Notification.FOREGROUND_SERVICE_IMMEDIATE)
+            // Shown at once (Android 12 and later would otherwise wait ten seconds; before that it always is).
+            .apply { if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.S) setForegroundServiceBehavior(Notification.FOREGROUND_SERVICE_IMMEDIATE) }
             .build()
 
     fun status(context: Context, hubName: String, state: String) = manager(context).notify(SERVICE_ID, service(context, hubName, state))

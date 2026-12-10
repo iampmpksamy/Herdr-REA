@@ -882,7 +882,8 @@ jobs:
 
   # ---- android ------------------------------------------------------------------------------------
   # OpTermix M10 (docs/MILESTONE-10-PLAN.md): the Android app builds (libghostty-vt by Zig + the NDK
-  # for arm64), its unit tests and lint pass. Device tests run only on the owner's phone/tablet.
+  # for 64-bit and 32-bit ARM), its unit tests and lint pass. Device tests run only on the owner's
+  # phone/tablet.
   android:
     needs: changes
     if: needs.changes.outputs.android == 'true'
@@ -928,6 +929,16 @@ jobs:
             sleep $((try * 60))
           done
           exit 1
+      - name: Both builds of the terminal engine are in the app
+        working-directory: android
+        # One library per ABI the app ships; an APK without one installs and then cannot open a terminal.
+        run: |
+          for apk in app/build/outputs/apk/debug/*.apk app/build/outputs/apk/release/*.apk; do
+            [ -f "$apk" ] || { echo "::error::no APK at $apk"; exit 1; }
+            for abi in arm64-v8a armeabi-v7a; do
+              unzip -l "$apk" "lib/$abi/libopt-vt.so" | grep -q "lib/$abi/libopt-vt.so" || { echo "::error::$apk has no lib/$abi/libopt-vt.so"; exit 1; }
+            done
+          done
       - name: The list of software inside the app is current
         working-directory: android
         run: |

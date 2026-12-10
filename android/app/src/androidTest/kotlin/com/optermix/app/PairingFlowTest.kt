@@ -9,6 +9,8 @@ import androidx.compose.ui.test.assertTextContains
 import androidx.compose.ui.test.captureToImage
 import androidx.compose.ui.test.onFirst
 import androidx.compose.ui.test.junit4.createEmptyComposeRule
+import androidx.compose.ui.test.hasTestTag
+import androidx.compose.ui.test.isEnabled
 import androidx.compose.ui.test.onAllNodesWithTag
 import androidx.compose.ui.test.onNodeWithTag
 import androidx.compose.ui.test.onNodeWithText
@@ -168,6 +170,19 @@ class PairingFlowTest {
         throw AssertionError("no '$tag' after $ms ms; the screen shows: ${screen()}", e)
     }
 
+    /**
+     * Presses Take control once it can be pressed: the button is off until the terminal's stream
+     * is open (a press before that had nowhere to go and was lost; seen on both test devices).
+     */
+    private fun take() {
+        try {
+            rule.waitUntil(20_000) { rule.onAllNodes(hasTestTag("take_button") and isEnabled()).fetchSemanticsNodes().isNotEmpty() }
+        } catch (e: androidx.compose.ui.test.ComposeTimeoutException) {
+            throw AssertionError("Take control did not become available; the screen shows: ${screen()}", e)
+        }
+        rule.onNodeWithTag("take_button").performClick()
+    }
+
     private fun waitForStatus(text: String, ms: Long = 20_000) = rule.waitUntil(ms) {
         rule.onAllNodesWithTag("status").fetchSemanticsNodes().any { n -> n.config.getOrNull(SemanticsProperties.Text)?.any { it.text.contains(text) } == true }
     }
@@ -259,7 +274,8 @@ class PairingFlowTest {
         assertTrue(notices().single().notification.extras.getCharSequence(android.app.Notification.EXTRA_TEXT).toString().contains("was removed from"))
 
         // Forget this Hub: the key and what was stored are gone; the first screen is back.
-        rule.onNodeWithTag("forget_button").performClick()
+        // (The button is the last thing on the page: below the fold on a phone.)
+        rule.onNodeWithTag("forget_button").performScrollTo().performClick()
         rule.onNodeWithTag("forget_confirm").performClick()
         waitFor("hub_address")
         assertNull(DeviceKey.load())
@@ -310,7 +326,7 @@ class PairingFlowTest {
     }
 
     /** The app's rule: the list beside the terminal on a screen 840 dp wide or more that is wider than tall. */
-    private fun twoPanes(): Boolean = widthDp() >= 840 && widthDp() > heightDp()
+    private fun twoPanes(): Boolean = widthDp() >= 840 && widthDp() > heightDp() && heightDp() >= 480
 
     private fun heightDp(): Int {
         var h = 0
@@ -327,7 +343,10 @@ class PairingFlowTest {
     private fun turnNotificationsOn() {
         assertTrue("off by default", !Notifier.enabled(context) && notices().isEmpty())
         // Android's own permission dialog is not part of this app: granted as the person would.
-        androidx.test.platform.app.InstrumentationRegistry.getInstrumentation().uiAutomation.grantRuntimePermission(context.packageName, android.Manifest.permission.POST_NOTIFICATIONS)
+        // (Before Android 13 there is no such permission to grant.)
+        if (android.os.Build.VERSION.SDK_INT >= android.os.Build.VERSION_CODES.TIRAMISU) {
+            androidx.test.platform.app.InstrumentationRegistry.getInstrumentation().uiAutomation.grantRuntimePermission(context.packageName, android.Manifest.permission.POST_NOTIFICATIONS)
+        }
         rule.onNodeWithTag("hub_button").performClick()
         waitFor("notify_switch")
         rule.onNodeWithTag("notify_switch").performScrollTo().performClick()
@@ -381,7 +400,7 @@ class PairingFlowTest {
         // Gate 9: while watching there is nothing to type into; after Take control a typed line
         // runs in the terminal, and the Hub names this device as the holder.
         assertTrue(rule.onAllNodesWithTag("input_line").fetchSemanticsNodes().isEmpty())
-        rule.onNodeWithTag("take_button").performClick()
+        take()
         rule.waitUntil(15_000) { screen().contains("You control it") }
         waitFor("input_line")
         rule.onNodeWithTag("input_line").performTextInput("printf '\\033[1;32mGREEN\\033[0m TAB-%s-typed\\n' \$((8*8))")
@@ -503,7 +522,7 @@ class PairingFlowTest {
         // In control again, ^C ends the first fake agent.
         rule.onNodeWithText(name, substring = true).performClick()
         waitFor("take_button")
-        rule.onNodeWithTag("take_button").performClick()
+        take()
         waitFor("input_line", 15_000)
         rule.onNodeWithTag("key_ctrl_c").performClick()
         // Release: watching again, nothing to type into, no holder on the Hub.
@@ -512,8 +531,9 @@ class PairingFlowTest {
         rule.waitUntil(10_000) { owner.json("GET", "/api/v2/terminals/$core/$address").getJSONObject("lease").isNull("holder") }
         // Rotation (S10): the screen turns without the stream starting again: this device keeps
         // control through both turns. Upright the terminal has the screen (one pane); in
-        // landscape on a tablet the list is beside it (two panes).
-        rule.onNodeWithTag("take_button").performClick()
+        // landscape on a tablet the list is beside it (two panes); a phone held sideways is wide
+        // but low and keeps one pane.
+        take()
         waitFor("release_button", 15_000)
         for (orientation in listOf(android.content.pm.ActivityInfo.SCREEN_ORIENTATION_PORTRAIT, android.content.pm.ActivityInfo.SCREEN_ORIENTATION_LANDSCAPE)) {
             val portrait = orientation == android.content.pm.ActivityInfo.SCREEN_ORIENTATION_PORTRAIT
@@ -521,9 +541,9 @@ class PairingFlowTest {
             rule.waitUntil(15_000) { (widthDp() < heightDp()) == portrait }
             rule.waitUntil(10_000) { rule.onAllNodesWithTag("terminal_text").fetchSemanticsNodes().isNotEmpty() }
             rule.waitUntil(10_000) { twoPanes() == rule.onAllNodesWithTag("home").fetchSemanticsNodes().isNotEmpty() }
-            assertEquals("two panes exactly on a wide screen in landscape (now ${widthDp()} x ${heightDp()} dp)", !portrait && widthDp() >= 840, rule.onAllNodesWithTag("home").fetchSemanticsNodes().isNotEmpty())
+            assertEquals("two panes exactly on a screen wide and high enough, in landscape (now ${widthDp()} x ${heightDp()} dp)", twoPanes(), rule.onAllNodesWithTag("home").fetchSemanticsNodes().isNotEmpty())
             assertTrue("control is kept through the turn: the same stream", rule.onAllNodesWithTag("release_button").fetchSemanticsNodes().isNotEmpty())
-            shot(if (portrait) "App-Portrait" else "App-Two-Pane")
+            shot(if (portrait) "App-Portrait" else if (twoPanes()) "App-Two-Pane" else "App-Landscape-One-Pane")
         }
         scenario!!.onActivity { it.requestedOrientation = android.content.pm.ActivityInfo.SCREEN_ORIENTATION_UNSPECIFIED }
         // Gate 10: the app leaves the screen and returns. Its streams were closed (the Hub took
@@ -537,7 +557,7 @@ class PairingFlowTest {
         runCatching { rule.waitUntil(20_000) { rule.onAllNodesWithTag("take_button").fetchSemanticsNodes().isNotEmpty() && screen().contains("Watching") } }
             .onFailure { throw AssertionError("the terminal was not watched again after the return; the screen shows: ${screen()}") }
         assertTrue("never controlled again by itself", rule.onAllNodesWithTag("release_button").fetchSemanticsNodes().isEmpty())
-        rule.onNodeWithTag("take_button").performClick()
+        take()
         waitFor("input_line", 15_000)
         rule.onNodeWithTag("input_line").performTextInput("echo TAB-\$((4*4))-resumed")
         rule.onNodeWithTag("send_button").performClick()

@@ -45,7 +45,7 @@ import { Icon } from '../ui/icon';
         </section>
         <section class="card app" aria-labelledby="aa" data-testid="app-android">
           <h2 id="aa"><span class="ico"><rea-icon name="phone" /></span>Android</h2>
-          <p>Phones and tablets with Android 13 or later. Pair it by scanning the QR code on Pair a device. Not on Google Play: open the file on the device.</p>
+          <p>Phones and tablets with Android 10 or later. Pair it by scanning the QR code on Pair a device. Not on Google Play: open the file on the device.</p>
           <div class="files"><a class="btn primary" [href]="url('android_apk')" rel="noopener">App (.apk)</a></div>
         </section>
         <section class="card app" aria-labelledby="ab" data-testid="app-web">

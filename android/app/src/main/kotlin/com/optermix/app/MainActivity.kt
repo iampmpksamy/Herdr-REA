@@ -14,6 +14,7 @@ import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.lifecycle.compose.LifecycleStartEffect
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
+import kotlinx.coroutines.Dispatchers
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.BoxWithConstraints
 import androidx.compose.foundation.layout.Row
@@ -79,25 +80,34 @@ class MainActivity : ComponentActivity() {
     override fun onCreate(savedInstanceState: Bundle?) {
         enableEdgeToEdge()
         super.onCreate(savedInstanceState)
-        // The list of recent apps shows no picture of a terminal.
-        setRecentsScreenshotEnabled(false)
+        // The list of recent apps shows no picture of a terminal. Before Android 13 the only way
+        // to say so is to mark the window secure, which also keeps it out of screenshots (a debug
+        // build leaves it, so that the device tests can take their pictures).
+        if (android.os.Build.VERSION.SDK_INT >= android.os.Build.VERSION_CODES.TIRAMISU) setRecentsScreenshotEnabled(false)
+        else if (!BuildConfig.DEBUG) window.setFlags(android.view.WindowManager.LayoutParams.FLAG_SECURE, android.view.WindowManager.LayoutParams.FLAG_SECURE)
         if (savedInstanceState == null) {
             wanted.value = Notifier.ref(intent)
             pairingLink(intent)
         }
         setContent {
             OpTermixTheme {
-                val pair by pairing.state.collectAsStateWithLifecycle()
+                // The view models change their state on network threads. It is handed to the screen
+                // on the main thread, said here outright: left to the composition's own context, a
+                // change resumes the collector wherever it was made when that context has no
+                // dispatcher of its own, as under the UI test rule (there a frame then ran on a
+                // network thread and the test stopped; seen on the Galaxy J8).
+                val onMain = Dispatchers.Main.immediate
+                val pair by pairing.state.collectAsStateWithLifecycle(context = onMain)
                 when (val s = pair) {
                     is PairState.Setup -> {
-                        val scanned by pairing.scanned.collectAsStateWithLifecycle()
+                        val scanned by pairing.scanned.collectAsStateWithLifecycle(context = onMain)
                         SetupScreen(s, pairing.defaultName, pairing::pair, scanned, pairing::offer, pairing::taken)
                     }
                     is PairState.Waiting -> WaitingScreen(s, pairing::cancel)
                     is PairState.Paired -> {
                         // The four places of the app; Spaces is where it opens.
                         var tab by rememberSaveable { mutableStateOf(Tab.Spaces) }
-                        val h by home.state.collectAsStateWithLifecycle()
+                        val h by home.state.collectAsStateWithLifecycle(context = onMain)
                         var started by remember { mutableStateOf(false) }
                         LifecycleStartEffect(Unit) {
                             home.start()
@@ -128,7 +138,8 @@ class MainActivity : ComponentActivity() {
                         BoxWithConstraints(Modifier.fillMaxSize().background(Ground)) {
                             // A tablet in landscape (840 dp and wider, and wider than tall): the lists stay
                             // beside the terminal. Upright, and on a phone, the terminal gets the whole screen.
-                            val wide = maxWidth >= 840.dp && maxWidth > maxHeight
+                            // (A phone held sideways is wide but low: it keeps one pane.)
+                            val wide = maxWidth >= 840.dp && maxWidth > maxHeight && maxHeight >= 480.dp
                             val tablet = minOf(maxWidth, maxHeight) >= 600.dp
                             // The lists that show Needs You are on screen.
                             val onList = (tab == Tab.Spaces || tab == Tab.Agents) && (wide || open == null)
