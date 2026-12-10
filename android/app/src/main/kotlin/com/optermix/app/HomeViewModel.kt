@@ -56,6 +56,11 @@ data class OpenTerminal(
     val holder: String? = null,
     /** The program asked for application cursor keys (vim, less): arrows are sent as `ESC O A`. */
     val appCursor: Boolean = false,
+    /**
+     * The stream is open and the Hub said who may type: only then can control be asked for.
+     * Before that there is no connection to ask on, and a press of Take control would be lost.
+     */
+    val live: Boolean = false,
 )
 
 /**
@@ -263,7 +268,7 @@ class HomeViewModel(app: Application) : AndroidViewModel(app) {
         detach()
         resume = null
         val mine = attach
-        _state.update { it.copy(open = before?.copy(note = "Reconnecting…", ended = false, control = false, holder = null) ?: OpenTerminal(t.ref, t.label, cols = t.cols, rows = t.rows)) }
+        _state.update { it.copy(open = before?.copy(note = "Reconnecting…", ended = false, control = false, holder = null, live = false) ?: OpenTerminal(t.ref, t.label, cols = t.cols, rows = t.rows)) }
         val target = "/api/v2/attach/${t.coreId}/${t.address}?cols=${t.cols}&rows=${t.rows}&mode=observe&fit=keep&client_id=${newClientId()}"
         viewModelScope.launch(Dispatchers.IO) {
             val client = HubClient(paired.hub.url)
@@ -316,7 +321,7 @@ class HomeViewModel(app: Application) : AndroidViewModel(app) {
                     val control = msg.optString("mode") == "control"
                     val holder = msg.optJSONObject("lease")?.optJSONObject("holder")
                     val who = holder?.takeIf { !it.optBoolean("you", false) }?.let { com.optermix.app.core.clean(it.optString("label"), 64) }
-                    _state.update { s -> s.open?.takeIf { it.ref == t.ref }?.let { o -> s.copy(open = o.copy(control = control, holder = who, note = if (control) "You control it" else "Watching")) } ?: s }
+                    _state.update { s -> s.open?.takeIf { it.ref == t.ref }?.let { o -> s.copy(open = o.copy(control = control, holder = who, note = if (control) "You control it" else "Watching", live = true)) } ?: s }
                 }
 
                 private fun end(note: String) {
@@ -383,7 +388,8 @@ class HomeViewModel(app: Application) : AndroidViewModel(app) {
 
     /** "Take control": asks the Hub for this terminal's lease (the Hub's `control` answer decides). */
     fun takeControl() {
-        if (_state.value.open?.ended == false) terminal?.send("""{"type":"take"}""")
+        val open = _state.value.open ?: return
+        if (open.live && !open.ended) terminal?.send("""{"type":"take"}""")
     }
 
     /** Gives the lease back; this device watches again. */

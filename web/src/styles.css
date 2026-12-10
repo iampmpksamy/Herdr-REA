@@ -146,6 +146,12 @@ input[type="checkbox"] { width: 18px; height: 18px; margin: 0; padding: 0; accen
 .tile { display: inline-flex; align-items: center; justify-content: center; width: 22px; height: 22px; border-radius: 6px; color: #fff; font-weight: 700; font-size: 11px; flex: 0 0 auto; }
 .section-head { display: flex; align-items: center; gap: 12px; margin: 0 0 12px; flex-wrap: wrap; }
 .section-head h2 { font-size: 15px; }
+/* A page inside the shell takes the height left under the top bar and scrolls inside it (`.page`
+   below). The rule has to be here and not in the shell's own styles: Angular scopes a component's
+   styles to its own elements, and a routed page is not one of them. Written there (until 0.11.0)
+   it matched nothing: a page was as tall as its content, the body does not scroll, and whatever
+   lay below the window could not be reached (the owner could not get to "Approve device"). */
+rea-shell .content > :not(router-outlet):not(.offline) { flex: 1 1 auto; min-height: 0; }
 .page { height: 100%; overflow: auto; }
 .page-inner { max-width: 1240px; margin: 0 auto; padding: 28px 24px 48px; display: flex; flex-direction: column; gap: 24px; }
 .page-title { display: flex; align-items: flex-end; gap: 12px; flex-wrap: wrap; }

@@ -300,7 +300,8 @@ fun TerminalScreen(
                 Row(Modifier.fillMaxWidth().padding(horizontal = 12.dp, vertical = 8.dp), verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(10.dp)) {
                     Icon(Icons.Eye, null, Modifier.size(18.dp), tint = Muted)
                     Text("Typing is off while you watch. Nothing you type is queued.", color = Muted, fontSize = 13.sp, lineHeight = 18.sp, modifier = Modifier.weight(1f))
-                    PrimaryButton("Take control", onTake, Modifier.testTag("take_button"), height = 44.dp)
+                    // Off until the stream is open: before that there is nothing to ask control on.
+                    PrimaryButton("Take control", onTake, Modifier.testTag("take_button"), enabled = open.live, height = 44.dp)
                 }
             }
         }

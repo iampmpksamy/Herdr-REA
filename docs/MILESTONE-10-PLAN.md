@@ -41,9 +41,9 @@ Out of scope (later milestones or blocked):
 | 1 | App type | Native Kotlin + Jetpack Compose (Material 3), not a wrapped PWA | 2026-12-09 |
 | 2 | Test devices | The owner's Samsung phone and Samsung tablet over adb wireless debugging. No emulator (no VMs on this host) | 2026-12-09 |
 | 3 | SDK location | an `android-sdk` folder on the host's /DATA SSD, outside the repo (not the shared root disk); Docker build cache pruned first (#56) | 2026-12-09 |
-| 4 | Minimum Android | **Android 13 (API 33)** (the key type is now decision 7) | 2026-12-09 |
+| 4 | Minimum Android | **Android 10 (API 29)**, on 64-bit and 32-bit ARM, from 0.12.0 (the owner, 2026-12-10: their phone is a Galaxy J8 with Android 10 on a 32-bit system). 0.10.0 and 0.11.0: Android 13 (API 33), 64-bit only. (The key type is decision 7) | 2026-12-09, changed 2026-12-10 |
 | 5 | Release signing key | Generated on this host, kept outside the repo, with an encrypted backup the owner stores; the same key later becomes the Play upload key (phone and watch share it) | 2026-12-09 |
-| 6 | Terminal engine | **libghostty-vt through JNI**, the parser the desktop uses (`vendor/ghostty`, built by Zig 0.16 for `aarch64-linux-android` with the NDK; ghostty's build already has an `android_ndk` path) | 2026-12-09 |
+| 6 | Terminal engine | **libghostty-vt through JNI**, the parser the desktop uses (`vendor/ghostty`, built by Zig 0.16 for `aarch64-linux-android` with the NDK; ghostty's build already has an `android_ndk` path); from 0.12.0 also for `arm-linux-androideabi` (32-bit ARM), with the one by-value call made from Zig (`android/native/vt_abi.zig`) | 2026-12-09 |
 | 7 | Mobile key type | **ECDSA P-256 in Android Keystore for every phone and tablet** (hardware-backed on every device; the owner's Tab A8 has Keymaster 4.0, which has no Ed25519). The Hub and `rea-protocol` accept P-256 only for `kind: mobile`; desktops stay Ed25519 | 2026-12-09 |
 | 8 | Notifications | The owner asked for them. Built without any outside service: the app keeps one listening connection to the Hub open (a foreground service), opt-in. A push service (FCM, UnifiedPush) needs an account or a service outside the Hub: the owner does not want one now and will look at it later | 2026-12-09 |
 
@@ -134,7 +134,9 @@ telemetry; terminal input is never queued or replayed offline.
 
 ## Risks
 
-- **Android 13 minimum (decision 4).** Older phones are excluded (a P-256 variant would be needed).
+- **Android 10 minimum (decision 4, changed 2026-12-10; it was Android 13).** Android 10 is run
+  on one phone (Galaxy J8) and Android 14 on one tablet; Android 11, 12 and 13 use the same code
+  paths as one of the two but were run on no device.
 - **The device key lives only in the phone's Keystore.** A lost phone is handled by revoking it
   in the web app; re-pairing a new phone is the recovery path.
 - **Terminal engine (decision 6).** The JNI build adds the NDK and a Zig cross-build to the app
@@ -775,3 +777,105 @@ the app is current.
 After the release (not in 0.11.0): the owner's phone turned out to be a Galaxy J8 with Android 10
 and a 32-bit system, which the app (Android 13, 64-bit) does not install on. The owner chose to
 support Android 10 and 32-bit phones in the next version; that work is on its own branch.
+
+## After 0.11.0: Android 10 and 32-bit ARM phones (2026-12-10)
+
+The owner's phone is a Samsung Galaxy J8 (SM-J810G): Android 10 (API 29) on a 32-bit system
+(`armeabi-v7a` only). 0.11.0 does not install on it. The owner's choice: release 0.11.0 first,
+then support Android 10 and 32-bit phones in the next version and test on this phone. Decision 4
+is changed accordingly; the reasoning and what differs below Android 13 is the amendment of
+2026-12-10 to ADR-21 ([ARCHITECTURE-DECISIONS.md](ARCHITECTURE-DECISIONS.md)).
+
+### What changed
+
+| Area | Change |
+|---|---|
+| Build | `minSdk` 33 -> 29. The APK carries `arm64-v8a` and `armeabi-v7a`; `android/native/build-vt.sh` builds libghostty-vt for both (API 29). A release-variant APK is 43.3 MB (0.11.0: 41.1 MB). CI checks that both builds of the engine are in the debug and the release APK |
+| Terminal engine | `android/native/vt_abi.zig` (new) makes the one call that hands the library a structure by value; see the first finding below. `vt_jni.c`'s self-test now fails on a wrong screen; `android/native/selftest.sh` (new) runs it on a connected device |
+| Device key | below Android 12 the key store says only whether a key is inside secure hardware: such a key is reported as `android-tee`, a software key is refused as before |
+| Recent apps | below Android 13 a released build marks its window secure (no picture in the recent-apps list, and no screenshots of the app there) |
+| Backups | `full_backup_content.xml` (new) excludes everything for Android 10 and 11, which do not read the data extraction rules (`allowBackup` is false as before) |
+| Notifications | no permission is asked for below Android 13 (there is none) |
+| Layout | the second pane needs 480 dp of height as well as 840 dp of width: a phone held sideways (845 x 372 dp on the J8) keeps one pane |
+| Take control | the button is off until the terminal's stream is open (third finding) |
+| State | the view models' state is handed to the screen on the main thread, said outright (`collectAsStateWithLifecycle(context = Dispatchers.Main.immediate)`; fourth finding) |
+| Texts | "Android 10 or later" in the app (Get the apps), the web app (Apps) and the desktop (Settings > Ecosystem > Get the apps); guide, changelog, security notes |
+
+### Found on the phone
+
+| Finding | Cause | What was done |
+|---|---|---|
+| **The app crashed when a terminal opened** (a fault in native code, `SIGSEGV` at address `0xb14`, in the stream's thread) | `ghostty_formatter_terminal_new` takes its options (a structure of 40 bytes on a 32-bit system) by value. On 32-bit ARM clang follows the ARM procedure call standard and puts the first word in register r3 and the rest on the stack; the library, built by Zig 0.16, reads the whole structure from the stack. It saw every field four bytes off: plain text came back as HTML, and the "selection" pointer was whatever lay beyond the arguments (the crash address is that value plus 8). Found from the crash address, the disassembly of both sides and a small program on the phone. The 64-bit build, the only one released, is right: both compilers agree there | The call is made from Zig (`vt_abi.zig`, built by the same compiler as the library, so both sides agree whatever that compiler does); C passes the options by address. The adapter refuses options whose size is not the one it knows, so a later change of the header cannot go unnoticed. `VtEngineTest` (device test, new) reads a known stream back on the device's own processor; the self-test program passes on both devices |
+| **adb over USB to the phone drops as soon as a file is sent** (an install ends in "device offline"; even 2 MB) | the cable or the port, not the app: commands without a file work | the phone's tests run over adb on Wi-Fi (`adb tcpip 5555`), which is turned off again after each run |
+| **Take control did nothing when pressed in the first moment after a terminal opened** (the flow test failed on both devices in one run; the phone's report showed the terminal still watched, with no answer and no message; the tablet's report of that run was replaced by the next run before it was read) | the button was shown as soon as the screen was, but the request is sent on the terminal's stream, which did not exist yet: the press was lost. In 0.10.0 and 0.11.0 too | the button is off until the stream is open (`OpenTerminal.live`), `takeControl()` asks only then, a screen test covers both states, and the flow test waits for the button to be on |
+| **A frame of the screen ran on a network thread** in one phone run ("Detected multithreaded access to SnapshotStateObserver") | the view models change their state on OkHttp's threads; under the UI test rule the composition has no dispatcher of its own, and the collector resumed on the thread that made the change. The released app has the main dispatcher there | the three collectors in `MainActivity` name the main thread themselves |
+| The flow test granted the notification permission on Android 10 | there is none before Android 13 | the test grants it only where it exists |
+| The flow test expected two panes for any landscape screen 840 dp wide | the test's own rule was older than the app's | it uses the app's rule; the picture is `App-Landscape-One-Pane` on a phone |
+| The flow test could not press Forget this Hub on the phone | the button is below the fold on a phone and the test did not scroll | it scrolls first |
+| A press of Pair this device missed after typing, once | on a real phone the form moves while the keyboard slides in | the screen test presses until one arrives |
+
+### Results
+
+Newly run on 2026-12-10, the last run on each device, on the tree of this commit, against a
+sandbox Hub built from it ([evidence/m10/android10/tests.json](evidence/m10/android10/tests.json),
+pictures from the phone in [evidence/m10/android10/shots/](evidence/m10/android10/shots/)):
+
+| | Result |
+|---|---|
+| Galaxy J8 (Android 10, 32-bit), over adb on Wi-Fi | 13 device tests: 11 pass, 2 skipped (idle data, which runs only when asked for; the tablet layout), 0 fail. Pairing with a typed and with a scanned code, a wrong code, notifications on and a notification while the app is off screen, watching a terminal, Take control, a typed line, direct keys, rotation, Sync now, a false Hub key, revoked by the owner, Forget this Hub |
+| Galaxy Tab A8 (Android 14, 64-bit) | 13 device tests: 12 pass, 1 skipped (idle data), 0 fail. The released 0.11.0 app stayed installed |
+| Engine self-test (`selftest.sh`) | "selftest ok" on both devices |
+| Secure window on Android 10 | on the J8 a release-variant build (signed with the Android debug key for this check, then removed) has the secure flag on its window and a screen capture over adb returns no picture; a debug build is captured |
+| JVM unit tests | 35 pass |
+| Lint | 0 errors, 1 warning (no x86_64 build for ChromeOS; informational) |
+| Web unit tests | 141 pass |
+| Desktop script tests (`scripts/ecosystem.test.ts`) | 32 pass |
+
+Before the last run the phone's runs failed, one cause at a time, in the order of the table above.
+
+**Not tested:** a camera reading the pairing QR code on the phone; the recent-apps list looked at
+by eye; an Android 11, 12 or 13 device; another 32-bit device; a build signed with the release
+key on the phone (it comes with the release). The version is still 0.11.0 in the tree: the
+number and the release are their own step, with the owner's go-ahead.
+
+### Found by the owner: the web app's pages did not scroll (2026-12-10)
+
+The owner paired the tablet with the live Hub (0.11.0) by scanning the QR code: the scan works.
+On the web side, "Approve device" lay below the browser window and the page could not be
+scrolled; they reached the button only by zooming the browser out.
+
+| | |
+|---|---|
+| What was wrong | No page of the web app scrolled, at any window size. A page was as tall as its content (Pair a device with a request: 1242 px in a 1440 x 900 window), the body does not scroll by design, and whatever lay below the window could not be reached. Pair a device grew past a laptop's window with the QR code of 0.11.0; Home, Settings and Get the apps are cut the same way in a small window |
+| Cause | The rule that gives the routed page the height left under the top bar (`.content > :not(router-outlet):not(.offline)`) was in the shell component's own styles. Angular scopes those to the shell's own elements, and a routed page is not one of them: the rule matched nothing. It has been there since the web UI of 0.8.0 |
+| Why no test saw it | Playwright scrolls an element into view by script before it clicks it, and that works on a box that does not scroll for a person. Every browser test that clicked below the fold passed (their window is 1440 x 900, and Pair a device with a request is taller than that too) |
+| Fix | The rule is in the global stylesheet (`web/src/styles.css`, `rea-shell .content > ...`), where it reaches the page. Nothing else changes: `.page` was written to scroll inside that height all along |
+| Also | A request that arrives on Pair a device is brought into view by itself (once; calm when the system asks for reduced motion): it appears under the window's card, which fills a laptop's window, so nothing seemed to happen when the device had entered the code |
+| Test | `web/e2e/m10-scroll.spec.ts` (new) measures the page's box and turns the mouse wheel itself, never letting Playwright scroll: five pages take the height the window leaves and scroll inside it. Run against the styles of 0.11.0 it fails (the page is as tall as its content); with the fix it passes. `m10-phone` now also checks, on the request it makes anyway, that the request is in view when it arrives and that "Approve device" is reached with the wheel at 1366 x 625, 1024 x 640 and 412 x 780 with nothing lying over it |
+
+Newly run on 2026-12-10 against a sandbox Hub serving this tree's web build. In Chrome, the
+whole list: 27 browser tests, 19 pass, 8 skipped (they need a connector binary or an SSH fixture,
+which this run did not give them), 0 fail, with the phone and tablet layouts (`m08-mobile`) and
+the workspace's responsive layouts. After the last change of the tests (below), `m10-scroll`,
+`m10-phone` and `m08-mobile` in Chrome: 7 pass; `m10-scroll` and `m10-phone` in Firefox: 3 pass.
+Web unit tests: 141 pass. CI runs every spec in Chrome, Firefox and WebKit.
+
+The first CI run of the fix failed in one job, through the new test and not the fix: the spec
+made a pairing request of its own in each of the three browsers, and the Hub refuses the sixth
+request from one address in ten minutes (429, as it should). The check of "Approve device" now
+rides on the request `m10-phone` makes, so the tests ask the Hub for no more than before.
+
+The live Hub still serves 0.11.0: there the pages do not scroll until the next release is
+installed (zooming out, or a larger window, reaches what is cut off).
+
+### Release 0.12.0 prepared (2026-12-10)
+
+The owner's go-ahead for both pull requests and the release ("sari pannu", 2026-12-10) after the
+record of 0.11.0 (#73) and this work (#74) were green in CI. Prepared as its own step, as before:
+the version is 0.12.0 in the five manifests and their lock files, the web app and the Android app
+(version code 1200); the third-party notices are regenerated; the CasaOS and self-host files name
+`optermix-hub:0.12.0`; [MIGRATION-GUIDE.md](MIGRATION-GUIDE.md) has the section "0.11.x to
+0.12.0" (no change of the database; the way back is the 0.11.0 image). The version checks of the
+upgrade tests and of CI no longer list each release (0.9.x and every later 0.x pass), and the
+upgrade drill takes any pair of releases from 0.10 on, so the next release edits neither.
+

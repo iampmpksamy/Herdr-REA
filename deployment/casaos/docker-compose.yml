@@ -1,4 +1,4 @@
-# OpTermix Hub (web gateway) as a single-tile 6DAiNAS-OS / CasaOS app. Release 0.11.0.
+# OpTermix Hub (web gateway) as a single-tile 6DAiNAS-OS / CasaOS app. Release 0.12.0.
 # Install or upgrade: sudo 6dainas-cli app-management apply herdr-rea -f deployment/casaos/docker-compose.yml
 # The app id, container name, data folders, port, network and core session keep their 0.8.0
 # names (herdr-rea; owner decisions 2026-11-29), so 0.8.0 -> 0.9.0 is an image change on the same
@@ -10,13 +10,16 @@
 # schema-3 database: rolling back means restoring that copy (docs/MIGRATION-GUIDE.md).
 # 0.10.0 -> 0.11.0 changes the image only (the web app gains the pairing QR code and Get the
 # apps): the database stays schema 3, and going back is applying the 0.10.0 file again.
+# 0.11.0 -> 0.12.0 changes the image only too (the web app's pages scroll inside the window, a
+# pairing request comes into view by itself; the Hub's own code is as it was): schema 3, and
+# going back is applying the 0.11.0 file again.
 # The image is built locally (deployment/self-host/Dockerfile with REA_UID=1000), not pulled.
 # HTTPS comes from the Cloudflare Tunnel (chatagent.6dainas.cloud -> http://127.0.0.1:8792).
 name: herdr-rea
 services:
   gateway:
     container_name: herdr-rea-gateway
-    image: optermix-hub:0.11.0-uid1000
+    image: optermix-hub:0.12.0-uid1000
     pull_policy: never
     restart: unless-stopped
     ports:

@@ -719,7 +719,7 @@ jobs:
         run: |
           $v = (Select-String Cargo.toml -Pattern '^version = "(.+)"' | Select-Object -First 1).Matches[0].Groups[1].Value
           if ($v -eq '0.8.0') { pwsh -NoProfile -File scripts/m09/upgrade.ps1 -Action bump -Version $env:TEST_VERSION; if ($LASTEXITCODE) { exit 1 } }
-          elseif ($v -notmatch '^0\.(9|10|11)\.[0-9]+$') { throw "Cargo.toml says $v" }
+          elseif ($v -notmatch '^0\.(9|[1-9][0-9])\.[0-9]+$') { throw "Cargo.toml says $v" }
       - name: Build the app, the connector and the Hub test fixture
         run: |
           $env:LIBCLANG_PATH = "C:\Program Files\LLVM\bin"
@@ -860,7 +860,7 @@ jobs:
           ! dpkg-query -W -f='${Status}\n' herdr-rea 2>/dev/null | grep -q 'install ok installed'  # name-check: keep (0.8.0 package)
           test "$(readlink /usr/bin/herdr-rea-connector)" = /opt/optermix/optermix-connector  # name-check: keep (compat link)
           test "$(readlink /opt/herdr-rea/core/hc)" = /opt/optermix/core/hc  # name-check: keep (compat link)
-          /usr/bin/herdr-rea-connector version --json | grep -Eq '"connector_version":"0\.(9|10|11)\.'  # name-check: keep (compat link)
+          /usr/bin/herdr-rea-connector version --json | grep -Eq '"connector_version":"0\.(9|[1-9][0-9])\.'  # name-check: keep (compat link)
           sudo apt-get remove -y optermix
           sudo apt-get install -y "$old"
           dpkg-query -W -f='${Status}\n' herdr-rea | grep -q 'install ok installed'  # name-check: keep (0.8.0 package)
@@ -882,7 +882,8 @@ jobs:
 
   # ---- android ------------------------------------------------------------------------------------
   # OpTermix M10 (docs/MILESTONE-10-PLAN.md): the Android app builds (libghostty-vt by Zig + the NDK
-  # for arm64), its unit tests and lint pass. Device tests run only on the owner's phone/tablet.
+  # for 64-bit and 32-bit ARM), its unit tests and lint pass. Device tests run only on the owner's
+  # phone/tablet.
   android:
     needs: changes
     if: needs.changes.outputs.android == 'true'
@@ -928,6 +929,16 @@ jobs:
             sleep $((try * 60))
           done
           exit 1
+      - name: Both builds of the terminal engine are in the app
+        working-directory: android
+        # One library per ABI the app ships; an APK without one installs and then cannot open a terminal.
+        run: |
+          for apk in app/build/outputs/apk/debug/*.apk app/build/outputs/apk/release/*.apk; do
+            [ -f "$apk" ] || { echo "::error::no APK at $apk"; exit 1; }
+            for abi in arm64-v8a armeabi-v7a; do
+              unzip -l "$apk" "lib/$abi/libopt-vt.so" | grep -q "lib/$abi/libopt-vt.so" || { echo "::error::$apk has no lib/$abi/libopt-vt.so"; exit 1; }
+            done
+          done
       - name: The list of software inside the app is current
         working-directory: android
         run: |

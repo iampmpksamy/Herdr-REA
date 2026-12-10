@@ -1,4 +1,4 @@
-import { ChangeDetectionStrategy, Component, OnDestroy, OnInit, computed, inject, signal } from '@angular/core';
+import { ChangeDetectionStrategy, Component, ElementRef, Injector, OnDestroy, OnInit, afterNextRender, computed, effect, inject, signal } from '@angular/core';
 import { FormsModule } from '@angular/forms';
 import { RouterLink } from '@angular/router';
 import { Api, ApiError } from '../core/api';
@@ -109,7 +109,7 @@ export function codeText(code: string): string {
             </section>
 
             @for (r of requests(); track r.request_id) {
-              <section class="card box req" [attr.aria-label]="r.name + ' wants to join'">
+              <section class="card box req" [attr.data-request]="r.request_id" [attr.aria-label]="r.name + ' wants to join'">
                 <div class="rt"><span class="dot attn lg"></span><b>{{ r.name | displayText: 40 }} wants to join</b><span class="spacer"></span><span class="chip attn">Waiting for you</span></div>
                 @if (isMobile(r)) {
                   <p class="hint"><rea-icon [name]="icon(r)" [size]="14" /> {{ type(r) }} · OpTermix {{ r.app_version | displayText: 20 }} · key in {{ keyStore(r.key_store) }} · from {{ r.source_ip | displayText: 45 }} · requested {{ ago(r.created) }}</p>
@@ -217,6 +217,30 @@ export class PairPage implements OnInit, OnDestroy {
   protected type = deviceType;
   protected icon = deviceIconName;
   protected keyStore = keyStoreText;
+
+  private host = inject<ElementRef<HTMLElement>>(ElementRef);
+  private injector = inject(Injector);
+  /** The requests this page has already brought into view (each once: the owner may scroll away). */
+  private broughtUp = new Set<string>();
+
+  constructor() {
+    // A request that arrives is brought into view. It appears under the window's card, which
+    // fills a laptop's window with its code and QR code: without this the owner sees nothing
+    // change when the device has entered the code, and has to think of scrolling down.
+    effect(() => {
+      const fresh = this.requests().find((r) => !this.broughtUp.has(r.request_id));
+      if (!fresh) return;
+      for (const r of this.requests()) this.broughtUp.add(r.request_id);
+      afterNextRender(
+        () => {
+          const card = Array.from(this.host.nativeElement.querySelectorAll<HTMLElement>('section.req')).find((s) => s.dataset['request'] === fresh.request_id);
+          const calm = typeof matchMedia === 'function' && matchMedia('(prefers-reduced-motion: reduce)').matches;
+          card?.scrollIntoView?.({ block: 'start', behavior: calm ? 'auto' : 'smooth' });
+        },
+        { injector: this.injector },
+      );
+    });
+  }
 
   async ngOnInit() {
     try {

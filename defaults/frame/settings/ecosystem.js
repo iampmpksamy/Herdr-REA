@@ -203,7 +203,7 @@ export const DOWNLOADS = [
   ["windows_zip", "Windows, portable", "x64 · .zip: nothing is installed"],
   ["linux_deb", "Linux", "Ubuntu 24.04, x86-64 · package (.deb)"],
   ["linux_tar", "Linux, portable", "x86-64 · .tar.gz"],
-  ["android_apk", "Android", "Phones and tablets with Android 13 or later · .apk. Pair it by scanning the QR code on your Hub's Pair a device page."],
+  ["android_apk", "Android", "Phones and tablets with Android 10 or later · .apk. Pair it by scanning the QR code on your Hub's Pair a device page."],
 ];
 
 export const PAGES = [

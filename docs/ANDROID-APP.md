@@ -1,14 +1,16 @@
-# OpTermix for Android (0.11.0)
+# OpTermix for Android (0.12.0)
 
 The app shows the spaces, agents and machines of **your own OpTermix Hub** on a phone or tablet, lets
 you watch a terminal live, take control and type, and tells you when a coding agent waits for
 you. It talks to your Hub and to nothing else: there is no account and no service in between.
 
-Status: built and tested on a Samsung Galaxy Tab A8 (Android 14). Not yet tested on a phone.
+Status: built and tested on a Samsung Galaxy Tab A8 (Android 14, 64-bit) and, from 0.12.0, on a
+Samsung Galaxy J8 phone (Android 10, 32-bit).
 
 ## What you need
 
-- Android 13 or later, a 64-bit ARM device (every phone and tablet of the last years).
+- Android 10 or later, on a 64-bit or a 32-bit ARM device (from 0.12.0; 0.10.0 and 0.11.0 need
+  Android 13 and a 64-bit device).
 - OpTermix Hub 0.10.0 or later, reachable from the device over **https** (0.11.0 for the pairing
   QR code).
 - On the Hub: phones are off until you turn them on, in two places:
@@ -73,9 +75,10 @@ In a terminal:
 
 ## Notifications
 
-In the app: **Settings › Notifications**. Android asks for the notification
-permission. While this is on, the app keeps one connection to your Hub open in the background,
-and Android shows that it runs.
+In the app: **Settings › Notifications**. Android 13 and later ask for the notification
+permission; Android 10 to 12 have none to ask for (there the system's own switch for the app's
+notifications decides, and it is on unless you turned it off). While this is on, the app keeps
+one connection to your Hub open in the background, and Android shows that it runs.
 
 - A notification says which agent waits and for what. On a locked screen it says only
   "An agent needs you".
@@ -84,6 +87,18 @@ and Android shows that it runs.
   opens the system screen where you can let OpTermix run unrestricted.
 - The connection uses little data (about 0.4 MB a day of content; measured on the test tablet).
 
+## On Android 10, 11 and 12
+
+- **Screenshots of the app are blocked.** The app keeps terminals out of the list of recent
+  apps. Android 13 has a setting for exactly that; older versions only know "this window is
+  secure", which hides it from the recent-apps list and from screenshots and screen recording
+  alike.
+- The key the device makes must be inside its secure hardware, as on newer versions. Android 10
+  and 11 report only that it is, not which kind; the web app then shows the key as "Device
+  hardware (Android Keystore)", never as "Secure chip". A device that can only keep the key in
+  software is refused.
+- Everything else is the same app.
+
 ## If the device is lost, or you stop using it
 
 - Lost: in the web app, **Settings › My devices › Revoke**. It is cut off at once.
@@ -91,7 +106,7 @@ and Android shows that it runs.
   it and deletes its key.
 - A paired device that is not used for 90 days lapses by itself.
 
-## What it does not do (0.11.0)
+## What it does not do (0.12.0)
 
 - No Approve/Deny buttons: you answer an agent in its terminal. No sign-in with a user name and
   password: a device is paired with a code (typed, or scanned as a QR code) and approved by you.
@@ -108,7 +123,20 @@ A debug build is the package `com.optermix.app.debug` ("OpTermix debug"), the re
 debug one. (Before 0.11.0 they shared a name, and a test run removed a paired app.)
 
 `android/` is a Gradle project (Kotlin, Jetpack Compose). The terminal engine is libghostty-vt
-(`vendor/ghostty`), built by Zig 0.16 for Android and wrapped by `android/native/vt_jni.c`.
+(`vendor/ghostty`), built by Zig 0.16 for Android, once for 64-bit ARM (`arm64-v8a`) and once for
+32-bit ARM (`armeabi-v7a`), and wrapped by `android/native/vt_jni.c`.
+
+`android/native/vt_abi.zig` is part of that wrapper. The library has one function that takes a
+structure by value (the formatter's options), and on 32-bit ARM Zig 0.16 and C compilers put
+such a structure in different places: called from C, the library read every option four bytes
+off (plain text came back as HTML, and the app crashed on the test phone). The call is therefore
+made from Zig, built by the same compiler as the library, and C hands the options over by
+address. After a change of the engine, of Zig or of the NDK, run the engine's self-test on a
+device of **each** ABI (a fault of one build does not show on the other):
+
+```
+ANDROID_SERIAL=<device> android/native/selftest.sh     # prints "selftest ok"
+```
 
 ```
 export ANDROID_HOME=<Android SDK with platform 37.2, build-tools 36.1.0 and an NDK>

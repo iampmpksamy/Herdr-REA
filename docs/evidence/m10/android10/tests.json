@@ -1,0 +1,123 @@
+{
+ "label": "newly executed 2026-12-10 (after 0.11.0: Android 10 and 32-bit ARM phones), the last run on each device, on the tree of this commit",
+ "hub": "sandbox Hub built from this tree, on host loopback through adb reverse",
+ "devices": [
+  {
+   "device": "Samsung Galaxy J8 (SM-J810G), Android 10 (API 29), armeabi-v7a (a 32-bit system)",
+   "adb": "over Wi-Fi (adb tcpip): the phone's USB link drops when a file is sent",
+   "device_tests": {
+    "tests": 13,
+    "pass": 11,
+    "skipped": 2,
+    "fail": 0,
+    "skipped_names": [
+     "idleDataUseIsHeldForMeasuring (runs only when asked for)",
+     "aTabletInLandscapeShowsTheRailTheListAndTheTerminal (not a tablet)"
+    ]
+   },
+   "engine_selftest": "selftest ok (android/native/selftest.sh)"
+  },
+  {
+   "device": "Samsung Galaxy Tab A8 (SM-X205), Android 14, arm64-v8a",
+   "adb": "wireless debugging",
+   "device_tests": {
+    "tests": 13,
+    "pass": 12,
+    "skipped": 1,
+    "fail": 0,
+    "skipped_names": [
+     "idleDataUseIsHeldForMeasuring (runs only when asked for)"
+    ]
+   },
+   "engine_selftest": "selftest ok (android/native/selftest.sh)",
+   "released_app_kept": "com.optermix.app 0.11.0 stayed installed (the tests install and remove com.optermix.app.debug)"
+  }
+ ],
+ "device_test_names": [
+  "PairingFlowTest x4",
+  "PhoneLayoutTest x2",
+  "ScreensTest x5",
+  "VtEngineTest x2 (new)"
+ ],
+ "android_jvm_unit": {
+  "tests": 35,
+  "fail": 0
+ },
+ "android_lint": {
+  "errors": 0,
+  "warnings": 1,
+  "warning": "ChromeOsAbiSupport (no x86_64 build), informational"
+ },
+ "web_unit": {
+  "tests": 141,
+  "fail": 0,
+  "note": "run again after the web changes"
+ },
+ "desktop_script_tests": {
+  "file": "scripts/ecosystem.test.ts",
+  "tests": 32,
+  "fail": 0
+ },
+ "secure_window_on_android_10": {
+  "device": "Galaxy J8",
+  "how": "a release-variant build of this tree signed with the Android debug key (not the release key), installed, opened, checked and removed; a debug build the same way as the comparison",
+  "release_variant": {
+   "window_flags": "81812100 (the secure flag, 0x2000, is set)",
+   "screen_capture_over_adb": "returned no picture"
+  },
+  "debug_build": {
+   "window_flags": "81810100",
+   "screen_capture_over_adb": "the app's screen (its ground colours #0F1012 and #17181B)"
+  }
+ },
+ "apk": {
+  "abis": [
+   "arm64-v8a",
+   "armeabi-v7a"
+  ],
+  "release_variant_bytes": 43264115,
+  "release_0_11_0_bytes": 41067326
+ },
+ "runs_before_the_last": "The phone's first runs failed, each for a cause that is recorded in docs/MILESTONE-10-PLAN.md (After 0.11.0: Android 10 and 32-bit ARM phones): a crash in the 32-bit build of the terminal engine, three faults of the tests themselves on a phone-sized screen, a frame on a network thread under the UI test rule, and Take control pressed before the stream was open (that one on both devices).",
+ "not_tested": [
+  "a camera reading the pairing QR code on the phone",
+  "the recent-apps list looked at by eye",
+  "an Android 11, 12 or 13 device (none here)",
+  "another 32-bit device",
+  "a build signed with the release key on the phone (it comes with the release)"
+ ],
+ "web_pages_scroll": {
+  "found_by": "the owner, pairing the tablet with the live Hub 0.11.0 (2026-12-10): Approve device lay below the window and the page did not scroll",
+  "before_the_fix": "on the 0.11.0 styles, Pair a device with a request: the page's box is 1242 px high in a 1440x900 window and nothing scrolls; the same at 1366x625, 1280x560, 1100x600, 1024x640, 800x560, 700x600 and 412x780; Home, Get the apps and Settings are as tall as their content too; web/e2e/m10-scroll.spec.ts fails there",
+  "after_the_fix": "the page's box is the height the window leaves (504 px in a 1280x560 window) and scrolls; Approve device is reached with the mouse wheel at 1366x625, 1024x640 and 412x780, and a click at its middle hits it (checked in m10-phone, on the request that spec makes)",
+  "browser_tests_chrome": {
+   "whole_list": {
+    "tests": 27,
+    "pass": 19,
+    "skipped": 8,
+    "fail": 0,
+    "skipped_why": "they need a connector binary or an SSH fixture, not given in this run",
+    "note": "run before the Approve check was moved from m10-scroll into m10-phone"
+   },
+   "after_the_tests_last_change": {
+    "specs": [
+     "m10-scroll",
+     "m10-phone",
+     "m08-mobile"
+    ],
+    "tests": 7,
+    "pass": 7
+   }
+  },
+  "other_browsers": "CI runs every spec in Chrome, Firefox and WebKit",
+  "browser_tests_firefox": {
+   "specs": [
+    "m10-scroll",
+    "m10-phone"
+   ],
+   "tests": 3,
+   "pass": 3
+  },
+  "first_ci_run": "failed in web-gateway (WebKit, the last of the three browsers): the new spec made its own pairing request in each browser and the Hub refuses the sixth from one address in ten minutes (429); the check was moved onto m10-phone's request"
+ }
+}

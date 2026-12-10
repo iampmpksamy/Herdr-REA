@@ -411,3 +411,31 @@ Format and rules: [DEVICE-PAIRING.md](DEVICE-PAIRING.md) section 11; threats 41 
 [ECOSYSTEM-SECURITY.md](ECOSYSTEM-SECURITY.md). Also decided by the owner: "Stand-alone" (this
 computer only) is a choice of the desktop apps' welcome, not of the phone app, which needs a Hub;
 the apps are downloaded from the project's GitHub release page.
+
+**Amendment (2026-12-10, 0.12.0): Android 10 and 32-bit ARM.** The owner's phone is a
+Galaxy J8: Android 10 on a 32-bit system. The app of 0.10.0 and 0.11.0 (Android 13, 64-bit ARM
+only) does not install on it, and the owner chose to support such phones in the next version. The
+minimum becomes **Android 10 (API 29)**, the oldest version the app is tested on, and the app
+carries the terminal engine for `arm64-v8a` and `armeabi-v7a`. Nothing changes in the protocol or
+on the Hub: ECDSA P-256 in the Android Keystore is the same on Android 10. What differs on the
+device, and how the rules of this decision are kept there:
+
+- **The key must be hardware-backed, as before.** Android 12 and later say which kind
+  (`securityLevel`: StrongBox or the trusted environment). Android 10 and 11 say only whether the
+  key is inside secure hardware (`isInsideSecureHardware`): if it is, the device reports
+  `android-tee`; if it is not, pairing is refused, as on every version. `android-strongbox` is
+  never claimed there.
+- **No picture of a terminal in the list of recent apps.** Android 13 has a call for exactly
+  that. Before it, the only means is to mark the window secure, which also blocks screenshots
+  and screen recording of the app; a released build does that on Android 10 to 12 (a debug build
+  does not, so that the device tests can take their pictures).
+- **Notifications.** Android 10 to 12 have no notification permission; the app asks for none
+  there and follows the system's switch for its notifications.
+- **A phone held sideways** is wider than 840 dp on some models but low: the second pane now
+  also needs 480 dp of height.
+
+Found while doing it: on 32-bit ARM, Zig 0.16 (which builds libghostty-vt) and C compilers pass a
+structure by value differently, and the one such call in the JNI wrapper made the library read
+its options four bytes off; the app crashed on the J8 when a terminal opened. The call is now
+made from Zig (`android/native/vt_abi.zig`); see [ANDROID-APP.md](ANDROID-APP.md), Building it.
+The 64-bit build, the only one released so far, was not affected.

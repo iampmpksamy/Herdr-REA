@@ -61,7 +61,7 @@ class PhoneLayoutTest {
     private val lines = "$ cargo test\r\n\u001b[32mtest result: ok.\u001b[0m 3 passed"
     private val terminal = OpenTerminal(
         ref = "c".repeat(32) + "/t1", label = "herdr-core-with-a-long-name", text = "$ cargo test\ntest result: ok. 3 passed", cols = 60, rows = 40,
-        screen = com.optermix.app.core.Sgr.parse(lines), cursor = 0 to 2,
+        screen = com.optermix.app.core.Sgr.parse(lines), cursor = 0 to 2, live = true,
     )
 
     @Test

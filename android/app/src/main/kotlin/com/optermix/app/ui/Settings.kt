@@ -239,7 +239,7 @@ private fun AppsPage(version: String, hubUrl: String, onBack: () -> Unit, modifi
             Hairline()
             App(Icons.Laptop, "Linux", "Ubuntu 24.04, x86-64 · .deb", "Share link", "app_linux") { share("OpTermix for Linux", Downloads.url(Downloads.File.LINUX_DEB, version)) }
             Hairline()
-            App(Icons.Phone, "Android", "Android 13 or later · .apk · this app is ${version.ifBlank { "installed" }}", "Download", "app_android") { open(Downloads.url(Downloads.File.ANDROID_APK, version)) }
+            App(Icons.Phone, "Android", "Android 10 or later · .apk · this app is ${version.ifBlank { "installed" }}", "Download", "app_android") { open(Downloads.url(Downloads.File.ANDROID_APK, version)) }
             Hairline()
             App(Icons.Link, "Web app", hubUrl.removePrefix("https://").removePrefix("http://") + " · in any browser, no install", "Open", "app_web") { open(hubUrl) }
         }

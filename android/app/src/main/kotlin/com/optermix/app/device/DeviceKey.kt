@@ -1,5 +1,6 @@
 package com.optermix.app.device
 
+import android.os.Build
 import android.security.keystore.KeyGenParameterSpec
 import android.security.keystore.KeyInfo
 import android.security.keystore.KeyProperties
@@ -31,10 +32,17 @@ class DeviceKey private constructor(private val privateKey: PrivateKey, publicKe
     /** `android-strongbox` or `android-tee`; throws when the key is not in secure hardware. */
     val keyStore: String by lazy {
         val info = KeyFactory.getInstance(privateKey.algorithm, STORE).getKeySpec(privateKey, KeyInfo::class.java)
-        when (info.securityLevel) {
-            KeyProperties.SECURITY_LEVEL_STRONGBOX -> "android-strongbox"
-            KeyProperties.SECURITY_LEVEL_TRUSTED_ENVIRONMENT, KeyProperties.SECURITY_LEVEL_UNKNOWN_SECURE -> "android-tee"
-            else -> throw SoftwareKeyException()
+        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.S) {
+            when (info.securityLevel) {
+                KeyProperties.SECURITY_LEVEL_STRONGBOX -> "android-strongbox"
+                KeyProperties.SECURITY_LEVEL_TRUSTED_ENVIRONMENT, KeyProperties.SECURITY_LEVEL_UNKNOWN_SECURE -> "android-tee"
+                else -> throw SoftwareKeyException()
+            }
+        } else {
+            // Android 10 and 11 say only whether the key is inside secure hardware, not which kind:
+            // a key that is, is reported as the trusted environment; one that is not, is refused.
+            @Suppress("DEPRECATION")
+            if (info.isInsideSecureHardware) "android-tee" else throw SoftwareKeyException()
         }
     }
 

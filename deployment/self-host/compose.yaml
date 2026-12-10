@@ -5,7 +5,7 @@
 # (docs/SELF-HOST-DEPLOYMENT.md). Upgrading: docs/MIGRATION-GUIDE.md (back up first; from 0.7.0
 # the database moves to schema 2; 0.8.0 -> 0.9.0 only renames the image and its paths; 0.9.x ->
 # 0.10.0 moves the database to schema 3, after a verified copy gateway-v2-<UTC>.db; 0.10.x ->
-# 0.11.0 changes the image only).
+# 0.11.0 and 0.11.x -> 0.12.0 change the image only).
 # The project name is required (REA_PROJECT in .env, or -p / COMPOSE_PROJECT_NAME): a plain
 # `docker compose` command acts on every container of that project, and on a host that runs the
 # CasaOS app the name herdr-rea is that app. install.sh, backup.sh and restore.sh refuse a
@@ -27,7 +27,7 @@ services:
     # denied"). An upgrade builds a new tag and leaves the previous one in place for a rollback.
     # REA_IMAGE is the repository: optermix-hub from 0.9.0; the 0.8.0 and older images are
     # herdr-rea-gateway, so a rollback to them sets REA_IMAGE=herdr-rea-gateway  # name-check: keep (0.8.0 image name, rollback)
-    image: ${REA_IMAGE:-optermix-hub}:${REA_VERSION:-0.11.0}-uid${REA_UID:-10001}
+    image: ${REA_IMAGE:-optermix-hub}:${REA_VERSION:-0.12.0}-uid${REA_UID:-10001}
     restart: unless-stopped
     ports:
       - "127.0.0.1:${REA_PORT:-8787}:8787"
