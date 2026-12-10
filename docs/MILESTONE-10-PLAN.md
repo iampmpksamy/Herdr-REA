@@ -879,3 +879,23 @@ the version is 0.12.0 in the five manifests and their lock files, the web app an
 upgrade tests and of CI no longer list each release (0.9.x and every later 0.x pass), and the
 upgrade drill takes any pair of releases from 0.10 on, so the next release edits neither.
 
+### Release 0.12.0 (2026-12-10 UTC): published, and the live Hub upgraded
+
+| Step | Result |
+|---|---|
+| CI on the release tree | 13 of 13 green on `4d3c997c`. Before it, one run of the scrolling fix failed in `web-gateway` through its own new test (a sixth pairing request from one address in ten minutes, refused by the Hub as it should); the test was changed, not the fix |
+| Merge and tag | #73 (the record of 0.11.0) and #74 merged; tag `v0.12.0` on `4183ca9c`, whose tree is the tested one |
+| Android | `OpTermix-0.12.0.apk`, signed with the release key (v2; the certificate of [android/RESERVED-IDS.md](android/RESERVED-IDS.md)), version code 1200, Android 10 or later, `arm64-v8a` and `armeabi-v7a`, 43.3 MB; SHA-256 `e7c2a4f0…` |
+| Windows | workflow `release-windows` on the tag (run 48483402971): the MSI `807283df…` and the ZIP `a3abc795…`, both checked against `SHA256SUMS-windows.txt` after download |
+| Linux | built on this host from the tag: the deb `527a049a…`, the tar.gz `ddaec389…`, the manifest; `SHA256SUMS.txt` verified |
+| GitHub release | `v0.12.0` published 2026-12-10T06:21Z with ten files; the APK, the deb and the MSI were downloaded from the published release and matched their checksums; the five addresses "Get the apps" builds for 0.12.0 answer |
+| Hub image | `optermix-hub:0.12.0-uid1000` from the tag with the capped builder (first start); it carries the stylesheet with the page-height rule |
+| Drill with that image | 0.11.0 -> 0.12.0 -> back to 0.11.0 on the same data -> 0.12.0: 23 pass, 0 fail ([evidence/m10/release-0120/drill.json](evidence/m10/release-0120/drill.json)) |
+| Live Hub | backup first (schema 3, `hub.key`, the workspace, the tile's compose file; checksums verified); applied 2026-12-10T06:03:24Z; healthy ten seconds later on `optermix-hub:0.12.0-uid1000` with the same `hub_id` and key fingerprint and phones still allowed; no migration; the public address answers as 0.12.0 and serves the new stylesheet. `optermix-hub:0.11.0-uid1000` is kept: applying the 0.11.0 file again is the way back |
+| Tablet | 0.12.0 installed over 0.11.0 over adb (the same signing key) |
+| Phone | the released 0.12.0 installed on the Galaxy J8 for the first time (over adb on Wi-Fi, turned off afterwards): it runs as `armeabi-v7a`, opens, and its window carries the secure flag (`81812100`) |
+| By hand, the owner | after the upgrade the owner paired **both** devices with the live Hub by scanning the QR code with each device's camera (the phone on Android 10, the tablet on Android 14), and had already revoked the tablet's old entry. Their report; not watched from here. This closes "a camera reading the pairing QR code on the phone" from the list of what was not tested |
+
+Still not tested: an Android 11, 12 or 13 device; another 32-bit device; the recent-apps list
+looked at by eye.
+
