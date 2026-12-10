@@ -850,13 +850,19 @@ scrolled; they reached the button only by zooming the browser out.
 | Why no test saw it | Playwright scrolls an element into view by script before it clicks it, and that works on a box that does not scroll for a person. Every browser test that clicked below the fold passed (their window is 1440 x 900, and Pair a device with a request is taller than that too) |
 | Fix | The rule is in the global stylesheet (`web/src/styles.css`, `rea-shell .content > ...`), where it reaches the page. Nothing else changes: `.page` was written to scroll inside that height all along |
 | Also | A request that arrives on Pair a device is brought into view by itself (once; calm when the system asks for reduced motion): it appears under the window's card, which fills a laptop's window, so nothing seemed to happen when the device had entered the code |
-| Test | `web/e2e/m10-scroll.spec.ts` (new) measures the page's box and turns the mouse wheel itself, never letting Playwright scroll: five pages take the height the window leaves and scroll inside it; with a waiting request, "Approve device" is reached with the wheel at 1366 x 625, 1024 x 640 and 412 x 780 and nothing lies over it; the request is in view when it arrives. Run against the styles of 0.11.0 it fails (the page is as tall as its content); with the fix it passes |
+| Test | `web/e2e/m10-scroll.spec.ts` (new) measures the page's box and turns the mouse wheel itself, never letting Playwright scroll: five pages take the height the window leaves and scroll inside it. Run against the styles of 0.11.0 it fails (the page is as tall as its content); with the fix it passes. `m10-phone` now also checks, on the request it makes anyway, that the request is in view when it arrives and that "Approve device" is reached with the wheel at 1366 x 625, 1024 x 640 and 412 x 780 with nothing lying over it |
 
-Newly run on 2026-12-10 against a sandbox Hub serving this tree's web build, in Chrome: 27 browser
-tests, 19 pass, 8 skipped (they need a connector binary or an SSH fixture, which this run did not
-give them), 0 fail, with the phone and tablet layouts (`m08-mobile`), the workspace's responsive
-layouts, pairing a phone (`m10-phone`) and the new spec; after the request was made to come into
-view, `m10-scroll`, `m10-phone` and `m08-mobile` again: 8 pass. In Firefox, `m10-scroll` and
-`m10-phone`: 4 pass. Web unit tests: 141 pass. WebKit, and the other specs in Firefox, run in CI.
-The live Hub still serves 0.11.0: there the pages do not scroll until the
-next release is installed (zooming out, or a larger window, reaches what is cut off).
+Newly run on 2026-12-10 against a sandbox Hub serving this tree's web build. In Chrome, the
+whole list: 27 browser tests, 19 pass, 8 skipped (they need a connector binary or an SSH fixture,
+which this run did not give them), 0 fail, with the phone and tablet layouts (`m08-mobile`) and
+the workspace's responsive layouts. After the last change of the tests (below), `m10-scroll`,
+`m10-phone` and `m08-mobile` in Chrome: 7 pass; `m10-scroll` and `m10-phone` in Firefox: 3 pass.
+Web unit tests: 141 pass. CI runs every spec in Chrome, Firefox and WebKit.
+
+The first CI run of the fix failed in one job, through the new test and not the fix: the spec
+made a pairing request of its own in each of the three browsers, and the Hub refuses the sixth
+request from one address in ten minutes (429, as it should). The check of "Approve device" now
+rides on the request `m10-phone` makes, so the tests ask the Hub for no more than before.
+
+The live Hub still serves 0.11.0: there the pages do not scroll until the next release is
+installed (zooming out, or a larger window, reaches what is cut off).

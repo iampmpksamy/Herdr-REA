@@ -89,31 +89,35 @@
  "web_pages_scroll": {
   "found_by": "the owner, pairing the tablet with the live Hub 0.11.0 (2026-12-10): Approve device lay below the window and the page did not scroll",
   "before_the_fix": "on the 0.11.0 styles, Pair a device with a request: the page's box is 1242 px high in a 1440x900 window and nothing scrolls; the same at 1366x625, 1280x560, 1100x600, 1024x640, 800x560, 700x600 and 412x780; Home, Get the apps and Settings are as tall as their content too; web/e2e/m10-scroll.spec.ts fails there",
-  "after_the_fix": "the page's box is the height the window leaves (504 px in a 1280x560 window) and scrolls; Approve device is reached with the mouse wheel at 1366x625, 1024x640 and 412x780, and a click at its middle hits it",
+  "after_the_fix": "the page's box is the height the window leaves (504 px in a 1280x560 window) and scrolls; Approve device is reached with the mouse wheel at 1366x625, 1024x640 and 412x780, and a click at its middle hits it (checked in m10-phone, on the request that spec makes)",
   "browser_tests_chrome": {
-   "tests": 27,
-   "pass": 19,
-   "skipped": 8,
-   "fail": 0,
-   "skipped_why": "they need a connector binary or an SSH fixture, not given in this run",
-   "then_again_after_the_request_comes_into_view": {
+   "whole_list": {
+    "tests": 27,
+    "pass": 19,
+    "skipped": 8,
+    "fail": 0,
+    "skipped_why": "they need a connector binary or an SSH fixture, not given in this run",
+    "note": "run before the Approve check was moved from m10-scroll into m10-phone"
+   },
+   "after_the_tests_last_change": {
     "specs": [
      "m10-scroll",
      "m10-phone",
      "m08-mobile"
     ],
-    "tests": 8,
-    "pass": 8
+    "tests": 7,
+    "pass": 7
    }
   },
-  "other_browsers": "WebKit, and the other specs in Firefox, run in CI",
+  "other_browsers": "CI runs every spec in Chrome, Firefox and WebKit",
   "browser_tests_firefox": {
    "specs": [
     "m10-scroll",
     "m10-phone"
    ],
-   "tests": 4,
-   "pass": 4
-  }
+   "tests": 3,
+   "pass": 3
+  },
+  "first_ci_run": "failed in web-gateway (WebKit, the last of the three browsers): the new spec made its own pairing request in each browser and the Hub refuses the sixth from one address in ten minutes (429); the check was moved onto m10-phone's request"
  }
 }

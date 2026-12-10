@@ -202,3 +202,13 @@ export async function hub(page: Page, method: string, path: string, body?: unkno
     [method, path, body] as const,
   );
 }
+
+/** Turns the mouse wheel with the pointer over the middle of the window, as a person does.
+ *  (Playwright's own clicks scroll by script first, which also works on a page that does not
+ *  scroll for a person: a test of scrolling has to turn the wheel itself; see m10-scroll.) */
+export async function wheel(page: Page, by: number) {
+  const size = page.viewportSize()!;
+  await page.mouse.move(Math.round(size.width / 2), Math.round(size.height / 2));
+  await page.mouse.wheel(0, by);
+  await page.waitForTimeout(250);
+}

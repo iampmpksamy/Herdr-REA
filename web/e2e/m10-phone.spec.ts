@@ -8,7 +8,7 @@
 import jsQR from 'jsqr';
 import { expect, test } from '@playwright/test';
 import { createHash, generateKeyPairSync, randomBytes, sign } from 'node:crypto';
-import { PASSWORD, RUN, SHOTS, hub, newContext, signIn, snap } from './m08-helpers';
+import { PASSWORD, RUN, SHOTS, hub, newContext, signIn, snap, wheel } from './m08-helpers';
 
 const BASE = process.env.REA_BASE ?? 'http://127.0.0.1:18788';
 
@@ -146,6 +146,34 @@ test('pair a phone: toggle, window, what it is, fingerprint, approve, signed req
   await expect(req.getByText(/A paired phone can see your machines and terminals/)).toBeVisible();
   const approve = req.getByRole('button', { name: 'Approve device' });
   await expect(approve).toBeDisabled();
+
+  // The request arrives under the window's card, at the lower edge of the window or below it:
+  // the page brings it into view by itself, so the owner sees that the device entered the code.
+  await expect.poll(() => req.evaluate((card) => Math.round(card.getBoundingClientRect().top)), { message: 'the request is brought into view when it arrives', timeout: 8000 }).toBeLessThan(300);
+  await page.waitForTimeout(600);
+  // "Approve device" is reached with the mouse wheel at a laptop, a tablet and a phone size, and
+  // nothing lies over it. (Until 0.11.0 no page scrolled, and the owner could reach it only by
+  // zooming out; Playwright's own clicks scroll by script and never noticed. See m10-scroll.)
+  const where = () =>
+    approve.evaluate((button) => {
+      const r = button.getBoundingClientRect();
+      const at = document.elementFromPoint(r.left + r.width / 2, r.top + r.height / 2);
+      return { top: Math.round(r.top), bottom: Math.round(r.bottom), window: innerHeight, hit: at === button || button.contains(at) };
+    });
+  for (const [width, height] of [[1366, 625], [1024, 640], [412, 780]]) {
+    await page.setViewportSize({ width, height });
+    await page.waitForTimeout(400);
+    await page.evaluate(() => document.querySelector<HTMLElement>('rea-shell .content .page')!.scrollTo(0, 0));
+    const first = await where();
+    expect(first.bottom, `${width}x${height}: the button starts below the window (else this size tests nothing)`).toBeGreaterThan(first.window);
+    for (let i = 0; i < 12; i++) await wheel(page, 400);
+    const last = await where();
+    expect(last.top, `${width}x${height}: the button is inside the window after scrolling`).toBeGreaterThanOrEqual(0);
+    expect(last.bottom, `${width}x${height}: all of it`).toBeLessThanOrEqual(last.window);
+    expect(last.hit, `${width}x${height}: and nothing lies over it`).toBe(true);
+  }
+  await page.setViewportSize({ width: 1440, height: 900 });
+  await page.waitForTimeout(300);
   // Until the owner approves, the key opens nothing.
   expect((await p.poll(hubId, created.json.request_id)).json?.state).toBe('pending');
   await snap(page, `${SHOTS}/Web-Approve-Phone-${browserName}.png`, true);
