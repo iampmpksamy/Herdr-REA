@@ -741,7 +741,8 @@ Web unit tests 141 pass. Pictures: [evidence/m10/s13/shots/](evidence/m10/s13/sh
 
 **Not tested, said plainly.** The camera itself: reading a picture is tested with generated
 pictures, the pairing that follows with the text a scan gives, but no camera has yet read the code
-off a screen; the owner tries it once 0.11.0 is installed. No phone was in hand. The web tests ran
+off a screen; the owner tries it once 0.11.0 is installed (done after the release, see "Release
+0.11.0" below: the scan works). No phone was in hand. The web tests ran
 in Chrome here (CI runs the other browsers). The desktop welcome and Get the apps were checked by
 their render and script tests, not by hand in a window. The release APK's size with the camera
 libraries was not measured (the debug APK is 53 MB).
@@ -769,7 +770,7 @@ the app is current.
 | Hub image | `optermix-hub:0.11.0-uid1000` from the tag with the capped builder. The host was busy with the owner's own work: `scripts/heavy.sh`'s watchdog stopped the build twice (load 14 to 15) and it finished on the third start |
 | Drill with that image | 0.10.0 -> 0.11.0 -> back to 0.10.0 on the same data -> 0.11.0: 23 pass, 0 fail ([evidence/m10/release-0110/drill.json](evidence/m10/release-0110/drill.json)) |
 | Live Hub | backup first (schema 3, `hub.key`, the workspace, the tile's compose file; checksums verified); applied 2026-12-10T00:13:07Z; healthy ten seconds later on `optermix-hub:0.11.0-uid1000` with the same `hub_id` and key fingerprint and phones still allowed; no migration; the public address answers as 0.11.0 and serves `/apps`. `optermix-hub:0.10.0-uid1000` is kept: applying the 0.10.0 file again is the way back |
-| Tablet | 0.11.0 installed over 0.10.0 over adb (the same signing key). The camera scan against the live Hub's QR code is the owner's to try: it is the one step no test covers |
+| Tablet | 0.11.0 installed over 0.10.0 over adb (the same signing key). The camera scan against the live Hub's QR code is the one step no test covers: the owner tried it on 2026-12-10 and reports that the scan works (their report; it was not watched from here) |
 
 After the release (not in 0.11.0): the owner's phone turned out to be a Galaxy J8 with Android 10
 and a 32-bit system, which the app (Android 13, 64-bit) does not install on. The owner chose to
