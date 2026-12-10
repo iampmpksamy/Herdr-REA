@@ -52,7 +52,8 @@ M09 Rename to OpTermix (0.9.0) — **released 2026-12-08**: PR #63 merged (`c99c
 | M10 S12b | Design canvas renamed "OpTermix - UI/UX v1" and redrawn against the code (Windows, Linux, web, tablet, mobile); that reading found 3 faults, fixed: phone-width terminal header (button squeezed), web Home's phone row, CI upgrade jobs for 0.10.x | release/0.10.0 (PR #70) | 🔄 CI |
 | M10 S12c | Owner: the UI/UX v1 design leads. Canvas restored to it (name OpTermix); Android app screens redone to it (four tabs, icons, tiles, cards; spaces and agent states from the Hub) | release/0.10.0 (PR #70) | ✅ merged (#70) |
 | M10 release | v0.10.0 published (APK, MSI/ZIP, deb/tar.gz); live Hub upgraded 0.9.0 → 0.10.0 with the same identity; tablet paired with it by the owner | main `5b9985f6`, tag v0.10.0 | ✅ |
-| M10b (0.11.0) | QR pairing (web shows, Android scans, the Hub's key pinned), Android Synchronization, Get the apps in web / Android / desktop, the desktop welcome's local-or-Hub choice, Android open-source licences | feature/m10b-qr-welcome-downloads | 🔄 PR |
+| M10b (0.11.0) | QR pairing (web shows, Android scans, the Hub's key pinned), Android Synchronization, Get the apps in web / Android / desktop, the desktop welcome's local-or-Hub choice, Android open-source licences | feature/m10b-qr-welcome-downloads | ✅ merged (#72) |
+| 0.11.0 release | v0.11.0 published (APK, MSI/ZIP, deb/tar.gz); live Hub upgraded 0.10.0 → 0.11.0 with the same identity; tablet app 0.11.0 | main `b1a2955e`, tag v0.11.0 | ✅ |
 | Secret scan | full history (615 commits): no tokens/keys/passwords; private email only in `craft/agent-session.jsonl` on branch `craft-anything` (owner: no issue) | — | ✅ |
 
 ## 🧪 CI state (latest)

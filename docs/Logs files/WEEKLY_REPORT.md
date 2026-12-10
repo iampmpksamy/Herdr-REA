@@ -38,6 +38,7 @@ M09 finished: OpTermix 0.9.0 released, the repository renamed to `iampmpksamy/Op
 | 12-10 | Canvas restored to the UI/UX v1 design; Android app redone to it; device tests 8 pass | PR #70 |
 | 12-10 | PR #70 merged; v0.10.0 published; live Hub on 0.10.0; app on the owner's tablet paired with it | v0.10.0 |
 | 12-10 | 0.11.0 work: QR pairing, sync page, Get the apps, desktop welcome choice; a test run removed the tablet's paired app (fixed: debug package) | PR (0.11.0 features) |
+| 12-10 | PR #72 merged; v0.11.0 published; live Hub on 0.11.0; the owner's phone is Android 10, 32-bit: support decided for the next version | v0.11.0 |
 
 ### Risks
 - Actions minutes when the repo returns to private (owner switches visibility).

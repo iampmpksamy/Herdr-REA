@@ -741,7 +741,8 @@ Web unit tests 141 pass. Pictures: [evidence/m10/s13/shots/](evidence/m10/s13/sh
 
 **Not tested, said plainly.** The camera itself: reading a picture is tested with generated
 pictures, the pairing that follows with the text a scan gives, but no camera has yet read the code
-off a screen; the owner tries it once 0.11.0 is installed. No phone was in hand. The web tests ran
+off a screen; the owner tries it once 0.11.0 is installed (done after the release, see "Release
+0.11.0" below: the scan works). No phone was in hand. The web tests ran
 in Chrome here (CI runs the other browsers). The desktop welcome and Get the apps were checked by
 their render and script tests, not by hand in a window. The release APK's size with the camera
 libraries was not measured (the debug APK is 53 MB).
@@ -755,3 +756,22 @@ drill knows 0.10.x to 0.11.x; the upgrade harness and CI accept 0.11.x. CI fetch
 libraries first with waits between tries (Maven Central answered a runner 429 and failed the
 first run of this branch before the build began), and checks that the list of software inside
 the app is current.
+
+### Release 0.11.0 (2026-12-10 UTC): published, and the live Hub upgraded
+
+| Step | Result |
+|---|---|
+| CI on the release tree | The first run of the release commit failed in three jobs, all from the preparation and none from the product: the Android job called a Gradle task that does not exist (my retry step), and both desktop jobs said the third-party notices were not regenerated for the new version. Fixed; 13 of 13 green on `7fbd6e85`; the merge commit `b1a2955e` has the same tree |
+| Merge and tag | PR #72 merged; tag `v0.11.0` on `b1a2955e` |
+| Android | `OpTermix-0.11.0.apk`, signed with the release key (v2; the certificate of [android/RESERVED-IDS.md](android/RESERVED-IDS.md)), version code 1100, 41 MB; SHA-256 `1849324e…`. Its terminal engine is byte for byte the one of 0.10.0 |
+| Windows | workflow `release-windows` on the tag (run 48432700853): the MSI `de07a957…` and the ZIP `745587e9…`, both checked against `SHA256SUMS-windows.txt` after download |
+| Linux | built on this host from the tag: the deb `89486bc0…`, the tar.gz `cb3c308c…`, the manifest; `SHA256SUMS.txt` verified |
+| GitHub release | `v0.11.0` published 2026-12-10T00:17Z with ten files; the APK, the deb and the MSI were downloaded from the published release and matched their checksums; the five addresses "Get the apps" builds for 0.11.0 answer |
+| Hub image | `optermix-hub:0.11.0-uid1000` from the tag with the capped builder. The host was busy with the owner's own work: `scripts/heavy.sh`'s watchdog stopped the build twice (load 14 to 15) and it finished on the third start |
+| Drill with that image | 0.10.0 -> 0.11.0 -> back to 0.10.0 on the same data -> 0.11.0: 23 pass, 0 fail ([evidence/m10/release-0110/drill.json](evidence/m10/release-0110/drill.json)) |
+| Live Hub | backup first (schema 3, `hub.key`, the workspace, the tile's compose file; checksums verified); applied 2026-12-10T00:13:07Z; healthy ten seconds later on `optermix-hub:0.11.0-uid1000` with the same `hub_id` and key fingerprint and phones still allowed; no migration; the public address answers as 0.11.0 and serves `/apps`. `optermix-hub:0.10.0-uid1000` is kept: applying the 0.10.0 file again is the way back |
+| Tablet | 0.11.0 installed over 0.10.0 over adb (the same signing key). The camera scan against the live Hub's QR code is the one step no test covers: the owner tried it on 2026-12-10 and reports that the scan works (their report; it was not watched from here) |
+
+After the release (not in 0.11.0): the owner's phone turned out to be a Galaxy J8 with Android 10
+and a 32-bit system, which the app (Android 13, 64-bit) does not install on. The owner chose to
+support Android 10 and 32-bit phones in the next version; that work is on its own branch.
