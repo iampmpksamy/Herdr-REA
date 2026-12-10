@@ -41,6 +41,7 @@ M09 finished: OpTermix 0.9.0 released, the repository renamed to `iampmpksamy/Op
 | 12-10 | PR #72 merged; v0.11.0 published; live Hub on 0.11.0; the owner's phone is Android 10, 32-bit: support decided for the next version | v0.11.0 |
 | 12-10 | Android 10 and 32-bit ARM support, tested on the owner's Galaxy J8 over Wi-Fi adb: the 32-bit engine crash, a lost Take control press and a threading fault found and fixed | PR (Android 10) |
 | 12-10 | The owner scanned the live Hub's QR code with the tablet: it works. Found there: the web app's pages did not scroll (Approve device below the window); fixed, with a browser test that turns the wheel itself | PR #74 |
+| 12-10 | PRs #73 and #74 merged; v0.12.0 published; live Hub on 0.12.0; phone (Android 10) and tablet both paired by QR scan by the owner | v0.12.0 |
 
 ### Risks
 - Actions minutes when the repo returns to private (owner switches visibility).
